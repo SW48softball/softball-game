@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}</style>
+<style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}</style>
 <script>/* DW 2026-11-30: no bare page while loading */ (function(){ const R=document.documentElement; R.classList.add('boot'); let seen=false, t0=0;
   const show=()=>{ R.classList.remove('boot'); try{ mo.disconnect(); }catch(e){} };
   const vis=e=>{ if(!e||!e.isConnected||e.hidden) return false; const c=getComputedStyle(e); return c.display!=='none' && c.opacity!=='0'; };
@@ -252,7 +252,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
 
 <div class="wrap">
   <header>
-    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button></div>
+    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
     <div class="viewbar">
       <button id="btnView" type="button">Zoom view</button>
       <button id="btnZone" type="button">Hide strike zone</button>
@@ -1030,6 +1030,8 @@ let TRAIL_ON = false;   /* DW: default off */   // DW: the ball's trail in the 3
 var FOLLOW_CAM=false; try{ const v=localStorage.getItem('sbFollowCam'); FOLLOW_CAM=v==='1'?'follow':v==='zoom'?'zoom':false; }catch(e){}   /* DW 2026-11-23 */
 { const bt=$('btnFollowCam'), lab=()=>{ bt.textContent='Camera: '+(FOLLOW_CAM==='follow'?'follows the ball':FOLLOW_CAM==='zoom'?'zooms on the ball':'stays home'); bt.setAttribute('aria-pressed',!!FOLLOW_CAM); };
   lab(); bt.onclick=e=>{ FOLLOW_CAM=!FOLLOW_CAM?'follow':FOLLOW_CAM==='follow'?'zoom':false; try{ localStorage.setItem('sbFollowCam',FOLLOW_CAM==='follow'?'1':FOLLOW_CAM||'0'); }catch(_){} lab(); F3D.call('setCamMode', FOLLOW_CAM||'fixed'); e.target.blur(); }; }
+{ const fb=$('btnFlight'), fl=()=>{ const on=FOLLOW_CAM==='follow'; fb.textContent='Ball flight: '+(on?'on':'off'); fb.setAttribute('aria-pressed',on); fb.classList.toggle('hot',on); const mb=$('btnFollowCam'); if(mb){ mb.textContent='Camera: '+(FOLLOW_CAM==='follow'?'follows the ball':FOLLOW_CAM==='zoom'?'zooms on the ball':'stays home'); mb.setAttribute('aria-pressed',!!FOLLOW_CAM); } };   /* DW 2026-12-01 */
+  if(fb){ fl(); fb.onclick=e=>{ FOLLOW_CAM=FOLLOW_CAM==='follow'?false:'follow'; try{ localStorage.setItem('sbFollowCam',FOLLOW_CAM?'1':'0'); }catch(_){} try{ F3D.call('setCamMode', FOLLOW_CAM||'fixed'); }catch(_){} fl(); e.target.blur(); }; const mb=$('btnFollowCam'); if(mb) mb.addEventListener('click',()=>setTimeout(fl,0)); } }
 $('btnTrail').onclick=()=>{ TRAIL_ON=!TRAIL_ON; $('btnTrail').textContent=TRAIL_ON?'Ball trail: on':'Ball trail: off'; F3D.call('setTrail', TRAIL_ON); };
 let FAKES_ON = (()=>{ try{ return localStorage.getItem('sbFakes')==='1'; }catch(e){ return false; } })();   /* DW 2026-11-25: on the home screen, saved */   // DW: for testing the pitching module, no fakes unless turned on
 $('btnFakes').onclick = ()=>{ FAKES_ON=!FAKES_ON; $('btnFakes').textContent = FAKES_ON?'Fakes: on':'Fakes: off'; try{ localStorage.setItem('sbFakes',FAKES_ON?'1':'0'); }catch(e){} }; $('btnFakes').textContent = FAKES_ON?'Fakes: on':'Fakes: off';
