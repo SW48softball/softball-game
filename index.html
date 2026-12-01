@@ -8928,6 +8928,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
       I.omS=(I.omS||0)+(om-(I.omS||0))*Math.min(1,dt*3); const roll=-Math.max(0,Math.min(0.12,I.v*I.omS/32.2*0.35));   /* leans left only, into the turn */
       I.root.position.copy(W(f.x,f.y,0)); if(I.bo){ I.root.position.x+=I.bo[0]; I.root.position.z+=I.bo[1]; } I.root.rotation.set(0,I.h,roll); { const PLr=FIELDERS.play, rr=PLr&&PLr.runners&&PLr.runners.find(q=>q.f===f), k=bodyK(rr?(rr.name||(rr.batter&&ROSTER._batter&&ROSTER._batter.name)):null); I.root.scale.set(k[0]*k[1],k[0],k[0]*k[1]); }
       const sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, wr=sm(1.2,6,I.v);
+      if(f.slideT!=null){ const PLs=FIELDERS.play, rs=PLs&&PLs.runners&&PLs.runners.find(q=>q.f===f); if(!rs||!rs.sl||PLs.ended) f.slideT=null; }   /* DW 2026-12-01: slide pose stuck after a 3rd out on a slide */
       let sw=0; if(f.slideT!=null && this.slideClip){ if(!I.aSlide){ I.aSlide=I.mixer.clipAction(this.slideClip); I.aSlide.play(); I.aSlide.setEffectiveTimeScale(0); } const d=this.slideDur, t=Math.min(f.slideT,d-0.02), ss=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
         sw=Math.min(ss(this.SLIDE.t0,this.SLIDE.t0+0.1,t), 1-ss(d-0.25,d-0.03,t)); I.aSlide.time=t; I.aSlide.setEffectiveWeight(sw); I.root.rotation.set(0,I.h+this.SLIDE.yaw,0); } else if(I.aSlide) I.aSlide.setEffectiveWeight(0);
       I.aRun.setEffectiveWeight(wr*(1-sw)); I.aStand.setEffectiveWeight((1-wr)*(1-sw));
