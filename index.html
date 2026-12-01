@@ -32,7 +32,7 @@ try{ if(!localStorage.getItem('sbDef1124')){ localStorage.setItem('sbPark','cs3'
     const DS={Shirt:'Navy',Pants:'Navy'}, RS={Shirt:'Light blue',Pants:'Black'}, rv=localStorage.getItem('sbVisitors')==='Resmondo', V=rv?RS:DS, H=rv?DS:RS; let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
     u.batShirt=V.Shirt; u.batPants=V.Pants; u.fldShirt=H.Shirt; u.fldPants=H.Pants; localStorage.setItem('sbUniform',JSON.stringify(u));
     localStorage.setItem('sbDef1124','1'); } }catch(e){}
-try{ const C={'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pants',Hat:'Black'},'Shore OL':{Shirt:'Gold',Pants:'Grey',Stripe:'Same as shirt',Hat:'Same as shirt'}}, v=localStorage.getItem('sbVisTeam'), h=localStorage.getItem('sbHomeTeam'); let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
+try{ const C={'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pants',Hat:'Black'},'Shore OL':{Shirt:'Gold',Pants:'Black',Stripe:'Same as shirt',Hat:'Same as shirt'}}, v=localStorage.getItem('sbVisTeam'), h=localStorage.getItem('sbHomeTeam'); let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
   for(const [sd,t] of [['bat',v],['fld',h]]) if(C[t]) for(const q in C[t]) u[sd+q]=C[t][q]; localStorage.setItem('sbUniform',JSON.stringify(u)); }catch(e){}   /* DW 2026-11-30 Juno / Shore OL colours */</script>
 <script>/* DW 2026-11-23 home screen: hold Play Ball and the intro until the opening screen closes */
 try{ window.__derbyOn=localStorage.getItem('sbGameType')==='derby'; window.__bpOn=localStorage.getItem('sbGameType')==='bp'; }catch(e){}
@@ -563,7 +563,7 @@ function uniRecolor(img, kind, meta){
   for(let q=0;q<W*H;q++){ const t=part[q]; if(!t) continue; const i=q*4, r=p[i], b=p[i+2];
     if(t===1){ if(!chSh) continue; (M||(M=new Uint8Array(W*H)))[q]=1; put(i,S,(Math.max(0,Math.min(1,(r-150)/102))*0.75+0.25)*0.85); }
     else if(t===2){ if(chSt) put(i,ST,(Math.max(0,Math.min(1,(r-150)/102))*0.75+0.25)*0.85); }
-    else if(t===3){ if(chPa) put(i,P,b/146); }
+    else if(t===3){ if(chPa) (Math.max(...UNI_COLORS[paN])<60?put(i,UNI_COLORS[paN],Math.min(1,b/200)):put(i,P,b/146));   /* DW 2026-12-01: black pants stay black */ }
     else if(t===4){ if(chHa) put(i,HA,b/146); } }
   if(M){ const fix=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const q=y*W+x, i=q*4; if(M[q] || p[i+3]<8) continue; const r=p[i], gg=p[i+1], b=p[i+2], mx=Math.max(gg,b), e=r-mx; if(e<18 || b<gg-4) continue;
       let near=false; for(let dy=-3;dy<=3&&!near;dy++){ const yy=y+dy; if(yy<0||yy>=H) continue; for(let dx=-3;dx<=3;dx++){ const xx=x+dx; if(xx>=0&&xx<W&&M[yy*W+xx]){ near=true; break; } } }
@@ -5297,7 +5297,7 @@ const T4={"Juno Athletics":{"P":{"name": "Mason Farmer", "lefty": false, "range"
 const TV_={}; ['Elite+','Elite','Elite-','Major+','Major','Major-','Watch List+','Watch List','Watch List-','AA+','AA','AA-','A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','E+','E','E-','Rec+','Rec','Rec-'].forEach((t,i)=>TV_[t]=Math.round(99-i*98/29));
 const DW_LU={"Juno Athletics": [["Filip Cabell-Washington", "C"], ["Greg Connell", "EH"], ["Don Walsh", "1B"], ["Daniel Herren", "MI"], ["Buddy Wolf", "RF"], ["Johnathon Williams", "3B"], ["Mason Farmer", "P"], ["Matthew Valencia", "LF"], ["Michal Rainer", "SS"], ["William Harris", "2B"], ["Erik Nevoso", "CF"]], "Shore OL": [["Marc Wik", "2B"], ["John Radich", "1B"], ["Joseph Capparelli", "C"], ["Ryan Honeycutt", "EH"], ["Chris Anninos", "RF"], ["Tyler Dickens", "SS"], ["Patrick Center", "P"], ["Carlos Abrigo", "MI"], ["Cody Collins", "3B"], ["Robbie Scott", "LF"], ["Chad Erickson", "CF"]]};   /* DW 2026-11-30 lineups */
 try{ if(!localStorage.getItem('sbJS1130')){ const a=JSON.parse(localStorage.getItem('sbLineups')||'{}')||{}; delete a['Juno Athletics']; delete a['Shore OL']; localStorage.setItem('sbLineups',JSON.stringify(a)); localStorage.setItem('sbJS1130','1'); window.__js1130=1; } }catch(e){}
-const TEAM_UNI={'Dan Smith':{Shirt:'Navy',Pants:'Navy'},'Resmondo':{Shirt:'Light blue',Pants:'Black'},'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pants',Hat:'Black'},'Shore OL':{Shirt:'Gold',Pants:'Grey'}};   /* DW 2026-11-30: Juno = John Williams' uniform, Shore OL gold + grey */
+const TEAM_UNI={'Dan Smith':{Shirt:'Navy',Pants:'Navy'},'Resmondo':{Shirt:'Light blue',Pants:'Black'},'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pants',Hat:'Black'},'Shore OL':{Shirt:'Gold',Pants:'Black'}};   /* DW 2026-11-30: Juno = John Williams' uniform; DW 2026-12-01: Shore OL gold shirt + black pants */
 const FPOS=['P','C','1B','2B','MI','SS','3B','LF','CF','RF'];
 function fielderFor(p,pos){ const t=(p.field||{})[pos]; if(!t) return null; const fv=TV_[t]??50, sp=p.speed??50, rng=Math.round((fv+sp)/2), arm=TV_[(p.abil||{}).Arm]??50, nr=v=>Object.keys(TV_).reduce((a,b)=>Math.abs(TV_[b]-v)<Math.abs(TV_[a]-v)?b:a);
   return {name:p.name,lefty:false,range:rng,arm,field:fv,fieldTier:t,firstStep:rng,diving:fv,hands:fv,throwAcc:arm,error:fv,speed:sp,tiers:{Range:nr(rng),Arm:(p.abil||{}).Arm,Speed:(p.abil||{}).Speed,'First Step':nr(rng),Diving:t,Hands:t,'Throw Accuracy':(p.abil||{}).Arm,'Error %':t,[pos]:t}}; }
@@ -6757,7 +6757,7 @@ function uniRecolor(img, kind, meta){
   for(let q=0;q<W*H;q++){ const t=part[q]; if(!t) continue; const i=q*4, r=p[i], b=p[i+2];
     if(t===1){ if(!chSh) continue; (M||(M=new Uint8Array(W*H)))[q]=1; put(i,S,(Math.max(0,Math.min(1,(r-150)/102))*0.75+0.25)*0.85); }
     else if(t===2){ if(chSt) put(i,ST,(Math.max(0,Math.min(1,(r-150)/102))*0.75+0.25)*0.85); }
-    else if(t===3){ if(chPa) put(i,P,b/146); }
+    else if(t===3){ if(chPa) (Math.max(...UNI_COLORS[paN])<60?put(i,UNI_COLORS[paN],Math.min(1,b/200)):put(i,P,b/146));   /* DW 2026-12-01: black pants stay black */ }
     else if(t===4){ if(chHa) put(i,HA,b/146); } }
   if(M){ const fix=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const q=y*W+x, i=q*4; if(M[q] || p[i+3]<8) continue; const r=p[i], gg=p[i+1], b=p[i+2], mx=Math.max(gg,b), e=r-mx; if(e<18 || b<gg-4) continue;
       let near=false; for(let dy=-3;dy<=3&&!near;dy++){ const yy=y+dy; if(yy<0||yy>=H) continue; for(let dx=-3;dx<=3;dx++){ const xx=x+dx; if(xx>=0&&xx<W&&M[yy*W+xx]){ near=true; break; } } }
