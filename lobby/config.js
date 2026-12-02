@@ -1,4 +1,12 @@
 /* Firebase web settings for the derby lobby (public by design: the database rules decide who may change what). */
-const LIVE = null;   /* filled in once DW sends the firebaseConfig block */
+const LIVE = {   /* DW's project "DWs Slowpitch 27", 2026-12-02 */
+  apiKey: 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0',
+  authDomain: 'dws-slowpitch-27.firebaseapp.com',
+  databaseURL: 'https://dws-slowpitch-27-default-rtdb.firebaseio.com',
+  projectId: 'dws-slowpitch-27',
+  storageBucket: 'dws-slowpitch-27.firebasestorage.app',
+  messagingSenderId: '458159258149',
+  appId: '1:458159258149:web:f8eb80d0b6d2299df35dcc'
+};
 const EMU = { apiKey: 'demo-key', authDomain: 'demo-derby.firebaseapp.com', projectId: 'demo-derby', databaseURL: 'http://127.0.0.1:9000?ns=demo-derby-default-rtdb', appId: 'demo' };
 export const FIREBASE_CONFIG = /[?&]emu=/.test(location.search) ? EMU : LIVE;
