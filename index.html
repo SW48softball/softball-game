@@ -14,7 +14,7 @@ function step(){ if(!d.isConnected) return; if(!fin && document.readyState!=='lo
 draw(); requestAnimationFrame(step); document.addEventListener('DOMContentLoaded',function(){ window.__ldp(94); });
 addEventListener('load',function(){ window.__ldp(97); setTimeout(done,6000); }); setTimeout(done,45000); })();</script>
 
-<style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}</style>
+<style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}#btnMusic.hot,#btnCrowd.hot{background:#ffd23c;color:#111;border-color:#ffd23c}</style>
 <script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-30: no bare page while loading */ (function(){ const R=document.documentElement; R.classList.add('boot'); let seen=false, t0=0;
   const show=()=>{ R.classList.remove('boot'); try{ mo.disconnect(); }catch(e){} };
   const vis=e=>{ if(!e||!e.isConnected||e.hidden) return false; const c=getComputedStyle(e); return c.display!=='none' && c.opacity!=='0'; };
@@ -268,7 +268,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
 
 <div class="wrap">
   <header>
-    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
+    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnMusic" class="menubtn sndbtn" type="button" style="display:none" title="Derby music on or off">Music: on</button><button id="btnCrowd" class="menubtn sndbtn" type="button" style="display:none" title="Crowd sounds on or off">Crowd: on</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
     <div class="viewbar">
       <button id="btnView" type="button">Zoom view</button>
       <button id="btnZone" type="button">Hide strike zone</button>
@@ -1244,7 +1244,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=337';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=339';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -6963,7 +6963,8 @@ function leapOdds(c){ const R=c.f.r||{}, fld=((R.field??R.fielding)??50)/99, rg=
   return Math.max(0.12, Math.min(0.85, 0.3+0.35*fld+0.2*rg-0.25*hi-(c.over?0.15:0))); }   /* Claude's figures: higher and over the fence is harder */
 function leapPlan(fl,c){ ROB=c; let P; try{ P=planPlay0(fl); }finally{ ROB=null; } if(!P || P.passive) return P;
   P.leap=true; if(P.fielder && P.fielder.task){ P.fielder.task.tx=c.stand.x; P.fielder.task.ty=c.stand.y; } return P; }
-function planPlay(fl){ if(!fl.foul) return planLeap(fl);
+function planPlay(fl){ try{ if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; const S2=fl.samples; let tc=null; for(const q of S2){ const a=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,a)))){ tc=q.t; break; } } const L=fl.landed||S2[S2.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), Math.max(0,((tc!=null?tc:L.t)-1.0)*1000)); } }catch(e){}   /* DW 2026-12-02: cheer as it goes out */
+  if(!fl.foul) return planLeap(fl);
   const L=fl.landed, air=fl.samples.filter(s=>s.t>=0.12 && s.h<=CATCH_H && (!L||s.t<L.t-0.02) && foulRoom(s));
   let can=false; for(const f of FIELDERS.list){ if(!(f.kind==='IF'||f.kind==='OF')) continue; for(const s of air){ if(reactT(f)+coverTime(f,Math.hypot(s.x-f.x,s.y-f.y)-REACH)<=s.t){ can=true; break; } } if(can) break; }
   if(can){ const P=planPlay0(Object.assign({},fl,{foul:false, samples:fl.samples.filter(s=>(!L||s.t<L.t-0.02) ? foulRoom(s) : false).concat(L?[]:[])}));
@@ -15861,7 +15862,7 @@ gameFinal=function(){ if(window.__derbyOn||window.__bpOn) return false; const N=
    lower left for a lefty. At the end: "The Home Run Derby Champion is X". */
 function derbyLeader(d){ const b=dbRank(d.list)[0]; return b?b.name+' '+(b.hr|0):''; }
 const DBN=(()=>{ const m=/[?&]dbn=(\d+)/.exec(location.search); return m?+m[1]:10; })();   /* 10 pitches a hitter (?dbn= only for tests) */
-const DB={ on:!!window.__derbyOn, st:null, cur:null, swung:null, wait:0, strike:null, contact:null };
+const DB={ on:!!window.__derbyOn, st:null, cur:null, swung:null, wait:0, strike:null, contact:null }; window.__DB=DB;
 function dbSave(){ LS('sbDerbyState',JSON.stringify(DB.st)); }
 function dbRoundName(d,r){ const n=d.plan.length; return n===1?'':r===n-1?'Finals':'Round '+(r+1); }
 const dbAvg=q=>(q.hr|0)?Math.round((q.hd|0)/(q.hr|0)):0;
@@ -16843,7 +16844,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=337'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=339'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -16905,14 +16906,75 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
 <script>window.__ldp&&__ldp(92)</script><script>/* DW 2026-12-02: derby crowd */
 (function(){ if(!window.__derbyOn) return; const B=(window.__PARKS_BASE||'')+'sounds/crowd/', pick=a=>a[Math.floor(Math.random()*a.length)];
   const MED=['cheer_med_1','cheer_med_2'], BIG=['cheer_big_1','cheer_big_2','cheer_big_3'], DER=['derby_cheer_1','derby_cheer_2','derby_cheer_3','derby_cheer_4','derby_cheer_5','derby_cheer_6'];
-  const loop=new Audio(B+'crowd_loop.mp3'); loop.loop=true; loop.volume=0.32; loop.preload='auto'; let on=false;
+  const loop=new Audio(B+'crowd_loop.mp3?v=339'); loop.loop=true; loop.volume=0.32; loop.preload='auto'; let on=false;
   const go=()=>{ if(on) return; on=true; loop.play().catch(()=>{ on=false; }); };
   ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,go,{capture:true}));
   setTimeout(go,500);   /* the Play Ball press usually lets it start at once */
   setInterval(()=>{ try{ const hush=document.hidden || window.__paused; if(hush && !loop.paused) loop.pause(); else if(!hush && on && loop.paused) loop.play().catch(()=>{}); }catch(e){} },500);
-  const cheer=d=>{ try{ const n=d<400?pick(MED):d<=419?pick(BIG):pick(DER), a=new Audio(B+n+'.mp3'); a.volume=d<400?0.75:0.95; a.play().catch(()=>{});
+  let lastFly=0; window.__dbCheerFly=(d,ms)=>{ if(performance.now()-lastFly<4000) return; lastFly=performance.now(); setTimeout(()=>cheer(d),ms); };
+  const cheer=d=>{ try{ const n=d<400?'crowd_cheer':d<420?pick(MED):pick(BIG), a=new Audio(B+n+'.mp3'); a.volume=d<400?0.75:0.95; a.play().catch(()=>{});
       loop.volume=0.2; setTimeout(()=>{ loop.volume=0.32; },4000); }catch(e){} };
   window.__dbCheer=cheer;
-  const _ar=applyRunners; applyRunners=function(res){ try{ if(window.__derbyOn && res && res.hr && !res.foul) cheer(res.dist|0); }catch(e){} return _ar.apply(this,arguments); };
+  const _ar=applyRunners; applyRunners=function(res){ try{ if(window.__derbyOn && res && res.hr && !res.foul && performance.now()-lastFly>8000){ lastFly=performance.now(); cheer(res.dist|0); } }catch(e){} return _ar.apply(this,arguments); };
 })();
+</script>
+<script>/* DW 2026-12-02: derby music + Music / Crowd on-off */
+(function(){
+  const LSg=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, LSs=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
+  let musicOn=LSg('sbMusic')!=='0', crowdOn=LSg('sbCrowd')!=='0';
+  /* crowd gate: anything from sounds/crowd/ stays quiet while Crowd is off */
+  const crowdEls=new Set(), isCrowd=el=>/sounds\/crowd\//.test(el.currentSrc||el.src||'');
+  const _play=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){ try{ if(isCrowd(this)){ crowdEls.add(this); if(!crowdOn){ try{ this.pause(); }catch(e){} return Promise.resolve(); } } }catch(e){} return _play.apply(this,arguments); };
+  window.__crowdOn=()=>crowdOn;
+  if(!window.__derbyOn) return;
+  /* music */
+  const B=(window.__PARKS_BASE||'')+'sounds/music/', V_UP=0.30, V_DUCK=0.07, V_END=0.42;
+  const LIST=['rally_climb','bleacher_boogie','stretch_waltz','stomp_clap','moonshot_funk','bleacher_polka','clap_riff'];
+  if(new Date().getMonth()===11) LIST.push('jingle_organ','jingle_organ');   /* December: Jingle Bells comes up more often */
+  let bag=[], last='', started=false, vol=0, wasOver=false;
+  const next=()=>{ if(!bag.length){ bag=LIST.slice().sort(()=>Math.random()-0.5); if(bag[0]===last) bag.push(bag.shift()); } return bag.shift(); };
+  const mu=new Audio(); mu.preload='auto'; mu.volume=0;
+  const load=n=>{ last=n; mu.src=B+n+'.mp3?v=339'; };
+  mu.addEventListener('ended',()=>{ load(next()); if(musicOn) mu.play().catch(()=>{}); });
+  mu.addEventListener('error',()=>{ setTimeout(()=>{ load(next()); if(musicOn && started) mu.play().catch(()=>{}); },1500); });
+  load('grand_slam_fanfare');   /* the derby opens with a fanfare */
+  const go=()=>{ if(started || !musicOn) return; started=true; mu.play().catch(()=>{ started=false; }); };
+  ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,go,{capture:true}));
+  setTimeout(go,600);
+  const hitterUp=()=>{ const D=window.__DB, d=D&&D.st; if(!d || d.over || !d.list) return false; const p=d.list[d.i]; if(!p) return false;
+    if(performance.now()<(D.wait||0)) return false;   /* NOW UP / home run total cards = between hitters */
+    return ((p.sw|0)+(p.tkAll|0))>0; };
+  setInterval(()=>{ try{
+      const D=window.__DB, over=!!(D&&D.st&&D.st.over);
+      if(over && !wasOver && musicOn){ load('grand_slam_fanfare'); mu.play().catch(()=>{}); }   /* champion */
+      wasOver=over;
+      const hush=document.hidden || window.__paused || !musicOn || !window.__derbyOn;
+      const want=hush?0:over?V_END:hitterUp()?V_DUCK:V_UP;
+      vol+=Math.max(-0.03,Math.min(0.03,want-vol)); if(Math.abs(want-vol)<0.004) vol=want; mu.volume=Math.max(0,Math.min(1,vol));
+      if(hush && vol<=0.001 && !mu.paused) mu.pause(); else if(!hush && started && mu.paused && mu.src) mu.play().catch(()=>{});
+    }catch(e){} },50);
+  /* buttons */
+  const show=()=>{ const m=document.getElementById('btnMusic'), c=document.getElementById('btnCrowd'); if(!m||!c) return;
+    m.style.display=''; c.style.display='';
+    m.textContent='Music: '+(musicOn?'on':'off'); m.classList.toggle('hot',musicOn); m.setAttribute('aria-pressed',musicOn);
+    c.textContent='Crowd: '+(crowdOn?'on':'off'); c.classList.toggle('hot',crowdOn); c.setAttribute('aria-pressed',crowdOn); };
+  const wire=()=>{ const m=document.getElementById('btnMusic'), c=document.getElementById('btnCrowd'); if(!m||!c) return setTimeout(wire,300);
+    m.onclick=e=>{ musicOn=!musicOn; LSs('sbMusic',musicOn?'1':'0'); if(musicOn){ started=false; go(); } show(); e.currentTarget.blur(); };
+    c.onclick=e=>{ crowdOn=!crowdOn; LSs('sbCrowd',crowdOn?'1':'0'); if(!crowdOn) crowdEls.forEach(a=>{ try{ a.pause(); }catch(_){} }); show(); e.currentTarget.blur(); };
+    show(); };
+  wire();
+  window.__dbMusic={ el:mu, list:LIST, up:hitterUp, vol:()=>vol, on:()=>musicOn };   /* test hook */
+})();
+</script>
+<script>/* lobbybtn 2026-12-02 */
+(function(){ if(/[?&]mp=1/.test(location.search)) return;
+  var css=document.createElement('style'); css.textContent='#hsLobbyBtn{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:4px 0 14px;padding:12px 16px;border-radius:12px;border:2px solid #ffd23f;background:linear-gradient(90deg,rgba(255,210,63,.18),rgba(255,210,63,.05));color:#fff;text-decoration:none;font-family:"Barlow Condensed",system-ui,sans-serif;cursor:pointer}#hsLobbyBtn b{font-size:24px;color:#ffd23f;letter-spacing:.02em}#hsLobbyBtn span{font:14px Inter,system-ui,sans-serif;color:#c9d6e6}#hsLobbyBtn i{font-style:normal;font-size:30px}#hsLobbyBtn:hover{background:rgba(255,210,63,.25)}';
+  document.head.appendChild(css);
+  function add(){ var c=document.querySelector('.hsCard'); if(!c || c.querySelector('#hsLobbyBtn')) return;
+    var a=document.createElement('a'); a.id='hsLobbyBtn'; a.href='lobby/';
+    a.innerHTML='<i>🌐</i><div><b>Online Lobby</b><br><span>Home Run Derby against real people: join an event or make your own</span></div>';
+    a.addEventListener('keydown',function(e){ e.stopPropagation(); });
+    var h=c.querySelector('h1'); if(h) h.after(a); else c.prepend(a); }
+  new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true}); add(); })();
 </script>
