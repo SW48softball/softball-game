@@ -2,7 +2,6 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "presence": {
       ".read": "auth != null",
       "$uid": {
@@ -10,23 +9,22 @@
         ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 24)"
       }
     },
-
     "events": {
       ".read": "auth != null",
-      ".indexOn": ["created"],
+      ".indexOn": [
+        "created"
+      ],
       "$eid": {
         ".write": "auth != null && (data.exists() ? data.child('host').val() === auth.uid : newData.child('host').val() === auth.uid)",
         ".validate": "!newData.exists() || (newData.hasChildren(['name', 'host', 'hasPw', 'created']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('hasPw').isBoolean())"
       }
     },
-
     "eventSecrets": {
       "$eid": {
         ".read": false,
         ".write": "auth != null && root.child('events/' + $eid + '/host').val() === auth.uid"
       }
     },
-
     "eventKeys": {
       "$eid": {
         "$uid": {
@@ -35,7 +33,6 @@
         }
       }
     },
-
     "eventData": {
       "$eid": {
         ".read": "auth != null && (root.child('events/' + $eid + '/hasPw').val() === false || root.child('eventKeys/' + $eid + '/' + auth.uid).exists() || root.child('events/' + $eid + '/host').val() === auth.uid)",
@@ -56,6 +53,32 @@
           "$msg": {
             ".write": "auth != null && !data.exists() && root.child('eventData/' + $eid + '/players/' + auth.uid).exists()"
           }
+        },
+        "voice": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+    "lobbyChat": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at"
+      ],
+      "$msg": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.child('t').isString() && newData.child('t').val().length <= 200 && newData.child('u').val() === auth.uid"
+      }
+    },
+    "rtc": {
+      "$eid": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to",
+          "$from": {
+            ".write": "auth != null && (auth.uid === $from || auth.uid === $to)"
+          },
+          ".write": "auth != null && auth.uid === $to"
         }
       }
     }

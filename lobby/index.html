@@ -62,6 +62,8 @@ tr.me td{background:rgba(255,210,63,.07)}
 #side.mini{width:34px;padding:6px 4px}#side.mini>*:not(#sideBtn){display:none}
 #sideBtn{float:right;padding:2px 8px;font-size:12px}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:18px}
+.people span.talk{background:#1f5f3a;box-shadow:0 0 0 2px var(--green)}
+.people span.mute{opacity:.55}
 .champ{font-family:"Barlow Condensed";font-size:40px;color:var(--gold);text-align:center;margin:8px 0}
 </style>
 </head>
@@ -91,6 +93,9 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div class="card">
       <h2 class="cond" style="font-size:22px">In the lobby <span class="muted" id="onCount"></span></h2>
       <div class="people" id="onList"></div>
+      <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby chat</h2>
+      <div class="chat" id="lChat"></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="lChatIn" maxlength="200" placeholder="Say something to everyone"><button id="lChatGo">Send</button></div>
     </div>
   </div>
 </div>
@@ -113,7 +118,19 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div id="myBar" style="margin-top:12px"></div>
     </div>
     <div class="card">
-      <h2 class="cond" style="font-size:22px">Event chat</h2>
+      <h2 class="cond" style="font-size:22px">Voice</h2>
+      <div class="voice" id="voiceBox">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="go" id="vJoin">🎤 Join voice</button>
+          <button id="vMute" class="hide">Mute</button>
+          <button id="vLeave" class="hide red">Leave voice</button>
+        </div>
+        <label for="vMic">Microphone</label><select id="vMic"><option value="">Default microphone</option></select>
+        <div class="people" id="vList"></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Wear headphones so the game and other voices don't echo.</div>
+        <div class="err" id="vErr"></div>
+      </div>
+      <h2 class="cond" style="font-size:22px;margin-top:14px">Event chat</h2>
       <div class="chat" id="chat"></div>
       <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
       <div class="muted" style="font-size:13px;margin-top:12px" id="evRules"></div>
@@ -155,10 +172,11 @@ tr.me td{background:rgba(255,210,63,.07)}
     <h2 id="sideTitle"></h2>
     <div class="muted" id="sideMe" style="margin:4px 0 8px"></div>
     <table><tbody id="sideBoard"></tbody></table>
+    <div id="sideVoice" class="hide" style="margin-top:10px"><button id="sMute" style="width:100%">Mute</button><div class="people" id="sVList"></div></div>
     <div class="tip">Click the field once so your keys work, then press <b>Play Ball</b>. Swing with <b>0</b> (or your usual swing keys). Press <b>K</b> for all controls.</div>
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=1"></script>
+<script type="module" src="lobby.js?v=2"></script>
 </body>
 </html>
