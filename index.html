@@ -1663,20 +1663,31 @@ function buildFlight(result){
   const L = { X: -result.offsetIn/12, Z: PLATE_FRONT_Z - result.depthIn/12 }; // inside (toward the lefty) = +X
   const bonus = ARC_BONUS_FT[ZONE_ROW[S.target]] ?? 0;
   const H = Math.max(result.peakHeight + bonus, R.Y+0.05); // drawn apex = calibrated apex + visual arc bonus
-  const tUp = Math.sqrt(2*(H-R.Y)/G), tDown = Math.sqrt(2*H/G), T = tUp+tDown;
-  const vy = G*tUp;
-  const dx = L.X-R.X, dz = L.Z-R.Z;
-  const vh = Math.hypot(dx,dz)/T;
-  const mph = Math.hypot(vh,vy)*0.681818;
-  const tFront = T*Math.min(1,Math.max(0,(R.Z-PLATE_FRONT_Z)/(R.Z-L.Z))); // when it crosses the front of the plate
-  return { R, L, H, T, tFront, vy, dx, dz, mph, tUp,
-    wX:-(result.windSide||0)/12, wZ:-(result.windDepth||0)/12, gw:[Math.random()*6.28, 1.1+Math.random()*0.8, 0.04+0.03*Math.min(1,Math.abs(result.windWx||0)/15)],   /* DW 2026-11-23: wind drift in the air */
-    bn:null, knuckle:!!result.knuckle, wob:(()=>{ const k=(0.05+0.05*Math.random())*(result.kq||1)*1.5*(window.ballP?ballP().wob:1);   /* DW 2026-11-22: a little more */ /* DW 2026-11-18: 1/10 to 1/20 of the first try, scaled by the pitcher's knuckle quality */ return [(0.18+Math.random()*0.14)*k, 1.6+Math.random()*1.4, Math.random()*6.28, (0.1+Math.random()*0.08)*k, 2.2+Math.random()*1.5, Math.random()*6.28]; })(),
-    at(t){ if(t>T){ if(!this.bn) this.bn=mkBounce(L,dx/T,dz/T,vy-G*T); return this.bn(t-T); } const u=Math.min(t,T)/T; let X=R.X+(dx-this.wX)*u+this.wX*u*u, Y=Math.max(0,R.Y+vy*t-0.5*G*t*t);
-      if(this.wX||this.wZ){ const g=this.gw; X+=4*u*(1-u)*g[2]*Math.sign(this.wX||1)*Math.sin(6.283*g[1]*t+g[0]); }
+  /* DW 2026-12-02: real physics. The air moves with the wind (mph -> ft/s); the ball feels drag through the air, not over the ground. */
+  const wxA=-(+result.windSide||0)/0.9*1.4667, wzA=-(+result.windDepth||0)/0.9*1.4667, PK=PITCH_DRAG_K, DT=1/240;
+  const gw=[Math.random()*6.28, 0.5+Math.random()*0.6];
+  const fly=(v0,wind)=>{ let x=R.X,y=R.Y,z=R.Z,vx=v0[0],vy=v0[1],vz=v0[2],t=0,apex=y,tA=0; const pts=[[x,y,z]];
+    for(let n=0;n<2400;n++){ const hf=Math.min(1,0.55+0.45*Math.max(0,y)/8), g=wind?hf*(1+0.18*Math.sin(6.283*gw[1]*t+gw[0])):0, rx=vx-wxA*g, rz=vz-wzA*g, sp=Math.hypot(rx,vy,rz);
+      vx+=-PK*sp*rx*DT; vy+=(-G-PK*sp*vy)*DT; vz+=-PK*sp*rz*DT; const ny=y+vy*DT;
+      if(ny<=0){ const k=y/(y-ny); x+=vx*DT*k; z+=vz*DT*k; t+=DT*k; pts.push([x,0,z]); return {pts,T:t,apex,tA,land:[x,z],ve:[vx,vy,vz]}; }
+      x+=vx*DT; y=ny; z+=vz*DT; t+=DT; if(y>apex){ apex=y; tA=t; } pts.push([x,y,z]); }
+    return {pts,T:t,apex,tA,land:[x,z],ve:[vx,vy,vz]}; };
+  const tUp0=Math.sqrt(2*(H-R.Y)/G), T0=tUp0+Math.sqrt(2*H/G); const v=[(L.X-R.X)/T0, G*tUp0, (L.Z-R.Z)/T0];
+  const wind=!!(wxA||wzA); let F=null;
+  for(let i=0;i<40;i++){ F=fly(v,wind); const ex=L.X-F.land[0], ez=L.Z-F.land[1], ey=H-F.apex; if(Math.abs(ex)<0.002&&Math.abs(ez)<0.002&&Math.abs(ey)<0.002) break;
+    v[1]+=ey*G/Math.max(4,v[1]); v[0]+=ex/F.T; v[2]+=ez/F.T; }
+  const P=F.pts, T=F.T, dx=L.X-R.X, dz=L.Z-R.Z;
+  let tFront=T; for(let i=1;i<P.length;i++){ if(P[i][2]<=PLATE_FRONT_Z){ const k=(P[i-1][2]-PLATE_FRONT_Z)/((P[i-1][2]-P[i][2])||1e-9); tFront=Math.min(T,(i-1+k)*DT); break; } }
+  const mph=Math.hypot(v[0],v[1],v[2])*0.681818;
+  return { R, L, H, T, tFront, vy:v[1], dx, dz, mph, tUp:F.tA, v0:v.slice(), pts:P, phys:true,
+    wX:0, wZ:0, bn:null, knuckle:!!result.knuckle, wob:(()=>{ const k=(0.05+0.05*Math.random())*(result.kq||1)*1.5*(window.ballP?ballP().wob:1); return [(0.18+Math.random()*0.14)*k, 1.6+Math.random()*1.4, Math.random()*6.28, (0.1+Math.random()*0.08)*k, 2.2+Math.random()*1.5, Math.random()*6.28]; })(),
+    at(t){ if(t>T){ if(!this.bn) this.bn=mkBounce(L,F.ve[0],F.ve[2],F.ve[1]); return this.bn(t-T); }
+      const tl=(P.length-2)*DT, fi=Math.max(0,Math.min(P.length-1.000001,t/DT)), i=t>=tl?P.length-2:fi|0, k=t>=tl?Math.min(1,(t-tl)/Math.max(1e-9,T-tl)):fi-i, p0=P[i], p1=P[Math.min(P.length-1,i+1)], u=Math.min(t,T)/T;   /* the last step is a part step (to the ground) */
+      let X=p0[0]+(p1[0]-p0[0])*k, Y=Math.max(0,p0[1]+(p1[1]-p0[1])*k); const Z=p0[2]+(p1[2]-p0[2])*k;
       if(this.knuckle){ const w=this.wob, env=4*u*(1-u); X+=env*w[0]*Math.sin(6.283*w[1]*t+w[2]); if(Y>0.3) Y+=env*w[3]*Math.sin(6.283*w[4]*t+w[5]); }   /* knuckler: no spin, a little random dance, same landing spot */
-      return { X, Y, Z:R.Z+(dz-this.wZ)*u+this.wZ*u*u, u }; } };
+      return { X, Y, Z, u }; } };
 }
+const PITCH_DRAG_K=0.0029;   /* 1/ft: 0.5*rho*A*Cd/m for a 12 in softball (Cd 0.4) */
 
 /* ===== Drawing ===== */
 const cv=$('cv'), ctx=cv.getContext('2d');
@@ -7052,12 +7063,15 @@ function pickCutoff(P,used){ const want={LF:'SS',RF:'2B',CF:'MI'}[P.cutFor]; if(
   for(const f of FIELDERS.list){ if(f.kind!=='IF' || used.has(f.pos) || ['3B','1B'].includes(f.pos)) continue; const d=Math.hypot(f.x-cx,f.y-cy); if(d<bd){bd=d;best=f;} } return best; }
 function ofCarry(f){ return 75+210*Math.pow(Math.max(0,(f.r?f.r.arm:45))/99,1.3); }   /* on the fly: level 30 = 310 ft, 25 = 264, 20 = 222, 15 = 182 */   /* long throws are aimed to one-hop the base, through the cutoff man's head. How far an outfielder can throw it on the fly: about 300 ft for Elite+, 220 for a B arm */
 function ofThrow(P,f,to,t0){ const from=[f.x,f.y], D=Math.hypot(to[0]-from[0],to[1]-from[1]), sp=armSpeed(f), ux=(to[0]-from[0])/(D||1), uy=(to[1]-from[1])/(D||1);
-  const air=Math.min(D>150?Math.max(D*0.6,D-60):D, ofCarry(f)), ad=Math.max(0.25,air/sp), short=air<D-1, arc=Math.min(air*0.35, 32.2*ad*ad/8), h1=short?0:3.5;
-  const rem=D-air, v0=sp*0.55, v1=Math.max(12,v0*0.35), gd=short?2*rem/(v0+v1):0, acc=short?(v0-v1)/gd:0, hop=Math.min(4,arc*0.12);
-  const fn=tt=>{ const e=tt-t0; if(e<=ad){ const u=e/ad, s=air*u; return [from[0]+ux*s, from[1]+uy*s, 5+(h1-5)*u+arc*4*u*(1-u)]; }
-    const g=Math.min(gd,e-ad), s=air+v0*g-0.5*acc*g*g, left=1-(s-air)/(rem||1); return [from[0]+ux*s, from[1]+uy*s, Math.max(0.2, hop*left*left*Math.abs(Math.sin(Math.PI*(s-air)/28)))]; };
+  const air=Math.min(D>150?Math.max(D*0.6,D-60):D, ofCarry(f)), ad=Math.max(0.25,air/sp), short=air<D-1, arc=Math.min(air*0.35, 32.2*ad*ad/8), h1=short?0.15:3.5;
+  const aimAt=[from[0]+ux*air, from[1]+uy*air], Q=physThrow(from,aimAt,t0,sp,5,h1,short), ta=Q.dur;   /* DW 2026-12-02: flown through the wind */
+  const L0=[Q.end[0],Q.end[1]], off=(L0[0]-aimAt[0])*(-uy)+(L0[1]-aimAt[1])*ux, end=short?[to[0]-uy*off, to[1]+ux*off]:L0;
+  const rem=short?Math.hypot(end[0]-L0[0],end[1]-L0[1]):0, rx=rem?(end[0]-L0[0])/rem:ux, ry=rem?(end[1]-L0[1])/rem:uy;
+  const v0=sp*0.55, v1=Math.max(12,v0*0.35), gd=short?2*rem/(v0+v1):0, acc=short?(v0-v1)/(gd||1):0, hop=Math.min(4,arc*0.12);
+  const fn=tt=>{ const e=tt-t0; if(e<=ta) return Q.fn(tt);
+    const g=Math.min(gd,e-ta), s=v0*g-0.5*acc*g*g, left=1-s/(rem||1); return [L0[0]+rx*s, L0[1]+ry*s, Math.max(0.2, hop*left*left*Math.abs(Math.sin(Math.PI*s/28)))]; };
   const cutSpot=D>60?[from[0]+ux*D*CUT_AT, from[1]+uy*D*CUT_AT]:null;   /* the cutoff man: 70% of the way to the base, on the line */
-  P.ballFly={from,to,t0,dur:ad+gd,arc,fn,of:f,len:D,ux,uy,cutSpot}; }   /* DW: a short throw lands, bounces, slows and rolls the rest of the way */
+  P.ballFly={from,to,t0,dur:ta+gd,arc,fn,of:f,len:D,ux,uy,cutSpot,phys:true}; }   /* DW: a short throw lands, bounces, slows and rolls the rest of the way */
 function tryCut(P,t){ const b=P.ballFly, c=P.cutter; if(!b||!b.of||!c||P.cutPending) return 'none';
   let best=null; for(let tt=t; tt<=b.t0+b.dur; tt+=0.02){ const q=b.fn(tt), d=Math.hypot(q[0]-c.x,q[1]-c.y), reach=rangeSpeed(c)*Math.max(0,tt-t-0.15)*0.9+3, toEnd=Math.hypot(q[0]-b.to[0],q[1]-b.to[1]); if(toEnd<12) break; if(d<=reach){ if(!best) best={tt,q,first:true}; if(q[2]<=CUT_HIGH){ best={tt,q}; break; } } }
   if(!best) return 'missed'; if(best.first) return 'high';
@@ -7078,7 +7092,31 @@ function wildThrow(P,f,t0){ const b=P.ballFly, from=b.from, to=b.to, D=Math.hypo
     const g=Math.min(dur2,e-dur1), s_=v1*g-0.5*(v1/dur2)*g*g, u=Math.min(1,s_/(Lp||1)), hop=Math.max(0, (kind==='high'?H:2.2)*Math.pow(1-u,2)*Math.abs(Math.cos(Math.PI*u*2.5)));
     return [M[0]+(E[0]-M[0])*u, M[1]+(E[1]-M[1])*u, Math.max(0.15,hop)]; };
   P.ballFly={from,to:E,t0,dur:dur1+dur2,arc:0,fn,len:D,ux,uy,wild:{kind,M,E,tPast:t0+dur1}}; P.wildBy=f.pos; P.wildKind=kind; }
-function throwBall(P,from,to,t0,speed){ const d=Math.hypot(to[0]-from[0],to[1]-from[1]), dur=Math.max(0.25,d/speed); P.ballFly={from,to,t0,dur,arc:Math.min(d*0.35, 32.2*dur*dur/8)}; }   // DW: weaker arm = slower throw with more hump (real gravity for the time it's in the air)
+/* DW 2026-12-02: a throw flies through the same air as the flag. The fielder aims for calm air (to arrive in distance/speed seconds),
+   then drag and the wind act on it: into the wind it dies and comes in late and low, with the wind it carries, across it drifts off line. */
+function windNow(h){ let m=0,d=0; try{ m=WIND.mph||0; d=WIND.dir||0; }catch(e){} if(!m) return [0,0]; let g=1; try{ if(flag&&flag.ts!=null) g=Math.max(0,1+0.25*Math.sin(flag.ts*0.9)+0.15*Math.sin(flag.ts*2.7+1)+0.1*Math.sin(flag.ts*5.3+2)); }catch(e){}
+  const k=m*1.4667*g*Math.min(1.2,0.55+0.45*Math.max(0,h)/10), a=d*Math.PI/180; return [Math.sin(a)*k, Math.cos(a)*k]; }
+function physThrow(from,to,t0,speed,h0,h1,stopAtGround){ const D=Math.hypot(to[0]-from[0],to[1]-from[1])||1, ux=(to[0]-from[0])/D, uy=(to[1]-from[1])/D, Ta=Math.max(0.25,D/speed), PK=PITCH_DRAG_K, DT=1/240;
+  const W=windNow(6), Wx=W[0], Wy=W[1];
+  const run=(v0,wind,tMax)=>{ let x=from[0],y=from[1],h=h0,vx=v0[0],vy=v0[1],vh=v0[2],t=0; const pts=[[x,y,h]]; let hitG=false;
+    for(let n=0;n<2400;n++){ const air=h>0.2, hf=air?wind*Math.min(1.2,0.55+0.45*Math.max(0,h)/10)/Math.min(1.2,0.55+0.45*6/10):0, rx=vx-Wx*hf, ry=vy-Wy*hf, sp=Math.hypot(rx,ry,vh);
+      vx+=-PK*sp*rx*DT; vy+=-PK*sp*ry*DT; vh+=(-32.17-PK*sp*vh)*DT;
+      if(!air && vh<=0.5){ const hs=Math.hypot(vx,vy)||1, dv=Math.min(hs,14*DT); vx-=vx/hs*dv; vy-=vy/hs*dv; vh=Math.max(vh,0); }   /* rolling */
+      x+=vx*DT; y+=vy*DT; h+=vh*DT; t+=DT;
+      if(h<=0.15 && vh<0){ if(stopAtGround && tMax==null){ h=0.15; pts.push([x,y,h]); hitG=true; break; } h=0.15; vh=Math.abs(vh)>6?Math.abs(vh)*0.35:0; vx*=0.8; vy*=0.8; }   /* skips off the ground */
+      pts.push([x,y,Math.max(0.15,h)]);
+      if(tMax!=null){ if(t>=tMax) break; } else { const al=(x-from[0])*ux+(y-from[1])*uy; if(al>=D) break; if(h<=0.2 && Math.hypot(vx,vy)<3) break; } }
+    return {pts,T:t,end:[x,y,h],ve:[vx,vy,vh],hitG}; };
+  const v=[ux*D/Ta, uy*D/Ta, (h1-h0)/Ta+16.085*Ta];
+  /* he feels the wind and allows for most of it (THROW_WIND_AIM); the rest shows up as a throw that is late, high, short or off line */
+  for(let i=0;i<10;i++){ const r=run(v,THROW_WIND_AIM,Ta), e=[to[0]-r.end[0], to[1]-r.end[1], h1-r.end[2]]; if(Math.hypot(e[0],e[1],e[2])<0.02) break; v[0]+=e[0]/Ta; v[1]+=e[1]/Ta; v[2]+=e[2]/Ta; }
+  const F=run(v,1,null), P=F.pts, T=Math.max(0.2,F.T);
+  const fn=tt=>{ const fi=Math.max(0,Math.min(P.length-1.000001,(tt-t0)/DT)), i=fi|0, k=fi-i, p0=P[i], p1=P[Math.min(P.length-1,i+1)]; return [p0[0]+(p1[0]-p0[0])*k, p0[1]+(p1[1]-p0[1])*k, p0[2]+(p1[2]-p0[2])*k]; };
+  return {fn,dur:T,end:F.end,ve:F.ve,hitG:F.hitG,D,ux,uy}; }
+const THROW_WIND_AIM=0.7;
+function throwBall(P,from,to,t0,speed){ const d=Math.hypot(to[0]-from[0],to[1]-from[1]), dur0=Math.max(0.25,d/speed), Q=physThrow(from,to,t0,speed,5,3.5,false);
+  P.ballFly={from,to,t0,dur:Q.dur,arc:Math.min(d*0.35, 32.2*dur0*dur0/8),fn:Q.fn,len:d,ux:Q.ux,uy:Q.uy,phys:true}; }   // DW: weaker arm = slower throw with more hump; 2026-12-02 flown through the wind
+window.__wt={throwBall:(...a)=>throwBall(...a),ofThrow:(...a)=>ofThrow(...a),W:()=>WIND};   /* test hook */
 const PITCHER_SPOT={pos:'P', kind:'P', x:0, y:50};
 // DW: every base is covered all the time. If a base's own man is busy with the ball, the next one in line takes it.
 const COVER_ORDER={D:['1B','P','2B'], W:'nearest:SS,MI,2B,P', A:['3B','SS','MI'], X:['C'], S:['P']};   // DW: 2nd = whoever of SS/MI/2B/pitcher is closest and isn't playing the ball   // DW: if the 1st baseman is making the play the pitcher covers 1st
@@ -10207,7 +10245,8 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const softness=Math.max(0,Math.min(1,(108-evMph)/40));
   const kA=WIND_EFFECT*(alongMph<0?(1-0.45*(opts.cut||0))*headK:1+TAIL_SOFT*softness)*soft,   /* DW: a stiff wind out makes a home run hitter out of anyone */ kC=WIND_EFFECT*WIND_CROSS*soft, alE=alongMph*MPH;
   const wAx=alE*ux*kA + (W0x-al*ux)*kC, wAz=alE*uz*kA + (W0z-al*uz)*kC;
-  const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);              // wind is lighter near the ground, stronger up high
+  const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);
+  const gT0=opts.gustT0, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
   // DW: an opposite-field slicer (lefty to left, righty to right) sometimes hooks on toward the line
   const hand=opts.hand||0, oppo=hand && sprayDeg*hand< -8, slice=oppo && evMph>55 && rng()<SLICE_CHANCE ? Math.sign(sprayDeg)*(0.04+0.045*rng())*Math.min(1,(Math.abs(sprayDeg)-8)/15+0.4) : 0;
   /* DW 2026-11-18: a ball hit with no spin knuckles on its way out (more with strong hitters): small random side-to-side and up/down dancing */
@@ -10215,7 +10254,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const out=[]; let t=0, landed=null, hr=false, foul=false, wall=false, grd=false, bounces=0, rolling=false, hop2=null, hop2At=null, wallAt=null, eyeHit=false, impacts=[], poleHit=false, boardHit=false;   /* DW: impact sounds */
   for(let n=0;n<240*14;n++){
     // air moves with the wind (same wind the flag shows); drag and lift act on the ball's speed through the air
-    const airborne=p[1]>0.2 && !rolling, wf=airborne?wAt(p[1]/FT):0, r0=airborne?[v[0]-wAx*wf,v[1],v[2]-wAz*wf]:v;
+    const airborne=p[1]>0.2 && !rolling, wf=airborne?wAt(p[1]/FT)*(gT0!=null?gF(gT0+t)/g0:1):0, r0=airborne?[v[0]-wAx*wf,v[1],v[2]-wAz*wf]:v;
     const sp=Math.hypot(r0[0],r0[1],r0[2]);
     let ax=-k*BALL.Cd*sp*r0[0], ay=-k*BALL.Cd*sp*r0[1]-9.81, az=-k*BALL.Cd*sp*r0[2];
     if(!rolling){ const Cl=BALL.Cl+spinCl, hz=Math.hypot(r0[0],r0[2])||1; ax+=-k*Cl*sp*(r0[1]*r0[0]/hz); ay+=k*Cl*sp*hz; az+=-k*Cl*sp*(r0[1]*r0[2]/hz);
@@ -10344,7 +10383,7 @@ addEventListener('keyup',e=>{ const a={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',A
 addEventListener('blur',()=>{ DEF.K={}; });
 addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||!P.practice||P.pending||P.ballFly) return; const cv=renderer.domElement, rc=cv.getBoundingClientRect(); if(e.clientX<rc.left||e.clientX>rc.right||e.clientY<rc.top||e.clientY>rc.bottom) return;
   let best=null, bd=70; for(const f of FIELDERS.list){ if(f.isRun||f.kind==='R'||f.kind==='BR'||!f.mats) continue; const v=W(f.x,f.y,3).project(camera), px=rc.left+(v.x+1)/2*rc.width, py=rc.top+(1-v.y)/2*rc.height, d=Math.hypot(px-e.clientX,py-e.clientY); if(d<bd){ bd=d; best=f; } } if(best) defGive(best); });
-function hit(ev,la,spray,opts={}){ PPL.bGone=false; window.__PPL=PPL;
+function hit(ev,la,spray,opts={}){ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   flight=simulate(ev,la,spray,false,WIND.mph,WIND.dir,opts); window.__lastFl=flight; try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
   window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
