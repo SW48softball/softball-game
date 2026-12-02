@@ -1244,7 +1244,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=331';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=332';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -9466,9 +9466,10 @@ function chBuildWall(){
     const fm=chFace(a0,a1,0,HT,c,{alpha:true}); for(const r of rects) chZadd(r.id,fm,r.u0,r.v0,r.u1,r.v1,r.draw,r.live); }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
   // the live light panel (scoreboard) and the video screen: self-lit, on their own meshes just in front of the wall
-  const lc=lbPanel(window.__LBD||null), lt=chTex(lc), led=chFace(CH.led.a0,CH.led.a1,CH.led.h0,CH.led.h1,lc,{basic:true,back:CH.back-0.25,order:2}); led.material.map=lt;
+  const chFront=(a0,a1)=>{ let bay=0; for(let k=0;k<CH_PIL.length-1;k++){ const [b0,b1]=chBay(k); if(a0>=b0-1e-6 && a0<=b1) { bay=k; break; } } const [b0,b1]=chBay(bay), P=chP(b0,CH.back), Q=chP(b1,CH.back), ex=Q[0]-P[0], ey=Q[1]-P[1]; let m=CH.back; for(const a of [a0,a1]){ const t=a*Math.PI/180, dx=Math.sin(t), dy=Math.cos(t), den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) continue; const sR=(P[0]*ey-P[1]*ex)/den; m=Math.min(m, sR-fenceR(a)); } return m-0.35; };   /* DW 2026-12-02: in front of the wall panel at both ends */
+  const lc=lbPanel(window.__LBD||null), lt=chTex(lc), led=chFace(CH.led.a0,CH.led.a1,CH.led.h0,CH.led.h1,lc,{basic:true,back:chFront(CH.led.a0,CH.led.a1),order:2}); led.material.map=lt;
   const vc=rCanvas(1600,1); vc.height=Math.round(1600*(CH.scr.h1-CH.scr.h0)/((chA(2486)-chA(2270))*Math.PI/180*(fenceR(9)+CH.back)));
-  VB.card=vc; VB.cardTex=chTex(vc); window.__LBcard=vc; const scr=chFace(CH.scr.a0,CH.scr.a1,CH.scr.h0,CH.scr.h1,vc,{basic:true,back:CH.back-0.25,order:2}); scr.material.map=VB.cardTex;
+  VB.card=vc; VB.cardTex=chTex(vc); window.__LBcard=vc; const scr=chFace(CH.scr.a0,CH.scr.a1,CH.scr.h0,CH.scr.h1,vc,{basic:true,back:chFront(CH.scr.a0,CH.scr.a1),order:2}); scr.material.map=VB.cardTex;
   const corners=(m)=>{ m.updateMatrixWorld(true); const w=m.geometry.parameters.width/2, h=m.geometry.parameters.height/2; return [[-w,h],[w,h],[w,-h],[-w,-h]].map(([x,y])=>m.localToWorld(new THREE.Vector3(x,y,0))); };
   window.__CHB={canvas:lc, tex:lt, led:corners(led), vb:corners(scr)};
   chZadd('led',led,0,0,1,1,null,()=>window.__CHB.canvas); chZadd('vb',scr,0,0,1,1,null,()=>VB.card);
@@ -9714,7 +9715,8 @@ function chHit(path){ if(!path||path.length<2) return null; const P=q=>Array.isA
         continue; }
       if(z>L.h(a)+0.35) continue;   /* DW 2026-11-24: off the very top = off it (it drops), not over */
       if(L.name==="the clock tower"){ const dx=(a-CH_CLOCK.a)*Math.PI/180*R; if(Math.hypot(dx,z-CH_CLOCK.h)<=CH_CLOCK.R+0.15) return {name:"the clock", sound:'gong', i, t}; }
-      return {name:L.name, sound:L.name==="Helmer's Wall"?'concrete':/scoreboard|video board/.test(L.name)?'glass':'metal', i, t}; } }
+      const inF=Q=>Q && a>=Q.a0 && a<=Q.a1 && z>=Q.h0-0.1 && z<=Q.h1+0.1;   /* DW 2026-12-02: glass only on the lit faces, concrete around them */
+      return {name:L.name, sound:(inF(CH.scr)||inF(CH.led))?'glass':'concrete', i, t}; } }
   return null; }
 function chHitSound(kind,vol){ if(kind==='glass' && window.__impactSound){ window.__impactSound('glass',40); return; } try{ const AC=window.__chAC||(window.__chAC=new (window.AudioContext||window.webkitAudioContext)()); if(AC.state==='suspended') AC.resume();
   const now=AC.currentTime, out=AC.createGain(); out.gain.value=(vol==null?0.8:vol); out.connect(AC.destination);
@@ -16841,7 +16843,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=331'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=332'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
