@@ -15650,15 +15650,15 @@ addEventListener('touchend',()=>clearTimeout(lp),{passive:true}); addEventListen
 <style>/* DW 2026-11-23 home screen */
 #teamPick.home{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0a0f16 75%);font-family:'Barlow Condensed',system-ui,sans-serif;color:#eef3f1;overflow:auto;padding:12px;box-sizing:border-box}
 #teamPick .hsCard{width:min(760px,100%);max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,22,32,.94);border:1px solid #2d4258;border-radius:14px;padding:18px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#teamPick h1{margin:0;font-size:34px;letter-spacing:.06em;color:#ffe600;text-transform:uppercase}
+#teamPick h1{margin:0;font-size:34px;letter-spacing:.06em;color:#ff3340;text-transform:uppercase}
 #teamPick .hsSub{opacity:.75;font:500 14px Inter,system-ui,sans-serif;margin:2px 0 12px}
-#teamPick .hsStep{border-top:1px solid #24364a;padding:10px 0 8px}
-#teamPick .hsStep>b{display:block;font-size:17px;letter-spacing:.07em;text-transform:uppercase;color:#9fc3e8;margin-bottom:6px}
+#teamPick .hsStep{border-top:2px solid #2c5fb8;padding:12px 0 10px}
+#teamPick .hsStep>b{display:block;font-size:17px;letter-spacing:.07em;text-transform:uppercase;color:#3f82ff;margin-bottom:6px}
 #teamPick .hsOpts{display:flex;flex-wrap:wrap;gap:8px}
 #teamPick .hsOpt{display:flex;gap:8px;align-items:flex-start;border:1px solid #2d4258;border-radius:9px;padding:8px 11px;cursor:pointer;background:#111c28;font:500 15px Inter,system-ui,sans-serif;flex:1 1 300px}
-#teamPick .hsOpt:hover{border-color:#5f8bb8}#teamPick .hsOpt.on{border-color:#ffe600;background:#1b2a1c}
+#teamPick .hsOpt:hover{border-color:#3f82ff}#teamPick .hsOpt.on{border-color:#ff3340;background:#2a1519}
 #teamPick .hsOpt.dis{opacity:.45;cursor:not-allowed}
-#teamPick .hsOpt input{margin-top:3px;accent-color:#ffe600}
+#teamPick .hsOpt input{margin-top:3px;accent-color:#ff3340}
 #teamPick .hsOpt small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}
 #teamPick select,#teamPick input[type=date]{font:500 15px Inter,system-ui,sans-serif;background:#18222e;color:#eef3f1;border:1px solid #2c3a4a;border-radius:7px;padding:5px 7px;max-width:100%}
 #teamPick label.hsRow{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;flex-wrap:wrap;margin:5px 0;font:500 15px Inter,system-ui,sans-serif;width:auto!important}
@@ -15668,13 +15668,23 @@ addEventListener('touchend',()=>clearTimeout(lp),{passive:true}); addEventListen
 #teamPick .hsNote{font:400 13px Inter,system-ui,sans-serif;opacity:.8;margin:6px 0 0;line-height:1.4}
 #teamPick .hsSave{font:500 14.5px Inter,system-ui,sans-serif;background:#122133;border:1px solid #2d4258;border-radius:9px;padding:8px 12px;margin-top:4px}
 #teamPick .hsGo{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
-#teamPick .hsGo button{font:700 20px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:9px 26px;border-radius:9px;border:0;background:#ffe600;color:#111;cursor:pointer}
+#teamPick .hsGo button{font:700 20px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:9px 26px;border-radius:9px;border:0;background:#ff3340;color:#fff;cursor:pointer}
 #teamPick .hsGo button:disabled{opacity:.4;cursor:not-allowed}
-#teamPick .hsGo button.sec{background:#26384b;color:#eef3f1}
+#teamPick .hsGo button.sec{background:#1f4fa8;color:#fff}
 #teamPick .hide,#teamPick label.hsRow.hide{display:none!important}
 #teamPick .hsPl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:6px}
 #teamPick .hsPl label{display:flex;gap:6px;align-items:center;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
-#teamPick .hsPl h5{grid-column:1/-1;margin:8px 0 2px;font:700 15px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;color:#ffe600;text-transform:uppercase}
+#teamPick .hsPl h5{grid-column:1/-1;margin:8px 0 2px;font:700 15px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;color:#3f82ff;text-transform:uppercase}
+
+#teamPick .hsPics{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:2px solid #2c5fb8;border-radius:12px;background:#0d1724}
+#teamPick .hsPic{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,system-ui,sans-serif;color:#cfd9e6;text-align:center;flex:0 0 auto}
+#teamPick .hsPic img.fld{height:78px;width:auto;border-radius:7px;border:1px solid #2d4258;background:#111c28}
+#teamPick .hsPic canvas{border-radius:50%}
+#teamPick .hsPic .tms{display:flex;align-items:center;gap:8px;height:78px}
+#teamPick .hsPic .tms img{height:64px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#teamPick .hsPic .tms .mono{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1f4fa8;color:#fff;font:800 22px 'Barlow Condensed',system-ui,sans-serif}
+#teamPick .hsPic .tms i{font:800 18px 'Barlow Condensed',system-ui,sans-serif;color:#ff3340;font-style:normal}
+#teamPick .hsPic small{max-width:170px;opacity:.85;font-weight:500}
 #teamPick .hsSmall{font:600 13px Inter,system-ui,sans-serif;padding:3px 10px;border-radius:6px;border:1px solid #2d4258;background:#18222e;color:#eef3f1;cursor:pointer;margin-right:6px}
 #derbyHud{position:fixed;right:14px;bottom:14px;z-index:40;width:300px;cursor:move;touch-action:none;user-select:none;background:rgba(8,14,22,.88);border:1px solid #c9a400;border-radius:10px;padding:8px 12px;color:#eef3f1;font:500 13px Inter,system-ui,sans-serif;pointer-events:auto}
 #derbyHud.lefty{right:auto;left:14px}   /* DW: lower right for a righty, lower left for a lefty (out of the batter's way) */
@@ -16100,9 +16110,9 @@ function showHome(start){ let w=$('teamPick'); if(w) w.remove(); const D=documen
   const curMode=LS('sbMode')||'cpu', gt=LS('sbGameType')||'derby', dSel=(()=>{ try{ return JSON.parse(LS('sbDerbyPlayers')||'[]'); }catch(e){ return []; } })();
   const plList=TEAMS.concat([{name:'Other players', lineup:window.__GUESTS||[]}]).map(t=>'<h5>'+esc(t.name)+'</h5>'+(t.lineup0||t.lineup).map(p=>'<label><input type="checkbox" class="hsDP" value="'+esc(p.name)+'"'+(dSel.includes(p.name)?' checked':'')+'> '+esc(p.name)+'</label>').join('')).join('');
   w=D.createElement('div'); w.id='teamPick'; w.className='home';
-  w.innerHTML='<div class="hsCard"><h1>Softball</h1><div class="hsSub">Pick how you want to play. <b class="kPulse" style="color:#ffe600">Press K any time for the controls.</b></div>'
+  w.innerHTML='<div class="hsCard"><h1>Softball</h1><div class="hsSub">Pick how you want to play. <b class="kPulse" style="color:#ff3340">Press K any time for the controls.</b></div><div class="hsPics" id="hsPics"></div>'
    +'<div class="hsStep"><b>Start</b><div class="hsOpts">'+opt('hsStart','new','Start a new game','Pick the mode, teams, field and wind',(!sum&&!dsum&&!bsum)||start==='new')+opt('hsStart','resume','Resume game',sum?esc(sum):'No game in progress',!!sum&&start!=='new'&&!onD&&!onB,!sum)+(dsum?opt('hsStart','resumeDerby','Resume Home Run Derby',esc(dsum),onD&&start!=='new',false):'')+(bsum?opt('hsStart','resumeBp','Resume Batting Practice',esc(bsum),onB&&start!=='new',false):'')+'</div></div>'
-   +'<div id="hsNew"><div class="hsStep"><b>Game, derby, batting practice or defense</b><div class="hsOpts">'+opt('hsType','game','Game','A full game between two teams',gt!=='derby'&&gt!=='bp')+opt('hsType','derby','Home Run Derby','Pick the hitters and how many make round 2 and the finals',gt==='derby')+opt('hsType','bp','Batting Practice','Pick any hitter and a defense, and hit as long as you want',gt==='bp')+opt('hsType','drill','Infield drill','Rapid-fire grounders at one infielder: watch his plays and tune how fielders move',false)+opt('hsType','defpr','Defense practice','Run a fielder around with the arrow keys and throw with W A D S X',false)+'</div></div>'
+   +'<div id="hsNew"><div class="hsStep"><b>Game, derby, practice or pitching</b><div class="hsOpts">'+opt('hsType','game','Game','A full game between two teams',gt!=='derby'&&gt!=='bp')+opt('hsType','derby','Home Run Derby','Pick the hitters and how many make round 2 and the finals',gt==='derby')+opt('hsType','bp','Batting Practice','Pick any hitter and a defense, and hit as long as you want',gt==='bp')+opt('hsType','drill','Infield drill','Rapid-fire grounders at one infielder: watch his plays and tune how fielders move',false)+opt('hsType','defpr','Defense practice','Run a fielder around with the arrow keys and throw with W A D S X',false)+opt('hsType','psb','Pitching sandbox','Rapid fire: pick any pitcher and throw pitch after pitch at his ratings, with a batter standing in',LS('sbPsb')==='1')+'</div></div>'+'<div id="hsPsb" class="hsStep"><b>Pitching sandbox</b><label class="hsRow"><span>Pitcher</span><select id="hsPsbP">'+Object.keys(window.__RP||{}).sort().map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><label class="hsRow"><span>Batter</span><select id="hsPsbB">'+TEAMS.concat([{name:'Other players',lineup:window.__GUESTS||[]}]).map(t=>'<optgroup label="'+esc(t.name)+'">'+(t.lineup0||t.lineup).map(p=>'<option>'+esc(p.name)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+'<div class="hsNote">Pitch with Q W E / A S D / Z X C (F = waste pitch). The batter never swings: every pitch is called, the count runs like a game (starts 1-1), and the tally keeps strikes, balls, walks and strikeouts. No fakes, so the next pitch is ready right away. Your pitcher and batter are remembered.</div></div>'
    +'<div class="hsStep"><b>1. Field and ball</b><label class="hsRow"><span>Field</span><select id="hsPark">'+parks+'</select></label><label class="hsRow"><span>Ball</span><select id="hsBall">'+Object.keys(BALLS).map(k=>'<option value="'+k+'">'+BALLS[k].name+'</option>').join('')+'</select></label></div>'
    +'<div id="hsBP" class="hsStep"><b>Batting practice</b><label class="hsRow"><span>Team</span><select id="hsBpTeam">'+TEAMS.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'<option value="g">Other players</option></select></label><label class="hsRow"><span>Hitter</span><select id="hsBpBat"></select></label><label class="hsRow"><span>Defense</span><select id="hsBpDef">'+names.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label>'
      +'<div class="hsOpts" style="margin-top:6px">'+opt('hsBpP','bp','BP pitching','Strike-Mid every pitch, a tumbler, with his normal misses',LS('sbBpPitch')!=='real')+opt('hsBpP','real','Real pitching','The pitcher works you like in a game, trying to get you out',LS('sbBpPitch')==='real')+'</div>'
@@ -16138,19 +16148,49 @@ function showHome(start){ let w=$('teamPick'); if(w) w.remove(); const D=documen
     const c2=q('#hsCut2'), cF=q('#hsCutF'), o2=(c2.dataset.u?c2.value:'')||LS('sbDerbyCut2')||'4', oF=(cF.dataset.u?cF.value:'')||LS('sbDerbyCutF')||'2';
     c2.innerHTML='<option value="0">No round 2</option>'+Array.from({length:Math.max(0,nP-2)},(_,k)=>k+2).map(n=>'<option value="'+n+'">Top '+n+'</option>').join(''); c2.value=[...c2.options].some(o=>o.value===o2)?o2:(c2.options.length>1?String(Math.min(4,nP-1)):'0');
     const top=+c2.value||nP; cF.innerHTML='<option value="0">No finals</option>'+Array.from({length:Math.max(0,top-2)},(_,k)=>k+2).map(n=>'<option value="'+n+'">Top '+n+'</option>').join(''); cF.value=[...cF.options].some(o=>o.value===oF)?oF:(cF.options.length>1?'2':'0');
-    q('#hsDerby').classList.toggle('hide',!dby); q('#hsBP').classList.toggle('hide',!bpm); { const dd=/^(drill|defpr)$/.test(val('hsType')); q('#hsGameOnly').classList.toggle('hide',dby||bpm||dd); q('#hsRules').classList.toggle('hide',dby||bpm||dd); } q('#hsDN').textContent=nP+' picked';
+    q('#hsDerby').classList.toggle('hide',!dby); q('#hsBP').classList.toggle('hide',!bpm); { q('#hsPsb').classList.toggle('hide',val('hsType')!=='psb'); const dd=/^(drill|defpr|psb)$/.test(val('hsType')); q('#hsGameOnly').classList.toggle('hide',dby||bpm||dd); q('#hsRules').classList.toggle('hide',dby||bpm||dd); } q('#hsDN').textContent=nP+' picked';
     q('#hsNew').classList.toggle('hide',!nw); q('#hsOnline').classList.toggle('hide',md!=='online'); q('#hsSideRow').classList.toggle('hide',md!=='cpu');
     q('#hsPickBox').classList.toggle('hide',!wp); q('#hsDateRow').classList.toggle('hide',wp);
     q('#hsMphV').textContent=q('#hsMph').value; q('#hsChgV').textContent=q('#hsChg').value;
     const off=nw&&(md==='online'||(dby&&!nP)); q('#hsPlay').disabled=off; q('#hsWhy').textContent=!off?'':dby?'Tick at least one hitter.':'Online play is not ready yet. Pick 2, 3 or 4 to play now.'; q('#hsPlay').textContent=nw?'Play ball':val('hsStart')==='resumeDerby'?'Resume derby':val('hsStart')==='resumeBp'?'Resume batting practice':'Resume game'; };
+  { const pp=LS('sbPsbPitcher'), pb=LS('sbPsbBatter'); if(pp && [...q('#hsPsbP').options].some(o=>o.value===pp)) q('#hsPsbP').value=pp; if(pb && [...q('#hsPsbB').options].some(o=>o.value===pb)) q('#hsPsbB').value=pb; }
   w.addEventListener('change',sync); w.addEventListener('input',sync); sync();
+
+  /* DW 2026-12-02: pictures of what you picked: field, ball, teams, and a flag for the wind */
+  { const box=q('#hsPics'), WD={calm:null,outL:-35,outC:0,outR:35,inL:145,inC:180,inR:-145,lr:90,rl:-90};
+    const ballCv=document.createElement('canvas'); ballCv.width=ballCv.height=144; ballCv.style.width=ballCv.style.height='72px';
+    const drawBall=()=>{ const g=ballCv.getContext('2d'), B=window.BALL_SPIN; g.clearRect(0,0,144,144);
+      if(B && B.complete && B.naturalWidth){ g.drawImage(B,0,0,128,128,-10,-10,164,164);   /* one frame of the 6x6 spin sheet (the real ball from DW's video) */ }
+      else { g.fillStyle='#e8f04a'; g.beginPath(); g.arc(72,72,66,0,7); g.fill(); } };
+    const flagSvg=(a,mph)=>{ const calm=a==null||mph<0.5, L=Math.min(46,16+mph*1.7), r=(a||0);
+      return '<svg width="120" height="92" viewBox="0 0 120 92"><path d="M60 88 L14 42 Q60 -10 106 42 Z" fill="#1d5c2e" stroke="#3a8a4c" stroke-width="1.5"/><path d="M60 88 L42 70 L60 52 L78 70 Z" fill="#a8743f"/>'
+        +'<circle cx="60" cy="46" r="2.5" fill="#ddd"/>'
+        +(calm?'<line x1="60" y1="46" x2="60" y2="14" stroke="#eee" stroke-width="2.5"/><path d="M60 14 L66 16 L64 34 L60 32 Z" fill="#ff3340"/>'
+          :'<g transform="translate(60 46) rotate('+r+')"><line x1="0" y1="0" x2="0" y2="'+(-L)+'" stroke="#ff3340" stroke-width="3"/><path d="M0 '+(-L-12)+' L-8 '+(-L+2)+' L8 '+(-L+2)+' Z" fill="#ff3340"/></g>'
+          +'<line x1="60" y1="46" x2="60" y2="12" stroke="#eee" stroke-width="2.5"/><path d="M60 12 L'+(60+(r>=0?1:-1)*Math.round(10+mph))+' '+(18+Math.round(Math.max(0,8-mph)))+' L60 24 Z" fill="#ff3340"/>')   /* the pennant streams toward the side the wind blows to; the arrow shows exactly where */
+        +'</svg>'; };
+    const PB_=window.__PARKS_BASE||'';
+    const upd=()=>{ const pk=q('#hsPark').value, pn=(q('#hsPark').selectedOptions[0]||{}).textContent||'', bk=q('#hsBall').value, bn=(BALLS[bk]||{}).name||'';
+      const g=val('hsType')||'game', game=!/^(derby|bp|drill|defpr|psb)$/.test(g), vis=q('#hsVis').value, hom=q('#hsHome').value;
+      let a=null, mph=0, wt='';
+      if(val('hsWind')==='pick'){ const d=q('#hsDir').value; a=WD[d]; mph=a==null?0:+q('#hsMph').value; wt=a==null?'Calm':(q('#hsDir').selectedOptions[0]||{}).textContent+', '+mph+' mph'; }
+      else { try{ const id=String(pk).replace(/Real$/,'').replace(/\d+$/,''), C=CITY_WX[PARK_CITY[id]||'viera'], m=Math.max(0,Math.min(11,(parseInt((q('#hsDate').value||'2026-06-15').split('-')[1],10)||6)-1));
+          if(C.roof){ wt=C.city+': no wind'; } else { mph=Math.round(C.mph[m]*(/^night/.test(pk)?0.8:1)); a=C.from[m]+180-C.brg; a=((a%360)+540)%360-180; wt='Real wind: about '+mph+' mph, usually '+windWords(a); } }catch(e){ wt='Real wind'; } }
+      const logo=n=>(typeof teamLogoKey==='function'&&teamLogoKey(n))?teamLogoImg(n,'64px').replace('margin-right:.4em;',''):'<span class="mono">'+n.split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase()+'</span>';
+      box.innerHTML='<div class="hsPic"><img class="fld" alt="" src="'+PB_+'parks/pics/'+pk+'_field.jpg" onerror="this.onerror=null;this.src=\''+PB_+'parks/pics/'+pk+'_plate.jpg\'"><small>'+pn.replace(/ \(LF.*/,'')+'</small></div>'
+        +'<div class="hsPic" id="hsBallPic"><small>'+bn.replace(/ \(.*/,'')+'</small></div>'
+        +(game?'<div class="hsPic"><div class="tms">'+logo(vis)+'<i>AT</i>'+logo(hom)+'</div><small>'+vis+' at '+hom+'</small></div>':'')
+        +'<div class="hsPic">'+flagSvg(a,mph)+'<small>'+wt+'</small></div>';
+      q('#hsBallPic').prepend(ballCv); drawBall(); };
+    let tq=0; const later=()=>{ clearTimeout(tq); tq=setTimeout(upd,30); }; w.addEventListener('change',later); w.addEventListener('input',later); upd(); setTimeout(upd,1500); }
   w.querySelectorAll('.hsOpt.dis input').forEach(i=>i.disabled=true);
   if(q('#hsCancel')) q('#hsCancel').onclick=()=>{ w.remove(); };
   q('#hsPlay').onclick=()=>{ if(q('#hsPlay').disabled) return;
-    const sv=val('hsStart'); if(sv!=='new'){ const want=sv==='resumeDerby'?'derby':sv==='resumeBp'?'bp':'game', cur=window.__derbyOn?'derby':window.__bpOn?'bp':'game'; if(want!==cur){ LS('sbGameType',want); try{ sessionStorage.setItem('sbHomeGo','1'); }catch(e){} location.reload(); return; } w.remove(); release(); return; }   /* switching between the game and the derby reloads; each keeps its own save */
-    if(/^(drill|defpr)$/.test(val('hsType'))){ LS('sbGameType','game'); LS('sbPark',q('#hsPark').value); { const bv=q('#hsBall').value; try{ if(bv===ballDefault(q('#hsPark').value)) localStorage.removeItem('sbBall'); else localStorage.setItem('sbBall',bv); }catch(e){} }   /* the game in progress is kept as it is */
+    const sv=val('hsStart'); if(sv!=='new'){ LS('sbPsb',null); const want=sv==='resumeDerby'?'derby':sv==='resumeBp'?'bp':'game', cur=window.__derbyOn?'derby':window.__bpOn?'bp':'game'; if(want!==cur){ LS('sbGameType',want); try{ sessionStorage.setItem('sbHomeGo','1'); }catch(e){} location.reload(); return; } w.remove(); release(); return; }   /* switching between the game and the derby reloads; each keeps its own save */
+    if(val('hsType')==='psb'){ LS('sbPsb','1'); LS('sbPsbPitcher',q('#hsPsbP').value); LS('sbPsbBatter',q('#hsPsbB').value); } else LS('sbPsb',null);
+    if(/^(drill|defpr|psb)$/.test(val('hsType'))){ LS('sbGameType','game'); LS('sbPark',q('#hsPark').value); { const bv=q('#hsBall').value; try{ if(bv===ballDefault(q('#hsPark').value)) localStorage.removeItem('sbBall'); else localStorage.setItem('sbBall',bv); }catch(e){} }   /* the game in progress is kept as it is */
       if(val('hsWind')==='real'){ LS('sbWind','city'); LS('sbWxDate',q('#hsDate').value); } else { LS('sbWind',q('#hsDir').value); LS('sbWindPick',q('#hsDir').value); try{ sessionStorage.setItem('sbHomeWind',JSON.stringify({mph:+q('#hsMph').value,chg:+q('#hsChg').value})); }catch(e){} }
-      try{ sessionStorage.setItem('sbHomeGo','1'); sessionStorage.setItem('sbDrillGo',val('hsType')); }catch(e){} location.reload(); return; }
+      try{ sessionStorage.setItem('sbHomeGo','1'); if(val('hsType')!=='psb') sessionStorage.setItem('sbDrillGo',val('hsType')); }catch(e){} location.reload(); return; }
     const dby=val('hsType')==='derby', bpm=val('hsType')==='bp'; LS('sbGameType',dby?'derby':bpm?'bp':'game'); if(!bpm) LS('sbDerbyState',null);
     if(bpm){ LS('sbBpBatter',q('#hsBpBat').value); LS('sbBpDefense',q('#hsBpDef').value); LS('sbBpPitch',val('hsBpP')||'bp'); LS('sbBpCur',null); LS('sbBpSave1',null); }
     if(dby){ const ticked=[...w.querySelectorAll('.hsDP:checked')].map(c=>c.value); order=order.filter(n=>ticked.includes(n)).concat(ticked.filter(n=>!order.includes(n))); LS('sbDerbyPlayers',JSON.stringify(order)); LS('sbDerbyCut2',q('#hsCut2').value); LS('sbDerbyCutF',q('#hsCutF').value); }
@@ -16468,7 +16508,7 @@ if(window.__homeHold) showHome('load');
 .fpBtn{font:inherit;background:#18222e;color:inherit;border:1px solid #2c3a4a;border-radius:6px;padding:3px 8px;cursor:pointer;max-width:340px;text-align:left;display:inline-flex;flex-direction:column;gap:1px}
 .fpBtn:hover{border-color:#ffe600}
 .fpBtn .fpName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
-.fpBtn .fpMore{font-size:11px;color:#ffe600;white-space:nowrap}
+.fpBtn .fpMore{font-size:11px;color:#ff5a63;white-space:nowrap}
 .fpPan{position:fixed;z-index:9000;background:#121821;border:1px solid #2a3442;border-radius:8px;overflow:auto;padding:4px;width:min(560px,96vw);box-shadow:0 8px 28px rgba(0,0,0,.55)}
 .fpRow{display:flex;align-items:center;gap:6px;padding:4px;border-radius:6px;cursor:pointer;color:#dfe6ee;font-size:13px;line-height:1.25}
 .fpRow:hover{background:#1f2b3a}.fpRow.on{background:#24364c;outline:1px solid #3d6a9a}
@@ -16499,7 +16539,7 @@ if(window.__homeHold) showHome('load');
     const btn=document.createElement('button'), pan=document.createElement('div');
     btn.type='button'; btn.className='fpBtn'; pan.className='fpPan'; pan.hidden=true;
     /* short name + an arrow and "pick" so it reads as a list (DW 2026-11-24 thought there was only 1 field); re-read every second because the game sets the value without a change event */
-    const label=()=>{ const o=sel.selectedOptions[0]; const t=(o?o.textContent:'Field').replace(/ \(LF.*/,''); if(btn.__t!==t){ btn.__t=t; btn.innerHTML=''; const a=document.createElement('span'); a.className='fpName'; a.textContent=t; const c=document.createElement('span'); c.className='fpMore'; c.textContent='Pick from '+[...sel.options].filter(x=>!x.disabled).length+' fields ▾'; btn.append(a,c); } };
+    const label=()=>{ const o=sel.selectedOptions[0]; const t=(o?o.textContent:'Field').replace(/ \(LF.*/,''); if(btn.__t!==t){ btn.__t=t; btn.innerHTML=''; const a=document.createElement('span'); a.className='fpName'; a.textContent=t; const c=document.createElement('span'); c.className='fpMore'; { const on=[...sel.options].filter(x=>!x.disabled).length, off=sel.options.length-on; c.textContent='Pick from '+on+' playable fields'+(off?' ('+off+' greyed out, coming later)':'')+' ▾'; } btn.append(a,c); } };
     setInterval(label,1000);
     sel.style.display='none'; sel.parentNode.insertBefore(btn,sel.nextSibling); document.body.appendChild(pan); label();
     sel.addEventListener('change',label);
@@ -16698,4 +16738,38 @@ function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.create
   h.globalAlpha=1; h.globalCompositeOperation='source-over'; L.width=L.height=0; o.src=(src.src||'rw')+':bat'; return o; }
 window.setBatColor=function(name,col){ if(!col||col==='As filmed') delete BATCOL[name]; else BATCOL[name]=col; try{ localStorage.setItem('sbBatColors',JSON.stringify(BATCOL)); }catch(e){}
   const k=rwKey(name), R=k&&window.__RW[k]; if(!R) return; R.tok=(R.tok||0)+1; R.img=null; R.ld=0; const Lv=window.__RWLIVE||[]; const j=Lv.indexOf(k); if(j>=0) Lv.splice(j,1); rwLoad(k); };
+</script>
+<script>/* DW 2026-12-02: Pitching sandbox (rapid fire) */
+(function(){ let on=false; try{ on=localStorage.getItem('sbPsb')==='1' && (localStorage.getItem('sbGameType')||'game')==='game'; }catch(e){} window.__psbOn=on; if(!on) return;
+  const P=localStorage.getItem('sbPsbPitcher')||'', B=localStorage.getItem('sbPsbBatter')||'';
+  const T={n:0,k:0,b:0,bb:0,so:0,hbp:0}, logs=[]; let cur=null, lastCount='', abs=0;
+  const findP=n=>{ for(const t of TEAMS.concat([{lineup:window.__GUESTS||[]}])){ const p=(t.all||t.lineup0||t.lineup||[]).find(x=>x.name===n); if(p) return p; } return null; };
+  { const _sg=saveGame; saveGame=function(){ if(window.__psbOn) return; return _sg.apply(this,arguments); };
+    const _sw=swingKey; swingKey=function(){ if(window.__psbOn) return; return _sw.apply(this,arguments); };   /* he takes every pitch */
+    const _say=ANN.say; ANN.say=function(){ if(window.__psbOn) return; return _say.apply(this,arguments); }; }
+  const setup=()=>{ try{ FAKES_ON=false; }catch(e){} const bp=findP(B);
+    for(const t of TEAMS.slice(0,2)) RPX.sel[t.name]=P;   /* just for this session, not saved */
+    if(bp){ const bt=batTeam(); bt.__psbKeep=bt.__psbKeep||bt.lineup.slice(); bt.lineup.splice(0,bt.lineup.length,bp); }
+    S.order=0; S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; try{ applySides(); setUpBatter(false); renderCount(); }catch(e){ console.error('psb',e); } };
+  const panel=()=>{ let el=document.getElementById('psbPanel'); if(!el){ el=document.createElement('div'); el.id='psbPanel'; el.style.cssText='position:fixed;left:10px;top:64px;z-index:60;width:250px;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#eef3f1;background:rgba(10,16,26,.88);border:2px solid #2c5fb8;border-radius:10px;padding:9px 11px';
+      document.body.appendChild(el); }
+    const pr=window.rpPitcherFor?window.rpPitcherFor(fldTeam()):null, A=(pr&&pr.abil)||{}, pct=x=>T.n?Math.round(100*x/T.n)+'%':'-';
+    el.innerHTML='<div style="font:800 17px Barlow Condensed,system-ui,sans-serif;letter-spacing:.06em;color:#ff3340">PITCHING SANDBOX</div>'
+      +'<div><b>'+(P||'Pitcher')+'</b>'+(A.Control?' · Control '+A.Control+(A.Experience?', Exp '+A.Experience:''):'')+'</div><div>Batter: '+(B||'-')+' (takes every pitch)</div>'
+      +'<div style="margin-top:5px;font-size:15px"><b>'+T.n+'</b> pitches · <b style="color:#ff5a63">'+T.k+'</b> strikes ('+pct(T.k)+') · <b style="color:#5b97ff">'+T.b+'</b> balls</div>'
+      +'<div>'+abs+' batters: '+T.bb+' walks, '+T.so+' strikeouts</div>'
+      +'<div style="margin-top:4px;max-height:150px;overflow:auto;font-size:12px;opacity:.9">'+logs.join('')+'</div>'
+      +'<div style="margin-top:7px;display:flex;gap:6px"><button id="psbReset" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#1f4fa8;color:#fff;cursor:pointer">Reset tally</button><button id="psbQuit" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#ff3340;color:#fff;cursor:pointer">Quit sandbox</button></div>';
+    el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
+    el.querySelector('#psbQuit').onclick=()=>{ try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
+  const t0=performance.now(); const go=setInterval(()=>{ try{ for(const b of document.querySelectorAll('button')) if(/^Skip/.test(b.textContent) && b.offsetParent) b.click();
+      if(typeof PB==='undefined' || !PB.ok || document.querySelector('.intro,.playball,#teamPick') || window.__homeHold){ if(performance.now()-t0>60000) clearInterval(go); return; }
+      clearInterval(go); setup(); panel();
+      setInterval(()=>{ try{ if(!window.__psbOn) return; AUTOPITCH=false; window.__autoDef=true; try{ const c=document.getElementById('modeChip'); if(c) c.textContent='Pitching sandbox: you pitch, he takes'; }catch(e){}
+        if(ball && ball!==cur && pendingResult && pendingResult.flight===ball.flight){ cur=ball; const r=pendingResult.result||{}; T.n++; if(r.isStrike) T.k++; else T.b++;
+          logs.unshift('<div style="border-top:1px solid #24364a">#'+T.n+' '+(r.isStrike?'<b style="color:#ff5a63">Strike</b>':'<b style="color:#5b97ff">Ball</b>')+(r.gotAway?' · got away: '+r.gotAway:'')+' · apex '+(r.peakHeight||0).toFixed(1)+' ft</div>'); logs.length=Math.min(logs.length,30); panel(); }
+        if(!S.pitchInFlight && !S.playing && !ball && !window.__playLive){ const occ=S.bases.some(x=>x), cnt=(S.balls|0)+'-'+(S.strikes|0);
+          if(occ){ T.bb++; abs++; } else if((S.outs|0)>0){ T.so++; abs++; }
+          if(occ || (S.outs|0)>0 || S.order!==0){ S.outs=0; S.bases=[null,null,null,null]; S.order=0; S.balls=1; S.strikes=1; try{ setUpBatter(false); renderCount(); }catch(e){} panel(); } lastCount=cnt; } }catch(e){ console.error('psb tick',e); } },150); }catch(e){ console.error('psb go',e); } },400);
+})();
 </script>
