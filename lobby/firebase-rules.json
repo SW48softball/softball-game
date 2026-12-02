@@ -1,0 +1,63 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 24)"
+      }
+    },
+
+    "events": {
+      ".read": "auth != null",
+      ".indexOn": ["created"],
+      "$eid": {
+        ".write": "auth != null && (data.exists() ? data.child('host').val() === auth.uid : newData.child('host').val() === auth.uid)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['name', 'host', 'hasPw', 'created']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('hasPw').isBoolean())"
+      }
+    },
+
+    "eventSecrets": {
+      "$eid": {
+        ".read": false,
+        ".write": "auth != null && root.child('events/' + $eid + '/host').val() === auth.uid"
+      }
+    },
+
+    "eventKeys": {
+      "$eid": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val() === root.child('eventSecrets/' + $eid + '/hash').val()"
+        }
+      }
+    },
+
+    "eventData": {
+      "$eid": {
+        ".read": "auth != null && (root.child('events/' + $eid + '/hasPw').val() === false || root.child('eventKeys/' + $eid + '/' + auth.uid).exists() || root.child('events/' + $eid + '/host').val() === auth.uid)",
+        ".write": "auth != null && root.child('events/' + $eid + '/host').val() === auth.uid",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('events/' + $eid + '/hasPw').val() === false || root.child('eventKeys/' + $eid + '/' + $uid).exists())"
+          }
+        },
+        "scores": {
+          "$round": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('eventData/' + $eid + '/players/' + $uid).exists()"
+            }
+          }
+        },
+        "chat": {
+          "$msg": {
+            ".write": "auth != null && !data.exists() && root.child('eventData/' + $eid + '/players/' + auth.uid).exists()"
+          }
+        }
+      }
+    }
+  }
+}
