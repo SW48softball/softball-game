@@ -89,7 +89,7 @@
     "owners": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && newData.val() === '0628af1531fe85a099e97fa87f30d162809a52b5e9294a4bef278c8c75190ecf'"
+        ".write": "auth != null && auth.uid === $uid && newData.val() === '5ec86eae674025a20aa5cea371a5f80732d350dc3455426ec756dceee104b15a'"
       }
     }
   }
