@@ -94,7 +94,9 @@ function setPresence(ev) {
 
 /* ---------- 2. lobby ---------- */
 let lobbyEvents = {}, lobbyPeople = {};
+let amOwner = false;
 function enterLobby() {
+  isOwner().then(v => { amOwner = v; drawLobby(); });
   voiceLeave(); unwatchAll(); cur = null; stopPlay();
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
@@ -116,9 +118,11 @@ function drawLobby() {
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"><div class="nm"><b>' + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
-    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button></div>').join('')
+    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button>' +
+    (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
+  $('evList').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => deleteEvent(b.dataset.del, (lobbyEvents[b.dataset.del] || {}).name));
 }
 
 /* ---------- create ---------- */
@@ -217,6 +221,7 @@ function drawEvent() {
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div><div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion</div>' : '';
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
+  { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
   if (isHost) {
     const n = Object.keys(players).length, hitting = st.status === 'hitting', allDone = hitting && alive.every(u => (sc[u] || {}).done);
     show('hAssign', r < 0); $('hAssign').disabled = !n;
@@ -267,12 +272,15 @@ $('hEnd').onclick = async () => {
   await update(ref(db, 'eventData/' + cur.eid + '/scores'), u);
   await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' });
 };
-$('hDelete').onclick = async () => {
-  if (!confirm('Delete this event for everyone?')) return;
-  const eid = cur.eid;
-  await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid));
-  enterLobby();
-};
+$('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
+/* the event's creator, or DW (owner), can delete it */
+async function deleteEvent(eid, name, inside) {
+  if (!confirm('Delete "' + (name || 'this event') + '" for everyone?')) return;
+  try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
+  catch (e) { alert('Could not delete it: ' + e.message); return; }
+  if (LS('sbLobbyEv') === eid) LS('sbLobbyEv', null);
+  if (inside) enterLobby();
+}
 
 /* chat */
 $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur) return; $('chatIn').value = '';
