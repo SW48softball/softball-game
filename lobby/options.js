@@ -1,0 +1,281 @@
+/* game options for the Create event form (read from the game v337; regenerate when parks or pitchers are added) */
+export const OPTS = {
+"parks": [
+[
+"anaReal",
+"Anaheim (Real) (LF-333, LC-369, CF-406, RC-369, RF-333)"
+],
+[
+"ana",
+"Anaheim (Transformed) (LF-333, LC-369, CF-406, RC-369, RF-333)"
+],
+[
+"arlReal",
+"Arlington (Real) (LF-330, LC-380, CF-400, RC-380, RF-330)"
+],
+[
+"arl",
+"Arlington (Transformed) (LF-330, LC-380, CF-400, RC-380, RF-330)"
+],
+[
+"atlReal",
+"Atlanta (Real) (LF-325, LC-385, CF-402, RC-385, RF-325)"
+],
+[
+"atl",
+"Atlanta (Transformed) (LF-325, LC-385, CF-402, RC-385, RF-325)"
+],
+[
+"aubReal",
+"Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)"
+],
+[
+"aub",
+"Auburn Park (Transformed) (LF-330, LC-365, CF-400, RC-365, RF-330)"
+],
+[
+"bakReal",
+"Baker Bowl (Real) (LF-341, LC-380, CF-408, RC-320, RF-280)"
+],
+[
+"bak",
+"Baker Bowl (Transformed) (LF-341, LC-380, CF-408, RC-320, RF-280)"
+],
+[
+"benReal",
+"Bennett Park (Real) (LF-295, LC-420, CF-490, RC-386, RF-440)"
+],
+[
+"ben",
+"Bennett Park (Transformed) (LF-295, LC-420, CF-490, RC-386, RF-440)"
+],
+[
+"cenReal",
+"Central Park (Real) (LF-320, LC-360, CF-390, RC-360, RF-320)"
+],
+[
+"cen",
+"Central Park (Transformed) (LF-320, LC-360, CF-390, RC-360, RF-320)"
+],
+[
+"cs3",
+"Champions Stadium (Built) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+],
+[
+"csReal",
+"Champions Stadium (Real photo) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+],
+[
+"cs2Real",
+"Champions Stadium (Real, worn grass) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+],
+[
+"cs4",
+"Champions Stadium (Real) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+],
+[
+"cs",
+"Champions Stadium (Transformed) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+],
+[
+"cleReal",
+"Cleveland (Real) (LF-325, LC-370, CF-405, RC-375, RF-325)"
+],
+[
+"cle",
+"Cleveland (Transformed) (LF-325, LC-370, CF-405, RC-375, RF-325)"
+],
+[
+"coltReal",
+"Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)"
+],
+[
+"colt",
+"Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"
+],
+[
+"comReal",
+"Comiskey Park (Real) (LF-352, LC-375, CF-415, RC-375, RF-352)"
+],
+[
+"com",
+"Comiskey Park (Transformed) (LF-352, LC-375, CF-415, RC-375, RF-352)"
+],
+[
+"cmsReal",
+"Connie Mack (Real) (LF-334, LC-387, CF-447, RC-390, RF-329)"
+],
+[
+"cms",
+"Connie Mack (Transformed) (LF-334, LC-387, CF-447, RC-390, RF-329)"
+],
+[
+"cro47Real",
+"Crosley 1947 (Real) (LF-328, LC-380, CF-387, RC-383, RF-366)"
+],
+[
+"cro47",
+"Crosley 1947 (Transformed) (LF-328, LC-380, CF-387, RC-383, RF-366)"
+],
+[
+"cro57Real",
+"Crosley 1957 (Real) (LF-328, LC-380, CF-387, RC-370, RF-342)"
+],
+[
+"cro57",
+"Crosley 1957 (Transformed) (LF-328, LC-380, CF-387, RC-370, RF-342)"
+],
+[
+"dea2Real",
+"Deaconess (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+],
+[
+"deaReal",
+"Deaconess (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+],
+[
+"dea",
+"Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+],
+[
+"fenReal",
+"Fenway (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"
+],
+[
+"fen",
+"Fenway (Transformed) (LF-310, LC-379, CF-390, RC-380, RF-302)"
+],
+[
+"fen65Real",
+"Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"
+],
+[
+"houReal",
+"Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"
+],
+[
+"hou",
+"Houston (Transformed) (LF-315, LC-362, CF-409, RC-373, RF-326)"
+],
+[
+"llpReal",
+"Lasorda Legacy Park (Real) (LF-205, LC-220, CF-225, RC-220, RF-205)"
+],
+[
+"llp",
+"Lasorda Legacy Park (Transformed) (LF-205, LC-220, CF-225, RC-220, RF-205)"
+],
+[
+"night",
+"Night park (LF-325, LC-365, CF-385, RC-365, RF-325)"
+],
+[
+"ssp4",
+"Sandy Springs Park #3 (Built, photo ground) (LF-315, LC-330, CF-355, RC-335, RF-315)"
+],
+[
+"ssp",
+"Sandy Springs Park #3 (Built) (LF-315, LC-330, CF-355, RC-335, RF-315)"
+],
+[
+"ssp2Real",
+"Sandy Springs Park #3 (Real, day) (LF-315, LC-330, CF-355, RC-335, RF-315)"
+],
+[
+"sspReal",
+"Sandy Springs Park #3 (Real, night) (LF-315, LC-330, CF-355, RC-335, RF-315)"
+],
+[
+"wvcReal",
+"West Valley College (Real) (LF-310, LC-365, CF-385, RC-365, RF-325)"
+],
+[
+"wvc",
+"West Valley College (Transformed) (LF-310, LC-365, CF-385, RC-365, RF-325)"
+]
+],
+"balls": [
+[
+"stadium",
+"Dudley Thunder ZN Stadium (baseball fields)"
+],
+[
+"hardcore",
+"Dudley Thunder ZN Hard Core (knuckles more off the bat)"
+],
+[
+"weak",
+"Dudley Classic-M (softball fields, about 40 ft less carry)"
+]
+],
+"wind": [
+[
+"city",
+"City weather (by date)"
+],
+[
+"random",
+"Random, shifting"
+],
+[
+"calm",
+"Calm"
+],
+[
+"outL",
+"Out to left"
+],
+[
+"outC",
+"Out to center"
+],
+[
+"outR",
+"Out to right"
+],
+[
+"inL",
+"In from left"
+],
+[
+"inC",
+"In from center"
+],
+[
+"inR",
+"In from right"
+],
+[
+"lr",
+"Left to right"
+],
+[
+"rl",
+"Right to left"
+]
+],
+"pitchers": [
+"Austyn Dawe",
+"Brad Reckart",
+"Brian Therkildsen",
+"Cory Miller",
+"Dan Kirkwood",
+"David Bare",
+"Faron Fry",
+"Gavin Lambright",
+"Ian Heizer",
+"Jacob Zachmann",
+"Jeremy Fry",
+"Jerry Williams",
+"Kyle Center",
+"Kyle Harmon",
+"Kyle Johnson",
+"Mason Farmer",
+"Mateo Pacheco",
+"Mitch Carriger",
+"Ryan McClanahan",
+"Shawn Jones",
+"Spencer Washington",
+"Travis Clark"
+]
+};

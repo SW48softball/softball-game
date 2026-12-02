@@ -147,9 +147,31 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div><label for="cPw">Password (leave empty for none)</label><input id="cPw" maxlength="40" type="text" autocomplete="off"></div>
   </div>
   <div class="row">
-    <div><label for="cPitches">Pitches per round</label><input id="cPitches" type="number" min="3" max="30" value="10"></div>
+    <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
     <div><label for="cCut2">Make round 2 (top)</label><input id="cCut2" type="number" min="0" max="64" value="4"></div>
     <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
+  </div>
+  <div class="row">
+    <div><label for="cPark">Field</label><select id="cPark"></select></div>
+    <div><label for="cBall">Ball</label><select id="cBall"></select></div>
+  </div>
+  <div class="row">
+    <div><label for="cPitcher">Pitcher</label><select id="cPitcher"></select></div>
+    <div><label for="cWind">Wind</label><select id="cWind"><option value="pick">Pick it (same for everyone)</option><option value="city">Real weather in the field's city</option></select></div>
+  </div>
+  <div class="row" id="cPickRow">
+    <div><label for="cDir">Direction</label><select id="cDir"></select></div>
+    <div><label for="cMph">Speed: <b id="cMphV">10</b> mph</label><input id="cMph" type="range" min="0" max="20" value="10"></div>
+    <div><label for="cChg">Changes: <b id="cChgV">0</b>%</label><input id="cChg" type="range" min="0" max="100" value="0"></div>
+  </div>
+  <div class="row hide" id="cCityRow">
+    <div><label for="cDate">Game date</label><input id="cDate" type="date" value="2026-06-15"></div>
+    <div class="muted" style="font-size:13px;align-self:end">Real weather shifts during play, so hitters on different computers may get slightly different wind.</div>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMoney" type="checkbox" style="width:auto"> Moneyball (one pitch worth 2)</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
   </div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
   <label style="display:flex;align-items:center;gap:10px">Hitter list (players get a random one from the ticked names) <button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button></label>
@@ -178,6 +200,6 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=4"></script>
+<script type="module" src="lobby.js?v=5"></script>
 </body>
 </html>

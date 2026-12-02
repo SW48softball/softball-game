@@ -8,6 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } f
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
+import { OPTS } from './options.js';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = [
@@ -126,13 +127,16 @@ $('newEv').onclick = () => {
     ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
   $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
-  $('cName').value = me.name + "'s Derby"; $('cPw').value = ''; $('cErr').textContent = '';
+  $('cName').value = me.name + "'s Derby";
+  fillSetup(); $('cPw').value = ''; $('cErr').textContent = '';
   show('mCreate');
 };
 $('cCancel').onclick = () => show('mCreate', false);
 $('cGo').onclick = async () => {
   const name = $('cName').value.trim(), pw = $('cPw').value, hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value);
-  const pitches = Math.max(3, Math.min(30, parseInt($('cPitches').value) || 10));
+  const pitches = parseInt($('cPitches').value) || 12;
+  const setup = { park: $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
+  LS('sbLobbySetup', JSON.stringify(setup));
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
@@ -142,7 +146,7 @@ $('cGo').onclick = async () => {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open' });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, hostPlays: $('cPlay').checked });
+    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, hostPlays: $('cPlay').checked, setup });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -197,7 +201,7 @@ function drawEvent() {
   const r = st.round ?? -1;
   $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + Object.keys(players).length + ' joined' :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  $('evRules').innerHTML = (cfg.pitches || 10) + ' pitches a round. ' + (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') +
+  $('evRules').innerHTML = setupText(cfg.setup) + (cfg.pitches || 12) + ' pitches a hitter. ' + (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') +
     'Ties go to the longest home run.<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[r] || {}, alive = st.alive || Object.keys(players);
@@ -279,7 +283,7 @@ function drawChat() { const c = Object.values((cur && cur.data.chat) || {}).sort
 setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
-const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1'];
+const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus'];
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
   if (!cur) return;
@@ -294,8 +298,9 @@ function maybePlay(force) {
 }
 function startPlay(key, hitter, pitches, round) {
   if (!playing) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
-  playing = { key, round, pitches, hitter, last: '' };
-  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDerbyState', null); LS('sbDerbySave1', null);
+  playing = { key, round, pitches, hitter, last: '', extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDbMac', null);
+  applySetup((cur.data.config || {}).setup);
   show('play'); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + esc(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
@@ -306,7 +311,7 @@ setInterval(() => {
   if (!playing || SIM) return;
   let s = null; try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
-  const p = s.list[0], row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: Math.min(p.sw | 0, playing.pitches), long: p.long | 0, hd: Math.round(p.hd || 0), done: (p.sw | 0) >= playing.pitches || !!s.over };
+  const p = s.list[0], row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.pitches) };
   postScore(row);
 }, 700);
 function postScore(row) {
@@ -486,3 +491,40 @@ function drawVoice() {
   show('sideVoice', inV); $('sVList').innerHTML = html;
 }
 window.addEventListener('beforeunload', () => voiceLeave());
+
+/* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
+const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+function fillSetup() {
+  let sv = {}; try { sv = JSON.parse(LS('sbLobbySetup') || '{}') || {}; } catch (e) { }
+  if (!$('cPark').options.length) {
+    $('cPark').innerHTML = OPTS.parks.map(([v, t]) => o(v, t)).join('');
+    $('cBall').innerHTML = o('', "The field's usual ball") + OPTS.balls.map(([v, t]) => o(v, t)).join('');
+    $('cPitcher').innerHTML = o('', 'Game pitcher (default)') + OPTS.pitchers.map(n => o(n, n)).join('');
+    $('cDir').innerHTML = OPTS.wind.filter(([v]) => !/city|random/.test(v)).map(([v, t]) => o(v, t)).join('');
+    $('cWind').onchange = () => { show('cPickRow', $('cWind').value === 'pick'); show('cCityRow', $('cWind').value === 'city'); };
+    $('cMph').oninput = () => $('cMphV').textContent = $('cMph').value;
+    $('cChg').oninput = () => $('cChgV').textContent = $('cChg').value;
+  }
+  const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
+  $('cMoney').checked = !!sv.money; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', '12');
+  $('cPark').onchange = () => show('cBonusRow', /^cs/.test($('cPark').value)); $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
+  put('cPark', sv.park || 'cs3'); put('cBall', sv.ball || ''); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
+  if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
+  $('cMph').oninput(); $('cChg').oninput(); $('cWind').onchange(); $('cPark').onchange();
+}
+function setupText(st) {
+  if (!st) return '';
+  const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
+  const ball = st.ball ? nm(OPTS.balls, st.ball).replace(/\s*\(.*$/, '') : "the field's usual ball";
+  const wind = st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? 'no wind' : 'wind ' + nm(OPTS.wind, st.dir).toLowerCase() + ' at ' + st.mph + ' mph' + (st.chg ? ', changing ' + st.chg + '%' : ''));
+  return 'Field: ' + esc(park) + '. Ball: ' + esc(ball) + '. Pitcher: ' + esc(st.pitcher || 'game pitcher') + '. ' + esc(wind[0].toUpperCase() + wind.slice(1)) + '.' + (st.money ? ' Moneyball.' : '') + (st.extra ? ' Last-ball homer keeps him hitting.' : '') + (st.bonus ? ' Champions bonus points.' : '') + '<br>';
+}
+function applySetup(st) {
+  if (!st) return;
+  LS('sbPark', st.park || 'cs3');
+  LS('sbBall', st.ball || null);
+  if (st.wind === 'city') { LS('sbWind', 'city'); LS('sbWxDate', st.date || null); }
+  else { LS('sbWind', st.dir || 'calm'); LS('sbWindPick', st.dir || 'calm'); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 })); } catch (e) { } }
+  LS('sbDbPitcher', st.pitcher || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
+  LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
+}
