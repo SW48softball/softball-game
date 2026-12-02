@@ -52,7 +52,10 @@ signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not conne
 function start(u) {
   me = { uid: u.uid, name: LS(NAMEKEY) || '' };
   show('loading', false);
-  if (!me.name) showName(); else enterLobby();
+  if (!me.name) return showName();
+  if (!NAME_OK.test(me.name) || me.name.length < 2) { me.name = ''; return showName(); }
+  if (RESERVED.test(me.name)) { isOwner().then(ok => ok ? enterLobby() : showName()); return; }
+  enterLobby();
 }
 
 /* ---------- 1. name ---------- */
@@ -60,12 +63,25 @@ function showName() {
   ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName');
   $('nameIn').value = me.name; $('nameIn').focus();
 }
-$('nameGo').onclick = () => {
-  const n = $('nameIn').value.trim().replace(/\s+/g, ' ');
+/* names: plain letters, numbers, space . ' _ - (no lookalike letters); "DW" in any form belongs to DW alone (owners/<uid>, set with his passcode; the rules enforce it) */
+const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9]*[Ww][^A-Za-z0-9]*$/;
+const cleanName = n => n.normalize('NFKC').trim().replace(/\s+/g, ' ');
+async function isOwner() { try { return (await get(ref(db, 'owners/' + me.uid))).exists(); } catch (e) { return false; } }
+$('nameGo').onclick = async () => {
+  const n = cleanName($('nameIn').value); $('nameErr').textContent = '';
   if (n.length < 2) { $('nameErr').textContent = 'Please type at least 2 letters.'; return; }
-  me.name = n.slice(0, 24); LS(NAMEKEY, me.name); enterLobby();
+  if (n.length > 24) { $('nameErr').textContent = 'Please keep it to 24 letters or fewer.'; return; }
+  if (!NAME_OK.test(n)) { $('nameErr').textContent = 'Use plain letters and numbers only (spaces, . \' _ - are fine).'; return; }
+  if (RESERVED.test(n) && !(await isOwner())) {
+    const code = $('ownerIn').value.trim();
+    if (!code) { show('ownerBox'); $('ownerIn').focus(); $('nameErr').textContent = 'That name is taken. Pick another name, or type the owner passcode.'; return; }
+    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); }
+    catch (e) { $('nameErr').textContent = 'That passcode is not right. Pick another name.'; return; }
+  }
+  me.name = n; LS(NAMEKEY, me.name); show('ownerBox', false); enterLobby();
 };
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
+$('ownerIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('rename').onclick = showName;
 
 /* ---------- presence ---------- */
@@ -107,8 +123,9 @@ function drawLobby() {
 $('newEv').onclick = () => {
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
-    ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"' + (!saved || saved.includes(n) ? ' checked' : '') + '> ' + esc(n) + '</label>').join('') + '</div>').join('');
+    ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
+  $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
   $('cName').value = me.name + "'s Derby"; $('cPw').value = ''; $('cErr').textContent = '';
   show('mCreate');
 };
