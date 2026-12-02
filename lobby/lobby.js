@@ -337,6 +337,17 @@ function drawSide() {
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
   $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + esc(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
+/* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
+   while the lobby page itself has focus (not a text box) is passed into the game */
+function focusGame() { try { const g = $('game'); g.focus(); g.contentWindow && g.contentWindow.focus(); } catch (e) { } }
+$('game').addEventListener('load', () => { focusGame(); setTimeout(focusGame, 1500); });
+$('game').addEventListener('mouseenter', () => { if (!/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) focusGame(); });
+for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
+  if (!playing || SIM || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
+  try { const w = $('game').contentWindow, d = w.document, ev = new w.KeyboardEvent(type, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, location: e.location, repeat: e.repeat, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, bubbles: true, cancelable: true });
+    (d.activeElement || d.body || d).dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); } catch (err) { }
+  if (type === 'keydown') focusGame();
+});
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
 window.addEventListener('beforeunload', () => { if (playing) stopPlay(); });
 /* if the page was closed mid-round, put the player's own settings back */
