@@ -100,6 +100,7 @@ function enterLobby() {
   $('meName').textContent = me.name;
   setPresence(null);
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); });
+  const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
@@ -172,7 +173,7 @@ $('pwGo').onclick = async () => {
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
-  voiceLeave(); unwatchAll();
+  voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid);
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid);
@@ -185,11 +186,11 @@ async function openEvent(eid, isNew) {
   watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; drawEvent(); });
   watch(ref(db, 'eventData/' + eid), s => { cur.data = s.val() || {}; drawEvent(); maybePlay(); });
 }
-function alertGone() { $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
+function alertGone() { LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
 $('leave').onclick = async () => {
   if (cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
     await remove(ref(db, 'eventData/' + cur.eid + '/players/' + me.uid)).catch(() => { });
-  enterLobby();
+  LS('sbLobbyEv', null); enterLobby();
 };
 
 function stage() { const d = cur.data, st = d.state || {}; return st; }
@@ -211,6 +212,7 @@ function drawEvent() {
   $('board').innerHTML = rows.map((x, i) => '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive ? i + 1 : '') + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.hitter || '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.done ? 'done' : (x.sw | 0) + '/' + (cfg.pitches || 10)) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
+  drawBracket(d, st, players, assign, cfg);
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div><div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion</div>' : '';
   /* host buttons */
@@ -228,8 +230,7 @@ function drawEvent() {
   }
   /* my line */
   const mine = assign[me.uid];
-  $('myBar').innerHTML = mine ? '<div class="big">Your hitter: <span style="color:var(--gold)">' + esc(mine) + '</span></div>' +
-    (st.status === 'hitting' && alive.includes(me.uid) && (sc[me.uid] || {}).done ? '<div class="muted">You are done for this round. Watch the board.</div>' : '') +
+  $('myBar').innerHTML = mine ? '<div class="big">Your hitter: <span style="color:var(--gold)">' + esc(mine) + '</span></div>' + myStatus(d, st, sc, alive, players) +
     (st.status === 'hitting' && alive.includes(me.uid) && !(sc[me.uid] || {}).done ? '<button class="go" id="rejoin">Back to my round</button>' : '')
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
@@ -246,7 +247,7 @@ $('hStart').onclick = async () => {
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {});
   if ((st.round ?? -1) < 0) {
     const plan = [us.length]; if (cfg.cut2 > 0 && cfg.cut2 < us.length) plan.push(cfg.cut2); if (cfg.cutF > 0 && cfg.cutF < plan[plan.length - 1]) plan.push(cfg.cutF);
-    await update(ref(db, 'eventData/' + cur.eid), { state: { round: 0, plan, alive: us, status: 'hitting', t: serverTimestamp() } });
+    await update(ref(db, 'eventData/' + cur.eid), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', t: serverTimestamp() } });
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
     return;
   }
@@ -258,7 +259,7 @@ $('hStart').onclick = async () => {
     return;
   }
   const next = rows.slice(0, st.plan[r + 1]).map(x => x.u);
-  await update(ref(db, 'eventData/' + cur.eid + '/state'), { round: r + 1, alive: next, status: 'hitting', t: serverTimestamp() });
+  await update(ref(db, 'eventData/' + cur.eid + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp() });
 };
 $('hEnd').onclick = async () => {
   const st = cur.data.state || {}, sc = (cur.data.scores || {})[st.round] || {}, u = {};
@@ -297,26 +298,36 @@ function maybePlay(force) {
   startPlay(key, mine, (d.config || {}).pitches || 10, r);
 }
 function startPlay(key, hitter, pitches, round) {
-  if (!playing) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
-  playing = { key, round, pitches, hitter, last: '', extra: !!(((cur.data.config || {}).setup) || {}).extra };
-  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDbMac', null);
+  if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
+  /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
+  const was = (((cur.data.scores || {})[round] || {})[me.uid]) || null, base = was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
+  const left = Math.max(1, pitches - (base ? base.sw : 0));
+  playing = { key, round, pitches, left, base, hitter, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  LS('sbLobbyRound', key);
+  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
+  LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
   show('play'); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + esc(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else $('game').src = '../index.html?home=0&mp=1&dbn=' + pitches + '&v=' + Date.now().toString(36);
+  else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
   if (!playing || SIM) return;
   let s = null; try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
-  const p = s.list[0], row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.pitches) };
+  const p = s.list[0]; if (p.name && p.name !== playing.hitter) return;
+  let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
+  if (row.sw < playing.maxSw && playing.best) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
+  else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
 }, 700);
 function postScore(row) {
+  const B = playing.base; if (B && !SIM) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
-  const r = playing.round;
+  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[me.uid]) || {};
+  if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
   set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + me.uid), { ...row, name: me.name }).catch(() => { playing.last = ''; });
   if (row.done) { const me0 = playing; setTimeout(() => { if (playing === me0) finishPlay(true); }, 3500); }   /* let the game show "N HOME RUNS" first */
 }
@@ -329,7 +340,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
 function finishPlay(done) {
   if (!playing) return;
   if (done) dismissed = playing.key;
-  playing = null; stopPlay();
+  playing = null; LS('sbLobbyRound', null); stopPlay();
 }
 function stopPlay() {
   show('play', false); $('game').removeAttribute('src'); $('game').removeAttribute('srcdoc');
@@ -354,9 +365,8 @@ for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
   if (type === 'keydown') focusGame();
 });
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
-window.addEventListener('beforeunload', () => { if (playing) stopPlay(); });
-/* if the page was closed mid-round, put the player's own settings back */
-if (LS('sbLobbyKeep')) stopPlay();
+/* closing or reloading mid-round keeps the round (sbLobbyRound) so the player picks it up again; otherwise put his own settings back */
+if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay();
 window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; } };   /* tests */
 
 /* ---------- lobby chat ---------- */
@@ -527,4 +537,41 @@ function applySetup(st) {
   else { LS('sbWind', st.dir || 'calm'); LS('sbWindPick', st.dir || 'calm'); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 })); } catch (e) { } }
   LS('sbDbPitcher', st.pitcher || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
   LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
+}
+
+/* ---------- rounds: the bracket line, every finished round's results, and where I stand ---------- */
+function roundRows(d, st, r) {
+  const sc = (d.scores || {})[r] || {}, who = ((st.hist || {})[r]) || (r === st.round ? st.alive : null) || Object.keys(sc);
+  return rankRows(who.map(u => ({ u, ...(sc[u] || {}) })));
+}
+function drawBracket(d, st, players, assign, cfg) {
+  let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
+  const plan = st.plan || [], r = st.round ?? -1;
+  if (r < 0) { const n = Object.keys(players).length, c2 = cfg.cut2 | 0, cF = cfg.cutF | 0;
+    const p = [n]; if (c2 > 0 && c2 < n) p.push(c2); if (cF > 0 && cF < p[p.length - 1]) p.push(cF);
+    box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
+  const steps = plan.map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
+  let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
+  const nm = u => esc((players[u] || {}).name || '?') + ' <span class="muted">(' + esc(assign[u] || '') + ')</span>';
+  for (let i = st.status === 'done' ? r : r - 1; i >= 0; i--) { /* finished rounds, newest first */
+    const rows = roundRows(d, st, i), adv = i < r ? (((st.hist || {})[i + 1]) || []) : [];
+    html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><table><tbody>' +
+      rows.map((x, k) => '<tr' + (x.u === me.uid ? ' class="me"' : '') + '><td>' + (k + 1) + '</td><td>' + nm(x.u) + '</td><td class="n">' + (x.pts ?? x.hr ?? 0) + ' pts</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td>' + (adv.includes(x.u) ? '<b style="color:var(--green)">moved on</b>' : i < r ? '<span class="muted">out</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
+  }
+  box.innerHTML = html;
+}
+function myStatus(d, st, sc, alive, players) {
+  const r = st.round ?? -1, plan = st.plan || []; if (r < 0 || !players[me.uid]) return '';
+  const mineSc = sc[me.uid] || {}, rn = roundName(plan, r);
+  if (!alive.includes(me.uid)) {   /* knocked out earlier: find his last round */
+    let last = -1; for (let i = r - 1; i >= 0; i--) if ((((st.hist || {})[i]) || []).includes(me.uid)) { last = i; break; }
+    if (last < 0) return '<div class="muted">You are watching this round.</div>';
+    const rows = roundRows(d, st, last), k = rows.findIndex(x => x.u === me.uid);
+    return '<div style="margin-top:6px">Knocked out in ' + roundName(plan, last) + ' (finished #' + (k + 1) + ' of ' + rows.length + '). Stay and watch, or chat.</div>';
+  }
+  const rows = roundRows(d, st, r), k = rows.findIndex(x => x.u === me.uid), left = rows.filter(x => !x.done).length;
+  if (st.status === 'done' || (d.state || {}).champ) return '';
+  if (st.status === 'hitting' && mineSc.done) return '<div style="margin-top:6px"><b>' + rn + ' done:</b> ' + (mineSc.pts ?? mineSc.hr ?? 0) + ' points, #' + (k + 1) + ' of ' + rows.length + ' right now.' + (left ? ' Waiting for ' + left + ' more hitter' + (left === 1 ? '' : 's') + '.' : ' Everyone is done; the host makes the cut next.') + '</div>';
+  if (r > 0 && st.status === 'hitting') return '<div style="margin-top:6px;color:var(--green)"><b>You made ' + rn + '!</b></div>';
+  return '';
 }
