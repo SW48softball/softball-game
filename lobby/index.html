@@ -77,6 +77,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     <h2 class="cond" style="font-size:24px">Type your name to enter the lobby</h2>
     <label for="nameIn">Your name</label>
     <input id="nameIn" maxlength="24" autocomplete="nickname" placeholder="Your name">
+    <div id="ownerBox" class="hide"><label for="ownerIn">Owner passcode</label><input id="ownerIn" type="password" maxlength="60" autocomplete="off"></div>
     <div class="err" id="nameErr"></div>
     <button class="go" id="nameGo">Enter lobby</button>
   </div>
@@ -151,7 +152,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
   </div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
-  <label>Hitter list (players get a random one from the ticked names)</label>
+  <label style="display:flex;align-items:center;gap:10px">Hitter list (players get a random one from the ticked names) <button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button></label>
   <div class="teams" id="cTeams"></div>
   <div class="err" id="cErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="cCancel">Cancel</button><button class="go" id="cGo">Create</button></div>
@@ -177,6 +178,6 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=2"></script>
+<script type="module" src="lobby.js?v=3"></script>
 </body>
 </html>
