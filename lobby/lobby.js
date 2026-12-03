@@ -131,7 +131,7 @@ function drawLobby() {
 $('newEv').onclick = () => {
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
-    ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
+    ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
   $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
   $('cName').value = me.name + "'s Derby";
@@ -216,7 +216,7 @@ function drawEvent() {
   if (st.mac && alive[0]) rows.push({ u: MACU, name: MAC, hitter: "1990 Steele's", ...(((sc[alive[0]] || {}).mac) || {}), done: !!(sc[alive[0]] || {}).done, alive: true });
   rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
-  $('board').innerHTML = rows.map((x, i) => '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive ? i + 1 : '') + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.hitter || '·') + '</td>' +
+  $('board').innerHTML = rows.map((x, i) => '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive ? i + 1 : '') + '</td><td>' + esc(x.name) + '</td><td>' + (x.hitter ? (x.u === MACU ? pl(MAC) : pl(x.hitter)) : '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.done ? 'done' : (x.sw | 0) + '/' + (cfg.pitches || 10)) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -239,7 +239,7 @@ function drawEvent() {
   }
   /* my line */
   const mine = assign[me.uid];
-  $('myBar').innerHTML = mine ? '<div class="big">Your hitter: <span style="color:var(--gold)">' + esc(mine) + '</span></div>' + myStatus(d, st, sc, alive, players) +
+  $('myBar').innerHTML = mine ? '<div class="big">Your hitter: <span style="color:var(--gold)">' + pl(mine) + '</span></div>' + myStatus(d, st, sc, alive, players) +
     (st.status === 'hitting' && alive.includes(me.uid) && !(sc[me.uid] || {}).done ? '<button class="go" id="rejoin">Back to my round</button>' : '')
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
@@ -333,7 +333,7 @@ function startPlay(key, hitter, pitches, round) {
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
   show('play'); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
-  $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + esc(hitter) + '</b>';
+  $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
 }
@@ -378,7 +378,7 @@ function drawSide() {
   if (!cur || !playing) return;
   const d = cur.data, st = d.state || {}, sc = (d.scores || {})[st.round] || {}, players = d.players || {}, assign = d.assign || {};
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
-  $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + esc(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
+  $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
    while the lobby page itself has focus (not a text box) is passed into the game */
@@ -581,7 +581,7 @@ function drawBracket(d, st, players, assign, cfg) {
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
-  const nm = u => u === MACU ? esc(MAC) + ' <span class="muted">(1990 Steele\'s)</span>' : esc((players[u] || {}).name || '?') + ' <span class="muted">(' + esc(assign[u] || '') + ')</span>';
+  const nm = u => u === MACU ? pl(MAC) + ' <span class="muted">(1990 Steele\'s)</span>' : esc((players[u] || {}).name || '?') + ' <span class="muted">(' + pl(assign[u] || '') + ')</span>';
   for (let i = st.status === 'done' ? r : r - 1; i >= 0; i--) { /* finished rounds, newest first */
     const rows = roundRows(d, st, i), adv = i < r ? (((st.hist || {})[i + 1]) || []) : [];
     html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><table><tbody>' +
@@ -603,4 +603,30 @@ function myStatus(d, st, sc, alive, players) {
   if (st.status === 'hitting' && mineSc.done) return '<div style="margin-top:6px"><b>' + rn + ' done:</b> ' + (mineSc.pts ?? mineSc.hr ?? 0) + ' points, #' + (k + 1) + ' of ' + rows.length + ' right now.' + (left ? ' Waiting for ' + left + ' more hitter' + (left === 1 ? '' : 's') + '.' : ' Everyone is done; the host makes the cut next.') + '</div>';
   if (r > 0 && st.status === 'hitting') return '<div style="margin-top:6px;color:var(--green)"><b>You made ' + rn + '!</b></div>';
   return '';
+}
+
+/* ---------- player cards: every hitter name opens his rating card (the cards live in the game) ---------- */
+function pl(n) { return n ? '<a class="pcard" data-name="' + esc(n) + '" title="Player card">' + esc(n) + '</a>' : ''; }
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.pcard'); if (!a) return;
+  e.preventDefault(); e.stopPropagation(); openCard(a.dataset.name);
+}, true);
+function openCard(name) {
+  /* while hitting, the game is already on screen: open the card there */
+  if (playing && !SIM) { try { const w = $('game').contentWindow; if (w.__openPlayerCard) { w.__openPlayerCard(name); focusGame(); return; } } catch (e) { } }
+  let m = $('mCard');
+  if (!m) { m = document.createElement('div'); m.id = 'mCard'; m.className = 'modal';
+    m.innerHTML = '<div style="position:relative;width:min(1100px,96vw);height:min(820px,92vh);background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden"><button id="mCardX" style="position:absolute;right:8px;top:8px;z-index:2">Close</button><div id="mCardMsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)">Loading the player card…</div><iframe id="mCardF" title="Player card" style="width:100%;height:100%;border:0;position:relative"></iframe></div>';
+    document.body.appendChild(m);
+    $('mCardX').onclick = () => show('mCard', false);
+    m.addEventListener('click', e => { if (e.target === m) show('mCard', false); });
+  }
+  show('mCard'); const f = $('mCardF');
+  if (!f.getAttribute('src')) { f.style.visibility = 'hidden'; f.src = '../index.html?mp=1&card=1'; }
+  const t0 = Date.now(), go = () => { let w = null; try { w = f.contentWindow; } catch (e) { }
+    const ld = w && w.document && w.document.getElementById('ldBar'), busy = ld && ld.isConnected && w.getComputedStyle(ld).display !== 'none' && w.getComputedStyle(ld).opacity !== '0';
+    if (busy && Date.now() - t0 > 25000) { try { ld.remove(); } catch (e) { } }   /* the game's loading screen sits on top of the card */
+    if (w && w.__openPlayerCard && w.document.readyState === 'complete' && !(busy && Date.now() - t0 <= 25000)) { setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = ''; }, 300); return; }
+    if (Date.now() - t0 < 60000) setTimeout(go, 400); else $('mCardMsg').textContent = 'The player card did not load. Try again.'; };
+  go();
 }
