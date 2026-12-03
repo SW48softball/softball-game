@@ -16,6 +16,7 @@ const TEAMS = [
   ['Resmondo', ['Travis Clark','Kyle Pearson','Bradley Jones','Tyler Marshburn','Jeremy Yates','Everett Williams','Daniel Cayton','Jason Matusik','Cory Briggs','Phil Matte','Heath Barnes']],
   ['Juno Athletics', ['Filip Cabell-Washington','Greg Connell','Don Walsh','Daniel Herren','Buddy Wolf','Johnathon Williams','Mason Farmer','Matthew Valencia','Michal Rainer','William Harris','Erik Nevoso']],
   ['Shore OL', ['Marc Wik','John Radich','Joseph Capparelli','Ryan Honeycutt','Chris Anninos','Tyler Dickens','Patrick Center','Carlos Abrigo','Cody Collins','Robbie Scott','Chad Erickson']],
+  ["1990 Steele's", ['Mike Macenko']],
 ];
 
 /* ---------- small helpers ---------- */
@@ -29,7 +30,8 @@ const NAMEKEY = Q.get('nk') || 'sbLobbyName';  /* nk= lets tests run several pla
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function roundName(plan, r) { const n = plan.length; return n === 1 ? 'Final round' : r === n - 1 ? 'Finals' : 'Round ' + (r + 1); }
+const MAC = 'Mike Macenko', MACU = 'MACENKO';
+function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Finals' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
 function rankRows(rows) { const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0; const P = q => q.pts != null ? q.pts | 0 : q.hr | 0; return rows.slice().sort((a, b) => P(b) - P(a) || (b.hr | 0) - (a.hr | 0) || (b.long | 0) - (a.long | 0) || avg(b) - avg(a)); }
 
@@ -151,7 +153,7 @@ $('cGo').onclick = async () => {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open' });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, hostPlays: $('cPlay').checked, setup });
+    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -207,10 +209,11 @@ function drawEvent() {
   $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + Object.keys(players).length + ' joined' :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   $('evRules').innerHTML = setupText(cfg.setup) + (cfg.pitches || 12) + ' pitches a hitter. ' + (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') +
-    'Ties go to the longest home run.<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
+    'Ties go to the longest home run.' + (cfg.mac ? ' The winner then hits off against Mike Macenko.' : '') + '<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[r] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
+  if (st.mac && alive[0]) rows.push({ u: MACU, name: MAC, hitter: "1990 Steele's", ...(((sc[alive[0]] || {}).mac) || {}), done: !!(sc[alive[0]] || {}).done, alive: true });
   rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
   $('board').innerHTML = rows.map((x, i) => '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive ? i + 1 : '') + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.hitter || '·') + '</td>' +
@@ -218,7 +221,7 @@ function drawEvent() {
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
   /* champion */
-  $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div><div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion</div>' : '';
+  $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div><div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
   { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
@@ -227,7 +230,8 @@ function drawEvent() {
     show('hAssign', r < 0); $('hAssign').disabled = !n;
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
-    $('hStart').textContent = r < 0 ? 'Start round 1' : allDone || st.status === 'done' ? (last ? 'Crown the champion' : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
+    const macNext = last && cfg.mac && !st.mac && r === plan.length - 1;
+    $('hStart').textContent = r < 0 ? 'Start round 1' : allDone || st.status === 'done' ? (macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
     $('hStart').disabled = r < 0 ? (!n || Object.keys(players).some(u => !assign[u])) : false;
     show('hEnd', hitting && !allDone);
     $('hostNote').textContent = r < 0 ? (n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
@@ -257,8 +261,20 @@ $('hStart').onclick = async () => {
     return;
   }
   const r = st.round, sc = (d.scores || {})[r] || {}, rows = rankRows(st.alive.map(u => ({ u, ...(sc[u] || {}) })));
+  const champName = u => (d.players[u] || {}).name + ' (' + (d.assign || {})[u] + ')';
+  if (st.mac) {   /* Macenko Challenge over: the derby champion stays champion; the line says who won the challenge */
+    const u = st.alive[0], me1 = sc[u] || {}, mc = me1.mac || {}, both = rankRows([{ u, ...me1 }, { u: MACU, ...mc }]);
+    const P = q => q.pts ?? q.hr ?? 0, line = 'Macenko Challenge: ' + champName(u) + ' ' + P(me1) + ', Mike Macenko ' + P(mc) + '. ' + (both[0].u === u ? champName(u).replace(/ \(.*/, '') + ' beats Macenko!' : 'Macenko wins!');
+    await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done', champ: st.derbyChamp || champName(u), macLine: line });
+    await update(ref(db, 'events/' + cur.eid), { status: 'done' });
+    return;
+  }
+  if (r >= st.plan.length - 1 && cfg.mac && rows[0] && (d.assign || {})[rows[0].u] !== MAC) {   /* the winner takes on Mike Macenko */
+    await update(ref(db, 'eventData/' + cur.eid + '/state'), { round: r + 1, alive: [rows[0].u], ['hist/' + (r + 1)]: [rows[0].u], mac: true, derbyChamp: champName(rows[0].u), status: 'hitting', t: serverTimestamp() });
+    return;
+  }
   if (r >= st.plan.length - 1) {
-    const top = rows[0]; const champ = top ? (d.players[top.u] || {}).name + ' (' + (d.assign || {})[top.u] + ')' : '';
+    const top = rows[0]; const champ = top ? champName(top.u) : '';
     await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done', champ });
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
     return;
@@ -308,11 +324,12 @@ function maybePlay(force) {
 function startPlay(key, hitter, pitches, round) {
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
-  const was = (((cur.data.scores || {})[round] || {})[me.uid]) || null, base = was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
+  const isMac = !!((cur.data.state || {}).mac);
+  const was = (((cur.data.scores || {})[round] || {})[me.uid]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
-  playing = { key, round, pitches, left, base, hitter, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  playing = { key, round, pitches, left, base, hitter, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
-  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
+  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
   show('play'); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
@@ -325,9 +342,11 @@ setInterval(() => {
   if (!playing || SIM) return;
   let s = null; try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
-  const p = s.list[0]; if (p.name && p.name !== playing.hitter) return;
+  const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
+  const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
-  if (row.sw < playing.maxSw && playing.best) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
+  if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
+  if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
 }, 700);
@@ -342,7 +361,7 @@ function postScore(row) {
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
   const tick = () => { if (playing !== p) return; row.sw++; if (Math.random() < .45) { const ft = 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
-    row.done = row.sw >= p.pitches; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
+    row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
 }
 function finishPlay(done) {
@@ -550,7 +569,9 @@ function applySetup(st) {
 /* ---------- rounds: the bracket line, every finished round's results, and where I stand ---------- */
 function roundRows(d, st, r) {
   const sc = (d.scores || {})[r] || {}, who = ((st.hist || {})[r]) || (r === st.round ? st.alive : null) || Object.keys(sc);
-  return rankRows(who.map(u => ({ u, ...(sc[u] || {}) })));
+  const rows = who.map(u => ({ u, ...(sc[u] || {}) }));
+  if (st.mac && r >= (st.plan || []).length && who[0]) rows.push({ u: MACU, ...(((sc[who[0]] || {}).mac) || {}) });
+  return rankRows(rows);
 }
 function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
@@ -558,9 +579,9 @@ function drawBracket(d, st, players, assign, cfg) {
   if (r < 0) { const n = Object.keys(players).length, c2 = cfg.cut2 | 0, cF = cfg.cutF | 0;
     const p = [n]; if (c2 > 0 && c2 < n) p.push(c2); if (cF > 0 && cF < p[p.length - 1]) p.push(cF);
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
-  const steps = plan.map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
+  const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
-  const nm = u => esc((players[u] || {}).name || '?') + ' <span class="muted">(' + esc(assign[u] || '') + ')</span>';
+  const nm = u => u === MACU ? esc(MAC) + ' <span class="muted">(1990 Steele\'s)</span>' : esc((players[u] || {}).name || '?') + ' <span class="muted">(' + esc(assign[u] || '') + ')</span>';
   for (let i = st.status === 'done' ? r : r - 1; i >= 0; i--) { /* finished rounds, newest first */
     const rows = roundRows(d, st, i), adv = i < r ? (((st.hist || {})[i + 1]) || []) : [];
     html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><table><tbody>' +
