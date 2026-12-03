@@ -12,11 +12,11 @@ import { OPTS } from './options.js';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = [
-  ['Dan Smith', ['Arlis Miller','Jeremy Fry','Tyler Ervine','Joe Bennett','Austyn Dawe','Tyler Storey','Ryan Harvey','Faron Fry','Joey Miller','Brandon Yoder']],
-  ['Resmondo', ['Travis Clark','Kyle Pearson','Bradley Jones','Tyler Marshburn','Jeremy Yates','Everett Williams','Daniel Cayton','Jason Matusik','Cory Briggs','Phil Matte','Heath Barnes']],
-  ['Juno Athletics', ['Filip Cabell-Washington','Greg Connell','Don Walsh','Daniel Herren','Buddy Wolf','Johnathon Williams','Mason Farmer','Matthew Valencia','Michal Rainer','William Harris','Erik Nevoso']],
-  ['Shore OL', ['Marc Wik','John Radich','Joseph Capparelli','Ryan Honeycutt','Chris Anninos','Tyler Dickens','Patrick Center','Carlos Abrigo','Cody Collins','Robbie Scott','Chad Erickson']],
-  ["1990 Steele's", ['Mike Macenko']],
+  ['2026 Dan Smith', ['Arlis Miller','Jeremy Fry','Tyler Ervine','Joe Bennett','Austyn Dawe','Tyler Storey','Ryan Harvey','Faron Fry','Joey Miller','Brandon Yoder']],
+  ['2026 Resmondo', ['Travis Clark','Kyle Pearson','Bradley Jones','Tyler Marshburn','Jeremy Yates','Everett Williams','Daniel Cayton','Jason Matusik','Cory Briggs','Phil Matte','Heath Barnes']],
+  ['2026 Juno Athletics', ['Filip Cabell-Washington','Greg Connell','Don Walsh','Daniel Herren','Buddy Wolf','Johnathon Williams','Mason Farmer','Matthew Valencia','Michal Rainer','William Harris','Erik Nevoso']],
+  ['2026 Shore OL', ['Marc Wik','John Radich','Joseph Capparelli','Ryan Honeycutt','Chris Anninos','Tyler Dickens','Patrick Center','Carlos Abrigo','Cody Collins','Robbie Scott','Chad Erickson']],
+  ["1990 Steele's", ['Monty Tucker', 'Mike Macenko']],
 ];
 
 /* ---------- small helpers ---------- */
