@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=350';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=351';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -16366,7 +16366,52 @@ if(DB.on && typeof ANN!=='undefined' && ANN.say){ const _say=ANN.say; ANN.__raw=
 
 /* standard bracket order: 1 v 16, 8 v 9, ... so the top two seeds can only meet in the final */
 function seedOrder(n){ let o=[1]; while(o.length<n){ const m=o.length*2+1; o=o.flatMap(s=>[s,m-s]); } return o; }
+/* ---- Compass bracket (DW 2026-12-03): 4, 8, 16, 32 or 64. Everyone starts in East; losers drop into new brackets so every hitter keeps hitting for a place.
+   East round 1 losers -> West, East round 2 -> North, East round 3 -> Northeast; West round 1 -> South, West round 2 -> Northwest; North round 1 -> Southeast; South round 1 -> Southwest.
+   Each matchup is head to head (the same pitches, points, tiebreakers as the bracket). Every matchup that is ready hits in the same round: side brackets first, East last. */
+var CP_KIDS={E:['W','N','NE'], W:['S','NW'], N:['SE'], S:['SW']};
+var CP_N={E:'East', W:'West', N:'North', S:'South', NE:'Northeast', NW:'Northwest', SE:'Southeast', SW:'Southwest'};
+var CP_ORD=['E','W','N','S','NE','NW','SE','SW'], CP_PLACE=['E','NE','N','SE','W','NW','S','SW'], CP_BYE='~BYE';
+function cpInit(d){ const all=d.all.slice(); let size=4; while(size<all.length && size<64) size*=2;
+  const cp={size, seeds:all.slice(0,size), m:[]}; const mk=(br,rd,a,b)=>{ const m={id:cp.m.length, br, rd, a, b, A:null, B:null, w:null}; cp.m.push(m); return m; };
+  const se=(srcs,br)=>{ const losers=[]; let cur=srcs, rd=1; while(cur.length>1){ const nx=[], L=[]; for(let i=0;i<cur.length;i+=2){ const m=mk(br,rd,cur[i],cur[i+1]); nx.push({m:m.id,t:'W'}); L.push({m:m.id,t:'L'}); } losers.push(L); cur=nx; rd++; } return losers; };
+  const build=(srcs,br)=>{ const L=se(srcs,br); (CP_KIDS[br]||[]).forEach((kid,i)=>{ if(L[i] && L[i].length>=2) build(L[i],kid); }); };
+  build(seedOrder(size).map(s=>({e:s-1})),'E'); d.cp=cp; d.size=size; d.plan=[size]; d.round=0; d.cpN=0; cpWave(d,true); }
+function cpVal(d,s){ const cp=d.cp; if(s.e!=null) return s.e<cp.seeds.length?cp.seeds[s.e]:CP_BYE; const m=cp.m[s.m]; if(m.w==null) return null; return s.t==='W'?(m.w===0?m.A:m.B):(m.w===0?m.B:m.A); }
+function cpResolve(d){ let ch=true; while(ch){ ch=false; for(const m of d.cp.m){ if(m.w!=null) continue; const A=cpVal(d,m.a), B=cpVal(d,m.b); if(A!==m.A || B!==m.B){ m.A=A; m.B=B; ch=true; }
+    if(A==null || B==null) continue; if(A===CP_BYE || B===CP_BYE){ m.w=A===CP_BYE?1:0; m.bye=true; ch=true; } } } }
+function cpReady(d){ cpResolve(d); return d.cp.m.filter(m=>m.w==null && m.A && m.B && m.A!==CP_BYE && m.B!==CP_BYE).sort((x,y)=>(x.br==='E')-(y.br==='E') || CP_ORD.indexOf(x.br)-CP_ORD.indexOf(y.br) || x.rd-y.rd || x.id-y.id); }
+function cpRound(d,m){ const max=Math.max(...d.cp.m.filter(x=>x.br===m.br).map(x=>x.rd)), left=max-m.rd; return CP_N[m.br]+' '+(left===0?'Final':left===1?'Semifinals':left===2?'Quarterfinals':'Round of '+(2**(left+1))); }
+function cpSeed(d,n){ return d.cp.seeds.indexOf(n)+1; }
+function cpWave(d,first){ const R=cpReady(d);
+  if(!R.length){ const fin=d.cp.m.filter(m=>m.br==='E').pop(); const champ=fin&&fin.w!=null?(fin.w===0?fin.A:fin.B):null; d.cpWave=[]; d.rname='Compass bracket'; return finish(d,[champ]); }
+  d.cpWave=R.map(m=>m.id); d.cpN=(d.cpN|0)+1; if(!first) d.round++; d.plan.push(R.length*2);
+  d.rname=R.every(m=>m.br===R[0].br && m.rd===R[0].rd)?cpRound(d,R[0]):'Compass round '+d.cpN;
+  const names=[]; for(const m of R){ if(cpSeed(d,m.A)<cpSeed(d,m.B)) names.push(m.B,m.A); else names.push(m.A,m.B); }   /* the lower seed hits first */
+  startList(d,names); if(first) return;
+  const vs=R.map(m=>m.A+' vs '+m.B), show=vs.slice(0,4).join(' · ')+(vs.length>4?' · and '+(vs.length-4)+' more':'');
+  try{ ANN.say(d.rname+'! '+(R.length===1?vs[0].replace(' vs ',' against ')+'.':R.length+' matchups.'), true); }catch(e){} dbCard(d.rname.toUpperCase(), show, 5000); }
+function cpAdvance(d,groups){ const last=d.past[d.past.length-1]; const q=n=>(last.list.find(x=>x.name===n)||{});
+  for(const g of groups){ const m=d.cp.m[g.mid]; if(!m) continue; const w=g.adv[0]; m.w=w===m.B?1:0; const a=q(m.A), b=q(m.B); m.sc=[P(a),P(b)]; m.lg=[a.long|0,b.long|0]; if(m.sc[0]===m.sc[1]) m.tb=1; }
+  cpWave(d,false); }
+/* order of finish: East first, then by the bracket a hitter finished in (East, Northeast, North, Southeast, West, Northwest, South, Southwest) and how far he got */
+function cpOrder(d){ const cp=d.cp; if(!cp) return []; const st={}; cp.seeds.forEach(n=>st[n]={W:0,L:0,pts:0,last:null,lost:null});
+  for(const m of cp.m){ if(m.w==null || m.bye) continue; [m.A,m.B].forEach((n,k)=>{ const s=st[n]; if(!s) return; s.pts+=(m.sc||[])[k]|0; if(m.w===k) s.W++; else { s.L++; s.lost=m; } s.last=m; }); }
+  const rows=cp.seeds.map(n=>{ const s=st[n], m=s.last; if(!m) return {n, s, key:[-99,0]}; const max=Math.max(...cp.m.filter(x=>x.br===m.br).map(x=>x.rd)), won=m.w===(m.A===n?0:1);
+    return {n, s, br:m.br, key:[-CP_PLACE.indexOf(m.br), won && m.rd===max?99:m.rd], won:won && m.rd===max}; });
+  const cmp=(a,b)=>(b.key[0]-a.key[0])||(b.key[1]-a.key[1]); rows.sort(cmp);
+  let place=1; rows.forEach((r,k)=>{ if(k>0 && cmp(rows[k-1],r)!==0) place=k+1; r.place=place; });
+  const pend=new Set(); cp.m.forEach(m=>{ if(m.w==null){ if(m.A && m.A!==CP_BYE) pend.add(m.A); if(m.B && m.B!==CP_BYE) pend.add(m.B); } });
+  rows.forEach(r=>{ const n=rows.filter(x=>x.place===r.place).length, l=r.s.lost, alive=!d.over && (pend.has(r.n) || (r.s.last==null));
+    r.label=alive?'Alive':(n>1?'T-':'')+ordinal(r.place);
+    r.out=alive?'Still hitting':(r.br==='E'&&r.won)?'Champion':r.won?'Won the '+CP_N[r.br]+' bracket':l?'Lost to '+(l.w===0?l.A:l.B)+' · '+cpRound(d,l):''; });
+  return rows; }
+function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+window.__cpApi={round:cpRound, order:cpOrder, N:CP_N, ORD:CP_ORD, BYE:CP_BYE, seed:cpSeed};
+
 function initFmt(d){ d.fmt=LSg('sbDbFmt')||'rounds'; d.N=N0(); d.same=LSg('sbDbSame')!=='0'; d.extra=LSg('sbDbExtra')==='1'; d.money=!d.extra && LSg('sbDbMoney')==='1'; d.bonus=LSg('sbDbBonus')==='1';
+  if(d.fmt==='compass' && (d.all||[]).length<3) d.fmt='bracket';
+  if(d.fmt==='compass'){ d.rname=null; cpInit(d); return; }
   if(d.fmt==='bracket' && (d.all||[]).length<2) d.fmt='rounds';
   if(d.fmt==='bracket'){ const all=d.all.slice(); let size=all.length<=2?2:4; while(size<all.length && size<64) size*=2;   /* DW 2026-11-24: the bracket fits the hitters picked (8 picked = 8, 5 picked = 8 with byes) */
     const seeds=all.slice(0,size), so=seedOrder(size), pairs=[]; for(let k=0;k<size;k+=2){ const a=seeds[so[k]-1]||null, b=seeds[so[k+1]-1]||null; pairs.push([a,b]); }
@@ -16416,6 +16461,7 @@ dbNext=function(){ const d=DB.st; DB.lastTxt=''; d.i++; if(d.i<d.list.length){ S
   if(d.macRound){ d.past.push({label:'Macenko Challenge', list:d.list}); return resolve(d,[{cands:d.list.map(q=>q.name),k:1}],'mac'); }
   d.past.push({label:dbRoundName(d,d.round)||'Derby', list:d.list});
   const byName=n=>d.list.find(q=>q.name===n);
+  if(d.fmt==='compass') return resolve(d,(d.cpWave||[]).map(id=>({cands:[d.cp.m[id].A,d.cp.m[id].B],k:1,mid:id})),'compass');
   if(d.fmt==='bracket'){ const groups=d.pairs.map(([a,b])=>(a&&b)?{cands:[a,b],k:1}:{cands:[a||b].filter(Boolean),k:1}); return resolve(d,groups,'pairs'); }
   if(d.fmt==='teams'){ const tot=d.teams.map(t=>t.mem.reduce((s,n)=>s+P(byName(n)||{}),0)); d.teamTot=tot;
     if(tot[0]!==tot[1]) return finish(d,[d.teams[tot[0]>tot[1]?0:1].name],true);
@@ -16440,6 +16486,7 @@ function tbDone(d){ const T=d.tb, sc=n=>P(d.list.find(q=>q.name===n)||{}), lg=n=
   if(T.groups.some(g=>g.tied)){ T.level++; const names=T.groups.flatMap(g=>g.tied||[]); try{ ANN.say('Still tied! Sudden death: one swing each.', true); }catch(e){} dbCard('SUDDEN DEATH · 1 SWING', names.join(' · '), 4000); startList(d,names,1); return; }
   d.tb=null; advance(d,T.kind,T.groups); }
 function advance(d,kind,groups){ const last=d.past[d.past.length-1];
+  if(kind==='compass') return cpAdvance(d,groups);
   if(kind==='mac'){ const R=d.past.pop(); d.macRes={list:R.list, win:groups[0].adv[0]}; d.macRound=0; d.rname=d.macRname; d.list=(d.past[d.past.length-1]||R).list; return finish(d,d.derbyChamp); }
   if(kind==='final') return finish(d,[groups[0].adv[0]]);
   if(kind==='team'){ const w=groups[0].adv[0], t=d.teams.find(t=>t.mem.includes(w)); return finish(d,[t?t.name:w],true); }
@@ -16507,8 +16554,8 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
     +'<div class="st sub">Longest '+(p.long?p.long+' ft':'-')+'</div>'; }
   if(d.fmt==='teams' && d.teams){ const tot=d.teams.map(t=>t.mem.reduce((s,n)=>{ const q=d.list.find(x=>x.name===n)||(d.past[0]&&d.past[0].list.find(x=>x.name===n)); return s+(q?P(q):0); },0)); html+='<div class="dbTeams">'+d.teams.map((t,i)=>t.name+' <b>'+tot[i]+'</b>').join(' · ')+'</div>'; }
   html+='<table><tr class="hd"><td></td>'+(L==='PTS'?'<td>HR</td>':'')+'<td>'+L+'</td><td>Long</td></tr>';
-  d.list.forEach((q,k)=>{ const done=(q.sw|0)>=dbLim(d,q)||k<d.i||d.over, cur=k===d.i&&!d.over; if(d.fmt==='bracket' && !d.tb && k%2===0 && k>0) html+='<tr class="sep"><td colspan="4"></td></tr>';
-    html+='<tr class="'+(cur?'cur':(done?'done':''))+'"><td>'+(k+1)+'. '+q.name+(dbTeamOf(q.name)?' <span>'+dbTeamOf(q.name)+'</span>':'')+(d.fmt==='bracket'&&!d.tb?' <span>('+(d.all.indexOf(q.name)+1)+')</span>':'')+'</td>'+(L==='PTS'?'<td>'+(done||cur?(q.hr|0):'-')+'</td>':'')+'<td>'+(done||cur?P(q):'-')+'</td><td>'+(q.long?q.long:'')+'</td></tr>'; });
+  d.list.forEach((q,k)=>{ const done=(q.sw|0)>=dbLim(d,q)||k<d.i||d.over, cur=k===d.i&&!d.over; if((d.fmt==='bracket'||d.fmt==='compass') && !d.tb && k%2===0 && k>0) html+='<tr class="sep"><td colspan="4"></td></tr>';
+    html+='<tr class="'+(cur?'cur':(done?'done':''))+'"><td>'+(k+1)+'. '+q.name+(dbTeamOf(q.name)?' <span>'+dbTeamOf(q.name)+'</span>':'')+((d.fmt==='bracket'||d.fmt==='compass')&&!d.tb?' <span>('+(d.all.indexOf(q.name)+1)+')</span>':'')+'</td>'+(L==='PTS'?'<td>'+(done||cur?(q.hr|0):'-')+'</td>':'')+'<td>'+(done||cur?P(q):'-')+'</td><td>'+(q.long?q.long:'')+'</td></tr>'; });
   html+=dbOut(d).map(o=>'<tr class="out"><td>'+o.q.name+' <span>out '+o.lab+'</span></td>'+(L==='PTS'?'<td>'+(o.q.hr|0)+'</td>':'')+'<td>'+P(o.q)+'</td><td>'+(o.q.long?o.q.long:'')+'</td></tr>').join('')+'</table>'
    +'<div class="dbBtns"><button type="button" id="dbPick">Pick up balls</button></div>';
   h.innerHTML=html; const pk=h.querySelector('#dbPick'); if(pk) pk.onclick=e=>{ e.stopPropagation(); try{ F3D.call('clearHrBalls'); }catch(_){} };
@@ -16573,7 +16620,7 @@ function dbOpts(){ const wrap=$('hsDerby'); if(!wrap || wrap.querySelector('#hsD
   const sel=(id,label,opts,val)=>'<label class="hsRow" id="'+id+'Row"><span>'+label+'</span><select id="'+id+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(v)===String(val)?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
   const chk=(id,label,on,title)=>'<label class="hsRow" id="'+id+'Row" title="'+title+'"><span>'+label+'</span><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' style="width:auto;min-width:0"></label>';
   const box=document.createElement('div'); box.id='hsDbOpts';
-  box.innerHTML=sel('hsDbFmt','Format',[['rounds','Rounds (top hitters move on)'],['bracket','Bracket (head to head)'],['teams','Teams (Dan Smith vs Resmondo)']],LSg('sbDbFmt')||'rounds')
+  box.innerHTML=sel('hsDbFmt','Format',[['rounds','Rounds (top hitters move on)'],['bracket','Bracket (head to head)'],['compass','Compass bracket (losers drop to new brackets, everyone keeps hitting)'],['teams','Teams (Dan Smith vs Resmondo)']],LSg('sbDbFmt')||'rounds')
    +sel('hsDbBr','Bracket size',[[2,'2 hitters (straight to the final)'],[4,'4 hitters'],[8,'8 hitters'],[16,'16 hitters'],[32,'32 hitters'],[64,'64 hitters']],LSg('sbDbBr')||8)
    +sel('hsDbTm','Hitters per team',[[2,'2'],[4,'4'],[8,'8'],[10,'10']],LSg('sbDbTm')||4)
    +sel('hsDbPit','Pitcher',[['','Game pitcher (righty)']].concat(Object.keys(window.__RP||{}).sort().map(n=>[n.replace(/"/g,''), n+((window.__RP[n][0]||{}).lefty?' (lefty)':'')])),LSg('sbDbPitcher')||'')
@@ -16584,13 +16631,129 @@ function dbOpts(){ const wrap=$('hsDerby'); if(!wrap || wrap.querySelector('#hsD
    +chk('hsDbBonus','Champions bonus points',LSg('sbDbBonus')==='1','Champions Stadium only: hit the flags or the center field wall, or clear Helmer\'s Wall = 1 point; clear the center field wall or the flags = 2 points');
   anchor.after(box);
   const note=wrap.querySelector('.hsNote:last-of-type'); const fixNote=()=>{ const n=$('hsDbN').value; wrap.querySelectorAll('.hsNote').forEach(x=>{ x.innerHTML=x.innerHTML.replace(/Each hitter gets \d+ pitches/,'Each hitter gets '+n+' pitches'); }); };
-  const sync=()=>{ const f=$('hsDbFmt').value; $('hsDbBrRow').classList.toggle('hide',f!=='bracket'); $('hsDbTmRow').classList.toggle('hide',f!=='teams');
+  const sync=()=>{ const f=$('hsDbFmt').value; $('hsDbBrRow').classList.toggle('hide',f!=='bracket'&&f!=='compass'); $('hsDbTmRow').classList.toggle('hide',f!=='teams');
     for(const id of ['hsCut2','hsCutF']){ const l=$(id)&&$(id).closest('label'); if(l) l.classList.toggle('hide',f!=='rounds'); }
     LSs('sbDbFmt',f); LSs('sbDbBr',$('hsDbBr').value); LSs('sbDbTm',$('hsDbTm').value); LSs('sbDbN',$('hsDbN').value); LSs('sbDbPitcher',$('hsDbPit').value||null); LSs('sbDbSame',$('hsDbSame').checked?'1':'0'); LSs('sbDbMoney',$('hsDbMoney').checked?'1':'0'); LSs('sbDbExtra',$('hsDbExtra').checked?'1':'0'); $('hsDbMoneyRow').style.opacity=$('hsDbExtra').checked?'.45':''; { const pk=($('hsPark')&&$('hsPark').value)||''; $('hsDbBonusRow').classList.toggle('hide',!/^cs/.test(pk)); } LSs('sbDbBonus',$('hsDbBonus').checked?'1':'0'); fixNote(); };
   box.addEventListener('change',e=>{ if(e.target.id==='hsDbExtra' && e.target.checked) $('hsDbMoney').checked=false; if(e.target.id==='hsDbMoney' && e.target.checked) $('hsDbExtra').checked=false; }, true);
   const fitBr=()=>{ const n=wrap.querySelectorAll('.hsDP:checked').length; let z=n<=2?2:4; while(z<n && z<64) z*=2; if($('hsDbBr')){ $('hsDbBr').value=String(z); LSs('sbDbBr',String(z)); } }; wrap.addEventListener('change',e=>{ if(e.target.classList&&e.target.classList.contains('hsDP')) fitBr(); }); wrap.addEventListener('click',e=>{ if(e.target.id==='hsAll'||e.target.id==='hsNone') setTimeout(fitBr,0); }); fitBr(); box.addEventListener('change',sync); box.addEventListener('input',sync); if($('hsPark')) $('hsPark').addEventListener('change',sync); sync(); }
 const _sh=showHome; showHome=function(){ const r=_sh.apply(this,arguments); try{ dbOpts(); }catch(e){ console.error('derby2',e); } return r; };
 setTimeout(()=>{ try{ dbOpts(); }catch(e){} },0); setTimeout(()=>{ try{ dbOpts(); }catch(e){} },800);
+})();
+
+/* DW 2026-12-03: Compass bracket view for the Home Run Derby, in the look of DW's wrestling game brackets (dark panels, gold winners, amber lines).
+   Opens from the derby box ("Brackets" button) and from the end card. Every name opens his player card. The derby pauses while it is open. */
+(function(){
+if(typeof DB==='undefined') return;
+const st=document.createElement('style'); st.textContent=`
+#cpView{position:fixed;inset:0;z-index:9800;background:rgba(6,8,12,.78);display:flex;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px 12px;overflow:auto;
+ --cpPanel:#1a1d24;--cpPanel2:#232833;--cpPanel3:#2b313d;--cpLine:#323a47;--cpFg:#eef1f6;--cpMuted:#97a1b2;--cpAmber:#ffb21e;--cpGold:#f5c542;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--cpFg)}
+#cpView .cpCard{width:min(1400px,100%);background:#111318;background-image:radial-gradient(1200px 500px at 50% -120px,#26324a 0%,transparent 70%),radial-gradient(600px 400px at 0% 100%,#2a1416 0%,transparent 70%),radial-gradient(600px 400px at 100% 100%,#121e36 0%,transparent 70%);border:1px solid var(--cpLine);border-radius:14px;padding:14px 16px 16px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:grid;gap:12px}
+#cpView .cpTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#cpView .cpEye{font:700 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cpAmber)}
+#cpView h2{margin:0;font:800 28px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#cpView .cpBtn{display:inline-flex;align-items:center;gap:6px;background:var(--cpPanel2);border:1px solid var(--cpLine);border-radius:7px;padding:6px 12px;font:700 16px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--cpFg);cursor:pointer;min-height:34px}
+#cpView .cpBtn:hover{border-color:var(--cpMuted)}
+#cpView .cpPanel{background:var(--cpPanel);border:1px solid var(--cpLine);border-radius:7px;padding:10px 14px}
+#cpView .cpProg{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+#cpView .cpBar{height:6px;border-radius:3px;background:var(--cpPanel3);overflow:hidden;flex:1 1 160px;max-width:360px}#cpView .cpBar i{display:block;height:100%;background:var(--cpAmber)}
+#cpView .cpSeg{display:inline-flex;border:1px solid var(--cpLine);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+#cpView .cpSeg button{background:var(--cpPanel2);border:0;border-right:1px solid var(--cpLine);padding:7px 12px;cursor:pointer;font:700 15px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--cpFg);min-height:36px}
+#cpView .cpSeg button:last-child{border-right:0}#cpView .cpSeg button[aria-pressed="true"]{background:var(--cpAmber);color:#1a1204}
+#cpView .cpSeg button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#35c27a;margin-left:6px;vertical-align:middle}
+#cpView .cpSub{font-size:13px;color:var(--cpMuted)}
+#cpView .bk{display:flex;gap:26px;overflow:auto;padding:6px 2px 12px;align-items:stretch;position:relative;max-height:calc(100vh - 290px);min-height:160px}
+#cpView .bcol{display:flex;flex-direction:column;min-width:220px;max-width:240px;flex:none;position:relative;z-index:1}
+#cpView .bh{font:800 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--cpAmber);text-align:center;margin-bottom:6px}
+#cpView .bms{display:flex;flex-direction:column;justify-content:space-around;gap:10px;flex:1}
+#cpView .bm{background:var(--cpPanel);border:1px solid var(--cpLine);border-radius:9px;overflow:hidden;position:relative}
+#cpView .bm.ready{border-color:var(--cpAmber);box-shadow:0 0 0 1px var(--cpAmber),0 0 14px rgba(255,178,30,.3)}
+#cpView .bm.now{box-shadow:0 0 0 2px #35c27a,0 0 18px rgba(53,194,122,.45);border-color:#35c27a}
+#cpView .bm.isbye{opacity:.55}
+#cpView .bs{display:flex;align-items:center;gap:6px;padding:4px 7px;min-height:32px;font-size:13px}
+#cpView .bs+.bs{border-top:1px solid var(--cpLine)}
+#cpView .bs .sd{font:400 10.5px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--cpMuted);width:18px;text-align:right;flex:none}
+#cpView .bs .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#cpView .bs .sc{font:600 12px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--cpMuted)}
+#cpView .bs.win{background:linear-gradient(90deg,rgba(245,197,66,.22),transparent)}#cpView .bs.win .nm,#cpView .bs.win .nm .pname-g{color:var(--cpGold)}#cpView .bs.win .sc{color:var(--cpGold);font-weight:800}
+#cpView .bs.lose .nm{color:var(--cpMuted);text-decoration:line-through;text-decoration-color:rgba(151,161,178,.5)}
+#cpView .bs.bye .nm,#cpView .bs.tbd .nm{color:var(--cpMuted);font-style:italic;font-weight:400}
+#cpView .bs.up .nm::after{content:" ● up";color:#35c27a;font-size:11px;font-weight:700}
+#cpView .bm .tbn{font-size:10.5px;color:var(--cpMuted);padding:1px 7px 3px;text-align:right}
+#cpView svg.blines{position:absolute;top:0;left:0;pointer-events:none;z-index:0;overflow:visible}
+#cpView svg.blines path{fill:none;stroke:#4a5465;stroke-width:2;stroke-linejoin:round}#cpView svg.blines path.adv{stroke:var(--cpAmber);stroke-width:2.4}
+#cpView .tchamp{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;padding:14px;border-radius:14px;border:2px solid var(--cpGold);background:radial-gradient(100% 120% at 50% 0%,rgba(245,197,66,.25),var(--cpPanel) 70%);text-align:center}
+#cpView .tchamp .tn{font:900 26px "Barlow Condensed",system-ui,sans-serif}
+#cpView table.fin{width:100%;border-collapse:collapse;font-size:14px}#cpView table.fin th{font:700 12px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cpMuted);text-align:left;padding:4px 8px;border-bottom:1px solid var(--cpLine)}
+#cpView table.fin td{padding:5px 8px;border-bottom:1px solid #232833}#cpView table.fin td.num{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;text-align:right}
+#cpView table.fin tr.gold td{background:rgba(245,197,66,.14)}#cpView table.fin tr.gold b{color:var(--cpGold)}#cpView table.fin tr.br td{padding-top:12px;font:800 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cpAmber);border-bottom:0}
+#cpView .cpScroll{max-height:calc(100vh - 290px);overflow:auto}
+body.cpOpen #pauseBanner{display:none!important}
+#derbyHud .cpNow{margin:2px 0 4px;font:600 13px Inter,system-ui,sans-serif;color:#ffb21e}
+#derbyHud #cpOpen,.cpEndBtn{background:#ffb21e!important;color:#1a1204!important;border-color:#ffb21e!important;font-weight:700}
+@media (max-width:600px){#cpView .bcol{min-width:180px}#cpView h2{font-size:22px}}`;
+document.head.appendChild(st);
+const A=()=>window.__cpApi, esc=t=>String(t==null?'':t).replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]));
+const isCp=()=>{ const d=DB.st; return !!(d && d.fmt==='compass' && d.cp); };
+const nm=n=>'<span class="pname-g" data-name="'+esc(n)+'" title="Player card">'+esc(n)+'</span>';
+let tab=null, wasPaused=false;
+function curName(){ const d=DB.st; if(!d || d.over) return null; const p=d.list&&d.list[d.i]; return p?p.name:null; }
+function liveScore(n){ const d=DB.st; const q=(d.list||[]).find(x=>x.name===n); if(!q) return null; const P=q.pts!=null?q.pts:(q.hr|0); return ((q.sw|0)>0||P)?P:null; }
+function box(d,m){ const api=A(), wave=(d.cpWave||[]).includes(m.id), done=m.w!=null, cur=curName(), now=wave && !d.tb && (m.A===cur||m.B===cur);
+  const side=(n,k)=>{ if(n==null) return '<div class="bs tbd"><span class="sd"></span><span class="nm">TBD</span></div>';
+    if(n===api.BYE) return '<div class="bs bye"><span class="sd"></span><span class="nm">Bye</span></div>';
+    const win=done && m.w===k, lose=done && m.w!==k, sc=done&&!m.bye&&m.sc?m.sc[k]:(wave?liveScore(n):null);
+    return '<div class="bs '+(win?'win':lose?'lose':'')+(now&&n===cur?' up':'')+'"><span class="sd">'+api.seed(d,n)+'</span><span class="nm">'+nm(n)+'</span>'+(sc!=null?'<span class="sc">'+sc+'</span>':'')+'</div>'; };
+  return '<div class="bm '+(wave&&!done?'ready':'')+(now?' now':'')+(m.bye?' isbye':'')+'" data-m="'+m.id+'">'+side(m.A,0)+side(m.B,1)+(m.tb?'<div class="tbn">won the tiebreaker</div>':'')+'</div>'; }
+const FROM={E:'Everyone starts here. The East champion wins the derby.', W:'Lost in East round 1', N:'Lost in East round 2', NE:'Lost in East round 3', S:'Lost in West round 1', NW:'Lost in West round 2', SE:'Lost in North round 1', SW:'Lost in South round 1'};
+function lines(d,bk){ bk.querySelector('svg.blines')?.remove(); const base=bk.getBoundingClientRect();
+  const pos=id=>{ const el=bk.querySelector('.bm[data-m="'+id+'"]'); if(!el) return null; const r=el.getBoundingClientRect(); return {l:r.left-base.left+bk.scrollLeft, r:r.right-base.left+bk.scrollLeft, y:r.top-base.top+bk.scrollTop+r.height/2}; };
+  let p=''; for(const m of d.cp.m){ if(m.br!==tab) continue; const to=pos(m.id); if(!to) continue;
+    [[0,m.a],[1,m.b]].forEach(([k,s])=>{ if(s.m==null) return; const sm=d.cp.m[s.m]; if(sm.br!==m.br) return; const fr=pos(sm.id); if(!fr) return; const v=k===0?m.A:m.B, adv=sm.w!=null && v!=null && v!==A().BYE;
+      const ty=to.y+(k===0?-8:8), mx=fr.r+Math.max(10,(to.l-fr.r)/2); p+='<path d="M'+fr.r+' '+fr.y+' H'+mx+' V'+ty+' H'+to.l+'" class="'+(adv?'adv':'')+'"/>'; }); }
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','blines'); svg.setAttribute('width',bk.scrollWidth); svg.setAttribute('height',bk.scrollHeight); svg.innerHTML=p; bk.prepend(svg); }
+function finTable(d){ const rows=A().order(d); let lastBr=null;
+  return '<div class="cpPanel cpScroll"><table class="fin"><tr><th>Place</th><th>Hitter</th><th style="text-align:right">W-L</th><th style="text-align:right">'+((d.money||d.bonus)?'Pts':'HR')+'</th><th>How it ended</th></tr>'
+   +rows.map(r=>'<tr class="'+(r.place===1&&d.over?'gold':'')+'"><td><b>'+r.label+'</b></td><td><b>'+nm(r.n)+'</b> <span class="cpSub">('+A().seed(d,r.n)+')</span></td><td class="num">'+r.s.W+'-'+r.s.L+'</td><td class="num">'+r.s.pts+'</td><td class="cpSub">'+esc(r.out)+'</td></tr>').join('')+'</table></div>'; }
+function render(){ const w=document.getElementById('cpView'), d=DB.st; if(!w || !isCp()) return; const api=A(), cp=d.cp;
+  const brs=api.ORD.filter(b=>cp.m.some(m=>m.br===b)); if(!tab || (tab!=='SUM' && !brs.includes(tab))){ const cur=(d.cpWave||[]).map(id=>cp.m[id]).find(m=>m.A===curName()||m.B===curName()); tab=d.over?'SUM':cur?cur.br:'E'; }
+  const real=cp.m.filter(m=>!m.bye), tot=real.length, dn=real.filter(m=>m.w!=null).length, live=new Set((d.cpWave||[]).map(id=>cp.m[id].br));
+  const champ=d.over&&d.champ?d.champ[0]:null, cur=curName(), N=d.N||12, mac=d.macRes;
+  let body=''; if(tab==='SUM') body=finTable(d);
+  else { const ms=cp.m.filter(m=>m.br===tab), rds=[...new Set(ms.map(m=>m.rd))].sort((a,b)=>a-b);
+    body='<div class="cpSub">'+esc(FROM[tab]||'')+'</div><div class="bk" id="cpBk">'+rds.map(rd=>'<div class="bcol"><div class="bh">'+esc(api.round(d,ms.find(m=>m.rd===rd)))+'</div><div class="bms">'+ms.filter(m=>m.rd===rd).map(m=>box(d,m)).join('')+'</div></div>').join('')+'</div>'; }
+  w.innerHTML='<div class="cpCard"><div class="cpTop"><div><div class="cpEye">Compass bracket · '+cp.size+' spots · '+cp.seeds.length+' hitters · '+N+' pitches each'+((d.money||d.bonus)?' · points':'')+'</div><h2>Home Run Derby</h2></div><button type="button" class="cpBtn" id="cpClose">Close ✕</button></div>'
+   +(champ?'<div class="tchamp"><div><div class="cpEye">Compass bracket champion</div><div class="tn">🏆 '+nm(champ)+'</div>'+(mac?'<div class="cpSub">Macenko Challenge: '+esc(mac.win===champ?champ+' beat Mike Macenko':'Mike Macenko won')+'</div>':'')+'</div></div>':'')
+   +'<div class="cpPanel cpProg"><span><b>'+dn+'</b> of <b>'+tot+'</b> matchups hit'+(cur?' · now up: <b>'+nm(cur)+'</b>'+(d.rname?' <span class="cpSub">('+esc(d.rname)+')</span>':''):'')+'</span><span class="cpBar"><i style="width:'+(tot?Math.round(100*dn/tot):0)+'%"></i></span></div>'
+   +'<div class="cpSeg" id="cpTabs">'+brs.map(b=>'<button type="button" data-v="'+b+'" aria-pressed="'+(tab===b)+'">'+api.N[b]+(live.has(b)&&!d.over?'<span class="dot" title="Hitting now"></span>':'')+'</button>').join('')+'<button type="button" data-v="SUM" aria-pressed="'+(tab==='SUM')+'">'+(d.over?'🏆 Final placings':'Placings so far')+'</button></div>'
+   +body+'<div class="cpSub">Gold = won the matchup. Amber box = hitting this round, green = hitting now. Tap any name for his player card. Losers drop to the next bracket (East round 1 to West, round 2 to North, round 3 to Northeast; West round 1 to South, round 2 to Northwest; North round 1 to Southeast; South round 1 to Southwest), so everyone keeps hitting for a place.</div></div>';
+  w.querySelector('#cpClose').onclick=close; w.querySelector('#cpTabs').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; tab=b.dataset.v; render(); };
+  const bk=w.querySelector('#cpBk'); if(bk){ requestAnimationFrame(()=>{ lines(d,bk); const n=bk.querySelector('.bm.now')||bk.querySelector('.bm.ready'); if(n) n.scrollIntoView({block:'nearest',inline:'center'}); }); } }
+function open(){ if(!isCp()) return; let w=document.getElementById('cpView'); if(!w){ w=document.createElement('div'); w.id='cpView'; document.body.appendChild(w);
+    w.addEventListener('click',e=>{ if(e.target===w) close(); }); for(const ev of ['keydown','keyup','keypress']) w.addEventListener(ev,e=>{ if(e.key==='Escape'&&ev==='keydown') close(); e.stopPropagation(); }); }
+  document.body.classList.add('cpOpen'); tab=null; wasPaused=!!window.__paused; try{ if(!wasPaused && window.__setPaused && !DB.st.over) window.__setPaused(true); }catch(e){} render(); }
+function close(){ const w=document.getElementById('cpView'); if(w) w.remove(); document.body.classList.remove('cpOpen'); try{ if(!wasPaused && window.__setPaused) window.__setPaused(false); }catch(e){} }
+addEventListener('keydown',e=>{ if(e.key==='Escape' && document.getElementById('cpView')){ e.stopPropagation(); close(); } },true);
+addEventListener('resize',()=>{ const bk=document.getElementById('cpBk'); if(bk && isCp()) lines(DB.st,bk); });
+window.__cpOpen=open; window.__cpNext=()=>dbNext();   /* test hook */
+/* nobody is "out" in a compass draw */
+const _o=dbOut; dbOut=function(d){ return d&&d.fmt==='compass'?[]:_o.apply(this,arguments); };
+/* the derby box: this matchup, only the nearby rows (64 hitters is a long list), a Brackets button */
+const _h=dbHud; dbHud=function(){ const r=_h.apply(this,arguments); try{ const h=document.getElementById('derbyHud'), d=DB.st; if(!h || !isCp()) return r;
+    if(!d.over && !d.tb){ const p=d.list[d.i], m=p&&(d.cpWave||[]).map(id=>d.cp.m[id]).find(m=>m.A===p.name||m.B===p.name);
+      if(m){ const opp=m.A===p.name?m.B:m.A, el=document.createElement('div'); el.className='cpNow'; el.innerHTML=esc(A().round(d,m))+' · vs '+nm(opp)+' ('+A().seed(d,opp)+')'; const nw=h.querySelector('.now'); if(nw) nw.after(el); } }
+    const rows=[...h.querySelectorAll('table tr')].filter(tr=>!tr.classList.contains('hd') && !tr.classList.contains('sep') && !tr.classList.contains('out'));
+    if(rows.length>12){ const ci=Math.max(0,rows.findIndex(tr=>tr.classList.contains('cur'))), lo=Math.max(0,(ci-(ci%2))-4), hi=lo+11; let hid=0;
+      rows.forEach((tr,k)=>{ if(k<lo||k>hi){ tr.style.display='none'; hid++; } }); h.querySelectorAll('table tr.sep').forEach(s=>{ const nx=s.nextElementSibling; if(nx && nx.style.display==='none') s.style.display='none'; });
+      const t=h.querySelector('table'); if(t && hid){ const tr=document.createElement('tr'); tr.innerHTML='<td colspan="4" style="opacity:.65;font-size:12px">+ '+hid+' more this round (Brackets shows them all)</td>'; t.appendChild(tr); } }
+    const bt=h.querySelector('.dbBtns'); if(bt && !bt.querySelector('#cpOpen')){ const b=document.createElement('button'); b.type='button'; b.id='cpOpen'; b.textContent='Brackets'; b.onclick=e=>{ e.stopPropagation(); open(); }; bt.prepend(b); }
+    if(document.getElementById('cpView')) render(); }catch(e){ console.error('compass hud',e); } return r; };
+/* the end card: placings instead of the round-by-round tables, and a button for the brackets */
+const _e=dbEnd; dbEnd=function(){ const r=_e.apply(this,arguments); try{ if(!isCp()) return r; const w=document.querySelector('#teamPick.home'); if(!w) return r; const d=DB.st;
+    const T=w.querySelector('table'); const wrap=document.createElement('div'); wrap.innerHTML='<div style="font:700 16px Barlow Condensed,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#9fc3e8;margin:10px 0 4px">Compass bracket placings</div>'
+      +'<table style="width:100%;font:500 15px Inter,system-ui,sans-serif;border-collapse:collapse"><tr style="color:#9fc3e8;font:600 13px Inter,system-ui,sans-serif"><td>Place</td><td>Hitter</td><td style="text-align:right">W-L</td><td style="text-align:right">'+((d.money||d.bonus)?'Pts':'HR')+'</td><td style="padding-left:10px">How it ended</td></tr>'
+      +A().order(d).map(x=>'<tr style="border-top:1px solid #24364a'+(x.place===1?';color:#ffe600':'')+'"><td style="padding:5px">'+x.label+'</td><td>'+esc(x.n)+'</td><td style="text-align:right">'+x.s.W+'-'+x.s.L+'</td><td style="text-align:right">'+x.s.pts+'</td><td style="padding-left:10px;opacity:.8;font-size:13px">'+esc(x.out)+'</td></tr>').join('')+'</table>';
+    if(T) T.replaceWith(wrap); { const c=A().order(d)[0], sub=w.querySelector('.hsSub'); if(c && sub) sub.textContent=c.n+': '+c.s.W+'-'+c.s.L+' in the compass bracket, '+c.s.pts+' '+((d.money||d.bonus)?'points':'home runs')+' in all'; } const go=w.querySelector('.hsGo'); if(go){ const b=document.createElement('button'); b.type='button'; b.className='cpEndBtn'; b.textContent='See the brackets'; b.onclick=()=>open(); go.prepend(b); } }catch(e){ console.error('compass end',e); } return r; };
+try{ if(DB.on && isCp()) dbHud(); }catch(e){}
 })();
 
 if(window.__homeHold) showHome('load');
@@ -16854,7 +17017,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=350'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=351'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
