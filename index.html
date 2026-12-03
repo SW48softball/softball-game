@@ -1244,7 +1244,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=346';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=347';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -16851,7 +16851,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=346'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=347'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -16972,6 +16972,37 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
     show(); };
   wire();
   window.__dbMusic={ el:mu, list:LIST, up:hitterUp, vol:()=>vol, on:()=>musicOn };   /* test hook */
+})();
+</script>
+<script>window.__ldp&&__ldp(92)</script><script>/* DW 2026-12-03: every player name opens his player card */
+(function(){
+  const st=document.createElement('style'); st.textContent='.pname-g{cursor:pointer;text-decoration:underline dotted currentColor;text-decoration-thickness:1px;text-underline-offset:3px;pointer-events:auto}.pname-g:hover{color:#ffe600}.pcard-wrap{z-index:10050!important}'; document.head.appendChild(st);
+  const esc=n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  function names(){ const S=new Set(); try{ for(const t of TEAMS){ for(const p of (t.lineup||[]).concat(t.lineup0||[],Object.values(t.roster||{}))) if(p&&p.name) S.add(p.name); } }catch(e){} try{ for(const p of (window.__GUESTS||[])) if(p&&p.name) S.add(p.name); }catch(e){} return [...S].filter(n=>n.length>4 && /\s/.test(n)).sort((a,b)=>b.length-a.length); }
+  let RE=null, key='';
+  function re(){ const N=names(), k=N.length+'|'+(N[0]||''); if(k!==key){ key=k; RE=N.length?new RegExp('(^|[^A-Za-z])('+N.map(esc).join('|')+')(?![A-Za-z])','g'):null; } return RE; }
+  const SKIP='script,style,textarea,input,select,option,button,a,.pname,.pname-g,.dbNm,.pcard,[contenteditable],svg,canvas,#dbPitAsk';
+  function mark(root){ const r=re(); if(!r || !root || !root.isConnected) return;
+    if(root.nodeType===3){ root=root.parentElement; if(!root) return; }
+    if(root.nodeType!==1 || root.closest(SKIP)) return;
+    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:t=>{ const p=t.parentElement; return (!p || p.closest(SKIP) || !/[A-Za-z]{3}/.test(t.nodeValue))?2:1; }}), L=[];
+    while(tw.nextNode()) L.push(tw.currentNode);
+    for(const t of L){ const v=t.nodeValue; r.lastIndex=0; if(!r.test(v)) continue; r.lastIndex=0;
+      const fr=document.createDocumentFragment(); let k=0, m;
+      while((m=r.exec(v))){ const a=m.index+m[1].length; if(a>k) fr.appendChild(document.createTextNode(v.slice(k,a))); const sp=document.createElement('span'); sp.className='pname-g'; sp.dataset.name=m[2]; sp.title='Player card'; sp.textContent=m[2]; fr.appendChild(sp); k=a+m[2].length; r.lastIndex=k; }
+      if(k<v.length) fr.appendChild(document.createTextNode(v.slice(k)));
+      try{ t.parentNode.replaceChild(fr,t); }catch(e){} } }
+  let Q=new Set(), timer=0;
+  const run=()=>{ timer=0; const q=[...Q]; Q.clear(); try{ for(const n of q) mark(n); }catch(e){ console.warn('pname',e); } };
+  const later=()=>{ if(!timer) timer=setTimeout(()=>{ (window.requestIdleCallback||setTimeout)(run,{timeout:400}); },250); };
+  new MutationObserver(ms=>{ for(const m of ms){ const t=m.type==='characterData'?m.target.parentElement:m.target; if(t && !(t.closest && t.closest('.pname-g'))) Q.add(t); } if(Q.size) later(); })
+    .observe(document.body,{childList:true,subtree:true,characterData:true});
+  setTimeout(()=>{ Q.add(document.body); later(); },1500);
+  const open=n=>{ try{ openPlayer(n); }catch(e){ console.warn('openPlayer',e); } };
+  for(const ev of ['pointerdown','mousedown']) document.addEventListener(ev,e=>{ if(e.target.closest && e.target.closest('.pname-g')) e.stopPropagation(); },true);
+  document.addEventListener('click',e=>{ const t=e.target.closest && e.target.closest('.pname-g'); if(!t) return; e.preventDefault(); e.stopPropagation(); open(t.dataset.name); },true);
+  addEventListener('message',e=>{ const d=e.data; if(d && d.type==='sbOpenPlayer' && d.name) open(String(d.name)); });
+  window.__openPlayerCard=open;
 })();
 </script>
 <script>/* lobbybtn 2026-12-02 */
