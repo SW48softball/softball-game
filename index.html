@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <script>/* saytype 2026-12-04 */for(const _ev of ['keydown','keyup','keypress']) addEventListener(_ev,e=>{ const t=e.target; if(t && t.closest && t.closest('#sayNamesWrap') && /^(INPUT|TEXTAREA)$/.test(t.tagName||'') && e.key!=='Escape'){ e.stopImmediatePropagation(); } },true);</script><script>/* DW 2026-12-02: loading bar */(function(){var R=document.documentElement,d=document.createElement('div'),st=document.createElement('style');
 st.textContent='#ldBar{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1320 radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0b1320 75%);color:#e8eef5;font:600 17px system-ui,sans-serif;visibility:visible!important;transition:opacity .4s}#ldBar .t{font:800 36px system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-align:center}#ldBar .t b{color:#ff3340}#ldBar .bb{width:min(440px,80vw);height:16px;border-radius:8px;background:#16233a;overflow:hidden;border:2px solid #2c5fb8}#ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3f82ff,#ff3340)}#ldBar .p{font-variant-numeric:tabular-nums}';
-d.id='ldBar'; d.innerHTML='<div class="t">DW&#39;s Slow Pitch <b>27</b></div><div class="bb"><i></i></div><div class="p">Loading 0%</div><div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#cfe6ff;text-align:center;line-height:1.7">Press <b style="color:#ff4d5a">F11</b> for full screen mode<br><b style="color:#ff4d5a">Space bar</b> to pause game</div>';
+d.id='ldBar'; d.innerHTML='<div style="font:600 18px system-ui,sans-serif;color:#cfe6ff;letter-spacing:.06em;margin-bottom:-6px"><!--welcome 2026-12-04-->Welcome to</div><div class="t">DW&#39;s Slow Pitch <b>27</b></div><div class="bb"><i></i></div><div class="p">Loading 0%</div><div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#cfe6ff;text-align:center;line-height:1.7">Press <b style="color:#ff4d5a">F11</b> for full screen mode<br><b style="color:#ff4d5a">Space bar</b> to pause game<br><b style="color:#ff4d5a">Drag</b> the stats and information boxes anywhere on the screen<!--tipdrag--></div><div style="margin-top:14px;font:700 16px system-ui,sans-serif;color:#fff">Please send DW your feedback!</div>';
 R.appendChild(st); R.appendChild(d); var bar=d.querySelector('i'), txt=d.querySelector('.p'), cur=0, tgt=3, fin=false, t0=Date.now();
 window.__ldp=function(p){ if(p>tgt) tgt=p; draw(); };
 function draw(){ bar.style.width=cur.toFixed(1)+'%'; txt.textContent=(fin?'Ready ':'Loading ')+Math.floor(cur)+'%'; }
@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=361';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=362';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -10261,6 +10261,7 @@ function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
     fizz(0,0.09,0.9*ms,1800); fizz(0,0.35,0.45*ms,4200); tone(150,0.08,0.35*ms,'triangle',80);   /* the crack */
     for(let k=0;k<34;k++){ const dt=0.03+Math.pow(Math.random(),1.6)*0.95, fade=1-dt; shard(dt,0.05+Math.random()*0.12,(0.05+Math.random()*0.12)*ms*fade,2600+Math.random()*5200); if(k%3===0) fizz(dt,0.03+Math.random()*0.05,0.25*ms*fade,5000); }   /* shards falling */
     return; }   /* DW 2026-12-01: glass shattering off a scoreboard or video board */
+  if(kind==='grass'){ const g=Math.min(1,Math.max(0.15,(vel||10)/35)); tone(78,0.13,0.16*g,'sine',46); tone(140,0.05,0.05*g,'triangle',90); hiss(0.07,0.09*g,'lowpass',520,0.5); hiss(0.03,0.025*g,'bandpass',1700,0.8); return; }   /* surfsnd: a very slight, soft thump on the grass */
   if(kind==='mesh'){ hiss(0.32,0.55*ms,'bandpass',2300,0.7); hiss(0.18,0.35*ms,'highpass',5200,0.6); tone(110,0.16,0.28*ms,'sine',60); tone(1900,0.05,0.05*ms,'square',1500); return; }   /* net: a soft swish and rattle */
   if(kind==='fence'){ tone(95,0.28,0.55*ms,'sine',48); tone(160,0.12,0.18*ms,'triangle',90); hiss(0.16,0.35*ms,'lowpass',420,0.6); hiss(0.05,0.08*ms,'bandpass',1400,1.2); }          /* soft, padded thump */
   else if(kind==='wood'){ tone(210,0.16,0.35*ms,'triangle',180); tone(420,0.09,0.22*ms,'sine'); tone(690,0.06,0.12*ms,'sine'); hiss(0.07,0.45*ms,'bandpass',1100,2.2); }                 /* hollow wooden knock */
@@ -10313,7 +10314,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     // fence: only between the poles
     if(!noFence && !hr && !grd && !wall && Math.abs(a)<=45 && r>=fenceR(a)){
       if(hf>fenceH(a)){ if(landed) grd=true; else hr=true; }     // over on a bounce = ground-rule double
-      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0}; impacts.push({t,kind:'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
+      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0}; impacts.push({t,kind:(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
         /* DW 2026-11-18: caroms. The harder it hits, the more it kicks back; at the base of the wall it nearly always shoots away, often at an odd angle.
            A hard wall (Fenway's left field wall) gives more bounce than padding. */
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
@@ -10325,7 +10326,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
     /* DW: a ball that hits a foul pole (on the fence line, 45 ft tall) rings it and is a home run */
     if(!noFence && !poleHit && !foul && hf>FENCE_H*0.0 && hf<=45 && r>=300 && r<=345){ for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2;
-        if(Math.hypot(xf-px,yf-py)<=0.6+0.16){ poleHit=true; if(!landed && hf>fenceH(sg*45)) hr=true; impacts.push({t,kind:'board',v:Math.hypot(v[0],v[1],v[2])}); const nx=(xf-px), ny=(yf-py), nn=Math.hypot(nx,ny)||1, dot=(v[0]*nx+v[2]*ny)/nn, vh=Math.hypot(v[0],v[2])||1, edge=Math.abs(dot)/vh<0.5;   /* DW 2026-11-24 */
+        if(Math.hypot(xf-px,yf-py)<=0.6+0.16){ poleHit=true; if(!landed && hf>fenceH(sg*45)) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const nx=(xf-px), ny=(yf-py), nn=Math.hypot(nx,ny)||1, dot=(v[0]*nx+v[2]*ny)/nn, vh=Math.hypot(v[0],v[2])||1, edge=Math.abs(dot)/vh<0.5;   /* DW 2026-11-24 */
         { const ux=nx/nn, uy=ny/nn, vn=v[0]*ux+v[2]*uy, tx=v[0]-vn*ux, tz=v[2]-vn*uy, e=0.45+0.1*Math.random(), kt=0.8, j=(Math.random()-0.5)*0.15*Math.abs(vn); v=[tx*kt-vn*e*ux - j*uy, v[1]*0.7, tz*kt-vn*e*uy + j*ux]; void edge; }   /* DW 2026-11-30: natural ricochet off the pole */ q[0]=p[0]; q[2]=p[2]; } } }
     /* DW: and one that reaches the video board clangs off its face and drops */
     if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
@@ -10335,6 +10336,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
       if(hr || grd || (foul && (bounces>=(landed.fb||0) || rolling))){ q[1]=0.12; out.push({t,x:q[0]/FT,y:q[2]/FT,h:0.4}); break; }
       // artificial turf: lively, uneven hops; now and then one kicks up high
       if(rolling){ v[1]=0; } else if(v[1]<0){ const vh0=Math.hypot(v[0],v[2]), inf=r<GB_OF_R, low=-v[1]<vh0*0.6, spd=Math.max(0,Math.min(1,(vh0-15)/20));   /* DW 2026-11-24: spd 0 = a slow roller (34 mph), 1 = a rocket (78+ mph) */
+        if(-v[1]>2 && bounces<3) impacts.push({t,kind:'grass',v:-v[1]*2.237, turf:!PARK.grass});   /* surfsnd */
         const e=low ? (0.42-0.22*spd+0.10*rng())*(PARK.grass?0.85:1) : (bounces===0 ? 0.30+0.22*rng()+(rng()<0.12?0.12:0) : 0.30+0.12*rng())*(PARK.grass?0.78:1); v[1]=-v[1]*e;
         const fr=low ? (inf ? 0.975+0.017*rng() : 0.90+0.04*rng())*(PARK.grass?0.985:1) : (0.80+0.06*rng())*(PARK.grass?0.93:1);   /* a grounder skips along the infield and keeps its speed; a ball dropping in from a fly still dies on its first hop */ v[0]*=fr; v[2]*=fr; bounces++;
         // DW: slow grounders bounce, hard ones skip low and flat; smaller each time, then roll
@@ -17084,7 +17086,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=361'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=362'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17290,7 +17292,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
 </script>
 <script>/* f11tip 2026-12-04 */
 (function(){ function show(){ try{ if(matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) return;  }catch(e){}
-  const t=document.createElement('div'); t.id='f11Tip'; t.innerHTML='F11 for full screen mode &nbsp;&middot;&nbsp; Space bar to pause game';
+  const t=document.createElement('div'); t.id='f11Tip'; t.innerHTML='F11 for full screen mode &nbsp;&middot;&nbsp; Space bar to pause game &nbsp;&middot;&nbsp; Drag the stats and info boxes anywhere';
   t.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:20000;background:#e0283a;color:#fff;font:700 18px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;padding:12px 22px;border-radius:10px;border:2px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer;transition:opacity .6s';
   const bye=()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),700); removeEventListener('resize',rs); };
   const rs=()=>{ if((screen.height-innerHeight)<4) bye(); };
