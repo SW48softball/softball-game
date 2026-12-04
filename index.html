@@ -653,9 +653,9 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
   const edge = expEdge(controlValue, experience, batterValue), tight = 1 - 0.35*edge;
   let intendedRise, intendedOffset, riseSpread, offsetSpread, depthSpread, col, gotAway=null;
   if(target===10){
-    intendedRise = 2 + Math.random()*7;
-    intendedOffset = (Math.random()<0.5?-1:1)*(14+Math.random()*16);
-    riseSpread = 8; offsetSpread = 40; depthSpread = 60;
+    intendedRise = 3.6 + Math.random()*2.6;   /* wastenear 2026-12-04: closer, about strike height, just off the plate */
+    intendedOffset = -ZONE_CENTER_X_IN + (Math.random()<0.5?-1:1)*(13.5+Math.random()*4.5);
+    riseSpread = 1.5; offsetSpread = 3; depthSpread = 22;
   } else {
     // DW 2026-11-16: any pitch can come out as a completely different pitch (a low one up in the zone, an inside one over the middle...).
     // The pitch then follows another zone's aim.
@@ -692,7 +692,7 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
   /* DW 2026-11-18: wind moves the pitch too. A 25 mph lob is in the air about 1.6 s: a wind blowing in carries it deeper, blowing out holds it up short,
      a crosswind drifts it sideways (each pitch feels a slightly different gust) */
   if(target!==10 && typeof F3D!=='undefined' && F3D.mph && windSelect.value!=='calm'){ const wd=(F3D.dir||0)*Math.PI/180, g=(0.7+0.6*Math.random())*F3D.mph, wx=g*Math.sin(wd), wz=g*Math.cos(wd);
-    offsetIn -= wx*0.9; PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.9; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
+    offsetIn -= wx*0.4; if(ZONE_ROW[target]==='high') offsetIn += gaussP()*Math.abs(wx)*0.3;   /* crosswind 2026-12-04 */ PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.4; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
   const intendedDepth = PLATE_BACK_IN + ZONE_DEEP_IN/2 + PITCH_WIND.depth + (PITCH_WIND.aimD||0); PITCH_WIND.aimD=0;
   let depthIn = intendedDepth + (Math.random()-0.5)*depthSpread + (target!==10 ? gaussP()*7*rs : 0);
   let edgeP=0; if(target!==10){ const b=(typeof S!=='undefined'&&S.balls)|0, k=(typeof S!=='undefined'&&S.strikes)|0; edgeP=EDGE_DEPTH.base*(k>b?EDGE_DEPTH.ahead:b>=3?0:(b>=2&&b>k)?EDGE_DEPTH.behind:1); }
@@ -1092,6 +1092,7 @@ function rpLoad(id){ if(RPX.img[id]||RPX.loading[id]) return; RPX.loading[id]=1;
       try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rp:'+id+':'+c.width; RPX.img[id]=c; try{ window.__PITSRC[id]=null; }catch(e){} }; gi.src=window.__PITSRC[id]; };
   if(window.__PITSRC && window.__PITSRC[id]) return go();
   const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/pitchers/'+id+'.js?v=335'; sc.onload=go; sc.onerror=()=>{ RPX.loading[id]=0; console.warn('pitcher picture missing: players/pitchers/'+id+'.js'); }; document.head.appendChild(sc); }
+try{ if(window.__RP && window.__RP['Mitch Carriger']) window.__RP['Mitch Carriger']=window.__RP['Mitch Carriger'].filter(c=>c.id!=='p26_C0959'); }catch(e){}   /* carriger 2026-12-04: grey shirt only */
 function rpName(t){ const n=t && RPX.sel[t.name]; return n && window.__RP[n] ? n : ''; }
 function rpWarm(){ try{ for(const t of TEAMS.slice(0,2)){ const n=rpName(t); if(n) for(const c of window.__RP[n]) rpLoad(c.id); } }catch(e){} }
 function rpPick(){ const t=fldTeam(), n=rpName(t); if(!n) return null; const ok=window.__RP[n].filter(c=>RPX.img[c.id]); rpWarm(); if(!ok.length) return null;
@@ -1245,7 +1246,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=377';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=378';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -1679,7 +1680,7 @@ function mkBounce(L,vx,vz,vyl){ const segs=[]; let t0=0, X=L.X, Z=L.Z, vY=Math.a
     const u=Math.min(Math.max(0,t-t0),tr), dd=sp*u-0.5*dec*u*u; return {X:X+ux*dd, Y:0, Z:Z+uz*dd, u:1}; };
   return t=>{ const o=pos(t); return o.Z<-6?null:o; }; }   /* past -6 ft the catcher has it */   /* DW 2026-11-22 */
 function buildFlight(result){
-  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : RELEASE_3D;
+  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : {X:RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z}; { const _k=window.__pitK?window.__pitK(RPX.next||null,null):[1,1]; if(_k[1]!==1||_k[0]!==1){ R.X=PITCHER_FEET.X+(R.X-PITCHER_FEET.X)*_k[0]; R.Y=R.Y*_k[1]; } }   /* pitsize: release point follows his size */
   const L = { X: -result.offsetIn/12, Z: PLATE_FRONT_Z - result.depthIn/12 }; // inside (toward the lefty) = +X
   const bonus = ARC_BONUS_FT[ZONE_ROW[S.target]] ?? 0;
   const H = Math.max(result.peakHeight + bonus, R.Y+0.05); // drawn apex = calibrated apex + visual arc bonus
@@ -1793,12 +1794,12 @@ function frame(){
   let pf = 0;
   pf = pitcherFrameAt(now);
   const _rc=pitcherAnim?pitcherAnim.clip:rpIdle(), _PF=_rc?_rc.fr:META.pitcher, _PI=_rc?RPX.img[_rc.id]:IMG.pitcher;   /* DW 2026-11-26: a real pitcher when picked */
-  const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), ps=pq.s/PITCHER_SPRITE_PX_PER_FT, pr=_PF[Math.min(pf,_PF.length-1)];
-  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*ps, oy:pr[5]*ps, w:pr[2]*ps, h:pr[3]*ps}, PITCHER_FEET.X, PITCHER_FEET.Z);
-  else drawShadow(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*ps, oy:pr[5]*ps, w:pr[2]*ps, h:pr[3]*ps}, 0.22*14.8/pq.d, .5);
+  const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), ps0=pq.s/PITCHER_SPRITE_PX_PER_FT, _K=window.__pitK?window.__pitK(_rc,_PF):[1,1], ps=ps0*_K[1], psx=ps0*_K[0], pr=_PF[Math.min(pf,_PF.length-1)];
+  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X, PITCHER_FEET.Z);
+  else drawShadow(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, 0.22*14.8/pq.d, .5);
   { const pb=pitcherBlendAt(now), P2=pb.nf!=null && pb.f===pf ? _PF[pb.nf] : null;
-    drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*ps, pq.y+pr[5]*ps, pr[2]*ps, pr[3]*ps],
-              P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*ps, pq.y+P2[5]*ps, P2[2]*ps, P2[3]*ps], pb.a||0); }
+    drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*psx, pq.y+pr[5]*ps, pr[2]*psx, pr[3]*ps],
+              P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*psx, pq.y+P2[5]*ps, P2[2]*psx, P2[3]*ps], pb.a||0); }
   if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
 
   // ---- landing marks fade after 1 s
@@ -4024,7 +4025,7 @@ function onLanded(){
   else if(!S.swung && !S.batted) autoTake();   // DW: no Take button any more, a pitch he lets go counts by itself
 }
 function ballWord(r){ const w=ballWhy(r), m=x=>w.some(q=>q.indexOf(x)>=0);   /* DW 2026-11-30 */
-  return m('too high')?'High':m('flat')?'Low':m('inside')?'Inside':m('outside')?'Outside':m('heavy')?'Heavy':(m('short')||m('never crossed')||m('hit the plate'))?'Short':'Ball'; }
+  return m('too high')?'High':m('flat')?((+r.mph||0)>=29?'Too fast':'Low'):m('inside')?'Inside':m('outside')?'Outside':m('heavy')?'Heavy':(m('short')||m('never crossed')||m('hit the plate'))?'Short':'Ball'; }
 function pType(r){ return r&&r.knuckle?'Knuckleball. ':'Spinner. '; }   /* DW 2026-11-22 */
 function autoTake(){ const r=S.lastResult; if(r==null) return; const pre=$('log').innerHTML;
   if(r.isStrike){ ANN.say(pType(r)+(S.strikes>=2?'Called strike three! He goes down looking.':strikeCall(r)+' '+`${S.balls} and ${S.strikes+1}.`), true); addStrike(pre+' Took a strike.'); }
@@ -5459,7 +5460,7 @@ let lastCardName=null;
 function sendCard(){ try{ if(typeof F3D==='undefined' || !F3D.ready) return; const b=curBatter(), c=b.conf||{}, L=line(c), f=v=>v>=1?v.toFixed(3):v.toFixed(3).slice(1);
   const obp=Number(L.OBP)||parseFloat(L.OBP)||0, slg=parseFloat(L.SLG)||0;
   S.innRuns[S.inning-1]=S.runs-S.innStart; let hits=0; for(const p of LINEUP) hits+=(S.box[p.name]||{}).H||0;
-  const X=BOX(b.name); const d={bug:{half:S.half?1:0, inning:S.inning, vn:TEAMS[0].cap, hn:TEAMS[1].cap, vis:teamRuns(0), home:teamRuns(1), outs:S.outs, bases:[!!S.bases[1],!!S.bases[2],!!S.bases[3]], lim:HR_LIMIT, hrv:teamHrs(0), hrh:teamHrs(1)}, team:batTeam().cap, name:b.name, pos:b.pos, obp:f(obp), hr:L.HR, rbi:L.RBI, today:{H:X.H,AB:X.AB,HR:X.HR,RBI:X.RBI}, pa:(S.paLog[b.name]||[]).map(r=>({inn:innLabel(r.inn), txt:r.txt})),
+  const X=BOX(b.name); const d={bug:{balls:S.balls|0, strikes:S.strikes|0, half:S.half?1:0, inning:S.inning, vn:TEAMS[0].cap, hn:TEAMS[1].cap, vis:teamRuns(0), home:teamRuns(1), outs:S.outs, bases:[!!S.bases[1],!!S.bases[2],!!S.bases[3]], lim:HR_LIMIT, hrv:teamHrs(0), hrh:teamHrs(1)}, team:batTeam().cap, name:b.name, pos:b.pos, obp:f(obp), hr:L.HR, rbi:L.RBI, today:{H:X.H,AB:X.AB,HR:X.HR,RBI:X.RBI}, pa:(S.paLog[b.name]||[]).map(r=>({inn:innLabel(r.inn), txt:r.txt})),
     lineup:LINEUP.map(p=>({name:p.name, line:boardLine(p.name), up:p.name===b.name})), innings:S.innRuns.slice(), runs:S.runs, hits, outs:S.outs}; try{ d.ls=boardLS(); }catch(e){}
   if(b.name!==lastCardName && photoFor(b.name)){ d.photo=photoFor(b.name); d.real=true; lastCardName=b.name; }   /* DW: his profile picture goes on the board when he has one */
   else if(b.name!==lastCardName){ try{ const _g=b.name==='Greg Connell'&&IMG.greg, img=_g?IMG.greg:b.lefty?IMG.batterA:IMG.batter4, rr=_g?META.greg[0]:b.lefty?META.batterA[0]:META.batter4[0];   /* his stance, waist up */
@@ -6627,7 +6628,7 @@ function drawBug(b){ const c=VB.bug; window.__hasBug=!!c; if(!c) return; window.
   { const x=tw, cx=x+cw/2; g.fillStyle='#000'; g.fillRect(x,0,cw,Hc); g.strokeStyle='#3a424c'; g.lineWidth=2; g.strokeRect(x+1,pad,cw-2,Hc-pad*2);
     g.fillStyle=WH; g.font=boardFont(Math.round(Hc*0.5),800); g.textAlign='center'; const it=String(b.inning), iw2=g.measureText(it).width, as=Hc*0.13, ax=cx+iw2/2+as*1.6, ay=Hc*0.33; g.fillText(it,cx-as,Hc*0.35);
     g.fillStyle=YL; g.beginPath(); if(b.half){ g.moveTo(ax-as,ay-as*0.7); g.lineTo(ax+as,ay-as*0.7); g.lineTo(ax,ay+as*0.9); } else { g.moveTo(ax-as,ay+as*0.7); g.lineTo(ax+as,ay+as*0.7); g.lineTo(ax,ay-as*0.9); } g.closePath(); g.fill();
-    g.fillStyle=WH; g.font=boardFont(Math.round(Hc*0.3),700); const o=b.outs|0; g.fillText(o+(o===1?' OUT':' OUTS'),cx,Hc*0.76); }
+    g.fillStyle=WH; g.font=boardFont(Math.round(Hc*0.3),700); const o=b.outs|0; const _t=(b.balls!=null?(b.balls|0)+'-'+(b.strikes|0)+'  ':'')+o+(o===1?' OUT':' OUTS'), _w=g.measureText(_t).width; if(_w>cw*0.9) g.font=boardFont(Math.round(Hc*0.3*cw*0.9/_w),700); g.fillText(_t,cx,Hc*0.76); }   /* bugcount 2026-12-04 */
   /* the bags: lit when a runner is on */
   { const dx=Wc-dw, cx=dx+dw*0.5, cy=Hc*0.56, s=Hc*0.2, gap=s*1.3; g.fillStyle='#0b0e12'; g.fillRect(dx,0,dw,Hc);
     const bag=(x,y,on)=>{ g.save(); g.translate(x,y); g.scale(1,0.8); g.rotate(Math.PI/4); g.fillStyle=on?YL:'#e9edf1'; g.globalAlpha=on?1:0.9; g.fillRect(-s*0.72,-s*0.72,s*1.44,s*1.44); g.globalAlpha=1; g.strokeStyle=on?'#fff3b0':'#7f8892'; g.lineWidth=Math.max(2,Hc*0.03); g.strokeRect(-s*0.72,-s*0.72,s*1.44,s*1.44); g.restore(); };
@@ -15460,14 +15461,14 @@ window.__recBatter=()=>rec(document.getElementById('btnRecBat'));
 </style>
 <script>window.__ldp&&__ldp(90)</script><script>/* DW 2026-11-22: Menu as lists with drop-downs. Each existing control is moved (not copied) into its group, so it keeps working as before. */
 (function(){
-  const GROUPS=[
-    ['Pick Field', ['#parkWrap']],
-    ['Build Field',['#btnStadium','#turfWrap','#wallWrap']],
+  /* menuorder 2026-12-04 */ const GROUPS=[
     ['Game',       ['#btnNewGame','#btnResume']],
     ['Rules',      ['L:Visitors ','L:Home ','#btnBox','#btnTestStats','L:Home run limit','#rrWrap','L:Bases','#btnFakes','#btnAutoPitch','#btnAutoDef','#btnPractice','#btnDrill','#ballWrap']],
     ['Graphics',   ['L:Layout','#btnFill','#btnText','#btnView','#btnZone','#btnGuide','#btnTrail','#btnFollowCam','#btnShadows','#btnCall','#btnInfo','#btnRatePop','#btnRateName','L:Board photo','#board1Wrap','L:Touch buttons','#annBtn','L:Voice','#btnReplay','#btnReplayRec','#btnRec','#btnRecBat']],
-    ['Uniforms',   ["L:Visitors' shirts","L:Visitors' pants","L:Visitors' stripes ","L:Visitors' stripe style","L:Visitors' 2nd","L:Visitors' hats",'L:Home shirts','L:Home pants','L:Home stripes ','L:Home stripe style','L:Home 2nd','L:Home hats']],
     ['Wind',       ['L:Wind','#wxPickBox','L:Date','#wxCityNote']],
+    ['Pick Field', ['#parkWrap']],
+    ['Build Field',['#btnStadium','#turfWrap','#wallWrap']],
+    ['Uniforms',   ["L:Visitors' shirts","L:Visitors' pants","L:Visitors' stripes ","L:Visitors' stripe style","L:Visitors' 2nd","L:Visitors' hats",'L:Home shirts','L:Home pants','L:Home stripes ','L:Home stripe style','L:Home 2nd','L:Home hats']],
     ['Sliders',    ['#btnOvl','#bshWrap']]];
   let KEY='sbMenuOpen';
   function find(bar,sel){ if(sel[0]==='#') return document.getElementById(sel.slice(1));
@@ -17127,7 +17128,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=377'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=378'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17145,7 +17146,7 @@ window.setBatColor=function(name,col){ if(!col||col==='As filmed') delete BATCOL
   const findP=n=>{ for(const t of TEAMS.concat([{lineup:window.__GUESTS||[]}])){ const p=(t.all||t.lineup0||t.lineup||[]).find(x=>x.name===n); if(p) return p; } return null; };
   { const _sg=saveGame; saveGame=function(){ if(window.__psbOn) return; return _sg.apply(this,arguments); };
     const _sw=swingKey; swingKey=function(){ if(window.__psbOn) return; return _sw.apply(this,arguments); };   /* he takes every pitch */
-    const _say=ANN.say; ANN.say=function(){ if(window.__psbOn) return; return _say.apply(this,arguments); }; }
+    const _say=ANN.say; ANN.say=function(t){ if(window.__psbOn && !/^(Ball|High|Low|Inside|Outside|Heavy|Short|Too fast|Knuckleball|Spinner|Called strike|Strike)/.test(String(t||''))) return; return _say.apply(this,arguments); }; }   /* ballcalls 2026-12-04: the calls only */
   const setup=()=>{ try{ FAKES_ON=false; }catch(e){} const bp=findP(B);
     for(const t of TEAMS.slice(0,2)) RPX.sel[t.name]=P;   /* just for this session, not saved */
     if(bp){ const bt=batTeam(); bt.__psbKeep=bt.__psbKeep||bt.lineup.slice(); bt.lineup.splice(0,bt.lineup.length,bp); }
@@ -17331,7 +17332,10 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
     var h=c.querySelector('h1'); if(h) h.after(a); else c.prepend(a); }
   new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true}); add(); })();
 </script>
-<script>/* f11tip 2026-12-04 */
+<script>/* verlabel 2026-12-04: second load after a version update */
+(function(){ let n=false; try{ n=sessionStorage.getItem('sbVerNew')==='1'; sessionStorage.removeItem('sbVerNew'); }catch(e){} if(!n) return;
+  const put=()=>{ const b=document.getElementById('ldBar'); if(!b){ if(document.readyState!=='complete') setTimeout(put,100); return; } if(b.querySelector('.verNew')) return; const d=document.createElement('div'); d.className='verNew'; d.textContent='Loading the newest version of the game'; d.style.cssText='color:#ffd24a;font:700 16px system-ui,sans-serif;margin-top:8px;text-align:center'; b.appendChild(d); }; put(); })();
+</script><script>/* f11tip 2026-12-04 */
 (function(){ function show(){ try{ if(matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches) return;  }catch(e){}
   const t=document.createElement('div'); t.id='f11Tip'; t.innerHTML='F11 for full screen mode &nbsp;&middot;&nbsp; Space bar to pause game &nbsp;&middot;&nbsp; K for all the keys &nbsp;&middot;&nbsp; Drag the stats and info boxes anywhere';
   t.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:20000;background:#e0283a;color:#fff;font:700 18px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;padding:12px 22px;border-radius:10px;border:2px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer;transition:opacity .6s';
@@ -17344,9 +17348,9 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=377'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=378'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
-      if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
+      if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
   chk(true); setInterval(()=>chk(false),10*60*1000); })();
 </script><script>/* offfield 2026-12-04: the home screen field list ignores greyed fields too */
@@ -17425,4 +17429,25 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
     try{ if(!S.pitchInFlight && !S.playing && !window.__playLive) selectTarget(z); }catch(err){ console.error('psb key',err); }
     setTimeout(()=>{ try{ if(!S.pitchInFlight && !(typeof ball!=='undefined'&&ball)){ const r=why(); say(r.length?'Pitch not thrown: '+r.join(', '):'Pitch not thrown (no reason found), please send DW a screenshot'); } else say(''); }catch(_){} },250); },true);
 })();
+</script><script>/* wastenear 2026-12-04: a waste pitch is never a strike */
+(function(){ const _rp=resolvePitch; resolvePitch=function(t){ let r=null; for(let i=0;i<40;i++){ r=_rp.apply(this,arguments); if(t!==10 || !r.isStrike) return r; } r.isStrike=false; return r; }; })();
+</script><script>/* pitsize 2026-12-04 */
+(function(){ const C=new Map();
+  window.__pitK=function(clip,fr){ try{ const t=fldTeam(), n=rpName(t)||''; const id=(clip&&clip.id)||'gen', key=n+'|'+id; if(C.has(key)) return C.get(key);
+      const F=fr||(clip&&clip.fr)||(typeof META!=='undefined'&&META.pitcher); if(!F||!F.length) return [1,1];
+      let p=null; for(const T of TEAMS.concat([{all:window.__GUESTS||[]}])){ p=(T.all||T.lineup||[]).find(x=>x.name===n); if(p) break; }
+      const z=window.__pbSize?window.__pbSize(p||{name:n}):{h:72,w:205}, h=z.h||72, w=z.w||Math.round(205*Math.pow(h/72,2));
+      const tallIn=Math.max(...F.map(f=>f[3]))/PITCHER_SPRITE_PX_PER_FT*12, ky=Math.max(0.8,Math.min(1.45,(h*0.97)/tallIn));
+      const kx=ky*Math.max(0.92,Math.min(1.12,Math.sqrt(w/(205*Math.pow(h/72,2)))));
+      const r=[kx,ky]; C.set(key,r); return r; }catch(e){ return [1,1]; } };
+})();
+</script><script>/* psbhud 2026-12-04 */
+(function(){ if(!window.__psbOn) return; let el=null;
+  setInterval(()=>{ try{ const st=document.getElementById('stage'); if(!st || typeof S==='undefined') return;
+      if(!el){ el=document.createElement('div'); el.id='psbBig'; el.style.cssText='position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:31;pointer-events:none;display:flex;gap:18px;padding:6px 18px;border-radius:10px;background:rgba(6,10,18,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font:800 26px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 4px #000'; st.appendChild(el); }
+      const h='<span>BALLS <b style="color:#5b97ff">'+(S.balls|0)+'</b></span><span>STRIKES <b style="color:#ff5a63">'+(S.strikes|0)+'</b></span><span>OUTS <b style="color:#ffd24a">'+(S.outs|0)+'</b></span>';
+      if(el.__h!==h){ el.__h=h; el.innerHTML=h; }
+      const p=document.getElementById('psbPanel'); if(p){ const r=p.getBoundingClientRect(); let x=r.left, y=r.top; const mx=innerWidth-r.width, my=innerHeight-Math.min(r.height,innerHeight);
+        if(x<0||x>mx||y<0||y>my){ x=Math.max(0,Math.min(mx,x)); y=Math.max(0,Math.min(my,y)); p.style.left=x+'px'; p.style.top=y+'px'; p.style.right='auto'; p.style.transform='none'; } }
+    }catch(e){} },300); })();
 </script>
