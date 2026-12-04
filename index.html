@@ -1246,7 +1246,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=384';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=385';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -16304,6 +16304,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
      +sec('Hitting (number row or keypad)',[['0','Line drive'],['1','Cut / backspin'],['2','Hit a hole'],['3','Keep it in the park'],['4','Pure power'],['5','Gap and go'],['6','Pull / push (down the line)'],['nothing','Take the pitch: just don\'t swing']])
      +sec('Running (after the ball is hit)',[['↑ or 8','Hold: lead runner runs to the next base'],['↓ or 2','Hold: lead runner goes back. Quick tap: runners behind him go back'],['← → or 4 6','Slide into the base he is heading for']])
      +sec('Fielding (when you are on defense)',[['W','Throw to 2nd'],['A','Throw to 3rd'],['D','Throw to 1st'],['S','Throw to the pitcher'],['X','Throw home'],['nothing','The fielder holds the ball']])
+     +sec('Game controller',[['A','Swing: line drive · In a play: throw home'],['B','Swing: pure power · In a play: throw to 1st'],['X','Swing: hit a hole · In a play: throw to 3rd'],['Y','Swing: gap and go · In a play: throw to 2nd'],['LB','Swing: cut / backspin · In a play: throw to the pitcher'],['RB','Swing: pull / push'],['LT','Swing: keep it in the park'],['RT','Pitch to where the left stick or D-pad points (center = down the middle)'],['R-stick','Press: waste pitch'],['Stick / D-pad','In a play: up = run, down = go back, left / right = slide'],['Start','Pause'],['Back','This list']])
      +sec('Special keys',[['K','This list of keys'],['Space','Pause / resume'],['B','Box score'],['V','Zoom view on or off'],['M','Speed meter'],['Esc','Close a box, or leave the field view']]
         .concat(window.__owner?[['- =','Defense practice: fielder\'s Arm down / up'],['[ ]','Defense practice: fielder\'s Range down / up'],['R','Defense practice: reset the fielders']]:[]))
      +'</div></div>'; }
@@ -17128,7 +17129,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=384'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=385'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17348,7 +17349,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=384'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=385'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17489,7 +17490,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=384'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=385'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -17507,3 +17508,37 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
 (function(){ const idx=v=>{ let i=0,d=1e9; TIERS.forEach((t,k)=>{ const q=Math.abs(TIER_VALUE[t]-v); if(q<d){ d=q; i=k; } }); return i; };
   window.__pscK=v=>{ const T=window.__PSC; return T&&T.ks?T.ks[idx(v)]:1; }; window.__pscW=v=>{ const T=window.__PSC; return T&&T.cw?T.cw[idx(v)]:0.4; }; window.__pscG=v=>{ const T=window.__PSC; return T&&T.g?T.g[idx(v)]:0; }; })();
 </script>
+
+<script>/* DW 2026-12-04: game controller support. Each button presses one of the game's own keys. */
+(function(){ if(window.__gamepadOn) return; window.__gamepadOn=true;
+  const KC={W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',X:'KeyX',Q:'KeyQ',E:'KeyE',Z:'KeyZ',C:'KeyC',F:'KeyF',K:'KeyK',' ':'Space',Enter:'Enter',
+            ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight'};
+  const code=k=>KC[k]||(/^\d$/.test(k)?'Digit'+k:k), keyOf=k=>/^[A-Z]$/.test(k)?k.toLowerCase():k;
+  function send(type,k){ const t=document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)?document.activeElement:(document.body||document);
+    t.dispatchEvent(new KeyboardEvent(type,{key:keyOf(k), code:code(k), bubbles:true, cancelable:true})); }
+  const tap=k=>{ send('keydown',k); send('keyup',k); }, held={};
+  function hold(k,on){ if(!!held[k]===on) return; held[k]=on; send(on?'keydown':'keyup',k); }
+  const SWING={0:'0',1:'4',2:'2',3:'5',4:'1',5:'6',6:'3'};   /* A B X Y LB RB LT */
+  const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
+  let prev=[], toast=null;
+  function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
+    toast.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:99998;background:rgba(10,20,38,.92);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:8px 18px;font:600 16px Inter,system-ui,sans-serif;pointer-events:none';
+    document.body.appendChild(toast); const me=toast; setTimeout(()=>me.remove(),3500); }catch(e){} }
+  addEventListener('gamepadconnected',e=>say('Controller connected: press Back / Select for the buttons'));
+  addEventListener('gamepaddisconnected',()=>say('Controller disconnected'));
+  function frame(){ requestAnimationFrame(frame); let pads=[]; try{ pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]; }catch(e){} const g=pads[0]; if(!g){ prev=[]; return; }
+    const b=g.buttons.map(x=>!!(x&&(x.pressed||x.value>0.5))), p0=prev, down=i=>b[i]&&!p0[i]; prev=b;
+    const ax=g.axes[0]||0, ay=g.axes[1]||0, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5;
+    if(down(9)) tap(' ');
+    if(down(8)) tap('K');
+    if(document.getElementById('cpView')){ if(down(0)||down(1)) tap('Enter'); return; }   /* the bracket view: A or B closes it */
+    if(window.__playLive){   /* a play is on: throws and running */
+      for(const i in THROW) if(down(+i)) tap(THROW[i]);
+      hold('ArrowUp',up && !dn); hold('ArrowDown',dn && !up);
+      hold('ArrowLeft',lf && !rt); hold('ArrowRight',rt && !lf); return; }
+    ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(k=>hold(k,false));
+    for(const i in SWING) if(down(+i)) tap(SWING[i]);
+    if(down(7)){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
+    if(down(11)) tap('F'); }
+  requestAnimationFrame(frame);
+})();</script>
