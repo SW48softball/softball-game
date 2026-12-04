@@ -1,5 +1,5 @@
 /* game options for the lobby (read from the game's own home screen, v352; regenerate with /mnt/project-files/derby-lobby/regen_options.js when hitters, parks or pitchers change) */
-export const OPTS = {
+export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenReal'],
 "teams": [
 [
 "2026 Dan Smith",
