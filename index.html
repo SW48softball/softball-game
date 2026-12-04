@@ -54,7 +54,7 @@ try{ const C={'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pan
 try{ window.__derbyOn=localStorage.getItem('sbGameType')==='derby'; window.__bpOn=localStorage.getItem('sbGameType')==='bp'; }catch(e){}
 window.__homeHold=(function(){ try{ if(/[?&]home=0/.test(location.search)) return false; if(sessionStorage.getItem('sbHomeGo')){ sessionStorage.removeItem('sbHomeGo'); window.__homeFresh=true; return false; } }catch(e){} return true; })();
 /* keys that belong to the computer's side are ignored (registered first, so it runs before the game's own key handlers) */
-addEventListener('keydown',function(e){ const M=window.__MODE; if(!M||!M.cpuSide) return; const t=e.target&&e.target.tagName; if(/INPUT|SELECT|TEXTAREA/.test(t||'')) return;
+addEventListener('keydown',function(e){ const M=window.__MODE; if(!M||!M.cpuSide||window.__psbOn) return; const t=e.target&&e.target.tagName; if(/INPUT|SELECT|TEXTAREA/.test(t||'')) return;
   const c=e.code||'', live=!!window.__playLive;
   if(M.cpuFields() && /^Key[QWEASDZXCF]$/.test(c)){ e.stopImmediatePropagation(); e.preventDefault(); }   /* pitch spots and throws are the computer's */
   else if(M.cpuBats() && (/^(Digit|Numpad)[0-9]$/.test(c) || /^Arrow/.test(e.key||''))){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=376';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=377';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -3951,7 +3951,7 @@ function autoPick(){ const b=S.balls|0, k=S.strikes|0, R=Math.random, col=()=>{ 
   if(b===3){ pz=0.92; ph=0.03; pl=0.05; pw=0; }
   const x=R(), c=col(); if(x<pz) return b===3&&R()<0.6?2:c; if(x<pz+ph) return 3+c; if(x<pz+ph+pl) return 6+c; return 10; }
 { let idleAt=0; setInterval(()=>{ try{
-    const busy=!AUTOPITCH || !PB.ok || S.pitchInFlight || S.playing || ball || window.__playLive || gameFinal() || document.hidden || document.querySelector('.intro,.playball,#teamPick,header.open,#recView') || window.__paused || window.__pbWarm || ($('boxWrap') && !$('boxWrap').hidden) || [...document.querySelectorAll('.tsView,#tsView')].some(e=>e.offsetParent);   /* DW 2026-11-22: not while the box score is up */   /* DW 2026-11-22: no pitches while the menu (or the recording viewer) is open */
+    const busy=!AUTOPITCH || window.__psbOn || !PB.ok || S.pitchInFlight || S.playing || ball || window.__playLive || gameFinal() || document.hidden || document.querySelector('.intro,.playball,#teamPick,header.open,#recView') || window.__paused || window.__pbWarm || ($('boxWrap') && !$('boxWrap').hidden) || [...document.querySelectorAll('.tsView,#tsView')].some(e=>e.offsetParent);   /* DW 2026-11-22: not while the box score is up */   /* DW 2026-11-22: no pitches while the menu (or the recording viewer) is open */
     if(busy){ idleAt=0; const rn=Date.now();
       try{ const pb=document.getElementById('pauseBanner'), quiet=window.__paused && !(pb && pb.style.display!=='none') && !(window.__slRec && window.__slRec.playing) && !document.getElementById('recView');
         if(quiet){ if(!window.__qpAt) window.__qpAt=rn; else if(rn-window.__qpAt>4000){ window.__qpAt=0; window.__setPaused(false,true); } } else window.__qpAt=0;   /* DW 2026-11-22: pitcher stuck after Test stats */
@@ -15825,7 +15825,7 @@ const M=window.__MODE={ mode:LS('sbMode')||'', side:LS('sbUserSide')||'vis', cpu
   cpuFields(){ return (this.mode==='cpu' && this.userBats()) || this.mode==='cpuhit'; } };
 M.cpuSide = M.mode==='cpu' || M.mode==='cpuhit';
 function setBtn(id,txt,v){ const b=document.getElementById(id); if(b){ b.textContent=txt+(v?'on':'off'); b.setAttribute('aria-pressed',v); } }
-function applyMode(){ if(!M.mode || M.mode==='online' || window.__derbyOn || window.__bpOn) return; let ap, ad;
+function applyMode(){ if(!M.mode || M.mode==='online' || window.__derbyOn || window.__bpOn || window.__psbOn) return;   /* psbnoauto: the sandbox is for DW to pitch */ let ap, ad;
   if(M.mode==='both'){ ap=false; ad=false; } else if(M.mode==='cpuhit'){ ap=true; ad=true; } else { const ub=M.userBats(); ap=ub; ad=ub; }
   if(AUTOPITCH!==ap){ AUTOPITCH=ap; setBtn('btnAutoPitch','Computer pitches: ',ap); }
   if(window.__autoDef!==ad){ window.__autoDef=ad; setBtn('btnAutoDef','Computer plays defense: ',ad); }
@@ -15835,7 +15835,7 @@ if(M.mode && M.mode!=='online' && !window.__derbyOn && !window.__bpOn) setTimeou
 /* the human can't pitch or swing for the computer's side */
 const _sel=selectTarget, _auto=autoPick, _swing=swingKey; let cpuPitching=false, cpuSwinging=false;
 autoPick=function(){ cpuPitching=true; setTimeout(()=>cpuPitching=false,0); return _auto.apply(this,arguments); };
-selectTarget=function(z){ if(M.cpuFields() && !cpuPitching) return; return _sel.apply(this,arguments); };
+selectTarget=function(z){ if(M.cpuFields() && !cpuPitching && !window.__psbOn) return; return _sel.apply(this,arguments); };
 swingKey=function(t){ if(M.cpuBats() && !cpuSwinging) return; return _swing.apply(this,arguments); };
 
 /* ---------- computer batter (mode 2, when the computer's team is up) ---------- */
@@ -17127,7 +17127,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=376'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=377'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17344,7 +17344,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=376'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=377'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
