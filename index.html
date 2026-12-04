@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=353';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=354';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -16372,6 +16372,18 @@ function seedOrder(n){ let o=[1]; while(o.length<n){ const m=o.length*2+1; o=o.f
 var CP_KIDS={E:['W','N','NE'], W:['S','NW'], N:['SE'], S:['SW']};
 var CP_N={E:'East', W:'West', N:'North', S:'South', NE:'Northeast', NW:'Northwest', SE:'Southeast', SW:'Southwest'};
 var CP_ORD=['E','W','N','S','NE','NW','SE','SW'], CP_PLACE=['E','NE','N','SE','W','NW','S','SW'], CP_BYE='~BYE';
+/* DW 2026-12-04: say who won each matchup and where the loser goes */
+function cpDrop(d,m){ const kid=(CP_KIDS[m.br]||[])[m.rd-1]; return kid && d.cp.m.some(x=>x.br===kid)?kid:null; }
+function cpResult(d,m,w,l,sw,sl){ const max=Math.max(...d.cp.m.filter(x=>x.br===m.br).map(x=>x.rd)), fin=m.rd===max, kid=cpDrop(d,m), tb=sw==null;
+  const sc=tb?' in the tiebreaker':', '+sw+' to '+sl, champ=fin && m.br==='E';
+  const wtxt=w+(champ?' wins the East bracket and the derby':fin?' wins the '+CP_N[m.br]+' bracket':' wins')+sc+'!';
+  const ltxt=kid?l+' drops to the '+CP_N[kid]+' bracket.':champ?l+' is the runner-up.':fin?l+' is second in the '+CP_N[m.br]+' bracket.':l+' is done.';
+  return {say:wtxt+(ltxt?' '+ltxt:''), a:(fin?CP_N[m.br].toUpperCase()+' BRACKET WINNER':'WINNER · '+cpRound(d,m).toUpperCase()),
+    b:w+(tb?' (tiebreaker)':' '+sw+' – '+sl+' <span style="opacity:.6">'+l+'</span>')+(ltxt?'<div style="font-size:22px;font-weight:600;color:#ffb21e;margin-top:2px">'+ltxt.replace(/\.$/,'')+'</div>':'')}; }
+function cpPairDone(d){ if(!d || d.fmt!=='compass' || d.tb || !d.cp || d.i%2!==1) return null; const a=d.list[d.i-1], b=d.list[d.i]; if(!a || !b) return null;
+  const m=(d.cpWave||[]).map(id=>d.cp.m[id]).find(m=>(m.A===a.name&&m.B===b.name)||(m.A===b.name&&m.B===a.name)); if(!m) return null; const pa=P(a), pb=P(b);
+  if(pa===pb) return {say:a.name+' and '+b.name+' are tied at '+pa+'. They hit a tiebreaker after this round.', a:'TIED · '+cpRound(d,m).toUpperCase(), b:a.name+' '+pa+' – '+pb+' '+b.name+'<div style="font-size:22px;font-weight:600;color:#ffb21e;margin-top:2px">Tiebreaker after this round</div>'};
+  return pa>pb?cpResult(d,m,a.name,b.name,pa,pb):cpResult(d,m,b.name,a.name,pb,pa); }
 function cpInit(d){ const all=d.all.slice(); let size=4; while(size<all.length && size<64) size*=2;
   const cp={size, seeds:all.slice(0,size), m:[]}; const mk=(br,rd,a,b)=>{ const m={id:cp.m.length, br, rd, a, b, A:null, B:null, w:null}; cp.m.push(m); return m; };
   const se=(srcs,br)=>{ const losers=[]; let cur=srcs, rd=1; while(cur.length>1){ const nx=[], L=[]; for(let i=0;i<cur.length;i+=2){ const m=mk(br,rd,cur[i],cur[i+1]); nx.push({m:m.id,t:'W'}); L.push({m:m.id,t:'L'}); } losers.push(L); cur=nx; rd++; } return losers; };
@@ -16393,6 +16405,8 @@ function cpWave(d,first){ const R=cpReady(d);
   try{ ANN.say(d.rname+'! '+(R.length===1?vs[0].replace(' vs ',' against ')+'.':R.length+' matchups.'), true); }catch(e){} dbCard(d.rname.toUpperCase(), show, 5000); }
 function cpAdvance(d,groups){ const last=d.past[d.past.length-1]; const q=n=>(last.list.find(x=>x.name===n)||{});
   for(const g of groups){ const m=d.cp.m[g.mid]; if(!m) continue; const w=g.adv[0]; m.w=w===m.B?1:0; const a=q(m.A), b=q(m.B); m.sc=[P(a),P(b)]; m.lg=[a.long|0,b.long|0]; if(m.sc[0]===m.sc[1]) m.tb=1; }
+  const tbs=groups.map(g=>d.cp.m[g.mid]).filter(m=>m && m.tb).map(m=>cpResult(d,m,m.w===0?m.A:m.B,m.w===0?m.B:m.A,null,null));
+  if(tbs.length && !window.__cpQuick){ try{ ANN.say(tbs.map(r=>r.say).join(' '), true); }catch(e){} dbCard(tbs.length===1?tbs[0].a:'TIEBREAKERS', tbs.map(r=>r.b).join(''), 4200); DB.wait=performance.now()+1e9; setTimeout(()=>{ DB.wait=performance.now()+600; cpWave(d,false); },4300); return; }
   cpWave(d,false); }
 /* order of finish: East first, then by the bracket a hitter finished in (East, Northeast, North, Southeast, West, Northwest, South, Southwest) and how far he got */
 function cpOrder(d){ const cp=d.cp; if(!cp) return []; const st={}; cp.seeds.forEach(n=>st[n]={W:0,L:0,pts:0,last:null,lost:null});
@@ -16407,7 +16421,7 @@ function cpOrder(d){ const cp=d.cp; if(!cp) return []; const st={}; cp.seeds.for
     r.out=alive?'Still hitting':(r.br==='E'&&r.won)?'Champion':r.won?'Won the '+CP_N[r.br]+' bracket':l?'Lost to '+(l.w===0?l.A:l.B)+' · '+cpRound(d,l):''; });
   return rows; }
 function ordinal(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
-window.__cpApi={round:cpRound, order:cpOrder, N:CP_N, ORD:CP_ORD, BYE:CP_BYE, seed:cpSeed};
+window.__cpApi={pairDone:cpPairDone, round:cpRound, order:cpOrder, N:CP_N, ORD:CP_ORD, BYE:CP_BYE, seed:cpSeed};
 
 function initFmt(d){ d.fmt=LSg('sbDbFmt')||'rounds'; d.N=N0(); d.same=LSg('sbDbSame')!=='0'; d.extra=LSg('sbDbExtra')==='1'; d.money=!d.extra && LSg('sbDbMoney')==='1'; d.bonus=LSg('sbDbBonus')==='1';
   if(d.fmt==='compass' && (d.all||[]).length<3) d.fmt='bracket';
@@ -16734,6 +16748,9 @@ function open(){ if(!isCp()) return; let w=document.getElementById('cpView'); if
 function close(){ const w=document.getElementById('cpView'); if(w) w.remove(); document.body.classList.remove('cpOpen'); try{ if(!wasPaused && window.__setPaused) window.__setPaused(false); }catch(e){} }
 addEventListener('keydown',e=>{ if(e.key==='Escape' && document.getElementById('cpView')){ e.stopPropagation(); close(); } },true);
 addEventListener('resize',()=>{ const bk=document.getElementById('cpBk'); if(bk && isCp()) lines(DB.st,bk); });
+const _nx=dbNext; dbNext=function(){ const d=DB.st, self=this; let r=null; try{ if(d && !d.over && d.fmt==='compass') r=A().pairDone(d); }catch(e){ console.error('compass result',e); }
+  if(!r || window.__cpQuick) return _nx.apply(self,arguments);
+  try{ ANN.say(r.say, true); }catch(e){} dbCard(r.a, r.b, 4000); DB.wait=performance.now()+1e9; setTimeout(()=>{ DB.wait=performance.now()+600; _nx.call(self); },4100); };
 window.__cpOpen=open; window.__cpNext=()=>dbNext();   /* test hook */
 /* nobody is "out" in a compass draw */
 const _o=dbOut; dbOut=function(d){ return d&&d.fmt==='compass'?[]:_o.apply(this,arguments); };
@@ -17017,7 +17034,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=353'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=354'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
