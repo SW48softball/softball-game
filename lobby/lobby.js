@@ -11,13 +11,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
-const TEAMS = [
-  ['2026 Dan Smith', ['Arlis Miller','Jeremy Fry','Tyler Ervine','Joe Bennett','Austyn Dawe','Tyler Storey','Ryan Harvey','Faron Fry','Joey Miller','Brandon Yoder']],
-  ['2026 Resmondo', ['Travis Clark','Kyle Pearson','Bradley Jones','Tyler Marshburn','Jeremy Yates','Everett Williams','Daniel Cayton','Jason Matusik','Cory Briggs','Phil Matte','Heath Barnes']],
-  ['2026 Juno Athletics', ['Filip Cabell-Washington','Greg Connell','Don Walsh','Daniel Herren','Buddy Wolf','Johnathon Williams','Mason Farmer','Matthew Valencia','Michal Rainer','William Harris','Erik Nevoso']],
-  ['2026 Shore OL', ['Marc Wik','John Radich','Joseph Capparelli','Ryan Honeycutt','Chris Anninos','Tyler Dickens','Patrick Center','Carlos Abrigo','Cody Collins','Robbie Scott','Chad Erickson']],
-  ["1990 Steele's", ['Monty Tucker', 'Mike Macenko']],
-];
+const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
 
 /* ---------- small helpers ---------- */
 const Q = new URLSearchParams(location.search);

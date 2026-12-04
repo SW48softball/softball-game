@@ -1,5 +1,88 @@
-/* game options for the Create event form (read from the game v337; regenerate when parks or pitchers are added) */
+/* game options for the lobby (read from the game's own home screen, v352; regenerate with /mnt/project-files/derby-lobby/regen_options.js when hitters, parks or pitchers change) */
 export const OPTS = {
+"teams": [
+[
+"2026 Dan Smith",
+[
+"Arlis Miller",
+"Jeremy Fry",
+"Tyler Ervine",
+"Joe Bennett",
+"Austyn Dawe",
+"Tyler Storey",
+"Ryan Harvey",
+"Faron Fry",
+"Joey Miller",
+"Brandon Yoder"
+]
+],
+[
+"2026 Resmondo",
+[
+"Travis Clark",
+"Kyle Pearson",
+"Bradley Jones",
+"Tyler Marshburn",
+"Jeremy Yates",
+"Everett Williams",
+"Daniel Cayton",
+"Jason Matusik",
+"Cory Briggs",
+"Phil Matte",
+"Heath Barnes",
+"Austin Andrews",
+"F Quincy Latimore II",
+"Steele Lewis",
+"Bubba Mack",
+"Bradley Reckart"
+]
+],
+[
+"2026 Juno Athletics",
+[
+"Mason Farmer",
+"Johnathon Williams",
+"Daniel Herren",
+"Henry Campbell",
+"Buddy Wolf",
+"Filip Cabell-Washington",
+"Don Walsh",
+"Greg Connell",
+"Matthew Valencia",
+"William Harris",
+"Jason Branch",
+"Nicholas Guillen",
+"Erik Nevoso",
+"Michal Rainer",
+"Jerry Williams"
+]
+],
+[
+"2026 Shore OL",
+[
+"Ryan Honeycutt",
+"John Radich",
+"Joseph Capparelli",
+"Robbie Scott",
+"Tyler Dickens",
+"Chris Anninos",
+"Cody Collins",
+"Carlos Abrigo",
+"Brandon Streets",
+"Chad Erickson",
+"Bryan Dezern",
+"Patrick Center",
+"Marc Wik"
+]
+],
+[
+"1990 Steele's",
+[
+"Monty Tucker",
+"Mike Macenko"
+]
+]
+],
 "parks": [
 [
 "anaReal",
