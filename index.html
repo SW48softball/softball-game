@@ -649,7 +649,7 @@ let PITCH_SCATTER=1.12; const PITCH_WIND={depth:0, side:0};   // tuned so a mixe
 function gaussP(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 const EDGE_DEPTH={base:0.10, ahead:2.0, behind:0.4, far:0.5};   /* DW 2026-11-23: front/back edge pitches */
 function resolvePitch(target, controlValue, accuracy=65, experience=65, batterValue=controlValue, opts={}){
-  const edge = expEdge(controlValue, experience, batterValue), tight = 1 - 0.35*edge;
+  const edge = expEdge(controlValue, experience, batterValue), tight = 1 - 0.35*edge; const KS=window.__pscK?window.__pscK(controlValue):1;   /* strikecal 2026-12-04 */
   let intendedRise, intendedOffset, riseSpread, offsetSpread, depthSpread, col, gotAway=null;
   if(target===10){
     intendedRise = 3.6 + Math.random()*2.6;   /* wastenear 2026-12-04: closer, about strike height, just off the plate */
@@ -659,30 +659,30 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
     // DW 2026-11-16: any pitch can come out as a completely different pitch (a low one up in the zone, an inside one over the middle...).
     // The pitch then follows another zone's aim.
     let aimZone = target;
-    if(Math.random() < getAwayChance(controlValue, accuracy, experience, batterValue)){ aimZone=awayZone(target); gotAway=zoneLabel(aimZone); }
+    if(Math.random() < Math.min(0.9,getAwayChance(controlValue, accuracy, experience, batterValue)*KS)){ aimZone=awayZone(target); gotAway=zoneLabel(aimZone); }
     const group = ZONE_GROUP[aimZone];
     col = ZONE_COL[aimZone]; col = col==='in'?'out':col==='out'?'in':col;   /* DW 2026-11-18: keys are fixed to the plate: Q/A/Z = the righty's box side (inside to a righty, outside to a lefty), E/D/C = the lefty's box side */
     const c = GROUP_CALIB[group];
     const mult = 1 + (100-controlValue)/100*(c.weakMult-1);
     intendedRise = c.rise;
     intendedOffset = -ZONE_CENTER_X_IN + (col==='mid' ? 0 : (col==='in' ? -c.off : c.off)); // aim relative to the zone's centre
-    riseSpread = c.riseSpread*mult*tight;
-    offsetSpread = c.offSpread*mult*tight;
-    depthSpread = c.depthSpread*mult*tight;
+    riseSpread = c.riseSpread*mult*tight*KS;
+    offsetSpread = c.offSpread*mult*tight*KS;
+    depthSpread = c.depthSpread*mult*tight*KS;
   }
   let rise = intendedRise + (Math.random()-0.5)*riseSpread;
   // Low pitches sometimes come out higher than meant, high ones lower: they drift into strike height.
-  if(target!==10 && (ZONE_ROW[target]==='low' || ZONE_ROW[target]==='high') && Math.random() < 0.6*getAwayChance(controlValue, accuracy, experience, batterValue) + 0.08 + 0.25*edge)
+  if(target!==10 && (ZONE_ROW[target]==='low' || ZONE_ROW[target]==='high') && Math.random() < (0.6*getAwayChance(controlValue, accuracy, experience, batterValue) + 0.08)*KS + 0.25*edge)
   { rise = 4.6 + Math.random()*1.9; gotAway = ZONE_ROW[target]==='low' ? 'up in the zone' : 'down in the zone'; } // apex 8.1-10.0 ft
   /* DW 2026-11-18: these players walk 11-12% of the time, so even a good pitcher's 'middle' pitch misses some:
      a real-game scatter on height, depth and side on top of the aim spread (tighter with Control/Accuracy, wider on a knuckler) */
-  const blendCA=controlValue/100, rs=(PITCH_SCATTER*(1.25-0.5*blendCA))*(1-0.3*edge);
+  const blendCA=controlValue/100, rs=(PITCH_SCATTER*(1.25-0.5*blendCA))*(1-0.3*edge)*KS;
   if(target!==10) rise += gaussP()*0.62*rs;
   rise = Math.max(2, Math.min(9, rise));
   let offsetIn = intendedOffset + (Math.random()-0.5)*offsetSpread + (target!==10 ? gaussP()*2.6*rs : 0);
   if(target!==10){
     const edgeBoost = (col==='in' || col==='out') ? 1.2 : 1.0;
-    const wildChance = (100-controlValue)/100*0.30*edgeBoost*(1-0.6*edge);
+    const wildChance = (100-controlValue)/100*0.30*edgeBoost*(1-0.6*edge)*KS;
     if(Math.random() < wildChance){
       const wildMag = 18 + Math.random()*24;
       offsetIn = (Math.random()<0.5 ? -1 : 1) * wildMag;
@@ -691,13 +691,13 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
   /* DW 2026-11-18: wind moves the pitch too. A 25 mph lob is in the air about 1.6 s: a wind blowing in carries it deeper, blowing out holds it up short,
      a crosswind drifts it sideways (each pitch feels a slightly different gust) */
   if(target!==10 && typeof F3D!=='undefined' && F3D.mph && windSelect.value!=='calm'){ const wd=(F3D.dir||0)*Math.PI/180, g=(0.7+0.6*Math.random())*F3D.mph, wx=g*Math.sin(wd), wz=g*Math.cos(wd);
-    offsetIn -= wx*0.4; if(ZONE_ROW[target]==='high') offsetIn += gaussP()*Math.abs(wx)*0.3;   /* crosswind 2026-12-04 */ PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.4; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
+    offsetIn -= wx*(window.__pscW?window.__pscW(controlValue):0.4); offsetIn += gaussP()*Math.abs(wx)*(window.__pscG?window.__pscG(controlValue):0); if(ZONE_ROW[target]==='high') offsetIn += gaussP()*Math.abs(wx)*0.3;   /* crosswind 2026-12-04 */ PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.4; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
   const intendedDepth = PLATE_BACK_IN + ZONE_DEEP_IN/2 + PITCH_WIND.depth + (PITCH_WIND.aimD||0); PITCH_WIND.aimD=0;
   let depthIn = intendedDepth + (Math.random()-0.5)*depthSpread + (target!==10 ? gaussP()*7*rs : 0);
   let edgeP=0; if(target!==10){ const b=(typeof S!=='undefined'&&S.balls)|0, k=(typeof S!=='undefined'&&S.strikes)|0; edgeP=EDGE_DEPTH.base*(k>b?EDGE_DEPTH.ahead:b>=3?0:(b>=2&&b>k)?EDGE_DEPTH.behind:1); }
-  if(target!==10 && Math.random()<edgeP){ const R=rearEdgeIn(offsetIn), back=PLATE_BACK_IN+ZONE_DEEP_IN, m=2+Math.random()*10; depthIn = Math.random()<0.5 ? R-m : back+m; window.__edgeDepth=(window.__edgeDepth|0)+1; }   /* DW 2026-11-23: looks like a strike until late, then short or deep */
-  else if(target!==10 && Math.random() < EDGE_DEPTH.far*(0.05 + 0.12*(1-blendCA))*(1-0.4*edge)){ depthIn = -20 + Math.random()*(20+Math.max(1, rearEdgeIn(offsetIn)-1)); }   /* DW 2026-11-22: more short ones */
-  else if(target!==10 && Math.random() < EDGE_DEPTH.far*(0.06 + 0.12*(1-blendCA))*(1-0.4*edge)){ depthIn = PLATE_BACK_IN + ZONE_DEEP_IN - 6 + Math.random()*24; }   /* DW 2026-11-22: and more deep ones (back of the zone, some heavy) */  /* DW 2026-11-21: some pitches come up short */
+  if(target!==10 && Math.random()<edgeP*Math.min(1,0.85+KS)){ const R=rearEdgeIn(offsetIn), back=PLATE_BACK_IN+ZONE_DEEP_IN, m=2+Math.random()*10; depthIn = Math.random()<0.5 ? R-m : back+m; window.__edgeDepth=(window.__edgeDepth|0)+1; }   /* DW 2026-11-23: looks like a strike until late, then short or deep */
+  else if(target!==10 && Math.random() < KS*EDGE_DEPTH.far*(0.05 + 0.12*(1-blendCA))*(1-0.4*edge)){ depthIn = -20 + Math.random()*(20+Math.max(1, rearEdgeIn(offsetIn)-1)); }   /* DW 2026-11-22: more short ones */
+  else if(target!==10 && Math.random() < KS*EDGE_DEPTH.far*(0.06 + 0.12*(1-blendCA))*(1-0.4*edge)){ depthIn = PLATE_BACK_IN + ZONE_DEEP_IN - 6 + Math.random()*24; }   /* DW 2026-11-22: and more deep ones (back of the zone, some heavy) */  /* DW 2026-11-21: some pitches come up short */
   depthIn = Math.max(-24, Math.min(60, depthIn));
   const peakHeight = RELEASE_HEIGHT_FT + rise;
   const heightLegal = peakHeight>=STRIKE_MIN_APEX_FT && peakHeight<=STRIKE_MAX_APEX_FT;
@@ -1246,7 +1246,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=383';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=384';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -17128,7 +17128,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=383'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=384'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17348,7 +17348,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=383'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=384'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17489,7 +17489,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=383'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=384'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -17502,4 +17502,8 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       for(const bt of ov.querySelectorAll('button')){ const z=bt.__src&&Number(bt.__src.dataset.z); if(!z||P[z]==null) continue; let sp=bt.querySelector('.kp');
         if(!sp){ sp=document.createElement('span'); sp.className='kp'; sp.style.cssText='display:block;font:800 13px "Barlow Condensed",system-ui,sans-serif;color:#ffd24a;margin-top:2px'; bt.appendChild(sp); }
         const t=P[z]+'% strike'; if(sp.textContent!==t) sp.textContent=t; } }catch(e){} },300); })();
+</script><script>/* strikecal 2026-12-04 tables */
+window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297, 0.321, 0.335, 0.357, 0.364, 0.378, 0.388, 0.396, 0.407, 0.415, 0.426, 0.43, 0.439, 0.443, 0.453, 0.456, 0.464, 0.463, 0.466, 0.466, 0.469, 0.471], "cw": [0.296, 0.298, 0.304, 0.318, 0.314, 0.317, 0.306, 0.308, 0.294, 0.304, 0.323, 0.345, 0.347, 0.355, 0.357, 0.366, 0.372, 0.376, 0.388, 0.38, 0.411, 0.392, 0.433, 0.462, 0.511, 0.47, 0.517, 0.562, 0.65, 0.633], "g": [0.598, 0.6, 0.6, 0.608, 0.58, 0.545, 0.513, 0.521, 0.537, 0.537, 0.537, 0.541, 0.557, 0.568, 0.576, 0.584, 0.592, 0.608, 0.623, 0.635, 0.639, 0.662, 0.666, 0.67, 0.662, 0.713, 0.713, 0.732, 0.724, 0.762]};
+(function(){ const idx=v=>{ let i=0,d=1e9; TIERS.forEach((t,k)=>{ const q=Math.abs(TIER_VALUE[t]-v); if(q<d){ d=q; i=k; } }); return i; };
+  window.__pscK=v=>{ const T=window.__PSC; return T&&T.ks?T.ks[idx(v)]:1; }; window.__pscW=v=>{ const T=window.__PSC; return T&&T.cw?T.cw[idx(v)]:0.4; }; window.__pscG=v=>{ const T=window.__PSC; return T&&T.g?T.g[idx(v)]:0; }; })();
 </script>
