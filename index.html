@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=363';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=364';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -5665,7 +5665,7 @@ function openPlayer(name){ let b=LINEUP.find(p=>p.name===name); if(!b){ try{ for
   const non=b.bf?line({GM:sub('GM'),PA:sub('PA'),AB:sub('AB'),H:sub('H'),'1B':sub('1B'),'2B':sub('2B'),'3B':sub('3B'),HR:sub('HR'),RBI:sub('RBI'),R:sub('R'),BB:sub('BB')}):null;
   const g=BOX(b.name), game=line({GM:g.PA?1:0,PA:g.PA,AB:g.AB,H:g.H,'1B':g['1B'],'2B':g['2B'],'3B':g['3B'],HR:g.HR,RBI:g.RBI,R:g.R,BB:g.BB});
   const head='<tr><th></th>'+['Games','OB','PA','OBP','H','AB','AVG','1B','2B','3B','HR','RBI','Runs','BB','SLG'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
-  const ab=Object.entries(b.abil||{}).map(([k,t])=>{ const v=TIER_VALUE[t]||0; return `<div class="ab"><span>${k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${v}%"></i></span></div>`; }).join('');
+  const ab=Object.entries(b.abil||{}).map(([k,t])=>{ const v=TIER_VALUE[t]||0; return `<div class="ab"><span>${/^(Experience|Control|Deception)$/.test(k)?'Pitching '+k:k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${v}%"></i></span></div>`; }).join('');
   const fld=Object.entries(b.field||{}).map(([k,t])=>`<div class="ab"><span>${POSNAME[k]||k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${TIER_VALUE[t]||0}%"></i></span></div>`).join('');
   const pct=v=>v==null?'—':v;
   const html=`<div class="pcnav"><button type="button" class="pcprev" aria-label="Previous player">◀</button><span>${idx+1} of ${LINEUP.length} · use ← → keys</span><button type="button" class="pcnext" aria-label="Next player">▶</button></div><button class="x" type="button" aria-label="Close">Close ✕</button>
@@ -5681,7 +5681,7 @@ function openPlayer(name){ let b=LINEUP.find(p=>p.name===name); if(!b){ try{ for
   <div class="note">Baseball-field games (${bf.GM||0}) come from the ballclubz play-by-play: Hall of Fame Classic, Memorial, Dowling Dual #2, Championships and the Major World Series. Non-baseball fields = 2026 season minus those games.</div>
   ${b.bf?`<h3>On baseball fields: how he makes outs and where he hits it</h3><table><tr><th></th><th>Ground</th><th>DP</th><th>Fly</th><th>Pop-up</th><th>Line</th><th>Pull</th><th>Center</th><th>Oppo</th><th>HR%</th></tr>
     <tr><td>Baseball fields</td><td>${pct(bf.GO)}</td><td>${pct(bf.GIDP)}</td><td>${pct(bf['OF FLY OUT'])}</td><td>${pct(bf['IF POP OUT'])}</td><td>${pct(bf['LINE OUT'])}</td><td>${pct(bf['PULL%'])}</td><td>${pct(bf['CENTER%'])}</td><td>${pct(bf['OPPO%'])}</td><td>${pct(bf['HR%'])}</td></tr></table>`:''}
-  <h3>In-game abilities</h3><div class="abil">${ab}</div>
+  <h3>In-game abilities</h3><!--pitlabels--><div class="abil">${ab}</div>
   <h3>Fielding by position</h3><div class="abil">${fld}</div>`;
   $('pcard').innerHTML=html; $('pcPhoto').appendChild(playerPhoto(b));
   { const h2=$('pcard').querySelector('.top h2'), sub=h2&&h2.nextElementSibling; if(sub){ const lab=document.createElement('label'); lab.style.cssText='display:block;margin:6px 0 2px;font-size:13px'; lab.title='Colour of his glove when he is in the field'; lab.textContent='Glove colour ';
@@ -6526,7 +6526,15 @@ function updateVideoBoard(){ if(!VB.grp || !VB.left) return; VB.n=(VB.n+1)%6;
   const sb=window.document.getElementById('cv'); if(sb && sb.width){ try{ vbCrop(VB.leftG,sb,640,VB.ch); VB.leftTex.needsUpdate=true; }catch(e){} } }
 window.__vbCard=()=>VB.card;
 function boardFont(px,w){ return `${w||800} ${px}px "Oswald","Barlow Condensed","Arial Narrow",Impact,sans-serif`; }
-function drawBoardCard(d){ const c=VB.card||lbCardCanvas(); if(!c) return; const g=c.getContext('2d'), Wc=c.width, Hc=c.height;
+function dbBoardData(d){ try{ let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){} const DBx=PW.__DB, st=DBx&&DBx.st; if(!PW.__derbyOn || !st || !d) return d; const DBN=PW.__DBN; const p=st.list[st.i]||{}, pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', avg=(p.hr|0)?Math.round((p.hd|0)/(p.hr|0)):0;
+    let lim=0; try{ lim=(p.lim||st.N||(typeof DBN!=='undefined'?DBN:0))+(p.ext|0); }catch(e){} const left=lim?Math.max(0,lim-(p.sw|0)):'-';
+    let rn=''; try{ const n=st.plan&&st.plan.length; rn=n>1?(st.round===n-1?'FINALS':'ROUND '+((st.round|0)+1)):''; }catch(e){}
+    const o=Object.assign({},d); o.b1L='THIS ROUND'; o.b1=[['HR',p.hr|0],['HR %',pc(p.hr|0,p.sws|0)],['LONG',p.long?p.long+"'":'-']];
+    o.b2L='DERBY'; o.b2=[['STRIKE %',pc(p.sws_k|0,p.sws|0)],['AVG HR',avg?avg+"'":'-'],['LEFT',left]];
+    o.paTxt=(p.sws|0)?((p.hr|0)+' HOME RUN'+((p.hr|0)===1?'':'S')+' ON '+(p.sws|0)+' SWING'+((p.sws|0)===1?'':'S')):'FIRST SWING COMING UP';
+    o.lhdr='HR'; o.team='DERBY'; o.lineup=(st.list||[]).map((q,i)=>({name:q.name, line:String(q.hr|0), up:i===st.i})); o.ls=null; o.dbStrip='HOME RUN DERBY'+(rn?'  ·  '+rn:''); o.pos=''; return o; }catch(e){ return d; } }   /* dbboard 2026-12-04 */
+let __dbbSig=''; setInterval(()=>{ try{ let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){} const st=PW.__DB&&PW.__DB.st; if(!PW.__derbyOn||!st||!VB.cardData) return; const sg=st.i+'|'+st.round+'|'+(st.list||[]).map(q=>(q.hr|0)+','+(q.sws|0)+','+(q.sw|0)).join(';'); if(sg!==__dbbSig){ __dbbSig=sg; drawBoardCard(VB.cardData); } }catch(e){} },500);
+function drawBoardCard(d){ d=dbBoardData(d); const c=VB.card||lbCardCanvas(); if(!c) return; const g=c.getContext('2d'), Wc=c.width, Hc=c.height;
   const TS=UNI_COLORS[UNI.batShirt]||[252,18,62], TP=UNI_COLORS[UNI.batPants]||[26,54,146], hx=(c,f)=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,'0')).join(''), dk=f=>hx(TP.map(v=>v+14),f);
   VB.cardData=d;
   const bg=g.createLinearGradient(0,0,Wc,Hc); bg.addColorStop(0,dk(0.2)); bg.addColorStop(0.5,dk(0.32)); bg.addColorStop(1,dk(0.13)); g.fillStyle=bg; g.fillRect(0,0,Wc,Hc);
@@ -6547,16 +6555,16 @@ function drawBoardCard(d){ const c=VB.card||lbCardCanvas(); if(!c) return; const
   // stat boxes: season OB%, HR, RBI, then today's line under it (DW: no AVG, no OPS, no Bats)
   const boxes=(lab,st,by,bh)=>{ const bw=aw/st.length; g.textAlign='left'; g.fillStyle=O; g.font=boardFont(Math.round(mainH*0.052),600); g.fillText(lab,nx,by-mainH*0.015);
     st.forEach(([k,v],i)=>{ const x=nx+i*bw; g.fillStyle=OD; g.fillRect(x+4,by,bw-8,bh*0.32); g.fillStyle=dk(0.22); g.fillRect(x+4,by+bh*0.32,bw-8,bh*0.68);
-      g.textAlign='center'; g.fillStyle=WH; g.font=boardFont(Math.round(bh*0.24),700); g.fillText(k,x+bw/2,by+bh*0.25); let vf=Math.round(bh*0.5); g.font=boardFont(vf); while(g.measureText(String(v??'—')).width>bw-22 && vf>12){ vf-=2; g.font=boardFont(vf); } g.fillText(String(v??'—'),x+bw/2,by+bh*0.86); }); };
+      g.textAlign='center'; g.fillStyle=WH; { let kf=Math.round(bh*0.24); g.font=boardFont(kf,700); while(g.measureText(String(k)).width>bw-16 && kf>9){ kf-=1; g.font=boardFont(kf,700); } } g.fillText(k,x+bw/2,by+bh*0.25); let vf=Math.round(bh*0.5); g.font=boardFont(vf); while(g.measureText(String(v??'—')).width>bw-22 && vf>12){ vf-=2; g.font=boardFont(vf); } g.fillText(String(v??'—'),x+bw/2,by+bh*0.86); }); };
   const bh=mainH*0.24, by1=mainH*0.34, by2=by1+bh+mainH*0.1;
-  boxes('2026 SEASON',[['OB%',d.obp],['HR',d.hr],['RBI',d.rbi]],by1,bh);
-  const T=d.today||{}; boxes('TODAY',[['H-AB',T.AB!=null?`${T.H||0}-${T.AB}`:'0-0'],['HR',T.HR||0],['RBI',T.RBI||0]],by2,bh);
+  boxes(d.b1L||'2026 SEASON',d.b1||[['OB%',d.obp],['HR',d.hr],['RBI',d.rbi]],by1,bh);
+  const T=d.today||{}; boxes(d.b2L||'TODAY',d.b2||[['H-AB',T.AB!=null?`${T.H||0}-${T.AB}`:'0-0'],['HR',T.HR||0],['RBI',T.RBI||0]],by2,bh);
   // today's at-bats in one line under the boxes
   const pa=(d.pa||[]).slice(-4), ry=by2+bh+mainH*0.075; g.textAlign='left'; g.fillStyle=WH; let rf=Math.round(mainH*0.055); g.font=boardFont(rf,600);
-  const rt=pa.length?pa.map(r=>r.inn+' '+r.txt).join('   ·   '):'FIRST AT-BAT TODAY'; while(g.measureText(rt).width>aw && rf>12){ rf-=1; g.font=boardFont(rf,600); } g.fillText(rt,nx,ry);
+  const rt=d.paTxt||(pa.length?pa.map(r=>r.inn+' '+r.txt).join('   ·   '):'FIRST AT-BAT TODAY'); while(g.measureText(rt).width>aw && rf>12){ rf-=1; g.font=boardFont(rf,600); } g.fillText(rt,nx,ry);
   // lineup column
   const lx=mainW+10, lw=Wc-lx-10; g.fillStyle=dk(0.11); g.fillRect(mainW,0,Wc-mainW,Hc); g.fillStyle=O; g.fillRect(mainW,0,4,Hc);
-  g.fillStyle=O; g.font=boardFont(Math.round(Hc*0.05),700); g.textAlign='left'; g.fillText(d.team||'DAN SMITH',lx+8,Hc*0.065); g.textAlign='right'; g.fillText('H-AB',Wc-16,Hc*0.065);
+  g.fillStyle=O; g.font=boardFont(Math.round(Hc*0.05),700); g.textAlign='left'; g.fillText(d.team||'DAN SMITH',lx+8,Hc*0.065); g.textAlign='right'; g.fillText(d.lhdr||'H-AB',Wc-16,Hc*0.065);
   const L=d.lineup||[], lh=(Hc*0.9)/Math.max(10,L.length);
   L.forEach((p,i)=>{ const y=Hc*0.08+lh*i; if(p.up){ g.fillStyle=O; g.fillRect(mainW+4,y,Wc-mainW-4,lh); }
     g.fillStyle=p.up?dk(0.2):WH; let lf=Math.round(lh*0.6); g.font=boardFont(lf,p.up?800:600); const lineW=g.measureText(p.line).width, txt=`${i+1}  ${p.name.toUpperCase()}`;
@@ -6568,6 +6576,7 @@ function drawBoardCard(d){ const c=VB.card||lbCardCanvas(); if(!c) return; const
   g.textAlign='left'; g.fillStyle=WH; g.font=boardFont(Math.round(lsH*0.36),700); g.fillText(d.team||'DAN SMITH',16,ly+lsH*0.8); g.textAlign='center';
   for(let i=0;i<n;i++){ const v=inn[i]; g.fillText(v==null?'':String(v),x0+cw*(i+0.5),ly+lsH*0.8); }
   g.fillStyle=O; g.fillText(String(d.runs||0),mainW-190,ly+lsH*0.8); g.fillStyle=WH; g.fillText(String(d.hits||0),mainW-125,ly+lsH*0.8); g.fillText(String(d.outs||0),mainW-48,ly+lsH*0.8);
+  if(d.dbStrip){ g.fillStyle=dk(0.09); g.fillRect(0,mainH,mainW,lsH); g.fillStyle=O; g.fillRect(0,mainH,mainW,4); g.fillStyle=WH; g.textAlign='center'; g.textBaseline='alphabetic'; g.font=boardFont(Math.round(lsH*0.5),800); g.fillText(d.dbStrip,mainW/2,mainH+lsH*0.68); }
   if(d.ls){ g.fillStyle=dk(0.09); g.fillRect(0,mainH,mainW,lsH); g.fillStyle=O; g.fillRect(0,mainH,mainW,4); drawLS(g,d.ls,10,mainH+8,mainW-20,lsH-12,O,WH,null); }
   { const im=d.photoImg; window.__vbCard=c;
     if(d.real && im && im.complete && im.width && im.width/im.height>1.2 && window.__vbWide!==false){ const st=(Wc/Hc)/(VB.aspR||(Wc/Hc)), k=Math.max(mainW/(im.width*st), Hc/im.height), w=im.width*st*k, h=im.height*k;   /* st: the card picture is stretched sideways on the board, so the photo is drawn to come out true */
@@ -6575,10 +6584,10 @@ function drawBoardCard(d){ const c=VB.card||lbCardCanvas(); if(!c) return; const
       const sh=g.createLinearGradient(0,Hc*0.5,0,Hc); sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(0.42,'rgba(4,8,14,0.78)'); sh.addColorStop(1,'rgba(4,8,14,0.94)'); g.fillStyle=sh; g.fillRect(0,Hc*0.5,mainW,Hc*0.5);
       const px=26, aw2=mainW-2*px; g.textAlign='left'; g.textBaseline='alphabetic'; let f2=Math.round(Hc*0.135); g.font=boardFont(f2); while(g.measureText(full).width>aw2*0.62 && f2>18){ f2-=2; g.font=boardFont(f2); }
       g.fillStyle=O; g.fillRect(px,Hc*0.735,aw2,4); g.fillStyle=WH; g.shadowColor='rgba(0,0,0,.8)'; g.shadowBlur=8; g.fillText(full,px,Hc*0.715); g.shadowBlur=0;
-      const pa2=(d.pa||[]).slice(-3), rt2=pa2.length?pa2.map(r=>r.inn+' '+r.txt).join('  ·  '):'FIRST AT-BAT TODAY'; let f3=Math.round(Hc*0.05); g.font=boardFont(f3,600); while(g.measureText(rt2).width>aw2*0.34 && f3>11){ f3-=1; g.font=boardFont(f3,600); } g.textAlign='right'; g.fillText(rt2,mainW-px,Hc*0.71);
-      const T2=d.today||{}, grp=[['2026 SEASON',[['OB%',d.obp],['HR',d.hr],['RBI',d.rbi]]],['TODAY',[['H-AB',T2.AB!=null?`${T2.H||0}-${T2.AB}`:'0-0'],['HR',T2.HR||0],['RBI',T2.RBI||0]]]], LW=d.ls?aw2*0.5:aw2, gw=(LW-20)/2, by=Hc*0.775, bh2=Hc*0.2;
+      const pa2=(d.pa||[]).slice(-3), rt2=d.paTxt||(pa2.length?pa2.map(r=>r.inn+' '+r.txt).join('  ·  '):'FIRST AT-BAT TODAY'); let f3=Math.round(Hc*0.05); g.font=boardFont(f3,600); while(g.measureText(rt2).width>aw2*0.34 && f3>11){ f3-=1; g.font=boardFont(f3,600); } g.textAlign='right'; g.fillText(rt2,mainW-px,Hc*0.71);
+      const T2=d.today||{}, grp=d.b1?[[d.b1L,d.b1],[d.b2L,d.b2]]:[['2026 SEASON',[['OB%',d.obp],['HR',d.hr],['RBI',d.rbi]]],['TODAY',[['H-AB',T2.AB!=null?`${T2.H||0}-${T2.AB}`:'0-0'],['HR',T2.HR||0],['RBI',T2.RBI||0]]]], LW=d.ls?aw2*0.5:aw2, gw=(LW-20)/2, by=Hc*0.775, bh2=Hc*0.2;
       grp.forEach(([lab,stt],gi)=>{ const gx=px+gi*(gw+20); let lw2=d.ls?0:gw*0.25, bw=(gw-lw2)/3; g.textAlign='left'; g.fillStyle=O; g.font=boardFont(Math.round(Hc*0.048),700); const ws=lab.split(' '); if(!d.ls) ws.forEach((t,i)=>g.fillText(t,gx,by+bh2*(ws.length>1?0.42+0.4*i:0.62))); if(d.ls) stt=stt.map(([a,b],i)=>[gi===1&&i===0?'TODAY':a,b]);
-        stt.forEach(([kk,v],i)=>{ const x=gx+lw2+i*bw; g.fillStyle=OD; g.fillRect(x+3,by,bw-6,bh2*0.34); g.fillStyle='rgba(8,14,22,0.82)'; g.fillRect(x+3,by+bh2*0.34,bw-6,bh2*0.66); g.textAlign='center'; g.fillStyle=WH; g.font=boardFont(Math.round(bh2*0.26),700); g.fillText(kk,x+bw/2,by+bh2*0.27);
+        stt.forEach(([kk,v],i)=>{ const x=gx+lw2+i*bw; g.fillStyle=OD; g.fillRect(x+3,by,bw-6,bh2*0.34); g.fillStyle='rgba(8,14,22,0.82)'; g.fillRect(x+3,by+bh2*0.34,bw-6,bh2*0.66); g.textAlign='center'; g.fillStyle=WH; { let kf=Math.round(bh2*0.26); g.font=boardFont(kf,700); while(g.measureText(String(kk)).width>bw-12 && kf>9){ kf-=1; g.font=boardFont(kf,700); } } g.fillText(kk,x+bw/2,by+bh2*0.27);
           let vf=Math.round(bh2*0.5); g.font=boardFont(vf); while(g.measureText(String(v??'—')).width>bw-16 && vf>12){ vf-=2; g.font=boardFont(vf); } g.fillText(String(v??'—'),x+bw/2,by+bh2*0.86); }); });
       if(d.ls) drawLS(g,d.ls,px+LW+22,by-Hc*0.012,aw2-LW-22,bh2+Hc*0.012,O,WH,'rgba(8,14,22,0.82)');
       g.restore(); g.fillStyle=O; g.fillRect(mainW,0,4,Hc); } }
@@ -15868,7 +15877,7 @@ gameFinal=function(){ if(window.__derbyOn||window.__bpOn) return false; const N=
    Derby stats are kept apart from games: home runs, strikes hit, takes, average home run distance. The box sits lower right for a righty,
    lower left for a lefty. At the end: "The Home Run Derby Champion is X". */
 function derbyLeader(d){ const b=dbRank(d.list)[0]; return b?b.name+' '+(b.hr|0):''; }
-const DBN=(()=>{ const m=/[?&]dbn=(\d+)/.exec(location.search); return m?+m[1]:10; })();   /* 10 pitches a hitter (?dbn= only for tests) */
+const DBN=(()=>{ const m=/[?&]dbn=(\d+)/.exec(location.search); return m?+m[1]:10; })(); window.__DBN=DBN;   /* 10 pitches a hitter (?dbn= only for tests) */
 const DB={ on:!!window.__derbyOn, st:null, cur:null, swung:null, wait:0, strike:null, contact:null }; window.__DB=DB;
 function dbSave(){ LS('sbDerbyState',JSON.stringify(DB.st)); }
 function dbRoundName(d,r){ const n=d.plan.length; return n===1?'':r===n-1?'Finals':'Round '+(r+1); }
@@ -16382,12 +16391,13 @@ function cpResult(d,m,w,l,sw,sl){ const max=Math.max(...d.cp.m.filter(x=>x.br===
   const wtxt=w+(champ?' wins the East bracket and the derby':fin?' wins the '+CP_N[m.br]+' bracket':' wins')+sc+'!';
   const ltxt=kid?l+' drops to the '+CP_N[kid]+' bracket.':champ?l+' is the runner-up.':fin?l+' is second in the '+CP_N[m.br]+' bracket.':l+' is done.';
   return {say:wtxt+(ltxt?' '+ltxt:''), a:(fin?CP_N[m.br].toUpperCase()+' BRACKET WINNER':'WINNER · '+cpRound(d,m).toUpperCase()),
-    b:w+(tb?' (tiebreaker)':' '+sw+' – '+sl+' <span style="opacity:.6">'+l+'</span>')+(ltxt?'<div style="font-size:22px;font-weight:600;color:#ff5a66;margin-top:2px">'+ltxt.replace(/\.$/,'')+'</div>':'')}; }
+    b:cpLine(w+(tb?' (tiebreaker)':' '+sw+' – '+sl+' <span style="opacity:.6">'+l+'</span>'))+(ltxt?'<div style="font-size:22px;font-weight:600;color:#ff5a66;margin-top:2px">'+ltxt.replace(/\.$/,'')+'</div>':'')}; }
 function cpPairDone(d){ if(!d || d.fmt!=='compass' || d.tb || !d.cp || d.i%2!==1) return null; const a=d.list[d.i-1], b=d.list[d.i]; if(!a || !b) return null;
   const m=(d.cpWave||[]).map(id=>d.cp.m[id]).find(m=>(m.A===a.name&&m.B===b.name)||(m.A===b.name&&m.B===a.name)); if(!m) return null; const pa=P(a), pb=P(b);
-  if(pa===pb) return {say:a.name+' and '+b.name+' are tied at '+pa+'. They hit a tiebreaker after this round.', a:'TIED · '+cpRound(d,m).toUpperCase(), b:a.name+' '+pa+' – '+pb+' '+b.name+'<div style="font-size:22px;font-weight:600;color:#ff5a66;margin-top:2px">Tiebreaker after this round</div>'};
+  if(pa===pb) return {say:a.name+' and '+b.name+' are tied at '+pa+'. They hit a tiebreaker after this round.', a:'TIED · '+cpRound(d,m).toUpperCase(), b:cpLine(a.name+' '+pa+' – '+pb+' '+b.name)+'<div style="font-size:22px;font-weight:600;color:#ff5a66;margin-top:2px">Tiebreaker after this round</div>'};
   return pa>pb?cpResult(d,m,a.name,b.name,pa,pb):cpResult(d,m,b.name,a.name,pb,pa); }
 if(DB.on && typeof ANN!=='undefined' && ANN.say){ const _s2=ANN.say; ANN.say=function(t,cut){ if(DB.noCut && performance.now()<DB.noCut) cut=false; return _s2.call(this,t,cut); }; }
+function cpLine(t){ return '<div style="white-space:nowrap;font-size:30px;line-height:1.25">'+t+'</div>'; }
 function cpTbPairs(groups){ return groups.filter(g=>g.tied && g.tied.length).map(g=>g.tied.slice()); }
 function cpInit(d){ const all=d.all.slice(); let size=4; while(size<all.length && size<64) size*=2;
   const cp={size, seeds:all.slice(0,size), m:[]}; const mk=(br,rd,a,b)=>{ const m={id:cp.m.length, br, rd, a, b, A:null, B:null, w:null}; cp.m.push(m); return m; };
@@ -16407,7 +16417,7 @@ function cpWave(d,first){ const R=cpReady(d);
   const names=[]; for(const m of R){ if(cpSeed(d,m.A)<cpSeed(d,m.B)) names.push(m.B,m.A); else names.push(m.A,m.B); }   /* the lower seed hits first */
   startList(d,names); if(!window.__cpQuick) setTimeout(()=>{ try{ if(DB.on && DB.st===d && !d.over && !document.querySelector('#teamPick.home')) window.__cpOpen && window.__cpOpen(); }catch(e){} }, first?2500:700);   /* the draw at the start, then the bracket after each round's card */
   if(first) return;
-  const vs=R.map(m=>m.A+' vs '+m.B), show=vs.slice(0,4).join(' · ')+(vs.length>4?' · and '+(vs.length-4)+' more':'');
+  const vs=R.map(m=>m.A+' vs '+m.B), show=vs.slice(0,6).map(cpLine).join('')+(vs.length>6?cpLine('<span style="font-size:22px;opacity:.75">and '+(vs.length-6)+' more (see the bracket)</span>'):'');
   try{ ANN.say(d.rname+'! '+(R.length===1?vs[0].replace(' vs ',' against ')+'.':R.length+' matchups.'), true); }catch(e){} dbCard(d.rname.toUpperCase(), show, 5000); }
 function cpAdvance(d,groups){ const last=d.past[d.past.length-1]; const q=n=>(last.list.find(x=>x.name===n)||{});
   for(const g of groups){ const m=d.cp.m[g.mid]; if(!m) continue; const w=g.adv[0]; m.w=w===m.B?1:0; const a=q(m.A), b=q(m.B); m.sc=[P(a),P(b)]; m.lg=[a.long|0,b.long|0]; if(m.sc[0]===m.sc[1]) m.tb=1; }
@@ -16495,7 +16505,7 @@ function resolve(d,groups,kind){ const sc=n=>P(d.past[d.past.length-1].list.find
     const thr=sc(s[g.k-1]), above=s.filter(n=>sc(n)>thr), tied=s.filter(n=>sc(n)===thr);
     if(above.length+tied.length===g.k){ g.adv=above.concat(tied); g.tied=null; } else { g.adv=above; g.tied=tied; g.spots=g.k-above.length; } }
   if(groups.some(g=>g.tied)){ d.tb={level:1, kind, groups}; const names=groups.flatMap(g=>g.tied||[]);
-    if(kind==='compass'){ const pr=cpTbPairs(groups); try{ ANN.say((pr.length>1?'Tiebreakers, head to head! ':'Tiebreaker! ')+pr.map(p=>p.join(' against ')).join('. ')+'. Three swings each.', true); }catch(e){} dbCard(pr.length>1?'TIEBREAKERS · HEAD TO HEAD · 3 SWINGS':'TIEBREAKER · 3 SWINGS', pr.map(p=>p.join(' vs ')).join('<br>'), 4500); }
+    if(kind==='compass'){ const pr=cpTbPairs(groups); try{ ANN.say((pr.length>1?'Tiebreakers, head to head! ':'Tiebreaker! ')+pr.map(p=>p.join(' against ')).join('. ')+'. Three swings each.', true); }catch(e){} dbCard(pr.length>1?'TIEBREAKERS · HEAD TO HEAD · 3 SWINGS':'TIEBREAKER · 3 SWINGS', pr.map(p=>cpLine(p.join(' vs '))).join(''), 4500); }
     else { try{ ANN.say('Tiebreaker! Three swings each: '+names.join(', ')+'.', true); }catch(e){} dbCard('TIEBREAKER · 3 SWINGS', names.join(' · '), 4500); } startList(d,names,3); return; }
   advance(d,kind,groups); }
 function tbDone(d){ const T=d.tb, sc=n=>P(d.list.find(q=>q.name===n)||{}), lg=n=>((d.list.find(q=>q.name===n)||{}).long|0);
@@ -16504,7 +16514,7 @@ function tbDone(d){ const T=d.tb, sc=n=>P(d.list.find(q=>q.name===n)||{}), lg=n=
     const above=s.filter(n=>sc(n)>thr), tied=s.filter(n=>sc(n)===thr);
     if(T.level>=12){ g.adv=g.adv.concat(s.slice(0,g.spots)); g.tied=null; continue; }   /* safety: after 11 rounds of sudden death, the longest home run */
     if(above.length+tied.length===g.spots){ g.adv=g.adv.concat(above,tied); g.tied=null; } else { g.adv=g.adv.concat(above); g.tied=tied; g.spots-=above.length; } }
-  if(T.groups.some(g=>g.tied)){ T.level++; const names=T.groups.flatMap(g=>g.tied||[]); try{ ANN.say('Still tied! Sudden death: one swing each.', true); }catch(e){} dbCard('SUDDEN DEATH · 1 SWING', T.kind==='compass'?cpTbPairs(T.groups).map(p=>p.join(' vs ')).join('<br>'):names.join(' · '), 4000); startList(d,names,1); return; }
+  if(T.groups.some(g=>g.tied)){ T.level++; const names=T.groups.flatMap(g=>g.tied||[]); try{ ANN.say('Still tied! Sudden death: one swing each.', true); }catch(e){} dbCard('SUDDEN DEATH · 1 SWING', T.kind==='compass'?cpTbPairs(T.groups).map(p=>cpLine(p.join(' vs '))).join(''):names.join(' · '), 4000); startList(d,names,1); return; }
   d.tb=null; advance(d,T.kind,T.groups); }
 function advance(d,kind,groups){ const last=d.past[d.past.length-1];
   if(kind==='compass') return cpAdvance(d,groups);
@@ -16766,7 +16776,10 @@ function lines(d,bk){ bk.querySelector('svg.blines')?.remove(); const base=bk.ge
 function totals(d){ const T={}, seen=new Set(), add=L=>{ if(!L || seen.has(L)) return; seen.add(L); for(const q of L){ const t=T[q.name]=T[q.name]||{hr:0,sw:0,sk:0,seen:0,pts:0}; t.hr+=q.hr|0; t.sw+=q.sw|0; t.sk+=q.sws_k|0; t.seen+=(q.sws|0)+(q.tkAll|0); t.pts+=(q.pts!=null?q.pts:(q.hr|0))|0; } };
   (d.past||[]).forEach(R=>{ if(R.label!=='Macenko Challenge') add(R.list); }); if(!d.over && !d.tb) add(d.list); return T; }
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'-';
-function finTable(d,side){ const rows=A().order(d), T=totals(d), L=(d.money||d.bonus)?'Pts':'Pts';
+function finTable(d,side){ const rows=A().order(d), T=totals(d), L=(d.money||d.bonus)?'Pts':'Pts', PL=places(d);
+  const reach=b=>Math.max(PL[b]?PL[b].z:0,...(KIDS[b]||[]).filter(k=>PL[k]).map(reach));
+  rows.forEach(r=>{ r.k=r.place; if(r.label!=='Alive') return; r.k=0; const m=d.cp.m.find(m=>m.w==null&&(m.A===r.n||m.B===r.n)); if(m && m.br!=='E'){ const p=PL[m.br], z=reach(m.br), rg=p?(z>p.a?ord(p.a)+'–'+ord(z):ord(p.a)):''; r.k=p?p.a:999; r.label=rg||'-'; r.out='Playing for '+rg+' ('+A().N[m.br]+' bracket)'; } });
+  const T0=n=>(T[n]||{}).pts|0; rows.sort((x,y)=>x.k-y.k || T0(y.n)-T0(x.n));
   return '<div class="cpPanel"'+(side?' style="padding:8px 10px"':'')+'>'+(side?'<div class="cpEye" style="margin-bottom:4px">Standings so far</div>':'')+'<table class="fin"><tr><th>Place</th><th>Hitter</th><th style="text-align:right">W-L</th><th style="text-align:right">HR</th><th style="text-align:right" title="Home runs per pitch">HR%</th><th style="text-align:right" title="Strikes hit, of pitches seen">Str%</th><th style="text-align:right">'+L+'</th>'+(side?'':'<th>How it ended</th>')+'</tr>'
    +rows.map(r=>{ const t=T[r.n]||{hr:0,sw:0,sk:0,seen:0,pts:0}; return '<tr class="'+(r.place===1&&d.over?'gold':'')+'"><td><b>'+r.label+'</b></td><td><span class="fbg bs" style="padding:0;min-height:0">'+badge(r.n)+'</span><b>'+nm(r.n)+'</b>'+(side?'':' <span class="cpSub">('+A().seed(d,r.n)+')</span>')+'</td><td class="num">'+r.s.W+'-'+r.s.L+'</td><td class="num">'+t.hr+'</td><td class="num">'+pct(t.hr,t.sw)+'</td><td class="num">'+pct(t.sk,t.seen)+'</td><td class="num"><b>'+t.pts+'</b></td>'+(side?'':'<td class="cpSub">'+esc(r.out)+'</td>')+'</tr>'; }).join('')+'</table></div>'; }
 function section(d,b,P){ const api=A(), cp=d.cp, ms=cp.m.filter(m=>m.br===b), rds=[...new Set(ms.map(m=>m.rd))].sort((x,y)=>x-y), fin=ms[ms.length-1], live=(d.cpWave||[]).some(id=>cp.m[id].br===b) && !d.over;
@@ -16791,7 +16804,7 @@ function render(){ const w=document.getElementById('cpView'), d=DB.st; if(!w || 
   requestAnimationFrame(()=>{ w.querySelectorAll('.bk').forEach(bk=>lines(d,bk)); const n=w.querySelector('.bm.now')||w.querySelector('.bm.ready'); if(n && tab!=='SUM') n.scrollIntoView({block:'center',inline:'center'}); }); }
 function open(){ if(!isCp()) return; let w=document.getElementById('cpView'); if(!w){ w=document.createElement('div'); w.id='cpView'; document.body.appendChild(w);
     w.addEventListener('click',e=>{ if(e.target===w) close(); }); for(const ev of ['keydown','keyup','keypress']) w.addEventListener(ev,e=>{ e.stopPropagation(); }); }
-  document.body.classList.add('cpOpen'); tab=DB.st.over?'SUM':'BR'; wasPaused=!!window.__paused; try{ if(!wasPaused && window.__setPaused && !DB.st.over) window.__setPaused(true); }catch(e){} render(); }
+  document.body.classList.add('cpOpen'); tab=DB.st.over?'SUM':'BR'; wasPaused=!!window.__paused; try{ if(!wasPaused && window.__setPaused && !DB.st.over){ window.__setPaused(true); try{ speechSynthesis.resume(); }catch(_){} } }catch(e){} render(); }
 function close(){ const w=document.getElementById('cpView'); if(w) w.remove(); document.body.classList.remove('cpOpen'); try{ if(!wasPaused && window.__setPaused) window.__setPaused(false); }catch(e){} }
 addEventListener('keydown',e=>{ if((e.key==='Escape'||e.key==='Enter'||e.code==='NumpadEnter') && document.getElementById('cpView')){ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); close(); } },true);
 addEventListener('resize',()=>{ const w=document.getElementById('cpView'); if(w && isCp()) w.querySelectorAll('.bk').forEach(bk=>lines(DB.st,bk)); });
@@ -17086,7 +17099,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=363'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=364'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
