@@ -268,7 +268,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
 
 <div class="wrap">
   <header>
-    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnMusic" class="menubtn sndbtn" type="button" style="display:none" title="Derby music on or off">Music: on</button><button id="btnCrowd" class="menubtn sndbtn" type="button" style="display:none" title="Crowd sounds on or off">Crowd: on</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
+    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnMusic" class="menubtn sndbtn" type="button" style="display:none" title="Derby music on or off">Music: on</button><button id="btnCrowd" class="menubtn sndbtn" type="button" style="display:none" title="Crowd sounds on or off">Crowd: on</button><button id="btnSayNames" class="menubtn" type="button" title="How the announcer says each name">Say names</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
     <div class="viewbar">
       <button id="btnView" type="button">Zoom view</button>
       <button id="btnZone" type="button">Hide strike zone</button>
@@ -1245,7 +1245,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=352';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=353';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -15374,7 +15374,7 @@ THREE.GLTFLoader=GLTFLoader;
 })(window.THREE);
 
 </script>
-<script>window.__ldp&&__ldp(91)</script><script>
+<script>window.__ldp&&__ldp(90)</script><script>
 /* DW 2026-11-22: "Record batter" button. Records the batter view for 5 seconds, then plays it back slow or frame by frame
    so flashing, a changing face or arms can be seen. The recording stays on this page (nothing is saved or sent). */
 (function(){
@@ -17017,7 +17017,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=352'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=353'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17169,6 +17169,45 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   document.addEventListener('click',e=>{ const t=e.target.closest && e.target.closest('.pname-g'); if(!t) return; e.preventDefault(); e.stopPropagation(); open(t.dataset.name); },true);
   addEventListener('message',e=>{ const d=e.data; if(d && d.type==='sbOpenPlayer' && d.name) open(String(d.name)); });
   window.__openPlayerCard=open;
+})();
+</script>
+<script>window.__ldp&&__ldp(92)</script><script>/* DW 2026-12-04: phonetic spellings for the announcer */
+(function(){
+  const KEY='sbPhonetic'; let MAP={}; try{ MAP=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){}
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(MAP)); }catch(e){} RE=null; };
+  const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  let RE=null, PAIRS=[];
+  function build(){ const full=[], word={};
+    for(const [n,p] of Object.entries(MAP)){ const ph=String(p||'').trim(); if(!ph) continue; full.push([n,ph]);
+      const a=n.split(/\s+/), b=ph.split(/\s+/); if(a.length===b.length) a.forEach((w,i)=>{ if(w.toLowerCase()!==b[i].toLowerCase() && w.length>2) word[w]=b[i]; }); }
+    full.sort((x,y)=>y[0].length-x[0].length);
+    PAIRS=full.concat(Object.entries(word).sort((x,y)=>y[0].length-x[0].length));
+    RE=PAIRS.length?new RegExp('\\b('+PAIRS.map(q=>esc(q[0])).join('|')+')\\b','gi'):null; }
+  function fix(t){ if(typeof t!=='string') return t; if(RE===null) build(); if(!RE) return t; return t.replace(RE,m=>{ const q=PAIRS.find(q=>q[0].toLowerCase()===m.toLowerCase()); return q?q[1]:m; }); }
+  window.__sayFix=fix;
+  try{ const O=window.SpeechSynthesisUtterance; if(O && !O.__ph){ const P=class extends O{ constructor(t){ super(fix(t)); } }; P.__ph=true; window.SpeechSynthesisUtterance=P; } }catch(e){ console.warn('phonetic',e); }
+  function players(){ const out=[]; const seen=new Set(); try{ for(const t of TEAMS){ const L=(t.lineup0||t.lineup||[]).concat(Object.values(t.roster||{})); const g=[]; for(const p of L) if(p&&p.name&&!seen.has(p.name)){ seen.add(p.name); g.push(p.name); } if(g.length) out.push(['2026 '+t.name,g.sort()]); } }catch(e){}
+    try{ const G=window.__GUESTS||[], gr=[...new Set(G.map(p=>p.grp||'Other players'))]; for(const n of gr){ const g=G.filter(p=>(p.grp||'Other players')===n && !seen.has(p.name)).map(p=>p.name); g.forEach(x=>seen.add(x)); if(g.length) out.push([n,g.sort()]); } }catch(e){}
+    return out; }
+  function speak(t){ try{ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); if(window.ANN&&ANN.voice) u.voice=ANN.voice; else try{ if(ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05; speechSynthesis.speak(u); }catch(e){} }
+  let wrap=null;
+  function open(){ if(wrap){ wrap.remove(); wrap=null; }
+    wrap=document.createElement('div'); wrap.className='pcard-wrap'; wrap.id='sayNamesWrap';
+    const h=s=>String(s).replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]));
+    wrap.innerHTML='<div class="pcard" style="max-width:760px"><button type="button" class="snClose" style="position:absolute;right:14px;top:12px;background:#1d2633;color:#fff;border:1px solid #ffe600;border-radius:8px;padding:6px 12px;cursor:pointer">Close ✕</button>'
+      +'<h2>Say names</h2><div style="color:#9fb0c3;margin:6px 0 4px">Type how the announcer should say a name, spelled the way it sounds (for example <i>Muh-SEN-ko</i>). Leave it empty to use the real name. ▶ plays it. Saved on this computer.</div>'
+      +'<input type="search" class="snFind" placeholder="Find a player" style="width:100%;margin:8px 0;padding:8px 10px;border-radius:8px;border:1px solid #2a3442;background:#0c1118;color:#e8edf3;font:15px system-ui,sans-serif">'
+      +players().map(([team,L])=>'<h3>'+h(team)+'</h3>'+L.map(n=>'<div class="snRow" data-n="'+h(n)+'" style="display:grid;grid-template-columns:minmax(120px,1fr) minmax(140px,1.3fr) auto;gap:8px;align-items:center;padding:3px 0"><span>'+h(n)+'</span><input type="text" value="'+h(MAP[n]||'')+'" placeholder="'+h(n)+'" style="padding:6px 8px;border-radius:7px;border:1px solid #2a3442;background:#0c1118;color:#e8edf3;font:14px system-ui,sans-serif"><button type="button" class="snPlay" title="Hear it" style="background:#ff3340;color:#fff;border:0;border-radius:7px;padding:6px 10px;cursor:pointer">▶</button></div>').join('')).join('')
+      +'</div>';
+    document.body.appendChild(wrap);
+    for(const ev of ['keydown','keyup','keypress']) wrap.addEventListener(ev,e=>{ if(e.key==='Escape'&&ev==='keydown'){ close(); } e.stopPropagation(); });
+    wrap.addEventListener('click',e=>{ if(e.target===wrap||e.target.closest('.snClose')){ close(); return; } const b=e.target.closest('.snPlay'); if(b){ const r=b.closest('.snRow'), v=r.querySelector('input').value.trim(); speak(v||r.dataset.n); } e.stopPropagation(); });
+    wrap.addEventListener('input',e=>{ const r=e.target.closest('.snRow'); if(r){ const v=e.target.value.trim(); if(v) MAP[r.dataset.n]=v; else delete MAP[r.dataset.n]; save(); return; }
+      if(e.target.classList.contains('snFind')){ const q=e.target.value.trim().toLowerCase(); wrap.querySelectorAll('.snRow').forEach(r=>{ r.style.display=!q||r.dataset.n.toLowerCase().includes(q)?'':'none'; }); } });
+    setTimeout(()=>{ try{ wrap.querySelector('.snFind').focus(); }catch(e){} },50); }
+  function close(){ if(wrap){ wrap.remove(); wrap=null; } }
+  const btn=document.getElementById('btnSayNames'); if(btn) btn.addEventListener('click',e=>{ e.stopPropagation(); e.currentTarget.blur(); open(); });
+  window.__openSayNames=open;
 })();
 </script>
 <script>/* lobbybtn 2026-12-02 */
