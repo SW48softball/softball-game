@@ -396,9 +396,11 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
         <button class="zb sw" data-s="power" type="button"><b>4</b>Pure power</button>
         <button class="zb sw" data-s="gap" type="button"><b>5</b>Gap and go</button>
         <button class="zb sw" data-s="pull" type="button"><b>6</b>Pull/push</button>
+        <button class="zb sw" data-s="ppL" type="button" title="Righties: pull power to left field (a lefty gets pure power)"><b>7</b>Pull power LF</button>
+        <button class="zb sw" data-s="ppR" type="button" title="Lefties: pull power to right field (a righty gets pure power)"><b>9</b>Pull power RF</button>
         <button class="zb sw waste" data-s="line" type="button"><b>0</b>Line drive</button>
       </div>
-      <p class="hint">Keys <kbd>0</kbd> to <kbd>6</kbd> on the top row or keypad swing (or tap a button). Early swings get pulled, late ones go the other way (about 0.05 s early or late reaches the gap; key 6 tries to go down that line).</p>
+      <p class="hint">Keys <kbd>0</kbd> to <kbd>7</kbd> and <kbd>9</kbd> on the top row or keypad swing (or tap a button). Early swings get pulled, late ones go the other way (about 0.05 s early or late reaches the gap; key 6 tries to go down that line).</p>
       <h2>Session</h2>
       <div>
         <div class="row"><span>Pitches thrown</span><span id="statTotal">0</span></div>
@@ -1292,7 +1294,7 @@ function selectTarget(z){
 document.addEventListener('keydown', e=>{
   const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
   if(e.target.tagName==='SELECT') return;
-  const sw=/^(Numpad|Digit)([0-6])$/.exec(e.code);
+  const sw=/^(Numpad|Digit)([0-79])$/.exec(e.code);
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
   if(sw){ e.preventDefault(); swingKey(SWING_BY_KEY[sw[2]]); return; }
   if(window.__playLive) return;   // during a play W/A/S/D/X pick the base the defense throws to
@@ -1550,7 +1552,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=400';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=401';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -1569,7 +1571,10 @@ const SWINGS = {
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
   power: {key:4, name:'Pure power',   la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
   gap:   {key:5, name:'Gap and go',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
-  pull:  {key:6, name:'Pull/push',    la:18, sd:10, ev:1.00, win:0.90, aim:'line'} };
+  pull:  {key:6, name:'Pull/push',    la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
+  ppL:   {key:7, name:'Pull power LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', hand:-1},
+  ppR:   {key:9, name:'Pull power RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', hand:1} };   /* DW 2026-12-05 pullpow */
+if(!window.__derbyOn) SWINGS.pull.ev=0.96;   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
 const SWING_BY_KEY = Object.fromEntries(Object.entries(SWINGS).map(([k,v])=>[String(v.key),k]));
 let swingType='line';
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ swingKey(b.dataset.s); b.blur(); });
@@ -1600,7 +1605,7 @@ setTimeout(()=>{ try{ const on=$('rrOn'), box=$('rrBox'); if(!on) return; on.che
   for(const ev of ['keydown','keyup','keypress']) box.addEventListener(ev,e=>e.stopPropagation()); }catch(e){} },0);   /* DW: you can type in what you want */
 function swingKey(type){
   if(batterMode==='swing') return;
-  swingType = type || 'line'; markSwing(swingType);
+  swingType = type || 'line'; { const W=SWINGS[swingType]; try{ if(W && W.hand && HAND()!==W.hand) swingType='power'; }catch(e){} } markSwing(swingType);   /* 7/9 for the wrong hand = pure power */
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
 }
@@ -1770,7 +1775,8 @@ function battedBall(res, dMs, batterValue){
   let spray = HAND()*(dMs<0 ? window.__pullDeg(-dMs) : (0 - dMs/100*((window.__SPR||{}).deg??45))) - res.offsetIn*0.35 + gauss()*((window.__SPR||{}).noise??4);   // DW 2026-11-19: more forgiving: on time = up the middle, 45 deg per 0.1 s early (pull) or late (push)   // offsetIn<0 = toward the lefty's box, so inside pulls either way
   // the swing's aim: gap = the gap on the side the timing sends it, line = down that line (pull early / push late), hole = between infielders, center = up the middle
   const raw=spray, side = Math.sign(spray)||HAND();
-  if(SW.aim==='gap')    spray = side*(21+gauss()*5)*0.35 + spray*0.65;   /* DW 2026-12-02: timing decides; the gap swing only leans */
+  if(SW.aim==='gap')    spray = side*(21+gauss()*5)*0.35 + spray*0.65;
+  if(SW.aim==='pp'){ const ppOK = qt>0.6 && !bad && dT<=15; spray = ppOK ? HAND()*(27+gauss()*6) + (spray-HAND()*27)*0.15 : spray; }   /* DW 2026-12-05: pull power into the pull field; late or a bad pitch goes where the timing sends it */   /* DW 2026-12-02: timing decides; the gap swing only leans */
   const lineGood = SW.aim==='line' && qt>0.6 && !bad;   // DW 2026-11-19: key 6 only finds the line when the timing is fairly right on a good pitch
   if(SW.aim==='line')   spray = lineGood ? side*(35+gauss()*5) + (spray-side*35)*0.2 : side*(38+gauss()*11) + (spray-side*38)*0.35;    // hugs the line; mistimed or a bad pitch = often foul
   if(SW.aim==='hole')   spray = side*(14+Math.random()*12) + gauss()*3;        // 3B/SS hole or 1B/2B hole
@@ -5809,7 +5815,7 @@ function bfLine(b){ const f=b.bf; if(!f) return ''; const pct=v=>parseFloat(v)||
 /* DW: each hitter's real baseball-field tendencies shape his batted balls */
 /* DW 2026-11-18: knobs for tuning the hitting physics to real baseball-field stats */
 const TUNE={ sky:0.07, gbAdd:0.26, gbHole:0, gbHoleSwing:0.35, gbHoleAim:0.55, gbEv:[0.76,0.20], gbEvHole:[0.86,0.12], bfW:0.6, ev0:89, evK:32, evMinF:0.80, powW:0.7, fbTop:38, exec0:0.36, execS:0.36, execQ:0.26, execMax:0.93,
-  wP:{line:0.65, gap:0.5, cut:0.45, pull:0.5, power:0.35, hole:0.15, keep:0.15} };
+  wP:{line:0.65, gap:0.5, cut:0.45, pull:0.5, power:0.35, ppL:0.35, ppR:0.35, hole:0.15, keep:0.15} };
 function pickType(m){ let r=Math.random()*(m.GB+m.LD+m.FB+m.PU); for(const k of ['GB','LD','FB','PU']){ r-=m[k]; if(r<=0) return k; } return 'LD'; }
 function bfTend(){ const f=curBatter().bf; if(!f) return null; const outs=Math.max(1,f['BIP OUTS']||1);
   const n=k=>Number(f[k])||0, mix={ GB:n('GO')+n('GIDP')+n('IF 1B')*1+n('1B')*0.4+n('FC'), LD:n('LINE OUT')+n('1B')*0.5+n('2B')*0.6+n('3B')*0.6, FB:n('OF FLY OUT')+n('SAC FLY')+n('HR')+n('2B')*0.4+n('3B')*0.4+n('1B')*0.1, PU:n('IF POP OUT') };
@@ -7291,7 +7297,7 @@ function leapOdds(c){ const R=c.f.r||{}, fld=((R.field??R.fielding)??50)/99, rg=
   return Math.max(0.12, Math.min(0.85, 0.3+0.35*fld+0.2*rg-0.25*hi-(c.over?0.15:0))); }   /* Claude's figures: higher and over the fence is harder */
 function leapPlan(fl,c){ ROB=c; let P; try{ P=planPlay0(fl); }finally{ ROB=null; } if(!P || P.passive) return P;
   P.leap=true; if(P.fielder && P.fielder.task){ P.fielder.task.tx=c.stand.x; P.fielder.task.ty=c.stand.y; } return P; }
-function planPlay(fl){ try{ if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; const S2=fl.samples; let tc=null; for(const q of S2){ const a=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,a)))){ tc=q.t; break; } } const L=fl.landed||S2[S2.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), Math.max(0,(tc!=null?tc:L.t)*1000)); } }catch(e){}   /* DW 2026-12-02: cheer as it goes out */
+function planPlay(fl){ try{ if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; const S2=fl.samples; let tc=null; for(const q of S2){ const a=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,a)))){ tc=q.t; break; } } const L=fl.landed||S2[S2.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), Math.max(700,((tc!=null?tc:L.t)-1.2)*1000));   /* DW 2026-12-05 pullpow: a little earlier */ } }catch(e){}   /* DW 2026-12-02: cheer as it goes out */
   if(!fl.foul) return planLeap(fl);
   const L=fl.landed, air=fl.samples.filter(s=>s.t>=0.12 && s.h<=CATCH_H && (!L||s.t<L.t-0.02) && foulRoom(s));
   let can=false; for(const f of FIELDERS.list){ if(!(f.kind==='IF'||f.kind==='OF')) continue; for(const s of air){ if(reactT(f)+coverTime(f,Math.hypot(s.x-f.x,s.y-f.y)-REACH)<=s.t){ can=true; break; } } if(can) break; }
@@ -10766,7 +10772,7 @@ addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||
 function hit(ev,la,spray,opts={}){ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   flight=simulate(ev,la,spray,false,WIND.mph,WIND.dir,opts); window.__lastFl=flight; try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
-  try{ const fl=flight; if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), Math.max(0,((tc!=null?tc:L.t)-0.6)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
+  try{ const fl=flight; if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), Math.max(700,((tc!=null?tc:L.t)-1.2)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
   window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
   ball.visible=true; ballShadow.visible=true; showResult(null);
 }
@@ -16616,7 +16622,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
   function html(){ const L=(()=>{ try{ return HITTER.hand>0; }catch(e){ return false; } })(), IN=L?'outside':'inside', OUT=L?'inside':'outside';
     return '<div class="kgCard"><div class="kgHd"><b>KEYS</b><span>Press K or Esc to close</span></div><div class="kgCols">'
      +sec('Pitching (when you pitch)',[['Q','High, '+IN+' (to a righty: inside)'],['W','High, middle'],['E','High, '+OUT+' (to a righty: outside)'],['A','Strike, '+IN],['S','Strike, down the middle'],['D','Strike, '+OUT],['Z','Low, '+IN],['X','Low, middle'],['C','Low, '+OUT],['F','Waste pitch (way off on purpose)']])
-     +sec('Hitting (number row or keypad)',[['0','Line drive'],['1','Cut / backspin'],['2','Hit a hole'],['3','Keep it in the park'],['4','Pure power'],['5','Gap and go'],['6','Pull / push (down the line)'],['nothing','Take the pitch: just don\'t swing']])
+     +sec('Hitting (number row or keypad)',[['0','Line drive'],['1','Cut / backspin'],['2','Hit a hole'],['3','Keep it in the park'],['4','Pure power'],['5','Gap and go'],['6','Pull / push (down the line)'],['7','Pull power to left field (righties)'],['9','Pull power to right field (lefties)'],['nothing','Take the pitch: just don\'t swing']])
      +sec('Running (after the ball is hit)',[['↑ or 8','Hold: lead runner runs to the next base'],['↓ or 2','Hold: lead runner goes back. Quick tap: runners behind him go back'],['← → or 4 6','Slide into the base he is heading for']])
      +sec('Fielding (when you are on defense)',[['W','Throw to 2nd'],['A','Throw to 3rd'],['D','Throw to 1st'],['S','Throw to the pitcher'],['X','Throw home'],['nothing','The fielder holds the ball']])
      +sec('Game controller',[['A','Swing: line drive · In a play: throw home'],['B','Swing: pure power · In a play: throw to 1st'],['X','Swing: hit a hole · In a play: throw to 3rd'],['Y','Swing: gap and go · In a play: throw to 2nd'],['LB','Swing: cut / backspin · In a play: throw to the pitcher'],['RB','Swing: pull / push'],['LT','Swing: keep it in the park'],['RT','Pitch to where the left stick or D-pad points (center = down the middle)'],['R-stick','Press: waste pitch'],['Stick / D-pad','In a play: up = run, down = go back, left / right = slide'],['Start','Pause'],['Back','This list']])
@@ -17447,7 +17453,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=400'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=401'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17681,7 +17687,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=400'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=401'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17838,7 +17844,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=400'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=401'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
