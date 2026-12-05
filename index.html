@@ -629,13 +629,14 @@ const ZONE_HALF_W_IN = 8.5 + 1.9; // crosses the plate = any part of the 12 in b
    rearEdgeIn(off) = depth from the front edge to the back of the plate at that lateral offset. */
 function rearEdgeIn(off){ const a=Math.abs(off); return a>=8.5 ? 8.5 : PLATE_BACK_IN - a; }
 const ZONE_GROUP = {1:'edge',2:'center',3:'edge', 4:'high',5:'high',6:'high', 7:'low',8:'low',9:'low'};
+const HILO_RISE={high:6.25, low:3.8};   /* edgehilo 2026-12-05: apex 9.75 ft / 7.3 ft */
 const GROUP_CALIB = {
   // 2026-11-16: strike rows raised from rise 4.75 (apex 8.25 ft) to 5.75 (apex 9.25 ft) for more arc.
   // Edge aim/spread scaled x0.72 to match the narrower lateral tolerance at that height, so strike % per tier stays within 0.7 pts of before.
   center: { rise:5.75, off:0, riseSpread:0.5, offSpread:3,    depthSpread:17, weakMult:1.25 },
   edge:   { rise:5.75, off:7.3, riseSpread:0.5, offSpread:16.4, depthSpread:17, weakMult:1.55 }, // 2026-11-16: zone width now the plate + ball radius (10.4 in); aim/spread scaled to match
-  high:   { rise:6.6,  off:3, riseSpread:2,   offSpread:3,    depthSpread:17, weakMult:2.0 },
-  low:    { rise:2.9,  off:7, riseSpread:2,   offSpread:3,    depthSpread:17, weakMult:1.95 }
+  high:   { rise:HILO_RISE.high, off:7.3, riseSpread:0.5, offSpread:3, depthSpread:17, weakMult:1.4 },   /* edgehilo 2026-12-05: top-edge strike */
+  low:    { rise:HILO_RISE.low,  off:7.3, riseSpread:0.5, offSpread:3, depthSpread:17, weakMult:1.4 }    /* bottom-edge strike */
 };
 /* DW 2026-11-16: how often a pitch turns into a different pitch depends on Control, Accuracy and Experience together.
    Blend = 40% control, 35% accuracy, 25% experience; 4% at a perfect 99/99/99, about 25% at 1/1/1. */
@@ -662,7 +663,7 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
     if(Math.random() < Math.min(0.9,getAwayChance(controlValue, accuracy, experience, batterValue)*KS)){ aimZone=awayZone(target); gotAway=zoneLabel(aimZone); }
     const group = ZONE_GROUP[aimZone];
     col = ZONE_COL[aimZone]; col = col==='in'?'out':col==='out'?'in':col;   /* DW 2026-11-18: keys are fixed to the plate: Q/A/Z = the righty's box side (inside to a righty, outside to a lefty), E/D/C = the lefty's box side */
-    const c = GROUP_CALIB[group];
+    let c = GROUP_CALIB[group]; if((group==='high'||group==='low') && col!=='mid') c=Object.assign({},c,{offSpread:GROUP_CALIB.edge.offSpread});   /* edgehilo: in/out spread like A/D */
     const mult = 1 + (100-controlValue)/100*(c.weakMult-1);
     intendedRise = c.rise;
     intendedOffset = -ZONE_CENTER_X_IN + (col==='mid' ? 0 : (col==='in' ? -c.off : c.off)); // aim relative to the zone's centre
@@ -672,7 +673,7 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
   }
   let rise = intendedRise + (Math.random()-0.5)*riseSpread;
   // Low pitches sometimes come out higher than meant, high ones lower: they drift into strike height.
-  if(target!==10 && (ZONE_ROW[target]==='low' || ZONE_ROW[target]==='high') && Math.random() < (0.6*getAwayChance(controlValue, accuracy, experience, batterValue) + 0.08)*KS + 0.25*edge)
+  if(false && target!==10 && (ZONE_ROW[target]==='low' || ZONE_ROW[target]==='high') && Math.random() < (0.6*getAwayChance(controlValue, accuracy, experience, batterValue) + 0.08)*KS + 0.25*edge)
   { rise = 4.6 + Math.random()*1.9; gotAway = ZONE_ROW[target]==='low' ? 'up in the zone' : 'down in the zone'; } // apex 8.1-10.0 ft
   /* DW 2026-11-18: these players walk 11-12% of the time, so even a good pitcher's 'middle' pitch misses some:
      a real-game scatter on height, depth and side on top of the aim spread (tighter with Control/Accuracy, wider on a knuckler) */
@@ -1247,7 +1248,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=386';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=387';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:IMG.batter4, r:META.batter4[idx], idx}; } }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; idx=Math.min(40,Math.round(idx*18/42)); return {img:IMG.batter4, r:META.batter4[idx], idx}; }
@@ -17130,7 +17131,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=386'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=387'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17350,7 +17351,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=386'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=387'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17433,6 +17434,22 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
 })();
 </script><script>/* wastenear 2026-12-04: a waste pitch is never a strike */
 (function(){ const _rp=resolvePitch; resolvePitch=function(t){ let r=null; for(let i=0;i<40;i++){ r=_rp.apply(this,arguments); if(t!==10 || !r.isStrike) return r; } r.isStrike=false; return r; }; })();
+</script><script>/* wastelook 2026-12-05: a good pitcher's waste looks closer, but every waste is clearly a ball */
+(function(){ const _rp=resolvePitch;
+  resolvePitch=function(t, controlValue){ const r=_rp.apply(this,arguments); if(t!==10) return r;
+    const q=Math.max(0,Math.min(1,((controlValue==null?65:controlValue)-1)/98)), w=1-q, R=Math.random, side=R()<0.5?-1:1;
+    const kinds=['wide','wide','deep','short','high','flat'], k=kinds[Math.floor(R()*kinds.length)];
+    let rise=5.0+(R()-0.5)*1.4, off=-ZONE_CENTER_X_IN+(R()-0.5)*6, depth=PLATE_BACK_IN+ZONE_DEEP_IN/2+(R()-0.5)*10, mph=25+R()*2;
+    if(k==='wide')  off=-ZONE_CENTER_X_IN+side*(ZONE_HALF_W_IN+3+w*12+R()*(2+5*w));          /* Elite+ 3-5 in off the plate's reach, Rec- 15-22 in */
+    if(k==='deep')  depth=PLATE_BACK_IN+ZONE_DEEP_IN+5+w*18+R()*(3+6*w);                    /* past the back of the mat */
+    if(k==='short') depth=-(4+w*16+R()*(3+6*w));                                             /* lands in front of the plate */
+    if(k==='high'){ rise=(STRIKE_MAX_APEX_FT+0.5+w*2+R()*(0.4+0.8*w))-RELEASE_HEIGHT_FT; mph=22+R()*2; }   /* apex 10.5 ft up to about 13 ft */
+    if(k==='flat'){ rise=(STRIKE_MIN_APEX_FT-0.6-w*1.6-R()*(0.3+0.6*w))-RELEASE_HEIGHT_FT; mph=29+w*3+R()*1.5; }   /* too flat and fast */
+    let tries=0; const strikeish=()=>Math.abs(zoneU(off,depth))<=1.15 && depth>rearEdgeIn(off)-3 && depth<=PLATE_BACK_IN+ZONE_DEEP_IN+3 && RELEASE_HEIGHT_FT+rise>=STRIKE_MIN_APEX_FT-0.4 && RELEASE_HEIGHT_FT+rise<=STRIKE_MAX_APEX_FT+0.4;
+    while(strikeish() && tries++<4) off+=side*3;   /* safety: never near a strike */
+    r.rise=rise; r.peakHeight=RELEASE_HEIGHT_FT+rise; r.offsetIn=off; r.depthIn=Math.max(-24,Math.min(60,depth)); r.mph=mph;
+    r.hitPlate=Math.abs(off)<=8.5 && r.depthIn>=0 && r.depthIn<=rearEdgeIn(off); r.isStrike=false; r.wasteKind=k; return r; };
+})();
 </script><script>/* pitsize 2026-12-04 */
 (function(){ const C=new Map();
   window.__pitK=function(clip,fr){ try{ const t=fldTeam(), n=rpName(t)||''; const id=(clip&&clip.id)||'gen', key=n+'|'+id; if(C.has(key)) return C.get(key);
@@ -17491,7 +17508,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=386'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=387'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
