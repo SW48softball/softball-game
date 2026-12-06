@@ -1554,7 +1554,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=417';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=418';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -17509,7 +17509,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=417'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=418'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17743,7 +17743,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=417'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=418'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17900,7 +17900,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=417'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=418'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18003,7 +18003,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=417'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=418'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18012,4 +18012,140 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   document.addEventListener('mouseover',e=>{ const lab=e.target.closest && e.target.closest('label'); if(lab && lab.querySelector('input.hsDP')){ cur={lab,x:e.clientX,y:e.clientY}; show(lab,e.clientX,e.clientY); } else if(cur) hide(); },true);
   document.addEventListener('mousemove',e=>{ if(cur && tip && tip.style.display==='block'){ cur.x=e.clientX; cur.y=e.clientY; show(cur.lab,e.clientX,e.clientY); } },true);
   document.addEventListener('click',e=>{ if(!(e.target.closest && e.target.closest('label'))) hide(); },true);
-})();</script>
+})();</script><script id="capDraftJs">(()=>{ /* DW 2026-12-05: Salary Cap Tournament. Each team gets the same points to buy players (price = OVERALL, column A of '2026 A+ Players');
+  the same player can be on any number of teams; each team picks its uniform (any team look or any colours). Saved in localStorage sbCapDraft. */
+  const PRICE={"Arlis Miller":93,"Jeremy Fry":73,"Tyler Ervine":97,"Joe Bennett":91,"Austyn Dawe":85,"Tyler Storey":74,"Ryan Harvey":72,"Faron Fry":83,"Joey Miller":94,"Brandon Yoder":63,"Travis Clark":95,"Kyle Pearson":97,"Bradley Jones":85,"Tyler Marshburn":85,"Jeremy Yates":74,"Everett Williams":88,"Daniel Cayton":91,"Jason Matusik":75,"Cory Briggs":84,"Phil Matte":81,"Heath Barnes":77,"Austin Andrews":41,"F Quincy Latimore II":79,"Steele Lewis":84,"Bubba Mack":57,"Bradley Reckart":63,"Mason Farmer":93,"Johnathon Williams":97,"Daniel Herren":94,"Henry Campbell":91,"Buddy Wolf":93,"Filip Cabell-Washington":88,"Don Walsh":89,"Greg Connell":83,"Matthew Valencia":79,"William Harris":73,"Jason Branch":54,"Nicholas Guillen":45,"Erik Nevoso":67,"Michal Rainer":78,"Jerry Williams":36,"Ryan Honeycutt":95,"John Radich":96,"Joseph Capparelli":88,"Robbie Scott":82,"Tyler Dickens":73,"Chris Anninos":68,"Cody Collins":65,"Carlos Abrigo":63,"Brandon Streets":61,"Chad Erickson":49,"Bryan Dezern":39,"Patrick Center":85,"Marc Wik":78,"Monty Tucker":76,"Mike Macenko":86};
+  const LOOKS=[["Alabama Crimson Tide (SEC)","9E1B32","F4F4F4","9E1B32","F4F4F4",["9E1B32","1C1C20"],0.9],["Chicago Cubs","0E3386","CC3433","0E3386","9EA2A8",["0E3386","CC3433"],1.0],["Clemson Tigers (ACC)","F56600","F4F4F4","522D80","522D80",["F56600"],1.2],["Denver Broncos","FB4F14","F4F4F4","002244","002244",["FB4F14","F4F4F4"],1.0],["Florida Gators (SEC)","0021A5","FA4616","0021A5","FA4616",["0021A5","F4F4F4","0021A5"],1.5],["Green Bay Packers","203731","FFB612","203731","FFB612",["203731","F4F4F4"],1.0],["Houston Astros","EB6E1F","002D62","002D62","002D62",["EB6E1F","F4F4F4","EB6E1F"],1.3],["Kansas City Chiefs","E31837","FFB81C","E31837","F4F4F4",["FFB81C","E31837","FFB81C"],1.5],["LSU Tigers (SEC)","461D7C","FDD023","461D7C","FDD023",["461D7C","F4F4F4"],1.2],["Los Angeles Dodgers","005A9C","F4F4F4","005A9C","F4F4F4",["005A9C"],0.8],["Miami Dolphins","008E97","FC4C02","005778","F4F4F4",["FC4C02","005778","008E97"],1.5],["Michigan Wolverines (Big Ten)","00274C","FFCB05","00274C","FFCB05",["00274C"],1.6],["Minnesota Vikings","4F2683","FFC62F","4F2683","F4F4F4",["FFC62F","4F2683"],1.6],["Oregon Ducks (Big Ten)","154733","FEE123","154733","FEE123",["154733","F4F4F4","154733"],1.4],["Pittsburgh Steelers","FFB612","1C1C20","1C1C20","1C1C20",["FFB612","1C1C20"],1.3],["San Diego Padres","2F241D","FFC425","2F241D","FFC425",["2F241D","F4F4F4"],1.0],["Seattle Mariners","005C5C","C4CED4","0C2C56","9EA2A8",["0C2C56","005C5C"],1.1],["Seattle Seahawks","002244","69BE28","002244","9EA2A8",["69BE28"],0.9],["Tennessee Volunteers (SEC)","FF8200","F4F4F4","FF8200","F4F4F4",["FF8200","58595B"],1.3],["Texas Longhorns (SEC)","BF5700","F4F4F4","BF5700","F4F4F4",["BF5700"],1.7]];   /* [name, shirt, letters, cap, pants, [piping], width] */
+  const D=document, LSk='sbCapDraft', esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.__CAP_PRICE=PRICE; window.__CAP_LOOKS=LOOKS;
+  const pool=()=>{ const seen=new Set(), out=[];
+    try{ (window.TEAMS||TEAMS).forEach(t=>(t.all||t.lineup||[]).forEach(p=>{ if(!seen.has(p.name)&&PRICE[p.name]!=null){ seen.add(p.name); out.push({name:p.name,pos:p.pos||'',from:t.name}); } })); }catch(e){}
+    (window.__GUESTS||[]).forEach(p=>{ if(!seen.has(p.name)&&PRICE[p.name]!=null){ seen.add(p.name); out.push({name:p.name,pos:p.pos||'',from:p.grp||'Other players'}); } });
+    return out.sort((a,b)=>PRICE[b.name]-PRICE[a.name]||a.name.localeCompare(b.name)); };
+  const blank=(n)=>({name:'Team '+n, look:'own', custom:{shirt:'#c8102e',letters:'#ffffff',cap:'#0c2340',pants:'#f4f4f4',pipe:'#0c2340'}, players:[], pos:{}, order:[]});
+  const fix=t=>{ t.pos=t.pos||{}; t.order=(t.order||[]).filter(n=>t.players.includes(n)&&t.pos[n]); Object.keys(t.pos).forEach(n=>{ if(!t.players.includes(n)) delete t.pos[n]; }); t.players.forEach(n=>{ if(t.pos[n]&&!t.order.includes(n)) t.order.push(n); }); return t; };
+  const load=()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem(LSk)||'null'); }catch(e){} if(!s||!Array.isArray(s.teams)) s={name:'Salary Cap Tournament',budget:600,minP:10,teams:[1,2,3,4].map(blank)}; s.teams.forEach(fix); s.act=s.act|0; return s; };
+  const save=s=>{ try{ localStorage.setItem(LSk,JSON.stringify(s)); }catch(e){} };
+  const spent=t=>t.players.reduce((a,n)=>a+(PRICE[n]||0),0);
+  const lookCols=t=>{ if(t.look==='custom') return t.custom; const L=LOOKS.find(l=>l[0]===t.look); if(!L) return null; const h=x=>'#'+x; return {shirt:h(L[1]),letters:h(L[2]),cap:h(L[3]),pants:h(L[4]),pipe:h(L[5][0])}; };
+  const swatch=t=>{ const c=lookCols(t); if(!c) return '<span class="capOwn">Each player wears his own team\'s uniform</span>';
+    return '<svg class="capSw" viewBox="0 0 60 64" width="46" height="49"><rect x="22" y="2" width="16" height="9" rx="5" fill="'+c.cap+'"/><rect x="12" y="12" width="36" height="24" rx="5" fill="'+c.shirt+'"/><text x="30" y="29" font-size="11" font-weight="800" text-anchor="middle" fill="'+c.letters+'">27</text><rect x="16" y="36" width="12" height="26" fill="'+c.pants+'"/><rect x="32" y="36" width="12" height="26" fill="'+c.pants+'"/><rect x="16" y="38" width="3" height="24" fill="'+c.pipe+'"/><rect x="41" y="38" width="3" height="24" fill="'+c.pipe+'"/></svg>'; };
+  const css=D.createElement('style'); css.textContent=`
+  #capWrap{position:fixed;inset:0;z-index:100000;background:rgba(6,10,20,.94);color:#eef2ff;font:15px/1.35 system-ui,Segoe UI,Arial,sans-serif;overflow:auto}
+  #capWrap *{box-sizing:border-box}
+  .capCard{max-width:1500px;margin:18px auto;padding:16px 18px;background:#121a2e;border:2px solid #3f82ff;border-radius:14px}
+  .capTop{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .capTop h2{margin:0;font-size:26px;color:#fff}.capTop input,.capTop select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid #4a5a80;background:#0b1222;color:#fff}
+  .capNote{opacity:.8;font-size:13px}
+  .capBody{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px}
+  .capPool{background:#0b1222;border:1px solid #2b3a60;border-radius:10px;padding:8px;max-height:calc(100vh - 170px);overflow:auto}
+  .capPool .flt{display:flex;gap:6px;margin-bottom:6px}.capPool .flt input,.capPool .flt select{flex:1;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid #4a5a80;background:#121a2e;color:#fff;min-width:0}
+  .capRow{display:flex;align-items:center;gap:6px;padding:4px 4px;border-bottom:1px solid #1d2846}
+  .capRow .pts{min-width:34px;text-align:center;font-weight:800;background:#ff3340;color:#fff;border-radius:6px;padding:1px 0}
+  .capRow .nm{flex:1;min-width:0}.capRow .nm small{display:block;opacity:.6;font-size:11px}
+  .capRow button{width:26px;height:26px;padding:0;border-radius:6px;border:1px solid #4a5a80;background:#1b2747;color:#fff;font-weight:700;cursor:pointer}
+  .capRow button.on{background:#3f82ff;border-color:#9cc0ff}.capRow button:disabled{opacity:.3;cursor:not-allowed}
+  .capTeams{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start}
+  .capTeam{background:#0b1222;border:2px solid #2b3a60;border-radius:10px;padding:10px}
+  .capTeam .hd{display:flex;gap:8px;align-items:center}.capTeam .hd input{flex:1;font:inherit;font-weight:800;padding:4px 6px;border-radius:6px;border:1px solid #4a5a80;background:#121a2e;color:#fff;min-width:0}
+  .capTeam .bud{display:flex;justify-content:space-between;margin:8px 0 4px;font-weight:700}.capTeam .bud .left{color:#7dff9a}.capTeam .bud .left.neg{color:#ff6b6b}
+  .capBar{height:6px;background:#1d2846;border-radius:4px;overflow:hidden}.capBar i{display:block;height:100%;background:#3f82ff}
+  .capTeam ol{margin:8px 0 0;padding-left:22px;min-height:24px}.capTeam li{display:flex;justify-content:space-between;gap:6px;padding:1px 0}.capTeam li b{color:#ffcf5a}
+  .capTeam li button{border:0;background:none;color:#ff8a8a;cursor:pointer;font-size:14px;padding:0 2px}
+  .capUni{display:flex;gap:8px;align-items:center;margin-top:8px}.capUni select{flex:1;font:inherit;font-size:13px;padding:3px;border-radius:6px;border:1px solid #4a5a80;background:#121a2e;color:#fff;min-width:0}
+  .capCus{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px}.capCus label{display:flex;flex-direction:column;align-items:center}.capCus input{width:34px;height:24px;border:0;padding:0;background:none}
+  .capOwn{font-size:12px;opacity:.75}.capCnt{font-size:12px;opacity:.85;margin-top:4px}.capCnt.ok{color:#7dff9a;opacity:1}
+  .capBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.capBtns button{font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;border:2px solid #3f82ff;background:#1b2747;color:#fff;cursor:pointer}
+  .capBtns button.go{background:#ff3340;border-color:#ff8a94}.capBtns button:disabled{opacity:.45;cursor:not-allowed}
+.capTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.capTab{display:flex;flex-direction:column;align-items:flex-start;font:inherit;text-align:left;padding:6px 10px;border-radius:8px;border:2px solid #2b3a60;background:#0b1222;color:#fff;cursor:pointer;min-width:150px}
+  .capTab.on{border-color:#ff3340;background:#24142a}.capTab b{color:#7dff9a}.capTab b.neg{color:#ff6b6b}.capTab small{opacity:.7}
+  .capRow button.act{box-shadow:0 0 0 2px #ff3340 inset}
+  .capTeam .hd{flex-wrap:wrap}.capGrid{display:grid;grid-template-columns:1fr 280px;gap:14px;margin-top:10px}
+  .capLbl{font-weight:800;margin:8px 0 4px}.capLbl small{font-weight:400;opacity:.7;margin-left:6px}
+  .capBench,.capEH{min-height:40px;display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px dashed #4a5a80;border-radius:8px}
+  .capChip{display:inline-block;padding:3px 8px;border-radius:14px;background:#1b2747;border:1px solid #6d86c0;cursor:grab;font-size:13px;white-space:nowrap;user-select:none}.capChip b{color:#ffcf5a}.capChip.sel{background:#ff3340;border-color:#fff}
+  .capField{position:relative;height:430px;margin-top:8px;border-radius:12px;background:radial-gradient(ellipse at 50% 95%,#8a5a35 0 17%,transparent 17.5%),radial-gradient(ellipse at 50% 100%,#2f7d3a 0 70%,#245f2d 70% 100%);border:2px solid #1d4a24;overflow:hidden}
+  .capSlot{position:absolute;transform:translate(-50%,-50%);min-width:118px;min-height:46px;padding:4px;border-radius:9px;background:rgba(8,14,28,.82);border:2px dashed #9cc0ff;text-align:center;cursor:pointer}
+  .capSlot.full{border-style:solid;border-color:#7dff9a}.capSlot i{display:block;font-style:normal;font-weight:800;font-size:12px;color:#9cc0ff}.capSlot em,.capBench em,.capEH em{font-size:12px;opacity:.55}
+  .hov{outline:3px solid #ffcf5a !important}
+  .capOrder{margin:0;padding:0;list-style:none}.capBat{display:flex;gap:8px;align-items:center;padding:6px 8px;margin-bottom:4px;border-radius:8px;background:#1b2747;border:1px solid #4a5a80;cursor:grab}
+  .capOrder.off .capBat{cursor:default;opacity:.6}.capBat .no{width:22px;font-weight:800;color:#ff3340}.capBat .nm{flex:1}.capBat .ps{font-weight:700;color:#9cc0ff}
+  @media (max-width:1100px){.capBody,.capGrid{grid-template-columns:1fr}}
+  #capOpen{display:block;width:100%;margin:8px 0 0;text-align:left;font:inherit;padding:10px 12px;border-radius:10px;border:2px dashed #ff3340;background:rgba(255,51,64,.08);color:inherit;cursor:pointer}
+  #capOpen b{color:#ff3340}#capOpen small{display:block;opacity:.8}`;
+  D.head.appendChild(css);
+  let S=null, flt={q:'',from:''};
+  const open=()=>{ S=load(); let w=D.getElementById('capWrap'); if(!w){ w=D.createElement('div'); w.id='capWrap'; D.body.appendChild(w);
+      for(const ev of ['keydown','keyup','keypress']) w.addEventListener(ev,x=>{ if(x.key==='Escape'&&ev==='keydown') close(); x.stopPropagation(); }); }
+    draw(); };
+  const close=()=>{ const w=D.getElementById('capWrap'); if(w) w.remove(); };
+  window.__capOpen=open;
+  const POS=[['LF',14,22],['CF',50,10],['RF',86,22],['SS',30,46],['MI',50,40],['2B',70,46],['3B',17,64],['P',50,62],['1B',83,64],['C',50,86]];
+  const FIELD=POS.map(p=>p[0]), MAXEH=3;
+  let sel=null;   /* click-to-place fallback: picked player name */
+  const place=(t,n,to)=>{ /* to = position, 'EH' or '' (bench) */
+    const from=t.pos[n]||'';
+    if(FIELD.includes(to)){ const occ=Object.keys(t.pos).find(k=>t.pos[k]===to&&k!==n); if(occ){ if(from) t.pos[occ]=from; else delete t.pos[occ]; } }
+    if(to==='EH'&&from!=='EH'&&Object.values(t.pos).filter(v=>v==='EH').length>=MAXEH) return;
+    if(to) t.pos[n]=to; else delete t.pos[n]; fix(t); };
+  const draw=()=>{ const w=D.getElementById('capWrap'); if(!w) return; const P=pool(), B=+S.budget||600, N=S.teams.length; if(S.act>=N) S.act=0;
+    const froms=[...new Set(P.map(p=>p.from))];
+    const shown=P.filter(p=>(!flt.from||p.from===flt.from)&&(!flt.q||p.name.toLowerCase().includes(flt.q.toLowerCase())));
+    const rows=shown.map(p=>'<div class="capRow"><span class="pts">'+PRICE[p.name]+'</span><span class="nm">'+esc(p.name)+'<small>'+esc(p.pos)+' · '+esc(p.from)+'</small></span>'
+      +S.teams.map((t,i)=>{ const on=t.players.includes(p.name), over=!on&&spent(t)+PRICE[p.name]>B; return '<button type="button" data-add="'+i+'" data-n="'+esc(p.name)+'" class="'+(on?'on':'')+(i===S.act?' act':'')+'"'+(over?' disabled title="Not enough points left"':' title="'+(on?'Take off ':'Add to ')+esc(t.name)+'"')+'>'+(i+1)+'</button>'; }).join('')+'</div>').join('');
+    const tabs=S.teams.map((t,i)=>{ const left=B-spent(t); return '<button type="button" class="capTab'+(i===S.act?' on':'')+'" data-tab="'+i+'"><span>'+(i+1)+'. '+esc(t.name)+'</span><b class="'+(left<0?'neg':'')+'">'+left+' left</b><small>'+t.players.length+' players</small></button>'; }).join('');
+    const t=S.teams[S.act], sp=spent(t), left=B-sp, filled=FIELD.every(f=>Object.values(t.pos).includes(f));
+    const chip=n=>'<span contenteditable="false" class="capChip'+(sel===n?' sel':'')+'" draggable="true" data-chip="'+esc(n)+'">'+esc(n)+' <b>'+PRICE[n]+'</b></span>';
+    const bench=t.players.filter(n=>!t.pos[n]).sort((a,b)=>PRICE[b]-PRICE[a]);
+    const ehs=t.players.filter(n=>t.pos[n]==='EH');
+    const field='<div class="capField">'+POS.map(([k,x,y])=>{ const who=Object.keys(t.pos).find(n=>t.pos[n]===k); return '<div class="capSlot'+(who?' full':'')+'" data-slot="'+k+'" style="left:'+x+'%;top:'+y+'%"><i>'+k+'</i>'+(who?chip(who):'<em>drop here</em>')+'</div>'; }).join('')+'</div>';
+    const order=t.order.map((n,k)=>'<li contenteditable="false" class="capBat" draggable="'+(filled?'true':'false')+'" data-bat="'+esc(n)+'"><span class="no">'+(k+1)+'</span><span class="nm">'+esc(n)+'</span><span class="ps">'+t.pos[n]+'</span></li>').join('');
+    const ready=S.teams.every(x=>FIELD.every(f=>Object.values(x.pos).includes(f))&&spent(x)<=B);
+    w.innerHTML='<div class="capCard"><div class="capTop"><h2>💰 '+esc(S.name)+'</h2>'
+      +'<label>Points per team <input id="capBud" type="number" min="100" max="2000" step="10" value="'+B+'" style="width:80px"></label>'
+      +'<label>Teams <select id="capN">'+[2,3,4,5,6,8].map(k=>'<option'+(k===N?' selected':'')+'>'+k+'</option>').join('')+'</select></label>'
+      +'<span class="capNote">Price = OVERALL rating. A player can be on any number of teams. Press a team number to buy him; press it again to give the points back.</span></div>'
+      +'<div class="capBody"><div class="capPool"><div class="flt"><input id="capQ" placeholder="Find a player" value="'+esc(flt.q)+'"><select id="capF"><option value="">All teams</option>'+froms.map(f=>'<option'+(f===flt.from?' selected':'')+'>'+esc(f)+'</option>').join('')+'</select></div>'+rows+'</div>'
+      +'<div><div class="capTabs">'+tabs+'</div>'
+      +'<div class="capTeam"><div class="hd"><input data-tn="'+S.act+'" value="'+esc(t.name)+'" maxlength="30"><div class="capUni">'+swatch(t)+'<select data-look="'+S.act+'"><option value="own"'+(t.look==='own'?' selected':'')+'>Own team uniforms</option>'+LOOKS.map(l=>'<option'+(t.look===l[0]?' selected':'')+'>'+esc(l[0])+'</option>').join('')+'<option value="custom"'+(t.look==='custom'?' selected':'')+'>Custom colours…</option></select></div></div>'
+      +(t.look==='custom'?'<div class="capCus">'+[['shirt','Shirt'],['letters','Letters'],['cap','Cap'],['pants','Pants'],['pipe','Piping']].map(([k,l])=>'<label>'+l+'<input type="color" data-col="'+S.act+'" data-k="'+k+'" value="'+esc(t.custom[k])+'"></label>').join('')+'</div>':'')
+      +'<div class="bud"><span>Spent '+sp+' of '+B+'</span><span class="left'+(left<0?' neg':'')+'">'+left+' points left</span></div><div class="capBar"><i style="width:'+Math.min(100,sp/B*100)+'%"></i></div>'
+      +'<div class="capGrid"><div><div class="capLbl">Picked, not placed yet <small>drag onto a position (or click him, then click the spot)</small></div><div class="capBench" data-slot="">'+(bench.map(chip).join('')||'<em>'+(t.players.length?'Everyone is placed':'Buy players from the list on the left')+'</em>')+'</div>'
+      +field+'<div class="capLbl">Extra hitters (EH, up to '+MAXEH+')</div><div class="capEH" data-slot="EH">'+(ehs.map(chip).join('')||'<em>drop here</em>')+'</div></div>'
+      +'<div><div class="capLbl">Batting order <small>'+(filled?'drag to change the order':'fill all 10 positions first')+'</small></div><ol class="capOrder'+(filled?'':' off')+'">'+order+'</ol></div></div></div>'
+      +'<div class="capBtns"><button type="button" id="capClr">Clear this team</button><button type="button" id="capCopy">Copy teams as text</button><button type="button" id="capClose">Save and close</button><button type="button" class="go" id="capPlay" '+(ready?'':'disabled ')+'title="'+(ready?'':'Every team needs all 10 positions filled, within '+B+' points')+'">Start tournament</button></div></div></div></div>';
+    const q=s=>w.querySelector(s);
+    w.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const tt=S.teams[+b.dataset.add], n=b.dataset.n, k=tt.players.indexOf(n); if(k>=0){ tt.players.splice(k,1); fix(tt); } else if(spent(tt)+PRICE[n]<=B) tt.players.push(n); S.act=+b.dataset.add; save(S); keepScroll(draw); });
+    w.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ S.act=+b.dataset.tab; sel=null; save(S); keepScroll(draw); });
+    w.querySelectorAll('[data-tn]').forEach(inp=>inp.onchange=()=>{ S.teams[+inp.dataset.tn].name=inp.value.trim()||('Team '+(+inp.dataset.tn+1)); save(S); keepScroll(draw); });
+    w.querySelectorAll('[data-look]').forEach(sl=>sl.onchange=()=>{ S.teams[+sl.dataset.look].look=sl.value; save(S); keepScroll(draw); });
+    w.querySelectorAll('[data-col]').forEach(inp=>inp.onchange=()=>{ S.teams[+inp.dataset.col].custom[inp.dataset.k]=inp.value; save(S); keepScroll(draw); });
+    /* drag a player chip onto a position, the EH box or back to the picked list */
+    w.querySelectorAll('[data-chip]').forEach(c=>{ c.ondragstart=e=>{ e.dataTransfer.setData('text/cap',c.dataset.chip); e.dataTransfer.effectAllowed='move'; };
+      c.onclick=e=>{ e.stopPropagation(); sel=(sel===c.dataset.chip)?null:c.dataset.chip; keepScroll(draw); }; });
+    w.querySelectorAll('[data-slot]').forEach(z=>{ z.ondragover=e=>{ if([...e.dataTransfer.types].includes('text/cap')){ e.preventDefault(); z.classList.add('hov'); } }; z.ondragleave=()=>z.classList.remove('hov');
+      z.ondrop=e=>{ e.preventDefault(); const n=e.dataTransfer.getData('text/cap'); if(n){ place(t,n,z.dataset.slot); sel=null; save(S); keepScroll(draw); } };
+      z.onclick=()=>{ if(sel){ place(t,sel,z.dataset.slot); sel=null; save(S); keepScroll(draw); } }; });
+    /* batting order: drag a hitter onto another to move him there */
+    if(filled) w.querySelectorAll('[data-bat]').forEach(li=>{ li.ondragstart=e=>{ e.dataTransfer.setData('text/bat',li.dataset.bat); e.dataTransfer.effectAllowed='move'; };
+      li.ondragover=e=>{ if([...e.dataTransfer.types].includes('text/bat')){ e.preventDefault(); li.classList.add('hov'); } }; li.ondragleave=()=>li.classList.remove('hov');
+      li.ondrop=e=>{ e.preventDefault(); const n=e.dataTransfer.getData('text/bat'), to=li.dataset.bat; if(!n||n===to) return; const o=t.order.filter(x=>x!==n); o.splice(o.indexOf(to)+(t.order.indexOf(n)<t.order.indexOf(to)?1:0),0,n); t.order=o; save(S); keepScroll(draw); }; });
+    q('#capBud').onchange=e=>{ S.budget=Math.max(100,Math.min(2000,+e.target.value||600)); save(S); keepScroll(draw); };
+    q('#capN').onchange=e=>{ const k=+e.target.value; while(S.teams.length<k) S.teams.push(blank(S.teams.length+1)); S.teams.length=k; save(S); keepScroll(draw); };
+    q('#capQ').oninput=e=>{ flt.q=e.target.value; const pos=e.target.selectionStart; keepScroll(draw); const n=q('#capQ')||D.getElementById('capQ'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
+    q('#capF').onchange=e=>{ flt.from=e.target.value; keepScroll(draw); };
+    q('#capClr').onclick=()=>{ t.players=[]; t.pos={}; t.order=[]; save(S); keepScroll(draw); };
+    q('#capCopy').onclick=()=>{ const txt=S.name+' ('+B+' points per team)\n\n'+S.teams.map(x=>x.name+' - '+spent(x)+' points'+(x.look!=='own'?' - '+(x.look==='custom'?'custom colours':x.look):'')+'\n'+(x.order.length?x.order:x.players).map((n,k)=>'  '+(k+1)+'. '+n+(x.pos[n]?' '+x.pos[n]:'')+' ('+PRICE[n]+')').join('\n')).join('\n\n');
+      try{ navigator.clipboard.writeText(txt); q('#capCopy').textContent='Copied ✓'; }catch(e){} };
+    q('#capClose').onclick=()=>{ save(S); close(); };
+    q('#capPlay').onclick=()=>{ save(S); if(typeof window.__capStart==='function') window.__capStart(S); else { q('#capPlay').textContent='Tournament play is coming next'; } };
+  };
+  const keepScroll=fn=>{ const w=D.getElementById('capWrap'), pl=w&&w.querySelector('.capPool'), a=w?w.scrollTop:0, b=pl?pl.scrollTop:0; fn(); const w2=D.getElementById('capWrap'), p2=w2&&w2.querySelector('.capPool'); if(w2) w2.scrollTop=a; if(p2) p2.scrollTop=b; };
+  /* entry card on the home screen, under the game/derby/practice choices */
+  const addEntry=()=>{ const tp=D.getElementById('teamPick'); if(!tp||!tp.classList.contains('home')||D.getElementById('capOpen')) return;
+    const opts=tp.querySelector('#hsNew .hsOpts'); if(!opts) return;
+    const b=D.createElement('button'); b.type='button'; b.id='capOpen'; b.innerHTML='<b>💰 Salary Cap Tournament</b><small>Build teams with a points budget (price = OVERALL rating), pick each team\'s uniform, then play it out</small>';
+    b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); open(); }; opts.parentNode.appendChild(b); };
+  new MutationObserver(addEntry).observe(D.documentElement,{childList:true,subtree:true}); addEntry();
+})();
+</script>
