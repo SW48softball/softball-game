@@ -55,6 +55,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
 #play iframe{flex:1;border:0;height:100%}
+#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #side{width:260px;background:rgba(7,11,17,.96);border-left:1px solid var(--line);padding:10px;overflow:auto;font-size:14px}
 #side h2{font-size:20px;color:var(--gold)}
 #side td{padding:4px 5px}
@@ -232,6 +233,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- playing -->
 <div id="play" class="hide">
   <iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe>
+  <button id="closeGame" title="Close the game and go back to the event screen. Your round stays open: click Back to my round to finish it.">✕ Close game</button>
   <div id="side"><button id="sideBtn" title="Hide scores">›</button>
     <h2 id="sideTitle"></h2>
     <div class="muted" id="sideMe" style="margin:4px 0 8px"></div>
@@ -241,6 +243,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=22"></script>
+<script type="module" src="lobby.js?v=23"></script>
 </body>
 </html>

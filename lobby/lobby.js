@@ -468,6 +468,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
 }
+$('closeGame').onclick = () => { if (!playing) { stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 function finishPlay(done) {
   if (!playing) return;
   if (done) dismissed = playing.key;
