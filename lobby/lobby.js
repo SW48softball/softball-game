@@ -26,6 +26,8 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const MAC = 'Mike Macenko', MACU = 'MACENKO';
+const TB_SWINGS = 3, TB_MAX = 11;   /* hit-offs: 3 swings each, again while still tied; after 11 the longest home run (the game's rule) */
+const skOf = st => st.tb ? st.round + 't' + st.tb.level : st.round;   /* scores/<key>: a hit-off keeps its own scores */
 function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
 function rankRows(rows) { const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0; const P = q => q.pts != null ? q.pts | 0 : q.hr | 0; return rows.slice().sort((a, b) => P(b) - P(a) || (b.hr | 0) - (a.hr | 0) || (b.long | 0) - (a.long | 0) || avg(b) - avg(a)); }
@@ -213,7 +215,7 @@ function drawEvent() {
     (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') + 'Ties go to the longest home run.') +
     (cfg.mac ? ' The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches).' : '.') : '') + '<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
   /* board: this round's scores; before round 1 just the players */
-  const sc = (d.scores || {})[r] || {}, alive = st.alive || Object.keys(players);
+  const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
   if (st.mac) {   /* the champ and Macenko, in hitting order */
     const cu = st.champU || alive[0], mc = st.macStep ? sc[MACU] : (sc[cu] || {}).mac;
@@ -222,16 +224,17 @@ function drawEvent() {
     rows = rows.filter(x => x.alive).concat(rows.filter(x => !x.alive));
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
     const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
-    for (const id of (st.cp.waves || [])[r] || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
+    for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + TB_SWINGS + ' swings each' + (st.tb.level > 1 ? ' (again)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
   const cpMode = st.fmt === 'compass' && !st.mac;
+  const pitchesNow = st.tb ? TB_SWINGS : (cfg.pitches || 10);
   $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
     '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td>' + esc(x.name || (players[x.u] || {}).name || '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
-    '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + (cfg.pitches || 10)) : '') + '</td></tr>').join('') ||
+    '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
   /* champion */
@@ -262,7 +265,7 @@ function drawEvent() {
     if (st.mac && st.macStep) liveMirror(d, st, sc, ev);
   }
   /* everyone: the results pop up at the end of each round */
-  if (between || ev.status === 'done') { const pk = cur.eid + '/' + r + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; popResults(d, st, players, assign, cfg, ev); } }
+  if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; popResults(d, st, players, assign, cfg, ev); } }
   drawLive(ev);
   /* my line */
   const mine = assign[me.uid];
@@ -303,7 +306,7 @@ async function hostAdvance1() {
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
     return;
   }
-  const r = st.round, sc = (d.scores || {})[r] || {};
+  const r = st.round, sc = (d.scores || {})[skOf(st)] || {};
   if (st.mac) {
     if (st.macStep === 'champ') {   /* the champ is done: now Macenko (the host) hits while everyone watches */
       await update(ref(db, E + '/state'), { macStep: 'mac', alive: [MACU], ['hist/' + r]: [st.champU, MACU], status: 'hitting', t: serverTimestamp() });
@@ -311,28 +314,44 @@ async function hostAdvance1() {
       return;
     }
     /* Macenko Challenge over: the derby champion stays champion; the line says who won the challenge */
-    const u = st.champU || st.alive[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {}), both = rankRows([{ u, ...me1 }, { u: MACU, ...mc }]);
-    const line = 'Macenko Challenge: ' + champName(d, u) + ' ' + PTS(me1) + ', Mike Macenko ' + PTS(mc) + '. ' + (both[0].u === u ? champName(d, u).replace(/ \(.*/, '') + ' beats Macenko!' : 'Macenko wins!');
+    const u = st.champU || st.alive[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {});
+    const lv = st.tb ? st.tb.level : 0, hist = (st.macTb || []).concat(lv ? [[PTS(me1), PTS(mc)]] : []);
+    if (PTS(me1) === PTS(mc) && lv < TB_MAX) {   /* tied: hit-off, 3 swings each, the champ first again */
+      await update(ref(db, E + '/state'), { tb: { level: lv + 1 }, macTb: hist, macBase: lv ? (st.macBase || null) : [PTS(me1), PTS(mc)], macStep: st.macStep ? 'champ' : null, alive: [u], status: 'hitting', t: serverTimestamp() });
+      if (st.macStep) await update(ref(db, 'events/' + cur.eid + '/live'), { uid: u, name: (d.players[u] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ', t: serverTimestamp() });
+      return;
+    }
+    const champWins = PTS(me1) !== PTS(mc) ? PTS(me1) > PTS(mc) : (me1.long | 0) >= (mc.long | 0);
+    const base = st.macBase || [PTS(me1), PTS(mc)];
+    const line = 'Macenko Challenge: ' + champName(d, u) + ' ' + base[0] + ', Mike Macenko ' + base[1] + (lv ? '. Tied, hit-off' + (hist.length > 1 ? 's' : '') + ' ' + hist.map(x => x[0] + '-' + x[1]).join(', ') : '') + '. ' + (champWins ? champName(d, u).replace(/ \(.*/, '') + ' beats Macenko!' : 'Macenko wins!');
     await update(ref(db, E + '/state'), { status: 'done', champ: st.derbyChamp || champName(d, u), macLine: line });
     await update(ref(db, 'events/' + cur.eid), { status: 'done', live: null });
     return;
   }
   if (st.fmt === 'compass') {
-    const cp = st.cp; CP.cpResolve(cp);
-    for (const id of cp.waves[r] || []) {
-      const m = cp.m[id]; if (m.w != null) continue;
-      const a = sc[m.A] || {}, b = sc[m.B] || {}, rk = rankRows([{ u: m.A, ...a }, { u: m.B, ...b }]);
-      const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0, same = PTS(a) === PTS(b) && (a.hr | 0) === (b.hr | 0) && (a.long | 0) === (b.long | 0) && avg(a) === avg(b);
-      m.w = same ? (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1) : rk[0].u === m.A ? 0 : 1;
+    const cp = st.cp; CP.cpResolve(cp); const tied = [];
+    if (st.tb) {   /* a hit-off just ended */
+      for (const id of st.tb.mids || []) { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {};
+        m.tbs = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
+        if (PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1;
+        else if (st.tb.level >= TB_MAX) m.w = (a.long | 0) !== (b.long | 0) ? ((a.long | 0) > (b.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
+        else tied.push(id);
+        if (m.w != null) m.tb = 'hitoff'; }
+    } else for (const id of cp.waves[r] || []) {
+      const m = cp.m[id]; if (m.w != null || !m.g) continue;
+      const a = sc[m.A] || {}, b = sc[m.B] || {};
       m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0];
-      if (m.sc[0] === m.sc[1]) m.tb = same ? 'coin' : m.hr[0] !== m.hr[1] ? 'hr' : m.lg[0] !== m.lg[1] ? 'long' : 'avg';
+      if (m.sc[0] === m.sc[1]) tied.push(id); else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
     }
+    if (tied.length) {   /* DW: ties go to a hit-off, 3 swings each, head to head, until somebody wins */
+      const alive = tied.flatMap(id => [cp.m[id].A, cp.m[id].B]);
+      await update(ref(db, E + '/state'), clean({ cp, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied }, alive, status: 'hitting', t: serverTimestamp() })); return; }
     const R = CP.cpReady(cp);
     if (R.length) { const alive = R.flatMap(m => [m.A, m.B]);
-      await update(ref(db, E + '/state'), clean({ cp, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
+      await update(ref(db, E + '/state'), clean({ cp, tb: null, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
     const cu = CP.cpChampion(cp);
-    if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp) });
-    await update(ref(db, E + '/state'), clean({ cp, status: 'done', champ: cu ? champName(d, cu) : '' }));
+    if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp), tb: null });
+    await update(ref(db, E + '/state'), clean({ cp, tb: null, status: 'done', champ: cu ? champName(d, cu) : '' }));
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
     return;
   }
@@ -356,8 +375,8 @@ async function startMac(d, cfg, r, u, extra) {
 }
 const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v && v['.sv']) ? v : v === undefined ? null : v));
 $('hEnd').onclick = async () => {
-  const st = cur.data.state || {}, sc = (cur.data.scores || {})[st.round] || {}, u = {};
-  for (const p of st.alive) if (!(sc[p] || {}).done) u[st.round + '/' + p + '/done'] = true;
+  const st = cur.data.state || {}, sc = (cur.data.scores || {})[skOf(st)] || {}, u = {};
+  for (const p of st.alive) if (!(sc[p] || {}).done) u[skOf(st) + '/' + p + '/done'] = true;
   await update(ref(db, 'eventData/' + cur.eid + '/scores'), u);
   await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' });
 };
@@ -387,13 +406,13 @@ function maybePlay(force) {
   if (!cur) return;
   const d = cur.data, st = d.state || {}, r = st.round, macTurn = !!(st.mac && st.macStep === 'mac'), isHost = (cur.ev || {}).host === me.uid;
   const slot = macTurn ? (isHost ? MACU : null) : me.uid, mine = macTurn ? (isHost ? MAC : null) : (d.assign || {})[me.uid];
-  const key = cur.eid + '/' + r + '/' + (st.t || '');
-  const sc = ((d.scores || {})[r] || {})[slot] || {};
+  const key = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + (st.t || '');
+  const sc = ((d.scores || {})[skOf(st)] || {})[slot] || {};
   const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
   if (!should) { if (playing) finishPlay(false); return; }
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
-  startPlay(key, mine, (d.config || {}).pitches || 10, r, slot);
+  startPlay(key, mine, st.tb ? TB_SWINGS : (d.config || {}).pitches || 10, skOf(st), slot);
 }
 function startPlay(key, hitter, pitches, round, slot) {
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
@@ -406,7 +425,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
-  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
+  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + TB_SWINGS + ' swings' + (st0.tb.level > 1 ? ' (again)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -434,7 +453,8 @@ function postScore(row) {
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
-  const tick = () => { if (playing !== p) return; row.sw++; if (Math.random() < .45) { const ft = 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
+  const tie = Q.get('simtie') && !/t/.test(String(p.round));   /* tests: every hitter ties, so hit-offs happen */
+  const tick = () => { if (playing !== p) return; row.sw++; if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
 }
@@ -450,7 +470,7 @@ function stopPlay() {
 }
 function drawSide() {
   if (!cur || !playing) return;
-  const d = cur.data, st = d.state || {}, sc = (d.scores || {})[st.round] || {}, players = d.players || {}, assign = d.assign || {};
+  const d = cur.data, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {}, players = d.players || {}, assign = d.assign || {};
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
   $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
@@ -711,7 +731,8 @@ function openCard(name) {
 
 /* ---------- compass bracket view (red, white and blue like the game's) ---------- */
 const who = (players, assign, u) => u === MACU ? MAC : u ? esc((players[u] || {}).name || '?') + ' <span class="muted" style="font-size:11px">' + esc(assign[u] || '') + '</span>' : '';
-function tieNote(m) { return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
+function tieNote(m) { if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1; return ' (tied, won the hit-off ' + m.tbs.map(x => x[k] + '-' + x[1 - k]).join(', then ') + ')'; }
+  return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
 function gameLine(cp, m, players, assign) {
   const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, ws = (m.sc || [])[m.w], ls = (m.sc || [])[1 - m.w];
   const nm = u => esc((players[u] || {}).name || '?') + ' (' + esc(assign[u] || '') + ')';
@@ -762,6 +783,9 @@ function compassHtml(d, st, players, assign, cfg) {
 function compassMine(d, st, sc) {
   const cp = st.cp, r = st.round, m = ((cp.waves || [])[r] || []).map(id => cp.m[id]).find(x => x && (x.A === me.uid || x.B === me.uid));
   const fin = CP.cpFinal(cp)[me.uid];
+  if (st.tb && st.tb.mids && !st.mac) { const t = st.tb.mids.map(id => cp.m[id]).find(x => x.A === me.uid || x.B === me.uid);
+    if (t) { const opp = t.A === me.uid ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off against ' + esc(((d.players || {})[opp] || {}).name || '?') + ': ' + TB_SWINGS + ' swings each.</b>' + ((sc[me.uid] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
+    return '<div class="muted" style="margin-top:6px">Waiting for a hit-off to break a tie.</div>'; }
   if (fin) return '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === me.uid && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + '</div>';
   if (st.mac) return '';
   if (m) { const opp = m.A === me.uid ? m.B : m.A, P = (d.players || {})[opp] || {};
@@ -773,18 +797,27 @@ function compassMine(d, st, sc) {
 function popResults(d, st, players, assign, cfg, ev) {
   const r = st.round, plan = st.plan || [];
   let title = roundName(plan, r) + ' results', body = '';
-  if (st.mac) { const cu = st.champU, sc = (d.scores || {})[r] || {}, c = sc[cu] || {}, mc = st.macStep ? (sc[MACU] || {}) : (c.mac || {});
+  if (st.mac) { const cu = st.champU, sc = (d.scores || {})[skOf(st)] || {}, c = sc[cu] || {}, mc = st.macStep ? (sc[MACU] || {}) : (c.mac || {});
     title = ev.status === 'done' ? 'Macenko Challenge: final' : 'Macenko Challenge: ' + esc((players[cu] || {}).name || '') + ' is done';
     body = '<div class="res" style="font-size:18px"><div>' + who(players, assign, cu) + ': <b>' + PTS(c) + '</b> points, ' + (c.hr | 0) + ' HR' + (c.long ? ', longest ' + c.long + ' ft' : '') + '</div>' +
       (ev.status === 'done' || st.macStep === 'mac' ? '<div>' + pl(MAC) + ': <b>' + PTS(mc) + '</b> points, ' + (mc.hr | 0) + ' HR' + (mc.long ? ', longest ' + mc.long + ' ft' : '') + '</div>' : '<div class="muted">Mike Macenko hits next (live).</div>') +
+      (ev.status !== 'done' && st.macStep !== 'champ' && PTS(c) === PTS(mc) && (st.macStep === 'mac' ? mc.done : c.done) ? '<div style="margin-top:10px;font-size:22px;color:#ff6b6b"><b>Tied! Hit-off: ' + TB_SWINGS + ' swings each, the champ first.</b></div>' : '') +
       (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '</div>';
   } else if (st.fmt === 'compass' && st.cp) {
     const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
     const ms = ((cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
     /* the host has not stored the winners yet: show the scores as they stand */
+    const nm = u => esc((players[u] || {}).name || '?') + ' (' + esc(assign[u] || '') + ')';
+    const tsc = (d.scores || {})[skOf(st)] || {}, inTb = st.tb ? st.tb.mids || [] : [];
     const lines = ms.map(m => { if (m.w != null) return gameLine(cp, m, players, assign);
-      const a = sc[m.A] || {}, b = sc[m.B] || {}, rk = rankRows([{ u: m.A, ...a }, { u: m.B, ...b }]); m.w = rk[0].u === m.A ? 0 : 1; m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0];
-      if (m.sc[0] === m.sc[1]) m.tb = m.hr[0] !== m.hr[1] ? 'hr' : m.lg[0] !== m.lg[1] ? 'long' : 'avg'; return gameLine(cp, m, players, assign); });
+      if (inTb.includes(m.id)) { const a = tsc[m.A] || {}, b = tsc[m.B] || {}, prev = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
+        if (PTS(a) !== PTS(b)) { m.w = PTS(a) > PTS(b) ? 0 : 1; m.tbs = prev; return gameLine(cp, m, players, assign); }
+        return '<div><span class="muted">Game ' + m.g + ':</span> hit-off ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Still tied: another hit-off, ' + TB_SWINGS + ' swings each.</b></div>'; }
+      const a = sc[m.A] || {}, b = sc[m.B] || {};
+      if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + TB_SWINGS + ' swings each.</b></div>';
+      if (st.tb) return '<div class="muted">Game ' + m.g + ': waiting for the hit-offs.</div>';
+      m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
+    if (st.tb) title = 'Hit-off results';
     if (ev.status === 'done' && st.champ) title = 'Final results';
     body = '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
   } else {
@@ -805,12 +838,12 @@ $('mRes').addEventListener('click', e => { if (e.target === $('mRes')) show('mRe
 let feedPrev = {}, feedLines = [];
 const liveFeed = () => feedLines.slice(-12);
 function liveMirror(d, st, sc, ev) {
-  const slot = st.macStep === 'mac' ? MACU : st.champU, row = sc[slot] || {}, prev = feedPrev[slot] || { sw: 0, hr: 0, hd: 0 };
+  const slot = st.macStep === 'mac' ? MACU : st.champU, fk = skOf(st) + '|' + slot, row = sc[slot] || {}, prev = feedPrev[fk] || { sw: 0, hr: 0, hd: 0 };
   const nm = slot === MACU ? 'Macenko' : ((d.players || {})[slot] || {}).name || '';
   if ((row.sw | 0) > (prev.sw | 0)) {
     const nhr = (row.hr | 0) - (prev.hr | 0), ft = nhr === 1 ? Math.round((row.hd || 0) - (prev.hd || 0)) : 0;
-    feedLines.push(nm + ', swing ' + row.sw + ': ' + (nhr > 0 ? 'HOME RUN' + (ft > 150 ? ' ' + ft + ' ft' : '') + '!' : 'no homer') + ' (' + PTS(row) + ' pts)');
-    feedPrev[slot] = { sw: row.sw | 0, hr: row.hr | 0, hd: row.hd || 0 };
+    feedLines.push((st.tb ? 'Hit-off · ' : '') + nm + ', swing ' + row.sw + ': ' + (nhr > 0 ? 'HOME RUN' + (ft > 150 ? ' ' + ft + ' ft' : '') + '!' : 'no homer') + ' (' + PTS(row) + ' pts)');
+    feedPrev[fk] = { sw: row.sw | 0, hr: row.hr | 0, hd: row.hd || 0 };
   }
   const c = sc[st.champU] || {}, m = sc[MACU] || {}, pitches = ((d.config || {}).pitches || 12);
   const line = ((d.players || {})[st.champU] || {}).name + ' (' + ((d.assign || {})[st.champU] || '') + ') ' + PTS(c) + ' pts' + (c.done ? '' : ' · ' + (c.sw | 0) + '/' + pitches) +
@@ -861,12 +894,43 @@ function tvDraw(x, W, H) {
     x.fillStyle = '#fff'; x.font = 'bold 20px Barlow, Arial, sans-serif'; x.textBaseline = 'middle';
     x.fillText(p.hitter + '   ' + (row.pts ?? row.hr ?? 0) + ' pts · ' + (row.hr | 0) + ' HR' + (row.long ? ' · long ' + row.long + ' ft' : '') + '   ' + (row.sw | 0) + '/' + p.pitches, 16, H - 17); }
 }
+/* listen in on the game's sound: WebAudio sounds (bat, ball, pad) are copied into the mix as they connect to the speakers,
+   <audio> files (crowd, music) through captureStream, and the announcer's words go to each viewer, whose own browser says them */
+function tvSay(m) { if (!TV.eid) return; for (const v of Object.keys(TV.pcs)) push(ref(db, TVK(TV.eid) + '/' + v + '/' + me.uid), m).catch(() => { }); }
+function tvTapGame() {
+  clearTimeout(TV.tapT); if (!TV.eid || !TV.mix) return;
+  let w = null; try { w = $('game').contentWindow; } catch (e) { }
+  if (w && w.document && w.location.href !== 'about:blank' && !w.__tvTap && w.AudioNode) {
+    w.__tvTap = true; const taps = new w.WeakMap(), hook = st => { try { TV.ac.createMediaStreamSource(st).connect(TV.mix); } catch (e) { } };
+    const oc = w.AudioNode.prototype.connect;
+    w.AudioNode.prototype.connect = function (dest) { const r = oc.apply(this, arguments);
+      try { if (TV.mix && dest && dest instanceof w.AudioDestinationNode) { let t = taps.get(this.context); if (!t) { t = this.context.createMediaStreamDestination(); taps.set(this.context, t); hook(t.stream); } oc.call(this, t); } } catch (e) { }
+      return r; };
+    const ms = w.AudioContext && w.AudioContext.prototype.createMediaElementSource;
+    if (ms) w.AudioContext.prototype.createMediaElementSource = function (el) { try { el.__tvWA = true; } catch (e) { } return ms.apply(this, arguments); };
+    const op = w.HTMLMediaElement.prototype.play;
+    w.HTMLMediaElement.prototype.play = function () { const el = this, r = op.apply(this, arguments);
+      try { if (TV.mix && !el.__tvCap && !el.__tvWA && el.captureStream) { el.__tvCap = true; const st = el.captureStream();
+        const on = () => { if (st.getAudioTracks().length) hook(st); else setTimeout(on, 300); }; el.addEventListener('playing', on, { once: true }); } } catch (e) { }
+      return r; };
+    const ss = w.speechSynthesis;
+    if (ss) { const sp = ss.speak.bind(ss), cn = ss.cancel.bind(ss);
+      ss.speak = u => { try { tvSay({ say: String(u.text || '').slice(0, 400), r: u.rate || 1, p: u.pitch || 1, l: u.lang || '', v: (u.voice && u.voice.name) || '' }); } catch (e) { } return sp(u); };
+      ss.cancel = () => { tvSay({ hush: 1 }); return cn(); }; }
+  }
+  TV.tapT = setTimeout(tvTapGame, 15);   /* keep checking: a reload of the game gives it a new window */
+}
 function tvBroadcast(eid) {
   if (TV.eid === eid) return; tvStop();
   if (!window.RTCPeerConnection) return;
   TV.eid = eid; const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; TV.cv = cv; const x = cv.getContext('2d');
   tvDraw(x, 960, 540); TV.iv = setInterval(() => tvDraw(x, 960, 540), 40);
   TV.stream = cv.captureStream(25);
+  /* sound: everything the game plays goes into one mix that rides along with the picture */
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); TV.ac = ac; TV.mix = ac.createMediaStreamDestination();
+    if (SIM) { const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0.05; o.frequency.value = 440; o.connect(g).connect(TV.mix); o.start(); }
+    TV.stream.addTrack(TV.mix.stream.getAudioTracks()[0]); } catch (e) { }
+  tvTapGame();
   const inbox = ref(db, TVK(eid) + '/' + me.uid); TV.inbox = inbox;
   remove(inbox).catch(() => { }).then(() => { if (TV.inbox !== inbox) return; onDisconnect(inbox).remove(); onChildAdded(inbox, s => tvSubFrom(s.key)); });
 }
@@ -893,6 +957,7 @@ async function tvFromViewer(from, m) {
 }
 function tvStop() {
   if (!TV.eid) return;
+  try { TV.ac && TV.ac.close(); } catch (e) { } TV.ac = null; TV.mix = null; clearTimeout(TV.tapT);
   clearInterval(TV.iv); TV.iv = 0;
   for (const P of Object.values(TV.pcs)) try { P.pc.close(); } catch (e) { }
   TV.pcs = {}; Object.values(TV.subs).forEach(r => off(r)); TV.subs = {};
@@ -905,7 +970,9 @@ function tvWatch(eid, from, box) {
   const pc = new RTCPeerConnection(ICE), w = { eid, from, box, pc, q: [], got: false, tries: 0 }; TV.w = w;
   const vid = box.querySelector('video'), msg = box.querySelector('.msg');
   const say = m => push(ref(db, TVK(eid) + '/' + from + '/' + me.uid), m).catch(() => { });
-  pc.ontrack = e => { w.got = true; vid.srcObject = e.streams[0] || new MediaStream([e.track]); vid.play().catch(() => { }); if (msg) msg.textContent = ''; };
+  pc.ontrack = e => { w.got = true; if (vid.srcObject !== e.streams[0]) { vid.srcObject = e.streams[0] || new MediaStream([e.track]); }
+    vid.muted = !tvSound(); vid.play().catch(() => { vid.muted = true; vid.play().catch(() => { }); tvSoundBtn(box); }); if (msg) msg.textContent = ''; };
+  tvSoundBtn(box);
   pc.onicecandidate = e => { if (e.candidate) say({ c: JSON.stringify(e.candidate) }); };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && msg) msg.textContent = 'The live picture could not get through from your network. The score and pitch-by-pitch below still update.'; };
   const inbox = ref(db, TVK(eid) + '/' + me.uid + '/' + from); w.inbox = inbox;
@@ -918,6 +985,9 @@ function tvWatch(eid, from, box) {
             await pc.setRemoteDescription(d); const a = await pc.createAnswer(); await pc.setLocalDescription(a); say({ sdp: JSON.stringify(pc.localDescription) });
             for (const c of w.q.splice(0)) await pc.addIceCandidate(c).catch(() => { }); } }
         else if (m.c) { const c = JSON.parse(m.c); if (pc.remoteDescription) await pc.addIceCandidate(c).catch(() => { }); else w.q.push(c); }
+        else if (m.say && tvSound() && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(m.say); u.rate = m.r || 1; u.pitch = m.p || 1; if (m.l) u.lang = m.l;
+          const vs = speechSynthesis.getVoices(), v = vs.find(x => x.name === m.v) || vs.find(x => /en-US/i.test(x.lang) && /male|david|guy|mark/i.test(x.name)) || null; if (v) u.voice = v; speechSynthesis.speak(u); }
+        else if (m.hush && window.speechSynthesis) speechSynthesis.cancel();
       } catch (e) { console.warn('tv watch', e); } });
     say({ hi: 1, n: me.name });
     w.retry = setInterval(() => { if (TV.w !== w) return clearInterval(w.retry); if (w.got || ++w.tries > 6) return clearInterval(w.retry); say({ hi: 1, n: me.name }); }, 12000);
@@ -942,3 +1012,12 @@ function drawWatch() {
   fillLive(box, L);
 }
 $('mWatchX').onclick = () => { watchEid = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); };
+
+/* viewers: sound on by default (their own choice is remembered) */
+const tvSound = () => LS('sbLobbyTvSound') !== '0';
+function tvSoundBtn(box) {
+  const bar = box.querySelector('.lbar'); if (!bar) return; let b = bar.querySelector('.snd');
+  if (!b) { b = document.createElement('button'); b.className = 'snd'; b.style.cssText = 'padding:2px 10px;font-size:13px'; bar.insertBefore(b, bar.querySelector('.lline'));
+    b.onclick = () => { const v = box.querySelector('video'), on = !(v && !v.muted); LS('sbLobbyTvSound', on ? '1' : '0'); if (v) { v.muted = !on; v.play().catch(() => { }); } if (!on && window.speechSynthesis) speechSynthesis.cancel(); tvSoundBtn(box); }; }
+  const v = box.querySelector('video'); b.textContent = v && !v.muted ? '🔊 Sound on' : '🔇 Click for sound';
+}
