@@ -9,6 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js';
+import * as CP from './compass.js';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -25,7 +26,7 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const MAC = 'Mike Macenko', MACU = 'MACENKO';
-function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Finals' : 'Round ' + (r + 1); }
+function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
 function rankRows(rows) { const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0; const P = q => q.pts != null ? q.pts | 0 : q.hr | 0; return rows.slice().sort((a, b) => P(b) - P(a) || (b.hr | 0) - (a.hr | 0) || (b.long | 0) - (a.long | 0) || avg(b) - avg(a)); }
 
@@ -93,7 +94,7 @@ let lobbyEvents = {}, lobbyPeople = {};
 let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); });
-  voiceLeave(); unwatchAll(); cur = null; stopPlay();
+  voiceLeave(); unwatchAll(); cur = null; stopPlay(); if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null);
@@ -109,15 +110,18 @@ function drawLobby() {
   $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + esc(p.name) + (u === me.uid ? ' (you)' : '') + '</span>').join('');
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && (now - (e.created || now)) < 36 * 3600e3)
-    .sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
+    .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"><div class="nm"><b>' + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
+    (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 Watch the hit-off live</button>' : '') +
     '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button>' +
     (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
+  $('evList').querySelectorAll('button[data-live]').forEach(b => b.onclick = () => openWatch(b.dataset.live));
+  drawWatch();
   $('evList').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => deleteEvent(b.dataset.del, (lobbyEvents[b.dataset.del] || {}).name));
 }
 
@@ -130,6 +134,9 @@ $('newEv').onclick = () => {
   $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cErr').textContent = '';
+  $('cFmt').value = LS('sbLobbyFmt') || 'compass'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
+  $('cFmt').onchange = () => show('cCutRow', $('cFmt').value === 'rounds'); $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
+  $('cFmt').onchange(); $('cMac').onchange();
   show('mCreate');
 };
 $('cCancel').onclick = () => show('mCreate', false);
@@ -141,13 +148,13 @@ $('cGo').onclick = async () => {
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
-  LS('sbLobbyHitters', JSON.stringify(hitters));
+  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open' });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
+    await set(ref(db, 'eventData/' + eid + '/config'), { hitters, pitches, cut2, cutF, fmt: $('cFmt').value, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -173,7 +180,7 @@ $('pwGo').onclick = async () => {
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
-  voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid);
+  voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid);
@@ -202,16 +209,29 @@ function drawEvent() {
   const r = st.round ?? -1;
   $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + Object.keys(players).length + ' joined' :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  $('evRules').innerHTML = setupText(cfg.setup) + (cfg.pitches || 12) + ' pitches a hitter. ' + (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') +
-    'Ties go to the longest home run.' + (cfg.mac ? ' The winner then hits off against Mike Macenko.' : '') + '<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
+  $('evRules').innerHTML = setupText(cfg.setup) + (cfg.pitches || 12) + ' pitches a hitter. ' + (cfg.fmt === 'compass' ? 'Compass bracket: head to head, winners move on, losers drop to the place brackets. Ties go to more home runs, then the longest home run.' :
+    (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') + 'Ties go to the longest home run.') +
+    (cfg.mac ? ' The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches).' : '.') : '') + '<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[r] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
-  if (st.mac && alive[0]) rows.push({ u: MACU, name: MAC, hitter: "1990 Steele's", ...(((sc[alive[0]] || {}).mac) || {}), done: !!(sc[alive[0]] || {}).done, alive: true });
-  rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
+  if (st.mac) {   /* the champ and Macenko, in hitting order */
+    const cu = st.champU || alive[0], mc = st.macStep ? sc[MACU] : (sc[cu] || {}).mac;
+    rows = rows.map(x => x.u === cu ? { ...x, alive: true } : { ...x, alive: false });
+    rows.push({ u: MACU, name: st.macStep ? ev.hostName + ' (host)' : 'Computer', hitter: MAC, ...(mc || {}), done: st.macStep ? !!(mc || {}).done : !!(sc[cu] || {}).done, alive: true, wait: st.macStep === 'champ' });
+    rows = rows.filter(x => x.alive).concat(rows.filter(x => !x.alive));
+  } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
+    const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
+    for (const id of (st.cp.waves || [])[r] || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
+    rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
+  } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
+  let rank = 0;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
-  $('board').innerHTML = rows.map((x, i) => '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive ? i + 1 : '') + '</td><td>' + esc(x.name) + '</td><td>' + (x.hitter ? (x.u === MACU ? pl(MAC) : pl(x.hitter)) : '·') + '</td>' +
-    '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.done ? 'done' : (x.sw | 0) + '/' + (cfg.pitches || 10)) : '') + '</td></tr>').join('') ||
+  const cpMode = st.fmt === 'compass' && !st.mac;
+  $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
+    '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td>' + esc(x.name || (players[x.u] || {}).name || '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
+    '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + (cfg.pitches || 10)) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
   /* champion */
@@ -219,63 +239,122 @@ function drawEvent() {
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
   { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
+  const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
   if (isHost) {
-    const n = Object.keys(players).length, hitting = st.status === 'hitting', allDone = hitting && alive.every(u => (sc[u] || {}).done);
+    const n = Object.keys(players).length;
     show('hAssign', r < 0); $('hAssign').disabled = !n;
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
-    const macNext = last && cfg.mac && !st.mac && r === plan.length - 1;
-    $('hStart').textContent = r < 0 ? 'Start round 1' : allDone || st.status === 'done' ? (macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
+    const macNext = last && cfg.mac && !st.mac;
+    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
     $('hStart').disabled = r < 0 ? (!n || Object.keys(players).some(u => !assign[u])) : false;
     show('hEnd', hitting && !allDone);
     $('hostNote').textContent = r < 0 ? (n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. "End round now" counts what they have.' : '';
+    /* between rounds the next step starts by itself after everyone has had time to see the results */
+    const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
+    if (between && autoNext.key !== akey) { clearInterval(autoNext.iv); autoNext = { key: akey, at: Date.now() + AUTO_MS, iv: setInterval(() => {
+      if (!cur || autoNext.key !== akey) return clearInterval(autoNext.iv);
+      const left = Math.ceil((autoNext.at - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(autoNext.iv); autoNext.iv = 0; hostAdvance(); return; }
+      $('hostNote').textContent = 'Next step starts by itself in ' + left + ' s (or press the button).'; }, 500) }; }
+    if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
+    if (st.mac && st.macStep) liveMirror(d, st, sc, ev);
   }
+  /* everyone: the results pop up at the end of each round */
+  if (between || ev.status === 'done') { const pk = cur.eid + '/' + r + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; popResults(d, st, players, assign, cfg, ev); } }
+  drawLive(ev);
   /* my line */
   const mine = assign[me.uid];
   $('myBar').innerHTML = mine ? '<div class="big">Your hitter: <span style="color:var(--gold)">' + pl(mine) + '</span></div>' + myStatus(d, st, sc, alive, players) +
-    (st.status === 'hitting' && alive.includes(me.uid) && !(sc[me.uid] || {}).done ? '<button class="go" id="rejoin">Back to my round</button>' : '')
+    (st.status === 'hitting' && ((alive.includes(me.uid) && !(sc[me.uid] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
+  if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div><button class="go" id="rejoin">Back to my round</button>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   drawSide(); voiceSync();
 }
 
+let autoNext = { key: null }, resShown = null;
+const AUTO_MS = Q.get('auto') ? +Q.get('auto') : 15000;
 /* ---------- host actions ---------- */
 $('hAssign').onclick = async () => {
   const d = cur.data, us = shuffle(Object.keys(d.players || {})), hs = shuffle((d.config || {}).hitters || []);
   const a = {}; us.forEach((u, i) => a[u] = hs[i % hs.length]);
   await set(ref(db, 'eventData/' + cur.eid + '/assign'), a);
 };
-$('hStart').onclick = async () => {
-  const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {});
+$('hStart').onclick = () => hostAdvance();
+let advancing = false;
+async function hostAdvance() {
+  if (advancing) return; advancing = true;
+  try { await hostAdvance1(); } finally { advancing = false; }
+}
+const PTS = q => q ? (q.pts ?? q.hr ?? 0) : 0;
+function champName(d, u) { return u === MACU ? MAC : ((d.players || {})[u] || {}).name + ' (' + (d.assign || {})[u] + ')'; }
+async function hostAdvance1() {
+  const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
   if ((st.round ?? -1) < 0) {
-    const plan = [us.length]; if (cfg.cut2 > 0 && cfg.cut2 < us.length) plan.push(cfg.cut2); if (cfg.cutF > 0 && cfg.cutF < plan[plan.length - 1]) plan.push(cfg.cutF);
-    await update(ref(db, 'eventData/' + cur.eid), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', t: serverTimestamp() } });
+    if (cfg.fmt === 'compass') {
+      const cp = CP.cpBuild(shuffle(us)), R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
+      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', t: serverTimestamp() }) });
+    } else {
+      const plan = [us.length]; if (cfg.cut2 > 0 && cfg.cut2 < us.length) plan.push(cfg.cut2); if (cfg.cutF > 0 && cfg.cutF < plan[plan.length - 1]) plan.push(cfg.cutF);
+      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', t: serverTimestamp() } });
+    }
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
     return;
   }
-  const r = st.round, sc = (d.scores || {})[r] || {}, rows = rankRows(st.alive.map(u => ({ u, ...(sc[u] || {}) })));
-  const champName = u => (d.players[u] || {}).name + ' (' + (d.assign || {})[u] + ')';
-  if (st.mac) {   /* Macenko Challenge over: the derby champion stays champion; the line says who won the challenge */
-    const u = st.alive[0], me1 = sc[u] || {}, mc = me1.mac || {}, both = rankRows([{ u, ...me1 }, { u: MACU, ...mc }]);
-    const P = q => q.pts ?? q.hr ?? 0, line = 'Macenko Challenge: ' + champName(u) + ' ' + P(me1) + ', Mike Macenko ' + P(mc) + '. ' + (both[0].u === u ? champName(u).replace(/ \(.*/, '') + ' beats Macenko!' : 'Macenko wins!');
-    await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done', champ: st.derbyChamp || champName(u), macLine: line });
+  const r = st.round, sc = (d.scores || {})[r] || {};
+  if (st.mac) {
+    if (st.macStep === 'champ') {   /* the champ is done: now Macenko (the host) hits while everyone watches */
+      await update(ref(db, E + '/state'), { macStep: 'mac', alive: [MACU], ['hist/' + r]: [st.champU, MACU], status: 'hitting', t: serverTimestamp() });
+      await update(ref(db, 'events/' + cur.eid + '/live'), { uid: me.uid, name: me.name, hitter: MAC, step: 'mac', feed: liveFeed(), t: serverTimestamp() });
+      return;
+    }
+    /* Macenko Challenge over: the derby champion stays champion; the line says who won the challenge */
+    const u = st.champU || st.alive[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {}), both = rankRows([{ u, ...me1 }, { u: MACU, ...mc }]);
+    const line = 'Macenko Challenge: ' + champName(d, u) + ' ' + PTS(me1) + ', Mike Macenko ' + PTS(mc) + '. ' + (both[0].u === u ? champName(d, u).replace(/ \(.*/, '') + ' beats Macenko!' : 'Macenko wins!');
+    await update(ref(db, E + '/state'), { status: 'done', champ: st.derbyChamp || champName(d, u), macLine: line });
+    await update(ref(db, 'events/' + cur.eid), { status: 'done', live: null });
+    return;
+  }
+  if (st.fmt === 'compass') {
+    const cp = st.cp; CP.cpResolve(cp);
+    for (const id of cp.waves[r] || []) {
+      const m = cp.m[id]; if (m.w != null) continue;
+      const a = sc[m.A] || {}, b = sc[m.B] || {}, rk = rankRows([{ u: m.A, ...a }, { u: m.B, ...b }]);
+      const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0, same = PTS(a) === PTS(b) && (a.hr | 0) === (b.hr | 0) && (a.long | 0) === (b.long | 0) && avg(a) === avg(b);
+      m.w = same ? (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1) : rk[0].u === m.A ? 0 : 1;
+      m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0];
+      if (m.sc[0] === m.sc[1]) m.tb = same ? 'coin' : m.hr[0] !== m.hr[1] ? 'hr' : m.lg[0] !== m.lg[1] ? 'long' : 'avg';
+    }
+    const R = CP.cpReady(cp);
+    if (R.length) { const alive = R.flatMap(m => [m.A, m.B]);
+      await update(ref(db, E + '/state'), clean({ cp, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
+    const cu = CP.cpChampion(cp);
+    if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp) });
+    await update(ref(db, E + '/state'), clean({ cp, status: 'done', champ: cu ? champName(d, cu) : '' }));
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
     return;
   }
-  if (r >= st.plan.length - 1 && cfg.mac && rows[0] && (d.assign || {})[rows[0].u] !== MAC) {   /* the winner takes on Mike Macenko */
-    await update(ref(db, 'eventData/' + cur.eid + '/state'), { round: r + 1, alive: [rows[0].u], ['hist/' + (r + 1)]: [rows[0].u], mac: true, derbyChamp: champName(rows[0].u), status: 'hitting', t: serverTimestamp() });
-    return;
-  }
+  const rows = rankRows(st.alive.map(u => ({ u, ...(sc[u] || {}) })));
+  if (r >= st.plan.length - 1 && cfg.mac && rows[0] && (d.assign || {})[rows[0].u] !== MAC) return startMac(d, cfg, r, rows[0].u, {});   /* the winner takes on Mike Macenko */
   if (r >= st.plan.length - 1) {
-    const top = rows[0]; const champ = top ? champName(top.u) : '';
-    await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done', champ });
+    const top = rows[0]; const champ = top ? champName(d, top.u) : '';
+    await update(ref(db, E + '/state'), { status: 'done', champ });
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
     return;
   }
   const next = rows.slice(0, st.plan[r + 1]).map(x => x.u);
-  await update(ref(db, 'eventData/' + cur.eid + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp() });
-};
+  await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp() });
+}
+/* the Macenko Challenge: with "the host hits as Macenko" the champ hits first and then the host, one at a time, live for everyone */
+async function startMac(d, cfg, r, u, extra) {
+  const live = cfg.macBy !== 'cpu';
+  await update(ref(db, 'eventData/' + cur.eid + '/state'), { ...extra, round: r + 1, alive: [u], ['hist/' + (r + 1)]: [u], mac: true, macStep: live ? 'champ' : null, champU: u, derbyChamp: champName(d, u), status: 'hitting', t: serverTimestamp() });
+  feedPrev = {}; feedLines = [];
+  if (live) await update(ref(db, 'events/' + cur.eid + '/live'), { uid: u, name: (d.players[u] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ', feed: [], t: serverTimestamp() });
+}
+const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v && v['.sv']) ? v : v === undefined ? null : v));
 $('hEnd').onclick = async () => {
   const st = cur.data.state || {}, sc = (cur.data.scores || {})[st.round] || {}, u = {};
   for (const p of st.alive) if (!(sc[p] || {}).done) u[st.round + '/' + p + '/done'] = true;
@@ -306,27 +385,28 @@ const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
   if (!cur) return;
-  const d = cur.data, st = d.state || {}, mine = (d.assign || {})[me.uid], r = st.round;
+  const d = cur.data, st = d.state || {}, r = st.round, macTurn = !!(st.mac && st.macStep === 'mac'), isHost = (cur.ev || {}).host === me.uid;
+  const slot = macTurn ? (isHost ? MACU : null) : me.uid, mine = macTurn ? (isHost ? MAC : null) : (d.assign || {})[me.uid];
   const key = cur.eid + '/' + r + '/' + (st.t || '');
-  const sc = ((d.scores || {})[r] || {})[me.uid] || {};
-  const should = st.status === 'hitting' && mine && (st.alive || []).includes(me.uid) && !sc.done;
+  const sc = ((d.scores || {})[r] || {})[slot] || {};
+  const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
   if (!should) { if (playing) finishPlay(false); return; }
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
-  startPlay(key, mine, (d.config || {}).pitches || 10, r);
+  startPlay(key, mine, (d.config || {}).pitches || 10, r, slot);
 }
-function startPlay(key, hitter, pitches, round) {
+function startPlay(key, hitter, pitches, round, slot) {
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
-  const isMac = !!((cur.data.state || {}).mac);
-  const was = (((cur.data.scores || {})[round] || {})[me.uid]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
+  const st0 = cur.data.state || {}, isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
+  const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
-  playing = { key, round, pitches, left, base, hitter, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
-  show('play'); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
+  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = roundName((cur.data.state || {}).plan || [], round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -347,9 +427,9 @@ setInterval(() => {
 function postScore(row) {
   const B = playing.base; if (B && !SIM) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
-  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[me.uid]) || {};
+  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
-  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + me.uid), { ...row, name: me.name }).catch(() => { playing.last = ''; });
+  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), { ...row, name: playing.slot === MACU ? MAC : me.name }).catch(() => { playing.last = ''; });
   if (row.done) { const me0 = playing; setTimeout(() => { if (playing === me0) finishPlay(true); }, 3500); }   /* let the game show "N HOME RUNS" first */
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
@@ -361,10 +441,10 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
 function finishPlay(done) {
   if (!playing) return;
   if (done) dismissed = playing.key;
-  playing = null; LS('sbLobbyRound', null); stopPlay();
+  playing = null; LS('sbLobbyRound', null); stopPlay(); setTimeout(drawEvent, 50);
 }
 function stopPlay() {
-  show('play', false); $('game').removeAttribute('src'); $('game').removeAttribute('srcdoc');
+  try { tvStop(); } catch (e) { } show('play', false); $('game').removeAttribute('src'); $('game').removeAttribute('srcdoc');
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
 }
@@ -565,12 +645,13 @@ function applySetup(st) {
 function roundRows(d, st, r) {
   const sc = (d.scores || {})[r] || {}, who = ((st.hist || {})[r]) || (r === st.round ? st.alive : null) || Object.keys(sc);
   const rows = who.map(u => ({ u, ...(sc[u] || {}) }));
-  if (st.mac && r >= (st.plan || []).length && who[0]) rows.push({ u: MACU, ...(((sc[who[0]] || {}).mac) || {}) });
+  if (st.mac && r >= (st.plan || []).length && who[0] && !who.includes(MACU)) rows.push({ u: MACU, ...(((sc[who[0]] || {}).mac) || {}) });
   return rankRows(rows);
 }
 function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
+  if (cfg.fmt === 'compass' || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); return; }
   if (r < 0) { const n = Object.keys(players).length, c2 = cfg.cut2 | 0, cF = cfg.cutF | 0;
     const p = [n]; if (c2 > 0 && c2 < n) p.push(c2); if (cF > 0 && cF < p[p.length - 1]) p.push(cF);
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
@@ -586,6 +667,7 @@ function drawBracket(d, st, players, assign, cfg) {
 }
 function myStatus(d, st, sc, alive, players) {
   const r = st.round ?? -1, plan = st.plan || []; if (r < 0 || !players[me.uid]) return '';
+  if (st.fmt === 'compass' && st.cp) return compassMine(d, st, sc);
   const mineSc = sc[me.uid] || {}, rn = roundName(plan, r);
   if (!alive.includes(me.uid)) {   /* knocked out earlier: find his last round */
     let last = -1; for (let i = r - 1; i >= 0; i--) if ((((st.hist || {})[i]) || []).includes(me.uid)) { last = i; break; }
@@ -625,3 +707,238 @@ function openCard(name) {
     if (Date.now() - t0 < 60000) setTimeout(go, 400); else $('mCardMsg').textContent = 'The player card did not load. Try again.'; };
   go();
 }
+
+
+/* ---------- compass bracket view (red, white and blue like the game's) ---------- */
+const who = (players, assign, u) => u === MACU ? MAC : u ? esc((players[u] || {}).name || '?') + ' <span class="muted" style="font-size:11px">' + esc(assign[u] || '') + '</span>' : '';
+function tieNote(m) { return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
+function gameLine(cp, m, players, assign) {
+  const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, ws = (m.sc || [])[m.w], ls = (m.sc || [])[1 - m.w];
+  const nm = u => esc((players[u] || {}).name || '?') + ' (' + esc(assign[u] || '') + ')';
+  return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> <span class="w">' + nm(W) + ' ' + (ws ?? 0) + '</span>, ' + nm(L) + ' ' + (ls ?? 0) + tieNote(m) +
+    '. <b>' + esc(((players[W] || {}).name || '')) + '</b> ' + CP.cpWinnerGoes(cp, m) + '; ' + esc(((players[L] || {}).name || '')) + ' ' + CP.cpLoserGoes(cp, m) + '.</div>';
+}
+function bracketView(cp, players, assign, curWave, hitting) {
+  const nameOf = u => who(players, assign, u), fin = CP.cpFinal(cp);
+  let html = '<div class="bk">';
+  for (const br of CP.CP_PLACE) {
+    const ms = cp.m.filter(m => m.br === br); if (!ms.length) continue;
+    const [a, b] = CP.cpRange(cp, br), last = CP.cpLastRd(cp, br);
+    html += '<div class="sec"><h4>' + (br === 'E' ? 'Championship bracket' : CP.ordinal(a) + '–' + CP.ordinal(b) + ' place bracket') + '</h4><div class="cols">';
+    for (let rd = 1; rd <= last; rd++) {
+      const col = ms.filter(m => m.rd === rd), left = last - rd;
+      html += '<div class="col"><div class="rh">' + (left === 0 ? (br === 'E' ? 'Championship' : CP.ordinal(cp.places[br]) + ' place game') : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + rd) + '</div>';
+      for (const m of col) {
+        if (!m.g) { const v = m.w == null ? null : (m.w === 0 ? m.A : m.B); html += '<div class="gm"><div class="gh">Bye</div><div class="gr">' + (v && v !== CP.BYE ? nameOf(v) : '—') + '</div></div>'; continue; }
+        const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
+          return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(CP.cpSlot(cp, src, x => x)) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
+        html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>';
+      }
+      html += '</div>';
+    }
+    const fm = ms.find(m => m.rd === last), p = cp.places[br];
+    if (fm) { const W = fm.w == null ? null : (fm.w === 0 ? fm.A : fm.B), L = fm.w == null ? null : (fm.w === 0 ? fm.B : fm.A);
+      html += '<div class="col pl"><div class="rh">Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (W ? nameOf(W) : '<span class="muted">W' + fm.g + '</span>') + '</div>' +
+        (fin[L] === p + 1 || fm.w == null ? '<div><b>' + CP.ordinal(p + 1) + '</b> ' + (L ? nameOf(L) : '<span class="muted">L' + fm.g + '</span>') + '</div>' : '') + '</div>'; }
+    html += '</div></div>';
+  }
+  return html + '</div>';
+}
+function compassHtml(d, st, players, assign, cfg) {
+  const r = st.round ?? -1;
+  if (r < 0 || !st.cp) { const n = Object.keys(players).length; if (n < 2) return '';
+    const cp = CP.cpBuild(Object.keys(players)), games = cp.m.filter(m => m.g).length;
+    return '<div class="muted" style="font-size:14px">Compass bracket if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games. Every hitter plays until his place is decided.' + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
+  const cp = st.cp, plan = st.plan || [];
+  const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:#c8102e;color:#fff' : i < r || st.status === 'done' && i === r ? 'background:#1f3d8a' : 'border:1px solid #2f4a85') + '">' + roundName(plan, i) + '</span>').join('→ ');
+  let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
+  const lastDone = st.mac ? (cp.waves || []).length - 1 : (st.status === 'done' ? r : r - 1);
+  for (let i = lastDone; i >= 0; i--) {
+    const ms = ((cp.waves || [])[i] || []).map(id => cp.m[id]).filter(m => m && m.w != null && m.g);
+    if (ms.length) html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><div class="res">' + ms.map(m => gameLine(cp, m, players, assign)).join('') + '</div>';
+  }
+  return html + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, st.mac ? -1 : r, st.status === 'hitting');
+}
+function compassMine(d, st, sc) {
+  const cp = st.cp, r = st.round, m = ((cp.waves || [])[r] || []).map(id => cp.m[id]).find(x => x && (x.A === me.uid || x.B === me.uid));
+  const fin = CP.cpFinal(cp)[me.uid];
+  if (fin) return '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === me.uid && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + '</div>';
+  if (st.mac) return '';
+  if (m) { const opp = m.A === me.uid ? m.B : m.A, P = (d.players || {})[opp] || {};
+    return '<div style="margin-top:6px">' + roundName(st.plan || [], r) + ', Game ' + m.g + ' (' + esc(CP.cpGameName(cp, m)) + '): you against <b>' + esc(P.name || '?') + '</b> (' + pl((d.assign || {})[opp]) + ').' + ((sc[me.uid] || {}).done && st.status === 'hitting' ? ' You are done; waiting for the other hitters.' : '') + '</div>'; }
+  return '<div class="muted" style="margin-top:6px">You sit out this round; your next game comes up next round.</div>';
+}
+
+/* ---------- results pop-up for everyone at the end of each round ---------- */
+function popResults(d, st, players, assign, cfg, ev) {
+  const r = st.round, plan = st.plan || [];
+  let title = roundName(plan, r) + ' results', body = '';
+  if (st.mac) { const cu = st.champU, sc = (d.scores || {})[r] || {}, c = sc[cu] || {}, mc = st.macStep ? (sc[MACU] || {}) : (c.mac || {});
+    title = ev.status === 'done' ? 'Macenko Challenge: final' : 'Macenko Challenge: ' + esc((players[cu] || {}).name || '') + ' is done';
+    body = '<div class="res" style="font-size:18px"><div>' + who(players, assign, cu) + ': <b>' + PTS(c) + '</b> points, ' + (c.hr | 0) + ' HR' + (c.long ? ', longest ' + c.long + ' ft' : '') + '</div>' +
+      (ev.status === 'done' || st.macStep === 'mac' ? '<div>' + pl(MAC) + ': <b>' + PTS(mc) + '</b> points, ' + (mc.hr | 0) + ' HR' + (mc.long ? ', longest ' + mc.long + ' ft' : '') + '</div>' : '<div class="muted">Mike Macenko hits next (live).</div>') +
+      (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '</div>';
+  } else if (st.fmt === 'compass' && st.cp) {
+    const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
+    const ms = ((cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
+    /* the host has not stored the winners yet: show the scores as they stand */
+    const lines = ms.map(m => { if (m.w != null) return gameLine(cp, m, players, assign);
+      const a = sc[m.A] || {}, b = sc[m.B] || {}, rk = rankRows([{ u: m.A, ...a }, { u: m.B, ...b }]); m.w = rk[0].u === m.A ? 0 : 1; m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0];
+      if (m.sc[0] === m.sc[1]) m.tb = m.hr[0] !== m.hr[1] ? 'hr' : m.lg[0] !== m.lg[1] ? 'long' : 'avg'; return gameLine(cp, m, players, assign); });
+    if (ev.status === 'done' && st.champ) title = 'Final results';
+    body = '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
+  } else {
+    const rows = roundRows(d, st, r);
+    body = '<table><tbody>' + rows.map((x, k) => '<tr><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + PTS(x) + ' pts</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td></tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
+  }
+  const macNext = !st.mac && cfg.mac && r >= plan.length - 1 && ev.status !== 'done';
+  $('mResT').innerHTML = title; $('mResB').innerHTML = body;
+  $('mResN').textContent = ev.status === 'done' ? '' : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : 'Next round starts in a few seconds';
+  show('mRes');
+}
+$('mResX').onclick = () => show('mRes', false);
+$('mRes').addEventListener('click', e => { if (e.target === $('mRes')) show('mRes', false); });
+
+
+/* ---------- the live hit-off: the hitter's game picture goes to everyone watching (WebRTC, one stream per viewer),
+   the host keeps a short pitch-by-pitch feed and the score line on events/<id>/live so the lobby can show it too ---------- */
+let feedPrev = {}, feedLines = [];
+const liveFeed = () => feedLines.slice(-12);
+function liveMirror(d, st, sc, ev) {
+  const slot = st.macStep === 'mac' ? MACU : st.champU, row = sc[slot] || {}, prev = feedPrev[slot] || { sw: 0, hr: 0, hd: 0 };
+  const nm = slot === MACU ? 'Macenko' : ((d.players || {})[slot] || {}).name || '';
+  if ((row.sw | 0) > (prev.sw | 0)) {
+    const nhr = (row.hr | 0) - (prev.hr | 0), ft = nhr === 1 ? Math.round((row.hd || 0) - (prev.hd || 0)) : 0;
+    feedLines.push(nm + ', swing ' + row.sw + ': ' + (nhr > 0 ? 'HOME RUN' + (ft > 150 ? ' ' + ft + ' ft' : '') + '!' : 'no homer') + ' (' + PTS(row) + ' pts)');
+    feedPrev[slot] = { sw: row.sw | 0, hr: row.hr | 0, hd: row.hd || 0 };
+  }
+  const c = sc[st.champU] || {}, m = sc[MACU] || {}, pitches = ((d.config || {}).pitches || 12);
+  const line = ((d.players || {})[st.champU] || {}).name + ' (' + ((d.assign || {})[st.champU] || '') + ') ' + PTS(c) + ' pts' + (c.done ? '' : ' · ' + (c.sw | 0) + '/' + pitches) +
+    '  vs  Mike Macenko ' + (st.macStep === 'mac' ? PTS(m) + ' pts' + (m.done ? '' : ' · ' + (m.sw | 0) + '/' + pitches) : 'up next');
+  const L = ev.live || {}, feed = liveFeed();
+  if (L.line !== line || JSON.stringify(L.feed || []) !== JSON.stringify(feed)) update(ref(db, 'events/' + cur.eid + '/live'), { line, feed }).catch(() => { });
+}
+function liveHtml(L, title) {
+  return '<div class="live"><video autoplay playsinline muted></video><div class="msg">Connecting to the live picture…</div>' +
+    '<div class="lbar"><span class="dot">LIVE</span><b>' + esc(title) + '</b><span>' + esc(L.step === 'mac' ? 'Mike Macenko (hit by ' + L.name + ')' : L.name + ' as ' + L.hitter) + ' is hitting</span><span style="margin-left:auto" class="lline"></span></div>' +
+    '<div class="feed"></div></div>';
+}
+function fillLive(box, L) {
+  const ln = box.querySelector('.lline'); if (ln) ln.textContent = L.line || '';
+  const f = box.querySelector('.feed'); if (f) { const t = (L.feed || []).slice().reverse().map(x => '<div>' + esc(x) + '</div>').join('') || '<div class="muted">The pitch-by-pitch shows here.</div>'; if (f.innerHTML !== t) f.innerHTML = t; }
+}
+function drawLive(ev) {
+  const L = ev.live, box = $('liveBox');
+  const on = !!(L && L.uid && ev.status !== 'done' && L.uid !== me.uid);
+  show('liveBox', on);
+  if (!on) { if (TV.w && TV.w.box === box) tvUnwatch(); return; }
+  const k = cur.eid + '|' + L.uid + '|' + L.step;
+  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, 'Macenko Challenge'); tvWatch(cur.eid, L.uid, box); }
+  fillLive(box, L);
+}
+
+const TVK = eid => 'rtc/' + eid + '~tv';
+const TV = { eid: null, cv: null, iv: 0, stream: null, pcs: {}, inbox: null, subs: {}, w: null };
+function tvDraw(x, W, H) {
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  let doc = null; try { doc = $('game').contentDocument; } catch (e) { }
+  const win = doc && doc.defaultView;
+  if (doc && win && !SIM) {
+    const iw = win.innerWidth || 1, ih = win.innerHeight || 1, sx = W / iw, sy = H / ih;
+    for (const c of doc.querySelectorAll('canvas')) {
+      if (!c.width || c.offsetParent === null) continue;
+      const R = c.getBoundingClientRect(); if (R.width < 60 || R.height < 60) continue;
+      const cs = win.getComputedStyle(c); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      try { x.globalAlpha = Math.min(1, +cs.opacity || 1); x.drawImage(c, R.left * sx, R.top * sy, R.width * sx, R.height * sy); } catch (e) { }
+    }
+    x.globalAlpha = 1;
+  } else {   /* tests: a moving ball */
+    const t = Date.now() / 600; x.fillStyle = '#123a1f'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.beginPath(); x.arc(W / 2 + Math.cos(t) * W / 3, H / 2 + Math.sin(t * 1.3) * H / 3, 18, 0, 7); x.fill();
+  }
+  /* a score strip along the bottom, since the game's own text sits outside its pictures */
+  const p = playing, row = (p && p.row) || {};
+  if (p) { x.fillStyle = 'rgba(8,16,40,.85)'; x.fillRect(0, H - 34, W, 34); x.fillStyle = '#c8102e'; x.fillRect(0, H - 34, 6, 34);
+    x.fillStyle = '#fff'; x.font = 'bold 20px Barlow, Arial, sans-serif'; x.textBaseline = 'middle';
+    x.fillText(p.hitter + '   ' + (row.pts ?? row.hr ?? 0) + ' pts · ' + (row.hr | 0) + ' HR' + (row.long ? ' · long ' + row.long + ' ft' : '') + '   ' + (row.sw | 0) + '/' + p.pitches, 16, H - 17); }
+}
+function tvBroadcast(eid) {
+  if (TV.eid === eid) return; tvStop();
+  if (!window.RTCPeerConnection) return;
+  TV.eid = eid; const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; TV.cv = cv; const x = cv.getContext('2d');
+  tvDraw(x, 960, 540); TV.iv = setInterval(() => tvDraw(x, 960, 540), 40);
+  TV.stream = cv.captureStream(25);
+  const inbox = ref(db, TVK(eid) + '/' + me.uid); TV.inbox = inbox;
+  remove(inbox).catch(() => { }).then(() => { if (TV.inbox !== inbox) return; onDisconnect(inbox).remove(); onChildAdded(inbox, s => tvSubFrom(s.key)); });
+}
+function tvSubFrom(from) {
+  if (TV.subs[from]) return; const r = ref(db, TVK(TV.eid) + '/' + me.uid + '/' + from); TV.subs[from] = r;
+  onChildAdded(r, s => { const m = s.val(); remove(s.ref).catch(() => { }); tvFromViewer(from, m).catch(e => console.warn('tv', e)); });
+}
+async function tvFromViewer(from, m) {
+  if (!TV.eid || !m) return;
+  const say = msg => push(ref(db, TVK(TV.eid) + '/' + from + '/' + me.uid), msg).catch(() => { });
+  if (m.hi) {
+    const old = TV.pcs[from]; if (old) try { old.pc.close(); } catch (e) { }
+    const pc = new RTCPeerConnection(ICE), P = { pc, q: [] }; TV.pcs[from] = P;
+    TV.stream.getTracks().forEach(t => pc.addTrack(t, TV.stream));
+    try { for (const sd of pc.getSenders()) { const pr = sd.getParameters(); pr.encodings = [{ maxBitrate: 900000, maxFramerate: 25 }]; await sd.setParameters(pr).catch(() => { }); } } catch (e) { }
+    pc.onicecandidate = e => { if (e.candidate) say({ c: JSON.stringify(e.candidate) }); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'closed' || pc.connectionState === 'failed') { if (TV.pcs[from] === P) delete TV.pcs[from]; } };
+    const o = await pc.createOffer(); await pc.setLocalDescription(o); say({ sdp: JSON.stringify(pc.localDescription) });
+    return;
+  }
+  const P = TV.pcs[from]; if (!P) return;
+  if (m.sdp) { await P.pc.setRemoteDescription(JSON.parse(m.sdp)); for (const c of P.q.splice(0)) await P.pc.addIceCandidate(c).catch(() => { }); }
+  else if (m.c) { const c = JSON.parse(m.c); if (P.pc.remoteDescription) await P.pc.addIceCandidate(c).catch(() => { }); else P.q.push(c); }
+}
+function tvStop() {
+  if (!TV.eid) return;
+  clearInterval(TV.iv); TV.iv = 0;
+  for (const P of Object.values(TV.pcs)) try { P.pc.close(); } catch (e) { }
+  TV.pcs = {}; Object.values(TV.subs).forEach(r => off(r)); TV.subs = {};
+  if (TV.inbox) { off(TV.inbox); remove(TV.inbox).catch(() => { }); TV.inbox = null; }
+  if (TV.stream) TV.stream.getTracks().forEach(t => t.stop()); TV.stream = null; TV.cv = null; TV.eid = null;
+}
+/* watching: ask the hitter's computer for the picture; it calls back with an offer */
+function tvWatch(eid, from, box) {
+  tvUnwatch(); if (!window.RTCPeerConnection) { const m = box.querySelector('.msg'); if (m) m.textContent = 'This browser cannot show the live picture. The score below still updates.'; return; }
+  const pc = new RTCPeerConnection(ICE), w = { eid, from, box, pc, q: [], got: false, tries: 0 }; TV.w = w;
+  const vid = box.querySelector('video'), msg = box.querySelector('.msg');
+  const say = m => push(ref(db, TVK(eid) + '/' + from + '/' + me.uid), m).catch(() => { });
+  pc.ontrack = e => { w.got = true; vid.srcObject = e.streams[0] || new MediaStream([e.track]); vid.play().catch(() => { }); if (msg) msg.textContent = ''; };
+  pc.onicecandidate = e => { if (e.candidate) say({ c: JSON.stringify(e.candidate) }); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && msg) msg.textContent = 'The live picture could not get through from your network. The score and pitch-by-pitch below still update.'; };
+  const inbox = ref(db, TVK(eid) + '/' + me.uid + '/' + from); w.inbox = inbox;
+  remove(inbox).catch(() => { }).then(() => {
+    if (TV.w !== w) return;
+    onChildAdded(inbox, async s => { const m = s.val(); remove(s.ref).catch(() => { }); if (TV.w !== w || !m) return;
+      try {
+        if (m.sdp) { const d = JSON.parse(m.sdp);
+          if (d.type === 'offer') { if (pc.signalingState !== 'stable') await pc.setLocalDescription({ type: 'rollback' }).catch(() => { });
+            await pc.setRemoteDescription(d); const a = await pc.createAnswer(); await pc.setLocalDescription(a); say({ sdp: JSON.stringify(pc.localDescription) });
+            for (const c of w.q.splice(0)) await pc.addIceCandidate(c).catch(() => { }); } }
+        else if (m.c) { const c = JSON.parse(m.c); if (pc.remoteDescription) await pc.addIceCandidate(c).catch(() => { }); else w.q.push(c); }
+      } catch (e) { console.warn('tv watch', e); } });
+    say({ hi: 1, n: me.name });
+    w.retry = setInterval(() => { if (TV.w !== w) return clearInterval(w.retry); if (w.got || ++w.tries > 6) return clearInterval(w.retry); say({ hi: 1, n: me.name }); }, 12000);
+  });
+}
+function tvUnwatch() {
+  const w = TV.w; if (!w) return; TV.w = null; clearInterval(w.retry);
+  try { w.pc.close(); } catch (e) { } if (w.inbox) { off(w.inbox); remove(w.inbox).catch(() => { }); }
+  const v = w.box && w.box.querySelector('video'); if (v) v.srcObject = null;
+}
+window.addEventListener('beforeunload', () => { tvStop(); tvUnwatch(); });
+
+/* watching from the lobby (no need to join the event) */
+let watchEid = null;
+function openWatch(eid) { watchEid = eid; show('mWatch'); $('mWatchBox').dataset.k = ''; drawWatch(); }
+function drawWatch() {
+  if (!watchEid) return; const e = lobbyEvents[watchEid], L = e && e.live, box = $('mWatchBox');
+  if (!L || !L.uid || e.status === 'done') { if (TV.w && TV.w.box === box) tvUnwatch(); box.dataset.k = ''; box.innerHTML = e && e.status === 'done' ? '<div class="champ" style="font-size:28px">The hit-off is over. Open the event for the results.</div>' : '<div class="muted">Nothing is live right now.</div>'; return; }
+  $('mWatchT').textContent = (e.name || '') + ': Macenko Challenge';
+  const k = watchEid + '|' + L.uid + '|' + L.step;
+  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, 'Macenko Challenge'); tvWatch(watchEid, L.uid, box); }
+  fillLive(box, L);
+}
+$('mWatchX').onclick = () => { watchEid = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); };

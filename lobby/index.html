@@ -65,6 +65,28 @@ tr.me td{background:rgba(255,210,63,.07)}
 .people span.talk{background:#1f5f3a;box-shadow:0 0 0 2px var(--green)}
 .people span.mute{opacity:.55}
 a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px;cursor:pointer}a.pcard:hover{color:var(--gold)}
+.live{background:#000;border:2px solid #c8102e;border-radius:10px;overflow:hidden;margin-bottom:12px;position:relative}
+.live video{width:100%;display:block;aspect-ratio:16/9;background:#000}
+.live .lbar{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#0b1730;font-size:14px;flex-wrap:wrap}
+.live .dot{background:#c8102e;color:#fff;font-weight:700;padding:1px 8px;border-radius:4px;font-size:12px;letter-spacing:.05em}
+.live .msg{position:absolute;inset:0 0 34px 0;display:flex;align-items:center;justify-content:center;color:var(--dim);text-align:center;padding:20px;pointer-events:none}
+.feed{max-height:120px;overflow:auto;font-size:13px;padding:6px 10px;background:#08101c;border-top:1px solid var(--line)}
+.bk{display:flex;flex-direction:column;gap:14px}
+.bk .sec{border:1px solid #2a3c66;border-radius:10px;padding:10px;background:#0b1428}
+.bk .sec h4{margin:0 0 8px;font:700 17px "Barlow Condensed";letter-spacing:.03em;color:#fff;border-left:4px solid #c8102e;padding-left:8px}
+.bk .cols{display:flex;gap:12px;overflow-x:auto;align-items:center}
+.bk .col{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:190px}
+.bk .col .rh{font-size:11px;color:#9fb3d9;text-transform:uppercase;letter-spacing:.06em}
+.bk .gm{border:1px solid #2f4a85;border-radius:7px;background:#101d3a;font-size:13px;overflow:hidden}
+.bk .gm .gh{font-size:11px;color:#9fb3d9;padding:2px 7px;background:#0c1630}
+.bk .gm .gr{display:flex;justify-content:space-between;gap:8px;padding:3px 7px;border-top:1px solid #1c2c52}
+.bk .gm .gr.w{background:#1f3d8a;color:#fff;font-weight:700}
+.bk .gm .gr.l{color:#8c99b5}
+.bk .gm.now{border-color:#c8102e;box-shadow:0 0 0 1px #c8102e}
+.bk .gm .gr .s{font-variant-numeric:tabular-nums}
+.bk .pl{min-width:150px;font-size:13px}.bk .pl div{padding:3px 7px;border:1px solid #2f4a85;border-radius:6px;margin:4px 0;background:#0e1a33}
+.bk .pl b{color:#ff6b6b}.bk .pl div.rh{border:0;background:none;padding:0 0 2px}
+.res div{padding:3px 0;font-size:14px}.res .w{color:#fff;font-weight:700}
 .champ{font-family:"Barlow Condensed";font-size:40px;color:var(--gold);text-align:center;margin:8px 0}
 </style>
 </head>
@@ -107,6 +129,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div class="top"><h1 id="evTitle"></h1><span class="pill" id="evStage"></span><button id="leave">Back to lobby</button></div>
   <div class="grid">
     <div class="card">
+      <div id="liveBox" class="hide"></div>
       <div id="champBox"></div>
       <h2 class="cond" style="font-size:22px" id="boardTitle">Hitters</h2>
       <table><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">Long</th><th class="n">Pitches</th></tr></thead><tbody id="board"></tbody></table>
@@ -149,6 +172,9 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="row">
     <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
+    <div><label for="cFmt">Format</label><select id="cFmt"><option value="compass" selected>Compass bracket (head to head, everyone hits for a place)</option><option value="rounds">Rounds (top scores make the next round)</option></select></div>
+  </div>
+  <div class="row hide" id="cCutRow">
     <div><label for="cCut2">Make round 2 (top)</label><input id="cCut2" type="number" min="0" max="64" value="4"></div>
     <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
   </div>
@@ -175,11 +201,23 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
   </div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's)</label>
+  <div class="row hide" id="cMacRow"><div><label for="cMacBy">Who hits as Macenko</label><select id="cMacBy"><option value="host">Me, the host (live, everyone watches: the champ hits first, then Macenko)</option><option value="cpu">The computer (in the champ's own game)</option></select></div></div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
   <label style="display:flex;align-items:center;gap:10px">Hitter list (players get a random one from the ticked names) <button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button></label>
   <div class="teams" id="cTeams"></div>
   <div class="err" id="cErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="cCancel">Cancel</button><button class="go" id="cGo">Create</button></div>
+</div></div>
+
+<!-- round results pop-up (everyone in the event) -->
+<div id="mRes" class="modal hide"><div class="card" style="max-width:1100px;width:96vw;max-height:92vh;overflow:auto">
+  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="mResT">Results</h2><span class="muted" id="mResN"></span><button id="mResX">Close</button></div>
+  <div id="mResB"></div>
+</div></div>
+<!-- watching a live hit-off from the lobby -->
+<div id="mWatch" class="modal hide"><div class="card" style="max-width:1000px;width:96vw">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:24px;flex:1" id="mWatchT">Live</h2><button id="mWatchX">Close</button></div>
+  <div id="mWatchBox"></div>
 </div></div>
 
 <!-- password -->
@@ -202,6 +240,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=14"></script>
+<script type="module" src="lobby.js?v=16"></script>
 </body>
 </html>
