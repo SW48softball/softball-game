@@ -401,7 +401,7 @@ function drawChat() { const c = Object.values((cur && cur.data.chat) || {}).sort
 setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
-const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus'];
+const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget'];
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
   if (!cur) return;
@@ -425,6 +425,8 @@ function startPlay(key, hitter, pitches, round, slot) {
   LS('sbLobbyRound', key);
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
+  /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
+  { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup);
   show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
@@ -916,7 +918,8 @@ function tvTapGame() {
       return r; };
     const ss = w.speechSynthesis;
     if (ss) { const sp = ss.speak.bind(ss), cn = ss.cancel.bind(ss);
-      ss.speak = u => { try { tvSay({ say: String(u.text || '').slice(0, 400), r: u.rate || 1, p: u.pitch || 1, l: u.lang || '', v: (u.voice && u.voice.name) || '' }); } catch (e) { } return sp(u); };
+      ss.speak = u => { try { if (!u.__br && w.__BR && w.__BR.claims && w.__BR.claims(u.text)) return sp(u);   /* Brodie's clips already go out with the game sound */
+        tvSay({ say: String(u.text || '').slice(0, 400), r: u.rate || 1, p: u.pitch || 1, l: u.lang || '', v: (u.voice && u.voice.name) || '' }); } catch (e) { } return sp(u); };
       ss.cancel = () => { tvSay({ hush: 1 }); return cn(); }; }
   }
   TV.tapT = setTimeout(tvTapGame, 15);   /* keep checking: a reload of the game gives it a new window */
