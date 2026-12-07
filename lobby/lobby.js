@@ -26,7 +26,8 @@ async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new Text
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const MAC = 'Mike Macenko', MACU = 'MACENKO';
-const TB_SWINGS = 3, TB_MAX = 11;   /* hit-offs: 3 swings each, again while still tied; after 11 the longest home run (the game's rule) */
+const TB_SWINGS = 3, TB_MAX = 11;   /* hit-offs (DW): 3 swings each first, then 1-swing hit-offs while still tied; after 11 the longest home run */
+const tbSw = lv => lv > 1 ? 1 : TB_SWINGS, swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
 const skOf = st => st.tb ? st.round + 't' + st.tb.level : st.round;   /* scores/<key>: a hit-off keeps its own scores */
 function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
@@ -225,13 +226,13 @@ function drawEvent() {
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
     const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
     for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + TB_SWINGS + ' swings each' + (st.tb.level > 1 ? ' (again)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + swTxt(st.tb.level) + ' each' + (st.tb.level > 1 ? ' (sudden death)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
   const cpMode = st.fmt === 'compass' && !st.mac;
-  const pitchesNow = st.tb ? TB_SWINGS : (cfg.pitches || 10);
+  const pitchesNow = st.tb ? tbSw(st.tb.level) : (cfg.pitches || 10);
   $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
     '<tr class="' + (x.alive ? '' : 'out ') + (x.u === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td>' + esc(x.name || (players[x.u] || {}).name || '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
@@ -412,7 +413,7 @@ function maybePlay(force) {
   if (!should) { if (playing) finishPlay(false); return; }
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
-  startPlay(key, mine, st.tb ? TB_SWINGS : (d.config || {}).pitches || 10, skOf(st), slot);
+  startPlay(key, mine, st.tb ? tbSw(st.tb.level) : (d.config || {}).pitches || 10, skOf(st), slot);
 }
 function startPlay(key, hitter, pitches, round, slot) {
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
@@ -425,7 +426,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   applySetup((cur.data.config || {}).setup);
-  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + TB_SWINGS + ' swings' + (st0.tb.level > 1 ? ' (again)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -784,7 +785,7 @@ function compassMine(d, st, sc) {
   const cp = st.cp, r = st.round, m = ((cp.waves || [])[r] || []).map(id => cp.m[id]).find(x => x && (x.A === me.uid || x.B === me.uid));
   const fin = CP.cpFinal(cp)[me.uid];
   if (st.tb && st.tb.mids && !st.mac) { const t = st.tb.mids.map(id => cp.m[id]).find(x => x.A === me.uid || x.B === me.uid);
-    if (t) { const opp = t.A === me.uid ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off against ' + esc(((d.players || {})[opp] || {}).name || '?') + ': ' + TB_SWINGS + ' swings each.</b>' + ((sc[me.uid] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
+    if (t) { const opp = t.A === me.uid ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off against ' + esc(((d.players || {})[opp] || {}).name || '?') + ': ' + swTxt(st.tb.level) + ' each.</b>' + ((sc[me.uid] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
     return '<div class="muted" style="margin-top:6px">Waiting for a hit-off to break a tie.</div>'; }
   if (fin) return '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === me.uid && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + '</div>';
   if (st.mac) return '';
@@ -801,7 +802,7 @@ function popResults(d, st, players, assign, cfg, ev) {
     title = ev.status === 'done' ? 'Macenko Challenge: final' : 'Macenko Challenge: ' + esc((players[cu] || {}).name || '') + ' is done';
     body = '<div class="res" style="font-size:18px"><div>' + who(players, assign, cu) + ': <b>' + PTS(c) + '</b> points, ' + (c.hr | 0) + ' HR' + (c.long ? ', longest ' + c.long + ' ft' : '') + '</div>' +
       (ev.status === 'done' || st.macStep === 'mac' ? '<div>' + pl(MAC) + ': <b>' + PTS(mc) + '</b> points, ' + (mc.hr | 0) + ' HR' + (mc.long ? ', longest ' + mc.long + ' ft' : '') + '</div>' : '<div class="muted">Mike Macenko hits next (live).</div>') +
-      (ev.status !== 'done' && st.macStep !== 'champ' && PTS(c) === PTS(mc) && (st.macStep === 'mac' ? mc.done : c.done) ? '<div style="margin-top:10px;font-size:22px;color:#ff6b6b"><b>Tied! Hit-off: ' + TB_SWINGS + ' swings each, the champ first.</b></div>' : '') +
+      (ev.status !== 'done' && st.macStep !== 'champ' && PTS(c) === PTS(mc) && (st.macStep === 'mac' ? mc.done : c.done) ? '<div style="margin-top:10px;font-size:22px;color:#ff6b6b"><b>Tied! Hit-off: ' + swTxt((st.tb ? st.tb.level : 0) + 1) + ' each, the champ first.</b></div>' : '') +
       (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '</div>';
   } else if (st.fmt === 'compass' && st.cp) {
     const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
@@ -812,9 +813,9 @@ function popResults(d, st, players, assign, cfg, ev) {
     const lines = ms.map(m => { if (m.w != null) return gameLine(cp, m, players, assign);
       if (inTb.includes(m.id)) { const a = tsc[m.A] || {}, b = tsc[m.B] || {}, prev = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
         if (PTS(a) !== PTS(b)) { m.w = PTS(a) > PTS(b) ? 0 : 1; m.tbs = prev; return gameLine(cp, m, players, assign); }
-        return '<div><span class="muted">Game ' + m.g + ':</span> hit-off ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Still tied: another hit-off, ' + TB_SWINGS + ' swings each.</b></div>'; }
+        return '<div><span class="muted">Game ' + m.g + ':</span> hit-off ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Still tied: another hit-off, ' + swTxt(st.tb.level + 1) + ' each.</b></div>'; }
       const a = sc[m.A] || {}, b = sc[m.B] || {};
-      if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + TB_SWINGS + ' swings each.</b></div>';
+      if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + swTxt(1) + ' each.</b></div>';
       if (st.tb) return '<div class="muted">Game ' + m.g + ': waiting for the hit-offs.</div>';
       m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
     if (st.tb) title = 'Hit-off results';
