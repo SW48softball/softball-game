@@ -303,8 +303,9 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
     <div class="touch" id="touch" aria-label="Touch controls">
       <div class="tp top"><button data-act="hide" type="button" title="Show or hide the on-screen buttons">Buttons: on</button><button data-act="menu" type="button">&#9776;</button><button data-act="full" type="button" title="Full screen, sideways">&#x26F6; Full</button><button data-act="pitch" type="button" class="bat-only">Pitch</button></div>
       <div class="tp swing bat-only">
-        <div class="row"><button data-k="Numpad1" data-key="1" type="button">Cut</button><button data-k="Numpad2" data-key="2" type="button">Hole</button><button data-k="Numpad3" data-key="3" type="button">Keep</button></div>
+        <div class="row"><button data-k="Numpad7" data-key="7" data-pp="L" type="button">Pull pwr</button><span></span><button data-k="Numpad9" data-key="9" data-pp="R" type="button">Pull pwr</button></div>
         <div class="row"><button data-k="Numpad4" data-key="4" type="button">Power</button><button data-k="Numpad5" data-key="5" type="button">Gap</button><button data-k="Numpad6" data-key="6" type="button">Pull</button></div>
+        <div class="row"><button data-k="Numpad1" data-key="1" type="button">Cut</button><button data-k="Numpad2" data-key="2" type="button">Hole</button><button data-k="Numpad3" data-key="3" type="button">Keep</button></div>
         <button class="big" data-k="Numpad0" data-key="0" type="button">SWING</button>
       </div>
       <div class="tp throw play-only">
@@ -1241,7 +1242,7 @@ function cityWind(){ const C=wxCity(), m=wxMonth(), key=C.city+'|'+m; if(CITY_DR
   let dir=(from+180)-C.brg; dir=((dir%360)+540)%360-180;   /* where it blows TO, measured from center field */
   return (CITY_DRAW={key, mph, dir, mean}); }
 /* DW 2026-11-20: 'We don't have a compass': the wind is told the ballpark way. a = where it blows TO, 0 = straight out to center, + = toward right */
-function windWords(a){ a=((a%360)+540)%360-180; const x=Math.abs(a), R=a>0; if(x<=11) return 'out to center'; if(x<=34) return 'out to '+(R?'RC':'LC'); if(x<=65) return 'out to '+(R?'right':'left'); if(x<115) return 'across toward the '+(R?'1st':'3rd')+' base dugout'; if(x<=146) return 'in from '+(R?'left':'right'); if(x<=169) return 'in from '+(R?'LC':'RC'); return 'in from center'; }
+function windWords(a){ a=((a%360)+540)%360-180; const x=Math.abs(a), R=a>0; if(x<=11) return 'out to center'; if(x<=34) return 'out to '+(R?'RC':'LC'); if(x<=65) return 'out to '+(R?'right':'left'); if(x<90) return 'across to '+(R?'right':'left'); if(x<=125) return 'across toward the '+(R?'1st':'3rd')+' base dugout';   /* windwords 2026-12-07 */ if(x<=146) return 'in from '+(R?'left':'right'); if(x<=169) return 'in from '+(R?'LC':'RC'); return 'in from center'; }
 function wxSync(){ try{ const city=windSelect.value==='city'; if(!city) localStorage.setItem('sbWindPick',windSelect.value); localStorage.setItem('sbWind',windSelect.value); $('selWindMode').value=city?'city':'pick'; try{ wpSync(); }catch(_){} $('wxDate').parentNode.style.display=city?'':'none';
     const C=wxCity(), m=wxMonth(), MN=['January','February','March','April','May','June','July','August','September','October','November','December'], CP=['N','NE','E','SE','S','SW','W','NW'];
     $('wxCityNote').textContent=!city?'':C.roof?C.city+': no wind':`${C.city}, ${MN[m]}: about ${Math.round(C.mph[m])} mph, usually ${windWords(C.from[m]+180-C.brg)}`; }catch(e){} }
@@ -1557,7 +1558,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=440';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=441';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -1771,7 +1772,7 @@ function battedBall(res, dMs, batterValue){
   const q = Math.min(1, Math.max(0, 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
   let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=30;   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
-  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   /* DW 2026-11-18: exit speed follows the Power rating */
+  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
   const evMax = TUNE.ev0 + TUNE.evK*pw/99, evMin = evMax*TUNE.evMinF;                  // DW: pros hit 90-118 mph; Rec tops out about 84
   const SW = SWINGS[swingType] || SWINGS.line;
   const ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
@@ -5896,7 +5897,8 @@ $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFulls
 { const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'; el.id='windChip'; $('stage').appendChild(el);
   let last=''; setInterval(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
-    const key=t+'|'+Math.round(a/5); if(key===last) return; last=key; el.innerHTML=(m<3?'':'<span class="warr" style="transform:rotate('+Math.round(a)+'deg)">\u2191</span>')+'Wind <b>'+t+'</b>'; }catch(e){} },500); } }
+    const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
+    const key=t+'|'+Math.round(a/5)+wx; if(key===last) return; last=key; el.innerHTML=(m<3?'':'<span class="warr" style="transform:rotate('+Math.round(a)+'deg)">\u2191</span>')+'Wind <b>'+t+'</b>'+wx; }catch(e){} },500); } }
 /* DW 2026-11-21: the same scorebug on the screen at parks that have no video board (the Real photo parks) */
 { const st=document.createElement('style'); st.textContent=`.scbug{position:absolute;right:10px;top:40px;transform:scale(.82);transform-origin:top right;translate:0 var(--crop,0px);z-index:30;pointer-events:none;font-family:'Barlow Condensed','Oswald',sans-serif;color:#fff;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));display:none}
 .scbug .r{display:flex;align-items:stretch;border:2px solid #0b0e12;border-radius:6px;overflow:hidden;background:#000}
@@ -10660,11 +10662,12 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const ux=Math.sin(sp0), uz=Math.cos(sp0), W0x=windMph*MPH*Math.sin(wd), W0z=windMph*MPH*Math.cos(wd), al=W0x*ux+W0z*uz;
   const soft=1+WIND_SOFT*Math.max(0,Math.min(1,(100-evMph)/40));           // a 60 mph blooper feels ~1.9x the wind of a 100 mph shot
   // DW: a wind in the hitter's face (or across it) stands the ball up: stronger winds hurt more than in proportion, and a crosswind costs carry too
-  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH), headMph=Math.max(0,-al/MPH)+crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph));   /* a crosswind only stands it up when it isn't also helping it out */
+  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH)*Math.max(0,Math.min(1,(65-Math.abs(((windDir%360)+540)%360-180))/20)), headMph=Math.max(0,-al/MPH)+crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph));   /* a crosswind only stands it up when it isn't also helping it out */
   const headK=1+HEAD_GROW*Math.max(0,headMph-8), alongMph=tailMph-headMph;
   const softness=Math.max(0,Math.min(1,(108-evMph)/40));
   const kA=WIND_EFFECT*(alongMph<0?(1-0.45*(opts.cut||0))*headK:1+TAIL_SOFT*softness)*soft,   /* DW: a stiff wind out makes a home run hitter out of anyone */ kC=WIND_EFFECT*WIND_CROSS*soft, alE=alongMph*MPH;
   const wAx=alE*ux*kA + (W0x-al*ux)*kC, wAz=alE*uz*kA + (W0z-al*uz)*kC;
+  const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
   const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);
   const gT0=opts.gustT0, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
   // DW: an opposite-field slicer (lefty to left, righty to right) sometimes hooks on toward the line
@@ -10680,7 +10683,11 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     if(!rolling){ const Cl=BALL.Cl+spinCl, hz=Math.hypot(r0[0],r0[2])||1; ax+=-k*Cl*sp*(r0[1]*r0[0]/hz); ay+=k*Cl*sp*hz; az+=-k*Cl*sp*(r0[1]*r0[2]/hz);
       if(kn && airborne){ const hz2=Math.hypot(r0[0],r0[2])||1, side=2.6*kn*Math.sin(6.283*knF[0]*t+knP[0]), up=1.3*kn*Math.sin(6.283*knF[1]*t+knP[1]); ax+=side*(r0[2]/hz2); az+=-side*(r0[0]/hz2); ay+=up; }
       if(slice && airborne){ ax+=k*slice*sp*sp*(r0[2]/hz); az+=-k*slice*sp*sp*(r0[0]/hz); } }   /* sidespin: pushes sideways, toward the line it's slicing to */
-    v=[v[0]+ax*dt,v[1]+ay*dt,v[2]+az*dt]; const q=[p[0]+v[0]*dt,p[1]+v[1]*dt,p[2]+v[2]*dt]; t+=dt;
+    let vR=null; if(xOn && airborne && !rolling){ const r1=[v[0]-wLx*wf,v[1],v[2]-wLz*wf], s1=Math.hypot(r1[0],r1[1],r1[2]), h1=Math.hypot(r1[0],r1[2])||1, Cl1=BALL.Cl+spinCl;
+      vR=[v[0]+(-k*BALL.Cd*s1*r1[0]-k*Cl1*s1*(r1[1]*r1[0]/h1))*dt, v[1]+(-k*BALL.Cd*s1*r1[1]-9.81+k*Cl1*s1*h1)*dt, v[2]+(-k*BALL.Cd*s1*r1[2]-k*Cl1*s1*(r1[1]*r1[2]/h1))*dt]; }
+    v=[v[0]+ax*dt,v[1]+ay*dt,v[2]+az*dt];
+    if(vR){ const hN=Math.hypot(v[0],v[2]), hR=Math.hypot(vR[0],vR[2]); if(hN>1e-6 && hN>hR){ v[0]*=hR/hN; v[2]*=hR/hN; } if(v[1]>vR[1]) v[1]=vR[1]; }   /* crosswind 2026-12-07: it turns the ball, never speeds it up or holds it up */
+    const q=[p[0]+v[0]*dt,p[1]+v[1]*dt,p[2]+v[2]*dt]; t+=dt;
     const xf=q[0]/FT, yf=q[2]/FT, hf=q[1]/FT, r=Math.hypot(xf,yf), a=Math.atan2(xf,yf)*180/Math.PI;
     if(LYING.length && hf<4){ for(const o of LYING){ if(o.hit) continue; const dx=xf-o.x, dy=yf-o.y, d2=dx*dx+dy*dy; if(d2<0.33*0.33 && Math.abs(hf-o.h-0.159)<0.33){ const dn=Math.sqrt(d2)||1e-3, nx=dx/dn, ny=dy/dn, vn=v[0]*nx+v[2]*ny;
       if(vn<0){ const e=0.8, j=(1+e)/2*vn; v=[v[0]-j*nx, v[1], v[2]-j*ny]; o.hit=true; impacts.push({t,kind:'click',v:Math.abs(vn)/0.447, kick:{o:o.o, vx:j*nx/FT, vy:j*ny/FT}}); q[0]=p[0]; q[2]=p[2]; } } } }   /* ballclick */
@@ -17528,7 +17535,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=440'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=441'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17764,7 +17771,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=440'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=441'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17804,7 +17811,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
     const src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
     el.innerHTML='<div class="kh">'+(k==='pitch'?'PITCH CALL':'SWING')+'</div><div class="kg"></div>';
     const g=el.querySelector('.kg');
-    src.forEach(o=>{ const bt=document.createElement('button'); bt.type='button'; bt.__src=o; if(o.classList.contains('waste')) bt.classList.add('wide');
+    src.forEach(o=>{ const bt=document.createElement('button'); bt.type='button'; bt.__src=o; if(o.dataset&&o.dataset.s) bt.dataset.s=o.dataset.s;   /* keypad2 2026-12-07 */ if(o.classList.contains('waste')) bt.classList.add('wide');
       bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; g.appendChild(bt); });
     el.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; const r=el.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
     el.addEventListener('pointermove',e=>{ if(!dr) return; el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-dr.dx))+'px'; el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-dr.dy))+'px'; });
@@ -17921,7 +17928,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=440'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=441'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18030,7 +18037,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=440'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=441'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18373,7 +18380,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=440'.slice(2); window.__gameVer=V;
+(function(){ const V='v=441'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -18557,3 +18564,17 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
 .swpad .sw[data-s="line"]{grid-row:4;grid-column:1/-1}
 </style>
 <style>/* dbhudfield 2026-12-07 */ body:has(#field3d.show) #derbyHud{visibility:hidden!important}</style>
+<style>/* keypad2 2026-12-07 */
+#keyOv .kg button[data-s="ppL"]{grid-row:1;grid-column:1}#keyOv .kg button[data-s="ppR"]{grid-row:1;grid-column:3}
+#keyOv .kg button[data-s="power"]{grid-row:2;grid-column:1}#keyOv .kg button[data-s="gap"]{grid-row:2;grid-column:2}#keyOv .kg button[data-s="pull"]{grid-row:2;grid-column:3}
+#keyOv .kg button[data-s="cut"]{grid-row:3;grid-column:1}#keyOv .kg button[data-s="hole"]{grid-row:3;grid-column:2}#keyOv .kg button[data-s="keep"]{grid-row:3;grid-column:3}
+#keyOv .kg button[data-s="line"]{grid-row:4;grid-column:1/-1}
+</style>
+<script>/* keypad2 2026-12-07: 7 for righties, 9 for lefties, in the overlay and the touch pad (slot stays empty) */
+setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window.__batHand():null; var src7=document.querySelector('.board .zb.sw[data-s="ppL"]'), src9=document.querySelector('.board .zb.sw[data-s="ppR"]');
+  var on7=src7?src7.style.display!=='none':true, on9=src9?src9.style.display!=='none':true;
+  document.querySelectorAll('#keyOv .kg button[data-s="ppL"]').forEach(function(e){ var v=on7?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; });
+  document.querySelectorAll('#keyOv .kg button[data-s="ppR"]').forEach(function(e){ var v=on9?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; });
+  document.querySelectorAll('#touch button[data-pp="L"]').forEach(function(e){ var v=on7?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; });
+  document.querySelectorAll('#touch button[data-pp="R"]').forEach(function(e){ var v=on9?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; });
+}catch(e){} },250);</script>
