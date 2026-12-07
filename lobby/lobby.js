@@ -474,7 +474,7 @@ function finishPlay(done) {
   playing = null; LS('sbLobbyRound', null); stopPlay(); setTimeout(drawEvent, 50);
 }
 function stopPlay() {
-  try { tvStop(); } catch (e) { } show('play', false); $('game').removeAttribute('src'); $('game').removeAttribute('srcdoc');
+  try { tvStop(); } catch (e) { } show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
 }
