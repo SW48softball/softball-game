@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js?v=433';
-import * as CP from './compass.js';
+import * as CP from './compass.js?v=2';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
