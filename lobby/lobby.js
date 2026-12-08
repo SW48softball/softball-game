@@ -950,6 +950,29 @@ function drawLive(ev) {
 
 const TVK = eid => 'rtc/' + eid + '~tv';
 const TV = { eid: null, cv: null, iv: 0, stream: null, pcs: {}, inbox: null, subs: {}, w: null };
+/* DW 2026-12-08: the game's own panels (pitch call keys, derby box) are page boxes, not pictures: paint a copy of them into the live picture */
+const TV_OVL = ['#keyOv', '#derbyHud', '#pitchCall', '#verdict', '#windChip', '#psbPanel'];
+function tvPaintEl(x, win, el, sx, sy, depth) {
+  if (depth > 6) return; const cs = win.getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+  const R = el.getBoundingClientRect(); if (R.width < 1 || R.height < 1) return;
+  const a0 = x.globalAlpha; x.globalAlpha = a0 * Math.min(1, +cs.opacity || 1);
+  const bg = cs.backgroundColor, bc = cs.borderTopColor, bw = parseFloat(cs.borderTopWidth) || 0, rad = (parseFloat(cs.borderTopLeftRadius) || 0) * sx;
+  const X = R.left * sx, Y = R.top * sy, Wd = R.width * sx, Ht = R.height * sy;
+  const path = () => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, Wd, Ht, Math.min(rad, Wd / 2, Ht / 2)); else x.rect(X, Y, Wd, Ht); };
+  if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) { x.fillStyle = bg; path(); x.fill(); }
+  if (bw > 0 && bc && !/rgba\(0, 0, 0, 0\)/.test(bc)) { x.strokeStyle = bc; x.lineWidth = Math.max(1, bw * sx); path(); x.stroke(); }
+  if (/^(SCRIPT|STYLE|INPUT|TEXTAREA|CANVAS|IMG|VIDEO)$/.test(el.tagName)) { x.globalAlpha = a0; return; }
+  if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; if (o) { x.fillStyle = cs.color; x.font = cs.fontWeight + ' ' + Math.max(6, parseFloat(cs.fontSize) * sy) + 'px ' + cs.fontFamily; x.textBaseline = 'middle'; x.textAlign = 'left';
+      x.fillText(o.textContent.trim(), X + 6 * sx, Y + Ht / 2, Wd - 10 * sx); } x.globalAlpha = a0; return; }
+  for (const n of el.childNodes) {
+    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' ').trim(); if (!t) continue;
+      const rg = el.ownerDocument.createRange(); rg.selectNodeContents(n); const rr = rg.getBoundingClientRect(); if (rr.width < 1) continue;
+      x.fillStyle = cs.color; x.font = (cs.fontStyle === 'italic' ? 'italic ' : '') + cs.fontWeight + ' ' + Math.max(6, parseFloat(cs.fontSize) * sy) + 'px ' + cs.fontFamily; x.textBaseline = 'middle'; x.textAlign = 'left';
+      x.fillText(t, rr.left * sx, (rr.top + rr.height / 2) * sy, rr.width * sx + 4); }
+    else if (n.nodeType === 1) tvPaintEl(x, win, n, sx, sy, depth + 1);
+  }
+  x.globalAlpha = a0;
+}
 function tvDraw(x, W, H) {
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
   let doc = null; try { doc = $('game').contentDocument; } catch (e) { }
@@ -963,6 +986,7 @@ function tvDraw(x, W, H) {
       try { x.globalAlpha = Math.min(1, +cs.opacity || 1); x.drawImage(c, R.left * sx, R.top * sy, R.width * sx, R.height * sy); } catch (e) { }
     }
     x.globalAlpha = 1;
+    try { for (const sel of TV_OVL) for (const el of doc.querySelectorAll(sel)) tvPaintEl(x, win, el, sx, sy, 0); } catch (e) { }
   } else {   /* tests: a moving ball */
     const t = Date.now() / 600; x.fillStyle = '#123a1f'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.beginPath(); x.arc(W / 2 + Math.cos(t) * W / 3, H / 2 + Math.sin(t * 1.3) * H / 3, 18, 0, 7); x.fill();
   }
