@@ -468,6 +468,9 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
 }
+/* DW 2026-12-08: practice from the lobby (the game's own Batting Practice and Pitching sandbox, picked on its home screen) */
+function practice(kind) { if (playing) return; LS('sbGameType', kind === 'bp' ? 'bp' : 'game'); if (kind === 'bp' && !LS('sbBpBatter')) LS('sbBpBatter', 'Arlis Miller');   /* the game drops Batting Practice when no hitter was ever picked */ LS('sbPsb', kind === 'psb' ? '1' : '0'); window.open('../?v=' + Date.now().toString(36), '_blank'); }
+$('prBp').onclick = () => practice('bp'); $('prPsb').onclick = () => practice('psb');
 $('closeGame').onclick = () => { if (!playing) { stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 function finishPlay(done) {
