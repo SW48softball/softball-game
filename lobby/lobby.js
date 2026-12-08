@@ -259,7 +259,7 @@ function drawEvent() {
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
-    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
+    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
     $('hStart').disabled = r < 0 ? (n < 2 || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
     $('hostNote').textContent = r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
@@ -280,7 +280,9 @@ function drawEvent() {
   /* my line */
   const mine = assign[me.uid], myE = myEntries(d);
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
-    (st.status === 'hitting' && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')
+    (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
+    (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + pl(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
+    (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div><button class="go" id="rejoin">Back to my round</button>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
@@ -426,6 +428,9 @@ function maybePlay(force) {
   if (!should) { if (playing) finishPlay(false); return; }
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
+  /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
+  if (!force && !macTurn && myEntries(d).some(e => e !== slot && (sc0[e] || {}).done && (st.alive || []).includes(e))) return;
+  if (rulesErr) return;
   startPlay(key, mine, st.tb ? tbSw(st.tb.level) : (d.config || {}).pitches || 10, skOf(st), slot);
 }
 function startPlay(key, hitter, pitches, round, slot) {
@@ -459,12 +464,14 @@ setInterval(() => {
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
 }, 700);
+let rulesErr = false;
 function postScore(row) {
   const B = playing.base; if (B && !SIM) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
   const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
-  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), { ...row, name: playing.slot === MACU ? MAC : me.name }).catch(() => { playing.last = ''; });
+  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), { ...row, name: playing.slot === MACU ? MAC : me.name }).catch(e => { if (playing) playing.last = '';
+    if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
   if (row.done) { const me0 = playing; setTimeout(() => { if (playing === me0) finishPlay(true); }, 3500); }   /* let the game show "N HOME RUNS" first */
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
