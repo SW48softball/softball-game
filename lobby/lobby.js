@@ -1,4 +1,4 @@
-/* DW's Slow Pitch 27 - Home Run Derby lobby (multiplayer).
+/* DW's Slowpitch 27 - Home Run Derby lobby (multiplayer).
    Shared state lives in a Firebase Realtime Database (rules: firebase-rules.json).
    Each player hits his own round in the game (../index.html) inside an iframe on his own computer;
    this page reads the derby's own saved state (localStorage sbDerbyState, same origin) and posts the
