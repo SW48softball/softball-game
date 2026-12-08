@@ -255,9 +255,9 @@ function drawEvent() {
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
     $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
-    $('hStart').disabled = r < 0 ? (!n || Object.keys(players).some(u => !assign[u])) : false;
+    $('hStart').disabled = r < 0 ? (n < 2 || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
-    $('hostNote').textContent = r < 0 ? (n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
+    $('hostNote').textContent = r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. "End round now" counts what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
