@@ -469,6 +469,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   setTimeout(tick, 400);
 }
 $('closeGame').onclick = () => { if (!playing) { stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
+addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 function finishPlay(done) {
   if (!playing) return;
   if (done) dismissed = playing.key;
