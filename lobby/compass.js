@@ -89,9 +89,10 @@ export function cpSlot(cp, s, nameOf) {
 /* final places so far: {uid: place} for every hitter whose last game decided a place */
 export function cpFinal(cp) {
   const out = {};
-  for (const m of cp.m) { if (m.w == null || m.bye) continue;
+  for (const m of cp.m) { if (m.w == null) continue;
     const last = cpLastRd(cp, m.br); if (m.rd !== last) continue;
     const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, p = cp.places[m.br];
+    if (m.bye || W === BYE || L === BYE) { if (W && W !== BYE) out[W] = p; continue; }   /* a bye in a place game: the one player takes that place */
     out[W] = p; if (!cp.m.some(x => (x.a.m === m.id && x.a.t === 'L') || (x.b.m === m.id && x.b.t === 'L'))) out[L] = p + 1; }
   return out;
 }
