@@ -55,6 +55,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
 #play iframe{flex:1;border:0;height:100%}
+.kPr .dOnly{display:none!important}
 #closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #side{width:260px;background:rgba(7,11,17,.96);border-left:1px solid var(--line);padding:10px;overflow:auto;font-size:14px}
 #side h2{font-size:20px;color:var(--gold)}
@@ -175,15 +176,18 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <div id="mCreate" class="modal hide"><div class="card">
   <h2 class="cond" style="font-size:26px">Create an event</h2>
   <div class="row">
+    <div><label for="cKind">Event type</label><select id="cKind"><option value="derby" selected>Home Run Derby</option><option value="bp">Batting practice (everyone in the lobby can watch you live)</option><option value="psb">Pitching sandbox (everyone in the lobby can watch you live)</option></select></div>
+  </div>
+  <div class="row">
     <div><label for="cName">Event name</label><input id="cName" maxlength="40" placeholder="Wednesday Derby"></div>
     <div><label for="cPw">Password (leave empty for none)</label><input id="cPw" maxlength="40" type="text" autocomplete="off"></div>
   </div>
-  <div class="row">
+  <div class="row dOnly">
     <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
     <div><label for="cPer">Hitters per player</label><select id="cPer"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
     <div><label for="cFmt">Format</label><select id="cFmt"><option value="compass" selected>Compass bracket (head to head, everyone hits for a place)</option><option value="rounds">Rounds (top scores make the next round)</option></select></div>
   </div>
-  <div class="row hide" id="cCutRow">
+  <div class="row hide dOnly" id="cCutRow">
     <div><label for="cCut2">Make round 2 (top)</label><input id="cCut2" type="number" min="0" max="64" value="4"></div>
     <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
   </div>
@@ -204,16 +208,22 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div><label for="cDate">Game date</label><input id="cDate" type="date" value="2026-06-15"></div>
     <div class="muted" style="font-size:13px;align-self:end">Real weather shifts during play, so hitters on different computers may get slightly different wind.</div>
   </div>
-  <div class="row" style="margin-top:6px">
+  <div class="row dOnly" style="margin-top:6px">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cSame" type="checkbox" checked style="width:auto"> Same pitches for everyone</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMoney" type="checkbox" style="width:auto"> Moneyball (one pitch worth 2)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
   </div>
-  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's)</label>
-  <div class="row hide" id="cMacRow"><div><label for="cMacBy">Who hits as Macenko</label><select id="cMacBy"><option value="host">Me, the host (live, everyone watches: the champ hits first, then Macenko)</option><option value="cpu">The computer (in the champ's own game)</option></select></div></div>
-  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
-  <label style="display:flex;align-items:center;gap:10px">Hitter list (players get a random one from the ticked names) <button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button></label>
-  <div class="teams" id="cTeams"></div>
+  <div class="row">
+    <div><label for="cAnn">Announcer</label><select id="cAnn"><option value="brodie" selected>Brodie (pro voice)</option><option value="browser">Browser voice</option></select></div>
+    <div><label for="cMusic">Derby music</label><select id="cMusic"><option value="0" selected>Off</option><option value="1">On</option></select></div>
+    <div><label for="cCrowd">Crowd</label><select id="cCrowd"><option value="1" selected>On</option><option value="0">Off</option></select></div>
+  </div>
+  <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's)</label>
+  <div class="row hide dOnly" id="cMacRow"><div><label for="cMacBy">Who hits as Macenko</label><select id="cMacBy"><option value="host">Me, the host (live, everyone watches: the champ hits first, then Macenko)</option><option value="cpu">The computer (in the champ's own game)</option></select></div></div>
+  <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
+  <label class="dOnly" style="display:flex;align-items:center;gap:10px">Hitter list (players get a random one from the ticked names) <button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button></label>
+  <div class="teams dOnly" id="cTeams"></div>
   <div class="err" id="cErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="cCancel">Cancel</button><button class="go" id="cGo">Create</button></div>
 </div></div>
@@ -250,6 +260,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=27"></script>
+<script type="module" src="lobby.js?v=28"></script>
 </body>
 </html>
