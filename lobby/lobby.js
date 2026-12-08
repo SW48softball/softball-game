@@ -117,7 +117,7 @@ function drawLobby() {
   $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + '</span>').join('');
   voiceSync();
   const now = Date.now();
-  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && (now - (e.created || now)) < 36 * 3600e3)
+  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < 36 * 3600e3)
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
