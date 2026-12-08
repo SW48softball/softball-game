@@ -482,7 +482,10 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   setTimeout(tick, 400);
 }
 /* DW 2026-12-08: practice from the lobby (the game's own Batting Practice and Pitching sandbox, picked on its home screen) */
-function practice(kind) { if (playing) return; LS('sbGameType', kind === 'bp' ? 'bp' : 'game'); if (kind === 'bp' && !LS('sbBpBatter')) LS('sbBpBatter', 'Arlis Miller');   /* the game drops Batting Practice when no hitter was ever picked */ LS('sbPsb', kind === 'psb' ? '1' : '0'); window.open('../?v=' + Date.now().toString(36), '_blank'); }
+function practice(kind) { if (playing) return; LS('sbGameType', kind === 'bp' ? 'bp' : 'game'); if (kind === 'bp' && !LS('sbBpBatter')) LS('sbBpBatter', 'Arlis Miller');   /* the game drops Batting Practice when no hitter was ever picked */ LS('sbPsb', kind === 'psb' ? '1' : '0'); const w = window.open('../?v=' + Date.now().toString(36), '_blank'), t0 = Date.now();
+  const pick = () => { if (!w || w.closed || Date.now() - t0 > 60000) return; try { const doc = w.document, n = doc.querySelector('input[name="hsStart"][value="new"]'), m = doc.querySelector('input[name="hsType"][value="' + kind + '"]');
+    if (n && m) { if (!n.checked) n.click(); if (!m.checked) m.click(); return; } } catch (e) { } setTimeout(pick, 300); };
+  setTimeout(pick, 1500); }   /* not "Resume game": start this mode */
 $('prBp').onclick = () => practice('bp'); $('prPsb').onclick = () => practice('psb');
 $('closeGame').onclick = () => { if (!playing) { stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
@@ -519,6 +522,12 @@ function startPractice(kind) {
   onDisconnect(ref(db, 'events/' + cur.eid + '/live')).remove();
   update(ref(db, 'events/' + cur.eid + '/live'), { uid: me.uid, name: me.name, hitter: KIND[kind], step: 'practice', line: '', feed: [], t: serverTimestamp() }).catch(() => { });
   $('game').src = '../index.html?mp=1&v=' + Date.now().toString(36);   /* the game's home screen, that mode picked: choose the hitter or pitcher, then play */
+  /* DW 2026-12-08: the home screen opened on "Resume game"; pick "Start a new game" and this mode for him */
+  const t0 = Date.now(), pick = () => { if (!playing || !playing.practice || Date.now() - t0 > 60000) return;
+    try { const doc = $('game').contentDocument, n = doc && doc.querySelector('input[name="hsStart"][value="new"]'), m = doc && doc.querySelector('input[name="hsType"][value="' + kind + '"]');
+      if (n && m) { if (!n.checked) n.click(); if (!m.checked) m.click(); return; } } catch (e) { }
+    setTimeout(pick, 300); };
+  setTimeout(pick, 1500);
 }
 function stopPlay() {
   try { tvStop(); } catch (e) { } show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
