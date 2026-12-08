@@ -114,7 +114,8 @@ function enterLobby() {
 function drawLobby() {
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + esc(p.name) + (u === me.uid ? ' (you)' : '') + '</span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + '</span>').join('');
+  voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && (now - (e.created || now)) < 36 * 3600e3)
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
@@ -531,24 +532,30 @@ $('vMic').onchange = async () => {
     for (const P of Object.values(V.peers)) for (const sd of P.pc.getSenders()) if (sd.track && sd.track.kind === 'audio') await sd.replaceTrack(t);
     V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; }
 };
-$('vJoin').onclick = voiceJoin;
+$('vJoin').onclick = () => voiceJoin();
+/* DW 2026-12-08: voice in the main lobby too. Members sit under presence/<uid>/voice; hand-shakes under rtc/lobby/ */
+$('lvJoin').onclick = () => voiceJoin('lobby'); $('lvLeave').onclick = () => voiceLeave(); $('lvMute').onclick = () => setMute(!V.muted);
+const memRef = u => ref(db, V.eid === 'lobby' ? 'presence/' + u + '/voice' : 'eventData/' + V.eid + '/voice/' + u);
+function voiceMem(room) { if (room === 'lobby') { const m = {}; for (const [u, p] of Object.entries(lobbyPeople || {})) if (p && p.voice) m[u] = { name: p.name, muted: !!p.voice.muted }; return m; }
+  return (cur && cur.data && cur.data.voice) || {}; }
 $('vLeave').onclick = () => voiceLeave();
 $('vMute').onclick = $('sMute').onclick = () => setMute(!V.muted);
-async function voiceJoin() {
-  if (!cur || V.on) return; $('vErr').textContent = '';
-  if (!navigator.mediaDevices || !window.RTCPeerConnection) { $('vErr').textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
-  try { V.stream = await getMic(); } catch (e) { $('vErr').textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
+async function voiceJoin(room) {
+  const lob = room === 'lobby'; if ((!lob && !cur) || V.on) return; const ER = lob ? $('lvErr') : $('vErr'); ER.textContent = '';
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
+  try { V.stream = await getMic(); } catch (e) { ER.textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
   listMics();
-  V.on = true; V.eid = cur.eid; V.muted = false;
+  V.on = true; V.eid = lob ? 'lobby' : cur.eid; V.muted = false;
   try { V.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
   meter(me.uid, V.stream);
   const inbox = ref(db, 'rtc/' + V.eid + '/' + me.uid); await remove(inbox).catch(() => { });
   V.inbox = inbox;
   onChildAdded(inbox, s => subFrom(s.key));
   onChildRemoved(inbox, s => { const r = V.subs[s.key]; if (r) { off(r); delete V.subs[s.key]; } });
-  const mine = ref(db, 'eventData/' + V.eid + '/voice/' + me.uid);
+  const mine = memRef(me.uid);
   onDisconnect(mine).remove(); onDisconnect(inbox).remove();
-  await set(mine, { name: me.name, muted: false, t: serverTimestamp() });
+  await set(mine, lob ? { muted: false, t: serverTimestamp() } : { name: me.name, muted: false, t: serverTimestamp() });
+  voiceSync();
   drawVoice();
 }
 function subFrom(from) {
@@ -562,13 +569,13 @@ function voiceLeave() {
   for (const u of Object.keys(V.peers)) dropPeer(u);
   Object.values(V.subs).forEach(r => off(r)); V.subs = {}; if (V.inbox) { off(V.inbox); remove(V.inbox).catch(() => { }); V.inbox = null; }
   if (V.stream) V.stream.getTracks().forEach(t => t.stop()); V.stream = null;
-  remove(ref(db, 'eventData/' + eid + '/voice/' + me.uid)).catch(() => { });
+  remove(ref(db, eid === 'lobby' ? 'presence/' + me.uid + '/voice' : 'eventData/' + eid + '/voice/' + me.uid)).catch(() => { });
   try { V.ac && V.ac.close(); } catch (e) { } V.ac = null; V.an = {}; V.level = {};
   drawVoice();
 }
 function setMute(m) {
   if (!V.on) return; V.muted = m; V.stream.getAudioTracks().forEach(t => t.enabled = !m);
-  update(ref(db, 'eventData/' + V.eid + '/voice/' + me.uid), { muted: m }).catch(() => { }); drawVoice();
+  update(memRef(me.uid), { muted: m }).catch(() => { }); drawVoice();
 }
 function send(to, m) { push(ref(db, 'rtc/' + V.eid + '/' + to + '/' + me.uid), m).catch(() => { }); }
 function mkPeer(u, init) {
@@ -607,11 +614,10 @@ async function onSig(from, m) {
 }
 /* who is in voice: connect to newcomers (the lower id calls), drop leavers */
 function voiceSync() {
-  if (!cur) return;
-  const mem = (cur.data && cur.data.voice) || {};
-  if (V.on && V.eid === cur.eid) {
+  const room = V.on ? V.eid : null, mem = voiceMem(room);
+  if (V.on && (room === 'lobby' || (cur && room === cur.eid))) {
     if (!mem[me.uid] && V.stream) { /* our entry vanished (reconnect): put it back */
-      set(ref(db, 'eventData/' + V.eid + '/voice/' + me.uid), { name: me.name, muted: V.muted, t: serverTimestamp() }).catch(() => { }); }
+      set(memRef(me.uid), room === 'lobby' ? { muted: V.muted, t: serverTimestamp() } : { name: me.name, muted: V.muted, t: serverTimestamp() }).catch(() => { }); }
     for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u) mkPeer(u, true);
     for (const u of Object.keys(V.peers)) if (!mem[u]) dropPeer(u);
   }
@@ -628,6 +634,9 @@ setInterval(() => {
   if (ch) drawVoice();
 }, 150);
 function drawVoice() {
+  { const lm = voiceMem('lobby'), inL = V.on && V.eid === 'lobby'; show('lvJoin', !inL); show('lvMute', inL); show('lvLeave', inL); $('lvMute').textContent = V.muted ? 'Unmute' : 'Mute';
+    $('lvList').innerHTML = Object.entries(lm).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !inL ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
+      return '<span class="' + (inL && V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + esc(m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join('') || '<span class="muted" style="background:none">Nobody is on voice yet.</span>'; }
   const mem = (cur && cur.data && cur.data.voice) || {}, inV = V.on && cur && V.eid === cur.eid;
   show('vJoin', !inV); show('vMute', inV); show('vLeave', inV);
   $('vMute').textContent = $('sMute').textContent = V.muted ? 'Unmute' : 'Mute';
