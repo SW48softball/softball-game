@@ -233,7 +233,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- round results pop-up (everyone in the event) -->
 <div id="mRes" class="modal hide"><div class="card" style="max-width:1100px;width:96vw;max-height:92vh;overflow:auto">
-  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="mResT">Results</h2><span class="muted" id="mResN"></span><button id="mResX">Close</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="mResT">Results</h2><span class="muted" id="mResN"></span><button class="go hide" id="mResGo"></button><button id="mResX">Close</button></div>
   <div id="mResB"></div>
 </div></div>
 <!-- watching a live hit-off from the lobby -->
@@ -258,12 +258,13 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div id="side"><button id="sideBtn" title="Hide scores">›</button>
     <h2 id="sideTitle"></h2>
     <div class="muted" id="sideMe" style="margin:4px 0 8px"></div>
+    <div id="sideMatch" style="margin:0 0 10px"></div>
     <table><tbody id="sideBoard"></tbody></table>
     <div id="sideVoice" class="hide" style="margin-top:10px"><button id="sMute" style="width:100%">Mute</button><div class="people" id="sVList"></div></div>
     <div class="tip">Click the field once so your keys work, then press <b>Play Ball</b>. Swing with <b>0</b> (or your usual swing keys). Press <b>K</b> for all controls.</div>
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=39"></script>
+<script type="module" src="lobby.js?v=41"></script>
 </body>
 </html>

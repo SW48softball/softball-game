@@ -262,6 +262,7 @@ function drawEvent() {
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
   { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
   const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
+  let topHost = '';
   if (isHost) {
     const n = Object.keys(players).length;
     const drOn = !!(d.draft && d.draft.order && !d.draft.done);
@@ -282,6 +283,10 @@ function drawEvent() {
       if (left <= 0) { clearInterval(autoNext.iv); autoNext.iv = 0; hostAdvance(); return; }
       $('hostNote').textContent = 'Next step starts by itself in ' + left + ' s (or press the button).'; }, 500) }; }
     if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
+    /* DW 2026-12-09: a button between rounds to go on: in the results pop-up and at the top of the event */
+    { const go = between && !$('hStart').classList.contains('hide') && $('hStart').style.display !== 'none', txt = $('hStart').textContent;
+      show('mResGo', go); $('mResGo').textContent = txt + ' ▶';
+      if (go) topHost = '<button class="go" id="topNext" style="font-size:18px;padding:10px 18px">' + esc(txt) + ' ▶</button>'; }
     if (st.mac && st.macStep) liveMirror(d, st, sc, ev);
   }
   /* everyone: the results pop up at the end of each round */
@@ -290,9 +295,10 @@ function drawEvent() {
   /* my line */
   const mine = assign[me.uid], myE = myEntries(d);
   /* DW 2026-12-09: "Hit with your next hitter" / "Back to my round" sit at the top of the event, not under the board */
-  $('topGo').innerHTML = mine ? (''
+  $('topGo').innerHTML = topHost + (mine ? (''
     + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + pl(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
-    (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '';
+    (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
+  { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
@@ -583,6 +589,13 @@ function drawSide() {
   if (playing.practice) { $('sideTitle').textContent = KIND[playing.kind]; $('sideMe').textContent = 'Everyone in the lobby can watch you live.'; $('sideBoard').innerHTML = ''; return; }
   const d = cur.data, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {}, players = d.players || {}, assign = d.assign || {};
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
+  /* DW 2026-12-09: the current matchup, swings left, home runs and points so far */
+  try { const ME = playing.slot, my = { ...(sc[ME] || {}), ...(playing.row || {}) }, N = playing.pitches | 0, line = (nm, hit, x) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b><div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + (x.pts ?? x.hr ?? 0) + '</b> pts<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR · ' + (x.done ? 'done' : Math.max(0, N - (x.sw | 0)) + ' swing' + (N - (x.sw | 0) === 1 ? '' : 's') + ' left') + '</div></div></div>';
+    let opp = null, head = '';
+    if (st.cp && !st.mac) { const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), m = ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
+      if (m) { opp = m.A === ME ? m.B : m.A; head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb ? ' · hit-off' : ''); } }
+    $('sideMatch').innerHTML = (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], sc[opp] || {})) : '');
+  } catch (e) { }
   $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
@@ -968,6 +981,7 @@ function popResults(d, st, players, assign, cfg, ev) {
   show('mRes');
 }
 $('mResX').onclick = () => show('mRes', false);
+$('mResGo').onclick = () => { show('mRes', false); show('mResGo', false); hostAdvance(); };
 $('mRes').addEventListener('click', e => { if (e.target === $('mRes')) show('mRes', false); });
 
 
