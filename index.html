@@ -1559,7 +1559,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=457';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=458';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -10573,8 +10573,8 @@ function updateFlag(now,dt){
     if(WIND.mode==='random' && !WIND.base){ WIND.base={mph:(window.__rndWindMph?window.__rndWindMph():Math.round(Math.random()*12)), dir:(Math.random()-0.5)*360}; }   /* lobby games (mp=1): no big shift, every hitter gets the same wind */
     if(WIND.bigDone==null) WIND.bigDone=/[?&]mp=1/.test(location.search);   /* wind13 2026-12-08: one big shift a game at most */
     if(WIND.mode && WIND.mode!=='calm' && WIND.base){ const B=WIND.base, cl=(v,a,b)=>Math.max(a,Math.min(b,v)); if(!WIND.org) WIND.org={mph:B.mph, dir:B.dir};
-      if(hit && !WIND.bigDone && Math.random()<0.12){ WIND.bigDone=true; const sg=()=>Math.random()<0.5?-1:1; B.mph=cl(B.mph+sg()*(4+Math.random()*6),0,20); B.dir+=sg()*(45+Math.random()*60); WIND.org={mph:B.mph, dir:B.dir}; }
-      else if(hit && WIND.mode==='city'){ const O=WIND.org; B.mph=cl(B.mph+(Math.random()-0.5)*3, Math.max(0,O.mph-4), O.mph+4); B.dir=cl(B.dir+(Math.random()-0.5)*16, O.dir-25, O.dir+25); }
+      if(hit && !WIND.bigDone && Math.random()<0.12){ WIND.bigDone=true; const sg=()=>Math.random()<0.5?-1:1; B.mph=cl(B.mph+sg()*(4+Math.random()*6),0,20); B.dir+=sg()*(45+Math.random()*60); WIND.org={mph:B.mph, dir:B.dir}; WIND.trend=0; }
+      else if(hit){ const O=WIND.org; if(!WIND.trend) WIND.trend=Math.random()<0.5?-1:1; B.mph=cl(B.mph+WIND.trend*Math.random()*1.5, Math.max(0,O.mph-6), Math.min(25,O.mph+6)); if(WIND.mode==='city') B.dir=cl(B.dir+(Math.random()-0.5)*16, O.dir-25, O.dir+25); }   /* windtrend 2026-12-08: small changes one way, up to 6 mph from where it started */
       if(hit){ WIND.tMph=cl(B.mph+(Math.random()-0.5)*4,0,25); WIND.tDir=B.dir+(Math.random()-0.5)*24; }
       else { WIND.tMph=B.mph; WIND.tDir=B.dir; } } }
   const k=1-Math.exp(-dt*(WIND.mode&&WIND.mode!=='random'?1.5:0.4)); WIND.mph+=(WIND.tMph-WIND.mph)*k; WIND.dir+=(WIND.tDir-WIND.dir)*k;
@@ -10586,12 +10586,12 @@ function updateFlag(now,dt){
 const WIND_DIRS={outL:-35,outLC:-22,outC:0,outRC:22,outR:35,inL:145,inLC:158,inC:180,inRC:-158,inR:-145,lr:90,rl:-90};   /* wind13 2026-12-08 */
 function setWind(mode,mph,dir,mean){            // mode: random | calm | outL outC outR | inL inC inR | lr rl ; dir is where the wind blows TO
   WIND.mode=mode;
-  if(mode==='random'){ WIND.base=null; WIND.org=null; WIND.next=0; return; }
+  if(mode==='random'){ WIND.base=null; WIND.org=null; WIND.trend=0; WIND.next=0; return; }
   const m=mode==='calm'?0:Number(mph);
   WIND.tMph=m; WIND.tDir=dir!=null?Number(dir):(WIND_DIRS[mode]??WIND.dir); WIND.mean=mean;
   while(WIND.tDir-WIND.dir>180) WIND.tDir-=360; while(WIND.tDir-WIND.dir<-180) WIND.tDir+=360;   // swing the short way round
   WIND.mph=WIND.tMph; WIND.dir=WIND.tDir;   /* windsnap 2026-12-08: a picked wind applies at once (the easing only ran while the field was drawn) */
-  WIND.base={mph:m, dir:WIND.tDir}; WIND.org=null; WIND.next = (mode!=='calm' && WEATHER.change>0) ? performance.now()/1000+8+Math.random()*10 : Infinity;   // a picked wind can still shift (Wind change %)
+  WIND.base={mph:m, dir:WIND.tDir}; WIND.org=null; WIND.trend=0; WIND.next = (mode!=='calm' && WEATHER.change>0) ? performance.now()/1000+8+Math.random()*10 : Infinity;   // a picked wind can still shift (Wind change %)
 }
 function windText(){
   const m=Math.round(WIND.mph); if(m<3) return 'wind calm';
@@ -17557,7 +17557,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=457'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=458'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17793,7 +17793,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=457'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=458'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17950,7 +17950,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
       apply(); }catch(e){} },300);
 })();
 </script><script>/* wind13 2026-12-08 */ window.__rndWindMph=function(){ const r=Math.random(), b=r<0.4?0:r<0.7?1:r<0.9?2:3; return b===0?Math.floor(Math.random()*6):5*b+1+Math.floor(Math.random()*5); };</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=457'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=458'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18059,7 +18059,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=457'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=458'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18402,7 +18402,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=457'.slice(2); window.__gameVer=V;
+(function(){ const V='v=458'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
