@@ -1249,7 +1249,9 @@ let lChatAll = [], lChatKey = '';
 function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
-$('lobbyExit').onclick = () => { try { voiceLeave(); } catch (e) { } const go = () => { location.href = '../'; }; try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } };
+/* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
+function exitAll() { try { if (playing) { playing = null; LS('sbLobbyRound', null); } stopPlay(); } catch (e) { } try { voiceLeave(); } catch (e) { } const go = () => { location.href = 'left.html'; }; try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } }
+$('lobbyExit').onclick = exitAll; $('evExit').onclick = exitAll; $('playExit').onclick = exitAll;
 /* ---------- DW 2026-12-09: Edit event (host, before any hitters are handed out) ---------- */
 function openEdit() {
   const d = cur.data || {}, cfg = d.config || {}, ev = cur.ev || {};

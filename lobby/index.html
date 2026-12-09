@@ -57,7 +57,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #play iframe{flex:1;border:0;height:100%}
 #playWait{display:none;flex:1;overflow:auto;background:var(--bg,#0a0f16);padding-bottom:50px}#play.wait #playWait{display:block}#play.wait #side{display:none}#play.wait iframe{position:absolute;left:0;top:0;width:calc(100% - 260px);height:100%;visibility:hidden;pointer-events:none}
 .kPr .dOnly{display:none!important}
-#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
+#playExit{position:fixed;right:270px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #side{width:260px;background:rgba(7,11,17,.96);border-left:1px solid var(--line);padding:10px;overflow:auto;font-size:14px}
 #side h2{font-size:20px;color:var(--gold)}
 #side td{padding:4px 5px}
@@ -136,7 +136,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- 3. event room -->
 <div id="vEvent" class="wrap hide">
-  <div class="top"><h1 id="evTitle"></h1><span class="pill" id="evStage"></span><button id="leave">Back to lobby</button></div>
+  <div class="top"><h1 id="evTitle"></h1><span class="pill" id="evStage"></span><button id="leave">Back to lobby</button><button id="evExit" title="Leave the lobby" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit</button></div>
   <div class="grid">
     <div class="card">
       <div id="topGo" style="margin-bottom:10px"></div>
@@ -255,6 +255,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <div id="play" class="hide">
   <iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe>
   <div id="playWait"></div>
+  <button id="playExit" title="Leave the lobby">✕ Exit</button>
   <button id="closeGame" title="Close the game and go back to the event screen. Your round stays open: click Back to my round to finish it.">✕ Close game</button>
   <div id="side"><button id="sideBtn" title="Hide scores">›</button>
     <h2 id="sideTitle"></h2>
@@ -266,6 +267,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=43"></script>
+<script type="module" src="lobby.js?v=44"></script>
 </body>
 </html>
