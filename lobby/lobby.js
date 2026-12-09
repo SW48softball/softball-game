@@ -101,7 +101,7 @@ let lobbyEvents = {}, lobbyPeople = {};
 let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); });
-  voiceLeave(); unwatchAll(); cur = null; stopPlay(); if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
+  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null);
@@ -288,7 +288,33 @@ function drawEvent() {
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div><button class="go" id="rejoin">Back to my round</button>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
-  drawSide(); voiceSync();
+  drawSide(); voiceSync(); stayCheck();
+}
+/* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
+   Between his turns the game is unloaded and the event page (bracket, scores, results, the host's buttons, chat) shows in its place. */
+let stay = null, stayHome = null, stayLeft = null;
+function inMyPart() {
+  if (!cur) return false; const ev = cur.ev || {}, d = cur.data || {}, st = d.state || {};
+  if (ev.status === 'done' || (st.round ?? -1) < 0) return false;
+  if (ev.host === me.uid) return true;   /* the host runs the event to the end */
+  const mine = myEntries(d).filter(e => (d.assign || {})[e]); if (!mine.length) return false;
+  if (st.fmt === 'compass') return true;   /* compass: everyone hits for a place until the end */
+  return mine.some(e => (st.alive || []).includes(e));   /* rounds: until he is knocked out */
+}
+function stayOn() {
+  if (!cur || stay === cur.eid) return; stay = cur.eid; const v = $('vEvent'); stayHome = { p: v.parentNode, n: v.nextSibling };
+  $('playWait').appendChild(v); show('play'); stayMode();
+}
+function stayOff() {
+  if (!stay) return; stay = null; const v = $('vEvent'); if (stayHome && stayHome.p) stayHome.p.insertBefore(v, stayHome.n); stayHome = null;
+  $('play').classList.remove('wait'); if (!playing) show('play', false); $('closeGame').textContent = '✕ Close game';
+}
+function stayMode() { const w = !!stay && !playing; $('play').classList.toggle('wait', w); $('closeGame').textContent = w ? '✕ Leave the game screen' : '✕ Close game'; }
+function stayCheck() {
+  if (playing && !playing.practice) { stayOn(); stayMode(); return; }
+  if (stay && (!cur || cur.eid !== stay || !inMyPart())) { stayOff(); return; }
+  if (!stay && cur && stayLeft !== cur.eid && inMyPart()) stayOn();
+  stayMode();
 }
 
 let autoNext = { key: null }, resShown = null;
@@ -448,7 +474,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup, round);
-  show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -489,13 +515,13 @@ function practice(kind) { if (playing) return; LS('sbGameType', kind === 'bp' ? 
     if (n && m) { if (!n.checked) n.click(); if (!m.checked) m.click(); return; } } catch (e) { } setTimeout(pick, 300); };
   setTimeout(pick, 1500); }   /* not "Resume game": start this mode */
 $('prBp').onclick = () => practice('bp'); $('prPsb').onclick = () => practice('psb');
-$('closeGame').onclick = () => { if (!playing) { stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
+$('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 function finishPlay(done) {
   if (!playing) return;
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
   if (done) dismissed = playing.key;
-  playing = null; LS('sbLobbyRound', null); stopPlay(); setTimeout(drawEvent, 50);
+  playing = null; LS('sbLobbyRound', null); stopPlay(); stayMode(); setTimeout(drawEvent, 50);
 }
 /* DW 2026-12-08: Batting practice and Pitching sandbox as lobby events: the host plays, everyone in the lobby can watch live */
 const KIND = { bp: 'Batting practice', psb: 'Pitching sandbox' };
@@ -532,7 +558,7 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
-  try { tvStop(); } catch (e) { } show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
+  try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
 }
