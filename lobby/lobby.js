@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js?v=456';
-import * as CP from './compass.js?v=2';
+import * as CP from './compass.js?v=3';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -141,7 +141,9 @@ $('newEv').onclick = () => {
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
     ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
-  $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
+  /* DW 2026-12-09: remember the hitters picked last time, and a Clear all button */
+  if (saved && saved.length) document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));
+  $('cLast').classList.remove('hide'); $('cLast').textContent = 'Clear all'; $('cLast').onclick = e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => x.checked = false); };
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt') || 'compass'; $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
@@ -154,7 +156,7 @@ $('cCancel').onclick = () => show('mCreate', false);
 $('cGo').onclick = async () => {
   const name = $('cName').value.trim(), pw = $('cPwOn').value === '1' ? $('cPw').value : '', hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value);
   const pitches = parseInt($('cPitches').value) || 12;
-  const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
+  const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
   windRandom(setup);
   LS('sbLobbySetup', JSON.stringify(setup));
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
@@ -323,7 +325,7 @@ function stayOn() {
   $('playWait').appendChild(v); show('play'); stayMode();
 }
 function stayOff() {
-  if (!stay) return; stay = null; const v = $('vEvent'); if (stayHome && stayHome.p) stayHome.p.insertBefore(v, stayHome.n); stayHome = null;
+  if (!stay) return; stay = null; if (pre && !playing) stopPlay(); const v = $('vEvent'); if (stayHome && stayHome.p) stayHome.p.insertBefore(v, stayHome.n); stayHome = null;
   $('play').classList.remove('wait'); if (!playing) show('play', false); $('closeGame').textContent = '✕ Close game';
 }
 function stayMode() { const w = !!stay && !playing; $('play').classList.toggle('wait', w); $('closeGame').textContent = w ? '✕ Leave the game screen' : '✕ Close game'; }
@@ -459,7 +461,7 @@ function drawChat() { const cut = chatCut(), c = Object.values((cur && cur.data.
 setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
-const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbPsb', 'sbBpBatter'];
+const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbPsb', 'sbBpBatter'];
 let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
@@ -487,6 +489,9 @@ function startPlay(key, hitter, pitches, round, slot) {
   const left = Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
+  const usePre = !!(pre && !SIM && !isMac && !onAir && !base && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
+  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
+    $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
@@ -543,7 +548,9 @@ function finishPlay(done) {
   if (!playing) return;
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
   if (done) dismissed = playing.key;
-  playing = null; LS('sbLobbyRound', null); stopPlay(); stayMode(); setTimeout(drawEvent, 50);
+  playing = null; LS('sbLobbyRound', null);
+  if (done && stay && !SIM) { try { tvStop(); } catch (e) { } if (preload()) { stayMode(); setTimeout(drawEvent, 50); return; } }
+  stopPlay(); stayMode(); setTimeout(drawEvent, 50);
 }
 /* DW 2026-12-08: Batting practice and Pitching sandbox as lobby events: the host plays, everyone in the lobby can watch live */
 const KIND = { bp: 'Batting practice', psb: 'Pitching sandbox' };
@@ -580,10 +587,37 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
+  preDrop();
   try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
 }
+/* DW 2026-12-09: no loading screen between turns. When a turn ends and the player stays on the game screen, his next turn's game
+   loads right away behind the bracket and waits paused and silent; when the turn starts it is just un-paused. */
+let pre = null, preIv = 0;
+function preSig(hitter, left, round) { const su = ((cur && cur.data && cur.data.config) || {}).setup || {}; return hitter + '|' + left + '|' + (su.shift && su.wind !== 'city' && (parseInt(round) || 0) >= su.shift.round ? 's' : 'b'); }
+function preHold(on) { try { const w = $('game').contentWindow; if (!w || !w.document || w.location.href === 'about:blank') return;
+    const au = w.__sbAudio; if (au && au.state) { if (on && au.state === 'running') au.suspend().catch(() => { }); if (!on && au.state === 'suspended') au.resume().catch(() => { }); }
+    w.document.querySelectorAll('audio,video').forEach(m => { if (on) { if (!m.__lbMute) { m.__lbMute = 1; m.muted = true; } } else if (m.__lbMute) { m.__lbMute = 0; m.muted = false; } });
+    if (on) { if (w.speechSynthesis) w.speechSynthesis.cancel(); if (w.__setPaused) { w.__qpAt = Date.now(); if (!w.__paused) w.__setPaused(true, true); } }
+    else if (w.__setPaused && w.__paused) w.__setPaused(false, true); } catch (e) { } }
+function preNext() {   /* which of my hitters most likely hits next, and in which round */
+  const d = cur && cur.data, st = (d && d.state) || {}, cfg = (d && d.config) || {}; if (!d || st.mac || st.tb || (cur.ev || {}).status === 'done') return null;
+  const mine = myEntries(d).filter(e => (d.assign || {})[e]), sc = (d.scores || {})[skOf(st)] || {}, r = st.round | 0;
+  let e = mine.find(x => (st.alive || []).includes(x) && !(sc[x] || {}).done), round = r;
+  if (!e) { round = r + 1; const fin = st.cp ? CP.cpFinal(st.cp) : {}; e = mine.find(x => st.cp ? !fin[x] : (st.alive || []).includes(x)); }
+  if (!e) return null; const pitches = cfg.pitches || 10; return { e, hitter: d.assign[e], pitches, round, sig: preSig(d.assign[e], pitches, round) }; }
+function preload() {
+  if (SIM || playing || !cur || !stay) return false; const nx = preNext(); if (!nx) return false;
+  if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
+  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([nx.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
+  LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
+  applySetup((cur.data.config || {}).setup, nx.round);
+  pre = { sig: nx.sig, eid: cur.eid, t: Date.now() };
+  $('game').src = '../index.html?home=0&mp=1&dbn=' + nx.pitches + '&v=' + Date.now().toString(36);
+  clearInterval(preIv); preIv = setInterval(() => { if (!pre || playing) { clearInterval(preIv); preIv = 0; return; } preHold(true); }, 200);
+  return true; }
+function preDrop() { pre = null; clearInterval(preIv); preIv = 0; }
 function drawSide() {
   if (!cur || !playing) return;
   if (playing.practice) { $('sideTitle').textContent = KIND[playing.kind]; $('sideMe').textContent = 'Everyone in the lobby can watch you live.'; $('sideBoard').innerHTML = ''; return; }
@@ -600,7 +634,7 @@ function drawSide() {
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
    while the lobby page itself has focus (not a text box) is passed into the game */
-function focusGame() { try { const g = $('game'); g.focus(); g.contentWindow && g.contentWindow.focus(); } catch (e) { } }
+function focusGame() { if (pre && !playing) return; try { const g = $('game'); g.focus(); g.contentWindow && g.contentWindow.focus(); } catch (e) { } }
 $('game').addEventListener('load', () => { focusGame(); setTimeout(focusGame, 1500); });
 $('game').addEventListener('mouseenter', () => { if (!/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) focusGame(); });
 for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
@@ -770,7 +804,7 @@ function fillSetup() {
     $('cChg').oninput = () => $('cChgV').textContent = $('cChg').value;
   }
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
-  $('cMoney').checked = !!sv.money; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', '12');
+  $('cMoney').checked = !!sv.money; $('cStrikes').checked = !!sv.strikes; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', '12');
   $('cSame').checked = sv.same !== false; put('cAnn', sv.ann || 'brodie'); put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = () => show('cBonusRow', /^cs/.test($('cPark').value)); $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
   put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || ''); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
@@ -783,7 +817,7 @@ function setupText(st) {
   const ball = st.ball ? nm(OPTS.balls, st.ball).replace(/\s*\(.*$/, '') : "the field's usual ball";
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
   const L = ['Field: ' + esc(park), 'Ball: ' + esc(ball), 'Pitcher: ' + esc(st.pitcher || 'game pitcher'), 'Wind: ' + esc(wind)];   /* DW 2026-12-09: one piece of information per line */
-  if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champions bonus points');
+  if (st.strikes) L.push('Strikes only'); if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champions bonus points');
   return L.join('<br>') + '<br>';
 }
 /* DW 2026-12-08: Random wind = one of 12 directions, speed weighted toward light wind (0-5 mph 40%, 6-10 30%, 11-15 20%, 16-20 10%),
@@ -807,7 +841,7 @@ function applySetup(st, round) {
   if (st.wind === 'city') { LS('sbWind', 'city'); LS('sbWxDate', st.date || null); }
   else { LS('sbWind', st.dir || 'calm'); LS('sbWindPick', st.dir || 'calm'); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 })); } catch (e) { } }
   LS('sbDbPitcher', st.pitcher || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
-  LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
+  LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbStrikes', st.strikes ? '1' : null); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
   if (st.same === false) LS('sbDbSame', '0');
   LS('sbAnnBrodie', st.ann === 'browser' ? '0' : '1'); LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
 }
@@ -874,7 +908,8 @@ function openCard(name) {
   const t0 = Date.now(), go = () => { let w = null; try { w = f.contentWindow; } catch (e) { }
     const ld = w && w.document && w.document.getElementById('ldBar'), busy = ld && ld.isConnected && w.getComputedStyle(ld).display !== 'none' && w.getComputedStyle(ld).opacity !== '0';
     if (busy && Date.now() - t0 > 25000) { try { ld.remove(); } catch (e) { } }   /* the game's loading screen sits on top of the card */
-    if (w && w.__openPlayerCard && w.document.readyState === 'complete' && !(busy && Date.now() - t0 <= 25000)) { setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = ''; }, 300); return; }
+    if (w && w.__openPlayerCard && w.document.readyState === 'complete' && !(busy && Date.now() - t0 <= 25000)) { try { if (!w.document.getElementById('lbCardCss')) { const cs = w.document.createElement('style'); cs.id = 'lbCardCss'; cs.textContent = '#teamPick.home{display:none!important}'; w.document.head.appendChild(cs); } } catch (e) { }   /* DW 2026-12-09: the card, not the game's home screen */
+    setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = ''; }, 300); return; }
     if (Date.now() - t0 < 60000) setTimeout(go, 400); else $('mCardMsg').textContent = 'The player card did not load. Try again.'; };
   go();
 }
@@ -1286,3 +1321,18 @@ function drawDraft(d, isHost, players) {
   if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
     (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
 }
+
+/* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
+import { SK } from './stance_keys.js';
+{ let tip = null, loading = false, curH = null;
+  const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
+  const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
+  const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
+    if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
+    const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = n; tip.style.display = 'block';
+    const w = tip.offsetWidth || 200, h = tip.offsetHeight || 300; let L = x + 24, T = y - h / 2; if (L + w > innerWidth - 8) L = x - 24 - w; T = Math.max(8, Math.min(innerHeight - h - 8, T)); tip.style.left = L + 'px'; tip.style.top = T + 'px'; };
+  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label'); const inp = lab && lab.querySelector('input.cH'); if (inp) { curH = { n: inp.value, x: e.clientX, y: e.clientY }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
+  document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
+  document.addEventListener('click', hide, true); }

@@ -55,7 +55,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
 #play iframe{flex:1;border:0;height:100%}
-#playWait{display:none;flex:1;overflow:auto;background:var(--bg,#0a0f16);padding-bottom:50px}#play.wait #playWait{display:block}#play.wait iframe,#play.wait #side{display:none}
+#playWait{display:none;flex:1;overflow:auto;background:var(--bg,#0a0f16);padding-bottom:50px}#play.wait #playWait{display:block}#play.wait #side{display:none}#play.wait iframe{position:absolute;left:0;top:0;width:calc(100% - 260px);height:100%;visibility:hidden;pointer-events:none}
 .kPr .dOnly{display:none!important}
 #closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #side{width:260px;background:rgba(7,11,17,.96);border-left:1px solid var(--line);padding:10px;overflow:auto;font-size:14px}
@@ -213,6 +213,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="row dOnly" style="margin-top:6px">
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cSame" type="checkbox" checked style="width:auto"> Same pitches for everyone</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" title="Every pitch is a strike, anywhere in the zone"><input id="cStrikes" type="checkbox" style="width:auto"> Strikes only (anywhere in the zone)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMoney" type="checkbox" style="width:auto"> Moneyball (one pitch worth 2)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
@@ -265,6 +266,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=41"></script>
+<script type="module" src="lobby.js?v=43"></script>
 </body>
 </html>
