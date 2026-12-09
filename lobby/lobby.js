@@ -298,7 +298,7 @@ function drawEvent() {
   const mine = assign[me.uid], myE = myEntries(d);
   /* DW 2026-12-09: "Hit with your next hitter" / "Back to my round" sit at the top of the event, not under the board */
   $('topGo').innerHTML = topHost + (mine ? (''
-    + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + pl(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
+    + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + esc(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
     (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
   { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
