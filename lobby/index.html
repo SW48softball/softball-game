@@ -144,7 +144,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <h2 class="cond" style="font-size:22px" id="boardTitle">Hitters</h2>
       <table><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">Long</th><th class="n">Pitches</th></tr></thead><tbody id="board"></tbody></table>
       <div id="hostBar" class="hide" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <button id="hAssign">Pick random hitters</button>
+        <button id="hAssign">Pick random hitters</button><button id="hDraft" title="A random draft order; each player picks his hitter(s) from your list">Draft hitters</button><button id="hEdit" title="Change the event before hitters are handed out">Edit event</button>
         <button class="go" id="hStart">Start round 1</button>
         <button id="hEnd" class="hide">End round now</button>
         <button class="red" id="hDelete">Delete event</button>
@@ -175,7 +175,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- create event -->
 <div id="mCreate" class="modal hide"><div class="card">
-  <h2 class="cond" style="font-size:26px">Create an event</h2>
+  <h2 class="cond" style="font-size:26px" id="cTitle">Create an event</h2>
   <div class="row">
     <div style="display:none"><label for="cKind">Event type</label><select id="cKind"><option value="derby" selected>Home Run Derby</option><option value="bp">Batting practice (everyone in the lobby can watch you live)</option><option value="psb">Pitching sandbox (everyone in the lobby can watch you live)</option></select></div>
   </div>
@@ -263,6 +263,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=37"></script>
+<script type="module" src="lobby.js?v=38"></script>
 </body>
 </html>

@@ -134,7 +134,9 @@ function drawLobby() {
 }
 
 /* ---------- create ---------- */
+let editEid = null;
 $('newEv').onclick = () => {
+  editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
     ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
@@ -158,6 +160,7 @@ $('cGo').onclick = async () => {
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
   const kind = $('cKind').value;
+  if (editEid) return saveEdit(name, pw, hitters, pitches, setup, cut2, cutF);
   if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
@@ -223,9 +226,13 @@ function drawEvent() {
   const r = st.round ?? -1;
   $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + Object.keys(d.realPlayers || players).length + ' joined' :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  $('evRules').innerHTML = setupText(cfg.setup) + (cfg.pitches || 12) + ' pitches a hitter. ' + (cfg.fmt === 'compass' ? 'Compass bracket: head to head, winners move on, losers drop to the place brackets. Ties go to more home runs, then the longest home run.' :
-    (cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2. ' : '') + (cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals. ' : '') + 'Ties go to the longest home run.') +
-    (cfg.mac ? ' The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches).' : '.') : '') + '<br>Host: ' + esc(ev.hostName) + '. Hitter list: ' + (cfg.hitters || []).length + ' names.';
+  $('evRules').innerHTML = setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
+    cfg.fmt === 'compass' ? 'Compass bracket: head to head' : 'Rounds: top scores move on', cfg.fmt === 'compass' ? 'Winners move on, losers drop to the place brackets' : null,
+    cfg.fmt !== 'compass' && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, cfg.fmt !== 'compass' && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
+    cfg.fmt === 'compass' ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
+    cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
+    (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null,
+    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>');
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
@@ -257,7 +264,8 @@ function drawEvent() {
   const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
   if (isHost) {
     const n = Object.keys(players).length;
-    show('hAssign', r < 0); $('hAssign').disabled = !n;
+    const drOn = !!(d.draft && d.draft.order && !d.draft.done);
+    show('hAssign', r < 0 && !drOn); $('hAssign').disabled = !n; show('hDraft', r < 0 && !drOn && !Object.keys(assign).length); $('hDraft').disabled = !n; show('hEdit', r < 0 && !drOn && !Object.keys(assign).length);
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
@@ -288,7 +296,7 @@ function drawEvent() {
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div><button class="go" id="rejoin">Back to my round</button>';
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
-  drawSide(); voiceSync(); stayCheck();
+  drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck();
 }
 /* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
    Between his turns the game is unloaded and the event page (bracket, scores, results, the host's buttons, chat) shows in its place. */
@@ -752,8 +760,10 @@ function setupText(st) {
   if (!st) return '';
   const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
   const ball = st.ball ? nm(OPTS.balls, st.ball).replace(/\s*\(.*$/, '') : "the field's usual ball";
-  const wind = (st.rand ? 'random wind: ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? 'no wind' : (st.rand ? '' : 'wind ') + nm(OPTS.wind, st.dir).toLowerCase() + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? '. It can change once during the event' : '');
-  return 'Field: ' + esc(park) + '. Ball: ' + esc(ball) + '. Pitcher: ' + esc(st.pitcher || 'game pitcher') + '. ' + esc(wind[0].toUpperCase() + wind.slice(1)) + '.' + (st.money ? ' Moneyball.' : '') + (st.extra ? ' Last-ball homer keeps him hitting.' : '') + (st.bonus ? ' Champions bonus points.' : '') + '<br>';
+  const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
+  const L = ['Field: ' + esc(park), 'Ball: ' + esc(ball), 'Pitcher: ' + esc(st.pitcher || 'game pitcher'), 'Wind: ' + esc(wind)];   /* DW 2026-12-09: one piece of information per line */
+  if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champions bonus points');
+  return L.join('<br>') + '<br>';
 }
 /* DW 2026-12-08: Random wind = one of 12 directions, speed weighted toward light wind (0-5 mph 40%, 6-10 30%, 11-15 20%, 16-20 10%),
    picked once when the event is made so every hitter gets the same wind. A lobby derby is like one game: at most ONE big wind change,
@@ -1176,3 +1186,74 @@ function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || 
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 $('lobbyExit').onclick = () => { try { voiceLeave(); } catch (e) { } const go = () => { location.href = '../'; }; try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } };
+/* ---------- DW 2026-12-09: Edit event (host, before any hitters are handed out) ---------- */
+function openEdit() {
+  const d = cur.data || {}, cfg = d.config || {}, ev = cur.ev || {};
+  $('newEv').onclick(); editEid = cur.eid; $('cTitle').textContent = 'Edit the event'; $('cGo').textContent = 'Save changes';
+  $('cName').value = ev.name || '';
+  document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
+  const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
+  put('cFmt', cfg.fmt); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
+  if ($('cCut2').tagName === 'SELECT') put('cCut2', cfg.cut2); else $('cCut2').value = cfg.cut2 || 0;
+  if ($('cCutF').tagName === 'SELECT') put('cCutF', cfg.cutF); else $('cCutF').value = cfg.cutF || 0;
+  $('cPlay').checked = !!cfg.hostPlays; $('cMac').checked = !!cfg.mac; $('cFmt').onchange(); $('cMac').onchange();
+  const keep = LS('sbLobbySetup'); LS('sbLobbySetup', JSON.stringify(cfg.setup || {})); fillSetup(); LS('sbLobbySetup', keep);
+  $('cPwOn').value = ev.hasPw ? '1' : '0'; $('cPwRow').style.display = ev.hasPw ? '' : 'none'; $('cPw').value = ''; $('cPw').placeholder = ev.hasPw ? 'Leave empty to keep the same password' : 'Players type this to join';
+}
+async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
+  const eid = editEid, ev = cur && cur.eid === eid ? cur.ev || {} : {}, d = cur.data || {}, wantPw = $('cPwOn').value === '1';
+  if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
+  if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
+  if (wantPw && !pw.trim() && !ev.hasPw) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
+  if (d.assign || ((d.state || {}).round ?? -1) >= 0) { $('cErr').textContent = 'Hitters are already handed out, so the event can no longer be changed.'; return; }
+  $('cGo').disabled = true;
+  try {
+    if (wantPw && pw.trim()) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
+    if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
+    await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
+    const old = d.config || {};
+    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
+    LS('sbLobbyHitters', JSON.stringify(hitters));
+    show('mCreate', false); editEid = null;
+  } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
+  $('cGo').disabled = false;
+}
+$('hEdit').onclick = () => openEdit();
+
+/* ---------- DW 2026-12-09: Draft: a random draft order, then each player picks his hitter(s) from the event's list.
+   Snake order when a player has 2+ hitters (1-2-3, 3-2-1, ...). A pick is saved by the player under scores/draft/<entry>
+   (the only place a player may write); every computer works out the same draft from those picks, and the host's
+   computer hands the hitters out when the last pick is in. ---------- */
+function draftSeq(dr) { const o = dr.order || [], per = Math.max(1, dr.per | 0), q = []; for (let k = 1; k <= per; k++) { const row = k % 2 ? o : o.slice().reverse(); for (const u of row) q.push(k === 1 ? u : u + '~' + k); } return q; }
+function draftState(d) {
+  const dr = d.draft, hs = ((d.config || {}).hitters || []); if (!dr || !dr.order) return null;
+  const picks = (d.scores || {}).draft || {}, seq = draftSeq(dr), got = {}, taken = new Set(); let turn = null, n = 0;
+  for (const e of seq) { const p = (picks[e] || {}).pick; if (p && hs.includes(p) && !taken.has(p)) { got[e] = p; taken.add(p); n++; } else { turn = e; break; } }
+  return { dr, seq, got, taken, turn, done: !turn, left: hs.filter(h => !taken.has(h)) };
+}
+$('hDraft').onclick = async () => {
+  const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = (d.config || {}).hitters || [];
+  if (us.length * per > hs.length) { $('hostNote').textContent = 'Not enough hitters in the list for a draft: ' + us.length + ' players x ' + per + ' = ' + us.length * per + ' picks, but only ' + hs.length + ' hitters. Edit the event and tick more.'; return; }
+  await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { });
+  await set(ref(db, 'eventData/' + cur.eid + '/draft'), { order: us, per, t: serverTimestamp() });
+};
+async function draftCancel() { await remove(ref(db, 'eventData/' + cur.eid + '/draft')); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); }
+let draftFin = '';
+function drawDraft(d, isHost, players) {
+  let box = $('draftBox'); if (!box) { box = document.createElement('div'); box.id = 'draftBox'; box.style.marginTop = '12px'; $('myBar').before(box); }
+  const S = draftState(d);
+  if (!S || d.assign) { box.innerHTML = ''; return; }
+  const nm = e => esc(((players[own(e)] || {}).name) || '?') + (e.includes('~') ? ' #' + e.split('~')[1] : '');
+  const myTurn = S.turn && own(S.turn) === me.uid;
+  box.innerHTML = '<div class="big">Hitter draft</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(S.got[e]) : '') + '</span>').join('') + '</div>'
+    + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
+      : myTurn ? '<div style="color:var(--green);font-weight:700;margin:6px 0">Your pick' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + S.left.map(h => '<button class="dPick" data-h="' + esc(h) + '">' + esc(h) + '</button>').join('') + '</div>'
+      : '<div class="muted">Waiting for <b>' + nm(S.turn) + '</b> to pick.</div>')
+    + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
+  box.querySelectorAll('.dPick').forEach(b => b.onclick = () => { box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
+  const da = $('dAuto'); if (da) da.onclick = () => { const h = S.left[Math.floor(Math.random() * S.left.length)]; set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: h, at: serverTimestamp(), auto: true }); };
+  const dc = $('dCancel'); if (dc) dc.onclick = () => draftCancel();
+  if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
+    (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
+}
