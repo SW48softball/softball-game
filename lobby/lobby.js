@@ -970,7 +970,14 @@ function popResults(d, st, players, assign, cfg, ev) {
       m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
     if (st.tb) title = 'Hit-off results';
     if (ev.status === 'done' && st.champ) title = 'Final results';
-    body = '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
+    /* DW 2026-12-09: final 1-8 standings at the top of the final results */
+    let stand = '';
+    if (ev.status === 'done') { try { CP.cpResolve(cp); const fin = CP.cpFinal(cp), tot = {};
+      for (const [k, R] of Object.entries(d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0 }; t.pts += PTS(x); t.hr += x.hr | 0; t.long = Math.max(t.long, x.long | 0); } }
+      const us = Object.keys(fin).filter(u => u !== CP.BYE && fin[u]).sort((a, b) => fin[a] - fin[b]);
+      if (us.length) stand = '<h3 class="cond" style="font-size:21px;margin:0 0 6px">Final standings</h3><table style="margin-bottom:14px"><thead><tr><th>Place</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">HR</th><th class="n">Longest</th></tr></thead><tbody>' +
+        us.map(u => { const t = tot[u] || {}; return '<tr' + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + CP.ordinal(fin[u]) + '</td><td>' + esc((players[u] || {}).name || '?') + '</td><td>' + pl(assign[u]) + '</td><td class="n">' + (t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + '</td><td class="n">' + (t.long ? t.long + ' ft' : '') + '</td></tr>'; }).join('') + '</tbody></table>'; } catch (e) { } }
+    body = stand + '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
   } else {
     const rows = roundRows(d, st, r);
     body = '<table><tbody>' + rows.map((x, k) => '<tr><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + PTS(x) + ' pts</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td></tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
