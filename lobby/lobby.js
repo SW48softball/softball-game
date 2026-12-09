@@ -141,7 +141,7 @@ $('newEv').onclick = () => {
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
   $('cLast').classList.toggle('hide', !(saved && saved.length)); $('cLast').onclick = () => document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));   /* DW: start with no hitters ticked */
   $('cName').value = me.name + "'s Derby";
-  fillSetup(); $('cPw').value = ''; $('cErr').textContent = '';
+  fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt') || 'compass'; $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
   $('cFmt').onchange = () => show('cCutRow', $('cFmt').value === 'rounds'); $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cFmt').onchange(); $('cMac').onchange();
@@ -150,13 +150,14 @@ $('newEv').onclick = () => {
 };
 $('cCancel').onclick = () => show('mCreate', false);
 $('cGo').onclick = async () => {
-  const name = $('cName').value.trim(), pw = $('cPw').value, hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value);
+  const name = $('cName').value.trim(), pw = $('cPwOn').value === '1' ? $('cPw').value : '', hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value);
   const pitches = parseInt($('cPitches').value) || 12;
   const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
   LS('sbLobbySetup', JSON.stringify(setup));
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
   const kind = $('cKind').value;
+  if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
