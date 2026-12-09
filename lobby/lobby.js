@@ -108,7 +108,7 @@ function enterLobby() {
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
-  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; });
+  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
 function drawLobby() {
@@ -437,7 +437,7 @@ $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur
   push(ref(db, 'eventData/' + cur.eid + '/chat'), { n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
-function drawChat() { const c = Object.values((cur && cur.data.chat) || {}).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
+function drawChat() { const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
   if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('chat').scrollTop = 1e6; }
 setInterval(() => { if (cur) drawChat(); }, 500);
 
@@ -1168,3 +1168,11 @@ function tvSoundBtn(box) {
     b.onclick = () => { const v = box.querySelector('video'), on = !(v && !v.muted); LS('sbLobbyTvSound', on ? '1' : '0'); if (v) { v.muted = !on; v.play().catch(() => { }); } if (!on && window.speechSynthesis) speechSynthesis.cancel(); tvSoundBtn(box); }; }
   const v = box.querySelector('video'); b.textContent = v && !v.muted ? '🔊 Sound on' : '🔇 Click for sound';
 }
+/* DW 2026-12-09: the chats clear every day at 2 AM Eastern (older lines are no longer shown) */
+function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
+  const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
+let lChatAll = [], lChatKey = '';
+function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; }
+setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
+/* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
+$('lobbyExit').onclick = () => { try { voiceLeave(); } catch (e) { } const go = () => { location.href = '../'; }; try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } };
