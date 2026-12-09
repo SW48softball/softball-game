@@ -302,39 +302,55 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenR
 ],
 [
 "calm",
-"Calm"
-],
-[
-"outL",
-"Out to left"
-],
-[
-"outC",
-"Out to center"
-],
-[
-"outR",
-"Out to right"
+"No wind"
 ],
 [
 "inL",
 "In from left"
 ],
 [
+"inLC",
+"In from left center"
+],
+[
 "inC",
 "In from center"
+],
+[
+"inRC",
+"In from right center"
 ],
 [
 "inR",
 "In from right"
 ],
 [
-"lr",
-"Left to right"
+"rl",
+"Across from right to left"
 ],
 [
-"rl",
-"Right to left"
+"lr",
+"Across from left to right"
+],
+[
+"outL",
+"Out to left"
+],
+[
+"outLC",
+"Out to left center"
+],
+[
+"outC",
+"Out to center"
+],
+[
+"outRC",
+"Out to right center"
+],
+[
+"outR",
+"Out to right"
 ]
 ],
 "pitchers": [

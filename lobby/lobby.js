@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } f
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
-import { OPTS } from './options.js?v=433';
+import { OPTS } from './options.js?v=456';
 import * as CP from './compass.js?v=2';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
@@ -153,6 +153,7 @@ $('cGo').onclick = async () => {
   const name = $('cName').value.trim(), pw = $('cPwOn').value === '1' ? $('cPw').value : '', hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value);
   const pitches = parseInt($('cPitches').value) || 12;
   const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
+  windRandom(setup);
   LS('sbLobbySetup', JSON.stringify(setup));
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
@@ -446,7 +447,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
-  applySetup((cur.data.config || {}).setup);
+  applySetup((cur.data.config || {}).setup, round);
   show('mRes', false); show('play'); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
@@ -725,11 +726,25 @@ function setupText(st) {
   if (!st) return '';
   const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
   const ball = st.ball ? nm(OPTS.balls, st.ball).replace(/\s*\(.*$/, '') : "the field's usual ball";
-  const wind = st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? 'no wind' : 'wind ' + nm(OPTS.wind, st.dir).toLowerCase() + ' at ' + st.mph + ' mph' + (st.chg ? ', changing ' + st.chg + '%' : ''));
+  const wind = (st.rand ? 'random wind: ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? 'no wind' : (st.rand ? '' : 'wind ') + nm(OPTS.wind, st.dir).toLowerCase() + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? '. It can change once during the event' : '');
   return 'Field: ' + esc(park) + '. Ball: ' + esc(ball) + '. Pitcher: ' + esc(st.pitcher || 'game pitcher') + '. ' + esc(wind[0].toUpperCase() + wind.slice(1)) + '.' + (st.money ? ' Moneyball.' : '') + (st.extra ? ' Last-ball homer keeps him hitting.' : '') + (st.bonus ? ' Champions bonus points.' : '') + '<br>';
 }
-function applySetup(st) {
+/* DW 2026-12-08: Random wind = one of 12 directions, speed weighted toward light wind (0-5 mph 40%, 6-10 30%, 11-15 20%, 16-20 10%),
+   picked once when the event is made so every hitter gets the same wind. A lobby derby is like one game: at most ONE big wind change,
+   and it starts at a round (so everyone in that round hits in the same wind). The game itself makes no big shift in lobby play (mp=1). */
+const WDIRS = { inL: 145, inLC: 158, inC: 180, inRC: -158, inR: -145, rl: -90, lr: 90, outL: -35, outLC: -22, outC: 0, outRC: 22, outR: 35 };
+const rndMph = () => { const r = Math.random(), b = r < 0.4 ? 0 : r < 0.7 ? 1 : r < 0.9 ? 2 : 3; return b === 0 ? Math.floor(Math.random() * 6) : 5 * b + 1 + Math.floor(Math.random() * 5); };
+function windRandom(st) {
+  const keys = Object.keys(WDIRS), pick = a => a[Math.floor(Math.random() * a.length)];
+  if (st.wind === 'rand') { st.wind = 'pick'; st.rand = true; st.dir = pick(keys); st.mph = rndMph(); st.chg = 20; }
+  if (st.wind === 'pick' && st.dir !== 'calm' && st.chg > 0 && Math.random() < 0.5) {
+    const a0 = WDIRS[st.dir], far = keys.filter(k => { const d = Math.abs(((WDIRS[k] - a0) % 360 + 540) % 360 - 180); return d >= 45; });
+    st.shift = { round: 2 + Math.floor(Math.random() * 2), dir: pick(far), mph: Math.max(0, Math.min(20, st.mph + (Math.random() < 0.5 ? -1 : 1) * (4 + Math.floor(Math.random() * 7)))) };
+  }
+}
+function applySetup(st, round) {
   if (!st) return;
+  if (st.shift && st.wind !== 'city' && (parseInt(round) || 0) >= st.shift.round) st = Object.assign({}, st, { dir: st.shift.dir, mph: st.shift.mph });
   LS('sbPark', (st.park && !OFFP(st.park)) ? st.park : 'cs3');
   LS('sbBall', st.ball || null);
   if (st.wind === 'city') { LS('sbWind', 'city'); LS('sbWxDate', st.date || null); }
