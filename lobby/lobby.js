@@ -195,7 +195,7 @@ $('pwGo').onclick = async () => {
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
-  voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
+  openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid);
@@ -289,12 +289,15 @@ function drawEvent() {
   drawLive(ev);
   /* my line */
   const mine = assign[me.uid], myE = myEntries(d);
+  /* DW 2026-12-09: "Hit with your next hitter" / "Back to my round" sit at the top of the event, not under the board */
+  $('topGo').innerHTML = mine ? (''
+    + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + pl(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
+    (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '';
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
-    (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + pl(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
-    (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')
+    ''
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
-  if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div><button class="go" id="rejoin">Back to my round</button>';
+  if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck();
 }
@@ -451,6 +454,7 @@ setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
 const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbPsb', 'sbBpBatter'];
+let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
   if (!cur || (playing && playing.practice)) return;
@@ -465,7 +469,7 @@ function maybePlay(force) {
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
   /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
-  if (!force && !macTurn && myEntries(d).some(e => e !== slot && (sc0[e] || {}).done && (st.alive || []).includes(e))) return;
+  if (!force && !macTurn && Date.now() - openedAt > 20000 && myEntries(d).some(e => e !== slot && (sc0[e] || {}).done && (st.alive || []).includes(e))) return;
   if (rulesErr) return;
   startPlay(key, mine, st.tb ? tbSw(st.tb.level) : (d.config || {}).pitches || 10, skOf(st), slot);
 }
@@ -490,6 +494,10 @@ function startPlay(key, hitter, pitches, round, slot) {
 /* read the derby's own saved state and post it */
 setInterval(() => {
   if (!playing || SIM || playing.practice) return;
+  /* DW 2026-12-09: the game's own derby end card and "The Home Run Derby Champion is ..." call never show in the lobby (his part of the event isn't the whole derby) */
+  try { const w = $('game').contentWindow, gd = w && w.document;
+    if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
+    const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
   let s = null; try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
   const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
