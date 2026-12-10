@@ -153,7 +153,7 @@ export function cpWinnerGoes(cp, m) {
 /* slot label before it is filled: seed name, "W5" or "L5" */
 export function cpSlot(cp, s, nameOf) {
   if (s.e != null) { const u = s.e < (cp.seeds || []).length ? cp.seeds[s.e] : BYE; return u === BYE ? 'Bye' : nameOf(u); }
-  const m = cp.m[s.m]; if (!m.g) { const v = cpVal(cp, s); return v && v !== BYE ? nameOf(v) : 'Bye'; }   /* a bye: the hitter who got it */
+  const m = cp.m[s.m]; if (!m.g) { const v = cpVal(cp, s); return v && v !== BYE ? nameOf(v) : v == null ? '—' : 'Bye'; }   /* a bye: the hitter who got it (— = not decided yet) */
   return (s.t === 'W' ? 'W' : 'L') + m.g;
 }
 /* final places so far: {uid: place} for every hitter whose last game decided a place */

@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=456';
-import * as CP from './compass.js?v=5';
+import * as CP from './compass.js?v=6';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -424,7 +424,7 @@ function stayOn() {
   $('playWait').appendChild(v); show('play'); stayMode();
 }
 function stayOff() {
-  if (!stay) return; stay = null; if (pre && !playing) stopPlay(); const v = $('vEvent'); if (stayHome && stayHome.p) stayHome.p.insertBefore(v, stayHome.n); stayHome = null;
+  if (!stay) return; stay = null; if ((pre || held) && !playing) stopPlay(); const v = $('vEvent'); if (stayHome && stayHome.p) stayHome.p.insertBefore(v, stayHome.n); stayHome = null;
   $('play').classList.remove('wait'); if (!playing) show('play', false); $('closeGame').textContent = '✕ Close game';
 }
 function stayMode() { const w = !!stay && !playing; $('play').classList.toggle('wait', w); $('closeGame').textContent = w ? '✕ Leave the game screen' : '✕ Close game'; }
@@ -590,7 +590,7 @@ function maybePlay(force) {
   const key = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + (st.t || '') + '/' + slot;
   const sc = ((d.scores || {})[skOf(st)] || {})[slot] || {};
   const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
-  if (!should) { if (playing) finishPlay(false); return; }
+  if (!should) { if (playing) finishPlay(!!(playing.slot && (sc0[playing.slot] || {}).done)); return; }   /* my turn is over (done): keep the game for the next turn */
   if (playing && playing.key === key) return;
   if (!force && dismissed === key) return;
   /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
@@ -606,6 +606,14 @@ function startPlay(key, hitter, pitches, round, slot) {
   const left = Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
+  /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
+  const hw = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && held.ws === windPart(st0.round) ? gameWin() : null;
+  if (hw) { heldDrop(); preDrop();
+    LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round);
+    let ok = false; try { ok = hw.__dbTurn({ names: [hitter], n: left }); } catch (e) { }
+    if (ok) { show('mRes', false); show('play'); stayOn(); stayMode(); tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
+      $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
+  heldDrop();
   const usePre = !!(pre && !SIM && !isMac && !onAir && !base && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
   if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
@@ -731,7 +739,7 @@ function finishPlay(done) {
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
   if (done) dismissed = playing.key;
   playing = null; LS('sbLobbyRound', null);
-  if (done && stay && !SIM) { try { tvStop(); } catch (e) { } if (preload()) { stayMode(); setTimeout(drawEvent, 50); return; } }
+  if (done && stay && !SIM) { try { tvStop(); } catch (e) { } if (holdGame()) { stayMode(); setTimeout(drawEvent, 50); return; } if (preload()) { stayMode(); setTimeout(drawEvent, 50); return; } }
   stopPlay(); stayMode(); setTimeout(drawEvent, 50);
 }
 /* DW 2026-12-08: Batting practice and Pitching sandbox as lobby events: the host plays, everyone in the lobby can watch live */
@@ -769,7 +777,7 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
-  preDrop();
+  preDrop(); heldDrop();
   try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
@@ -800,6 +808,17 @@ function preload() {
   clearInterval(preIv); preIv = setInterval(() => { if (!pre || playing) { clearInterval(preIv); preIv = 0; return; } preHold(true); }, 200);
   return true; }
 function preDrop() { pre = null; clearInterval(preIv); preIv = 0; }
+/* DW 2026-12-10: one game for the whole event. When a turn ends the game stays open (paused, silent) behind the bracket and results;
+   the next turn starts in it at once through the game's window.__dbTurn (game patch dbturn, v479+). No reload between turns. */
+let held = null, heldIv = 0;
+const gameWin = () => { try { const w = $('game').contentWindow; return w && w.location.href !== 'about:blank' && w.__dbTurn ? w : null; } catch (e) { return null; } };
+const windPart = round => preSig('', 0, round).split('|')[2];
+function holdGame() {
+  if (SIM || !cur || !stay || !gameWin()) return false;
+  held = { eid: cur.eid, ws: windPart((cur.data.state || {}).round | 0) }; $('play').classList.add('held');
+  clearInterval(heldIv); heldIv = setInterval(() => { if (!held || playing) { clearInterval(heldIv); heldIv = 0; return; } preHold(true); }, 200); preHold(true);
+  return true; }
+function heldDrop() { held = null; clearInterval(heldIv); heldIv = 0; $('play').classList.remove('held'); }
 function drawSide() {
   if (!cur || !playing) return;
   if (playing.practice) { $('sideTitle').textContent = KIND[playing.kind]; $('sideMe').textContent = 'Everyone in the lobby can watch you live.'; $('sideBoard').innerHTML = ''; return; }
