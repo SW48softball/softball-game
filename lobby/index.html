@@ -203,7 +203,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div id="cPwRow" style="display:none"><label for="cPw">Event password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
   <div class="row dOnly">
-    <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
+    <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     <div><label for="cPer">Hitters per player</label><select id="cPer"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
     <div><label for="cFmt">Event type</label><select id="cFmt"><option value="compass" selected>Compass bracket (everyone hits for a place)</option><option value="single">Single elimination bracket</option><option value="double">Double elimination bracket</option><option value="drop">Drop Down bracket (first-game losers drop to Consolation)</option><option value="rr">Round robin (everyone hits against everyone)</option><option value="mvy">Me vs You (one on one)</option><option value="rounds">Round by Round Knockout (top scores move on)</option></select></div>
     <div id="cSizeRow"><label for="cSize">Hitters in the bracket</label><select id="cSize"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></div>
@@ -294,6 +294,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=56"></script>
+<script type="module" src="lobby.js?v=57"></script>
 </body>
 </html>
