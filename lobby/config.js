@@ -10,3 +10,6 @@ const LIVE = {   /* DW's project "DWs Slowpitch 27", 2026-12-02 */
 };
 const EMU = { apiKey: 'demo-key', authDomain: 'demo-derby.firebaseapp.com', projectId: 'demo-derby', databaseURL: 'http://127.0.0.1:9000?ns=demo-derby-default-rtdb', appId: 'demo' };
 export const FIREBASE_CONFIG = /[?&]emu=/.test(location.search) ? EMU : LIVE;
+
+/* DW 2026-12-10: sign-ups (name + email) are also sent to DW's Google Sheet through his Apps Script web app. Paste its /exec URL here. */
+export const SHEET_URL = '';

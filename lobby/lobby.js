@@ -4,10 +4,10 @@
    this page reads the derby's own saved state (localStorage sbDerbyState, same origin) and posts the
    score live. The host (whoever created the event) picks hitters, starts rounds and makes the cuts. */
 import { initializeApp } from './fb/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from './fb/firebase-auth.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
-import { FIREBASE_CONFIG } from './config.js';
+import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=456';
 import * as CP from './compass.js?v=5';
 
@@ -60,11 +60,84 @@ const watchers = [];
 function watch(r, fn) { onValue(r, fn); watchers.push(r); }
 function unwatchAll() { while (watchers.length) off(watchers.pop()); }
 
-onAuthStateChanged(auth, u => { if (u && !me) start(u); });
-signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; });
+onAuthStateChanged(auth, u => { if (u && (!me || me.uid !== u.uid)) start(u); });
+(auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => { if (!auth.currentUser) signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; }); });
 
-function start(u) {
+/* DW 2026-12-10: sign up the first time with a username + email (+ password, so the name is yours on any computer).
+   A username is yours until you delete it. DW, Dale Weiser, DW2 and EW are reserved (owner passcode).
+   Accounts switch on once the new database rules are published (usernames/ readable); until then the old name box works as before. */
+let ACCT = null;   /* null = not checked yet, true = sign-ups on, false = old rules */
+const ukey = n => cleanName(n).toLowerCase().replace(/[^a-z0-9]/g, '');
+const RES_KEY = /^(dw|dw2|ew|daleweiser)$/;
+async function acctOn() { if (ACCT != null) return ACCT; try { await get(ref(db, 'usernames/zz')); ACCT = true; } catch (e) { ACCT = false; } return ACCT; }
+let acMode = 'up';
+function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a username (signed in, no name yet), ren = change name */
+  acMode = mode; ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
+  show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
+  $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
+  show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in');
+  show('acForgot', mode === 'in'); show('acDel', mode === 'ren'); show('ownerBox', false); $('nameErr').textContent = '';
+  $('nameH').textContent = mode === 'up' ? 'Sign up to play (first time only)' : mode === 'in' ? 'Sign in' : mode === 'pick' ? 'Pick your username' : 'Change your username';
+  $('nameLbl').textContent = 'Username (what everyone sees)';
+  $('acPw').autocomplete = mode === 'up' ? 'new-password' : 'current-password';
+  $('nameGo').textContent = mode === 'up' ? 'Sign up and enter' : mode === 'in' ? 'Sign in' : mode === 'pick' ? 'Take this name' : 'Save new name';
+  $('acNote').textContent = mode === 'up' ? 'Your username is yours until you delete it. Your email is private: only the game\'s owner sees it.' : mode === 'ren' ? 'Your old name is freed for others once you save a new one.' : '';
+  if (mode !== 'in') { $('nameIn').value = me && me.name || ''; $('nameIn').focus(); } else $('acEmail').focus();
+}
+$('acUp').onclick = () => acShow('up'); $('acIn').onclick = () => acShow('in');
+$('acOut').onclick = async () => { LS(NAMEKEY, null); LS('sbLobbyEv', null); try { if (presRef) await remove(presRef); } catch (e) { } me = null; await signOut(auth); signInAnonymously(auth).catch(() => { }); };
+$('acForgot').onclick = async e => { e.preventDefault(); const em = $('acEmail').value.trim(); if (!em) { $('nameErr').textContent = 'Type your email first.'; return; }
+  try { await sendPasswordResetEmail(auth, em); $('acNote').textContent = 'Check your email for a link to reset your password.'; } catch (x) { $('nameErr').textContent = 'Could not send it: ' + acErr(x); } };
+$('acDel').onclick = async e => { e.preventDefault(); if (!me || !me.name || !confirm('Delete the username "' + me.name + '"? Someone else can take it after that.')) return;
+  try { await remove(ref(db, 'usernames/' + ukey(me.name))); await remove(ref(db, 'users/' + me.uid + '/name')); } catch (x) { }
+  me.name = ''; LS(NAMEKEY, null); acShow('pick'); };
+function acErr(x) { const c = (x && x.code) || ''; return c === 'auth/email-already-in-use' ? 'That email already has an account. Click Sign in.' : c === 'auth/invalid-email' ? 'That email does not look right.' :
+  c === 'auth/weak-password' ? 'Use 6 or more letters for the password.' : /auth\/(wrong-password|invalid-credential|user-not-found|invalid-login-credentials)/.test(c) ? 'That email and password do not match.' :
+  c === 'auth/operation-not-allowed' ? 'Sign-ups are not switched on yet. Please tell the game\'s owner.' : c === 'auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' : (x && x.message) || String(x); }
+/* claim a username (free it from my old one), and save my public profile */
+async function claimName(n) {
+  const k = ukey(n); if (k.length < 2) throw new Error('Please use at least 2 letters or numbers.');
+  const owner = (await get(ref(db, 'usernames/' + k))).val();
+  if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
+  if (RES_KEY.test(k) && !(await isOwner())) {
+    const code = $('ownerIn').value.trim(); if (!code) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
+    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } }
+  if (!owner) await set(ref(db, 'usernames/' + k), me.uid);
+  const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
+  await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
+}
+function sheetSend(name, email) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, email, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
+async function acGo() {
+  const n = cleanName($('nameIn').value), em = $('acEmail').value.trim(), pw = $('acPw').value; $('nameErr').textContent = '';
+  const bad = acMode !== 'in' && (n.length < 2 ? 'Please type at least 2 letters.' : n.length > 24 ? 'Please keep it to 24 letters or fewer.' : !NAME_OK.test(n) ? 'Use plain letters and numbers only (spaces, . \' _ - are fine).' : '');
+  if (bad) { $('nameErr').textContent = bad; return; }
+  $('nameGo').disabled = true;
+  try {
+    if (acMode === 'in') { if (!em || !pw) throw new Error('Type your email and password.'); await signInWithEmailAndPassword(auth, em, pw); return; }   /* onAuthStateChanged takes it from here */
+    if (acMode === 'up') {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more letters for the password.');
+      const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
+      if (RES_KEY.test(k) && !(await isOwner()) && !$('ownerIn').value.trim()) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
+      await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
+      await claimName(n); await set(ref(db, 'usersPrivate/' + me.uid), { email: em, at: serverTimestamp() }).catch(() => { });
+      sheetSend(n, em);
+    } else await claimName(n);
+    me.name = n; LS(NAMEKEY, n); show('ownerBox', false); show('acOut'); enterLobby();
+  } catch (x) { $('nameErr').textContent = x && x.code ? acErr(x) : (x && x.message) || String(x); }
+  finally { $('nameGo').disabled = false; }
+}
+
+async function start(u) {
   me = { uid: u.uid, name: LS(NAMEKEY) || '' };
+  if (await acctOn()) {   /* accounts: the username comes from the account, not this browser */
+    show('loading', false);
+    if (u.isAnonymous) { me.name = ''; return acShow('up'); }
+    const p = (await get(ref(db, 'users/' + u.uid)).catch(() => null))?.val() || {};
+    const okName = p.name && (await get(ref(db, 'usernames/' + ukey(p.name))).catch(() => null))?.val() === u.uid;
+    show('acOut');
+    if (!okName) { me.name = ''; return acShow('pick'); }
+    me.name = p.name; LS(NAMEKEY, p.name); return enterLobby();
+  }
   show('loading', false);
   if (!me.name) return showName();
   if (!NAME_OK.test(me.name) || me.name.length < 2) { me.name = ''; return showName(); }
@@ -82,6 +155,7 @@ const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9
 const cleanName = n => n.normalize('NFKC').trim().replace(/\s+/g, ' ');
 async function isOwner() { try { return (await get(ref(db, 'owners/' + me.uid))).exists(); } catch (e) { return false; } }
 $('nameGo').onclick = async () => {
+  if (ACCT) return acGo();
   const n = cleanName($('nameIn').value); $('nameErr').textContent = '';
   if (n.length < 2) { $('nameErr').textContent = 'Please type at least 2 letters.'; return; }
   if (n.length > 24) { $('nameErr').textContent = 'Please keep it to 24 letters or fewer.'; return; }
@@ -96,7 +170,8 @@ $('nameGo').onclick = async () => {
 };
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('ownerIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
-$('rename').onclick = showName;
+$('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
+$('rename').onclick = () => ACCT ? acShow('ren') : showName();
 
 /* ---------- presence ---------- */
 function setPresence(ev) {
