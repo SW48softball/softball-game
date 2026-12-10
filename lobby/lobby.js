@@ -505,14 +505,14 @@ function startPlay(key, hitter, pitches, round, slot) {
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
   const usePre = !!(pre && !SIM && !isMac && !onAir && !base && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
-  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); if (isChampGame(st0, slot)) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
+  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup, round);
-  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || isChampGame(st0, slot)) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -539,25 +539,38 @@ setInterval(() => {
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
 function champGame(st) { if (!st || !st.cp || st.mac || st.status !== 'hitting') return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
   return ids.map(id => cp.m[id]).find(m => m && m.br === 'E' && m.rd === CP.cpLastRd(cp, 'E') && m.A && m.B) || null; }
-let chW = null;   /* the championship hitter I am watching: {uid} */
-function champLine(d, st, m) { const sc = (d.scores || {})[skOf(st)] || {}, N = st.tb ? tbSw(st.tb.level) : ((d.config || {}).pitches || 12), one = u => { const x = sc[u] || {}; return ((d.players || {})[own(u)] || {}).name + ' (' + ((d.assign || {})[u] || '') + ') ' + PTS(x) + ' pts' + (x.done ? ', done' : ' · ' + (x.sw | 0) + '/' + N); };
-  return one(m.A) + '  vs  ' + one(m.B); }
+let chW = null;   /* the hitter I am watching: {u} */
+/* DW 2026-12-10: once you are done you can watch anyone still hitting; when the one you watch finishes, you go back to the bracket/results */
+function liveGroups(d, st) {   /* [{title, us:[entry...], m}] of the hitters in this round */
+  if (st.cp && !st.mac) { const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), ch = champGame(st);
+    return ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => ({ m, us: [m.A, m.B], title: (ch && ch.id === m.id ? '🏆 ' : '') + 'Game ' + m.g + ' · ' + CP.cpGameName(cp, m) })); }
+  if (st.mac) return [];
+  return [{ us: (st.alive || []).slice(), title: roundName(st.plan || [], st.round) }];
+}
+function oneLine(d, st, u) { const sc = (d.scores || {})[skOf(st)] || {}, N = st.tb ? tbSw(st.tb.level) : ((d.config || {}).pitches || 12), x = sc[u] || {};
+  return ((d.players || {})[own(u)] || {}).name + ' (' + ((d.assign || {})[u] || '') + ') ' + PTS(x) + ' pts' + (x.done ? ', done' : ' · ' + (x.sw | 0) + '/' + N); }
+function champLine(d, st, m) { return oneLine(d, st, m.A) + '  vs  ' + oneLine(d, st, m.B); }
+function closeChW() { chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); }
 function drawChampWatch(d, st, players, assign) {
-  const box = $('chWatch'); if (!box) return; const m = champGame(st), mineIn = m && (own(m.A) === me.uid || own(m.B) === me.uid);
-  if (!m || mineIn) { box.innerHTML = ''; if (chW) { chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); } return; }
-  const k = m.id + '|' + st.t + '|' + (st.tb ? st.tb.level : '');
+  const box = $('chWatch'); if (!box) return; const sc = (d.scores || {})[skOf(st)] || {};
+  const G = st.status === 'hitting' ? liveGroups(d, st) : [], live = u => u && !(sc[u] || {}).done && own(u) !== me.uid;
+  const show1 = G.filter(g => g.us.some(live)), ch = champGame(st);
+  if (chW && (!(st.status === 'hitting') || (sc[chW.u] || {}).done || !G.some(g => g.us.includes(chW.u)))) closeChW();   /* the hitter I watched is done: back to the bracket/results */
+  if (!show1.length || playing) { box.innerHTML = ''; box.dataset.k = ''; return; }
+  const k = show1.map(g => g.us.filter(live).join(',')).join('|') + '|' + st.t;
   if (box.dataset.k !== k) { box.dataset.k = k;
-    box.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:10px;border:2px solid var(--gold)"><div class="cond" style="font-size:20px;color:var(--gold)">🏆 The championship is live' + (st.tb ? ' (hit-off)' : '') + '</div><div class="chLine muted" style="margin:4px 0 8px"></div>' +
-      [m.A, m.B].map(u => '<button class="go chW" data-u="' + esc(u) + '" style="margin-right:8px">Watch ' + esc((players[own(u)] || {}).name || '?') + '</button>').join('') + '</div>';
+    box.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:10px;border:2px solid ' + (ch ? 'var(--gold)' : '#2f4a85') + '"><div class="cond" style="font-size:20px;color:' + (ch ? 'var(--gold)' : '#9fc3e8') + '">' + (ch ? '🏆 The championship is live' + (st.tb ? ' (hit-off)' : '') : '📺 Watch the hitters live') + '</div>' +
+      show1.map(g => '<div style="margin-top:6px"><div class="muted" style="font-size:12px">' + esc(g.title) + '</div>' + g.us.filter(live).map(u => '<button class="go chW" data-u="' + esc(u) + '" style="margin:3px 8px 0 0">Watch ' + esc((players[own(u)] || {}).name || '?') + '</button>').join('') + '</div>').join('') +
+      '<div class="chLine muted" style="margin-top:6px;font-size:12px"></div></div>';
     box.querySelectorAll('.chW').forEach(b => b.onclick = () => openChampWatch(b.dataset.u)); }
-  const ln = box.querySelector('.chLine'); if (ln) ln.textContent = champLine(d, st, m);
-  if (chW) { const wb = $('mWatchBox'); fillLive(wb, { line: champLine(d, st, m), feed: [] }); }
+  const ln = box.querySelector('.chLine'); if (ln) ln.textContent = ch ? champLine(d, st, ch) : '';
+  if (chW) { const g = G.find(g => g.us.includes(chW.u)), wb = $('mWatchBox'); fillLive(wb, { line: g && g.m ? champLine(d, st, g.m) : oneLine(d, st, chW.u), feed: [] }); }
 }
 function openChampWatch(u) {
-  const d = cur.data || {}, st = d.state || {}, m = champGame(st); if (!m) return; watchEid = null; chW = { u };
+  const d = cur.data || {}, st = d.state || {}, g = liveGroups(d, st).find(g => g.us.includes(u)); if (!g) return; watchEid = null; chW = { u };
   const L = { uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' };
-  $('mWatchT').textContent = 'Championship: ' + L.name + ' as ' + L.hitter; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'ch|' + u;
-  box.innerHTML = liveHtml(L, 'Championship'); fillLive(box, { line: champLine(d, st, m), feed: [] }); tvWatch(cur.eid, u, box);
+  $('mWatchT').textContent = g.title + ': ' + L.name + ' as ' + L.hitter; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'ch|' + u;
+  box.innerHTML = liveHtml(L, g.title); fillLive(box, { line: g.m ? champLine(d, st, g.m) : oneLine(d, st, u), feed: [] }); tvWatch(cur.eid, u, box);
 }
 function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
 /* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
@@ -703,7 +716,7 @@ for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
 /* closing or reloading mid-round keeps the round (sbLobbyRound) so the player picks it up again; otherwise put his own settings back */
 if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay();
-window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; } };   /* tests */
+window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; }, get chW() { return chW; } };   /* tests */
 
 /* ---------- lobby chat ---------- */
 $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
@@ -1205,7 +1218,7 @@ function tvBroadcast(eid) {
   if (TV.eid === eid) return; tvStop();
   if (!window.RTCPeerConnection) return;
   TV.eid = eid; const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; TV.cv = cv; const x = cv.getContext('2d');
-  tvDraw(x, 960, 540); TV.iv = setInterval(() => tvDraw(x, 960, 540), 40);
+  tvDraw(x, 960, 540); TV.x = x; TV.iv = 0;   /* DW 2026-12-10: every hitter is watchable, so the picture is only drawn once somebody watches */
   TV.stream = cv.captureStream(25);
   /* sound: everything the game plays goes into one mix that rides along with the picture */
   try { const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); TV.ac = ac; TV.mix = ac.createMediaStreamDestination();
@@ -1223,6 +1236,7 @@ async function tvFromViewer(from, m) {
   if (!TV.eid || !m) return;
   const say = msg => push(ref(db, TVK(TV.eid) + '/' + from + '/' + me.uid), msg).catch(() => { });
   if (m.hi) {
+    if (!TV.iv && TV.x) { const x = TV.x; TV.iv = setInterval(() => tvDraw(x, 960, 540), 40); }
     const old = TV.pcs[from]; if (old) try { old.pc.close(); } catch (e) { }
     const pc = new RTCPeerConnection(ICE), P = { pc, q: [] }; TV.pcs[from] = P;
     TV.stream.getTracks().forEach(t => pc.addTrack(t, TV.stream));
