@@ -21,7 +21,7 @@ export function cpBuild(uids) {
   const build = (srcs, br) => { const L = se(srcs, br); (KIDS[br] || []).forEach((kid, i) => { if (L[i] && L[i].length >= 2) build(L[i], kid); }); };
   build(seedOrder(size).map(s => ({ e: s - 1 })), 'E');
   /* number the games in the order they will be hit: play the whole draw through with dummy winners */
-  cp.one = 1;   /* DW 2026-12-09: place games one at a time, lowest place first (7th-8th, then 5th-6th, 3rd-4th, then the championship) */
+  cp.one = 2;   /* DW 2026-12-09 22:03: every round's games at once, place games at once too; only the championship waits and plays alone after all other games */
   const sim = JSON.parse(JSON.stringify(cp)); sim.seeds = sim.seeds.map((x, i) => 's' + i);
   let g = 0; cp.waves = [];
   for (let R = cpReady(sim); R.length; R = cpReady(sim)) { cp.waves.push(R.map(m => m.id)); for (const m of R) { cp.m[m.id].g = ++g; cp.m[m.id].wv = cp.waves.length - 1; m.w = 0; } }
@@ -49,7 +49,10 @@ export function cpReady(cp) {
   const R = cp.m.filter(m => m.w == null && m.A && m.B && m.A !== BYE && m.B !== BYE)
     .sort((x, y) => PLACE.indexOf(y.br) - PLACE.indexOf(x.br) || x.rd - y.rd || (x.g || 0) - (y.g || 0) || x.id - y.id);
   if (!cp.one) return R;
-  const fin = m => m.rd === cpLastRd(cp, m.br), nf = R.filter(m => !fin(m));
+  const fin = m => m.rd === cpLastRd(cp, m.br);
+  if (cp.one === 2) { const isCh = m => m.br === 'E' && fin(m), nf = R.filter(m => !isCh(m));
+    if (nf.length) return nf; return cp.m.some(m => !isCh(m) && m.w == null && m.A !== BYE && m.B !== BYE) ? [] : R; }
+  const nf = R.filter(m => !fin(m));
   return nf.length ? nf : R.slice(0, 1);
 }
 export function cpLastRd(cp, br) { return Math.max(...cp.m.filter(x => x.br === br).map(x => x.rd)); }

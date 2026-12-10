@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js?v=456';
-import * as CP from './compass.js?v=3';
+import * as CP from './compass.js?v=4';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -293,7 +293,7 @@ function drawEvent() {
   }
   /* everyone: the results pop up at the end of each round */
   if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; popResults(d, st, players, assign, cfg, ev); } }
-  drawLive(ev);
+  drawLive(ev); drawChampWatch(d, st, players, assign, sc);
   /* my line */
   const mine = assign[me.uid], myE = myEntries(d);
   /* DW 2026-12-09: "Hit with your next hitter" / "Back to my round" sit at the top of the event, not under the board */
@@ -307,7 +307,7 @@ function drawEvent() {
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
-  drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck();
+  drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
 /* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
    Between his turns the game is unloaded and the event page (bracket, scores, results, the host's buttons, chat) shows in its place. */
@@ -352,12 +352,27 @@ async function hostAdvance() {
 }
 const PTS = q => q ? (q.pts ?? q.hr ?? 0) : 0;
 function champName(d, u) { return u === MACU ? MAC : ((d.players || {})[u] || {}).name + ' (' + (d.assign || {})[u] + ')'; }
+function makeCp(us) { let cp = null, bad = 1e9;
+  for (let t = 0; t < 600 && bad; t++) { const c = CP.cpBuild(shuffle(us)), n = CP.cpReady(c).filter(m => m.A && m.B && m.A !== CP.BYE && m.B !== CP.BYE && own(m.A) === own(m.B)).length; if (n < bad) { bad = n; cp = c; } }   /* DW 2026-12-07: not his own hitter in the first round if it can be avoided */
+  return cp; }
+/* DW 2026-12-09 22:12: in a compass event everyone sees the bracket before the host starts round 1.
+   Once every hitter is handed out, the host's page draws the bracket and saves it (state/preCp); Start uses that same bracket. */
+const entryKey = us => us.slice().sort().join(',');
+function preCpOk(d) { const st = d.state || {}, us = Object.keys(d.players || {}), pc = st.preCp; return !!(pc && pc.seeds && entryKey(pc.seeds.filter(x => x && x !== CP.BYE)) === entryKey(us) && us.every(u => (d.assign || {})[u])); }
+let preCpBusy = false;
+function preCpSync() {
+  if (!cur || preCpBusy) return; const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {};
+  if (ev.host !== me.uid || cfg.fmt !== 'compass' || (st.round ?? -1) >= 0 || (d.draft && !d.draft.done)) return;
+  const us = Object.keys(d.players || {}), ready = us.length >= 2 && us.every(u => (d.assign || {})[u]);
+  if (!ready) { if (st.preCp) { preCpBusy = true; remove(ref(db, 'eventData/' + cur.eid + '/state/preCp')).finally(() => { preCpBusy = false; }); } return; }
+  if (preCpOk(d)) return;
+  preCpBusy = true; set(ref(db, 'eventData/' + cur.eid + '/state/preCp'), clean(makeCp(us))).finally(() => { preCpBusy = false; });
+}
 async function hostAdvance1() {
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
   if ((st.round ?? -1) < 0) {
     if (cfg.fmt === 'compass') {
-      let cp = null, bad = 1e9;
-      for (let t = 0; t < 600 && bad; t++) { const c = CP.cpBuild(shuffle(us)), n = CP.cpReady(c).filter(m => m.A && m.B && m.A !== CP.BYE && m.B !== CP.BYE && own(m.A) === own(m.B)).length; if (n < bad) { bad = n; cp = c; } }   /* DW 2026-12-07: not his own hitter in the first round if it can be avoided */
+      let cp = preCpOk(d) ? st.preCp : makeCp(us);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
       await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', t: serverTimestamp() }) });
     } else {
@@ -490,14 +505,14 @@ function startPlay(key, hitter, pitches, round, slot) {
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
   LS('sbLobbyRound', key);
   const usePre = !!(pre && !SIM && !isMac && !onAir && !base && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
-  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
+  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); if (isChampGame(st0, slot)) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup, round);
-  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || isChampGame(st0, slot)) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
@@ -509,7 +524,9 @@ setInterval(() => {
   try { const w = $('game').contentWindow, gd = w && w.document;
     if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
     const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
-  let s = null; try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
+  /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
+  let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
+  if (!s) try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
   const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
@@ -518,7 +535,40 @@ setInterval(() => {
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
-}, 700);
+}, 150);
+/* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
+function champGame(st) { if (!st || !st.cp || st.mac || st.status !== 'hitting') return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
+  return ids.map(id => cp.m[id]).find(m => m && m.br === 'E' && m.rd === CP.cpLastRd(cp, 'E') && m.A && m.B) || null; }
+let chW = null;   /* the championship hitter I am watching: {uid} */
+function champLine(d, st, m) { const sc = (d.scores || {})[skOf(st)] || {}, N = st.tb ? tbSw(st.tb.level) : ((d.config || {}).pitches || 12), one = u => { const x = sc[u] || {}; return ((d.players || {})[own(u)] || {}).name + ' (' + ((d.assign || {})[u] || '') + ') ' + PTS(x) + ' pts' + (x.done ? ', done' : ' · ' + (x.sw | 0) + '/' + N); };
+  return one(m.A) + '  vs  ' + one(m.B); }
+function drawChampWatch(d, st, players, assign) {
+  const box = $('chWatch'); if (!box) return; const m = champGame(st), mineIn = m && (own(m.A) === me.uid || own(m.B) === me.uid);
+  if (!m || mineIn) { box.innerHTML = ''; if (chW) { chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); } return; }
+  const k = m.id + '|' + st.t + '|' + (st.tb ? st.tb.level : '');
+  if (box.dataset.k !== k) { box.dataset.k = k;
+    box.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:10px;border:2px solid var(--gold)"><div class="cond" style="font-size:20px;color:var(--gold)">🏆 The championship is live' + (st.tb ? ' (hit-off)' : '') + '</div><div class="chLine muted" style="margin:4px 0 8px"></div>' +
+      [m.A, m.B].map(u => '<button class="go chW" data-u="' + esc(u) + '" style="margin-right:8px">Watch ' + esc((players[own(u)] || {}).name || '?') + '</button>').join('') + '</div>';
+    box.querySelectorAll('.chW').forEach(b => b.onclick = () => openChampWatch(b.dataset.u)); }
+  const ln = box.querySelector('.chLine'); if (ln) ln.textContent = champLine(d, st, m);
+  if (chW) { const wb = $('mWatchBox'); fillLive(wb, { line: champLine(d, st, m), feed: [] }); }
+}
+function openChampWatch(u) {
+  const d = cur.data || {}, st = d.state || {}, m = champGame(st); if (!m) return; watchEid = null; chW = { u };
+  const L = { uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' };
+  $('mWatchT').textContent = 'Championship: ' + L.name + ' as ' + L.hitter; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'ch|' + u;
+  box.innerHTML = liveHtml(L, 'Championship'); fillLive(box, { line: champLine(d, st, m), feed: [] }); tvWatch(cur.eid, u, box);
+}
+function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
+/* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
+function myMatch(d, st, ME) { if (!st.cp || st.mac) return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
+  return ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME)) || null; }
+function oppScore() {
+  if (!playing || !cur) return null; const d = cur.data || {}, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {};
+  if (playing.slot === MACU && st.champU) { const c = sc[st.champU]; return c ? { pts: PTS(c) } : null; }
+  const m = myMatch(d, st, playing.slot); if (!m) return null; const o = m.A === playing.slot ? m.B : m.A; if (!o || String(o).startsWith('~')) return null;
+  return { pts: PTS(sc[o] || {}) };
+}
 let rulesErr = false;
 function postScore(row) {
   const B = playing.base; if (B && !SIM) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
@@ -630,6 +680,13 @@ function drawSide() {
       if (m) { opp = m.A === ME ? m.B : m.A; head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb ? ' · hit-off' : ''); } }
     $('sideMatch').innerHTML = (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], sc[opp] || {})) : '');
   } catch (e) { }
+  if (st.cp && !st.mac) {   /* DW 2026-12-09 22:03: the side board lists every matchup of this round, like mine */
+    const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, one = u => { const x = { ...(sc[u] || {}), ...(u === playing.slot ? playing.row || {} : {}) };
+      return '<tr class="' + (own(u) === me.uid ? 'me' : '') + '"><td>' + esc((players[own(u)] || {}).name || '?') + '<div class="muted" style="font-size:11px">' + pl(assign[u]) + '</div></td><td class="n"><b>' + PTS(x) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + N) + '</td></tr>'; };
+    $('sideBoard').innerHTML = ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => {
+      const a = PTS(sc[m.A] || {}), b = PTS(sc[m.B] || {});
+      return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + '</td></tr>' + one(m.A) + one(m.B); }).join('');
+    return; }
   $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
@@ -956,6 +1013,7 @@ function bracketView(cp, players, assign, curWave, hitting) {
 }
 function compassHtml(d, st, players, assign, cfg) {
   const r = st.round ?? -1;
+  if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div><h3 class="cond" style="font-size:19px;margin:10px 0 6px">Bracket</h3>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
   if (r < 0 || !st.cp) { const n = Object.keys(players).length; if (n < 2) return '';
     const cp = CP.cpBuild(Object.keys(players)), games = cp.m.filter(m => m.g).length;
     return '<div class="muted" style="font-size:14px">Compass bracket if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games. Every hitter plays until his place is decided.' + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
@@ -1235,7 +1293,7 @@ function drawWatch() {
   if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, ttl); tvWatch(watchEid, L.uid, box); }
   fillLive(box, L);
 }
-$('mWatchX').onclick = () => { watchEid = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); };
+$('mWatchX').onclick = () => { watchEid = null; chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); };
 
 /* viewers: sound on by default (their own choice is remembered) */
 const tvSound = () => LS('sbLobbyTvSound') !== '0';
