@@ -660,19 +660,22 @@ const V = { on: false, eid: null, stream: null, muted: false, peers: {}, audio: 
 async function listMics() {
   try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); const sel = $('vMic'), keep = sel.value || LS('sbLobbyMic') || '';
     sel.innerHTML = '<option value="">Default microphone</option>' + ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => '<option value="' + esc(d.deviceId) + '">' + esc(d.label || 'Microphone ' + (i + 1)) + '</option>').join('');
-    sel.value = [...sel.options].some(o => o.value === keep) ? keep : ''; } catch (e) { }
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+    const l2 = $('lvMic'); if (l2) { l2.innerHTML = sel.innerHTML; l2.value = sel.value; } } catch (e) { }
 }
-listMics();
+listMics(); try { navigator.mediaDevices.addEventListener('devicechange', listMics); } catch (e) { }
+/* DW 2026-12-09: pick the microphone in the main lobby too (same choice as the event's) */
+if ($('lvMic')) $('lvMic').onchange = () => { $('vMic').value = $('lvMic').value; $('vMic').onchange(); };
 async function getMic() {
   const id = $('vMic').value;
   return navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
 }
 $('vMic').onchange = async () => {
-  LS('sbLobbyMic', $('vMic').value);
+  LS('sbLobbyMic', $('vMic').value); { const l2 = $('lvMic'); if (l2) l2.value = $('vMic').value; }
   if (!V.on) return;
   try { const s = await getMic(), t = s.getAudioTracks()[0]; t.enabled = !V.muted;
     for (const P of Object.values(V.peers)) for (const sd of P.pc.getSenders()) if (sd.track && sd.track.kind === 'audio') await sd.replaceTrack(t);
-    V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; }
+    V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; if ($('lvErr')) $('lvErr').textContent = 'Could not switch microphone: ' + e.message; }
 };
 $('vJoin').onclick = () => voiceJoin();
 /* DW 2026-12-08: voice in the main lobby too. Members sit under presence/<uid>/voice; hand-shakes under rtc/lobby/ */

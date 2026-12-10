@@ -125,6 +125,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div class="people" id="onList"></div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby voice</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="lvJoin">🎤 Join lobby voice</button><button id="lvMute" class="hide">Mute</button><button id="lvLeave" class="hide">Leave voice</button></div>
+      <div style="margin-top:6px"><label for="lvMic">Microphone</label> <select id="lvMic"><option value="">Default microphone</option></select></div>
       <div class="people" id="lvList" style="margin-top:6px"></div><div class="muted" id="lvErr" style="color:#ff6b6b"></div>
       <div class="muted" style="font-size:12px">Talk with everyone in the lobby. Opening an event switches you to that event's voice. Wear headphones so voices don't echo.</div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby chat</h2>
@@ -267,6 +268,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script type="module" src="lobby.js?v=45"></script>
+<script type="module" src="lobby.js?v=46"></script>
 </body>
 </html>
