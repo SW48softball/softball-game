@@ -1560,7 +1560,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=477';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=478';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -17566,7 +17566,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=477'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=478'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17802,7 +17802,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=477'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=478'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17969,7 +17969,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=477'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=478'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18078,7 +18078,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=477'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=478'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18421,7 +18421,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=477'.slice(2); window.__gameVer=V;
+(function(){ const V='v=478'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -18913,3 +18913,127 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
        else inp.value=(P[k]>0?P[k]:100);
        fire(inp); try{ inp.blur(); sp.blur(); }catch(_){} }); }); },400);
 })();</script>
+<script id="tipsJs">
+/* DW 2026-12-10: "Make tool tips for everything in every part of the game."
+   Fills in a hover tip (title) on every button, menu, slider, tick box and option that has none.
+   Hand-written tips by id / option first; then the option's own description text; then a plain fallback.
+   Runs at load and every 2 s (new screens and pop-ups get tips too). Never replaces a tip that is already there. */
+(function () {
+  if (window.__tipsOn) return; window.__tipsOn = 1;
+  const ID = {
+    rrOn: 'Run rule: the game ends early when one team leads by this many runs after the inning shown.',
+    accRange: 'Pitcher accuracy: how often he hits the spot he aims at. Higher = fewer pitches that get away.',
+    expRange: 'Pitcher experience: an experienced pitcher hits his spots more often against weaker hitters.',
+    windRange: 'Wind speed in miles per hour.',
+    wxChange: 'How much the wind can change during the game (0% = steady).',
+    wxTemp: 'Temperature. Warm air carries the ball a little farther; cold air a little shorter.',
+    wxHum: 'Humidity. Damp air carries the ball a little less.',
+    wxDate: 'Game date: sets the typical wind and weather for that time of year at the field\'s city.',
+    pvH: 'Batter view: how high the camera sits behind the plate (feet).',
+    pvB: 'Batter view: how far back the camera sits behind the plate (feet).',
+    camRange: 'Field view: camera height in feet.',
+    camBack: 'Field view: how far behind home plate the camera sits (feet).',
+    camFit: 'Field view: zoom so both foul poles sit at the edges of the screen.',
+    camStraight: 'Field view: keep the foul poles straight up and down instead of leaning.',
+    camLens: 'Field view: lens width. Bigger shows more of the field.',
+    camAim: 'Field view: tilt the camera up or down.',
+    flagRange: 'How fast the flags wave in the wind (looks only).',
+    hsLobbyBtn: 'Go to the online lobby: join or create a Home Run Derby against real people.',
+    capOpen: 'Salary Cap Tournament: build teams under a salary cap and play them.',
+    hsPsbP: 'Pick the pitcher for the pitching sandbox.',
+    hsPsbB: 'Pick the batter for the pitching sandbox.',
+    hsPark: 'Pick the field. Each one has its own fence distances, wind and look.',
+    hsBall: 'Pick the softball. Some balls carry farther or knuckle more.',
+    hsBpBat: 'Pick the hitter for batting practice.',
+    hsDbFmt: 'Derby format: rounds (top scores move on) or a bracket (head to head).',
+    hsDbBr: 'How many hitters are in the bracket.',
+    hsDbPit: 'Who pitches in the derby. "Game pitcher" uses the normal batting practice pitcher.',
+    hsDbMac: 'After the derby, the winner hits off against Mike Macenko.',
+    hsDate: 'Game date: sets the typical wind and weather for that time of year.',
+    hsDir: 'Where the wind blows from and to.',
+    hsMph: 'Wind speed in miles per hour.',
+    hsChg: 'How much the wind can change during the game.',
+    gpuWarnX: 'Hide this warning.',
+    exitBtn: 'Leave this game and go back to the home screen.',
+    btnMenu: 'Open the menu: game options, sound, graphics, field and more.',
+    btnHome: 'Back to the home screen.',
+    btnFieldView: 'Switch between the batter view and the field view.',
+    smRun: 'Check how smoothly the game is running on this computer (takes about 6 seconds).',
+    pcCheckBtn: 'Check whether this computer can run the game well.',
+  };
+  /* radio options by value (home screen choices) */
+  const VAL = {
+    new: 'Start a new game.', resume: 'Pick up the game you left off.', game: 'A full game between two teams.', derby: 'A Home Run Derby.',
+    bp: 'Batting practice: hit as long as you like.', drill: 'Infield drill: rapid-fire grounders at one fielder.', defpr: 'Defense practice: run a fielder around.',
+    psb: 'Pitching sandbox: pick any pitcher and batter and throw.', real: 'Real pitching: the pitcher works you like in a game.',
+    online: 'Play a real opponent over the internet.', cpu: 'Play the computer: you bat for your team.', cpuhit: 'Play the computer, but you hit for both teams.',
+    both: 'Play both teams yourself.', pick: 'Pick the wind yourself.', rand: 'A random wind.',
+  };
+  /* summaries (menu sections) and labels by their first words */
+  const TXT = {
+    'Game': 'Game options.', 'Rules': 'Game rules: run rule, home run limit, pitcher fakes.', 'Graphics': 'Graphics: drawing quality and smoothness.',
+    'Wind': 'Wind and weather.', 'Pick Field': 'Pick a field.', 'Build Field': 'Change the fences and look of the field.', 'Uniforms': 'Team uniform colours.',
+    'Sliders': 'Fine-tune pitcher and camera settings.', 'Sound volume': 'Sound levels. Click a word to mute it, click again to turn it back on.',
+    'Run rule': 'Run rule: the game ends early when one team leads by enough runs.', 'Control tier': 'Pitcher control level.', 'Hitter': 'Pick the hitter.',
+    'Batter class': 'The batter\'s level (Elite down to Rec).', 'Announcer voice': 'Pick the announcer\'s voice.', 'Runway': 'Announcer voice powered by Runway.',
+    'Innings': 'How many innings the game lasts.', 'Home run limit': 'How many over-the-fence home runs a team may hit; after that they are outs.',
+    'Pitcher fakes': 'Pitcher fake-outs before the pitch (on or off).', 'Make round 2': 'How many top hitters move on to round 2.', 'Make the finals': 'How many top hitters make the finals.',
+    'Your team': 'Which side you play.', 'Visitors': 'The visiting team.', 'Home': 'The home team.', 'Team': 'Pick the team.', 'Defense': 'Pick the team in the field.',
+    'Pitches per hitter': 'How many pitches each hitter gets.', 'Hitters per team': 'How many hitters each team sends to the derby.', 'Format': 'Derby format.',
+    'Bracket size': 'How many hitters are in the bracket.', 'Pitcher': 'Pick the pitcher.', 'Batter': 'Pick the batter.', 'Field': 'Pick the field.', 'Ball': 'Pick the softball.',
+    'Game date': 'Sets the typical wind and weather for that date.', 'Direction': 'Where the wind blows.', 'Speed': 'Wind speed.', 'Changes': 'How much the wind can change.',
+  };
+  const TK = Object.keys(TXT).sort((a, b) => b.length - a.length);
+  const short = s => String(s || '').replace(/\s+/g, ' ').trim();
+  function tipFor(el) {
+    if (el.id && ID[el.id]) return ID[el.id];
+    if (el.type === 'radio' && VAL[el.value]) return VAL[el.value];
+    if (el.tagName === 'LABEL') { const inn = el.querySelector('input[id],select[id]') || (el.htmlFor && document.getElementById(el.htmlFor)); if (inn && ID[inn.id]) return ID[inn.id]; }
+    const dp = el.tagName === 'LABEL' ? el.querySelector('input.hsDP') : null; if (dp) return 'Tick to put ' + dp.value + ' in the derby. Hover the name to see his stance.';
+    if (el.classList && el.classList.contains('hsDP')) return 'Tick to put ' + el.value + ' in the derby. Hover the name to see his stance.';
+    const lab = el.tagName === 'LABEL' ? el : el.closest && el.closest('label');
+    const t = short(el.tagName === 'SUMMARY' ? el.textContent : lab ? lab.innerText : el.innerText || el.value || el.getAttribute('aria-label'));
+    for (const k of TK) if (t.startsWith(k)) return TXT[k];
+    if (lab && lab.classList.contains('hsOpt') && t.length > 12) return t.slice(0, 200);   /* the option's own description */
+    if (lab && el.tagName !== 'LABEL') { const p = lab.getAttribute('title'); if (p) return p; }
+    if (el.tagName === 'INPUT' && el.type === 'checkbox' && t) return 'Tick to turn on: ' + t.slice(0, 80);
+    if (el.tagName === 'INPUT' && el.type === 'range' && t) return 'Slide to change: ' + t.replace(/\s*\(.*$/, '').slice(0, 80);
+    if (el.tagName === 'SELECT') { const lt = lab ? short([...lab.childNodes].filter(n => n.nodeType === 3 || (n.tagName && n.tagName !== 'SELECT')).map(n => n.textContent).join(' ')) : ''; return lt ? 'Pick the ' + lt.toLowerCase().slice(0, 50) + '.' : 'Pick an option.'; }
+    if (t && t.length <= 60) return t;
+    return t ? t.slice(0, 120) : '';
+  }
+  function run() {
+    try { for (const el of document.querySelectorAll('button,select,input,a,label,summary,[onclick],[role=button]')) {
+      if (el.hasAttribute('title') && el.getAttribute('title').trim()) continue; if (el.type === 'hidden') continue;
+      const t = tipFor(el); if (t) el.setAttribute('title', t); } } catch (e) { }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  setInterval(run, 2000);
+})();
+
+/* DW 2026-12-10: "Make sure nothing ever pops up in the batter/pitcher screen's middle that could ever block the batter's view of the entire pitch."
+   While a pitch is on its way (from the release until it is hit or reaches the catcher), any note, banner or pop-up sitting over the middle of the
+   batter/pitcher screen is hidden, and comes back right after. The top bar, the side boxes and the game picture itself are never touched.
+   (Checked 2026-12-10 with a bot in a derby and a full game: nothing showed there during pitches; this keeps it that way.) */
+(function () {
+  if (window.__noMidPop) return; window.__noMidPop = 1;
+  const hid = new Set();
+  function pitching() { try { return typeof S !== 'undefined' && !!S.pitchInFlight && typeof ball !== 'undefined' && !!ball && !ball.done && !ball.hit; } catch (e) { return false; } }
+  function inMiddle(el, W, H) { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+    if (r.width > W * 0.9 && r.height > H * 0.9) return false;   /* the whole-screen game layers */
+    return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.2 && r.top < H * 0.85; }
+  const SKIP = el => el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HEADER' || el.id === 'derbyHud' || el.id === 'keyOv' || el.id === 'field3d' || el.id === 'verTag' || el.classList.contains('stage') || el.querySelector && el.querySelector('canvas');
+  setInterval(() => {
+    const on = pitching();
+    if (!on) { if (hid.size) { hid.forEach(el => { el.style.visibility = el.dataset.midVis || ''; delete el.dataset.midVis; }); hid.clear(); } return; }
+    const W = innerWidth, H = innerHeight, st = document.querySelector('.stage');
+    const cand = [...document.body.children].concat(st ? [...st.children] : []);
+    for (const el of cand) { if (hid.has(el) || SKIP(el)) continue; const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
+      if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+      if (!inMiddle(el, W, H)) continue;
+      el.dataset.midVis = el.style.visibility || ''; el.style.visibility = 'hidden'; hid.add(el); }
+  }, 40);
+})();
+
+</script>
