@@ -1559,7 +1559,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=473';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=474';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -16916,7 +16916,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if(swung || hitIt) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }   /* a take on a bonus pitch costs nothing */
   const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; const live=!!DB.liveDone; DB.liveDone=false;
   if(DB.hrNow && !live){ g+=DB.moneyNow?2:1; /* moneyquiet 2026-12-07 */ }
-  if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(hrWas&&!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push((b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); } }
+  if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(hrWas&&!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push((b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); } else if(hrWas&&!live&&(function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) said.push("Over Helmer's Wall!"); }   /* helmcall 2026-12-10 */
   DB.hrNow=false; DB.moneyNow=false; p.pts=(p.pts|0)+g; if(said.length) setTimeout(()=>{ try{ ANN.say(said.join(' '), true); }catch(e){} },900);
   S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
@@ -17008,7 +17008,7 @@ window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) 
   const dist=b&&b.dist?b.dist:(fl.landed?Math.round(fl.landed.dist):0);
   if(fl.foul){ DB.lastTxt='Foul'; dbHud(); try{ dbSay(['Foul.','Foul ball.','That one hooked foul.'][Math.floor(Math.random()*3)]); }catch(e){} return; }   /* dbwindfoul */
   if(fl.hr){ const bo=window.__dbChBonus(fl), g=(DB.moneyNow?2:1)+(bo?bo.pts:0); p.pts=(p.pts|0)+g; if(bo) p.bon=(p.bon|0)+bo.pts; DB.liveDone=true;
-    const ob=fl.chStop||(fl.boardHit?'the video board':fl.eyeHit?"the batter's eye":null); const parts=[pickHR()+(ob?' Off '+ob+'!':'')+(dist?(ob?' Projected ':' ')+dist+' feet.':'')]; if(bo) parts.push(bo.what.charAt(0).toUpperCase()+bo.what.slice(1)+'!');   /* moneyquiet 2026-12-07: no moneyball / points shout */ if(bo) parts.push(bo.pts>1?(['','','Two','Three','Four'][bo.pts]||bo.pts)+' bonus points!':'Bonus point!');   /* bonuscall 2026-12-07 */
+    const ob=fl.chStop||(fl.boardHit?'the video board':fl.eyeHit?"the batter's eye":null); const parts=[pickHR()+(ob?' Off '+ob+'!':'')+(dist?(ob?' Projected ':' ')+dist+' feet.':'')]; if(bo) parts.push(bo.what.charAt(0).toUpperCase()+bo.what.slice(1)+'!'); else if((function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) parts.push("Over Helmer's Wall!");   /* helmcall 2026-12-10 */   /* moneyquiet 2026-12-07: no moneyball / points shout */ if(bo) parts.push(bo.pts>1?(['','','Two','Three','Four'][bo.pts]||bo.pts)+' bonus points!':'Bonus point!');   /* bonuscall 2026-12-07 */
     dbSay(parts.join(' ')); DB.lastTxt='HOME RUN '+(dist?(ob?'projected ':'')+dist+' ft':'')+(g>1?' · +'+g:''); }
   else { const w=fl.wall?'Off the wall':(fl.la<10?'Ground ball':fl.la>=45?'High fly':'Fly ball'); DB.lastTxt=w+(dist?' '+dist+' ft':''); }
   dbHud(); }catch(e){ console.error('dbLand',e); } };
@@ -17558,7 +17558,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=473'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=474'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17794,7 +17794,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=473'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=474'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17961,7 +17961,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=473'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=474'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18070,7 +18070,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=473'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=474'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18413,7 +18413,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=473'.slice(2); window.__gameVer=V;
+(function(){ const V='v=474'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -18803,9 +18803,11 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
  function setLite(on){ try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
  var running=false;
  function run(){ if(running) return; running=true; show('<h3>SMOOTHNESS CHECK</h3><div>Measuring for 6 seconds. Leave the game on screen and don\'t touch anything.</div>');
-   var ts=[], t0=performance.now();
-   (function f(t){ ts.push(t); if(t-t0<6000) requestAnimationFrame(f); else done(); })(t0);
-   function done(){ running=false; var d=[]; for(var i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); if(d.length<10){ show('<h3>SMOOTHNESS CHECK</h3><div>The screen hardly drew anything (is this tab in the background?). Try again with the game in front.</div><button type="button" class="smBtn smAgain">Check again</button>'); return; }
+   /* smooth2 2026-12-10: real clock (performance.now freezes while the game is paused) */ var RN=function(){ var c=document.timeline&&document.timeline.currentTime; return (typeof c==='number'&&c>0)?c:Date.now(); };
+   var ts=[], t0=RN(), wasP=!!window.__paused, fin=false, safe=setTimeout(function(){ if(!fin){ fin=true; done(); } },7500);
+   (function f(){ if(fin) return; var t=RN(); ts.push(t); if(window.__paused) wasP=true; if(t-t0<6000) requestAnimationFrame(f); else { fin=true; clearTimeout(safe); done(); } })();
+   function done(){ running=false; var d=[]; for(var i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); if(d.length<10 && wasP){ show('<h3>SMOOTHNESS CHECK</h3><div>The game is paused, so nothing was drawing. Press Space to play, then check again.</div><button type=\"button\" class=\"smBtn smAgain\">Check again</button>'); return; }
+     if(d.length<10){ show('<h3>SMOOTHNESS CHECK</h3><div>The screen hardly drew anything (is this tab in the background?). Try again with the game in front.</div><button type="button" class="smBtn smAgain">Check again</button>'); return; }
      var s=d.slice().sort(function(a,b){return a-b;}), med=s[Math.floor(s.length/2)], mean=d.reduce(function(a,b){return a+b;},0)/d.length, fps=1000/mean, hz=Math.round(1000/med),
        lim=Math.max(med*2.5,40), hitch=d.filter(function(x){return x>lim;}).length, worst=Math.round(s[s.length-1]);
      var g=null; try{ g=meterGpu&&meterGpu(); }catch(e){} var soft=!!(g&&g.soft), mode=(window.__gfx&&window.__gfx.mode)||'classic';
@@ -18815,7 +18817,7 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
      if(!good && !LITE) tips.push('Try <b>Light graphics</b> (tick box under the Drawing choice). <button type="button" class="smBtn smGoLite">Turn it on</button>');
      if(!good) tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
      if(good) tips.push('Your computer runs the game smoothly'+(LITE?' with Light graphics on.':'.'));
-     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div><div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul><button type="button" class="smBtn smAgain">Check again</button>'); }
+     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul><button type="button" class="smBtn smAgain">Check again</button>'); }
  }
  window.__smoothCheck=run;
  function ctl(){ var r=document.createElement('span'); r.className='smRow2';
