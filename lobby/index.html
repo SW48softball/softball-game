@@ -190,8 +190,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div class="row dOnly">
     <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
     <div><label for="cPer">Hitters per player</label><select id="cPer"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-    <div><label for="cFmt">Format</label><select id="cFmt"><option value="compass" selected>Compass bracket (head to head, everyone hits for a place)</option><option value="rounds">Rounds (top scores make the next round)</option></select></div>
+    <div><label for="cFmt">Event type</label><select id="cFmt"><option value="compass" selected>Compass bracket (everyone hits for a place)</option><option value="single">Single elimination bracket</option><option value="double">Double elimination bracket</option><option value="drop">Drop Down bracket (first-game losers drop to Consolation)</option><option value="rr">Round robin (everyone hits against everyone)</option><option value="mvy">Me vs You (one on one)</option><option value="rounds">Round by Round Knockout (top scores move on)</option></select></div>
+    <div id="cSizeRow"><label for="cSize">Hitters in the bracket</label><select id="cSize"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></div>
   </div>
+  <div class="muted dOnly" id="cFmtNote" style="font-size:13px;margin:-4px 0 8px"></div>
   <div class="row hide dOnly" id="cCutRow">
     <div><label for="cCut2">Make round 2 (top)</label><input id="cCut2" type="number" min="0" max="64" value="4"></div>
     <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
@@ -271,6 +273,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=48"></script>
+<script type="module" src="lobby.js?v=49"></script>
 </body>
 </html>

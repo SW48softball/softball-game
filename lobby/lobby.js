@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG } from './config.js';
 import { OPTS } from './options.js?v=456';
-import * as CP from './compass.js?v=4';
+import * as CP from './compass.js?v=5';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -32,6 +32,15 @@ const myEntries = d => { const a = (d && d.assign) || {}, me0 = me && me.uid; re
 function expand(d) { const real = d.players || {}, ps = { ...real }; for (const e of Object.keys(d.assign || {})) if (e.includes('~') && real[own(e)]) ps[e] = { ...real[own(e)] }; d.realPlayers = real; d.players = ps; return d; }
 const TB_SWINGS = 3, TB_MAX = 11;   /* hit-offs (DW): 3 swings each first, then 1-swing hit-offs while still tied; after 11 the longest home run */
 const tbSw = lv => lv > 1 ? 1 : TB_SWINGS, swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
+/* DW 2026-12-10 event types. Every head-to-head type runs on the bracket engine (state fmt 'compass' + cp.kind); 'rounds' = Round by Round Knockout */
+const isBr = f => !!f && f !== 'rounds';
+const FMT_NOTE = { compass: 'Head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place. The first hitters to join fill the bracket; you can start once it is full.',
+  single: 'Head to head. Lose once and you are out. Takes however many join by the start (byes when the count is not 4, 8, 16...).',
+  double: 'Head to head. Lose twice and you are out: first loss drops you to the losers bracket. The losers-bracket winner has to beat the winners-bracket champ twice.',
+  drop: 'Head to head. Everyone starts in the Championship bracket; whoever loses his first game drops to the Consolation bracket.',
+  rr: 'Everyone hits head to head against everyone once (up to 16 hitters). Best record wins; ties go to total home runs, then average home run distance.',
+  mvy: 'One on one: 2 hitters, one game.', rounds: 'Everyone hits each round; the top scores make the next round.' };
+const capOf = cfg => cfg.fmt === 'mvy' ? 2 : cfg.fmt === 'rr' ? 16 : cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 256;   /* entries (hitters) the event takes */
 const skOf = st => st.tb ? st.round + 't' + st.tb.level : st.round;   /* scores/<key>: a hit-off keeps its own scores */
 function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
@@ -147,7 +156,8 @@ $('newEv').onclick = () => {
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt') || 'compass'; $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
-  $('cFmt').onchange = () => show('cCutRow', $('cFmt').value === 'rounds'); $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
+  $('cSize').value = LS('sbLobbySize') || '8';
+  $('cFmt').onchange = () => { const f = $('cFmt').value; show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cFmt').onchange(); $('cMac').onchange();
   $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = me.name + (k === 'bp' ? "'s Batting Practice" : k === 'psb' ? "'s Pitching Sandbox" : "'s Derby"); }; $('cKind').onchange();
   show('mCreate');
@@ -165,13 +175,13 @@ $('cGo').onclick = async () => {
   if (editEid) return saveEdit(name, pw, hitters, pitches, setup, cut2, cutF);
   if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
-  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
+  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
+    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -205,7 +215,8 @@ async function openEvent(eid, isNew) {
   const isHost = ev0.host === me.uid;
   const cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {};
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
-  if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false))
+  const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
+  if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || Object.keys(pl0).length < maxU))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
   watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; drawEvent(); });
   watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); drawEvent(); maybePlay(); });
@@ -226,12 +237,13 @@ function drawEvent() {
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
   $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '');
   const r = st.round ?? -1;
-  $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + Object.keys(d.realPlayers || players).length + ' joined' :
+  const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
+  $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   $('evRules').innerHTML = setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
-    cfg.fmt === 'compass' ? 'Compass bracket: head to head' : 'Rounds: top scores move on', cfg.fmt === 'compass' ? 'Winners move on, losers drop to the place brackets' : null,
-    cfg.fmt !== 'compass' && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, cfg.fmt !== 'compass' && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
-    cfg.fmt === 'compass' ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
+    isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on', isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
+    !isBr(cfg.fmt) && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, !isBr(cfg.fmt) && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
+    isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null,
     'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>');
@@ -273,9 +285,10 @@ function drawEvent() {
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
     $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
-    $('hStart').disabled = r < 0 ? (n < 2 || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
+    const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
+    $('hStart').disabled = r < 0 ? (n < needN || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
-    $('hostNote').textContent = r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
+    $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. "End round now" counts what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -317,6 +330,7 @@ function inMyPart() {
   if (ev.status === 'done' || (st.round ?? -1) < 0) return false;
   if (ev.host === me.uid) return true;   /* the host runs the event to the end */
   const mine = myEntries(d).filter(e => (d.assign || {})[e]); if (!mine.length) return false;
+  if (st.fmt === 'compass' && st.cp && st.cp.kind && st.cp.kind !== 'rr') return mine.some(e => !outIn(st.cp, e));   /* elimination brackets: until he is out */
   if (st.fmt === 'compass') return true;   /* compass: everyone hits for a place until the end */
   return mine.some(e => (st.alive || []).includes(e));   /* rounds: until he is knocked out */
 }
@@ -352,27 +366,27 @@ async function hostAdvance() {
 }
 const PTS = q => q ? (q.pts ?? q.hr ?? 0) : 0;
 function champName(d, u) { return u === MACU ? MAC : ((d.players || {})[u] || {}).name + ' (' + (d.assign || {})[u] + ')'; }
-function makeCp(us) { let cp = null, bad = 1e9;
-  for (let t = 0; t < 600 && bad; t++) { const c = CP.cpBuild(shuffle(us)), n = CP.cpReady(c).filter(m => m.A && m.B && m.A !== CP.BYE && m.B !== CP.BYE && own(m.A) === own(m.B)).length; if (n < bad) { bad = n; cp = c; } }   /* DW 2026-12-07: not his own hitter in the first round if it can be avoided */
+function makeCp(us, kind) { let cp = null, bad = 1e9;
+  for (let t = 0; t < (us.length > 32 ? 30 : 600) && bad; t++) { const c = CP.cpBuild(shuffle(us), kind || 'compass'), n = CP.cpReady(c).filter(m => m.A && m.B && m.A !== CP.BYE && m.B !== CP.BYE && own(m.A) === own(m.B)).length; if (n < bad) { bad = n; cp = c; } }   /* DW 2026-12-07: not his own hitter in the first round if it can be avoided */
   return cp; }
 /* DW 2026-12-09 22:12: in a compass event everyone sees the bracket before the host starts round 1.
    Once every hitter is handed out, the host's page draws the bracket and saves it (state/preCp); Start uses that same bracket. */
 const entryKey = us => us.slice().sort().join(',');
-function preCpOk(d) { const st = d.state || {}, us = Object.keys(d.players || {}), pc = st.preCp; return !!(pc && pc.seeds && entryKey(pc.seeds.filter(x => x && x !== CP.BYE)) === entryKey(us) && us.every(u => (d.assign || {})[u])); }
+function preCpOk(d) { const st = d.state || {}, us = Object.keys(d.players || {}), pc = st.preCp; return !!(pc && pc.seeds && (pc.kind || 'compass') === (isBr((d.config || {}).fmt) ? (d.config || {}).fmt : 'compass') && entryKey(pc.seeds.filter(x => x && x !== CP.BYE)) === entryKey(us) && us.every(u => (d.assign || {})[u])); }
 let preCpBusy = false;
 function preCpSync() {
   if (!cur || preCpBusy) return; const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {};
-  if (ev.host !== me.uid || cfg.fmt !== 'compass' || (st.round ?? -1) >= 0 || (d.draft && !d.draft.done)) return;
+  if (ev.host !== me.uid || !isBr(cfg.fmt) || (st.round ?? -1) >= 0 || (d.draft && !d.draft.done)) return;
   const us = Object.keys(d.players || {}), ready = us.length >= 2 && us.every(u => (d.assign || {})[u]);
   if (!ready) { if (st.preCp) { preCpBusy = true; remove(ref(db, 'eventData/' + cur.eid + '/state/preCp')).finally(() => { preCpBusy = false; }); } return; }
   if (preCpOk(d)) return;
-  preCpBusy = true; set(ref(db, 'eventData/' + cur.eid + '/state/preCp'), clean(makeCp(us))).finally(() => { preCpBusy = false; });
+  preCpBusy = true; set(ref(db, 'eventData/' + cur.eid + '/state/preCp'), clean(makeCp(us, cfg.fmt))).finally(() => { preCpBusy = false; });
 }
 async function hostAdvance1() {
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
   if ((st.round ?? -1) < 0) {
-    if (cfg.fmt === 'compass') {
-      let cp = preCpOk(d) ? st.preCp : makeCp(us);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
+    if (isBr(cfg.fmt)) {
+      let cp = preCpOk(d) ? st.preCp : makeCp(us, cfg.fmt);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
       await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', t: serverTimestamp() }) });
     } else {
@@ -416,15 +430,18 @@ async function hostAdvance1() {
     } else for (const id of cp.waves[r] || []) {
       const m = cp.m[id]; if (m.w != null || !m.g) continue;
       const a = sc[m.A] || {}, b = sc[m.B] || {};
-      m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0];
+      m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0]; m.hd = [a.hd || 0, b.hd || 0];
       if (m.sc[0] === m.sc[1]) tied.push(id); else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
     }
     if (tied.length) {   /* DW: ties go to a hit-off, 3 swings each, head to head, until somebody wins */
       const alive = tied.flatMap(id => [cp.m[id].A, cp.m[id].B]);
       await update(ref(db, E + '/state'), clean({ cp, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied }, alive, status: 'hitting', t: serverTimestamp() })); return; }
     const R = CP.cpReady(cp);
-    if (R.length) { const alive = R.flatMap(m => [m.A, m.B]);
-      await update(ref(db, E + '/state'), clean({ cp, tb: null, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
+    if (R.length) { const alive = R.flatMap(m => [m.A, m.B]), plan = (st.plan || []).slice();
+      /* the wave that is really next (a double-elimination deciding game only exists if needed): keep waves, game numbers and the plan in step */
+      let g = Math.max(0, ...cp.m.map(m => m.g || 0)); for (const m of R) if (!m.g) m.g = ++g; R.forEach(m => { m.wv = r + 1; });
+      cp.waves = (cp.waves || []).slice(); cp.waves[r + 1] = R.map(m => m.id); plan[r + 1] = R.length * 2;
+      await update(ref(db, E + '/state'), clean({ cp, plan, tb: null, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
     const cu = CP.cpChampion(cp);
     if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp), tb: null });
     await update(ref(db, E + '/state'), clean({ cp, tb: null, status: 'done', champ: cu ? champName(d, cu) : '' }));
@@ -538,7 +555,7 @@ setInterval(() => {
 }, 150);
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
 function champGame(st) { if (!st || !st.cp || st.mac || st.status !== 'hitting') return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
-  return ids.map(id => cp.m[id]).find(m => m && m.br === 'E' && m.rd === CP.cpLastRd(cp, 'E') && m.A && m.B) || null; }
+  return ids.map(id => cp.m[id]).find(m => m && (cp.kind ? m.ch : m.br === 'E' && m.rd === CP.cpLastRd(cp, 'E')) && m.A && m.B && !m.bye && cp.kind !== 'mvy') || null; }
 let chW = null;   /* the hitter I am watching: {u} */
 /* DW 2026-12-10: once you are done you can watch anyone still hitting; when the one you watch finishes, you go back to the bracket/results */
 function liveGroups(d, st) {   /* [{title, us:[entry...], m}] of the hitters in this round */
@@ -929,7 +946,7 @@ function roundRows(d, st, r) {
 function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
-  if (cfg.fmt === 'compass' || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); return; }
+  if (isBr(cfg.fmt) || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); return; }
   if (r < 0) { const n = Object.keys(players).length, c2 = cfg.cut2 | 0, cF = cfg.cutF | 0;
     const p = [n]; if (c2 > 0 && c2 < n) p.push(c2); if (cF > 0 && cF < p[p.length - 1]) p.push(cF);
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
@@ -998,17 +1015,31 @@ function gameLine(cp, m, players, assign) {
   return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> <span class="w">' + nm(W) + ' ' + (ws ?? 0) + '</span>, ' + nm(L) + ' ' + (ls ?? 0) + tieNote(m) +
     '. <b>' + esc(((players[W] || {}).name || '')) + '</b> ' + CP.cpWinnerGoes(cp, m) + '; ' + esc(((players[L] || {}).name || '')) + ' ' + CP.cpLoserGoes(cp, m) + '.</div>';
 }
+function rrView(cp, players, assign, curWave, hitting) {
+  const nameOf = u => who(players, assign, u), T = CP.cpStandings(cp), avg = t => t.hr ? Math.round(t.hd / t.hr) + ' ft' : '';
+  let html = '<table style="margin-bottom:10px"><thead><tr><th></th><th>Player</th><th class="n">W</th><th class="n">L</th><th class="n">HR</th><th class="n">Avg HR</th><th class="n">Points</th></tr></thead><tbody>' +
+    T.map((t, i) => '<tr' + (i === 0 && !cp.m.some(m => m.w == null) ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (i + 1) + '</td><td>' + nameOf(t.u) + '</td><td class="n">' + t.w + '</td><td class="n">' + t.l + '</td><td class="n">' + t.hr + '</td><td class="n">' + avg(t) + '</td><td class="n">' + t.pts + '</td></tr>').join('') + '</tbody></table><div class="bk"><div class="sec"><div class="cols">';
+  const last = CP.cpLastRd(cp, 'R');
+  for (let rd = 1; rd <= last; rd++) { html += '<div class="col"><div class="rh">Round ' + rd + '</div>';
+    for (const m of cp.m.filter(m => m.rd === rd)) { if (!m.g) continue; const now = hitting && m.wv === curWave && m.w == null, done = m.w != null;
+      const row = k => { const u = k === 0 ? m.A : m.B; return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
+      html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0) + row(1) + '</div>'; }
+    html += '</div>'; }
+  return html + '</div></div></div>';
+}
 function bracketView(cp, players, assign, curWave, hitting) {
-  const nameOf = u => who(players, assign, u), fin = CP.cpFinal(cp);
+  if (cp.kind === 'rr') { CP.cpResolve(cp); return rrView(cp, players, assign, curWave, hitting); }
+  const nameOf = u => who(players, assign, u), fin = CP.cpFinal(cp), K = cp.kind;
   let html = '<div class="bk">';
-  for (const br of CP.CP_PLACE) {
+  for (const br of K === 'double' ? ['E', 'L', 'G'] : K ? ['E', 'C'] : CP.CP_PLACE) {
     const ms = cp.m.filter(m => m.br === br); if (!ms.length) continue;
     const [a, b] = CP.cpRange(cp, br), last = CP.cpLastRd(cp, br);
-    html += '<div class="sec"><h4>' + (br === 'E' ? 'Championship bracket' : CP.ordinal(a) + '–' + CP.ordinal(b) + ' place bracket') + '</h4><div class="cols">';
+    html += '<div class="sec"><h4>' + (K ? (br === 'E' && K !== 'double' ? 'Championship bracket' : CP.cpBracketName(cp, br)) : br === 'E' ? 'Championship bracket' : CP.ordinal(a) + '–' + CP.ordinal(b) + ' place bracket') + '</h4><div class="cols">';
     for (let rd = 1; rd <= last; rd++) {
       const col = ms.filter(m => m.rd === rd), left = last - rd;
-      html += '<div class="col"><div class="rh">' + (left === 0 ? (br === 'E' ? 'Championship' : CP.ordinal(cp.places[br]) + ' place game') : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + rd) + '</div>';
+      html += '<div class="col"><div class="rh">' + (br === 'G' ? (rd === 1 ? 'Championship' : 'If needed') : br === 'L' ? (left === 0 ? 'Losers final' : 'Round ' + rd) : left === 0 ? (br === 'E' ? (K === 'double' ? 'Winners final' : 'Championship') : br === 'C' ? 'Consolation final' : CP.ordinal(cp.places[br]) + ' place game') : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + rd) + '</div>';
       for (const m of col) {
+        if (m.reset && !m.g) { html += '<div class="gm"><div class="gh">' + (m.w != null ? 'Not needed' : 'Only if the losers-bracket winner wins') + '</div></div>'; continue; }
         if (!m.g) { const v = m.w == null ? null : (m.w === 0 ? m.A : m.B); html += '<div class="gm"><div class="gh">Bye</div><div class="gr">' + (v && v !== CP.BYE ? nameOf(v) : '—') + '</div></div>'; continue; }
         const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
           return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(CP.cpSlot(cp, src, x => x)) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
@@ -1017,7 +1048,9 @@ function bracketView(cp, players, assign, curWave, hitting) {
       html += '</div>';
     }
     const fm = ms.find(m => m.rd === last), p = cp.places[br];
-    if (fm) { const W = fm.w == null ? null : (fm.w === 0 ? fm.A : fm.B), L = fm.w == null ? null : (fm.w === 0 ? fm.B : fm.A);
+    if (K && p) { const P = q => Object.keys(fin).find(u => fin[u] === q);
+      html += '<div class="col pl"><div class="rh">Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (P(p) ? nameOf(P(p)) : '<span class="muted">—</span>') + '</div><div><b>' + CP.ordinal(p + 1) + '</b> ' + (P(p + 1) ? nameOf(P(p + 1)) : '<span class="muted">—</span>') + '</div></div>'; }
+    else if (fm && !K) { const W = fm.w == null ? null : (fm.w === 0 ? fm.A : fm.B), L = fm.w == null ? null : (fm.w === 0 ? fm.B : fm.A);
       html += '<div class="col pl"><div class="rh">Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (W ? nameOf(W) : '<span class="muted">W' + fm.g + '</span>') + '</div>' +
         (fin[L] === p + 1 || fm.w == null ? '<div><b>' + CP.ordinal(p + 1) + '</b> ' + (L ? nameOf(L) : '<span class="muted">L' + fm.g + '</span>') + '</div>' : '') + '</div>'; }
     html += '</div></div>';
@@ -1028,8 +1061,8 @@ function compassHtml(d, st, players, assign, cfg) {
   const r = st.round ?? -1;
   if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div><h3 class="cond" style="font-size:19px;margin:10px 0 6px">Bracket</h3>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
   if (r < 0 || !st.cp) { const n = Object.keys(players).length; if (n < 2) return '';
-    const cp = CP.cpBuild(Object.keys(players)), games = cp.m.filter(m => m.g).length;
-    return '<div class="muted" style="font-size:14px">Compass bracket if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games. Every hitter plays until his place is decided.' + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
+    const k = isBr(cfg.fmt) ? cfg.fmt : 'compass', cp = CP.cpBuild(Object.keys(players), k), games = cp.m.filter(m => m.g).length;
+    return '<div class="muted" style="font-size:14px">' + (CP.KINDS[k] || 'Bracket') + ' if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games' + (k === 'double' ? ' (one more if the championship needs a deciding game)' : '') + '.' + (k === 'compass' ? ' Every hitter plays until his place is decided.' : '') + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
   const cp = st.cp, plan = st.plan || [];
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:#c8102e;color:#fff' : i < r || st.status === 'done' && i === r ? 'background:#1f3d8a' : 'border:1px solid #2f4a85') + '">' + roundName(plan, i) + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
@@ -1040,6 +1073,9 @@ function compassHtml(d, st, players, assign, cfg) {
   }
   return html + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, st.mac ? -1 : r, st.status === 'hitting');
 }
+/* the game that knocked hitter u out (lost, and the loser goes nowhere), or null */
+function outIn(cp, u) { const ms = cp.m.filter(m => m.w != null && (m.A === u || m.B === u)).sort((x, y) => (x.g || 0) - (y.g || 0) || x.id - y.id), m = ms[ms.length - 1];
+  if (!m || (m.w === 0 ? m.A : m.B) === u) return null; if (cp.m.some(x => (x.a.m === m.id && x.a.t === 'L') || (x.b.m === m.id && x.b.t === 'L'))) return null; return m.g ? m : (ms.filter(x => x.g).pop() || m); }
 function compassMine(d, st, sc, ME = me.uid) {
   const cp = st.cp, r = st.round, m = ((cp.waves || [])[r] || []).map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
   const fin = CP.cpFinal(cp)[ME];
@@ -1050,6 +1086,8 @@ function compassMine(d, st, sc, ME = me.uid) {
   if (st.mac) return '';
   if (m) { const opp = m.A === ME ? m.B : m.A, P = (d.players || {})[opp] || {};
     return '<div style="margin-top:6px">' + roundName(st.plan || [], r) + ', Game ' + m.g + ' (' + esc(CP.cpGameName(cp, m)) + '): you against <b>' + esc(P.name || '?') + '</b> (' + pl((d.assign || {})[opp]) + ').' + ((sc[ME] || {}).done && st.status === 'hitting' ? ' You are done; waiting for the other hitters.' : '') + '</div>'; }
+  if (cp.kind && cp.kind !== 'rr') { const o = outIn(cp, ME); if (o) return '<div style="margin-top:6px"><b>You are out</b> (lost Game ' + o.g + '). Stay and watch, or chat.</div>'; }
+  if (cp.kind === 'rr' && !cp.m.some(x => x.w == null && (x.A === ME || x.B === ME))) return '<div class="muted" style="margin-top:6px">You have played all your games. Stay and watch the standings.</div>';
   return '<div class="muted" style="margin-top:6px">You sit out this round; your next game comes up next round.</div>';
 }
 
@@ -1334,7 +1372,7 @@ function openEdit() {
   $('cName').value = ev.name || '';
   document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
-  put('cFmt', cfg.fmt); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
+  put('cFmt', cfg.fmt); put('cSize', cfg.size || 8); $('cFmt').onchange(); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
   if ($('cCut2').tagName === 'SELECT') put('cCut2', cfg.cut2); else $('cCut2').value = cfg.cut2 || 0;
   if ($('cCutF').tagName === 'SELECT') put('cCutF', cfg.cutF); else $('cCutF').value = cfg.cutF || 0;
   $('cPlay').checked = !!cfg.hostPlays; $('cMac').checked = !!cfg.mac; $('cFmt').onchange(); $('cMac').onchange();
@@ -1353,7 +1391,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
     await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
     const old = d.config || {};
-    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
+    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
     LS('sbLobbyHitters', JSON.stringify(hitters));
     show('mCreate', false); editEid = null;
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }

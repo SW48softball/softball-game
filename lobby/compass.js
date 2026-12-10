@@ -5,28 +5,64 @@
    DW's rules: never say East/West/North; matchups are "Game N" (numbered in hitting order, lowest places first,
    championship last); drop slots show "L<N>" = loser of game N. */
 export const BYE = '~BYE';
+/* DW 2026-12-10: one bracket engine for every head-to-head event type (the Game will reuse it):
+   compass, single (single elimination), mvy (Me vs You, one game), double (double elimination: winners + losers bracket, championship + "if needed" game),
+   drop (Drop Down: everyone starts in the Championship bracket, first-game losers drop to the Consolation bracket), rr (round robin: everyone plays everyone).
+   A bracket made before 2026-12-10 has no kind and is a compass. */
+export const KINDS = { compass: 'Compass bracket', single: 'Single elimination', double: 'Double elimination', drop: 'Drop Down bracket', rr: 'Round robin', mvy: 'Me vs You' };
+const kindOf = cp => cp.kind || 'compass';
 const KIDS = { E: ['W', 'N', 'NE'], W: ['S', 'NW'], N: ['SE'], S: ['SW'] };
 const PLACE = ['E', 'NE', 'N', 'SE', 'W', 'NW', 'S', 'SW'];
 
 function seedOrder(n) { let a = [1]; while (a.length < n) { const m = a.length * 2 + 1; a = a.flatMap(x => [x, m - x]); } return a; }
 
 /* uids in seed order (already shuffled by the host) -> plain object safe to store in Firebase */
-export function cpBuild(uids) {
-  let size = 4; while (size < uids.length && size < 64) size *= 2;
-  const cp = { size, seeds: uids.slice(0, size), m: [] };
+export function cpBuild(uids, kind = 'compass') {
+  if (kind === 'rr') return rrBuild(uids);
+  let size = kind === 'mvy' ? 2 : 4; while (size < uids.length && size < 256) size *= 2;
+  const cp = { size, seeds: uids.slice(0, size), m: [] }; if (kind !== 'compass') cp.kind = kind;
+  const kids = kind === 'compass' ? KIDS : kind === 'drop' ? { E: ['C'] } : {};
   const mk = (br, rd, a, b) => { const m = { id: cp.m.length, br, rd, a, b }; cp.m.push(m); return m; };
   const se = (srcs, br) => { const losers = []; let cur = srcs, rd = 1;
     while (cur.length > 1) { const nx = [], L = []; for (let i = 0; i < cur.length; i += 2) { const m = mk(br, rd, cur[i], cur[i + 1]); nx.push({ m: m.id, t: 'W' }); L.push({ m: m.id, t: 'L' }); } losers.push(L); cur = nx; rd++; }
     return losers; };
-  const build = (srcs, br) => { const L = se(srcs, br); (KIDS[br] || []).forEach((kid, i) => { if (L[i] && L[i].length >= 2) build(L[i], kid); }); };
-  build(seedOrder(size).map(s => ({ e: s - 1 })), 'E');
+  const build = (srcs, br) => { const L = se(srcs, br); (kids[br] || []).forEach((kid, i) => { if (L[i] && L[i].length >= 2) build(L[i], kid); }); return L; };
+  const WL = build(seedOrder(size).map(s => ({ e: s - 1 })), 'E');
+  const eFin = cp.m.filter(m => m.br === 'E').pop(); if (kind !== 'compass') eFin.ch = 1;
+  if (kind === 'double') {   /* losers bracket: winners-bracket round 1 losers pair up, then each later round's losers drop in */
+    let cur = [], rd = 1; const pair = a => { const nx = []; for (let i = 0; i < a.length; i += 2) nx.push({ m: mk('L', rd, a[i], a[i + 1]).id, t: 'W' }); rd++; return nx; };
+    cur = WL[0].length >= 2 ? pair(WL[0]) : WL[0].slice();
+    for (let i = 1; i < WL.length; i++) { const dr = i % 2 ? WL[i].slice().reverse() : WL[i];   /* reversed every other round so a rematch comes as late as possible */
+      const nx = []; for (let j = 0; j < cur.length; j++) nx.push({ m: mk('L', rd, cur[j], dr[j]).id, t: 'W' }); rd++; cur = nx;
+      if (i < WL.length - 1 && cur.length > 1) cur = pair(cur); }
+    delete eFin.ch;
+    const g1 = mk('G', 1, { m: eFin.id, t: 'W' }, cur[0]); g1.ch = 1;
+    const g2 = mk('G', 2, { m: g1.id, t: 'W' }, { m: g1.id, t: 'L' }); g2.ch = 1; g2.reset = 1; }
   /* number the games in the order they will be hit: play the whole draw through with dummy winners */
   cp.one = 2;   /* DW 2026-12-09 22:03: every round's games at once, place games at once too; only the championship waits and plays alone after all other games */
   const sim = JSON.parse(JSON.stringify(cp)); sim.seeds = sim.seeds.map((x, i) => 's' + i);
   let g = 0; cp.waves = [];
   for (let R = cpReady(sim); R.length; R = cpReady(sim)) { cp.waves.push(R.map(m => m.id)); for (const m of R) { cp.m[m.id].g = ++g; cp.m[m.id].wv = cp.waves.length - 1; m.w = 0; } }
-  cp.places = {}; let p = 1; for (const br of PLACE) if (cp.m.some(m => m.br === br)) { cp.places[br] = p; p += 2; }
+  cp.places = {}; let p = 1; for (const br of (kind === 'compass' ? PLACE : ['E', 'C'])) if (cp.m.some(m => m.br === br)) { cp.places[br] = p; p += 2; }
+  if (kind === 'double') cp.places = { G: 1, L: 3 };
   return JSON.parse(JSON.stringify(cp));
+}
+/* round robin: everyone hits against everyone once (circle method), one game each per round; an odd count gets a bye each round */
+function rrBuild(uids) {
+  const n = uids.length + (uids.length % 2), ix = [...Array(n).keys()], cp = { kind: 'rr', size: n, seeds: uids.slice(), m: [], places: {} };
+  for (let r = 0; r < n - 1; r++) { for (let i = 0; i < n / 2; i++) { const a = ix[i], b = ix[n - 1 - i]; cp.m.push({ id: cp.m.length, br: 'R', rd: r + 1, a: { e: a }, b: { e: b } }); } ix.splice(1, 0, ix.pop()); }
+  cp.one = 2; const sim = JSON.parse(JSON.stringify(cp)); sim.seeds = sim.seeds.map((x, i) => 's' + i);
+  let g = 0; cp.waves = [];
+  for (let R = cpReady(sim); R.length; R = cpReady(sim)) { cp.waves.push(R.map(m => m.id)); for (const m of R) { cp.m[m.id].g = ++g; cp.m[m.id].wv = cp.waves.length - 1; m.w = 0; } }
+  return JSON.parse(JSON.stringify(cp));
+}
+/* round robin table: wins, losses, then (DW) total home runs, then average home run distance */
+export function cpStandings(cp) {
+  const T = {}; for (const u of cp.seeds || []) if (u && u !== BYE) T[u] = { u, w: 0, l: 0, hr: 0, hd: 0, pts: 0, g: 0 };
+  for (const m of cp.m) { if (m.w == null || m.bye) continue;
+    [m.A, m.B].forEach((u, k) => { const t = T[u]; if (!t) return; t.g++; if (m.w === k) t.w++; else t.l++; t.hr += (m.hr || [])[k] | 0; t.hd += (m.hd || [])[k] || 0; t.pts += (m.sc || [])[k] | 0; }); }
+  const avg = t => t.hr ? t.hd / t.hr : 0;
+  return Object.values(T).sort((a, b) => b.w - a.w || a.l - b.l || b.hr - a.hr || avg(b) - avg(a) || (cp.seeds.indexOf(a.u) - cp.seeds.indexOf(b.u)));
 }
 /* Firebase hands arrays back as arrays, but drops null fields: treat a missing field as null */
 export function cpVal(cp, s) {
@@ -41,7 +77,8 @@ export function cpResolve(cp) {
       const A = cpVal(cp, m.a), B = cpVal(cp, m.b);
       if (A !== (m.A ?? null) || B !== (m.B ?? null)) { m.A = A; m.B = B; ch = true; }
       if (A == null || B == null) continue;
-      if (A === BYE || B === BYE) { m.w = A === BYE ? 1 : 0; m.bye = true; ch = true; } } }
+      if (A === BYE || B === BYE) { m.w = A === BYE ? 1 : 0; m.bye = true; ch = true; continue; }
+      if (m.reset && cp.m[m.a.m].w === 0) { m.w = 0; m.bye = true; ch = true; } } }   /* double elimination: the winners-bracket champion won the first final, so no second game */
 }
 /* matchups ready to hit now: lowest places first, championship bracket last */
 export function cpReady(cp) {
@@ -49,6 +86,8 @@ export function cpReady(cp) {
   const R = cp.m.filter(m => m.w == null && m.A && m.B && m.A !== BYE && m.B !== BYE)
     .sort((x, y) => PLACE.indexOf(y.br) - PLACE.indexOf(x.br) || x.rd - y.rd || (x.g || 0) - (y.g || 0) || x.id - y.id);
   if (!cp.one) return R;
+  if (kindOf(cp) === 'rr') { const lo = Math.min(...R.map(m => m.rd)); return R.filter(m => m.rd === lo); }
+  if (kindOf(cp) !== 'compass') { const nf = R.filter(m => !m.ch); if (nf.length) return nf; return cp.m.some(m => !m.ch && m.w == null && m.A !== BYE && m.B !== BYE) ? [] : R; }
   const fin = m => m.rd === cpLastRd(cp, m.br);
   if (cp.one === 2) { const isCh = m => m.br === 'E' && fin(m), nf = R.filter(m => !isCh(m));
     if (nf.length) return nf; return cp.m.some(m => !isCh(m) && m.w == null && m.A !== BYE && m.B !== BYE) ? [] : R; }
@@ -56,20 +95,33 @@ export function cpReady(cp) {
   return nf.length ? nf : R.slice(0, 1);
 }
 export function cpLastRd(cp, br) { return Math.max(...cp.m.filter(x => x.br === br).map(x => x.rd)); }
-export function cpChampion(cp) { const f = cp.m.filter(m => m.br === 'E').pop(); return f && f.w != null ? (f.w === 0 ? f.A : f.B) : null; }
+export function cpChampion(cp) { if (kindOf(cp) !== 'compass') { const f = cpFinal(cp); return Object.keys(f).find(u => f[u] === 1) || null; }
+  const f = cp.m.filter(m => m.br === 'E').pop(); return f && f.w != null ? (f.w === 0 ? f.A : f.B) : null; }
 export const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 /* the places a bracket plays for, e.g. "1st-2nd"; the winners bracket is the championship */
 export function cpRange(cp, br) {
   /* every hitter in bracket br finishes at or below its final's place; the range runs down to the lowest place its drop brackets reach */
+  if (kindOf(cp) !== 'compass') return [cp.places[br] || 0, (cp.places[br] || 0) + 1];
   const lo = p => { let x = cp.places[p] + 1; for (const k of KIDS[p] || []) if (cp.places[k] != null) x = Math.max(x, lo(k)); return x; };
   return [cp.places[br], lo(br)];
 }
+const BRN = { E: 'Championship', C: 'Consolation', L: 'Losers bracket', G: 'Championship', R: 'Round robin' };
 export function cpBracketName(cp, br) {
+  if (kindOf(cp) !== 'compass') return kindOf(cp) === 'double' && br === 'E' ? 'Winners bracket' : BRN[br] || br;
   const [a] = cpRange(cp, br);
   return br === 'E' ? 'Championship' : ordinal(a) + ' place bracket';
 }
 /* a matchup's name the way DW wants it said: "Game 9 · 7th place game", "Game 12 · Championship" */
 export function cpGameName(cp, m) {
+  const K = kindOf(cp);
+  if (K === 'rr') return 'Round robin, round ' + m.rd;
+  if (K === 'mvy') return 'Me vs You';
+  if (K !== 'compass') { const last = cpLastRd(cp, m.br), left = last - m.rd, what = left === 1 ? 'Semifinal' : left === 2 ? 'Quarterfinal' : 'Round ' + m.rd;
+    if (m.br === 'G') return m.rd === 1 ? 'Championship' : 'Championship, deciding game';
+    if (m.br === 'L') return 'Losers bracket ' + (left === 0 ? 'final' : 'round ' + m.rd);
+    if (m.br === 'C') return 'Consolation ' + (left === 0 ? 'final' : what);
+    if (K === 'double') return 'Winners bracket ' + (left === 0 ? 'final' : what);
+    return left === 0 ? 'Championship' : what; }
   const last = cpLastRd(cp, m.br), left = last - m.rd, p = cp.places[m.br];
   if (left === 0) return m.br === 'E' ? 'Championship' : ordinal(p) + ' place game';
   const what = left === 1 ? 'Semifinal' : left === 2 ? 'Quarterfinal' : 'Round ' + m.rd;
@@ -77,12 +129,23 @@ export function cpGameName(cp, m) {
 }
 /* what happens to the loser of game m */
 export function cpLoserGoes(cp, m) {
+  const K = kindOf(cp);
+  if (K === 'rr') return 'takes a loss';
+  if (K !== 'compass') { const nx = cp.m.find(x => (x.a.m === m.id && x.a.t === 'L') || (x.b.m === m.id && x.b.t === 'L'));
+    if (m.br === 'G') return m.rd === 1 && nx && m.w === 1 ? 'gets a deciding game' : 'takes 2nd place';
+    if (nx) return nx.br === 'C' ? 'drops to the Consolation bracket' : nx.br === 'L' ? 'drops to the losers bracket' : 'moves on';
+    const last = cpLastRd(cp, m.br); if (m.rd === last && cp.places[m.br]) return 'takes ' + ordinal(cp.places[m.br] + 1) + ' place';
+    return 'is out'; }
   const nx = cp.m.find(x => (x.a.m === m.id && x.a.t === 'L') || (x.b.m === m.id && x.b.t === 'L'));
   if (nx) { const [a, b] = cpRange(cp, nx.br); return 'drops to the ' + ordinal(a) + '-' + ordinal(b) + ' bracket'; }
   const last = cpLastRd(cp, m.br); if (m.rd === last) return 'takes ' + ordinal(cp.places[m.br] + 1) + ' place';
   return 'is out';
 }
 export function cpWinnerGoes(cp, m) {
+  const K = kindOf(cp);
+  if (K === 'rr') return 'gets the win';
+  if (m.ch && (m.br !== 'G' || m.rd === 2 || m.w === 0)) return 'wins the championship';
+  if (K !== 'compass') { const last = cpLastRd(cp, m.br); if (m.rd === last && m.br === 'C') return 'takes 3rd place'; if (m.br === 'L' && m.rd === last) return 'moves on to the championship'; return 'moves on'; }
   const last = cpLastRd(cp, m.br);
   if (m.rd === last) return m.br === 'E' ? 'wins the championship' : 'takes ' + ordinal(cp.places[m.br]) + ' place';
   return 'moves on';
@@ -95,7 +158,12 @@ export function cpSlot(cp, s, nameOf) {
 }
 /* final places so far: {uid: place} for every hitter whose last game decided a place */
 export function cpFinal(cp) {
-  const out = {};
+  const out = {}, K = kindOf(cp);
+  if (K === 'rr') { if (cp.m.some(m => m.w == null)) return out; cpStandings(cp).forEach((t, i) => { out[t.u] = i + 1; }); return out; }
+  if (K === 'double') { const g1 = cp.m.find(m => m.br === 'G' && m.rd === 1), g2 = cp.m.find(m => m.br === 'G' && m.rd === 2), Ls = cp.m.filter(m => m.br === 'L'), lr = Ls.length ? cpLastRd(cp, 'L') : 0;
+    const f = g2 && g2.w != null ? g2 : null; if (f) { out[f.w === 0 ? f.A : f.B] = 1; out[f.w === 0 ? f.B : f.A] = 2; }
+    for (const m of Ls) if (m.w != null && !m.bye) { const L = m.w === 0 ? m.B : m.A; if (L && L !== BYE) { if (m.rd === lr) out[L] = 3; else if (m.rd === lr - 1) out[L] = 4; } }
+    void g1; return out; }
   for (const m of cp.m) { if (m.w == null) continue;
     const last = cpLastRd(cp, m.br); if (m.rd !== last) continue;
     const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, p = cp.places[m.br];
