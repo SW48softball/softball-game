@@ -567,27 +567,44 @@ function liveGroups(d, st) {   /* [{title, us:[entry...], m}] of the hitters in 
 function oneLine(d, st, u) { const sc = (d.scores || {})[skOf(st)] || {}, N = st.tb ? tbSw(st.tb.level) : ((d.config || {}).pitches || 12), x = sc[u] || {};
   return ((d.players || {})[own(u)] || {}).name + ' (' + ((d.assign || {})[u] || '') + ') ' + PTS(x) + ' pts' + (x.done ? ', done' : ' · ' + (x.sw | 0) + '/' + N); }
 function champLine(d, st, m) { return oneLine(d, st, m.A) + '  vs  ' + oneLine(d, st, m.B); }
-function closeChW() { chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); }
+function closeChW() { chW = null; tvUnwatch(); show('mWatch', false); }
 function drawChampWatch(d, st, players, assign) {
   const box = $('chWatch'); if (!box) return; const sc = (d.scores || {})[skOf(st)] || {};
   const G = st.status === 'hitting' ? liveGroups(d, st) : [], live = u => u && !(sc[u] || {}).done && own(u) !== me.uid;
-  const show1 = G.filter(g => g.us.some(live)), ch = champGame(st);
-  if (chW && (!(st.status === 'hitting') || (sc[chW.u] || {}).done || !G.some(g => g.us.includes(chW.u)))) closeChW();   /* the hitter I watched is done: back to the bracket/results */
+  const gLive = g => g.m ? g.us.some(live) && !g.us.some(u => own(u) === me.uid && !(sc[u] || {}).done) : g.us.some(live);
+  const show1 = G.filter(gLive), ch = champGame(st);
+  if (chW) { const g = chW.mid != null ? G.find(x => x.m && x.m.id === chW.mid) : G.find(x => x.us.includes(chW.u));
+    if (st.status !== 'hitting' || !g || (chW.mid != null ? g.us.every(u => (sc[u] || {}).done) : (sc[chW.u] || {}).done)) closeChW(); }   /* done: back to the bracket/results */
   if (!show1.length || playing) { box.innerHTML = ''; box.dataset.k = ''; return; }
   const k = show1.map(g => g.us.filter(live).join(',')).join('|') + '|' + st.t;
   if (box.dataset.k !== k) { box.dataset.k = k;
+    const nm = u => esc((players[own(u)] || {}).name || '?');
     box.innerHTML = '<div class="card" style="padding:10px 12px;margin-bottom:10px;border:2px solid ' + (ch ? 'var(--gold)' : '#2f4a85') + '"><div class="cond" style="font-size:20px;color:' + (ch ? 'var(--gold)' : '#9fc3e8') + '">' + (ch ? '🏆 The championship is live' + (st.tb ? ' (hit-off)' : '') : '📺 Watch the hitters live') + '</div>' +
-      show1.map(g => '<div style="margin-top:6px"><div class="muted" style="font-size:12px">' + esc(g.title) + '</div>' + g.us.filter(live).map(u => '<button class="go chW" data-u="' + esc(u) + '" style="margin:3px 8px 0 0">Watch ' + esc((players[own(u)] || {}).name || '?') + '</button>').join('') + '</div>').join('') +
+      show1.map(g => g.m ? '<button class="go chW" data-m="' + g.m.id + '" title="Split screen: watch both hitters of this game at once" style="margin:6px 8px 0 0">Watch ' + esc(g.title) + ': ' + nm(g.us[0]) + ' vs ' + nm(g.us[1]) + '</button>'
+        : '<div style="margin-top:6px"><div class="muted" style="font-size:12px">' + esc(g.title) + '</div>' + g.us.filter(live).map(u => '<button class="go chW" data-u="' + esc(u) + '" style="margin:3px 8px 0 0">Watch ' + nm(u) + '</button>').join('') + '</div>').join('') +
       '<div class="chLine muted" style="margin-top:6px;font-size:12px"></div></div>';
-    box.querySelectorAll('.chW').forEach(b => b.onclick = () => openChampWatch(b.dataset.u)); }
+    box.querySelectorAll('.chW').forEach(b => b.onclick = () => b.dataset.m != null ? openGameWatch(+b.dataset.m) : openChampWatch(b.dataset.u)); }
   const ln = box.querySelector('.chLine'); if (ln) ln.textContent = ch ? champLine(d, st, ch) : '';
-  if (chW) { const g = G.find(g => g.us.includes(chW.u)), wb = $('mWatchBox'); fillLive(wb, { line: g && g.m ? champLine(d, st, g.m) : oneLine(d, st, chW.u), feed: [] }); }
+  if (chW) { const wb = $('mWatchBox');
+    if (chW.mid != null) wb.querySelectorAll('.pane').forEach(pn => fillLive(pn, { line: oneLine(d, st, pn.dataset.u), feed: [] }));
+    else fillLive(wb, { line: oneLine(d, st, chW.u), feed: [] }); }
 }
 function openChampWatch(u) {
-  const d = cur.data || {}, st = d.state || {}, g = liveGroups(d, st).find(g => g.us.includes(u)); if (!g) return; watchEid = null; chW = { u };
+  const d = cur.data || {}, st = d.state || {}, g = liveGroups(d, st).find(g => g.us.includes(u)); if (!g) return;
+  if (g.m) return openGameWatch(g.m.id);
+  watchEid = null; chW = { u };
   const L = { uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' };
   $('mWatchT').textContent = g.title + ': ' + L.name + ' as ' + L.hitter; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'ch|' + u;
-  box.innerHTML = liveHtml(L, g.title); fillLive(box, { line: g.m ? champLine(d, st, g.m) : oneLine(d, st, u), feed: [] }); tvWatch(cur.eid, u, box);
+  box.innerHTML = liveHtml(L, g.title); fillLive(box, { line: oneLine(d, st, u), feed: [] }); tvWatch(cur.eid, u, box);
+}
+/* DW 2026-12-10: split screen, both hitters of a game side by side */
+function openGameWatch(mid) {
+  const d = cur.data || {}, st = d.state || {}, g = liveGroups(d, st).find(g => g.m && g.m.id === mid); if (!g) return;
+  watchEid = null; tvUnwatch(); chW = { mid };
+  const P = u => ({ uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' });
+  $('mWatchT').textContent = g.title + ': ' + P(g.us[0]).name + ' vs ' + P(g.us[1]).name; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'gm|' + mid;
+  box.innerHTML = '<div class="split">' + g.us.map(u => '<div class="pane" data-u="' + esc(u) + '">' + liveHtml(P(u), P(u).name) + '</div>').join('') + '</div>';
+  box.querySelectorAll('.pane').forEach((pn, i) => { fillLive(pn, { line: oneLine(d, st, pn.dataset.u), feed: [] }); tvWatch(cur.eid, pn.dataset.u, pn, i); });
 }
 function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
 /* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
@@ -1177,7 +1194,7 @@ function drawLive(ev) {
 }
 
 const TVK = eid => 'rtc/' + eid + '~tv';
-const TV = { eid: null, cv: null, iv: 0, stream: null, pcs: {}, inbox: null, subs: {}, w: null };
+const TV = { eid: null, cv: null, iv: 0, stream: null, pcs: {}, inbox: null, subs: {}, w: null, ws: [] };   /* ws: the pictures I am watching (DW 2026-12-10: split screen = 2) */
 /* DW 2026-12-08: the game's own panels (pitch call keys, derby box) are page boxes, not pictures: paint a copy of them into the live picture */
 const TV_OVL = ['#keyOv', '#derbyHud', '#pitchCall', '#verdict', '#windChip', '#psbPanel'];
 function tvPaintEl(x, win, el, sx, sy, depth) {
@@ -1298,36 +1315,37 @@ function tvStop() {
   if (TV.stream) TV.stream.getTracks().forEach(t => t.stop()); TV.stream = null; TV.cv = null; TV.eid = null;
 }
 /* watching: ask the hitter's computer for the picture; it calls back with an offer */
-function tvWatch(eid, from, box) {
-  tvUnwatch(); if (!window.RTCPeerConnection) { const m = box.querySelector('.msg'); if (m) m.textContent = 'This browser cannot show the live picture. The score below still updates.'; return; }
-  const pc = new RTCPeerConnection(ICE), w = { eid, from, box, pc, q: [], got: false, tries: 0 }; TV.w = w;
+function tvWatch(eid, from, box, slot = 0) {
+  tvUnwatch(slot); if (!window.RTCPeerConnection) { const m = box.querySelector('.msg'); if (m) m.textContent = 'This browser cannot show the live picture. The score below still updates.'; return; }
+  const pc = new RTCPeerConnection(ICE), w = { eid, from, box, pc, q: [], got: false, tries: 0, slot }; TV.ws[slot] = w; TV.w = TV.ws[0] || w;
   const vid = box.querySelector('video'), msg = box.querySelector('.msg');
   const say = m => push(ref(db, TVK(eid) + '/' + from + '/' + me.uid), m).catch(() => { });
   pc.ontrack = e => { w.got = true; if (vid.srcObject !== e.streams[0]) { vid.srcObject = e.streams[0] || new MediaStream([e.track]); }
-    vid.muted = !tvSound(); vid.play().catch(() => { vid.muted = true; vid.play().catch(() => { }); tvSoundBtn(box); }); if (msg) msg.textContent = ''; };
+    vid.muted = slot > 0 || !tvSound(); vid.play().catch(() => { vid.muted = true; vid.play().catch(() => { }); tvSoundBtn(box); }); if (msg) msg.textContent = ''; };
   tvSoundBtn(box);
   pc.onicecandidate = e => { if (e.candidate) say({ c: JSON.stringify(e.candidate) }); };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && msg) msg.textContent = 'The live picture could not get through from your network. The score and pitch-by-pitch below still update.'; };
   const inbox = ref(db, TVK(eid) + '/' + me.uid + '/' + from); w.inbox = inbox;
   remove(inbox).catch(() => { }).then(() => {
-    if (TV.w !== w) return;
-    onChildAdded(inbox, async s => { const m = s.val(); remove(s.ref).catch(() => { }); if (TV.w !== w || !m) return;
+    if (TV.ws[slot] !== w) return;
+    onChildAdded(inbox, async s => { const m = s.val(); remove(s.ref).catch(() => { }); if (TV.ws[slot] !== w || !m) return;
       try {
         if (m.sdp) { const d = JSON.parse(m.sdp);
           if (d.type === 'offer') { if (pc.signalingState !== 'stable') await pc.setLocalDescription({ type: 'rollback' }).catch(() => { });
             await pc.setRemoteDescription(d); const a = await pc.createAnswer(); await pc.setLocalDescription(a); say({ sdp: JSON.stringify(pc.localDescription) });
             for (const c of w.q.splice(0)) await pc.addIceCandidate(c).catch(() => { }); } }
         else if (m.c) { const c = JSON.parse(m.c); if (pc.remoteDescription) await pc.addIceCandidate(c).catch(() => { }); else w.q.push(c); }
-        else if (m.say && tvSound() && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(m.say); u.rate = m.r || 1; u.pitch = m.p || 1; if (m.l) u.lang = m.l;
+        else if (m.say && slot === 0 && tvSound() && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(m.say); u.rate = m.r || 1; u.pitch = m.p || 1; if (m.l) u.lang = m.l;
           const vs = speechSynthesis.getVoices(), v = vs.find(x => x.name === m.v) || vs.find(x => /en-US/i.test(x.lang) && /male|david|guy|mark/i.test(x.name)) || null; if (v) u.voice = v; speechSynthesis.speak(u); }
         else if (m.hush && window.speechSynthesis) speechSynthesis.cancel();
       } catch (e) { console.warn('tv watch', e); } });
     say({ hi: 1, n: me.name });
-    w.retry = setInterval(() => { if (TV.w !== w) return clearInterval(w.retry); if (w.got || ++w.tries > 6) return clearInterval(w.retry); say({ hi: 1, n: me.name }); }, 12000);
+    w.retry = setInterval(() => { if (TV.ws[slot] !== w) return clearInterval(w.retry); if (w.got || ++w.tries > 6) return clearInterval(w.retry); say({ hi: 1, n: me.name }); }, 12000);
   });
 }
-function tvUnwatch() {
-  const w = TV.w; if (!w) return; TV.w = null; clearInterval(w.retry);
+function tvUnwatch(slot) {
+  if (slot == null) { TV.ws.forEach((x, i) => { if (x) tvUnwatch(i); }); TV.ws = []; TV.w = null; return; }
+  const w = TV.ws[slot]; if (!w) return; TV.ws[slot] = null; TV.w = TV.ws[0] || null; clearInterval(w.retry);
   try { w.pc.close(); } catch (e) { } if (w.inbox) { off(w.inbox); remove(w.inbox).catch(() => { }); }
   const v = w.box && w.box.querySelector('video'); if (v) v.srcObject = null;
 }
@@ -1345,7 +1363,7 @@ function drawWatch() {
   if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, ttl); tvWatch(watchEid, L.uid, box); }
   fillLive(box, L);
 }
-$('mWatchX').onclick = () => { watchEid = null; chW = null; if (TV.w && TV.w.box === $('mWatchBox')) tvUnwatch(); show('mWatch', false); };
+$('mWatchX').onclick = () => { watchEid = null; const c = chW; chW = null; if (c || (TV.w && TV.w.box === $('mWatchBox'))) tvUnwatch(); show('mWatch', false); };
 
 /* viewers: sound on by default (their own choice is remembered) */
 const tvSound = () => LS('sbLobbyTvSound') !== '0';

@@ -68,6 +68,9 @@ tr.me td{background:rgba(255,210,63,.07)}
 .people span.talk{background:#1f5f3a;box-shadow:0 0 0 2px var(--green)}
 .people span.mute{opacity:.55}
 a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px;cursor:pointer}a.pcard:hover{color:var(--gold)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split .feed{display:none}
+@media (max-width:700px){.split{grid-template-columns:1fr}}
 .live{background:#000;border:2px solid #c8102e;border-radius:10px;overflow:hidden;margin-bottom:12px;position:relative}
 .live video{width:100%;display:block;aspect-ratio:16/9;background:#000}
 .live .lbar{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#0b1730;font-size:14px;flex-wrap:wrap}
@@ -242,7 +245,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div id="mResB"></div>
 </div></div>
 <!-- watching a live hit-off from the lobby -->
-<div id="mWatch" class="modal hide"><div class="card" style="max-width:1000px;width:96vw">
+<div id="mWatch" class="modal hide"><div class="card" style="max-width:1500px;width:97vw">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:24px;flex:1" id="mWatchT">Live</h2><button id="mWatchX">Close</button></div>
   <div id="mWatchBox"></div>
 </div></div>
@@ -273,6 +276,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=49"></script>
+<script type="module" src="lobby.js?v=50"></script>
 </body>
 </html>
