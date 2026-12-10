@@ -117,7 +117,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div class="top"><h1>Home Run Derby Lobby</h1><span class="pill" id="meName"></span><button id="rename">Change name</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
   <div class="grid">
     <div class="card">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button class="go" id="newEv">Create event</button></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button class="go" id="newEv">Create event</button></div>
       <div id="evList"></div>
       <div id="prWrap" style="display:none"><h2 class="cond" style="font-size:22px;margin-top:16px">Practice</h2>
       <div class="muted" style="margin-bottom:6px">Warm up on your own. Opens the game in a new tab, so you stay in the lobby.</div>
@@ -182,6 +182,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- create event -->
 <div id="mCreate" class="modal hide"><div class="card">
   <h2 class="cond" style="font-size:26px" id="cTitle">Create an event</h2>
+  <div class="row" id="cLgRow">
+    <div><label for="cLg">Single event or league</label><select id="cLg" title="A single event stands alone. A league event adds to that league's standings and win-loss records."><option value="" selected>Single event</option></select></div>
+    <div id="cLgNameRow" style="display:none"><label for="cLgName">League name</label><input id="cLgName" maxlength="40" placeholder="Thursday Night League" title="Name your new league. It is saved for you with all its stats."></div>
+  </div>
   <div class="row">
     <div style="display:none"><label for="cKind">Event type</label><select id="cKind"><option value="derby" selected>Home Run Derby</option><option value="bp">Batting practice (everyone in the lobby can watch you live)</option><option value="psb">Pitching sandbox (everyone in the lobby can watch you live)</option></select></div>
   </div>
@@ -250,6 +254,12 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div id="mWatchBox"></div>
 </div></div>
 
+<!-- leagues (DW 2026-12-10) -->
+<div id="mLg" class="modal hide"><div class="card" style="max-width:1100px;width:96vw">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:26px;flex:1" id="mLgT">My leagues</h2><button id="mLgBack" class="hide" title="Back to the list of your leagues">← All my leagues</button><button id="mLgX" title="Close">Close</button></div>
+  <div id="mLgB"></div>
+</div></div>
+
 <!-- password -->
 <div id="mPw" class="modal hide"><div class="card" style="max-width:380px">
   <h2 class="cond" style="font-size:24px" id="pwTitle">Password</h2>
@@ -276,6 +286,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=51"></script>
+<script type="module" src="lobby.js?v=52"></script>
 </body>
 </html>

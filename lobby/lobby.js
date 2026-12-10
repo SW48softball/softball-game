@@ -110,7 +110,7 @@ let lobbyEvents = {}, lobbyPeople = {};
 let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); });
-  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
+  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null);
@@ -146,6 +146,7 @@ function drawLobby() {
 let editEid = null;
 $('newEv').onclick = () => {
   editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create';
+  lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
     ns.map(n => '<label><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
@@ -175,13 +176,21 @@ $('cGo').onclick = async () => {
   if (editEid) return saveEdit(name, pw, hitters, pitches, setup, cut2, cutF);
   if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
+  const lgPick = $('cLg').value, lgNew = $('cLgName').value.trim();
+  if (lgPick === 'new' && lgNew.length < 2) { $('cErr').textContent = 'Name your league (2 letters or more).'; return; }
   LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
+    let league = null, leagueName = null;   /* DW 2026-12-10: single event or league */
+    if (lgPick === 'new') { league = push(ref(db, 'leagues')).key; leagueName = lgNew.slice(0, 40);
+      await set(ref(db, 'leagues/' + league), { name: leagueName, owner: me.uid, ownerName: me.name, created: serverTimestamp(), kind: 'derby' });
+      await set(ref(db, 'userLeagues/' + me.uid + '/' + league), { name: leagueName, own: true }); }
+    else if (lgPick) { league = lgPick; leagueName = (myLeagues[lgPick] || {}).name || ''; }
+    LS('sbLobbyLg', league || '');
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup });
+    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -245,7 +254,7 @@ function drawEvent() {
     !isBr(cfg.fmt) && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, !isBr(cfg.fmt) && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
     isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
-    (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null,
+    (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
     'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>');
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -320,6 +329,7 @@ function drawEvent() {
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
+  if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
 /* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
@@ -954,6 +964,59 @@ function applySetup(st, round) {
 }
 
 /* ---------- rounds: the bracket line, every finished round's results, and where I stand ---------- */
+/* ---------- leagues (DW 2026-12-10): the creator names a league; each finished league event adds to its standings ---------- */
+let myLeagues = {};
+async function lgFill() {
+  const sel = $('cLg'); let L = {}; try { L = (await get(ref(db, 'userLeagues/' + me.uid))).val() || {}; } catch (e) { }
+  myLeagues = L; const own = Object.entries(L).filter(([, v]) => v && v.own);
+  sel.innerHTML = '<option value="">Single event</option>' + own.map(([k, v]) => '<option value="' + esc(k) + '">League: ' + esc(v.name || '') + '</option>').join('') + '<option value="new">＋ New league…</option>';
+  const last = LS('sbLobbyLg'); sel.value = last && L[last] && L[last].own ? last : '';
+  sel.onchange = () => { $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); }; sel.onchange();
+}
+/* final places for any event type: bracket places, else by the last round each hitter reached */
+function finalPlaces(d, st) {
+  const out = {};
+  if (st.cp) { try { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); Object.assign(out, CP.cpFinal(cp)); } catch (e) { } }
+  else { let p = 1; const plan = st.plan || [];
+    for (let r = Math.min(st.round ?? 0, plan.length - 1); r >= 0; r--) for (const x of roundRows(d, st, r)) if (x.u !== MACU && out[x.u] == null) out[x.u] = p++; }
+  return out;
+}
+async function lgSave(d, st, cfg) {
+  if (lgSave.busy === cur.eid) return; lgSave.busy = cur.eid;
+  try {
+    const places = finalPlaces(d, st), rows = {}, add = (e, k, v) => { const u = own(e); const r = rows[u] = rows[u] || { n: ((d.realPlayers || d.players || {})[u] || {}).name || '?', w: 0, l: 0, pts: 0, hr: 0, long: 0, hd: 0 }; if (k === 'long') r.long = Math.max(r.long, v | 0); else r[k] += v; };
+    for (const [k, R] of Object.entries(d.scores || {})) { if (k === 'draft') continue; for (const [e, x] of Object.entries(R || {})) { if (e === MACU || !x) continue; add(e, 'pts', PTS(x)); add(e, 'hr', x.hr | 0); add(e, 'long', x.long | 0); add(e, 'hd', x.hd || 0); } }
+    if (st.cp) for (const m of st.cp.m || []) { if (m.w == null || m.bye || !m.A || !m.B || m.A === CP.BYE || m.B === CP.BYE) continue; const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A; add(W, 'w', 1); add(L, 'l', 1); }
+    for (const [e, p] of Object.entries(places)) { if (e === CP.BYE) continue; const u = own(e); if (rows[u] && (rows[u].place == null || p < rows[u].place)) rows[u].place = p; }
+    const champU = Object.keys(places).find(e => places[e] === 1);
+    const res = { name: (cur.ev || {}).name || '', at: serverTimestamp(), fmt: cfg.fmt || 'rounds', kind: 'derby', n: Object.keys(rows).length, champ: st.champ || '', champU: champU ? own(champU) : null, rows };
+    await set(ref(db, 'leagueResults/' + cfg.league + '/' + cur.eid), clean(res));
+    for (const u of Object.keys(rows)) if (u !== me.uid) await set(ref(db, 'userLeagues/' + u + '/' + cfg.league), { name: cfg.leagueName || '' }).catch(() => { });
+    await update(ref(db, 'eventData/' + cur.eid + '/state'), { lgSaved: true });
+  } catch (e) { console.warn('league save', e); lgSave.busy = null; }
+}
+const FMTN = f => f === 'rounds' ? 'Round by Round Knockout' : CP.KINDS[f] || 'Compass bracket';
+async function lgOpen(lid) {
+  $('mLgB').innerHTML = '<div class="muted">Loading…</div>'; show('mLg');
+  if (!lid) { show('mLgBack', false); $('mLgT').textContent = 'My leagues';
+    let L = {}; try { L = (await get(ref(db, 'userLeagues/' + me.uid))).val() || {}; } catch (e) { }
+    const ks = Object.keys(L);
+    $('mLgB').innerHTML = ks.length ? ks.map(k => '<button class="lgPick" data-l="' + esc(k) + '" style="display:block;margin:6px 0;font-size:17px" title="Open this league\'s standings">' + esc(L[k].name || '?') + (L[k].own ? ' <span class="muted" style="font-size:12px">(yours)</span>' : '') + '</button>').join('')
+      : '<div class="muted">No leagues yet. To start one, click Create event and pick "＋ New league…" at the top. Leagues you play in show here too.</div>';
+    $('mLgB').querySelectorAll('.lgPick').forEach(b => b.onclick = () => lgOpen(b.dataset.l)); return; }
+  show('mLgBack'); const lg = (await get(ref(db, 'leagues/' + lid)).catch(() => null))?.val() || {}, R = (await get(ref(db, 'leagueResults/' + lid)).catch(() => null))?.val() || {};
+  $('mLgT').textContent = '🏆 ' + (lg.name || 'League');
+  const evs = Object.values(R).filter(x => x && x.kind !== 'game').sort((a, b) => (b.at || 0) - (a.at || 0)), T = {};
+  for (const e of evs) for (const [u, r] of Object.entries(e.rows || {})) { const t = T[u] = T[u] || { u, n: r.n, ev: 0, ti: 0, w: 0, l: 0, pts: 0, hr: 0, long: 0, hd: 0, pl: 0, pc: 0 }; t.n = r.n || t.n; t.ev++; if (r.place === 1) t.ti++; t.w += r.w | 0; t.l += r.l | 0; t.pts += r.pts | 0; t.hr += r.hr | 0; t.long = Math.max(t.long, r.long | 0); t.hd += r.hd || 0; if (r.place) { t.pl += r.place; t.pc++; } }
+  const rows = Object.values(T).sort((a, b) => b.ti - a.ti || (b.w - b.l) - (a.w - a.l) || b.w - a.w || b.pts - a.pts || b.hr - a.hr);
+  const pct = t => t.w + t.l ? (t.w / (t.w + t.l)).toFixed(3).replace(/^0/, '') : '';
+  $('mLgB').innerHTML = '<div class="muted" style="margin-bottom:8px">' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · run by ' + esc(lg.ownerName || '') + '</div>' +
+    '<div style="display:flex;gap:6px;margin-bottom:8px"><button class="go" disabled title="Home Run Derby league stats">Home Run Derby</button><button disabled title="The Game is not in the lobby yet. Game league stats show here once it is.">Game (coming soon)</button></div>' +
+    (rows.length ? '<table><thead><tr><th></th><th>Player</th><th class="n" title="Events played">Events</th><th class="n" title="Events won">Titles</th><th class="n" title="Head-to-head games won">W</th><th class="n" title="Head-to-head games lost">L</th><th class="n" title="Win percentage">Pct</th><th class="n" title="Total points">Points</th><th class="n" title="Total home runs">HR</th><th class="n" title="Average home run distance">Avg HR</th><th class="n" title="Longest home run">Longest</th><th class="n" title="Average finish">Avg place</th></tr></thead><tbody>' +
+      rows.map((t, i) => '<tr' + (t.u === me.uid ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(t.n || '?') + '</td><td class="n">' + t.ev + '</td><td class="n">' + t.ti + '</td><td class="n">' + t.w + '</td><td class="n">' + t.l + '</td><td class="n">' + pct(t) + '</td><td class="n">' + t.pts + '</td><td class="n">' + t.hr + '</td><td class="n">' + (t.hr ? Math.round(t.hd / t.hr) + ' ft' : '') + '</td><td class="n">' + (t.long ? t.long + ' ft' : '') + '</td><td class="n">' + (t.pc ? (t.pl / t.pc).toFixed(1) : '') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">No finished events in this league yet.</div>') +
+    (evs.length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">Events</h3><table><tbody>' + evs.map(e => '<tr><td>' + (e.at ? new Date(e.at).toLocaleDateString() : '') + '</td><td>' + esc(e.name || '') + '</td><td class="muted">' + esc(FMTN(e.fmt)) + ', ' + (e.n | 0) + ' players</td><td>🏆 ' + esc(e.champ || '') + '</td></tr>').join('') + '</tbody></table>' : '');
+}
+$('myLg').onclick = () => lgOpen(null); $('mLgBack').onclick = () => lgOpen(null); $('mLgX').onclick = () => show('mLg', false);
 function roundRows(d, st, r) {
   const sc = (d.scores || {})[r] || {}, who = ((st.hist || {})[r]) || (r === st.round ? st.alive : null) || Object.keys(sc);
   const rows = who.map(u => ({ u, ...(sc[u] || {}) }));
@@ -1386,7 +1449,7 @@ $('lobbyExit').onclick = exitAll; $('evExit').onclick = exitAll; $('playExit').o
 /* ---------- DW 2026-12-09: Edit event (host, before any hitters are handed out) ---------- */
 function openEdit() {
   const d = cur.data || {}, cfg = d.config || {}, ev = cur.ev || {};
-  $('newEv').onclick(); editEid = cur.eid; $('cTitle').textContent = 'Edit the event'; $('cGo').textContent = 'Save changes';
+  $('newEv').onclick(); $('cLgRow').style.display = 'none'; editEid = cur.eid; $('cTitle').textContent = 'Edit the event'; $('cGo').textContent = 'Save changes';
   $('cName').value = ev.name || '';
   document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
