@@ -19258,3 +19258,9 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
 })();
 
 </script>
+<script>/* pphand2 2026-12-11 */(function(){
+  function h(){ try{ return HAND(); }catch(e){ return 0; } }
+  function fix(){ var H=h(); if(!H) return; document.querySelectorAll('#keyOv [data-s="ppL"],#keyOv [data-s="ppR"]').forEach(function(e){ var own=(e.dataset.s==='ppL')?H<0:H>0, v=own?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; }); }
+  setInterval(fix,250);
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-s="ppL"],[data-s="ppR"]'); if(!b) return; var H=h(); if(!H) return; if((b.dataset.s==='ppL'&&H>0)||(b.dataset.s==='ppR'&&H<0)){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
+})();</script>

@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=457';
-import * as CP from './compass.js?v=6';
+import * as CP from './compass.js?v=7';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and headings */
@@ -92,7 +92,7 @@ $('acDel').onclick = async e => { e.preventDefault(); if (!me || !me.name || !co
   try { await remove(ref(db, 'usernames/' + ukey(me.name))); await remove(ref(db, 'users/' + me.uid + '/name')); } catch (x) { }
   me.name = ''; LS(NAMEKEY, null); acShow('pick'); };
 function acErr(x) { const c = (x && x.code) || ''; return c === 'auth/email-already-in-use' ? 'That email already has an account. Click Sign in.' : c === 'auth/invalid-email' ? 'That email does not look right.' :
-  c === 'auth/weak-password' ? 'Use 6 or more letters for the password.' : /auth\/(wrong-password|invalid-credential|user-not-found|invalid-login-credentials)/.test(c) ? 'That email and password do not match.' :
+  c === 'auth/weak-password' ? 'Use 6 or more characters for the password (letters, numbers or symbols).' : /auth\/(wrong-password|invalid-credential|user-not-found|invalid-login-credentials)/.test(c) ? 'That email and password do not match.' :
   c === 'auth/operation-not-allowed' ? 'Sign-ups are not switched on yet. Please tell the game\'s owner.' : c === 'auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' : (x && x.message) || String(x); }
 /* claim a username (free it from my old one), and save my public profile */
 async function claimName(n) {
@@ -115,7 +115,7 @@ async function acGo() {
   try {
     if (acMode === 'in') { if (!em || !pw) throw new Error('Type your email and password.'); await signInWithEmailAndPassword(auth, em, pw); return; }   /* onAuthStateChanged takes it from here */
     if (acMode === 'up') {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more letters for the password.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
       const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
       if (RES_KEY.test(k) && !(await isOwner()) && !$('ownerIn').value.trim()) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
@@ -238,7 +238,7 @@ $('newEv').onclick = () => {
   $('cLast').classList.remove('hide'); $('cLast').textContent = 'Clear all'; $('cLast').onclick = e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => x.checked = false); };
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
-  $('cFmt').value = LS('sbLobbyFmt') || 'compass'; $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
+  $('cFmt').value = LS('sbLobbyFmt2') || 'rounds';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
   $('cSize').value = LS('sbLobbySize') || '8';
   $('cFmt').onchange = () => { const f = $('cFmt').value; show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cFmt').onchange(); $('cMac').onchange();
@@ -260,7 +260,7 @@ $('cGo').onclick = async () => {
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const lgPick = $('cLg').value, lgNew = $('cLgName').value.trim();
   if (lgPick === 'new' && lgNew.length < 2) { $('cErr').textContent = 'Name your league (2 letters or more).'; return; }
-  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt', $('cFmt').value); LS('sbLobbyPitches', $('cPitches').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
+  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt2', $('cFmt').value); LS('sbLobbyPitches', $('cPitches').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
     let league = null, leagueName = null;   /* DW 2026-12-10: single event or league */
@@ -1221,7 +1221,8 @@ function rrView(cp, players, assign, curWave, hitting) {
   return html + '</div></div></div>';
 }
 function bracketView(cp, players, assign, curWave, hitting) {
-  if (cp.kind === 'rr') { CP.cpResolve(cp); return rrView(cp, players, assign, curWave, hitting); }
+  cp = JSON.parse(JSON.stringify(cp)); CP.cpResolve(cp);   /* DW 2026-12-11: semifinal winners/losers show by name in the next games as soon as they are decided */
+  if (cp.kind === 'rr') { return rrView(cp, players, assign, curWave, hitting); }
   const nameOf = u => who(players, assign, u), fin = CP.cpFinal(cp), K = cp.kind;
   let html = '<div class="bk">';
   for (const br of K === 'double' ? ['E', 'L', 'G'] : K ? ['E', 'C'] : CP.CP_PLACE) {

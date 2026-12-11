@@ -68,11 +68,11 @@ export function cpStandings(cp) {
 export function cpVal(cp, s) {
   if (s.e != null) return s.e < (cp.seeds || []).length ? cp.seeds[s.e] : BYE;
   const m = cp.m[s.m]; if (m.w == null) return null;
-  return s.t === 'W' ? (m.w === 0 ? m.A : m.B) : (m.w === 0 ? m.B : m.A);
+  return (s.t === 'W' ? (m.w === 0 ? m.A : m.B) : (m.w === 0 ? m.B : m.A)) ?? null;
 }
 export function cpResolve(cp) {
-  let ch = true;
-  while (ch) { ch = false;
+  let ch = true, guard = 0;
+  while (ch && guard++ < 500) { ch = false;   /* guard: never hang the page */
     for (const m of cp.m) { if (m.w != null) continue;
       const A = cpVal(cp, m.a), B = cpVal(cp, m.b);
       if (A !== (m.A ?? null) || B !== (m.B ?? null)) { m.A = A; m.B = B; ch = true; }
