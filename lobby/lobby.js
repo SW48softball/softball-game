@@ -64,11 +64,11 @@ onAuthStateChanged(auth, u => { if (u && (!me || me.uid !== u.uid)) start(u); })
 (auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => { if (!auth.currentUser) signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; }); });
 
 /* DW 2026-12-10: sign up the first time with a username + email (+ password, so the name is yours on any computer).
-   A username is yours until you delete it. DW, Dale Weiser, DW2 and EW are reserved (owner passcode).
+   A username is yours until you delete it. Names starting with DW, plus Dale Weiser and EW, are reserved (owner passcode).
    Accounts switch on once the new database rules are published (usernames/ readable); until then the old name box works as before. */
 let ACCT = null;   /* null = not checked yet, true = sign-ups on, false = old rules */
 const ukey = n => cleanName(n).toLowerCase().replace(/[^a-z0-9]/g, '');
-const RES_KEY = /^(dw|dw2|ew|daleweiser)$/;
+const RES_KEY = /^(dw.*|ew|daleweiser)$/;   /* DW 2026-12-11: every username starting with DW is his (DW2 = David Weiser) unless the owner passcode is used */
 async function acctOn() { if (ACCT != null) return ACCT; try { await get(ref(db, 'usernames/zz')); ACCT = true; } catch (e) { ACCT = false; } return ACCT; }
 let acMode = 'up';
 function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a username (signed in, no name yet), ren = change name */
@@ -151,7 +151,7 @@ function showName() {
   $('nameIn').value = me.name; $('nameIn').focus();
 }
 /* names: plain letters, numbers, space . ' _ - (no lookalike letters); "DW" in any form belongs to DW alone (owners/<uid>, set with his passcode; the rules enforce it) */
-const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9]*[Ww][^A-Za-z0-9]*$/;
+const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9]*[Ww]/;
 const cleanName = n => n.normalize('NFKC').trim().replace(/\s+/g, ' ');
 async function isOwner() { try { return (await get(ref(db, 'owners/' + me.uid))).exists(); } catch (e) { return false; } }
 $('nameGo').onclick = async () => {
