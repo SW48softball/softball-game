@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner passcode helper</title><meta name="robots" content="noindex">
+<style>body{background:#0b1118;color:#e8eef5;font:16px system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px}input,button{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #345;background:#111b26;color:#fff}button{background:#f5c518;color:#111;font-weight:bold;cursor:pointer}code{display:block;word-break:break-all;background:#111b26;padding:10px;border-radius:6px;margin:8px 0}.muted{color:#8aa}</style></head>
+<body><h2>Owner passcode helper</h2>
+<p class="muted">Type a new owner passcode. It never leaves this computer: the page turns it into a one-way code (a hash) right here. Paste the hash into the Firebase rules, then publish.</p>
+<p><input id="pc" type="password" placeholder="New owner passcode" autocomplete="new-password" style="width:60%"> <button id="go">Make the hash</button></p>
+<div id="out"></div>
+<script>
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+document.getElementById('go').onclick=async()=>{const c=document.getElementById('pc').value.trim(),o=document.getElementById('out');
+ if(c.length<6){o.innerHTML='<p style="color:#f77">Use 6 or more characters.</p>';return;}
+ const h=await sha('dwsp27owner|'+c);
+ o.innerHTML='<p>Your hash:</p><code id="h">'+h+'</code><button id="cp">Copy the hash</button><p class="muted">In the Firebase rules, find the line under <b>"owners"</b> that ends with <b>newData.val() === \'…\'</b> and replace the long code between the quotes with this hash. Then click Publish. Write your passcode down somewhere safe.</p>';
+ document.getElementById('cp').onclick=()=>navigator.clipboard.writeText(h);};
+</script></body></html>
