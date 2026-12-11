@@ -654,7 +654,7 @@ setInterval(() => {
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
-}, 150);
+}, 500);   /* DW 2026-12-11 (launch scaling): 0.5 s, was 0.15 s */
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
 function champGame(st) { if (!st || !st.cp || st.mac || st.status !== 'hitting') return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
   return ids.map(id => cp.m[id]).find(m => m && (cp.kind ? m.ch : m.br === 'E' && m.rd === CP.cpLastRd(cp, 'E')) && m.A && m.B && !m.bye && cp.kind !== 'mvy') || null; }
@@ -898,7 +898,9 @@ $('vJoin').onclick = () => voiceJoin();
 /* DW 2026-12-08: voice in the main lobby too. Members sit under presence/<uid>/voice; hand-shakes under rtc/lobby/ */
 $('lvJoin').onclick = () => voiceJoin('lobby'); $('lvLeave').onclick = () => voiceLeave(); $('lvMute').onclick = () => setMute(!V.muted);
 const memRef = u => ref(db, V.eid === 'lobby' ? 'presence/' + u + '/voice' : 'eventData/' + V.eid + '/voice/' + u);
-function voiceMem(room) { if (room === 'lobby') { const m = {}; for (const [u, p] of Object.entries(lobbyPeople || {})) if (p && p.voice) m[u] = { name: p.name, muted: !!p.voice.muted }; return m; }
+const VMAX = 10;   /* DW 2026-12-11: at most 10 in a voice room; the lobby splits into Room 1, 2, 3 ... */
+function lobbyRooms() { const R = {}; for (const [u, p] of Object.entries(lobbyPeople || {})) if (p && p.voice) { const n = p.voice.room | 0 || 1; (R[n] = R[n] || {})[u] = { name: p.name, muted: !!p.voice.muted }; } return R; }
+function voiceMem(room) { if (room === 'lobby') { const R = lobbyRooms(); return R[V.room || 1] || {}; }
   return (cur && cur.data && cur.data.voice) || {}; }
 $('vLeave').onclick = () => voiceLeave();
 $('vMute').onclick = $('sMute').onclick = () => setMute(!V.muted);
@@ -906,6 +908,8 @@ async function voiceJoin(room) {
   const lob = room === 'lobby'; if ((!lob && !cur) || V.on) return; const ER = lob ? $('lvErr') : $('vErr'); ER.textContent = '';
   if (!navigator.mediaDevices || !window.RTCPeerConnection) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
   try { V.stream = await getMic(); } catch (e) { ER.textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
+  if (lob) { const R = lobbyRooms(); let n = 1; while (Object.keys(R[n] || {}).filter(u => u !== me.uid).length >= VMAX) n++; V.room = n; }
+  else { const em = Object.keys((cur.data && cur.data.voice) || {}).filter(u => u !== me.uid); if (em.length >= VMAX) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; ER.textContent = 'Event voice is full (' + VMAX + ' people). Text chat still works.'; return; } }
   listMics();
   V.on = true; V.eid = lob ? 'lobby' : cur.eid; V.muted = false;
   try { V.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
@@ -916,7 +920,7 @@ async function voiceJoin(room) {
   onChildRemoved(inbox, s => { const r = V.subs[s.key]; if (r) { off(r); delete V.subs[s.key]; } });
   const mine = memRef(me.uid);
   onDisconnect(mine).remove(); onDisconnect(inbox).remove();
-  await set(mine, lob ? { muted: false, t: serverTimestamp() } : { name: me.name, muted: false, t: serverTimestamp() });
+  await set(mine, lob ? { muted: false, room: V.room, t: serverTimestamp() } : { name: me.name, muted: false, t: serverTimestamp() });
   voiceSync();
   drawVoice();
 }
@@ -979,7 +983,7 @@ function voiceSync() {
   const room = V.on ? V.eid : null, mem = voiceMem(room);
   if (V.on && (room === 'lobby' || (cur && room === cur.eid))) {
     if (!mem[me.uid] && V.stream) { /* our entry vanished (reconnect): put it back */
-      set(memRef(me.uid), room === 'lobby' ? { muted: V.muted, t: serverTimestamp() } : { name: me.name, muted: V.muted, t: serverTimestamp() }).catch(() => { }); }
+      set(memRef(me.uid), room === 'lobby' ? { muted: V.muted, room: V.room || 1, t: serverTimestamp() } : { name: me.name, muted: V.muted, t: serverTimestamp() }).catch(() => { }); }
     for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u) mkPeer(u, true);
     for (const u of Object.keys(V.peers)) if (!mem[u]) dropPeer(u);
   }
@@ -996,9 +1000,11 @@ setInterval(() => {
   if (ch) drawVoice();
 }, 150);
 function drawVoice() {
-  { const lm = voiceMem('lobby'), inL = V.on && V.eid === 'lobby'; show('lvJoin', !inL); show('lvMute', inL); show('lvLeave', inL); $('lvMute').textContent = V.muted ? 'Unmute' : 'Mute';
-    $('lvList').innerHTML = Object.entries(lm).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !inL ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
-      return '<span class="' + (inL && V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + esc(m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join('') || '<span class="muted" style="background:none">Nobody is on voice yet.</span>'; }
+  { const R = lobbyRooms(), inL = V.on && V.eid === 'lobby'; show('lvJoin', !inL); show('lvMute', inL); show('lvLeave', inL); $('lvMute').textContent = V.muted ? 'Unmute' : 'Mute';
+    const ks = Object.keys(R).map(Number).sort((a, b) => a - b), many = ks.length > 1 || (inL && (V.room || 1) > 1);
+    $('lvList').innerHTML = ks.map(n => { const mine = inL && (V.room || 1) === n, lm = R[n];
+      return (many ? '<span class="muted" style="background:none;font-weight:bold">Room ' + n + ' (' + Object.keys(lm).length + '/' + VMAX + ')' + (mine ? ', yours' : '') + ':</span>' : '') + Object.entries(lm).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !mine ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
+      return '<span class="' + (mine && V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + esc(m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join(''); }).join('') || '<span class="muted" style="background:none">Nobody is on voice yet.</span>'; }
   const mem = (cur && cur.data && cur.data.voice) || {}, inV = V.on && cur && V.eid === cur.eid;
   show('vJoin', !inV); show('vMute', inV); show('vLeave', inV);
   $('vMute').textContent = $('sMute').textContent = V.muted ? 'Unmute' : 'Mute';
@@ -1435,12 +1441,13 @@ function tvTapGame() {
   }
   TV.tapT = setTimeout(tvTapGame, 15);   /* keep checking: a reload of the game gives it a new window */
 }
+const TVW = 640, TVH = 360, TV_MAX = parseInt(Q.get('tvmax')) || 15;   /* DW 2026-12-11 launch scaling: smaller picture, 20 fps, 15 viewers */
 function tvBroadcast(eid) {
   if (TV.eid === eid) return; tvStop();
   if (!window.RTCPeerConnection) return;
-  TV.eid = eid; const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540; TV.cv = cv; const x = cv.getContext('2d');
-  tvDraw(x, 960, 540); TV.x = x; TV.iv = 0;   /* DW 2026-12-10: every hitter is watchable, so the picture is only drawn once somebody watches */
-  TV.stream = cv.captureStream(25);
+  TV.eid = eid; const cv = document.createElement('canvas'); cv.width = TVW; cv.height = TVH; TV.cv = cv; const x = cv.getContext('2d');
+  tvDraw(x, TVW, TVH); TV.x = x; TV.iv = 0;   /* DW 2026-12-10: every hitter is watchable, so the picture is only drawn once somebody watches */
+  TV.stream = cv.captureStream(20);
   /* sound: everything the game plays goes into one mix that rides along with the picture */
   try { const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); TV.ac = ac; TV.mix = ac.createMediaStreamDestination();
     if (SIM) { const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0.05; o.frequency.value = 440; o.connect(g).connect(TV.mix); o.start(); }
@@ -1457,11 +1464,12 @@ async function tvFromViewer(from, m) {
   if (!TV.eid || !m) return;
   const say = msg => push(ref(db, TVK(TV.eid) + '/' + from + '/' + me.uid), msg).catch(() => { });
   if (m.hi) {
-    if (!TV.iv && TV.x) { const x = TV.x; TV.iv = setInterval(() => tvDraw(x, 960, 540), 40); }
+    if (!TV.pcs[from] && Object.keys(TV.pcs).length >= TV_MAX) { say({ full: 1 }); return; }   /* DW 2026-12-11: 15 viewers per hitter */
+    if (!TV.iv && TV.x) { const x = TV.x; TV.iv = setInterval(() => tvDraw(x, TVW, TVH), 50); }
     const old = TV.pcs[from]; if (old) try { old.pc.close(); } catch (e) { }
     const pc = new RTCPeerConnection(ICE), P = { pc, q: [] }; TV.pcs[from] = P;
     TV.stream.getTracks().forEach(t => pc.addTrack(t, TV.stream));
-    try { for (const sd of pc.getSenders()) { const pr = sd.getParameters(); pr.encodings = [{ maxBitrate: 900000, maxFramerate: 25 }]; await sd.setParameters(pr).catch(() => { }); } } catch (e) { }
+    try { for (const sd of pc.getSenders()) { const pr = sd.getParameters(); pr.encodings = [{ maxBitrate: 600000, maxFramerate: 20 }]; await sd.setParameters(pr).catch(() => { }); } } catch (e) { }
     pc.onicecandidate = e => { if (e.candidate) say({ c: JSON.stringify(e.candidate) }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'closed' || pc.connectionState === 'failed') { if (TV.pcs[from] === P) delete TV.pcs[from]; } };
     const o = await pc.createOffer(); await pc.setLocalDescription(o); say({ sdp: JSON.stringify(pc.localDescription) });
@@ -1504,6 +1512,7 @@ function tvWatch(eid, from, box, slot = 0) {
         else if (m.say && slot === 0 && tvSound() && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(m.say); u.rate = m.r || 1; u.pitch = m.p || 1; if (m.l) u.lang = m.l;
           const vs = speechSynthesis.getVoices(), v = vs.find(x => x.name === m.v) || vs.find(x => /en-US/i.test(x.lang) && /male|david|guy|mark/i.test(x.name)) || null; if (v) u.voice = v; speechSynthesis.speak(u); }
         else if (m.hush && window.speechSynthesis) speechSynthesis.cancel();
+        else if (m.full) { w.got = true; clearInterval(w.retry); if (msg) msg.textContent = 'Watching is full (15 people are already watching this hitter). The live score below still updates.'; }
       } catch (e) { console.warn('tv watch', e); } });
     say({ hi: 1, n: me.name });
     w.retry = setInterval(() => { if (TV.ws[slot] !== w) return clearInterval(w.retry); if (w.got || ++w.tries > 6) return clearInterval(w.retry); say({ hi: 1, n: me.name }); }, 12000);
