@@ -186,7 +186,7 @@ let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); });
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
-  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
+  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null);
@@ -571,7 +571,7 @@ $('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
 /* the event's creator, or DW (owner), can delete it */
 async function deleteEvent(eid, name, inside) {
   if (!confirm('Delete "' + (name || 'this event') + '" for everyone?')) return;
-  try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
+  try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
   catch (e) { alert('Could not delete it: ' + e.message); return; }
   if (LS('sbLobbyEv') === eid) LS('sbLobbyEv', null);
   if (inside) enterLobby();
@@ -619,12 +619,13 @@ function startPlay(key, hitter, pitches, round, slot) {
   const hw = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && held.ws === windPart(st0.round) ? gameWin() : null;
   if (hw) { heldDrop(); preDrop();
     LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round);
+    rpSendStart(slot, key, hw);
     let ok = false; try { ok = hw.__dbTurn({ names: [hitter], n: left }); } catch (e) { }
     if (ok) { show('mRes', false); show('play'); stayOn(); stayMode(); tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
       $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
   heldDrop();
   const usePre = !!(pre && !SIM && !isMac && !onAir && !base && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
-  if (usePre) { show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
+  if (usePre) { rpSendStart(slot, key, null); show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
@@ -633,6 +634,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   applySetup((cur.data.config || {}).setup, round);
   show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
+  rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
 }
@@ -697,7 +699,7 @@ function openChampWatch(u) {
   watchEid = null; chW = { u };
   const L = { uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' };
   $('mWatchT').textContent = g.title + ': ' + L.name + ' as ' + L.hitter; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'ch|' + u;
-  box.innerHTML = liveHtml(L, g.title); fillLive(box, { line: oneLine(d, st, u), feed: [] }); tvWatch(cur.eid, u, box);
+  box.innerHTML = liveHtml(L, g.title); fillLive(box, { line: oneLine(d, st, u), feed: [] }); watchAny(cur.eid, u, box, 0);
 }
 /* DW 2026-12-10: split screen, both hitters of a game side by side */
 function openGameWatch(mid) {
@@ -706,7 +708,7 @@ function openGameWatch(mid) {
   const P = u => ({ uid: u, name: ((d.players || {})[own(u)] || {}).name || '', hitter: (d.assign || {})[u] || '', step: 'champ' });
   $('mWatchT').textContent = g.title + ': ' + P(g.us[0]).name + ' vs ' + P(g.us[1]).name; show('mWatch'); const box = $('mWatchBox'); box.dataset.k = 'gm|' + mid;
   box.innerHTML = '<div class="split">' + g.us.map(u => '<div class="pane" data-u="' + esc(u) + '">' + liveHtml(P(u), P(u).name) + '</div>').join('') + '</div>';
-  box.querySelectorAll('.pane').forEach((pn, i) => { fillLive(pn, { line: oneLine(d, st, pn.dataset.u), feed: [] }); tvWatch(cur.eid, pn.dataset.u, pn, i); });
+  box.querySelectorAll('.pane').forEach((pn, i) => { fillLive(pn, { line: oneLine(d, st, pn.dataset.u), feed: [] }); watchAny(cur.eid, pn.dataset.u, pn, i); });
 }
 function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
 /* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
@@ -747,6 +749,7 @@ function finishPlay(done) {
   if (!playing) return;
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
   if (done) dismissed = playing.key;
+  rpSendStop();
   playing = null; LS('sbLobbyRound', null);
   if (done && stay && !SIM) { try { tvStop(); } catch (e) { } if (holdGame()) { stayMode(); setTimeout(drawEvent, 50); return; } if (preload()) { stayMode(); setTimeout(drawEvent, 50); return; } }
   stopPlay(); stayMode(); setTimeout(drawEvent, 50);
@@ -765,7 +768,7 @@ function drawPractice() {
     : (onAir ? '' : '<div class="muted">' + esc(ev.hostName || 'The host') + ' has not started yet. The live picture shows here when it starts.</div>');
   const b = $('prGo'); if (b) b.onclick = () => startPractice(cfg.kind);
   if (onAir && own(L.uid) !== me.uid) { const box = $('liveBox'); show('liveBox'); const k = cur.eid + '|' + L.uid + '|' + L.step; if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, KIND[cfg.kind]); tvWatch(cur.eid, L.uid, box); } fillLive(box, L); }
-  else { show('liveBox', false); if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = ''; }
+  else { show('liveBox', false); if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = ''; }
   voiceSync();
 }
 function startPractice(kind) {
@@ -786,7 +789,7 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
-  preDrop(); heldDrop();
+  preDrop(); heldDrop(); try { rpSendStop(); } catch (e) { }   /* (also runs before the replay code below has loaded) */
   try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
   if (keep) { GAMEKEYS.forEach(k => LS(k, keep[k] === undefined ? null : keep[k])); LS('sbLobbyKeep', null); }  /* the player's own derby/game come back */
@@ -863,7 +866,8 @@ for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
 /* closing or reloading mid-round keeps the round (sbLobbyRound) so the player picks it up again; otherwise put his own settings back */
 if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay();
-window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; }, get chW() { return chW; } };   /* tests */
+window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; }, get chW() { return chW; },
+  rpt: { send(eid, slot, key) { const c = cur; cur = { eid }; try { rpSendStart(slot, key, 'skip'); } finally { cur = c; } }, stop: () => rpSendStop(), watch: (eid, slot, box) => rpWatch(eid, slot, box, 0, slot), unwatch: () => rpUnwatch(), html: liveHtml, get RV() { return RV; } } };   /* tests */
 
 /* ---------- lobby chat ---------- */
 $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
@@ -1359,9 +1363,9 @@ function drawLive(ev) {
   const L = ev.live, box = $('liveBox');
   const on = !!(L && L.uid && ev.status !== 'done' && own(L.uid) !== me.uid);
   show('liveBox', on);
-  if (!on) { if (TV.w && TV.w.box === box) tvUnwatch(); return; }
+  if (!on) { if (wBox(box)) tvUnwatch(); return; }
   const k = cur.eid + '|' + L.uid + '|' + L.step;
-  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, 'Macenko Challenge'); tvWatch(cur.eid, L.uid, box); }
+  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, 'Macenko Challenge'); watchAny(cur.eid, L.step === 'mac' ? MACU : L.uid, box, 0, L.uid); }
   fillLive(box, L);
 }
 
@@ -1519,6 +1523,7 @@ function tvWatch(eid, from, box, slot = 0) {
   });
 }
 function tvUnwatch(slot) {
+  try { rpUnwatch(slot); } catch (e) { }
   if (slot == null) { TV.ws.forEach((x, i) => { if (x) tvUnwatch(i); }); TV.ws = []; TV.w = null; return; }
   const w = TV.ws[slot]; if (!w) return; TV.ws[slot] = null; TV.w = TV.ws[0] || null; clearInterval(w.retry);
   try { w.pc.close(); } catch (e) { } if (w.inbox) { off(w.inbox); remove(w.inbox).catch(() => { }); }
@@ -1526,19 +1531,102 @@ function tvUnwatch(slot) {
 }
 window.addEventListener('beforeunload', () => { tvStop(); tvUnwatch(); });
 
+/* ---------- DW 2026-12-11: full-quality watching by data replay (game patch dbreplay) ----------
+   The hitter's game writes each pitch as a small record (window.__RPLOG): seed, count, wind, swing, batted ball. His lobby page pushes the
+   records to rp/<event>/<slot>. A viewer loads the game in watch mode (?mp=1&watch=1) and feeds it the records: his own game plays the
+   same pitches, swings and flights at full quality, so there is no limit on viewers. Switch: ?watch=replay (remembered) / ?watch=video.
+   Video (WebRTC, 15 viewers) stays as the fallback: a hitter whose game has no replay data yet is shown by video. */
+const RPK = (eid, slot) => 'rp/' + eid + '/' + slot;
+if (Q.get('watch') === 'replay' || Q.get('watch') === 'video') LS('sbLobbyWatch', Q.get('watch'));
+const rpOn = () => LS('sbLobbyWatch') === 'replay';
+const RS = { path: null, k: '', log: null, i: 0, skip: null, iv: 0, ls: null, on: false };
+function rpSendStart(slot, key, hw) {
+  rpSendStop(); if (SIM || !cur || !slot) return;
+  RS.path = RPK(cur.eid, slot); RS.k = key; RS.on = false; RS.log = null; RS.i = 0; RS.skip = null;
+  try { const w = $('game').contentWindow; if (hw === 'skip') RS.skip = (w && w.__RPLOG) || null; else if (hw && hw.__RPLOG) { RS.log = hw.__RPLOG; RS.i = hw.__RPLOG.length; } } catch (e) { }
+  const ls = {}; GAMEKEYS.forEach(k => { const v = LS(k); if (v != null) ls[k] = v; }); try { const hw2 = sessionStorage.getItem('sbHomeWind'); if (hw2) ls.__ss = { sbHomeWind: hw2 }; } catch (e) { } RS.ls = JSON.stringify(ls);
+  remove(ref(db, RS.path)).catch(() => { });
+  RS.iv = setInterval(rpSendTick, 300);
+}
+function rpSendTick() {
+  if (!RS.path) return; let L = null; try { L = $('game').contentWindow.__RPLOG; } catch (e) { }
+  if (!L || L === RS.skip) return;
+  if (L !== RS.log) { RS.log = L; RS.i = 0; }   /* a new game page */
+  const path = RS.path;
+  if (!RS.on) { RS.on = true; set(ref(db, path + '/~on'), { k: RS.k, at: serverTimestamp() }).catch(() => { }); }   /* tells viewers this game sends replay data */
+  while (RS.i < L.length) { const r = L[RS.i++]; push(ref(db, path), { j: JSON.stringify(r), k: RS.k, ls: RS.ls, at: serverTimestamp() }).catch(() => { }); }
+}
+function rpSendStop() { if (!RS.path) return; try { rpSendTick(); } catch (e) { } clearInterval(RS.iv); RS.iv = 0; RS.path = null; RS.log = null; }
+
+const RV = [];   /* the replay watchers, by pane (0 = main, 1 = second half of a split screen) */
+const wBox = box => !!((TV.w && TV.w.box === box) || TV.ws.some(w => w && w.box === box) || RV.some(w => w && w.box === box));
+function watchAny(eid, slot, box, i = 0, tvFrom) {
+  if (!rpOn()) return tvWatch(eid, tvFrom || slot, box, i);
+  rpWatch(eid, slot, box, i, tvFrom || slot);
+}
+function rpWatch(eid, slot, box, i, tvFrom) {
+  tvUnwatch(i);
+  const w = { eid, slot, box, i, tvFrom, k: null, q: [], on: false, ifr: null, iv: 0, unsub: null, fb: 0 }; RV[i] = w;
+  const msg = box.querySelector('.msg'); if (msg) msg.textContent = 'Getting the game ready to watch in full quality…';
+  w.unsub = onChildAdded(ref(db, RPK(eid, slot)), s => { if (RV[i] !== w) return; const v = s.val(); if (!v) return;
+    if (s.key === '~on') { w.on = true; return; }
+    if (!v.j) return; let r = null; try { r = JSON.parse(v.j); } catch (e) { return; }
+    w.on = true; if (w.k !== v.k) rpGame(w, r, v); w.q.push(r); });
+  /* nothing from this hitter's game (an older game version, or his round has not started): use the video instead */
+  w.fb = setTimeout(() => { if (RV[i] === w && !w.on) { rpUnwatch(i); tvWatch(eid, tvFrom, box, i); rpSwitchBtn(box); } }, 20000);
+  w.iv = setInterval(() => { if (RV[i] !== w || !w.ifr) return; let gw = null; try { gw = w.ifr.contentWindow; } catch (e) { } if (!gw || typeof gw.__rpFeed !== 'function') return;
+    if (!w.ready) { w.ready = true; const m = box.querySelector('.msg'); if (m) m.textContent = ''; rpMute(w); }
+    while (w.q.length) gw.__rpFeed(w.q.shift()); }, 150);
+  rpSoundBtn(box, w); rpSwitchBtn(box);
+}
+/* a new turn (or the first record): load the game for this hitter with the event's settings */
+function rpGame(w, r, v) {
+  w.k = v.k; w.q = []; w.ready = false;
+  let ls = {}; try { ls = JSON.parse(v.ls || '{}') || {}; } catch (e) { }
+  const names = ((r.st && r.st.list) || []).map(q => q.name).filter(Boolean), n = (r.st && r.st.N) || 10;
+  Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
+  const vid = w.box.querySelector('video'); if (vid) vid.style.display = 'none';
+  if (!w.ifr) { w.ifr = document.createElement('iframe'); w.ifr.className = 'rpv'; w.ifr.title = 'Live game (full quality)'; w.ifr.setAttribute('allow', 'autoplay'); w.ifr.tabIndex = -1;
+    w.ifr.style.cssText = 'width:100%;display:block;aspect-ratio:16/9;border:0;background:#000'; (vid || w.box.firstChild).insertAdjacentElement(vid ? 'afterend' : 'beforebegin', w.ifr); }
+  const m = w.box.querySelector('.msg'); if (m) m.textContent = 'Loading the game…';
+  w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36);
+}
+function rpUnwatch(i) {
+  if (i == null) { RV.forEach((x, j) => { if (x) rpUnwatch(j); }); RV.length = 0; return; }
+  const w = RV[i]; if (!w) return; RV[i] = null; clearInterval(w.iv); clearTimeout(w.fb); try { w.unsub && w.unsub(); } catch (e) { }
+  if (w.ifr) { try { w.ifr.contentWindow.__rpMute && w.ifr.contentWindow.__rpMute(true); } catch (e) { } w.ifr.src = 'about:blank'; w.ifr.remove(); }
+  const vid = w.box && w.box.querySelector('video'); if (vid) vid.style.display = '';
+}
+const rpMute = w => { try { const gw = w.ifr && w.ifr.contentWindow; if (gw && gw.__rpMute) gw.__rpMute(w.i > 0 || !tvSound()); } catch (e) { } };
+function rpSoundBtn(box, w) {
+  const bar = box.querySelector('.lbar'); if (!bar) return; let b = bar.querySelector('.snd');
+  if (!b) { b = document.createElement('button'); b.className = 'snd'; b.style.cssText = 'padding:2px 10px;font-size:13px'; bar.insertBefore(b, bar.querySelector('.lline')); }
+  const on = w.i === 0 && tvSound(); b.textContent = on ? '🔊 Sound on' : '🔇 Click for sound';
+  b.onclick = () => { if (RV[w.i] !== w) return; const was = w.i === 0 && tvSound(); LS('sbLobbyTvSound', was ? '0' : '1'); if (w.i > 0 && !was) { /* the second pane: sound here, not on the first */ } rpMute(w); rpSoundBtn(box, w); };
+}
+/* the switch, so people can compare while it is being tested */
+function rpSwitchBtn(box) {
+  const bar = box.querySelector('.lbar'); if (!bar) return; let b = bar.querySelector('.rpSw');
+  if (!b) { b = document.createElement('button'); b.className = 'rpSw'; b.style.cssText = 'padding:2px 10px;font-size:13px'; bar.insertBefore(b, bar.querySelector('.lline')); }
+  b.textContent = rpOn() ? 'Picture: full quality (new)' : 'Picture: video';
+  b.title = rpOn() ? 'Your own game plays the pitches in full quality. Click to use the video picture instead.' : 'Click to try full quality: your own game plays the hitter\'s pitches (new).';
+  b.onclick = () => { LS('sbLobbyWatch', rpOn() ? 'video' : 'replay'); const k = box.dataset.k; box.dataset.k = ''; const c = chW; tvUnwatch();
+    if (c && c.mid != null) openGameWatch(c.mid); else if (c && c.u) openChampWatch(c.u); else if (watchEid) drawWatch(); else if (cur && cur.ev) drawLive(cur.ev); };
+}
+
 /* watching from the lobby (no need to join the event) */
 let watchEid = null;
 function openWatch(eid) { watchEid = eid; show('mWatch'); $('mWatchBox').dataset.k = ''; drawWatch(); }
 function drawWatch() {
   if (!watchEid) return; const e = lobbyEvents[watchEid], L = e && e.live, box = $('mWatchBox');
-  if (!L || !L.uid || e.status === 'done') { if (TV.w && TV.w.box === box) tvUnwatch(); box.dataset.k = ''; box.innerHTML = e && e.status === 'done' ? '<div class="champ" style="font-size:28px">The hit-off is over. Open the event for the results.</div>' : '<div class="muted">Nothing is live right now.</div>'; return; }
+  if (!L || !L.uid || e.status === 'done') { if (wBox(box)) tvUnwatch(); box.dataset.k = ''; box.innerHTML = e && e.status === 'done' ? '<div class="champ" style="font-size:28px">The hit-off is over. Open the event for the results.</div>' : '<div class="muted">Nothing is live right now.</div>'; return; }
   const ttl = L.step === 'practice' ? (KIND[e.kind] || L.hitter || 'Practice') : 'Macenko Challenge';
   $('mWatchT').textContent = (e.name || '') + ': ' + ttl;
   const k = watchEid + '|' + L.uid + '|' + L.step;
-  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, ttl); tvWatch(watchEid, L.uid, box); }
+  if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = liveHtml(L, ttl); if (L.step === 'practice') tvWatch(watchEid, L.uid, box); else watchAny(watchEid, L.step === 'mac' ? MACU : L.uid, box, 0, L.uid); }
   fillLive(box, L);
 }
-$('mWatchX').onclick = () => { watchEid = null; const c = chW; chW = null; if (c || (TV.w && TV.w.box === $('mWatchBox'))) tvUnwatch(); show('mWatch', false); };
+$('mWatchX').onclick = () => { watchEid = null; const c = chW; chW = null; if (c || wBox($('mWatchBox'))) tvUnwatch(); show('mWatch', false); };
 
 /* viewers: sound on by default (their own choice is remembered) */
 const tvSound = () => LS('sbLobbyTvSound') !== '0';
