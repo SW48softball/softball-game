@@ -1681,6 +1681,13 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   $('cGo').disabled = false;
 }
 $('hEdit').onclick = () => openEdit();
+/* DW 2026-12-11: How to video, button beside Create event */
+const HOWTO = 'howto/hr_derby_how_to.mp4?v=1';
+$('howTo').onclick = () => { const v = $('howVid'); show('mHow'); $('howMsg').textContent = '';
+  v.onerror = () => { $('howMsg').textContent = 'The how-to video is not ready yet. Check back soon.'; };
+  if (!v.src) v.src = HOWTO; v.play().catch(() => { }); };
+const howClose = () => { const v = $('howVid'); try { v.pause(); } catch (e) { } show('mHow', false); };
+$('howClose').onclick = howClose; $('mHow').onclick = e => { if (e.target === $('mHow')) howClose(); };
 
 /* ---------- DW 2026-12-09: Draft: a random draft order, then each player picks his hitter(s) from the event's list.
    Snake order when a player has 2+ hitters (1-2-3, 3-2-1, ...). A pick is saved by the player under scores/draft/<entry>
