@@ -200,8 +200,8 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="row">
     <div><label for="cName">Event name</label><input id="cName" maxlength="40" placeholder="Wednesday Derby"></div>
-    <div><label for="cPwOn">Password</label><select id="cPwOn"><option value="0" selected>No password needed</option><option value="1">Needs a password to join</option></select></div>
-    <div id="cPwRow" style="display:none"><label for="cPw">Event password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
+    <div><label for="cPwOn">Event/League Password</label><select id="cPwOn"><option value="0" selected>No password needed</option><option value="1">Needs a password to join</option></select></div>
+    <div id="cPwRow" style="display:none"><label for="cPw">Event/League Password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
   <div class="row dOnly">
     <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
@@ -286,7 +286,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- password -->
 <div id="mPw" class="modal hide"><div class="card" style="max-width:380px">
   <h2 class="cond" style="font-size:24px" id="pwTitle">Password</h2>
-  <label for="pwIn">This event has a password</label><input id="pwIn" type="password" maxlength="40">
+  <label for="pwIn">Event/League Password</label><input id="pwIn" type="password" maxlength="40">
   <div class="err" id="pwErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button id="pwCancel">Cancel</button><button class="go" id="pwGo">Join</button></div>
 </div></div>
