@@ -95,8 +95,15 @@ function acErr(x) { const c = (x && x.code) || ''; return c === 'auth/email-alre
   c === 'auth/weak-password' ? 'Use 6 or more characters for the password (letters, numbers or symbols).' : /auth\/(wrong-password|invalid-credential|user-not-found|invalid-login-credentials)/.test(c) ? 'That email and password do not match.' :
   c === 'auth/operation-not-allowed' ? 'Sign-ups are not switched on yet. Please tell the game\'s owner.' : c === 'auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' : (x && x.message) || String(x); }
 /* claim a username (free it from my old one), and save my public profile */
+/* DW 2026-12-11: no swear words or inappropriate words in event names (and usernames) */
+const BAD_SUB = /(fuck|fuk|fck|shit|sh1t|cunt|nigg|nigga|faggot|bitch|biatch|whore|slut|retard|pussy|asshole|dildo|jizz|porn|penis|vagina|motherf|bastard|wank|twat|kkk|hitler|rapist)/,
+  BAD_WORD = /^(ass|asses|dick|dicks|cock|cocks|tit|tits|titty|boob|boobs|piss|damn|hoe|hoes|fag|fags|nazi|sex|sexy|cum|rape|crap|douche|anal|nude|nudes|horny|thot|stfu|wtf|milf)$/;
+function badWords(t) { const raw = String(t || '').toLowerCase().replace(/[0@4]/g, m => m === '0' ? 'o' : 'a').replace(/1|!|\|/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't');
+  if (BAD_SUB.test(raw.replace(/[^a-z]/g, ''))) return true;
+  return raw.split(/[^a-z]+/).some(w => w && BAD_WORD.test(w)); }
 async function claimName(n) {
   const k = ukey(n); if (k.length < 2) throw new Error('Please use at least 2 letters or numbers.');
+  if (badWords(n)) throw new Error('Please pick a username without swear words or rude words.');
   const owner = (await get(ref(db, 'usernames/' + k))).val();
   if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
   if (RES_KEY.test(k) && !(await isOwner())) {
@@ -254,6 +261,7 @@ $('cGo').onclick = async () => {
   LS('sbLobbySetup', JSON.stringify(setup));
   const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
+  if (badWords(name)) { $('cErr').textContent = 'Please keep swear words and rude words out of the event name.'; return; }
   const kind = $('cKind').value;
   if (editEid) return saveEdit(name, pw, hitters, pitches, setup, cut2, cutF);
   if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
@@ -636,7 +644,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&v=' + Date.now().toString(36);
+  else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36);   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
@@ -1590,7 +1598,7 @@ function rpGame(w, r, v) {
   if (!w.ifr) { w.ifr = document.createElement('iframe'); w.ifr.className = 'rpv'; w.ifr.title = 'Live game (full quality)'; w.ifr.setAttribute('allow', 'autoplay'); w.ifr.tabIndex = -1;
     w.ifr.style.cssText = 'width:100%;display:block;aspect-ratio:16/9;border:0;background:#000'; (vid || w.box.firstChild).insertAdjacentElement(vid ? 'afterend' : 'beforebegin', w.ifr); }
   const m = w.box.querySelector('.msg'); if (m) m.textContent = 'Loading the game…';
-  w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36);
+  w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36);
 }
 function rpUnwatch(i) {
   if (i == null) { RV.forEach((x, j) => { if (x) rpUnwatch(j); }); RV.length = 0; return; }
@@ -1665,6 +1673,7 @@ function openEdit() {
 async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   const eid = editEid, ev = cur && cur.eid === eid ? cur.ev || {} : {}, d = cur.data || {}, wantPw = $('cPwOn').value === '1';
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
+  if (badWords(name)) { $('cErr').textContent = 'Please keep swear words and rude words out of the event name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   if (wantPw && !pw.trim() && !ev.hasPw) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (d.assign || ((d.state || {}).round ?? -1) >= 0) { $('cErr').textContent = 'Hitters are already handed out, so the event can no longer be changed.'; return; }
