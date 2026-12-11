@@ -55,6 +55,8 @@ tr.me td{background:rgba(255,210,63,.07)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
 #play iframe{flex:1;border:0;height:100%}
+#gameBox{flex:1;position:relative;overflow:hidden;min-width:0}
+#gameBox #game{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
 #playWait{display:none;flex:1;overflow:auto;background:var(--bg,#0a0f16);padding-bottom:50px}
 /* DW 2026-12-10: between turns the game stays on screen (paused) and the bracket, results and watch buttons pop up over it */
 #play.wait.held iframe{visibility:visible}
@@ -293,7 +295,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- playing -->
 <div id="play" class="hide">
-  <iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe>
+  <div id="gameBox"><iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe></div>
   <div id="playWait"></div>
   <button id="playExit" title="Leave the lobby">✕ Exit</button>
   <button id="closeGame" title="Close the game and go back to the event screen. Your round stays open: click Back to my round to finish it.">✕ Close game</button>
@@ -309,6 +311,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=67"></script>
+<script type="module" src="lobby.js?v=68"></script>
 </body>
 </html>

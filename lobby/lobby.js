@@ -1712,6 +1712,13 @@ $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if 
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
 function hrPracEnd() { if (!hrPrac) return; hrPrac = false; $('play').classList.remove('hrprac'); }
 
+/* DW 2026-12-11: the game needs about 1680 px across; on a narrower window draw it at 1680 and shrink it to fit, so nothing on the right is cut off */
+const GAME_MINW = 1680;
+function fitGame() { const box = $('gameBox'), f = $('game'); if (!box || !f) return; const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  if (W >= GAME_MINW) { f.style.width = '100%'; f.style.height = '100%'; f.style.transform = ''; return; }
+  const k = W / GAME_MINW; f.style.width = GAME_MINW + 'px'; f.style.height = (H / k) + 'px'; f.style.transform = 'scale(' + k + ')'; }
+try { new ResizeObserver(fitGame).observe($('gameBox')); } catch (e) { } addEventListener('resize', fitGame); setInterval(fitGame, 1000);
+
 /* DW 2026-12-11: How to video, button beside Create event */
 const HOWTO = 'howto/hr_derby_how_to.mp4?v=1';
 $('howTo').onclick = () => { const v = $('howVid'); show('mHow'); $('howMsg').textContent = '';
