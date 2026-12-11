@@ -797,6 +797,7 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
+  hrPracEnd();
   preDrop(); heldDrop(); try { rpSendStop(); } catch (e) { }   /* (also runs before the replay code below has loaded) */
   try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
   let keep = null; try { keep = JSON.parse(LS('sbLobbyKeep') || 'null'); } catch (e) { }
@@ -1690,6 +1691,27 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   $('cGo').disabled = false;
 }
 $('hEdit').onclick = () => openEdit();
+/* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
+let hrPrac = false;
+$('hrPrac').onclick = () => { if (playing) return;
+  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
+    $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); }
+  const lastH = LS('sbPracHitter'), lastP = LS('sbPracPark') || 'cs3';
+  if (lastH && [...sel.options].some(o => o.value === lastH)) sel.value = lastH;
+  if ([...$('prPark').options].some(o => o.value === lastP)) $('prPark').value = lastP; $('prWind').value = LS('sbPracWind') || 'calm';
+  $('prErr').textContent = ''; show('mPrac'); };
+$('prCancel').onclick = () => show('mPrac', false);
+$('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if (!h) { $('prErr').textContent = 'Pick a hitter.'; return; }
+  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', $('prWind').value);
+  if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
+  const rnd = $('prWind').value === 'random', keys = Object.keys(WDIRS);
+  applySetup({ park: $('prPark').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
+  LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([h])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
+  show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
+  $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Home Run Practice') + '&v=' + Date.now().toString(36);
+  setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
+function hrPracEnd() { if (!hrPrac) return; hrPrac = false; $('play').classList.remove('hrprac'); }
+
 /* DW 2026-12-11: How to video, button beside Create event */
 const HOWTO = 'howto/hr_derby_how_to.mp4?v=1';
 $('howTo').onclick = () => { const v = $('howVid'); show('mHow'); $('howMsg').textContent = '';

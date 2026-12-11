@@ -61,6 +61,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #play.wait.held #playWait{position:absolute;left:3%;right:calc(260px + 1%);top:6%;bottom:6%;z-index:3;background:rgba(10,15,22,.93);border:2px solid #2f4a85;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}#play.wait #playWait{display:block}#play.wait #side{display:none}#play.wait iframe{position:absolute;left:0;top:0;width:calc(100% - 260px);height:100%;visibility:hidden;pointer-events:none}
 .kPr .dOnly{display:none!important}
 #playExit{position:fixed;right:270px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
+#play.hrprac #side{display:none}
 #side{width:260px;background:rgba(7,11,17,.96);border-left:1px solid var(--line);padding:10px;overflow:auto;font-size:14px}
 #side h2{font-size:20px;color:var(--gold)}
 #side td{padding:4px 5px}
@@ -125,7 +126,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div class="top"><h1>Home Run Derby Lobby</h1><span class="pill" id="meName"></span><button id="rename">Change name</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
   <div class="grid">
     <div class="card">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button class="go" id="newEv">Create event</button></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="hrPrac" title="Pick any hitter and hit home-run-derby pitches for as long as you want. Nothing is scored or saved.">⚾ Practice</button><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button class="go" id="newEv">Create event</button></div>
       <div id="evList"></div>
       <div id="prWrap" style="display:none"><h2 class="cond" style="font-size:22px;margin-top:16px">Practice</h2>
       <div class="muted" style="margin-bottom:6px">Warm up on your own. Opens the game in a new tab, so you stay in the lobby.</div>
@@ -263,6 +264,15 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 </div></div>
 
 <!-- leagues (DW 2026-12-10) -->
+<div id="mPrac" class="modal hide"><div class="card" style="max-width:560px">
+  <h2 class="cond" style="font-size:24px">Home run practice</h2>
+  <div class="muted" style="margin-bottom:10px">Pick a hitter and hit derby pitches for as long as you want. Nothing is scored or saved. Click ✕ Close game when you are done.</div>
+  <div><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as"></select></div>
+  <div style="margin-top:8px"><label for="prPark">Field</label><select id="prPark" title="The ballpark"></select></div>
+  <div style="margin-top:8px"><label for="prWind">Wind</label><select id="prWind" title="The wind for your practice"><option value="calm">No wind</option><option value="random">Random wind</option></select></div>
+  <div class="muted" id="prErr" style="color:#ff6b6b;margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="prCancel">Cancel</button><button class="go" id="prGo">Start hitting</button></div>
+</div></div>
 <div id="mHow" class="modal hide"><div class="card" style="max-width:1280px;width:96vw">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:24px;flex:1">How to play the Home Run Derby</h2><button id="howClose" title="Close the video">✕ Close</button></div>
   <video id="howVid" controls playsinline preload="none" style="width:100%;max-height:78vh;background:#000;border-radius:8px"></video>
@@ -299,6 +309,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=66"></script>
+<script type="module" src="lobby.js?v=67"></script>
 </body>
 </html>
