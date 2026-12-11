@@ -76,10 +76,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenR
 ]
 ],
 [
-"1990 Steele's",
+"Legends",
 [
 "Monty Tucker",
-"Mike Macenko"
+"Mike Macenko",
+"Brett Helmer"
 ]
 ]
 ],
