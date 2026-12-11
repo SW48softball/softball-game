@@ -1,4 +1,31 @@
 <meta charset="utf-8">
+<script id="dbReplayHead">
+/* dbreplay 2026-12-11 (head): runs before anything else in the game.
+   window.__rpMul(seed) = a small seeded random number maker (same numbers on every computer).
+   Watch mode (?mp=1&watch=1, a viewer in the online lobby): the game never writes to the real localStorage/sessionStorage
+   (the lobby and the viewer's own game share them); its settings come from ?rpls=<json> and stay in memory. */
+(function () {
+  window.__rpMul = function (a) { a = a | 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('mp') !== '1' || Q.get('watch') !== '1') return;
+  window.__rpWatch = true;
+  document.documentElement.classList.add('rpWatch');
+  let seedLS = {}; try { seedLS = JSON.parse(Q.get('rpls') || '{}') || {}; } catch (e) { }
+  function overlay(store, init) {
+    const mem = new Map(); for (const k in init) mem.set(k, init[k] === null ? null : String(init[k]));
+    const real = { get: store.getItem.bind(store) };
+    try {
+      store.getItem = function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return real.get(k); };
+      store.setItem = function (k, v) { mem.set(String(k), String(v)); };
+      store.removeItem = function (k) { mem.set(String(k), null); };
+      store.clear = function () { };
+    } catch (e) { }
+  }
+  try { overlay(window.localStorage, Object.assign({ sbGpuPopOff: '1', sbLobbyRound: null, sbLobbyKeep: null }, seedLS)); } catch (e) { }
+  try { overlay(window.sessionStorage, seedLS.__ss || {}); } catch (e) { }
+})();
+
+</script>
 <script>/* saytype 2026-12-04 */for(const _ev of ['keydown','keyup','keypress']) addEventListener(_ev,e=>{ const t=e.target; if(t && t.closest && t.closest('#sayNamesWrap') && /^(INPUT|TEXTAREA)$/.test(t.tagName||'') && e.key!=='Escape'){ e.stopImmediatePropagation(); } },true);</script><script>/* DW 2026-12-02: loading bar */(function(){var R=document.documentElement,d=document.createElement('div'),st=document.createElement('style');
 st.textContent='#ldBar{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1320 radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0b1320 75%);color:#e8eef5;font:600 17px system-ui,sans-serif;visibility:visible!important;transition:opacity .4s}#ldBar .t{font:800 36px system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-align:center}#ldBar .t b{color:#ff3340}#ldBar .bb{width:min(440px,80vw);height:16px;border-radius:8px;background:#16233a;overflow:hidden;border:2px solid #2c5fb8}#ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3f82ff,#ff3340)}#ldBar .p{font-variant-numeric:tabular-nums}';
 d.id='ldBar'; d.innerHTML='<div style="font:600 18px system-ui,sans-serif;color:#cfe6ff;letter-spacing:.06em;margin-bottom:-6px"><!--welcome 2026-12-04-->Welcome to</div><div class="t">DW&#39;s Slowpitch <b>27</b></div><div class="bb"><i></i></div><div class="p">Loading 0%</div><div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#cfe6ff;text-align:left;line-height:1.7;max-width:92vw"><!--tipleft-->Press <b style="color:#ff4d5a">F11</b> for full screen mode<br><!--tipk 2026-12-04-->Press <b style="color:#ff4d5a">K</b> to see all the keys<br><!--tipmenu 2026-12-04-->Click <b style="color:#ff4d5a">Menu</b> for the ballpark, turf and walls, uniforms, wind and weather, camera views, announcer voice and more<br><b style="color:#ff4d5a">Space bar</b> to pause game<br><b style="color:#ff4d5a">Drag</b> the stats and information boxes anywhere on the screen<!--tipdrag-->'+(function(){ try{ return localStorage.getItem('sbGameType')==='derby'&&localStorage.getItem('sbDbStrikes')!=='1'?'<br><!--strikes 2026-12-09--><b style="color:#ff4d5a">Take 2</b> You can let 2 pitches go by each turn without swinging. They don\'t use up a pitch.':''; }catch(e){ return ''; } })()+'</div><div style="margin-top:14px;font:700 16px system-ui,sans-serif;color:#fff">Please send DW your feedback!</div>';
@@ -1560,7 +1587,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=488';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=489';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -4320,7 +4347,8 @@ function autoPick(){ const b=S.balls|0, k=S.strikes|0, R=Math.random, col=()=>{ 
 setTimeout(()=>{ try{ const ab=$('annBtn'); if(!ab||$('btnAutoPitch')) return; const bt=document.createElement('button'); bt.id='btnAutoPitch'; bt.type='button'; bt.title='The computer picks where each pitch goes. Turn it off to pick with Q W E / A S D / Z X C / F';
   const set=v=>{ AUTOPITCH=v; bt.textContent='Computer pitches: '+(v?'on':'off'); bt.setAttribute('aria-pressed',v); try{ localStorage.setItem('sbAutoPitch',v?'1':'0'); }catch(e){} };
   bt.onclick=e=>{ set(!AUTOPITCH); e.target.blur(); }; set(AUTOPITCH); ab.parentNode.insertBefore(bt,ab.nextSibling); }catch(e){} },0);
-function throwPitch(){ if(typeof FIELD_VIEW!=="undefined" && FIELD_VIEW) setFieldView(false);
+function throwPitch(){ return window.__rpTP ? window.__rpTP(__throwPitch0, this, arguments) : __throwPitch0.apply(this, arguments); }   /* dbreplay 2026-12-11 */
+function __throwPitch0(){ if(typeof FIELD_VIEW!=="undefined" && FIELD_VIEW) setFieldView(false);
   if(!PB.ok) return;   // still getting the park ready
   if(S.pitchInFlight || S.playing) return;
   if(gameFinal()){ log(finalText()); showBox(true); return; }   /* the game is over: no more pitches until New game */
@@ -10832,9 +10860,9 @@ addEventListener('keyup',e=>{ const a={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',A
 addEventListener('blur',()=>{ DEF.K={}; });
 addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||!P.practice||P.pending||P.ballFly) return; const cv=renderer.domElement, rc=cv.getBoundingClientRect(); if(e.clientX<rc.left||e.clientX>rc.right||e.clientY<rc.top||e.clientY>rc.bottom) return;
   let best=null, bd=70; for(const f of FIELDERS.list){ if(f.isRun||f.kind==='R'||f.kind==='BR'||!f.mats) continue; const v=W(f.x,f.y,3).project(camera), px=rc.left+(v.x+1)/2*rc.width, py=rc.top+(1-v.y)/2*rc.height, d=Math.hypot(px-e.clientX,py-e.clientY); if(d<bd){ bd=d; best=f; } } if(best) defGive(best); });
-function hit(ev,la,spray,opts={}){ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
+function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
-  flight=simulate(ev,la,spray,false,WIND.mph,WIND.dir,opts); window.__lastFl=flight; try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
+  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
   try{ const fl=flight; if(window.__derbyOn && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } fl.__tc=tc; try{ window.__brHR&&window.__brHR(fl,tc); }catch(e){}   /* brodie 2026-12-07: live HR call */ const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), window.__dbCheerMs?window.__dbCheerMs(fl.samples,tc,L):Math.max(700,((tc!=null?tc:L.t)-1.2)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
   window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
   ball.visible=true; ballShadow.visible=true; showResult(null);
@@ -17566,7 +17594,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=488'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=489'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17802,7 +17830,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=488'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=489'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17969,7 +17997,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=488'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=489'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18078,7 +18106,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=488'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=489'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18421,7 +18449,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=488'.slice(2); window.__gameVer=V;
+(function(){ const V='v=489'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -19094,4 +19122,139 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
   window.__mpLocked=true; apply(); setInterval(apply,1500);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
 })();
+</script>
+<script id="dbReplayJs">
+/* dbreplay 2026-12-11 (DW: "Yes to all. Can we do the real fix now"): watching a hitter in the online lobby by DATA, not video.
+   Hitter (?mp=1): every pitch is written to window.__RPLOG as one small record once it is over: the random seed the pitch was made with,
+   the count/target/wind/derby state before it, his swing (type + time after release), the contact timing, the batted ball and the
+   seed/wind/gust the ball flight was made with. The lobby sends the records to everyone watching.
+   Viewer (?mp=1&watch=1): the game throws nothing by itself; window.__rpFeed(record) queues a record and the viewer's own game plays it:
+   same state, same seed (so the same pitch, pitcher motion and timing), the swing at the same moment, the same batted ball and the same
+   flight (ball flight is made from a fixed seed and the logged wind), so the home run, distance, bonus and points come out the same.
+   Everything is drawn by the viewer's own computer at full quality, and any number of people can watch. */
+(function () {
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('mp') !== '1') return;
+  const WATCH = !!window.__rpWatch, MUL = window.__rpMul;
+  const LOG = window.__RPLOG = window.__RPLOG || [];
+  const RP = window.__RP_ = { q: [], rec: null, go: false, sk: false, swAt: null, stats: { played: 0, fixed: 0, dropped: 0, hitFix: 0 }, idleAt: 0 };
+  const now = () => performance.now();
+  const J = o => JSON.parse(JSON.stringify(o));
+  function withSeed(seed, f) { const mr = Math.random; Math.random = MUL(seed); try { return f(); } finally { Math.random = mr; } }
+  function wind() { try { const W = window.FIELD3D && window.FIELD3D.wind; return W ? { mph: W.mph, dir: W.dir } : null; } catch (e) { return null; } }
+  function setWind(w) { try { const W = window.FIELD3D && window.FIELD3D.wind; if (!W || !w) return; W.mph = w.mph; W.dir = w.dir; W.tMph = w.mph; W.tDir = w.dir; W.next = Infinity; } catch (e) { } }
+  function wx() { try { const X = window.FIELD3D && window.FIELD3D.WEATHER; return X ? { temp: X.temp, hum: X.hum, day: X.day } : null; } catch (e) { return null; } }
+  function setWx(x) { try { const X = window.FIELD3D && window.FIELD3D.WEATHER; if (X && x) Object.assign(X, x); } catch (e) { } }
+  function dbg() { try { return { c: S.control, a: S.accuracy, e: S.experience, bt: S.batter, cl: pitcherAnim && pitcherAnim.clip ? pitcherAnim.clip.id : null, t0: ball ? Math.round(ball.t0 - now()) : null, pn: (window.__DB && window.__DB.st && window.__DB.st.list[window.__DB.st.i] || {}).pn }; } catch (e) { return null; } }
+  function dbState() { try { const D = window.__DB; return D && D.st ? J(D.st) : null; } catch (e) { return null; } }
+  function setDb(st) { try { const D = window.__DB; if (!D || !D.st || !st) return; const d = D.st;
+    for (const k of Object.keys(d)) if (!(k in st)) delete d[k];
+    for (const k of Object.keys(st)) { if (k === 'list' && Array.isArray(d.list) && Array.isArray(st.list)) {
+        st.list.forEach((q, i) => { if (!d.list[i]) d.list[i] = {}; const t = d.list[i]; for (const x of Object.keys(t)) if (!(x in q)) delete t[x]; Object.assign(t, J(q)); }); d.list.length = st.list.length; }
+      else d[k] = J(st[k]); } } catch (e) { console.error('rp setDb', e); } }
+  const RES = ['peakHeight', 'depthIn', 'offsetIn', 'isStrike', 'knuckle', 'mph'];
+  function resKey(r) { if (!r) return ''; return RES.map(k => typeof r[k] === 'number' ? r[k].toFixed(4) : String(r[k])).join('|'); }
+
+  /* the pitch itself is made inside window.__rpTP (the game's own throwPitch body calls it, under every other wrapper), with a seed */
+  window.__rpTP = function (body, self, args) {
+    if (WATCH) { if (!RP.go || !RP.rec) return; return withSeed(RP.rec.seed, () => body.apply(self, args)); }
+    const seed = (Math.random() * 4294967296) >>> 0; RP.seed = seed;   /* drawn from whatever random the derby uses (same pitches for every hitter stays) */
+    return withSeed(seed, () => body.apply(self, args)); };
+
+  /* ---------- hitter: record ---------- */
+  let cur = null;
+  function publish() { if (!cur || cur.pub) return; cur.pub = true; const r = Object.assign({}, cur); delete r.ball; delete r.pub; delete r.doneAt; LOG.push(r); cur = null; }
+  window.__rpCur = () => cur;
+
+  function install() {
+    if (typeof throwPitch !== 'function' || typeof __throwPitch0 !== 'function' || typeof swingKey !== 'function' || typeof battedBall !== 'function' || typeof resolveContact !== 'function' || typeof F3D === 'undefined' || !window.__DB) { setTimeout(install, 100); return; }
+    if (!WATCH) { const _tp = throwPitch;
+      throwPitch = function () {
+        const b0 = ball; RP.seed = null;
+        const pre = { fm: [F3D.mph, F3D.dir], tgt: S.target, b: S.balls, s: S.strikes, pa: S.paPitches | 0, pw: J(PITCH_WIND), w: wind(), st: dbState() };
+        const r = _tp.apply(this, arguments);
+        try { if (RP.seed != null && ball && ball !== b0 && !ball.done) { publish(); cur = Object.assign(pre, { seed: RP.seed, n: LOG.length, ball, res: pendingResult ? J(pendingResult.result) : null, dbg: dbg(), at: Date.now() }); } } catch (e) { console.error('rp pitch', e); }
+        return r; }; }
+    const _sk = swingKey;
+    swingKey = function (type) {
+      if (WATCH && !RP.sk) return;   /* a viewer never swings: only the hitter's logged swing */
+      const had = swingAt, b = ball, r = _sk.apply(this, arguments);
+      try { if (!WATCH && cur && b === cur.ball && had === null && swingAt !== null && !cur.sw) cur.sw = { ty: swingType, dt: swingAt - b.t0 }; } catch (e) { }
+      return r; };
+    const _rc = resolveContact;
+    resolveContact = function (t) {
+      try { const p = pendingResult; if (p && ball && p.flight) { const front = ball.t0 + p.flight.tFront * 1000;
+        if (WATCH) { if (RP.rec && RP.rec.rc && ball === RP.ball) t = front + RP.rec.rc.d; }
+        else if (cur && ball === cur.ball && !cur.rc) cur.rc = { d: t - front }; } } catch (e) { }
+      return _rc.call(this, t); };
+    const _bb = battedBall;
+    battedBall = function () {
+      const r = _bb.apply(this, arguments);
+      try { if (WATCH) { if (RP.rec && RP.rec.bb && ball === RP.ball && r) Object.assign(r, J(RP.rec.bb)); }
+        else if (cur && ball === cur.ball && r) cur.bb = J(r); } catch (e) { }
+      return r; };
+    /* the ball flight: a fixed seed plus the wind and flag gust at the moment of the hit */
+    const _call = F3D.call;
+    F3D.call = function (m, ...a) {
+      if (m === 'hit') try {
+        const o = Object.assign({}, a[3] || {});
+        if (WATCH) { if (RP.rec && RP.rec.ho && !RP.hitUsed) { RP.hitUsed = true; const h = RP.rec.ho; Object.assign(o, { seed: h.seed, wMph: h.wMph, wDir: h.wDir, gustT0: h.gustT0 }); setWind({ mph: h.wMph, dir: h.wDir }); setWx(h.wx); } }
+        else { const f = window.FIELD3D && window.FIELD3D._flag && window.FIELD3D._flag(), w = wind() || { mph: 0, dir: 0 };
+          o.seed = (Math.random() * 4294967296) >>> 0; o.wMph = w.mph; o.wDir = w.dir; if (f && f.ts != null) o.gustT0 = f.ts;
+          if (cur) { cur.ho = { seed: o.seed, wMph: o.wMph, wDir: o.wDir, gustT0: o.gustT0, wx: wx() }; cur.hitAt = Date.now(); publish(); } }
+        a[3] = o;
+      } catch (e) { console.error('rp hit', e); }
+      return _call.call(this, m, ...a); };
+    if (!WATCH) setInterval(() => { try {   /* a pitch with no hit is over once the ball is done (a late swing has had its chance) */
+      if (!cur) return; const b = cur.ball;
+      if (ball !== b && !b.hit) return publish();
+      if (b.done && !b.hit) { if (!cur.doneAt) cur.doneAt = now(); else if (now() - cur.doneAt > 450) publish(); }
+      else if (b.hit && !cur.ho) { if (!cur.doneAt) cur.doneAt = now(); else if (now() - cur.doneAt > 6000) publish(); }
+    } catch (e) { } }, 50);
+    if (WATCH) watchLoop();
+  }
+
+  /* ---------- viewer: play ---------- */
+  window.__rpFeed = function (rec) { if (!WATCH || !rec || rec.seed == null) return false; RP.q.push(rec); return true; };
+  window.__rpvStats = () => RP.stats;
+  function idle() {
+    try { const D = window.__DB;
+      return !!(PB.ok && F3D.ready) && !ball && !S.pitchInFlight && !S.playing && !window.__playLive && !(D && D.cur) && !(window.__wuLive && window.__wuLive()) && !window.__paused; } catch (e) { return false; } }
+  function play(rec) {
+    RP.rec = rec; RP.ball = null; RP.swAt = null; RP.hitUsed = false; RP.playAt = now();
+    if (rec.st) setDb(rec.st);
+    try { S.target = rec.tgt; S.balls = rec.b; S.strikes = rec.s; S.paPitches = rec.pa; Object.assign(PITCH_WIND, rec.pw || {}); setWind(rec.w); if (rec.fm) { F3D.mph = rec.fm[0]; F3D.dir = rec.fm[1]; } renderCount(); } catch (e) { }
+    const b0 = ball; RP.go = true;
+    try { throwPitch(); } catch (e) { console.error('rp throw', e); } finally { RP.go = false; }
+    if (!ball || ball === b0) { RP.rec = null; (RP.stats.fail = RP.stats.fail || []).push({ n: rec.n, pif: S.pitchInFlight, pl: S.playing, pb: PB.ok, ov: !!(window.__DB && window.__DB.st && window.__DB.st.over), on: !!(window.__DB && window.__DB.on), fin: (() => { try { return gameFinal(); } catch (e) { return 'x'; } })() }); return false; }
+    RP.ball = ball; RP.stats.played++; (RP.stats.recs = RP.stats.recs || []).push({ n: rec.n, sw: !!rec.sw, c: !!rec.bb, h: !!rec.ho }); if (RP.stats.recs.length > 40) RP.stats.recs.shift();
+    /* safety net: if this computer made a different pitch, use the hitter's */
+    try { const p = pendingResult; if (rec.res && p && resKey(p.result) !== resKey(rec.res)) { RP.stats.fixed++; (RP.stats.diff = RP.stats.diff || []).push({ n: rec.n, me: dbg(), hit: rec.dbg, r1: resKey(p.result), r0: resKey(rec.res) }); if (RP.stats.diff.length > 20) RP.stats.diff.shift();
+        Object.assign(p.result, J(rec.res)); const keep = RPX.next; RPX.next = (pitcherAnim && pitcherAnim.clip) || null; const fl = buildFlight(p.result); RPX.next = keep;
+        p.flight = fl; ball.flight = fl; S.guideFlight = fl; } } catch (e) { console.error('rp fix', e); }
+    if (rec.sw) RP.swAt = ball.t0 + rec.sw.dt;
+    return true; }
+  function watchLoop() {
+    setInterval(() => {
+      if (RP.rec && RP.ball && ball !== RP.ball && !S.playing && !window.__playLive && (!RP.rec.ho || RP.hitUsed || now() - RP.playAt > 15000)) { RP.rec = null; RP.ball = null; }
+      if (RP.rec || !RP.q.length) { RP.idleAt = 0; return; }
+      if (!idle()) { RP.idleAt = 0; return; }
+      if (RP.q.length > 2) { RP.stats.dropped += RP.q.length - 1; RP.q.splice(0, RP.q.length - 1); }   /* joined late or fell behind: jump to the newest pitch */
+      if (!RP.idleAt) { RP.idleAt = now(); return; } if (now() - RP.idleAt < 350) return; RP.idleAt = 0;
+      play(RP.q.shift());
+    }, 40);
+    const tick = () => { try { if (RP.swAt != null && ball === RP.ball && now() >= RP.swAt) { const ty = RP.rec && RP.rec.sw && RP.rec.sw.ty; RP.swAt = null; RP.sk = true; try { swingKey(ty); } finally { RP.sk = false; } } } catch (e) { console.error('rp swing', e); } requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    /* a viewer only watches: no keys, no clicks on the game */
+    for (const ty of ['keydown', 'keyup', 'keypress']) window.addEventListener(ty, e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    const css = document.createElement('style'); css.textContent = 'html.rpWatch body{pointer-events:none!important}html.rpWatch #gpuPop,html.rpWatch #gpuWarn,html.rpWatch #teamPick.home:has(.dbChamp){display:none!important}';   /* the hitter's own end card is not the event's result */
+    document.head.appendChild(css);
+    window.__rpMute = function (on) { try { RP.muted = !!on; const au = window.__sbAudio; if (au && au.state) { if (on && au.state === 'running') au.suspend().catch(() => { }); if (!on && au.state === 'suspended') au.resume().catch(() => { }); }
+        document.querySelectorAll('audio,video').forEach(m => { m.muted = !!on; }); if (on && window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } };
+    setInterval(() => { if (RP.muted) window.__rpMute(true); }, 500);
+    try { const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (RP.muted || /Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
+  }
+  if (document.readyState === 'complete') setTimeout(install, 50); else addEventListener('load', () => setTimeout(install, 50));
+})();
+
 </script>
