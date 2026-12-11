@@ -185,10 +185,12 @@ let lobbyEvents = {}, lobbyPeople = {};
 let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); });
+  const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (TV.w && TV.w.box === $('liveBox')) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null);
+  if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
@@ -291,11 +293,13 @@ $('pwGo').onclick = async () => {
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
+  const vCarry = V.on ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the lobby -> start on voice in the event */
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid);
   const ev0 = (await get(ref(db, 'events/' + eid))).val(); if (!ev0) return enterLobby(); cur.ev = ev0;
+  if (vCarry && cur && cur.eid === eid) voiceJoin().then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   const isHost = ev0.host === me.uid;
   const cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {};
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
