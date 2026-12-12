@@ -1925,7 +1925,7 @@ function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until ||
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
 function bannedScreen() { try { voiceLeave(); } catch (e) { } try { remove(ref(db, 'presence/' + me.uid)); } catch (e) { }
-  document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:24px;background:#0f1722;border:1px solid #b3202b;border-radius:14px;color:#fff;font:16px Barlow,sans-serif"><h2 style="color:#ff6b6b">You have been removed from the lobby</h2><p>A moderator removed this account from the online lobby. If you think this is a mistake, text DW at 440-715-3301.</p><p><a href="../index.html" style="color:#ffd13a">Play the game on your own</a></p></div>'; }
+  document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:24px;background:#0f1722;border:1px solid #b3202b;border-radius:14px;color:#fff;font:16px Barlow,sans-serif"><h2 style="color:#ff6b6b">You have been removed from the lobby</h2><p>A moderator removed this account from the online lobby. If you think this is a mistake, contact DW' + (contactMail ? ' at ' + esc(contactMail) : '') + '.</p><p><a href="../index.html" style="color:#ffd13a">Play the game on your own</a></p></div>'; }
 /* the menu when a host or moderator clicks a name in a chat or the online list */
 document.addEventListener('click', e => {
   const old = $('modMenu'); if (old && !old.contains(e.target)) old.remove();
@@ -1970,9 +1970,16 @@ async function ownerPanel() {
     '<div>' + Object.entries(inv).map(([k, em]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="width:90px">' + esc(k) + '</b><span style="flex:1">' + esc(em) + '</span><button data-uninv="' + esc(k) + '">Remove</button></div>').join('') + '</div>' +
     '<div style="display:flex;gap:8px;margin-top:6px"><input id="invName" placeholder="EW" style="width:110px"><input id="invEmail" placeholder="their email" style="flex:1"><button class="go" id="invGo">Allow</button></div>' +
     '<h3 class="cond" style="margin:14px 0 4px">Banned</h3>' + (Object.keys(BANS).length ? Object.entries(BANS).map(([u, b]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="flex:1">' + esc((b && b.n) || u) + '</b><span class="muted">by ' + esc((b && b.by) || '') + '</span><button data-unban="' + esc(u) + '">Unban</button></div>').join('') : '<div class="muted">Nobody.</div>') +
+    '<h3 class="cond" style="margin:14px 0 4px">Report a problem</h3><div class="muted" style="margin-bottom:4px">The email players see on Report a problem (type it yourself; leave empty to show none):</div>' +
+    '<div style="display:flex;gap:8px"><input id="repMailIn" style="flex:1" placeholder="your email" value="' + esc(contactMail) + '"><button class="go" id="repMailGo">Save</button></div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Problem reports</h3><div id="repList" class="muted">Loading…</div>' +
     '<div class="err" id="modErr"></div></div>';
   const err = x => { $('modErr').textContent = 'Could not save: ' + ((x && x.message) || x) + (/permission/i.test(String(x)) ? ' (publish the new rules first)' : ''); };
   $('mModsX').onclick = () => show('mMods', false);
+  $('repMailGo').onclick = () => { const v = $('repMailIn').value.trim(); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('modErr').textContent = 'That email does not look right.'; return; } set(ref(db, 'siteConfig/contactEmail'), v || null).then(() => { contactMail = v; $('modErr').textContent = 'Saved.'; }, err); };
+  get(query(ref(db, 'reports'), orderByChild('at'), limitToLast(50))).then(sn => { const r = []; sn.forEach(x => { r.push([x.key, x.val()]); }); r.reverse();
+    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0"><b>' + esc(x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div><div class="muted" style="font-size:11px">' + esc(x.info) + '</div></div>').join('') : 'No reports.';
+    $('repList').querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => remove(ref(db, 'reports/' + b.dataset.repdel)).then(ownerPanel, err)); }, () => { $('repList').textContent = 'Reports show here once the new rules are published.'; });
   $('modAddGo').onclick = () => { const k = ukey($('modAdd').value); if (k.length < 2) return; set(ref(db, 'mods/' + k), true).then(ownerPanel, err); };
   $('invGo').onclick = () => { const k = ukey($('invName').value), em = $('invEmail').value.trim().toLowerCase(); if (k.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('modErr').textContent = 'Type the name and a full email.'; return; } set(ref(db, 'nameInvite/' + k), em).then(ownerPanel, err); };
   m.querySelectorAll('[data-unmod]').forEach(b => b.onclick = () => remove(ref(db, 'mods/' + b.dataset.unmod)).then(ownerPanel, err));
@@ -1980,16 +1987,24 @@ async function ownerPanel() {
   m.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => remove(ref(db, 'bans/' + b.dataset.unban)).then(ownerPanel, err));
 }
 /* DW 2026-12-12: Report a problem: text or email DW (the contact he asked to show; kept in one place, REPORT below) */
-const REPORT = { text: '440-715-3301', mail: $('repMail') ? $('repMail').textContent : '' };
+/* DW 2026-12-12 23:10: only his email, plus a box to type the issue. Sent reports go to reports/<id> (only the owner reads them, in 🛡 Moderators).
+   The email shown comes from siteConfig/contactEmail, which DW types himself in the 🛡 Moderators panel. */
+let contactMail = ''; try { get(ref(db, 'siteConfig/contactEmail')).then(s => { contactMail = s.val() || ''; }, () => { }); } catch (e) { }
 $('report').onclick = () => {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
   const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
   m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🆘 Report a problem</h2><button id="mRepX" title="Close">Close</button></div>' +
-    '<p style="font-size:17px;margin:10px 0">Something not working? Tell DW what happened and what you were doing. A screenshot helps a lot.</p>' +
-    '<p style="font-size:20px;margin:8px 0">📱 Text DW: <b style="color:var(--gold)">' + REPORT.text + '</b></p>' +
-    (REPORT.mail ? '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' : '') +
-    '<div class="muted" style="font-size:13px;margin-top:8px">Please include this line (it tells DW your username, event and browser):</div><textarea id="repInfo" readonly style="width:100%;height:70px;font-size:12px">' + esc(info) + '</textarea><button id="repCopy" title="Copy the line above">Copy</button></div>';
-  show('mRep'); $('mRepX').onclick = () => show('mRep', false); $('repCopy').onclick = () => { $('repInfo').select(); try { navigator.clipboard.writeText(info); } catch (e) { document.execCommand('copy'); } $('repCopy').textContent = 'Copied'; }; };
+    '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>' +
+    '<textarea id="repText" maxlength="1500" placeholder="What happened?" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="go" id="repSend" title="Send this to DW">Send to DW</button><span id="repMsg" class="muted"></span></div>' +
+    (contactMail ? '<p style="font-size:17px;margin:12px 0 4px">Or email DW: <b style="color:var(--gold)">' + esc(contactMail) + '</b></p>' : '') +
+    '<div class="muted" style="font-size:12px">Your username, event and browser are sent along so DW can find the problem.</div></div>';
+  show('mRep'); $('mRepX').onclick = () => show('mRep', false);
+  $('repSend').onclick = async () => { const t = $('repText').value.trim(); if (t.length < 3) { $('repMsg').textContent = 'Please type what happened first.'; return; }
+    $('repSend').disabled = true; $('repMsg').textContent = 'Sending…';
+    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: t.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
+    catch (e) { $('repMsg').textContent = 'Could not send it.' + (contactMail ? ' Please email DW at ' + contactMail + ' instead.' : ' Please try again in a minute.'); }
+    finally { $('repSend').disabled = false; } }; };
 
 /* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official Wednesday derby ----------
    results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
