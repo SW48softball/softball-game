@@ -887,13 +887,13 @@ function capKeep(part,W,cx,cy,x1,top){ const w=x1-cx, h=top-cy; if(h<=0||w<=0){ 
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const q=(y+cy)*W+x+cx, t=part[q]; if(t===4||t===5) part[q]=(m[y*w+x]&&(keep[y*w+x]||(t===4&&keep2[y*w+x])))?4:0; } }   /* DW 2026-11-22: cap = the one thick blue blob above the shirt (an erosion wipes out the thin bat), so the bat keeps its own colours */
 function uniRecolor(img, kind, meta){
   const lift=col=>{ const m=Math.max(...col); return m<70?col.map(v=>v+(70-m)*0.6):col; };   // dark colours keep a little shading
-  if(kind!=='bat'){ if(UNI.fldShirt==='Pantone 3005 blue') return img; const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random());
+  if(kind!=='bat'){ if(UNI.fldShirt==='Pantone 3005 blue') return img; const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random()); if(img.__s) c.__s=img.__s;
     const d=g.getImageData(0,0,c.width,c.height), p=d.data, S=lift(UNI_COLORS[UNI.fldShirt]); for(let i=0;i<p.length;i+=4){ if(p[i+3]<8) continue; const r=p[i], gg=p[i+1], b=p[i+2]; if(b>1.35*gg && b>4*r+5 && gg>0.4*b && b>25){ const k=b/200; p[i]=Math.min(255,S[0]*k); p[i+1]=Math.min(255,S[1]*k); p[i+2]=Math.min(255,S[2]*k); } }
     g.putImageData(d,0,0); return c; }
   const shN=UNI.batShirt, paN=UNI.batPants, haN=uniHat('bat'), stN=uniStripe('bat'), piN=uniPipe('bat'), st2N=uniStripe2('bat');
   const chSh=shN!=='Red', chPa=paN!=='Blue', chHa=haN!=='Blue', chSt=stN!=='Red';   /* the sprites are drawn red shirt + red piping, blue pants + blue cap */
   if(!chSh && !chPa && !chHa && !chSt && piN==='Stripe') return img;
-  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random());
+  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random()); if(img.__s) c.__s=img.__s;
   const W=c.width, H=c.height, d=g.getImageData(0,0,W,H), p=d.data;
   const S=lift(UNI_COLORS[shN]), P=lift(UNI_COLORS[paN]), HA=lift(UNI_COLORS[haN]||UNI_COLORS[paN]), ST=lift(UNI_COLORS[stN]||UNI_COLORS[shN]);
   const isRed=i=>{ const r=p[i], gg=p[i+1], b=p[i+2]; return p[i+3]>=8 && r>2.2*gg+4 && r>2.2*b+4 && r>25; }, isBlue=i=>{ const r=p[i], gg=p[i+1], b=p[i+2]; return p[i+3]>=8 && b>1.7*gg && b>2.2*r && b>25; };
@@ -1399,7 +1399,7 @@ const silCache = new Map();
    rectangle for any picture marked __s, so the frame numbers (META) stay the same */
 const PHONE_LITE=(()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600; }catch(_){ return false; } })();
 if(PHONE_LITE){ const di=CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage=function(im,...a){ if(im&&im.__s&&a.length===8){ const k=im.__s; a[0]*=k; a[1]*=k; a[2]*=k; a[3]*=k; } return di.call(this,im,...a); }; }
-function liteImg(img,k){ if(!PHONE_LITE||!img) return img; const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); c.__s=k; c.src='lite:'+(img.src||'').length+':'+img.width; return c; }
+function liteImg(img,k,flt){   /* phonemem 2026-12-12: optional filter */ if(!PHONE_LITE||!img||img.__s) return img; const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; if(flt) g.filter=flt; g.drawImage(img,0,0,c.width,c.height); c.__s=k; c.src='lite:'+(img.src||'').length+':'+img.width; return c; }
 function silhouette(img, r){ // black silhouette of one atlas cell, for cast shadows
   const key = img.src.length+':'+r.join(',');
   if(silCache.has(key)) return silCache.get(key);
@@ -1583,14 +1583,14 @@ const SPR = {   // swing timing per player: stance waggle frames, leg-lift start
   b2:{ stance:8, from:9,  real:21, n:51 },
   b4:{ stance:7, from:8,  real:18, n:41 } };
 function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld=1;
-  const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
+  const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=496';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=497';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
-  if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
-  if(HITTER.sheet==='gc'){ if(IMG.greg) return {img:IMG.greg, r:META.greg[idx], idx}; window.__batWait='Greg Connell'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/38)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* until his picture loads */
+  if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; if(window.__ldJerry) window.__ldJerry(); window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
+  if(HITTER.sheet==='gc'){ if(IMG.greg) return {img:IMG.greg, r:META.greg[idx], idx}; if(window.__ldGreg) window.__ldGreg(); window.__batWait='Greg Connell'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/38)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* until his picture loads */
   if(HITTER.sheet==='b4') return {img:IMG.batter4, r:META.batter4[idx], idx};
   return idx<16 ? {img:IMG.batterA, r:META.batterA[idx], idx} : {img:IMG.batterB, r:META.batterB[idx-16], idx}; }
 const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15;
@@ -5802,7 +5802,7 @@ let GLOVES={}; try{ GLOVES=JSON.parse(localStorage.getItem('sbGloves')||'{}')||{
 const GLOVE_NAMES={tan:'Tan', brown:'Brown', dark:'Dark brown', black:'Black', red:'Red', blue:'Blue', grey:'Grey'};
 function sendDefense(){ try{ if(typeof F3D==='undefined' || !F3D.ready) return; const r=fldTeam().roster, o={}; for(const k in r) if(k[0]!=='_') o[k]=Object.assign({},r[k],{glove:GLOVES[r[k].name]||'tan', no:((fldTeam().lineup.find(p=>p.name===r[k].name)||{}).prof||{}).no||''}); F3D.call('setDefense',{roster:o, half:S.half?1:0}); }catch(e){} }
 const SPRSETS={};
-function sprBuild(){ const R=window.__RAWSPR; if(!R) return null; let a=uniRecolor(R.a,'bat',META.batterA), b=uniRecolor(R.b,'bat',META.batterB), b4=uniRecolor(R.b4,'bat',META.batter4), p=uniRecolor(R.p,'fld');
+function sprBuild(){ const R=window.__RAWSPR; if(!R) return null; let a=uniRecolor(R.a,'bat',MM(META.batterA,R.a)), b=uniRecolor(R.b,'bat',MM(META.batterB,R.b)), b4=uniRecolor(R.b4,'bat',MM(META.batter4,R.b4)), p=uniRecolor(R.p,'fld');
   const o={batter4:NIGHT?relightTop(b4,META.batter4):b4, batterA:NIGHT?relightTop(a,META.batterA):a, batterB:NIGHT?relightTop(b,META.batterB):b, pitcher:NIGHT?pitMatch(relight(p),R.p):p};
   if(PHONE_LITE){ o.batterA=liteImg(o.batterA,0.5); o.batterB=liteImg(o.batterB,0.5); o.batter4=liteImg(o.batter4,0.5); } return o; }
 function sidesUniform(){ const h=S.half?1:0; for(const q of ['Shirt','Pants','Stripe','Hat','Pipe','Stripe2']){ UNI['bat'+q]=h?UNI0['fld'+q]:UNI0['bat'+q]; UNI['fld'+q]=h?UNI0['bat'+q]:UNI0['fld'+q]; }
@@ -6425,8 +6425,9 @@ $('btnSim').onclick=()=>{
 
 /* ===== Boot ===== */
 const GAM=Array.from({length:256},(_,v)=>255*Math.pow(v/255,0.70));   /* DW 2026-11-19: players looked like no light was on them */   /* lifts the dark parts (skin, pants) more than the bright ones */
+function MM(m,img){ const k=img&&img.__s; return (k&&m)?m.map(r=>{ const q=r.slice(); q[0]=Math.floor(r[0]*k); q[1]=Math.floor(r[1]*k); q[2]=Math.ceil(r[2]*k); q[3]=Math.ceil(r[3]*k); return q; }):m; }   /* phonemem 2026-12-12: frame boxes on a halved sheet */
 function relightTop(img, rects){ // DW 2026-11-17: the batter was too dark at night; the stadium lights shine down on him (brighter up top, fading toward his feet)
-  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0); c.src='lit:'+img.src.length+':'+img.width;
+  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0); c.src='lit:'+img.src.length+':'+img.width; if(img.__s){ c.__s=img.__s; rects=MM(rects,img); }
   const d=g.getImageData(0,0,c.width,c.height), p=d.data, W=c.width;   /* starts from the daylight colours (no night grey-down) */
   for(const r of rects){ const [sx,sy,w,h]=r;
     for(let y=sy;y<sy+h;y++){ const f=1.12-0.10*((y-sy)/h);   /* light from above: 1.06 at the cap, 0.94 at the shoes */
@@ -6456,14 +6457,15 @@ function shadeToAlpha(img){ // grayscale shadow map -> black with that much opac
   g.putImageData(d,0,0); return c;
 }
 Promise.all([loadImg(ASSET.field),loadImg(ASSET.batterA),loadImg(ASSET.batterB),loadImg(ASSET.pitcher),loadImg(ASSET.bshade),loadImg(ASSET.batter4)]).then(([f,a,b,p,sh,b4])=>{
-  window.__RAWSPR={a,b,b4,p}; a=uniRecolor(a,'bat',META.batterA); b=uniRecolor(b,'bat',META.batterB); b4=uniRecolor(b4,'bat',META.batter4); p=uniRecolor(p,'fld');   /* DW: uniform colour menus */
+  if(PHONE_LITE){ a=liteImg(a,0.5); b=liteImg(b,0.5); b4=liteImg(b4,0.5); }   /* phonemem 2026-12-12 */
+  window.__RAWSPR={a,b,b4,p}; a=uniRecolor(a,'bat',MM(META.batterA,a)); b=uniRecolor(b,'bat',MM(META.batterB,b)); b4=uniRecolor(b4,'bat',MM(META.batter4,b4)); p=uniRecolor(p,'fld');   /* DW: uniform colour menus */
   IMG.batter4=NIGHT?relightTop(b4,META.batter4):b4;
   IMG.field=window.__bgGen||f; IMG.batterA=NIGHT?relightTop(a,META.batterA):a; IMG.batterB=NIGHT?relightTop(b,META.batterB):b; IMG.pitcher=NIGHT?pitMatch(relight(p),window.__RAWSPR.p):p; IMG.bshade=shadeToAlpha(sh);
   if(PHONE_LITE){ IMG.batterA=liteImg(IMG.batterA,0.5); IMG.batterB=liteImg(IMG.batterB,0.5); IMG.batter4=liteImg(IMG.batter4,0.5); }
   SPRSETS[S.half?1:0]={batter4:IMG.batter4, batterA:IMG.batterA, batterB:IMG.batterB, pitcher:IMG.pitcher};
-  { const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='gregN:'+gi.width; c=cv; } }catch(e){}   /* filmed in sunshine: a touch darker under the lights */ try{ c=liteImg(c,0.5); }catch(e){} if(!c.src) c.src='greg:'+c.width; IMG.greg=c; }; const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/greg_connell.js'; gs.onload=()=>{ gi.src=window.__GREG_SRC; window.__GREG_SRC=null; }; gs.onerror=()=>console.warn('Greg Connell picture missing: players/greg_connell.js'); document.head.appendChild(gs); }   /* DW 2026-11-26: Greg Connell (real colours, not the team uniform) */
-  { const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='jerryN:'+gi.width; c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(!c.src) c.src='jerry:'+c.width; IMG.jerry=c; };
-    const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/jerry_williams.js'; gs.onload=()=>{ gi.src=window.__JERRY_SRC; window.__JERRY_SRC=null; }; gs.onerror=()=>console.warn('Jerry Williams picture missing: players/jerry_williams.js'); document.head.appendChild(gs); }   /* DW 2026-11-26: Jerry Williams */
+  window.__ldGreg=()=>{ window.__ldGreg=null; const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='gregN:'+gi.width; c=cv; } }catch(e){}   /* filmed in sunshine: a touch darker under the lights */ try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(!c.src) c.src='greg:'+c.width; IMG.greg=c; if(PHONE_LITE&&c!==gi){ gi.onload=null; try{ gs.remove(); }catch(e){} } }; const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/greg_connell.js'; gs.onload=()=>{ gi.src=window.__GREG_SRC; window.__GREG_SRC=null; }; gs.onerror=()=>console.warn('Greg Connell picture missing: players/greg_connell.js'); document.head.appendChild(gs); }; if(!PHONE_LITE) window.__ldGreg();   /* phonemem 2026-12-12: phones load him when he bats */   /* DW 2026-11-26: Greg Connell (real colours, not the team uniform) */
+  window.__ldJerry=()=>{ window.__ldJerry=null; const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='jerryN:'+gi.width; c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(!c.src) c.src='jerry:'+c.width; IMG.jerry=c; if(PHONE_LITE&&c!==gi){ gi.onload=null; try{ gs.remove(); }catch(e){} } };
+    const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/jerry_williams.js'; gs.onload=()=>{ gi.src=window.__JERRY_SRC; window.__JERRY_SRC=null; }; gs.onerror=()=>console.warn('Jerry Williams picture missing: players/jerry_williams.js'); document.head.appendChild(gs); }; if(!PHONE_LITE) window.__ldJerry();   /* phonemem 2026-12-12: phones load him when he bats */   /* DW 2026-11-26: Jerry Williams */
   $('loading').hidden=true;
   initField3D();
   requestAnimationFrame(frame);
@@ -6578,6 +6580,10 @@ scene.fog=new THREE.Fog(0x000000, 700, 1600);
 const camera=new THREE.PerspectiveCamera(55,1,2,4000);
 
 const PHONE=(()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600; }catch(_){ return false; } })(); window.__phone=PHONE;
+/* phonemem 2026-12-12: iPhone tab was killed for memory while loading. On phones every 3D texture is capped at 2048 px, and a big photo
+   handed to a texture is swapped for a 2048 px copy so the full-size photo can be let go. Computers are unchanged. */
+if(PHONE){ try{ const C=renderer.capabilities; C.maxTextureSize=Math.min(C.maxTextureSize||2048,2048); }catch(e){}
+  try{ const P=THREE.Texture.prototype, d=Object.getOwnPropertyDescriptor(P,'needsUpdate'); if(d&&d.set&&!P.__pm){ P.__pm=1; Object.defineProperty(P,'needsUpdate',{configurable:true, get:d.get, set(v){ try{ const im=this.image; if(v&&im&&(im instanceof HTMLImageElement)&&im.complete&&Math.max(im.naturalWidth||0,im.naturalHeight||0)>2048) this.image=shrinkImg(im,2048); }catch(e){} d.set.call(this,v); }}); } }catch(e){} }
 /* DW 2026-11-18: on a phone the big park pictures are shrunk to 2048 px so turning it sideways doesn't run it out of memory */
 function shrinkImg(img,max){ const k=Math.min(1,max/Math.max(img.width,img.height)); if(k>=1) return img; const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height); return c; }
 function loadTex(src){ return new Promise(res=>{ new THREE.TextureLoader().load(src,t=>{ if(PHONE&&t.image) t.image=shrinkImg(t.image,2048); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.needsUpdate=true; res(t); }); }); }
@@ -7223,13 +7229,13 @@ function capKeep(part,W,cx,cy,x1,top){ const w=x1-cx, h=top-cy; if(h<=0||w<=0){ 
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const q=(y+cy)*W+x+cx, t=part[q]; if(t===4||t===5) part[q]=(m[y*w+x]&&(keep[y*w+x]||(t===4&&keep2[y*w+x])))?4:0; } }   /* DW 2026-11-22: cap = the one thick blue blob above the shirt (an erosion wipes out the thin bat), so the bat keeps its own colours */
 function uniRecolor(img, kind, meta){
   const lift=col=>{ const m=Math.max(...col); return m<70?col.map(v=>v+(70-m)*0.6):col; };   // dark colours keep a little shading
-  if(kind!=='bat'){ if(UNI.fldShirt==='Pantone 3005 blue') return img; const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random());
+  if(kind!=='bat'){ if(UNI.fldShirt==='Pantone 3005 blue') return img; const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random()); if(img.__s) c.__s=img.__s;
     const d=g.getImageData(0,0,c.width,c.height), p=d.data, S=lift(UNI_COLORS[UNI.fldShirt]); for(let i=0;i<p.length;i+=4){ if(p[i+3]<8) continue; const r=p[i], gg=p[i+1], b=p[i+2]; if(b>1.35*gg && b>4*r+5 && gg>0.4*b && b>25){ const k=b/200; p[i]=Math.min(255,S[0]*k); p[i+1]=Math.min(255,S[1]*k); p[i+2]=Math.min(255,S[2]*k); } }
     g.putImageData(d,0,0); return c; }
   const shN=UNI.batShirt, paN=UNI.batPants, haN=uniHat('bat'), stN=uniStripe('bat'), piN=uniPipe('bat'), st2N=uniStripe2('bat');
   const chSh=shN!=='Red', chPa=paN!=='Blue', chHa=haN!=='Blue', chSt=stN!=='Red';   /* the sprites are drawn red shirt + red piping, blue pants + blue cap */
   if(!chSh && !chPa && !chHa && !chSt && piN==='Stripe') return img;
-  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random());
+  const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); c.src=img.src||('uni:'+Math.random()); if(img.__s) c.__s=img.__s;
   const W=c.width, H=c.height, d=g.getImageData(0,0,W,H), p=d.data;
   const S=lift(UNI_COLORS[shN]), P=lift(UNI_COLORS[paN]), HA=lift(UNI_COLORS[haN]||UNI_COLORS[paN]), ST=lift(UNI_COLORS[stN]||UNI_COLORS[shN]);
   const isRed=i=>{ const r=p[i], gg=p[i+1], b=p[i+2]; return p[i+3]>=8 && r>2.2*gg+4 && r>2.2*b+4 && r>25; }, isBlue=i=>{ const r=p[i], gg=p[i+1], b=p[i+2]; return p[i+3]>=8 && b>1.7*gg && b>2.2*r && b>25; };
@@ -10071,7 +10077,7 @@ function chBuildFarLights(){ const glowC=rCanvas(128,128), g=glowC.getContext('2
 /* DW 2026-11-22: "make the infield grass more clear, less blurry". The drone picture is soft up close, so the infield gets a sharp copy:
    the same picture drawn at 16 px per ft with fine grass and dirt grain laid over it, fading out at the edges. */
 function chFieldHi(){ const src=(PKD()||{}).field; if(!src) return; const im=new Image(); im.onload=()=>{ try{
-    const x0=-118, x1=118, y0=-22, y1=165, PX=16, Wd=(x1-x0)*PX, Ht=(y1-y0)*PX, pf=im.width/(FIELD_X1-FIELD_X0);
+    const x0=-118, x1=118, y0=-22, y1=165, PX=(window.__phone?8:16),   /* phonemem 2026-12-12: half on phones */ Wd=(x1-x0)*PX, Ht=(y1-y0)*PX, pf=im.width/(FIELD_X1-FIELD_X0);
     const c=rCanvas(Wd,Ht), g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
     g.drawImage(im,(x0-FIELD_X0)*pf,(FIELD_Y1-y1)*pf,(x1-x0)*pf,(y1-y0)*pf,0,0,Wd,Ht);
     /* DW 2026-11-23: the sides still looked blurry. The field picture is ~5 px per ft, so close to the camera every grass/dirt edge was a 1 ft smear.
@@ -17594,7 +17600,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=496'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=497'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17830,7 +17836,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=496'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=497'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17997,7 +18003,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=496'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=497'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18106,7 +18112,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=496'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=497'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18449,7 +18455,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=496'.slice(2); window.__gameVer=V;
+(function(){ const V='v=497'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
