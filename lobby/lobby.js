@@ -114,13 +114,16 @@ async function claimName(n) {
   if (badWords(n)) throw new Error('Please pick a username without swear words or rude words.');
   const owner = (await get(ref(db, 'usernames/' + k))).val();
   if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
-  if (RES_KEY.test(k) && !(await isOwner())) {
+  let invited = false;
+  if (RES_KEY.test(k) && !owner && !(await isOwner())) {   /* DW 2026-12-12: DW can let a named person take a reserved name (EW, DW2) by inviting their email */
+    try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'usernames/' + k), me.uid); invited = true; } } catch (e) { } }
+  if (RES_KEY.test(k) && !invited && !(await isOwner())) {
     /* DW 2026-12-12: the owner's own sign-up email makes him owner (the rules hold that email; no passcode needed) */
     let byMail = false; try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'owners/' + me.uid), 'email'); byMail = true; } } catch (e) { }
     if (!byMail) {
     const code = $('ownerIn').value.trim(); if (!code) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
     try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } } }
-  if (!owner) await set(ref(db, 'usernames/' + k), me.uid);
+  if (!owner && !invited) await set(ref(db, 'usernames/' + k), me.uid);
   const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
 }
@@ -212,13 +215,14 @@ function enterLobby() {
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
+  modWatch();
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
 function drawLobby() {
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
   voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < 36 * 3600e3)
@@ -378,7 +382,7 @@ function drawEvent() {
   const cpMode = st.fmt === 'compass' && !st.mac;
   const pitchesNow = st.tb ? tbSw(st.tb.level) : (cfg.pitches || 10);
   $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td>' + esc(x.name || (players[x.u] || {}).name || '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span></td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -600,11 +604,12 @@ async function deleteEvent(eid, name, inside) {
 
 /* chat */
 $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur) return; $('chatIn').value = '';
-  push(ref(db, 'eventData/' + cur.eid + '/chat'), { n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
+  if (mutedMsg()) { $('chatIn').value = t; return; }
+  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
 function drawChat() { const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
-  if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('chat').scrollTop = 1e6; }
+  if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => chatLine(m)).join(''); $('chat').scrollTop = 1e6; }
 setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
@@ -894,7 +899,8 @@ window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playi
 
 /* ---------- lobby chat ---------- */
 $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
-  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
+  if (mutedMsg()) { $('lChatIn').value = t; return; }
+  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
 $('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
 
 /* ---------- voice (inside an event): every computer talks straight to every other one (WebRTC);
@@ -1669,7 +1675,7 @@ function tvSoundBtn(box) {
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
-function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; }
+function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => chatLine(m)).join(''); $('lChat').scrollTop = 1e6; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 /* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
@@ -1900,3 +1906,86 @@ async function eloCatchUp() {
   for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.elo || LS('sbElo_' + eid)) continue;
     try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
 }
+
+/* ---------- DW 2026-12-12: chat filter, mute / kick for hosts and moderators, ban for moderators ----------
+   mods/<username key> = true (DW sets them; DW the owner always counts), bans/<uid> = {n, by, at}, mutes/<uid> = {until, by} (lobby and every event),
+   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (host or moderator; he cannot join again).
+   nameInvite/<key> = email: DW lets that email take a reserved name (EW, DW2). The rules check all of it. */
+let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
+function modWatch() { if (modOn) return; modOn = true;
+  watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); });
+  watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
+  watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; }); }
+const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
+const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
+function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div>' + (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
+function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
+  if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
+function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
+function bannedScreen() { try { voiceLeave(); } catch (e) { } try { remove(ref(db, 'presence/' + me.uid)); } catch (e) { }
+  document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:24px;background:#0f1722;border:1px solid #b3202b;border-radius:14px;color:#fff;font:16px Barlow,sans-serif"><h2 style="color:#ff6b6b">You have been removed from the lobby</h2><p>A moderator removed this account from the online lobby. If you think this is a mistake, text DW at 440-715-3301.</p><p><a href="../index.html" style="color:#ffd13a">Play the game on your own</a></p></div>'; }
+/* the menu when a host or moderator clicks a name in a chat or the online list */
+document.addEventListener('click', e => {
+  const old = $('modMenu'); if (old && !old.contains(e.target)) old.remove();
+  const el = e.target.closest && e.target.closest('.cu'); if (!el) return; const u = el.dataset.u, n = el.dataset.n; if (!u || u === me.uid) return;
+  const inEv = !!(cur && el.closest('#vEvent')), host = inEv && isHostNow(), mod = amMod(); if (!host && !mod) return;
+  const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
+  const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' +
+    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') +
+    (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
+      (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
+    (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
+  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid;
+    try {
+      if (a === 'em10') await set(ref(db, 'eventData/' + E + '/mutes/' + u), { until: now + 600000, by: me.name });
+      if (a === 'emoff') await remove(ref(db, 'eventData/' + E + '/mutes/' + u));
+      if (a === 'kick') { if (!confirmBox('Kick ' + n + ' from this event? He cannot join it again.')) return; await set(ref(db, 'eventData/' + E + '/kicked/' + u), { n, by: me.name, at: now }); await remove(ref(db, 'eventData/' + E + '/players/' + u)).catch(() => { }); }
+      if (a === 'm10' || a === 'm60') await set(ref(db, 'mutes/' + u), { until: now + (a === 'm10' ? 600000 : 3600000), by: me.name });
+      if (a === 'moff') await remove(ref(db, 'mutes/' + u));
+      if (a === 'ban') { if (!confirmBox('Ban ' + n + ' from the lobby?')) return; await set(ref(db, 'bans/' + u), { n, by: me.name, at: now }); await remove(ref(db, 'presence/' + u)).catch(() => { }); }
+      if (a === 'unban') await remove(ref(db, 'bans/' + u));
+      if (a === 'mod') await set(ref(db, 'mods/' + ukey(n)), true);
+      if (a === 'unmod') await remove(ref(db, 'mods/' + ukey(n)));
+      toast('Done: ' + ev.target.textContent.replace(/^\W+/, '') + ' · ' + n);
+    } catch (x) { toast('Could not do that: ' + ((x && x.message) || x) + (/permission/i.test(String(x)) ? ' (the new database rules may not be published yet)' : '')); } };
+});
+function confirmBox(t) { return window.confirm(t); }
+/* kicked from the event I am in: back to the lobby */
+setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me.uid]) { const n = (cur.ev && cur.ev.name) || 'the event'; try { if (playing) { playing = null; LS('sbLobbyRound', null); stopPlay(); } } catch (e) { } LS('sbLobbyEv', null); enterLobby(); toast('The host or a moderator removed you from ' + n + '.'); } }, 1500);
+/* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
+function ownerPanelBtn() { if (!amOwner || $('ownMods')) return; const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = 'Owner only: moderators, reserved names (EW, DW2) and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
+setInterval(ownerPanelBtn, 2000);
+async function ownerPanel() {
+  let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
+  show('mMods'); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
+  m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
+    '<div class="muted" style="margin:4px 0 8px">Moderators can mute, kick and ban by clicking a name in a chat, the online list or an event board. You (DW) always count as one.</div>' +
+    '<div>' + (Object.keys(MODS).length ? Object.keys(MODS).map(k => '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><b style="flex:1">' + esc(k) + '</b><button data-unmod="' + esc(k) + '" title="No longer a moderator">Remove</button></div>').join('') : '<div class="muted">No moderators yet.</div>') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="modAdd" placeholder="Username (e.g. EW, DW2, Eric\'s username)" style="flex:1" title="The username exactly as it shows in the lobby"><button class="go" id="modAddGo">Add moderator</button></div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Reserved names</h3><div class="muted" style="margin-bottom:6px">Names starting with DW, and EW, are reserved. To let Evelyn take EW or David take DW2, type the name and the email they will sign up with.</div>' +
+    '<div>' + Object.entries(inv).map(([k, em]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="width:90px">' + esc(k) + '</b><span style="flex:1">' + esc(em) + '</span><button data-uninv="' + esc(k) + '">Remove</button></div>').join('') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="invName" placeholder="EW" style="width:110px"><input id="invEmail" placeholder="their email" style="flex:1"><button class="go" id="invGo">Allow</button></div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Banned</h3>' + (Object.keys(BANS).length ? Object.entries(BANS).map(([u, b]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="flex:1">' + esc((b && b.n) || u) + '</b><span class="muted">by ' + esc((b && b.by) || '') + '</span><button data-unban="' + esc(u) + '">Unban</button></div>').join('') : '<div class="muted">Nobody.</div>') +
+    '<div class="err" id="modErr"></div></div>';
+  const err = x => { $('modErr').textContent = 'Could not save: ' + ((x && x.message) || x) + (/permission/i.test(String(x)) ? ' (publish the new rules first)' : ''); };
+  $('mModsX').onclick = () => show('mMods', false);
+  $('modAddGo').onclick = () => { const k = ukey($('modAdd').value); if (k.length < 2) return; set(ref(db, 'mods/' + k), true).then(ownerPanel, err); };
+  $('invGo').onclick = () => { const k = ukey($('invName').value), em = $('invEmail').value.trim().toLowerCase(); if (k.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('modErr').textContent = 'Type the name and a full email.'; return; } set(ref(db, 'nameInvite/' + k), em).then(ownerPanel, err); };
+  m.querySelectorAll('[data-unmod]').forEach(b => b.onclick = () => remove(ref(db, 'mods/' + b.dataset.unmod)).then(ownerPanel, err));
+  m.querySelectorAll('[data-uninv]').forEach(b => b.onclick = () => remove(ref(db, 'nameInvite/' + b.dataset.uninv)).then(ownerPanel, err));
+  m.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => remove(ref(db, 'bans/' + b.dataset.unban)).then(ownerPanel, err));
+}
+/* DW 2026-12-12: Report a problem: text or email DW (the contact he asked to show; kept in one place, REPORT below) */
+const REPORT = { text: '440-715-3301', mail: $('repMail') ? $('repMail').textContent : '' };
+$('report').onclick = () => {
+  let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
+  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
+  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🆘 Report a problem</h2><button id="mRepX" title="Close">Close</button></div>' +
+    '<p style="font-size:17px;margin:10px 0">Something not working? Tell DW what happened and what you were doing. A screenshot helps a lot.</p>' +
+    '<p style="font-size:20px;margin:8px 0">📱 Text DW: <b style="color:var(--gold)">' + REPORT.text + '</b></p>' +
+    '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' +
+    '<div class="muted" style="font-size:13px;margin-top:8px">Please include this line (it tells DW your username, event and browser):</div><textarea id="repInfo" readonly style="width:100%;height:70px;font-size:12px">' + esc(info) + '</textarea><button id="repCopy" title="Copy the line above">Copy</button></div>';
+  show('mRep'); $('mRepX').onclick = () => show('mRep', false); $('repCopy').onclick = () => { $('repInfo').select(); try { navigator.clipboard.writeText(info); } catch (e) { document.execCommand('copy'); } $('repCopy').textContent = 'Copied'; }; };
