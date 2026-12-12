@@ -6,7 +6,7 @@
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
-         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction } from './fb/firebase-database.js';
+         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=457';
 import * as CP from './compass.js?v=7';
@@ -80,7 +80,7 @@ function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a usernam
   acMode = mode; ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
   show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
   $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
-  show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in');
+  show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in'); show('acRealRow', mode === 'up'); show('acMailRow', mode === 'up'); $('acMailRow').style.display = mode === 'up' ? 'flex' : 'none';
   show('acForgot', mode === 'in'); show('acDel', mode === 'ren'); show('ownerBox', false); $('nameErr').textContent = '';
   $('nameH').textContent = mode === 'up' ? 'Sign up to play (first time only)' : mode === 'in' ? 'Sign in' : mode === 'pick' ? 'Pick your username' : 'Change your username';
   $('nameLbl').textContent = 'Username (what everyone sees)';
@@ -114,14 +114,20 @@ async function claimName(n) {
   if (badWords(n)) throw new Error('Please pick a username without swear words or rude words.');
   const owner = (await get(ref(db, 'usernames/' + k))).val();
   if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
-  if (RES_KEY.test(k) && !(await isOwner())) {
+  let invited = false;
+  if (RES_KEY.test(k) && !owner && !(await isOwner())) {   /* DW 2026-12-12: DW can let a named person take a reserved name (EW, DW2) by inviting their email */
+    try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'usernames/' + k), me.uid); invited = true; } } catch (e) { } }
+  if (RES_KEY.test(k) && !invited && !(await isOwner())) {
+    /* DW 2026-12-12: the owner's own sign-up email makes him owner (the rules hold that email; no passcode needed) */
+    let byMail = false; try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'owners/' + me.uid), 'email'); byMail = true; } } catch (e) { }
+    if (!byMail) {
     const code = $('ownerIn').value.trim(); if (!code) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
-    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } }
-  if (!owner) await set(ref(db, 'usernames/' + k), me.uid);
+    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } } }
+  if (!owner && !invited) await set(ref(db, 'usernames/' + k), me.uid);
   const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
 }
-function sheetSend(name, email) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, email, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
+function sheetSend(name, email, real, mail) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, real, email, mail: !!mail, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
 async function acGo() {
   const n = cleanName($('nameIn').value), em = $('acEmail').value.trim(), pw = $('acPw').value; $('nameErr').textContent = '';
   const bad = acMode !== 'in' && (n.length < 2 ? 'Please type at least 2 letters.' : n.length > 24 ? 'Please keep it to 24 letters or fewer.' : !NAME_OK.test(n) ? 'Use plain letters and numbers only (spaces, . \' _ - are fine).' : '');
@@ -130,12 +136,12 @@ async function acGo() {
   try {
     if (acMode === 'in') { if (!em || !pw) throw new Error('Type your email and password.'); await signInWithEmailAndPassword(auth, em, pw); return; }   /* onAuthStateChanged takes it from here */
     if (acMode === 'up') {
+      const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
       const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
-      if (RES_KEY.test(k) && !(await isOwner()) && !$('ownerIn').value.trim()) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
-      await claimName(n); await set(ref(db, 'usersPrivate/' + me.uid), { email: em, at: serverTimestamp() }).catch(() => { });
-      sheetSend(n, em);
+      try { await claimName(n); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      sheetSend(n, em, real, mail);
     } else await claimName(n);
     me.name = n; LS(NAMEKEY, n); show('ownerBox', false); show('acOut'); enterLobby();
   } catch (x) { $('nameErr').textContent = x && x.code ? acErr(x) : (x && x.message) || String(x); }
@@ -209,20 +215,21 @@ function enterLobby() {
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
+  modWatch();
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
 function drawLobby() {
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
   voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < 36 * 3600e3)
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"><div class="nm"><b>' + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.official ? '🏆 OFFICIAL · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button>' +
@@ -241,7 +248,7 @@ const RULE_IDS = ['cPitches', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cPark'
 function lockRules(on) { RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change once the event is made.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
   let n = $('cLockNote'); if (!n) { n = document.createElement('div'); n.id = 'cLockNote'; n.className = 'muted'; n.style.cssText = 'font-size:13px;margin:0 0 8px;color:#f5c26b'; $('cName').parentNode.insertAdjacentElement('afterend', n); }
   n.textContent = on ? 'The wind and the rules are locked now that the event is made. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
-$('newEv').onclick = () => {
+$('newEv').onclick = () => { { const o = $('cOffRow'); if (o) o.style.display = amOwner ? '' : 'none'; if ($('cOfficial')) $('cOfficial').checked = false; }
   lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
@@ -286,7 +293,7 @@ $('cGo').onclick = async () => {
     else if (lgPick) { league = lgPick; leagueName = (myLeagues[lgPick] || {}).name || ''; }
     LS('sbLobbyLg', league || '');
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
-    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind });
+    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(amOwner && $('cOfficial') && $('cOfficial').checked ? { official: true } : {}) });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName });
     show('mCreate', false);
@@ -375,7 +382,7 @@ function drawEvent() {
   const cpMode = st.fmt === 'compass' && !st.mac;
   const pitchesNow = st.tb ? tbSw(st.tb.level) : (cfg.pitches || 10);
   $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td>' + esc(x.name || (players[x.u] || {}).name || '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span></td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -430,7 +437,8 @@ function drawEvent() {
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
-  if (isHost && ev.status === 'done' && !d.elo) eloSave(d, st, cfg);   /* DW 2026-12-12: chess-style ratings */
+  if (isHost && ev.status === 'done' && !d.elo) eloSave(d, st, cfg);
+  if (isHost && ev.status === 'done' && !d.resSaved) resSave(d, st, cfg, ev);   /* DW 2026-12-12: daily/weekly leaders + official winners */   /* DW 2026-12-12: chess-style ratings */
   if (d.elo) eloApply(cur.eid, d.elo);
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
@@ -597,11 +605,12 @@ async function deleteEvent(eid, name, inside) {
 
 /* chat */
 $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur) return; $('chatIn').value = '';
-  push(ref(db, 'eventData/' + cur.eid + '/chat'), { n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
+  if (mutedMsg()) { $('chatIn').value = t; return; }
+  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
 function drawChat() { const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
-  if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('chat').scrollTop = 1e6; }
+  if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => chatLine(m)).join(''); $('chat').scrollTop = 1e6; }
 setInterval(() => { if (cur) drawChat(); }, 500);
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
@@ -891,7 +900,8 @@ window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playi
 
 /* ---------- lobby chat ---------- */
 $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
-  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
+  if (mutedMsg()) { $('lChatIn').value = t; return; }
+  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
 $('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
 
 /* ---------- voice (inside an event): every computer talks straight to every other one (WebRTC);
@@ -1666,7 +1676,7 @@ function tvSoundBtn(box) {
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
-function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join(''); $('lChat').scrollTop = 1e6; }
+function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => chatLine(m)).join(''); $('lChat').scrollTop = 1e6; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 /* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
@@ -1711,22 +1721,33 @@ $('hEdit').onclick = () => openEdit();
 let hrPrac = false;
 $('hrPrac').onclick = () => { if (playing) return;
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
-    $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); }
-  const lastH = LS('sbPracHitter'), lastP = LS('sbPracPark') || 'cs3';
+    $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+    $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); }
+  /* DW 2026-12-12 Hit Now: Ryan Harvey, Champions Stadium (Built) and the Stadium ball to start; then whatever he picked last */
+  const lastH = LS('sbPracHitter') || 'Ryan Harvey', lastP = LS('sbPracPark') || 'cs3', lastB = LS('sbPracBall') || 'stadium';
+  if ([...$('prBall').options].some(o => o.value === lastB)) $('prBall').value = lastB;
   if (lastH && [...sel.options].some(o => o.value === lastH)) sel.value = lastH;
   if ([...$('prPark').options].some(o => o.value === lastP)) $('prPark').value = lastP; $('prWind').value = LS('sbPracWind') || 'calm';
   $('prErr').textContent = ''; show('mPrac'); };
 $('prCancel').onclick = () => show('mPrac', false);
 $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if (!h) { $('prErr').textContent = 'Pick a hitter.'; return; }
-  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', $('prWind').value);
+  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', $('prWind').value); LS('sbPracBall', $('prBall').value);
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   const rnd = $('prWind').value === 'random', keys = Object.keys(WDIRS);
-  applySetup({ park: $('prPark').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
+  applySetup({ park: $('prPark').value, ball: $('prBall').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([h])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
-  $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Home Run Practice') + '&v=' + Date.now().toString(36);
+  $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Hit Now') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
-function hrPracEnd() { if (!hrPrac) return; hrPrac = false; $('play').classList.remove('hrprac'); }
+let pracN = null;   /* {hr, sw, long} of this Hit Now session */
+function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game').contentWindow.__DB; if (D && D.st && D.st.list) p = D.st.list[0]; } catch (e) { }
+  if (p) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
+  const n = pracN || { hr: 0, sw: 0, long: 0 }, el = $('pracCount'); show('pracCount');
+  el.innerHTML = '⚾ Home runs: <b>' + n.hr + '</b> of ' + n.sw + ' pitch' + (n.sw === 1 ? '' : 'es') + (n.sw ? ' (' + Math.round(100 * n.hr / n.sw) + '%)' : '') + (n.long ? ' · longest <b>' + n.long + '</b> ft' : ''); }
+setInterval(pracRead, 400);
+function hrPracEnd() { if (!hrPrac) return; pracRead(); hrPrac = false; $('play').classList.remove('hrprac'); show('pracCount', false);
+  const n = pracN; pracN = null; if (n && n.sw) { const t = document.createElement('div'); t.className = 'muted'; t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:16px';
+    t.textContent = 'Hit Now: ' + n.hr + ' home run' + (n.hr === 1 ? '' : 's') + ' in ' + n.sw + ' pitches' + (n.long ? ', longest ' + n.long + ' ft' : '') + '.'; document.body.appendChild(t); setTimeout(() => t.remove(), 7000); } }
 
 /* DW 2026-12-11: the game needs about 1680 px across; on a narrower window draw it at 1680 and shrink it to fit, so nothing on the right is cut off */
 const GAME_MINW = 1680;
@@ -1886,3 +1907,135 @@ async function eloCatchUp() {
   for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.elo || LS('sbElo_' + eid)) continue;
     try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
 }
+
+/* ---------- DW 2026-12-12: chat filter, mute / kick for hosts and moderators, ban for moderators ----------
+   mods/<username key> = true (DW sets them; DW the owner always counts), bans/<uid> = {n, by, at}, mutes/<uid> = {until, by} (lobby and every event),
+   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (host or moderator; he cannot join again).
+   nameInvite/<key> = email: DW lets that email take a reserved name (EW, DW2). The rules check all of it. */
+let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
+function modWatch() { if (modOn) return; modOn = true;
+  watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); });
+  watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
+  watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; }); }
+const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
+const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
+function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div>' + (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
+function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
+  if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
+function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
+function bannedScreen() { try { voiceLeave(); } catch (e) { } try { remove(ref(db, 'presence/' + me.uid)); } catch (e) { }
+  document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:24px;background:#0f1722;border:1px solid #b3202b;border-radius:14px;color:#fff;font:16px Barlow,sans-serif"><h2 style="color:#ff6b6b">You have been removed from the lobby</h2><p>A moderator removed this account from the online lobby. If you think this is a mistake, text DW at 440-715-3301.</p><p><a href="../index.html" style="color:#ffd13a">Play the game on your own</a></p></div>'; }
+/* the menu when a host or moderator clicks a name in a chat or the online list */
+document.addEventListener('click', e => {
+  const old = $('modMenu'); if (old && !old.contains(e.target)) old.remove();
+  const el = e.target.closest && e.target.closest('.cu'); if (!el) return; const u = el.dataset.u, n = el.dataset.n; if (!u || u === me.uid) return;
+  const inEv = !!(cur && el.closest('#vEvent')), host = inEv && isHostNow(), mod = amMod(); if (!host && !mod) return;
+  const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
+  const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' +
+    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') +
+    (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
+      (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
+    (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
+  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid;
+    try {
+      if (a === 'em10') await set(ref(db, 'eventData/' + E + '/mutes/' + u), { until: now + 600000, by: me.name });
+      if (a === 'emoff') await remove(ref(db, 'eventData/' + E + '/mutes/' + u));
+      if (a === 'kick') { if (!confirmBox('Kick ' + n + ' from this event? He cannot join it again.')) return; await set(ref(db, 'eventData/' + E + '/kicked/' + u), { n, by: me.name, at: now }); await remove(ref(db, 'eventData/' + E + '/players/' + u)).catch(() => { }); }
+      if (a === 'm10' || a === 'm60') await set(ref(db, 'mutes/' + u), { until: now + (a === 'm10' ? 600000 : 3600000), by: me.name });
+      if (a === 'moff') await remove(ref(db, 'mutes/' + u));
+      if (a === 'ban') { if (!confirmBox('Ban ' + n + ' from the lobby?')) return; await set(ref(db, 'bans/' + u), { n, by: me.name, at: now }); await remove(ref(db, 'presence/' + u)).catch(() => { }); }
+      if (a === 'unban') await remove(ref(db, 'bans/' + u));
+      if (a === 'mod') await set(ref(db, 'mods/' + ukey(n)), true);
+      if (a === 'unmod') await remove(ref(db, 'mods/' + ukey(n)));
+      toast('Done: ' + ev.target.textContent.replace(/^\W+/, '') + ' · ' + n);
+    } catch (x) { toast('Could not do that: ' + ((x && x.message) || x) + (/permission/i.test(String(x)) ? ' (the new database rules may not be published yet)' : '')); } };
+});
+function confirmBox(t) { return window.confirm(t); }
+/* kicked from the event I am in: back to the lobby */
+setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me.uid]) { const n = (cur.ev && cur.ev.name) || 'the event'; try { if (playing) { playing = null; LS('sbLobbyRound', null); stopPlay(); } } catch (e) { } LS('sbLobbyEv', null); enterLobby(); toast('The host or a moderator removed you from ' + n + '.'); } }, 1500);
+/* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
+function ownerPanelBtn() { if (!amOwner || $('ownMods')) return; const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = 'Owner only: moderators, reserved names (EW, DW2) and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
+setInterval(ownerPanelBtn, 2000);
+async function ownerPanel() {
+  let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
+  show('mMods'); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
+  m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
+    '<div class="muted" style="margin:4px 0 8px">Moderators can mute, kick and ban by clicking a name in a chat, the online list or an event board. You (DW) always count as one.</div>' +
+    '<div>' + (Object.keys(MODS).length ? Object.keys(MODS).map(k => '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><b style="flex:1">' + esc(k) + '</b><button data-unmod="' + esc(k) + '" title="No longer a moderator">Remove</button></div>').join('') : '<div class="muted">No moderators yet.</div>') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="modAdd" placeholder="Username (e.g. EW, DW2, Eric\'s username)" style="flex:1" title="The username exactly as it shows in the lobby"><button class="go" id="modAddGo">Add moderator</button></div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Reserved names</h3><div class="muted" style="margin-bottom:6px">Names starting with DW, and EW, are reserved. To let Evelyn take EW or David take DW2, type the name and the email they will sign up with.</div>' +
+    '<div>' + Object.entries(inv).map(([k, em]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="width:90px">' + esc(k) + '</b><span style="flex:1">' + esc(em) + '</span><button data-uninv="' + esc(k) + '">Remove</button></div>').join('') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><input id="invName" placeholder="EW" style="width:110px"><input id="invEmail" placeholder="their email" style="flex:1"><button class="go" id="invGo">Allow</button></div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Banned</h3>' + (Object.keys(BANS).length ? Object.entries(BANS).map(([u, b]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="flex:1">' + esc((b && b.n) || u) + '</b><span class="muted">by ' + esc((b && b.by) || '') + '</span><button data-unban="' + esc(u) + '">Unban</button></div>').join('') : '<div class="muted">Nobody.</div>') +
+    '<div class="err" id="modErr"></div></div>';
+  const err = x => { $('modErr').textContent = 'Could not save: ' + ((x && x.message) || x) + (/permission/i.test(String(x)) ? ' (publish the new rules first)' : ''); };
+  $('mModsX').onclick = () => show('mMods', false);
+  $('modAddGo').onclick = () => { const k = ukey($('modAdd').value); if (k.length < 2) return; set(ref(db, 'mods/' + k), true).then(ownerPanel, err); };
+  $('invGo').onclick = () => { const k = ukey($('invName').value), em = $('invEmail').value.trim().toLowerCase(); if (k.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('modErr').textContent = 'Type the name and a full email.'; return; } set(ref(db, 'nameInvite/' + k), em).then(ownerPanel, err); };
+  m.querySelectorAll('[data-unmod]').forEach(b => b.onclick = () => remove(ref(db, 'mods/' + b.dataset.unmod)).then(ownerPanel, err));
+  m.querySelectorAll('[data-uninv]').forEach(b => b.onclick = () => remove(ref(db, 'nameInvite/' + b.dataset.uninv)).then(ownerPanel, err));
+  m.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => remove(ref(db, 'bans/' + b.dataset.unban)).then(ownerPanel, err));
+}
+/* DW 2026-12-12: Report a problem: text or email DW (the contact he asked to show; kept in one place, REPORT below) */
+const REPORT = { text: '440-715-3301', mail: $('repMail') ? $('repMail').textContent : '' };
+$('report').onclick = () => {
+  let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
+  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
+  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🆘 Report a problem</h2><button id="mRepX" title="Close">Close</button></div>' +
+    '<p style="font-size:17px;margin:10px 0">Something not working? Tell DW what happened and what you were doing. A screenshot helps a lot.</p>' +
+    '<p style="font-size:20px;margin:8px 0">📱 Text DW: <b style="color:var(--gold)">' + REPORT.text + '</b></p>' +
+    (REPORT.mail ? '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' : '') +
+    '<div class="muted" style="font-size:13px;margin-top:8px">Please include this line (it tells DW your username, event and browser):</div><textarea id="repInfo" readonly style="width:100%;height:70px;font-size:12px">' + esc(info) + '</textarea><button id="repCopy" title="Copy the line above">Copy</button></div>';
+  show('mRep'); $('mRepX').onclick = () => show('mRep', false); $('repCopy').onclick = () => { $('repInfo').select(); try { navigator.clipboard.writeText(info); } catch (e) { document.execCommand('copy'); } $('repCopy').textContent = 'Copied'; }; };
+
+/* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official Wednesday derby ----------
+   results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
+   Only events with 2+ real players count. The Leaders box reads results from the last 8 days. */
+async function resSave(d, st, cfg, ev) {
+  if (resSave.busy === cur.eid) return; resSave.busy = cur.eid; const eid = cur.eid;
+  try {
+    const real = d.realPlayers || d.players || {}, places = finalPlaces(d, st), rows = {};
+    for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!real[u]) continue; const r = rows[u] = rows[u] || { n: real[u].name || '', hr: 0, p: 999 }; r.p = Math.min(r.p, p); }
+    for (const [rk, rr] of Object.entries(d.scores || {})) { if (rk === 'draft') continue; for (const [slot, x] of Object.entries(rr || {})) { const u = own(slot); if (slot === MACU || !rows[u]) continue; rows[u].hr += (x && x.hr) | 0; } }
+    const us = Object.keys(rows); if (us.length < 2) { await update(ref(db, 'eventData/' + eid), { resSaved: true }); return; }
+    const cu = us.find(u => rows[u].p === 1) || null;
+    await set(ref(db, 'results/' + eid), { at: serverTimestamp(), name: ev.name || '', official: !!ev.official, N: us.length, champ: cu ? { u: cu, n: rows[cu].n } : null, rows });
+    await update(ref(db, 'eventData/' + eid), { resSaved: true });
+  } catch (e) { console.warn('results save', e); resSave.busy = null; }
+}
+/* days and weeks run on Eastern time; a week starts Monday */
+const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
+function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+async function leadersOpen() {
+  let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
+  m.innerHTML = '<div class="card" style="max-width:860px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🏅 Leaders</h2><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
+  show('mLead'); $('mLeadX').onclick = () => show('mLead', false);
+  let R = {}; try { R = (await get(query(ref(db, 'results'), orderByChild('at'), startAt(Date.now() - 8 * 864e5)))).val() || {}; } catch (e) { $('mLeadB').textContent = 'Leaders start once the new database rules are published.'; return; }
+  let O = {}; try { O = (await get(query(ref(db, 'results'), orderByChild('official'), equalTo(true)))).val() || {}; } catch (e) { }
+  const now = Date.now(), dk = etDayKey(now), wk = etWeekKey(now);
+  const tally = f => { const T = {}; for (const r of Object.values(R)) { if (!r || !r.at || !f(r.at)) continue; for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0 }; t.ev++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u]) T[r.champ.u].w++; } return Object.entries(T); };
+  const table = (rows, key, lab) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, 10);
+    return '<h3 class="cond" style="margin:10px 0 4px">' + lab + '</h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(t.n) + '</td><td class="n"><b>' + t[key] + '</b></td><td class="n muted">' + t.ev + ' event' + (t.ev === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+  const day = tally(t => etDayKey(t) === dk), week = tally(t => etWeekKey(t) === wk);
+  const off = Object.entries(O).filter(([, r]) => r && r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  $('mLeadB').outerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><h2 class="cond" style="color:var(--gold)">Today</h2>' + table(day, 'w', 'Most derby wins') + table(day, 'hr', 'Most home runs') + '</div>' +
+    '<div><h2 class="cond" style="color:var(--gold)">This week</h2>' + table(week, 'w', 'Most derby wins') + table(week, 'hr', 'Most home runs') + '</div></div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">Events with 2 or more players count. Days and weeks (Monday to Sunday) are Eastern time.</div>' +
+    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derby winners</h2><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, March 17, 2027 at 9 PM Eastern</b>.</div>' +
+    (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + esc(r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
+}
+/* the promo banner: the next official derby (every Wednesday 9 PM Eastern) */
+function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = (3 - t.getDay() + 7) % 7; if (add === 0 && n > t) add = 7; t.setDate(t.getDate() + add); return { t, ms: t - n }; }
+function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+  const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
+  el.innerHTML = live ? '🏆 <b>The Official Wednesday Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
+    '🏆 <b>Official Home Run Derby every Wednesday at 9 PM Eastern.</b> Winners qualify for the <b>Championship, Wed March 17, 2027, 9 PM ET</b>. Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a>';
+  const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
+  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
+setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
+
+{ const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official Wednesday derby winners'; b.onclick = leadersOpen; const a = $('myLg'); if (a) a.before(b); }
