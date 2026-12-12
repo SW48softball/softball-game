@@ -114,8 +114,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div id="acTabs" class="hide" style="display:flex;gap:6px;margin-bottom:10px"><button id="acUp" class="go" title="First time here: pick your username and sign up with your email">Sign up</button><button id="acIn" title="Already signed up: sign in with your email and password">Sign in</button></div>
     <div id="nameRow"><label for="nameIn" id="nameLbl">Your name</label>
     <input id="nameIn" maxlength="24" autocomplete="nickname" placeholder="Your name"></div>
+    <div id="acRealRow" class="hide"><label for="acReal">Your real name (first and last)</label><input id="acReal" maxlength="60" autocomplete="name" placeholder="First Last" title="Your real name. Private: only the game's owner sees it; the lobby shows your username."></div>
     <div id="acEmailRow" class="hide"><label for="acEmail">Email</label><input id="acEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" title="Your email. Only the game's owner sees it; it is never shown in the lobby."></div>
     <div id="acPwRow" class="hide"><label for="acPw">Password</label><input id="acPw" type="password" maxlength="60" autocomplete="current-password" placeholder="6 or more characters" title="Your password for the lobby (6 or more characters: letters, numbers or symbols). dwslowpitch.com never sees your password: Google's Firebase sign-in handles it."><div class="muted" style="font-size:12px;margin-top:3px">🔒 dwslowpitch.com never sees your password. It is handled by Google (Firebase sign-in).</div></div>
+    <label id="acMailRow" class="hide" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer" title="Optional. You can say no and still play."><input id="acMail" type="checkbox" style="width:auto;margin-top:3px"><span>Email me about the official Wednesday night derbies and game news (you can unsubscribe any time)</span></label>
     <div id="ownerBox" class="hide"><label for="ownerIn">Owner passcode</label><input id="ownerIn" type="password" maxlength="60" autocomplete="off"></div>
     <div class="err" id="nameErr"></div>
     <div class="muted" id="acNote" style="font-size:13px;margin:6px 0"></div>
@@ -312,6 +314,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=72"></script>
+<script type="module" src="lobby.js?v=73"></script>
 </body>
 </html>

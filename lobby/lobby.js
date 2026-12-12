@@ -80,7 +80,7 @@ function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a usernam
   acMode = mode; ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
   show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
   $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
-  show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in');
+  show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in'); show('acRealRow', mode === 'up'); show('acMailRow', mode === 'up'); $('acMailRow').style.display = mode === 'up' ? 'flex' : 'none';
   show('acForgot', mode === 'in'); show('acDel', mode === 'ren'); show('ownerBox', false); $('nameErr').textContent = '';
   $('nameH').textContent = mode === 'up' ? 'Sign up to play (first time only)' : mode === 'in' ? 'Sign in' : mode === 'pick' ? 'Pick your username' : 'Change your username';
   $('nameLbl').textContent = 'Username (what everyone sees)';
@@ -121,7 +121,7 @@ async function claimName(n) {
   const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
 }
-function sheetSend(name, email) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, email, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
+function sheetSend(name, email, real, mail) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, real, email, mail: !!mail, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
 async function acGo() {
   const n = cleanName($('nameIn').value), em = $('acEmail').value.trim(), pw = $('acPw').value; $('nameErr').textContent = '';
   const bad = acMode !== 'in' && (n.length < 2 ? 'Please type at least 2 letters.' : n.length > 24 ? 'Please keep it to 24 letters or fewer.' : !NAME_OK.test(n) ? 'Use plain letters and numbers only (spaces, . \' _ - are fine).' : '');
@@ -130,12 +130,13 @@ async function acGo() {
   try {
     if (acMode === 'in') { if (!em || !pw) throw new Error('Type your email and password.'); await signInWithEmailAndPassword(auth, em, pw); return; }   /* onAuthStateChanged takes it from here */
     if (acMode === 'up') {
+      const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
       const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
       if (RES_KEY.test(k) && !(await isOwner()) && !$('ownerIn').value.trim()) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
-      await claimName(n); await set(ref(db, 'usersPrivate/' + me.uid), { email: em, at: serverTimestamp() }).catch(() => { });
-      sheetSend(n, em);
+      await claimName(n); await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      sheetSend(n, em, real, mail);
     } else await claimName(n);
     me.name = n; LS(NAMEKEY, n); show('ownerBox', false); show('acOut'); enterLobby();
   } catch (x) { $('nameErr').textContent = x && x.code ? acErr(x) : (x && x.message) || String(x); }
