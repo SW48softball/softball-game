@@ -1789,7 +1789,7 @@ document.addEventListener('click',e=>{ const y=e.target.closest&&e.target.closes
 setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem(TS.CUR)||'null'); const fresh=S.inning===1&&!S.half&&!S.outs&&!S.order&&!teamRuns(0)&&!teamRuns(1); if(o && !fresh){ TS.log=o.log||[]; TS.pa=o.pa||[]; TS.cur=TS.log[TS.log.length-1]||null; } else tsReset(); }catch(e){}
   const b=document.getElementById('btnTestStats'); if(b) b.onclick=e=>{ e.target.blur(); try{ document.querySelector('header').classList.remove('open'); }catch(_){} tsView(); }; },0);
 
-window.__pullDeg=e=>e<=15?e:e<=45?15+(e-15)*0.5:e<=120?30+(e-45)*10/75:e<=150?40+(e-120)/6:45+(e-150)*0.3;   /* pulltime 2026-12-12 */ /* ms early (or late) -> degrees; 45 ms = the gap */   /* DW 2026-12-02: ms early -> degrees of pull */
+window.__pullDeg=e=>e<=15?e*0.8:e<=45?12+(e-15)*14/30:e<=120?26+(e-45)*14/75:e<=150?40+(e-120)/6:45+(e-150)*0.3;   /* pulltime 2026-12-12 */ /* ms early (or late) -> degrees; 45 ms = 26 deg; DW 2026-12-12: about 15% pulled and 15% pushed for average timing */   /* DW 2026-12-02: ms early -> degrees of pull */
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT=dMs-tgtMs;   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREE?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
