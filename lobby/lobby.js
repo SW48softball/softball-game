@@ -91,8 +91,11 @@ function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a usernam
 }
 $('acUp').onclick = () => acShow('up'); $('acIn').onclick = () => acShow('in');
 $('acOut').onclick = async () => { LS(NAMEKEY, null); LS('sbLobbyEv', null); try { if (presRef) await remove(presRef); } catch (e) { } me = null; await signOut(auth); signInAnonymously(auth).catch(() => { }); };
-$('acForgot').onclick = async e => { e.preventDefault(); const em = $('acEmail').value.trim(); if (!em) { $('nameErr').textContent = 'Type your email first.'; return; }
-  try { await sendPasswordResetEmail(auth, em); $('acNote').textContent = 'Check your email for a link to reset your password.'; } catch (x) { $('nameErr').textContent = 'Could not send it: ' + acErr(x); } };
+$('acForgot').onclick = async e => { e.preventDefault(); const em = $('acEmail').value.trim(); if (!em) { $('nameErr').textContent = 'Type your email in the Email box above first, then click Forgot password? again.'; $('acEmail').focus(); return; }
+  $('nameErr').textContent = '';
+  const back = /^https?:/.test(location.href) && !/127\.0\.0\.1|localhost/.test(location.host) ? { url: location.origin + location.pathname } : null;   /* the reset page's Continue button brings him back here */
+  try { try { await sendPasswordResetEmail(auth, em, back || undefined); } catch (x1) { if (back && /continue-uri|domain/i.test((x1 && x1.code) || '')) await sendPasswordResetEmail(auth, em); else throw x1; }
+    $('acNote').innerHTML = '<span style="color:#fff;font-size:14px">📧 If <b>' + esc(em) + '</b> has an account here, a reset link is on its way from <b>noreply@dws-slowpitch-27.firebaseapp.com</b>. It can take a few minutes. <b>Check your Spam or Junk folder</b> too. No email after 10 minutes? Click Sign up instead: that email may not have an account yet.</span>'; } catch (x) { $('nameErr').textContent = 'Could not send it: ' + acErr(x); } };
 $('acDel').onclick = async e => { e.preventDefault(); if (!me || !me.name || !confirm('Delete the username "' + me.name + '"? Someone else can take it after that.')) return;
   try { await remove(ref(db, 'usernames/' + ukey(me.name))); await remove(ref(db, 'users/' + me.uid + '/name')); } catch (x) { }
   me.name = ''; LS(NAMEKEY, null); acShow('pick'); };
