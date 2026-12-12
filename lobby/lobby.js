@@ -2025,7 +2025,7 @@ async function leadersOpen() {
   $('mLeadB').outerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><h2 class="cond" style="color:var(--gold)">Today</h2>' + table(day, 'w', 'Most derby wins') + table(day, 'hr', 'Most home runs') + '</div>' +
     '<div><h2 class="cond" style="color:var(--gold)">This week</h2>' + table(week, 'w', 'Most derby wins') + table(week, 'hr', 'Most home runs') + '</div></div>' +
     '<div class="muted" style="font-size:12px;margin-top:6px">Events with 2 or more players count. Days and weeks (Monday to Sunday) are Eastern time.</div>' +
-    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derby winners</h2><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, March 17, 2027 at 9 PM Eastern</b>.</div>' +
+    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derby winners</h2><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
     (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + esc(r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
 }
 /* the promo banner: the next official derby (every Wednesday 9 PM Eastern) */
@@ -2033,7 +2033,7 @@ function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(
 function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
   el.innerHTML = live ? '🏆 <b>The Official Wednesday Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
-    '🏆 <b>Official Home Run Derby every Wednesday at 9 PM Eastern.</b> Winners qualify for the <b>Championship, Wed March 17, 2027, 9 PM ET</b>. Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a>';
+    '🏆 <b>Official Home Run Derby every Wednesday at 9 PM Eastern.</b> Winners qualify for the <b>Championship, Wed February 10, 2027, 9 PM ET</b>. Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a>';
   const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
   const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
 setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
