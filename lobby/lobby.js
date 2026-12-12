@@ -1986,6 +1986,6 @@ $('report').onclick = () => {
   m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🆘 Report a problem</h2><button id="mRepX" title="Close">Close</button></div>' +
     '<p style="font-size:17px;margin:10px 0">Something not working? Tell DW what happened and what you were doing. A screenshot helps a lot.</p>' +
     '<p style="font-size:20px;margin:8px 0">📱 Text DW: <b style="color:var(--gold)">' + REPORT.text + '</b></p>' +
-    '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' +
+    (REPORT.mail ? '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' : '') +
     '<div class="muted" style="font-size:13px;margin-top:8px">Please include this line (it tells DW your username, event and browser):</div><textarea id="repInfo" readonly style="width:100%;height:70px;font-size:12px">' + esc(info) + '</textarea><button id="repCopy" title="Copy the line above">Copy</button></div>';
   show('mRep'); $('mRepX').onclick = () => show('mRep', false); $('repCopy').onclick = () => { $('repInfo').select(); try { navigator.clipboard.writeText(info); } catch (e) { document.execCommand('copy'); } $('repCopy').textContent = 'Copied'; }; };
