@@ -140,6 +140,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div class="grid">
     <div class="card">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="hrPrac" class="hitNow" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ Hit Now</button><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="report" title="Something not working? Tell DW">🆘 Report a problem</button><button class="go" id="newEv">Create event</button></div>
+      <div id="offPromo" title="The official derby: every Wednesday at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:15px"></div>
       <div id="evList"></div>
       <div id="prWrap" style="display:none"><h2 class="cond" style="font-size:22px;margin-top:16px">Practice</h2>
       <div class="muted" style="margin-bottom:6px">Warm up on your own. Opens the game in a new tab, so you stay in the lobby.</div>
@@ -213,6 +214,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="row">
     <div><label for="cName">Event name</label><input id="cName" maxlength="40" placeholder="Wednesday Derby"></div>
+    <label id="cOffRow" style="display:none;margin-top:6px;gap:8px;align-items:center;cursor:pointer" title="Owner only: the winner goes on the official winners list and qualifies for the March 17 Championship"><input id="cOfficial" type="checkbox" style="width:auto"> 🏆 Official Wednesday Derby (winner qualifies for the Championship)</label>
     <div><label for="cPwOn">Event/League Password</label><select id="cPwOn"><option value="0" selected>No password needed</option><option value="1">Needs a password to join</option></select></div>
     <div id="cPwRow" style="display:none"><label for="cPw">Event/League Password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
@@ -324,6 +326,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=78"></script>
+<script type="module" src="lobby.js?v=79"></script>
 </body>
 </html>

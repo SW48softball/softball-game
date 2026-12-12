@@ -6,7 +6,7 @@
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
-         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction } from './fb/firebase-database.js';
+         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=457';
 import * as CP from './compass.js?v=7';
@@ -229,7 +229,7 @@ function drawLobby() {
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"><div class="nm"><b>' + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.official ? '🏆 OFFICIAL · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button>' +
@@ -248,7 +248,7 @@ const RULE_IDS = ['cPitches', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cPark'
 function lockRules(on) { RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change once the event is made.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
   let n = $('cLockNote'); if (!n) { n = document.createElement('div'); n.id = 'cLockNote'; n.className = 'muted'; n.style.cssText = 'font-size:13px;margin:0 0 8px;color:#f5c26b'; $('cName').parentNode.insertAdjacentElement('afterend', n); }
   n.textContent = on ? 'The wind and the rules are locked now that the event is made. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
-$('newEv').onclick = () => {
+$('newEv').onclick = () => { { const o = $('cOffRow'); if (o) o.style.display = amOwner ? '' : 'none'; if ($('cOfficial')) $('cOfficial').checked = false; }
   lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
@@ -293,7 +293,7 @@ $('cGo').onclick = async () => {
     else if (lgPick) { league = lgPick; leagueName = (myLeagues[lgPick] || {}).name || ''; }
     LS('sbLobbyLg', league || '');
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
-    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind });
+    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(amOwner && $('cOfficial') && $('cOfficial').checked ? { official: true } : {}) });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName });
     show('mCreate', false);
@@ -437,7 +437,8 @@ function drawEvent() {
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
-  if (isHost && ev.status === 'done' && !d.elo) eloSave(d, st, cfg);   /* DW 2026-12-12: chess-style ratings */
+  if (isHost && ev.status === 'done' && !d.elo) eloSave(d, st, cfg);
+  if (isHost && ev.status === 'done' && !d.resSaved) resSave(d, st, cfg, ev);   /* DW 2026-12-12: daily/weekly leaders + official winners */   /* DW 2026-12-12: chess-style ratings */
   if (d.elo) eloApply(cur.eid, d.elo);
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
@@ -1989,3 +1990,52 @@ $('report').onclick = () => {
     (REPORT.mail ? '<p style="font-size:20px;margin:8px 0">✉️ Email DW: <b style="color:var(--gold)">' + esc(REPORT.mail) + '</b></p>' : '') +
     '<div class="muted" style="font-size:13px;margin-top:8px">Please include this line (it tells DW your username, event and browser):</div><textarea id="repInfo" readonly style="width:100%;height:70px;font-size:12px">' + esc(info) + '</textarea><button id="repCopy" title="Copy the line above">Copy</button></div>';
   show('mRep'); $('mRepX').onclick = () => show('mRep', false); $('repCopy').onclick = () => { $('repInfo').select(); try { navigator.clipboard.writeText(info); } catch (e) { document.execCommand('copy'); } $('repCopy').textContent = 'Copied'; }; };
+
+/* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official Wednesday derby ----------
+   results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
+   Only events with 2+ real players count. The Leaders box reads results from the last 8 days. */
+async function resSave(d, st, cfg, ev) {
+  if (resSave.busy === cur.eid) return; resSave.busy = cur.eid; const eid = cur.eid;
+  try {
+    const real = d.realPlayers || d.players || {}, places = finalPlaces(d, st), rows = {};
+    for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!real[u]) continue; const r = rows[u] = rows[u] || { n: real[u].name || '', hr: 0, p: 999 }; r.p = Math.min(r.p, p); }
+    for (const [rk, rr] of Object.entries(d.scores || {})) { if (rk === 'draft') continue; for (const [slot, x] of Object.entries(rr || {})) { const u = own(slot); if (slot === MACU || !rows[u]) continue; rows[u].hr += (x && x.hr) | 0; } }
+    const us = Object.keys(rows); if (us.length < 2) { await update(ref(db, 'eventData/' + eid), { resSaved: true }); return; }
+    const cu = us.find(u => rows[u].p === 1) || null;
+    await set(ref(db, 'results/' + eid), { at: serverTimestamp(), name: ev.name || '', official: !!ev.official, N: us.length, champ: cu ? { u: cu, n: rows[cu].n } : null, rows });
+    await update(ref(db, 'eventData/' + eid), { resSaved: true });
+  } catch (e) { console.warn('results save', e); resSave.busy = null; }
+}
+/* days and weeks run on Eastern time; a week starts Monday */
+const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
+function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+async function leadersOpen() {
+  let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
+  m.innerHTML = '<div class="card" style="max-width:860px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🏅 Leaders</h2><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
+  show('mLead'); $('mLeadX').onclick = () => show('mLead', false);
+  let R = {}; try { R = (await get(query(ref(db, 'results'), orderByChild('at'), startAt(Date.now() - 8 * 864e5)))).val() || {}; } catch (e) { $('mLeadB').textContent = 'Leaders start once the new database rules are published.'; return; }
+  let O = {}; try { O = (await get(query(ref(db, 'results'), orderByChild('official'), equalTo(true)))).val() || {}; } catch (e) { }
+  const now = Date.now(), dk = etDayKey(now), wk = etWeekKey(now);
+  const tally = f => { const T = {}; for (const r of Object.values(R)) { if (!r || !r.at || !f(r.at)) continue; for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0 }; t.ev++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u]) T[r.champ.u].w++; } return Object.entries(T); };
+  const table = (rows, key, lab) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, 10);
+    return '<h3 class="cond" style="margin:10px 0 4px">' + lab + '</h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(t.n) + '</td><td class="n"><b>' + t[key] + '</b></td><td class="n muted">' + t.ev + ' event' + (t.ev === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+  const day = tally(t => etDayKey(t) === dk), week = tally(t => etWeekKey(t) === wk);
+  const off = Object.entries(O).filter(([, r]) => r && r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  $('mLeadB').outerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><h2 class="cond" style="color:var(--gold)">Today</h2>' + table(day, 'w', 'Most derby wins') + table(day, 'hr', 'Most home runs') + '</div>' +
+    '<div><h2 class="cond" style="color:var(--gold)">This week</h2>' + table(week, 'w', 'Most derby wins') + table(week, 'hr', 'Most home runs') + '</div></div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">Events with 2 or more players count. Days and weeks (Monday to Sunday) are Eastern time.</div>' +
+    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derby winners</h2><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, March 17, 2027 at 9 PM Eastern</b>.</div>' +
+    (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + esc(r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
+}
+/* the promo banner: the next official derby (every Wednesday 9 PM Eastern) */
+function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = (3 - t.getDay() + 7) % 7; if (add === 0 && n > t) add = 7; t.setDate(t.getDate() + add); return { t, ms: t - n }; }
+function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+  const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
+  el.innerHTML = live ? '🏆 <b>The Official Wednesday Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
+    '🏆 <b>Official Home Run Derby every Wednesday at 9 PM Eastern.</b> Winners qualify for the <b>Championship, Wed March 17, 2027, 9 PM ET</b>. Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a>';
+  const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
+  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
+setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
+
+{ const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official Wednesday derby winners'; b.onclick = leadersOpen; const a = $('myLg'); if (a) a.before(b); }
