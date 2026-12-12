@@ -1587,7 +1587,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=493';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=494';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -1789,7 +1789,7 @@ document.addEventListener('click',e=>{ const y=e.target.closest&&e.target.closes
 setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem(TS.CUR)||'null'); const fresh=S.inning===1&&!S.half&&!S.outs&&!S.order&&!teamRuns(0)&&!teamRuns(1); if(o && !fresh){ TS.log=o.log||[]; TS.pa=o.pa||[]; TS.cur=TS.log[TS.log.length-1]||null; } else tsReset(); }catch(e){}
   const b=document.getElementById('btnTestStats'); if(b) b.onclick=e=>{ e.target.blur(); try{ document.querySelector('header').classList.remove('open'); }catch(_){} tsView(); }; },0);
 
-window.__pullDeg=e=>e<=10?e*0.8:e<=120?8+(e-10)*30/110:e<=150?38+(e-120)*7/30:45+(e-150)*0.3;   /* DW 2026-12-02: ms early -> degrees of pull */
+window.__pullDeg=e=>e<=15?e:e<=45?15+(e-15)*0.5:e<=120?30+(e-45)*10/75:e<=150?40+(e-120)/6:45+(e-150)*0.3;   /* pulltime 2026-12-12 */ /* ms early (or late) -> degrees; 45 ms = the gap */   /* DW 2026-12-02: ms early -> degrees of pull */
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT=dMs-tgtMs;   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREE?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
@@ -1809,7 +1809,7 @@ function battedBall(res, dMs, batterValue){
   la = Math.round(Math.max(-8, Math.min(70, la)));
   // DW: timing decides the direction. Lefty: early pulls to right field (+), on time goes up the middle-right,
   // late goes the other way to left (-), about 30 deg per 0.1 s; a righty is the mirror. Location only nudges it.
-  let spray = HAND()*(dMs<0 ? window.__pullDeg(-dMs) : (0 - dMs/100*((window.__SPR||{}).deg??45))) - res.offsetIn*0.35 + gauss()*((window.__SPR||{}).noise??4);   // DW 2026-11-19: more forgiving: on time = up the middle, 45 deg per 0.1 s early (pull) or late (push)   // offsetIn<0 = toward the lefty's box, so inside pulls either way
+  let spray = HAND()*(dMs<0 ? window.__pullDeg(-dMs) : (0 - Math.max(window.__pullDeg(dMs), dMs/100*((window.__SPR||{}).deg??45)))) - res.offsetIn*0.35 + gauss()*((window.__SPR||{}).noise??4);   // DW 2026-11-19: more forgiving: on time = up the middle, 45 deg per 0.1 s early (pull) or late (push)   // offsetIn<0 = toward the lefty's box, so inside pulls either way
   // the swing's aim: gap = the gap on the side the timing sends it, line = down that line (pull early / push late), hole = between infielders, center = up the middle
   const raw=spray, side = Math.sign(spray)||HAND();
   if(SW.aim==='gap')    spray = side*(21+gauss()*5)*0.35 + spray*0.65;
@@ -1865,6 +1865,7 @@ function resolveContact(now){
   const ballFront = ball.t0 + p.flight.tFront*1000, d = now - ballFront;      // + = late
   let reason = wayOff(p.result);
   if(!reason && Math.abs(d) > HIT.missTimingMs*(SWINGS[swingType]||SWINGS.line).win) reason = d<0 ? 'way early' : 'way late';
+  try{ window.__tmRecord && window.__tmRecord(d, p.result, reason, ball); }catch(e){}
   if(!reason && ball.done && now-ball.landAt>150) reason = 'way late';
   if(reason){ tsSwing('miss');
     if(ball.done){ S.lastResult=null; ANN.say(S.strikes>=2?'Swing and a miss, strike two!':'Swing and a miss.', true); addStrike(`${$('log').innerHTML} <b>Swing and miss</b> (${reason}).`); renderCount(); }
@@ -16372,7 +16373,7 @@ window.__SPR=Object.assign({},SPR_DEF); try{ Object.assign(window.__SPR, JSON.pa
 { const _bb2=battedBall; battedBall=function(res,dMs){ const r=_bb2.apply(this,arguments); try{ window.__lastSw={dMs, spray:r&&r.spray, hand:HAND(), mis:r&&r.mishit, lt:window.__lastTiming, strike:!!(res&&res.isStrike)}; sprShow(); }catch(e){} return r; }; }
 function sprArea(sp,hand){ if(sp==null) return ''; const a=Math.abs(sp); if(a>45) return 'foul'; const pull=sp*hand>0, side=pull?'pull side':'opposite field'; return a<12?'up the middle':a>=34?side+', down the line':side+', gap'; }
 function sprShow(){ const el=$('sprBox'); if(!el) return; const S=window.__SPR, mid=Math.round(12/S.deg*100), line=Math.round(34/S.deg*100);
-  el.querySelector('.sprAreas').innerHTML='For a middle strike: <b>10 to 120 ms early</b> = pull field (gap over to the line), 120 to 150 ms early = down the line, more than 150 ms early = foul. Late more than '+mid+' ms = <b>opposite field</b>, more than <b>'+line+' ms</b> late = toward the line.';
+  el.querySelector('.sprAreas').innerHTML='For a middle strike: <b>up to 15 ms</b> either way = up the middle, <b>15 to 45 ms early</b> (still good timing) = pull side into the gap, 45 to 150 ms early = gap to the line, more than 150 ms early = foul. Late more than '+mid+' ms = <b>opposite field</b>, more than <b>'+line+' ms</b> late = toward the line.';
   const L=window.__lastSw; el.querySelector('.sprLast').innerHTML=L?'Last swing: <b>'+(L.lt?L.lt.lbl[0].toUpperCase()+L.lt.lbl.slice(1)+'</b> for '+(L.strike?(Math.abs(L.lt.ins)<3?'a middle strike':L.lt.ins>0?'an inside strike':'an outside strike'):'a ball')+' · <b>':'<b>')+Math.abs(Math.round(L.dMs))+' ms '+(L.dMs<0?'early':'late')+'</b> → '+sprArea(L.spray,L.hand)+' ('+Math.round(Math.abs(L.spray))+'°'+(L.mis?', '+L.mis:'')+')':'Last swing: -'; }
 setTimeout(()=>{ const el=document.createElement('div'); el.id='sprBox'; el.style.display=LS('sbSprShow')?'':'none';
   const rows=[['free','Square-up window (each way)',0,120,5,v=>v+' ms','Early or late by less than this still counts as on time for how hard it is hit.'],
@@ -17594,7 +17595,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=493'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=494'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17830,7 +17831,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=493'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=494'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17997,7 +17998,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=493'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=494'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -18106,7 +18107,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=493'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=494'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -18449,7 +18450,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=493'.slice(2); window.__gameVer=V;
+(function(){ const V='v=494'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -19274,4 +19275,12 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
     var t=ev ? ev : window.__derbyOn ? 'HR Derby' : window.__bpOn ? 'Live Batting Practice' : 'Night Pitching Sandbox';
     if(t===last) return; last=t; h.innerHTML=split(t); h.title=t; h.style.fontSize=t.length>26?'1.35rem':''; try{ document.title=t; }catch(e){} }
   setInterval(set,500); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set();
+})();</script><script>/* pulltime 2026-12-12 */(function(){
+  /* buckets vs what THIS pitch needed (same as the CONTACT box): O = right on time (15 ms), e/l = a hair early/late (16-45 ms, still good timing), E/L = early/late, x = missed for location (not timing) */
+  window.__tmQ=window.__tmQ||[];
+  window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
+    try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; }catch(e){}
+    var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
+    var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
+    try{ var T=JSON.parse(localStorage.getItem('sbTiming')||'{}'); T[k]=(T[k]|0)+1; if(r.m) T.m=(T.m|0)+1; T.n=(T.n|0)+1; localStorage.setItem('sbTiming', JSON.stringify(T)); }catch(e){} };
 })();</script>
