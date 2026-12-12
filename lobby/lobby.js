@@ -1869,8 +1869,12 @@ async function eloSave(d, st, cfg) {
 async function eloApply(eid, E) {
   if (!me || !E || !E.rows || !E.rows[me.uid]) return; const kind = E.kind === 'game' ? 'game' : 'derby', key = 'sbElo_' + eid;
   if (LS(key) || eloApply.busy === eid) return; eloApply.busy = eid; const dlt = +E.rows[me.uid].d || 0;
-  try { const res = await runTransaction(ref(db, 'users/' + me.uid + '/elo/' + kind), x => { x = x || {}; x.seen = x.seen || {}; if (x.seen[eid]) return; const r = (x.r != null ? +x.r : ELO0) + dlt; x.r = r; x.n = (x.n | 0) + 1; x.hi = Math.max(x.hi || ELO0, r); x.seen[eid] = 1; x.last = eid; return x; });
-    LS(key, '1'); if (res && res.snapshot) { myR[kind] = res.snapshot.val(); myStatsDraw(); if (presRef) setPresence(presEv); }
+  /* anti-cheat (rules 2026-12-12): the new rating must equal old + the host's change for this event, and eloGot/<eid>/<uid> (never removable) is set in the same write */
+  try { if ((await get(ref(db, 'eloGot/' + eid + '/' + me.uid)).catch(() => null))?.val()) { LS(key, '1'); return; }
+    const x = (await get(ref(db, 'users/' + me.uid + '/elo/' + kind)).catch(() => null))?.val() || {}; const seen = x.seen || {}; if (seen[eid]) { LS(key, '1'); return; }
+    const r = (x.r != null ? +x.r : ELO0) + dlt, nx = { ...x, r, n: (x.n | 0) + 1, hi: Math.max(x.hi != null ? +x.hi : ELO0, r), seen: { ...seen, [eid]: 1 }, last: eid };
+    await update(ref(db), { ['users/' + me.uid + '/elo/' + kind]: nx, ['eloGot/' + eid + '/' + me.uid]: true });
+    LS(key, '1'); myR[kind] = nx; myStatsDraw(); if (presRef) setPresence(presEv);
   } catch (e) { console.warn('rating apply', e); } finally { eloApply.busy = null; }
 }
 /* left before an event finished? pick up its rating change next time (events from the last 36 h) */
