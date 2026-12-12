@@ -115,8 +115,11 @@ async function claimName(n) {
   const owner = (await get(ref(db, 'usernames/' + k))).val();
   if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
   if (RES_KEY.test(k) && !(await isOwner())) {
+    /* DW 2026-12-12: the owner's own sign-up email makes him owner (the rules hold that email; no passcode needed) */
+    let byMail = false; try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'owners/' + me.uid), 'email'); byMail = true; } } catch (e) { }
+    if (!byMail) {
     const code = $('ownerIn').value.trim(); if (!code) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
-    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } }
+    try { await set(ref(db, 'owners/' + me.uid), await sha('dwsp27owner|' + code)); } catch (e) { throw new Error('That passcode is not right. Pick another username.'); } } }
   if (!owner) await set(ref(db, 'usernames/' + k), me.uid);
   const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
@@ -133,9 +136,8 @@ async function acGo() {
       const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
       const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
-      if (RES_KEY.test(k) && !(await isOwner()) && !$('ownerIn').value.trim()) { show('ownerBox'); $('ownerIn').focus(); throw new Error('That username is reserved. Pick another one, or type the owner passcode.'); }
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
-      await claimName(n); await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      try { await claimName(n); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
       sheetSend(n, em, real, mail);
     } else await claimName(n);
     me.name = n; LS(NAMEKEY, n); show('ownerBox', false); show('acOut'); enterLobby();
@@ -1712,22 +1714,33 @@ $('hEdit').onclick = () => openEdit();
 let hrPrac = false;
 $('hrPrac').onclick = () => { if (playing) return;
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
-    $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); }
-  const lastH = LS('sbPracHitter'), lastP = LS('sbPracPark') || 'cs3';
+    $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+    $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); }
+  /* DW 2026-12-12 Hit Now: Ryan Harvey, Champions Stadium (Built) and the Stadium ball to start; then whatever he picked last */
+  const lastH = LS('sbPracHitter') || 'Ryan Harvey', lastP = LS('sbPracPark') || 'cs3', lastB = LS('sbPracBall') || 'stadium';
+  if ([...$('prBall').options].some(o => o.value === lastB)) $('prBall').value = lastB;
   if (lastH && [...sel.options].some(o => o.value === lastH)) sel.value = lastH;
   if ([...$('prPark').options].some(o => o.value === lastP)) $('prPark').value = lastP; $('prWind').value = LS('sbPracWind') || 'calm';
   $('prErr').textContent = ''; show('mPrac'); };
 $('prCancel').onclick = () => show('mPrac', false);
 $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if (!h) { $('prErr').textContent = 'Pick a hitter.'; return; }
-  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', $('prWind').value);
+  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', $('prWind').value); LS('sbPracBall', $('prBall').value);
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   const rnd = $('prWind').value === 'random', keys = Object.keys(WDIRS);
-  applySetup({ park: $('prPark').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
+  applySetup({ park: $('prPark').value, ball: $('prBall').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([h])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
-  $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Home Run Practice') + '&v=' + Date.now().toString(36);
+  $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Hit Now') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
-function hrPracEnd() { if (!hrPrac) return; hrPrac = false; $('play').classList.remove('hrprac'); }
+let pracN = null;   /* {hr, sw, long} of this Hit Now session */
+function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game').contentWindow.__DB; if (D && D.st && D.st.list) p = D.st.list[0]; } catch (e) { }
+  if (p) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
+  const n = pracN || { hr: 0, sw: 0, long: 0 }, el = $('pracCount'); show('pracCount');
+  el.innerHTML = '⚾ Home runs: <b>' + n.hr + '</b> of ' + n.sw + ' pitch' + (n.sw === 1 ? '' : 'es') + (n.sw ? ' (' + Math.round(100 * n.hr / n.sw) + '%)' : '') + (n.long ? ' · longest <b>' + n.long + '</b> ft' : ''); }
+setInterval(pracRead, 400);
+function hrPracEnd() { if (!hrPrac) return; pracRead(); hrPrac = false; $('play').classList.remove('hrprac'); show('pracCount', false);
+  const n = pracN; pracN = null; if (n && n.sw) { const t = document.createElement('div'); t.className = 'muted'; t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:16px';
+    t.textContent = 'Hit Now: ' + n.hr + ' home run' + (n.hr === 1 ? '' : 's') + ' in ' + n.sw + ' pitches' + (n.long ? ', longest ' + n.long + ' ft' : '') + '.'; document.body.appendChild(t); setTimeout(() => t.remove(), 7000); } }
 
 /* DW 2026-12-11: the game needs about 1680 px across; on a narrower window draw it at 1680 and shrink it to fit, so nothing on the right is cut off */
 const GAME_MINW = 1680;
