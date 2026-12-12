@@ -6,7 +6,7 @@
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
-         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved } from './fb/firebase-database.js';
+         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
 import { OPTS } from './options.js?v=457';
 import * as CP from './compass.js?v=7';
@@ -184,7 +184,7 @@ $('rename').onclick = () => ACCT ? acShow('ren') : showName();
 function setPresence(ev) {
   presRef = ref(db, 'presence/' + me.uid);
   onDisconnect(presRef).remove();
-  return set(presRef, { name: me.name, t: serverTimestamp(), ev: ev || null });
+  presEv = ev || null; return set(presRef, { name: me.name, t: serverTimestamp(), ev: ev || null, rd: myR.derby ? myR.derby.r : null, rg: myR.game ? myR.game.r : null });
 }
 
 /* ---------- 2. lobby ---------- */
@@ -196,9 +196,9 @@ function enterLobby() {
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
-  setPresence(null);
+  setPresence(null); myStatsLoad();
   if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
-  watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); });
+  watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
@@ -207,7 +207,7 @@ function enterLobby() {
 function drawLobby() {
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + '</span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span>' + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
   voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < 36 * 3600e3)
@@ -422,6 +422,8 @@ function drawEvent() {
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
+  if (isHost && ev.status === 'done' && !d.elo) eloSave(d, st, cfg);   /* DW 2026-12-12: chess-style ratings */
+  if (d.elo) eloApply(cur.eid, d.elo);
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
 /* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
@@ -797,6 +799,7 @@ function startPractice(kind) {
   setTimeout(pick, 1500);
 }
 function stopPlay() {
+  tmFlush();   /* DW 2026-12-12: save the last swings' timing before the game unloads */
   hrPracEnd();
   preDrop(); heldDrop(); try { rpSendStop(); } catch (e) { }   /* (also runs before the replay code below has loaded) */
   try { tvStop(); } catch (e) { } if (!stay) show('play', false); try { const w = $('game').contentWindow; if (w) { w.document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } }); if (w.speechSynthesis) w.speechSynthesis.cancel(); } } catch (e) { } $('game').removeAttribute('srcdoc'); $('game').src = 'about:blank';   /* DW 2026-12-07: unload the game, so its music never keeps playing on the event screen */
@@ -1784,3 +1787,90 @@ import { SK } from './stance_keys.js?v=2';
   document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label'); const inp = lab && lab.querySelector('input.cH'); if (inp) { curH = { n: inp.value, x: e.clientX, y: e.clientY }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
   document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
   document.addEventListener('click', hide, true); }
+
+/* ---------- DW 2026-12-12: each player's swing timing and chess-style (Elo) ratings ----------
+   users/<uid>/timing/<derby|prac|game> = counts: O right on time (within 15 ms of what that pitch needed), e/l a hair early/late (16-45 ms, still good timing),
+     E/L early/late (more than 45 ms), x missed for location, m misses, n swings. The game queues every swing in window.__tmQ (v494 pulltime patch).
+   users/<uid>/elo/<derby|game> = {r rating, n rated events, hi best, seen:{eid:1}}. Start 1500.
+   Rating change for one event: K x sum over every other real player of (score - expected) / sqrt(players - 1).
+     score = 1 if I finished ahead of him, 0.5 same place, 0 behind; expected = 1 / (1 + 10^((his - mine) / 400)).
+     K = 40 for a player's first 10 rated events, 24 up to 30, then 16. One on one this is plain chess Elo.
+   The host's browser works out everyone's change when the event finishes (eventData/<eid>/elo); each player's own browser adds his change to his rating once. */
+let myR = {}, presEv = null;
+const ELO0 = 1500, eloK = n => n < 10 ? 40 : n < 30 ? 24 : 16;
+const rTag = p => p && p.rd != null ? ' <b class="rTag" title="Home Run Derby rating (chess-style, everyone starts at 1500)" style="color:var(--gold);font-size:12px">' + Math.round(p.rd) + '</b>' : '';
+function tmKind() { return hrPrac || (playing && playing.practice) ? 'prac' : 'derby'; }
+async function tmFlush() {
+  if (!me || !me.uid) return; let w = null; try { w = $('game').contentWindow; } catch (e) { }
+  let q = null; try { q = w && w.__tmQ; } catch (e) { } if (!q || !q.length) return;
+  const take = q.splice(0, q.length), u = { n: increment(take.length) }, c = {};
+  for (const r of take) { c[r.k] = (c[r.k] || 0) + 1; if (r.m) c.m = (c.m || 0) + 1; }
+  for (const k in c) u[k] = increment(c[k]);
+  const kind = tmKind();
+  try { await update(ref(db, 'users/' + me.uid + '/timing/' + kind), u); const T = myR.tm = myR.tm || {}; const t = T[kind] = T[kind] || {}; for (const k in c) t[k] = (t[k] | 0) + c[k]; t.n = (t.n | 0) + take.length; myStatsDraw(); }
+  catch (e) { console.warn('timing save', e); try { q.unshift(...take); } catch (_) { } }
+}
+setInterval(tmFlush, 4000);
+async function myStatsLoad() {
+  if (!me || !me.uid) return;
+  try { const p = (await get(ref(db, 'users/' + me.uid)).catch(() => null))?.val() || {}; myR = { ...(p.elo || {}), tm: p.timing || {} }; } catch (e) { }
+  myStatsDraw(); if (presRef) setPresence(presEv);
+  eloCatchUp();
+}
+const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
+function tmLine(t) { t = t || {}; const n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0);
+  return n ? 'On time ' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + ' (right on ' + pct(t.O | 0, n) + ', a hair early ' + pct(t.e | 0, n) + ', a hair late ' + pct(t.l | 0, n) + ') · early ' + pct(t.E | 0, n) + ' · late ' + pct(t.L | 0, n) + ' · ' + n + ' timed swings' : 'No swings yet'; }
+function rLine(x) { return x && x.r != null ? Math.round(x.r) + (x.n < 5 ? ' (new: ' + (x.n | 0) + ' of 5 events)' : '') : ELO0 + ' (no events yet)'; }
+function myStatsDraw() {
+  let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; el.title = 'Your ratings and swing timing, and the top-rated players'; pill.after(el); el.onclick = ratingsOpen; }
+  el.textContent = '📊 Derby ' + (myR.derby && myR.derby.r != null ? Math.round(myR.derby.r) : ELO0);
+}
+async function ratingsOpen() {
+  let m = $('mRate'); if (!m) { m = document.createElement('div'); m.id = 'mRate'; m.className = 'modal'; m.innerHTML = '<div class="card" style="max-width:820px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:26px;flex:1">Ratings and timing</h2><button id="mRateX" title="Close">Close</button></div><div id="mRateB"></div></div>'; document.body.appendChild(m); $('mRateX').onclick = () => show('mRate', false); m.onclick = e => { if (e.target === m) show('mRate', false); }; }
+  show('mRate'); const B = $('mRateB'); tmFlush();
+  const T = myR.tm || {};
+  B.innerHTML = '<div style="font-size:17px;margin-bottom:4px"><b>' + esc(me.name) + '</b></div>' +
+    '<div>Home Run Derby rating: <b style="color:var(--gold)">' + rLine(myR.derby) + '</b>' + (myR.derby && myR.derby.hi ? ' · best ' + Math.round(myR.derby.hi) : '') + '</div>' +
+    '<div>Full game rating: <b>' + rLine(myR.game) + '</b> <span class="muted">(starts once full games are played online)</span></div>' +
+    '<div style="margin-top:8px"><b>Swing timing</b> <span class="muted">(against what each pitch needed; warm-ups not counted)</span></div>' +
+    '<div>Derby events: ' + tmLine(T.derby) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
+    '<h3 class="cond" style="margin:14px 0 6px">Top Home Run Derby ratings</h3><div id="mRateTop" class="muted">Loading…</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. After each finished event you gain for every player you finished ahead of and lose for every player who finished ahead of you; beating higher-rated players counts more. New players move faster for their first 10 events.</div>';
+  try { const s = await get(query(ref(db, 'users'), orderByChild('elo/derby/r'), limitToLast(50))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo.derby && v.elo.derby.r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo.derby.r, e: v.elo.derby.n | 0, t: (v.timing || {}).derby }); });
+    rows.sort((a, b) => b.r - a.r);
+    $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th><th class="n">On time</th></tr></thead><tbody>' + rows.map((x, i) => { const t = x.t || {}, n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0); return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.n) + '</td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td><td class="n">' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
+  } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
+    const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
+    const el = $('mRateTop'); if (el) el.outerHTML = '<div class="muted" style="margin-bottom:4px">Players in the lobby right now:</div>' + (rows.length ? '<table><tbody>' + rows.map(([u, p], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td class="n"><b>' + Math.round(p.rd) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">No rated players here yet.</div>'); }
+}
+/* host: work out everyone's rating change once the event is over */
+async function eloSave(d, st, cfg) {
+  if (eloSave.busy === cur.eid) return; eloSave.busy = cur.eid; const eid = cur.eid, kind = cfg.kind === 'game' ? 'game' : 'derby';
+  try {
+    const places = finalPlaces(d, st), best = {};
+    for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!(d.realPlayers || d.players || {})[u]) continue; if (best[u] == null || p < best[u]) best[u] = p; }
+    const us = Object.keys(best), N = us.length;
+    if (N < 2) { await update(ref(db, 'eventData/' + eid), { elo: { kind, none: true, at: serverTimestamp() } }); return; }
+    const R = {}; await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind)).catch(() => null))?.val() || {}; R[u] = { r: x.r != null ? +x.r : ELO0, n: x.n | 0 }; }));
+    const rows = {};
+    for (const a of us) { let sum = 0; for (const b of us) { if (a === b) continue; const S = best[a] < best[b] ? 1 : best[a] === best[b] ? 0.5 : 0, E = 1 / (1 + Math.pow(10, (R[b].r - R[a].r) / 400)); sum += S - E; }
+      rows[a] = { b: Math.round(R[a].r), d: Math.round(eloK(R[a].n) * sum / Math.sqrt(N - 1)), p: best[a], n: ((d.realPlayers || d.players || {})[a] || {}).name || '' }; }
+    await update(ref(db, 'eventData/' + eid), { elo: { kind, at: serverTimestamp(), N, rows } });
+    await update(ref(db, 'events/' + eid), { elo: true }).catch(() => { });
+  } catch (e) { console.warn('rating save', e); eloSave.busy = null; }
+}
+/* every player: add my change once (seen/<eid> keeps it from counting twice) */
+async function eloApply(eid, E) {
+  if (!me || !E || !E.rows || !E.rows[me.uid]) return; const kind = E.kind === 'game' ? 'game' : 'derby', key = 'sbElo_' + eid;
+  if (LS(key) || eloApply.busy === eid) return; eloApply.busy = eid; const dlt = +E.rows[me.uid].d || 0;
+  try { const res = await runTransaction(ref(db, 'users/' + me.uid + '/elo/' + kind), x => { x = x || {}; x.seen = x.seen || {}; if (x.seen[eid]) return; const r = (x.r != null ? +x.r : ELO0) + dlt; x.r = r; x.n = (x.n | 0) + 1; x.hi = Math.max(x.hi || ELO0, r); x.seen[eid] = 1; x.last = eid; return x; });
+    LS(key, '1'); if (res && res.snapshot) { myR[kind] = res.snapshot.val(); myStatsDraw(); if (presRef) setPresence(presEv); }
+  } catch (e) { console.warn('rating apply', e); } finally { eloApply.busy = null; }
+}
+/* left before an event finished? pick up its rating change next time (events from the last 36 h) */
+let eloCU = 0; function eloCatchUpSoon() { if (!me || Date.now() - eloCU < 30000) return; eloCU = Date.now(); setTimeout(eloCatchUp, 1500); }
+async function eloCatchUp() {
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.elo || LS('sbElo_' + eid)) continue;
+    try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
+}
