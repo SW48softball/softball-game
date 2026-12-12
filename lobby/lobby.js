@@ -1725,7 +1725,7 @@ function fitGame() { const box = $('gameBox'), f = $('game'); if (!box || !f) re
 try { new ResizeObserver(fitGame).observe($('gameBox')); } catch (e) { } addEventListener('resize', fitGame); setInterval(fitGame, 1000);
 
 /* DW 2026-12-11: How to video, button beside Create event */
-const HOWTO = 'howto/hr_derby_how_to.mp4?v=1';
+const HOWTO = 'howto/hr_derby_how_to.mp4?v=3';
 $('howTo').onclick = () => { const v = $('howVid'); show('mHow'); $('howMsg').textContent = '';
   v.onerror = () => { $('howMsg').textContent = 'The how-to video is not ready yet. Check back soon.'; };
   if (!v.src) v.src = HOWTO; v.play().catch(() => { }); };
