@@ -1828,7 +1828,7 @@ import { SK } from './stance_keys.js?v=2';
 let myR = {}, presEv = null;
 const ELO0 = 1500, eloK = n => n < 10 ? 40 : n < 30 ? 24 : 16;
 const rTag = p => p && p.rd != null ? ' <b class="rTag" title="Home Run Derby rating (chess-style, everyone starts at 1500)" style="color:var(--gold);font-size:12px">' + Math.round(p.rd) + '</b>' : '';
-function tmKind() { return hrPrac || (playing && playing.practice) ? 'prac' : 'derby'; }
+function tmKind() { return hrPrac || (playing && playing.practice) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
   if (!me || !me.uid) return; let w = null; try { w = $('game').contentWindow; } catch (e) { }
   let q = null; try { q = w && w.__tmQ; } catch (e) { } if (!q || !q.length) return;
@@ -1860,22 +1860,30 @@ async function ratingsOpen() {
   const T = myR.tm || {};
   B.innerHTML = '<div style="font-size:17px;margin-bottom:4px"><b>' + esc(me.name) + '</b></div>' +
     '<div>Home Run Derby rating: <b style="color:var(--gold)">' + rLine(myR.derby) + '</b>' + (myR.derby && myR.derby.hi ? ' · best ' + Math.round(myR.derby.hi) : '') + '</div>' +
+    '<div>Official Wednesday Derby rating: <b style="color:var(--gold)">' + rLine(myR.off) + '</b>' + (myR.off && myR.off.hi ? ' · best ' + Math.round(myR.off.hi) : '') + ' <span class="muted">(kept separate from open events)</span></div>' +
     '<div>Full game rating: <b>' + rLine(myR.game) + '</b> <span class="muted">(starts once full games are played online)</span></div>' +
     '<div style="margin-top:8px"><b>Swing timing</b> <span class="muted">(against what each pitch needed; warm-ups not counted)</span></div>' +
-    '<div>Derby events: ' + tmLine(T.derby) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
+    '<div>Open derby events: ' + tmLine(T.derby) + '</div><div>Official derbies: ' + tmLine(T.off) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
-    '<h3 class="cond" style="margin:14px 0 6px">Top Home Run Derby ratings</h3><div id="mRateTop" class="muted">Loading…</div>' +
+    '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Open events (not official)">Open events</button><button id="rtOff" class="rtTab" title="Official Wednesday derbies only">Official derbies</button></h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
     '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. After each finished event you gain for every player you finished ahead of and lose for every player who finished ahead of you; beating higher-rated players counts more. New players move faster for their first 10 events.</div>';
-  try { const s = await get(query(ref(db, 'users'), orderByChild('elo/derby/r'), limitToLast(50))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo.derby && v.elo.derby.r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo.derby.r, e: v.elo.derby.n | 0, t: (v.timing || {}).derby }); });
+  const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
+  $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off');
+  rateTop('derby');
+}
+async function rateTop(K) {
+  try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(50))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo[K] && v.elo[K].r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo[K].r, e: v.elo[K].n | 0, t: (v.timing || {})[K] }); });
+    if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">No official derbies played yet. The first is Wednesday at 9 PM Eastern.</div>'; return; }
     rows.sort((a, b) => b.r - a.r);
     $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th><th class="n">On time</th></tr></thead><tbody>' + rows.map((x, i) => { const t = x.t || {}, n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0); return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.n) + '</td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td><td class="n">' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
+    if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
     const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
     const el = $('mRateTop'); if (el) el.outerHTML = '<div class="muted" style="margin-bottom:4px">Players in the lobby right now:</div>' + (rows.length ? '<table><tbody>' + rows.map(([u, p], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(p.name) + '</td><td class="n"><b>' + Math.round(p.rd) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">No rated players here yet.</div>'); }
 }
 /* host: work out everyone's rating change once the event is over */
 async function eloSave(d, st, cfg) {
-  if (eloSave.busy === cur.eid) return; eloSave.busy = cur.eid; const eid = cur.eid, kind = cfg.kind === 'game' ? 'game' : 'derby';
+  if (eloSave.busy === cur.eid) return; eloSave.busy = cur.eid; const eid = cur.eid, kind = cfg.kind === 'game' ? 'game' : (cur.ev && cur.ev.official) ? 'off' : 'derby';
   try {
     const places = finalPlaces(d, st), best = {};
     for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!(d.realPlayers || d.players || {})[u]) continue; if (best[u] == null || p < best[u]) best[u] = p; }
@@ -1891,7 +1899,7 @@ async function eloSave(d, st, cfg) {
 }
 /* every player: add my change once (seen/<eid> keeps it from counting twice) */
 async function eloApply(eid, E) {
-  if (!me || !E || !E.rows || !E.rows[me.uid]) return; const kind = E.kind === 'game' ? 'game' : 'derby', key = 'sbElo_' + eid;
+  if (!me || !E || !E.rows || !E.rows[me.uid]) return; const kind = E.kind === 'game' ? 'game' : E.kind === 'off' ? 'off' : 'derby', key = 'sbElo_' + eid;
   if (LS(key) || eloApply.busy === eid) return; eloApply.busy = eid; const dlt = +E.rows[me.uid].d || 0;
   /* anti-cheat (rules 2026-12-12): the new rating must equal old + the host's change for this event, and eloGot/<eid>/<uid> (never removable) is set in the same write */
   try { if ((await get(ref(db, 'eloGot/' + eid + '/' + me.uid)).catch(() => null))?.val()) { LS(key, '1'); return; }
@@ -2036,12 +2044,14 @@ async function leadersOpen() {
   const tally = f => { const T = {}; for (const r of Object.values(R)) { if (!r || !r.at || !f(r.at)) continue; for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0 }; t.ev++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u]) T[r.champ.u].w++; } return Object.entries(T); };
   const table = (rows, key, lab) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, 10);
     return '<h3 class="cond" style="margin:10px 0 4px">' + lab + '</h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(t.n) + '</td><td class="n"><b>' + t[key] + '</b></td><td class="n muted">' + t.ev + ' event' + (t.ev === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
-  const day = tally(t => etDayKey(t) === dk), week = tally(t => etWeekKey(t) === wk);
+  const Ropen = {}; for (const [k, r] of Object.entries(R)) if (r && !r.official) Ropen[k] = r;   /* DW 2026-12-13: official derbies kept apart from open events */
+  const R0 = R; R = Ropen; const day = tally(t => etDayKey(t) === dk), week = tally(t => etWeekKey(t) === wk); R = O; const offAll = tally(() => true); R = R0;
   const off = Object.entries(O).filter(([, r]) => r && r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   $('mLeadB').outerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div><h2 class="cond" style="color:var(--gold)">Today</h2>' + table(day, 'w', 'Most derby wins') + table(day, 'hr', 'Most home runs') + '</div>' +
     '<div><h2 class="cond" style="color:var(--gold)">This week</h2>' + table(week, 'w', 'Most derby wins') + table(week, 'hr', 'Most home runs') + '</div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:6px">Events with 2 or more players count. Days and weeks (Monday to Sunday) are Eastern time.</div>' +
-    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derby winners</h2><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:6px">Open events (not official) with 2 or more players. Days and weeks (Monday to Sunday) are Eastern time.</div>' +
+    '<h2 class="cond" style="color:var(--gold);margin-top:14px">🏆 Official Wednesday Derbies (all season)</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div>' + table(offAll, 'w', 'Most official wins') + '</div><div>' + table(offAll, 'hr', 'Most official home runs') + '</div></div>' +
+    '<h3 class="cond" style="margin-top:12px">Official winners</h3><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
     (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + esc(r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
 }
 /* the promo banner: the next official derby (every Wednesday 9 PM Eastern) */
