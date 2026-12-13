@@ -47,8 +47,8 @@
     if (!where || document.querySelector('.pcRow[data-for="' + (where.id || '') + '"]')) return;
     var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
     r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
-      '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Light graphics</label>' +
-      '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">What computer do I need?</span>';
+      '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Use Light Graphics</label>' +
+      '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
     r.querySelector('.pcRun').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); show(); });
     r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); try { localStorage.setItem('sbLite', e.target.checked ? '1' : '0'); } catch (_) {}
       if (window.__smoothCheck) location.reload(); });   /* inside the game the graphics are set up at load */
