@@ -61,6 +61,7 @@ if (Q.get('emu')) { const h = Q.get('emu'); connectAuthEmulator(auth, 'http://' 
 let me = null;          /* {uid, name} */
 let cur = null;         /* the event I'm in: {eid, ev, data} */
 let presRef = null;
+let hrPrac = false, pracN = null;   /* Hit Now state (declared early: stopPlay can run before the Hit Now code below) */
 const watchers = [];
 function watch(r, fn) { onValue(r, fn); watchers.push(r); }
 function unwatchAll() { while (watchers.length) off(watchers.pop()); }
@@ -894,7 +895,7 @@ for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
 });
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
 /* closing or reloading mid-round keeps the round (sbLobbyRound) so the player picks it up again; otherwise put his own settings back */
-if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay();
+setTimeout(() => { try { if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay(); } catch (e) { console.warn('restore', e); } }, 0);   /* 2026-12-13: after the whole module has loaded (it ran too early and blanked the lobby after a Hit Now tab was closed) */
 window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; }, get chW() { return chW; },
   rpt: { send(eid, slot, key) { const c = cur; cur = { eid }; try { rpSendStart(slot, key, 'skip'); } finally { cur = c; } }, stop: () => rpSendStop(), watch: (eid, slot, box) => rpWatch(eid, slot, box, 0, slot), unwatch: () => rpUnwatch(), html: liveHtml, get RV() { return RV; } } };   /* tests */
 
@@ -1718,7 +1719,6 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
 }
 $('hEdit').onclick = () => openEdit();
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
-let hrPrac = false;
 $('hrPrac').onclick = () => { if (playing) return;
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
@@ -1739,7 +1739,7 @@ $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if 
   show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
   $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Hit Now') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
-let pracN = null;   /* {hr, sw, long} of this Hit Now session */
+   /* {hr, sw, long} of this Hit Now session */
 function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game').contentWindow.__DB; if (D && D.st && D.st.list) p = D.st.list[0]; } catch (e) { }
   if (p) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
   const n = pracN || { hr: 0, sw: 0, long: 0 }, el = $('pracCount'); show('pracCount');
