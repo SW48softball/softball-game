@@ -94,6 +94,8 @@ tr.me td{background:rgba(255,210,63,.07)}
 .kPr .dOnly{display:none!important}
 #playExit{position:fixed;right:270px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #play.hrprac #side{display:none}
+#hrPrac.nudge{animation:hitPulse .9s ease-in-out 2}
+#evHead h2{flex:0 0 auto!important;margin-right:10px}
 #evHead{row-gap:10px!important;margin-bottom:12px!important}
 #meName{font-size:18px;font-weight:800;color:#0a0f16;background:var(--gold);border:2px solid var(--gold);border-radius:10px 0 0 10px;padding:6px 14px;margin-right:0!important;letter-spacing:.3px}
 #myStats{border:2px solid var(--gold)!important;border-left:none!important;border-radius:0 10px 10px 0!important;margin-left:0!important;font-weight:800;color:var(--gold)!important;background:#1a1405!important;padding:6px 12px!important;height:auto}
@@ -172,7 +174,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- 2. lobby -->
 <div id="vLobby" class="wrap hide">
-  <div class="top"><h1>Home Run Derby Lobby</h1><span class="pill" id="meName"></span><button id="rename">Change name</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
+  <div class="top"><h1>Home Run Derby Lobby</h1><span class="pill" id="meName"></span><button id="rename" title="Pick a different username (your old one is freed for others)">Change username</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
   <div class="grid">
     <div class="card">
       <div id="evHead" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><h2 class="cond" style="font-size:24px;flex:1">Events</h2><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="hrPrac" class="hitNow" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ Hit Now</button><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="report" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button class="go" id="newEv">Create event</button></div>
@@ -183,7 +185,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="prBp" title="Pick any hitter and a defense, and hit as long as you want">⚾ Batting practice</button><button id="prPsb" title="Pick any pitcher and throw pitch after pitch at his ratings, with a batter standing in">🥎 Pitching sandbox</button></div></div>
     </div>
     <div class="card">
-      <h2 class="cond" style="font-size:22px">In the lobby <span class="muted" id="onCount"></span></h2>
+      <h2 class="cond" style="font-size:22px">Users in the Lobby <span class="muted" id="onCount"></span></h2>
       <div class="people" id="onList"></div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby voice</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="lvJoin">🎤 Join lobby voice</button><button id="lvMute" class="hide">Mute</button><button id="lvLeave" class="hide">Leave voice</button></div>
@@ -362,6 +364,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=85"></script>
+<script type="module" src="lobby.js?v=86"></script>
 </body>
 </html>

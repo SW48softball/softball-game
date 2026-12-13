@@ -1852,7 +1852,7 @@ function tmLine(t) { t = t || {}; const n = (t.O | 0) + (t.e | 0) + (t.l | 0) + 
 function rLine(x) { return x && x.r != null ? Math.round(x.r) + (x.n < 5 ? ' (new: ' + (x.n | 0) + ' of 5 events)' : '') : ELO0 + ' (no events yet)'; }
 function myStatsDraw() {
   let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; el.title = 'Your ratings and swing timing, and the top-rated players'; pill.after(el); el.onclick = ratingsOpen; }
-  el.textContent = '📊 Derby ' + (myR.derby && myR.derby.r != null ? Math.round(myR.derby.r) : ELO0);
+  el.textContent = (myR.derby && myR.derby.r != null ? Math.round(myR.derby.r) : ELO0) + ' rating';
 }
 async function ratingsOpen() {
   let m = $('mRate'); if (!m) { m = document.createElement('div'); m.id = 'mRate'; m.className = 'modal'; m.innerHTML = '<div class="card" style="max-width:820px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:26px;flex:1">Ratings and timing</h2><button id="mRateX" title="Close">Close</button></div><div id="mRateB"></div></div>'; document.body.appendChild(m); $('mRateX').onclick = () => show('mRate', false); m.onclick = e => { if (e.target === m) show('mRate', false); }; }
@@ -2055,3 +2055,10 @@ function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms 
 setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 { const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official Wednesday derby winners'; b.onclick = leadersOpen; const a = $('myLg'); if (a) a.before(b); }
+
+/* DW 2026-12-13: Events buttons in this order: Hit Now (pulses now and then), How to, My leagues, Leaders, Moderators; then Create event and Report a problem */
+function evOrder() { const h = $('evHead'); if (!h) return; const ids = ['hrPrac', 'howTo', 'myLg', 'leadBtn', 'ownMods', 'evBreak', 'newEv', 'report'];
+  if (!$('evBreak')) { const b = document.createElement('div'); b.id = 'evBreak'; b.style.cssText = 'flex-basis:100%;height:0'; h.appendChild(b); }
+  let prev = h.querySelector('h2'); for (const id of ids) { const el = $(id); if (!el) continue; if (el.parentElement !== h || prev.nextElementSibling !== el) prev.after(el); prev = el; } }
+setInterval(evOrder, 1500); setTimeout(evOrder, 300);
+setInterval(() => { const b = $('hrPrac'); if (!b || b.offsetHeight === 0) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }, 12000);
