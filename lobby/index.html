@@ -19,6 +19,19 @@
   var b=document.getElementById('cp'); if(b) b.onclick=function(){ var done=function(){ b.textContent='Copied! Now paste it in '+br; }; try{ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); }catch(e){ prompt('Copy this link',url); } };
   window.__inAppStop=true; }catch(e){} })();
 </script>
+<script>/* 2026-12-13: never a blank screen. Keep the last errors; if nothing is showing after 10 s, show them with Reload / Reset buttons */
+(function(){ var E=window.__lbErr=[]; function add(m){ try{ E.push(String(m).slice(0,300)); if(E.length>6) E.shift(); }catch(e){} }
+  addEventListener('error',function(e){ add((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')+(e.target&&e.target.src?' load '+e.target.src:'')); },true);
+  addEventListener('unhandledrejection',function(e){ add('promise: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason)); });
+  function vis(id){ var el=document.getElementById(id); return el&&el.offsetHeight>0; }
+  function check(){ if(window.__inAppStop) return; if(['vName','vLobby','vEvent','play','loading','mPrac'].some(vis)||document.getElementById('lbBlank')) return;
+    var d=document.createElement('div'); d.id='lbBlank'; d.style.cssText='max-width:620px;margin:80px auto;padding:22px;background:#0f1722;border:1px solid #ffd13a;border-radius:14px;color:#fff;font:16px system-ui,sans-serif';
+    d.innerHTML='<h2 style="color:#ffd13a;margin:0 0 8px">The lobby did not open</h2><p>Click <b>Reload</b>. If it still shows this, click <b>Reset the lobby on this computer</b> (your account and name stay).</p><p><button id="lbR1" style="font-size:16px;padding:8px 16px">Reload</button> <button id="lbR2" style="font-size:16px;padding:8px 16px">Reset the lobby on this computer</button></p><div style="font-size:12px;color:#9fb0c3;white-space:pre-wrap">'+(E.length?'Details for DW: '+E.join(' || ').replace(/[<>&]/g,''):'No error was reported.')+'</div>';
+    document.body.appendChild(d);
+    document.getElementById('lbR1').onclick=function(){ location.reload(); };
+    document.getElementById('lbR2').onclick=function(){ try{ Object.keys(localStorage).forEach(function(k){ if(/^sbLobby|^sbElo_|^sbPrac/.test(k)) localStorage.removeItem(k); }); }catch(e){} location.reload(); }; }
+  setTimeout(check,10000); setInterval(check,5000); })();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Run Derby Lobby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -349,6 +362,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=1"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=83"></script>
+<script type="module" src="lobby.js?v=84"></script>
 </body>
 </html>

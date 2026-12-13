@@ -1913,7 +1913,8 @@ async function eloCatchUp() {
    eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (host or moderator; he cannot join again).
    nameInvite/<key> = email: DW lets that email take a reserved name (EW, DW2). The rules check all of it. */
 let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
-function modWatch() { if (modOn) return; modOn = true;
+function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch(): these stay on when the lobby re-enters (unwatchAll) */
+  const watch = (r, fn) => onValue(r, fn, () => { });
   watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); });
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; }); }
