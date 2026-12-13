@@ -2056,9 +2056,12 @@ setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 { const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official Wednesday derby winners'; b.onclick = leadersOpen; const a = $('myLg'); if (a) a.before(b); }
 
-/* DW 2026-12-13: Events buttons in this order: Hit Now (pulses now and then), How to, My leagues, Leaders, Moderators; then Create event and Report a problem */
-function evOrder() { const h = $('evHead'); if (!h) return; const ids = ['hrPrac', 'howTo', 'myLg', 'leadBtn', 'ownMods', 'evBreak', 'newEv', 'report'];
-  if (!$('evBreak')) { const b = document.createElement('div'); b.id = 'evBreak'; b.style.cssText = 'flex-basis:100%;height:0'; h.appendChild(b); }
-  let prev = h.querySelector('h2'); for (const id of ids) { const el = $(id); if (!el) continue; if (el.parentElement !== h || prev.nextElementSibling !== el) prev.after(el); prev = el; } }
-setInterval(evOrder, 1500); setTimeout(evOrder, 300);
+/* DW 2026-12-13 layout: big HIT NOW + CREATE EVENT, events, official banner, then a row of tabs: How to, My leagues, Leaders, Moderators.
+   Account menu (⚙) holds Change username, Sign out, Check my computer and Light graphics. */
+function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) t.appendChild(el); else if (el) t.appendChild(el); }
+  const m = $('acctMenu'); if (m) { for (const id of ['rename', 'acOut']) { const el = $(id); if (el && el.parentElement !== m) m.appendChild(el); }
+    const pc = document.querySelector('#vLobby .pcRow'); if (pc && pc.parentElement !== m) m.appendChild(pc); } }
+setInterval(evOrder, 1500); setTimeout(evOrder, 300); setTimeout(evOrder, 1200);
+$('acctBtn').onclick = e => { e.stopPropagation(); evOrder(); $('acctMenu').classList.toggle('hide'); };
+document.addEventListener('click', e => { const m = $('acctMenu'); if (m && !m.classList.contains('hide') && !m.contains(e.target) && e.target !== $('acctBtn')) m.classList.add('hide'); });
 setInterval(() => { const b = $('hrPrac'); if (!b || b.offsetHeight === 0) return; b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }, 12000);
