@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Slowpitch 27"><meta name="theme-color" content="#0b1626"><link rel="manifest" href="../manifest.json"><link rel="apple-touch-icon" href="../icons/icon-180.png"><link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script>/* homeicon 2026-12-12: opened inside another app (Mail, Facebook...) = stop loading and send them to the real browser */
+(function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+  var inApp=(ios&&!/Safari\//.test(u))||/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|YahooMobile|; wv\)/.test(u);
+  if(!inApp||window.top!==window||/[?&](inapp|mp)=1/.test(location.search)||navigator.standalone) return;
+  try{ window.stop(); }catch(e){}
+  var url=location.href.split('#')[0], br=ios?'Safari':'Chrome', any=url+(url.indexOf('?')<0?'?':'&')+'inapp=1';
+  var html='<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>DW\'s Slowpitch 27</title></head><body style="margin:0;background:#0b1626;color:#fff;font:17px/1.45 system-ui,-apple-system,sans-serif"><div style="max-width:520px;margin:0 auto;padding:28px 22px;text-align:center">'
+   +'<img src="../icons/icon-180.png" alt="" style="width:96px;height:96px;border-radius:22px"><h1 style="font-size:26px;margin:14px 0 6px;color:#ff4d5a">Open the game in '+br+'</h1>'
+   +'<p>This link opened inside another app (like Mail or Facebook). That app\'s little browser does not have enough memory for the game.</p>'
+   +'<p style="background:#13203a;border-radius:12px;padding:12px 14px;text-align:left"><b>How:</b> tap the <b>&middot;&middot;&middot;</b> or <b>Share</b> button in this app and choose <b>Open in '+br+'</b>. Or copy the link below and paste it into '+br+'.</p>'
+   +'<div style="word-break:break-all;color:#9fc3ff;margin:10px 0">'+url.replace(/[<>&"]/g,'')+'</div>'
+   +'<button id="cp" style="font:700 18px system-ui;padding:12px 22px;border-radius:12px;border:0;background:#ff4d5a;color:#fff">Copy link</button>'
+   +'<p style="margin-top:22px;font-size:14px"><a href="'+any.replace(/"/g,'')+'" style="color:#9fb0c3">Try here anyway</a></p></div></body>';
+  document.documentElement.innerHTML=html;
+  var b=document.getElementById('cp'); if(b) b.onclick=function(){ var done=function(){ b.textContent='Copied! Now paste it in '+br; }; try{ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); }catch(e){ prompt('Copy this link',url); } };
+  window.__inAppStop=true; }catch(e){} })();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Run Derby Lobby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
