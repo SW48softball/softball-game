@@ -1,7 +1,7 @@
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=521'.slice(2); window.__gameVer=V;
+(function(){ const V='v=523'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -177,7 +177,7 @@ window.__BR_KEYS=["take_one","take_none","wu_go","against","mac_intro","mac_take
 try{
 /* volume 2026-12-07: volume sliders (DW) */
 (function(){ const KEYS=['master','music','crowd','ann','fx'];
-  const V=(()=>{ let v={}; try{ v=JSON.parse(localStorage.getItem('sbVol')||'{}')||{}; }catch(e){} const o={}; const DEF={master:0.5,music:0,crowd:0.5,ann:0.5,fx:0.5}; KEYS.forEach(k=>{ const x=+v[k]; o[k]=isFinite(x)&&v[k]!=null?Math.max(0,Math.min(1,x)):DEF[k]; }); return o; })();   /* voldef 2026-12-14 (DW): 50% everything, music off, until someone sets them (saved settings always win) */
+  const V=(()=>{ let v={}; try{ v=JSON.parse(localStorage.getItem('sbVol')||'{}')||{}; }catch(e){} const o={}; const DEF={master:0.5,music:0,crowd:1,ann:1,fx:1};   /* voldef2 2026-12-14 (DW): All is the one knob at 50% */ KEYS.forEach(k=>{ const x=+v[k]; o[k]=isFinite(x)&&v[k]!=null?Math.max(0,Math.min(1,x)):DEF[k]; }); return o; })();   /* voldef 2026-12-14 (DW): 50% everything, music off, until someone sets them (saved settings always win) */
   window.__VOL=V; const save=()=>{ try{ localStorage.setItem('sbVol',JSON.stringify(V)); }catch(e){} };
   const F=c=>V.master*(V[c]??1);
   /* ---- Web Audio: route everything that goes to the speakers through Master x category ---- */
