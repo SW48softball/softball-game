@@ -115,7 +115,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #acctMenu .pcRow{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0;border-top:1px solid var(--line);padding-top:8px}
 #vLobby .card > *{}
 
-#hrPrac.nudge{animation:hitPulse .9s ease-in-out 2}
+#hrPrac.nudge{animation:hitPulse .9s ease-in-out 2}#hrPrac{animation:hitPulse12 12s ease-in-out infinite}@keyframes hitPulse12{0%,85%,100%{transform:none}89%,96%{transform:scale(1.06)}92.5%{transform:scale(1)}}
 #evHead h2{flex:0 0 auto!important;margin-right:10px}
 #evHead{row-gap:10px!important;margin-bottom:12px!important}
 #meName{font-size:18px;font-weight:800;color:#0a0f16;background:var(--gold);border:2px solid var(--gold);border-radius:10px 0 0 10px;padding:6px 14px;margin-right:0!important;letter-spacing:.3px}
@@ -186,7 +186,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div id="acEmailRow" class="hide"><label for="acEmail">Email</label><input id="acEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" title="Your email. Only the game's owner sees it; it is never shown in the lobby."></div>
     <div id="acPwRow" class="hide"><label for="acPw">Password</label><input id="acPw" type="password" maxlength="60" autocomplete="current-password" placeholder="6 or more characters" title="Your password for the lobby (6 or more characters: letters, numbers or symbols). dwslowpitch.com never sees your password: Google's Firebase sign-in handles it."><div class="muted" style="font-size:12px;margin-top:3px">🔒 dwslowpitch.com never sees your password. It is handled by Google (Firebase sign-in).</div></div>
     <label id="acMailRow" class="hide" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer" title="Optional. You can say no and still play."><input id="acMail" type="checkbox" style="width:auto;margin-top:3px"><span>Email me about the official Wednesday night derbies and game news (you can unsubscribe any time)</span></label>
-    <div id="ownerBox" class="hide"><label for="ownerIn">Owner passcode</label><input id="ownerIn" type="password" maxlength="60" autocomplete="off"></div>
+    
     <div class="err" id="nameErr"></div>
     <div class="muted" id="acNote" style="font-size:13px;margin:6px 0"></div>
     <button class="go" id="nameGo">Enter lobby</button>
@@ -205,9 +205,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div id="offPromo" title="The official derby: every Wednesday at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:0;font-size:15px"></div>
       <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button></div>
       <div style="text-align:right;margin-top:14px"><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button></div>
-      <div id="prWrap" style="display:none"><h2 class="cond" style="font-size:22px;margin-top:16px">Practice</h2>
-      <div class="muted" style="margin-bottom:6px">Warm up on your own. Opens the game in a new tab, so you stay in the lobby.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="prBp" title="Pick any hitter and a defense, and hit as long as you want">⚾ Batting practice</button><button id="prPsb" title="Pick any pitcher and throw pitch after pitch at his ratings, with a batter standing in">🥎 Pitching sandbox</button></div></div>
+      
     </div>
     <div class="card">
       <h2 class="cond" style="font-size:22px">Users in the Lobby <span class="muted" id="onCount"></span></h2>
@@ -390,7 +388,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <script src="pccheck.js?v=2"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 98</div>
-<script type="module" src="lobby.js?v=98"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 99</div>
+<script type="module" src="lobby.js?v=99"></script>
 </body>
 </html>
