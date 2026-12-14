@@ -1,0 +1,761 @@
+<base href="../"><meta charset="utf-8"><meta name="theme-color" content="#0b1626"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<script>/* nophone 2026-12-14: DW "take off anything to do with smart phones or pads until it actually works on them". Phones/tablets get a
+   "Please use a computer" page (same test as the lobby's); testers add ?phone=1. Not in the lobby's game frame (mp=1). */
+(function(){ try{ var u=navigator.userAgent||'', q=location.search;
+  var mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
+  if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(q)) return;
+  try{ window.stop(); }catch(e){} window.__inAppStop=true;
+  var t=location.href.split('#')[0]; t+=(t.indexOf('?')<0?'?':'&')+'phone=1';
+  document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>DW\'s Slowpitch 27</title></head><body style="margin:0;background:#0b1626;color:#fff;font:17px/1.5 system-ui,-apple-system,sans-serif"><div style="max-width:520px;margin:0 auto;padding:34px 22px;text-align:center">'
+   +'<h1 style="font-size:26px;margin:0 0 10px;color:#ff4d5a">Please use a computer</h1><p>DW\'s Slowpitch 27 doesn\'t work on phones or tablets yet. Open play.dwslowpitch.com on a computer to play.</p>'
+   +'<p style="margin-top:26px;font-size:13px"><a href="'+t.replace(/"/g,'')+'" style="color:#9fb0c3">Testers: try anyway</a></p></div></body>';
+}catch(e){} })();
+</script><script>/* homeicon 2026-12-12: opened inside another app (Mail, Facebook...) = stop loading and send them to the real browser */
+(function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+  var inApp=(ios&&!/Safari\//.test(u))||/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|YahooMobile|; wv\)/.test(u);
+  if(!inApp||window.top!==window||/[?&](inapp|mp)=1/.test(location.search)||navigator.standalone) return;
+  try{ window.stop(); }catch(e){}
+  var url=location.href.split('#')[0], br=ios?'Safari':'Chrome', any=url+(url.indexOf('?')<0?'?':'&')+'inapp=1';
+  var html='<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>DW\'s Slowpitch 27</title></head><body style="margin:0;background:#0b1626;color:#fff;font:17px/1.45 system-ui,-apple-system,sans-serif"><div style="max-width:520px;margin:0 auto;padding:28px 22px;text-align:center">'
+   +'<img src="icons/icon-180.png" alt="" style="width:96px;height:96px;border-radius:22px"><h1 style="font-size:26px;margin:14px 0 6px;color:#ff4d5a">Open the game in '+br+'</h1>'
+   +'<p>This link opened inside another app (like Mail or Facebook). That app\'s little browser does not have enough memory for the game.</p>'
+   +'<p style="background:#13203a;border-radius:12px;padding:12px 14px;text-align:left"><b>How:</b> tap the <b>&middot;&middot;&middot;</b> or <b>Share</b> button in this app and choose <b>Open in '+br+'</b>. Or copy the link below and paste it into '+br+'.</p>'
+   +'<div style="word-break:break-all;color:#9fc3ff;margin:10px 0">'+url.replace(/[<>&"]/g,'')+'</div>'
+   +'<button id="cp" style="font:700 18px system-ui;padding:12px 22px;border-radius:12px;border:0;background:#ff4d5a;color:#fff">Copy link</button>'
+   +'<p style="margin-top:22px;font-size:14px"><a href="'+any.replace(/"/g,'')+'" style="color:#9fb0c3">Try here anyway</a></p></div></body>';
+  document.documentElement.innerHTML=html;
+  var b=document.getElementById('cp'); if(b) b.onclick=function(){ var done=function(){ b.textContent='Copied! Now paste it in '+br; }; try{ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); }catch(e){ prompt('Copy this link',url); } };
+  window.__inAppStop=true; }catch(e){} })();
+</script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
+(function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
+  var K='sbBootLog', T0=Date.now(), ver='v=529'.slice(2);
+  var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
+  var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
+  function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
+  put('start'); window.__bootLog=put;
+  if(prev && prev.st && prev.st!=='ok'){ var show=function(){ if(!document.body){ setTimeout(show,200); return; } var d=document.createElement('div');
+      d.textContent='Last time the game closed while '+(NAMES[prev.st]||prev.st)+' ('+prev.s+' s in, v'+(prev.v||'?')+(prev.lobby?', lobby':'')+'). Tell DW if this keeps happening.';
+      d.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;max-width:92vw;background:#5a1d22;color:#fff;border:1px solid #ff4d5a;border-radius:10px;padding:6px 12px;font:600 13px system-ui,sans-serif;text-align:center;pointer-events:none';
+      (document.documentElement||document.body).appendChild(d); var gone=function(){ setTimeout(function(){ d.remove(); },20000); }; if(document.readyState==='complete') gone(); else addEventListener('load',gone); }; show(); }
+  document.addEventListener('DOMContentLoaded',function(){ put('parsed'); }); addEventListener('load',function(){ put('loaded'); });
+  var st='loaded', pbAt=0, tm=setInterval(function(){ try{
+      if(st==='loaded' && typeof F3D!=='undefined' && !F3D.ready && document.readyState==='complete'){ st='park'; put('park'); }
+      if(typeof PB!=='undefined' && PB.ok && !pbAt){ pbAt=Date.now(); st='playball'; put('playball'); }
+      if(pbAt){ if(Date.now()-pbAt>45000){ put('ok'); clearInterval(tm); } else if((Date.now()-pbAt)%5000<400) put('playball'); }
+    }catch(e){} },400);
+}catch(e){} })();
+</script>
+<script>/* cleanup 2026-12-14: player picture files load by content hash (tools/ship.py), so a new game version re-downloads only pictures that changed */ window.__AV=function(p){ var H=window.__ASSET_H, h=H&&H[p]; return h?'?h='+h:'?v=529'; }; /* phonever 2026-12-14: phones/iPads (PHONE_LITE) load the smaller copy in phone/ when tools/phone_assets.py made one */ /* phonever 2026-12-14 (DW): phones/iPads start in Light graphics straight away: no smoothness check, no reload, no 'Switched to Light graphics' note */ try{ var _u=navigator.userAgent||''; if((/iP(hone|od|ad)/.test(_u)||(/Macintosh/.test(_u)&&navigator.maxTouchPoints>1)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)) && localStorage.getItem('sbLiteChk')!=='phone'){ localStorage.setItem('sbLite','1'); localStorage.setItem('sbLiteChk','phone'); } }catch(e){} window.__PH=function(p){ try{ return (typeof PHONE_LITE!=='undefined' && PHONE_LITE && window.__ASSET_H && window.__ASSET_H['phone/'+p]) ? 'phone/'+p : p; }catch(e){ return p; } };</script><script>/* cleanup2 2026-12-14: one shared ticker for the game's always-on UI timers */ window.__every=(function(){ var L=[], tm=null; function tick(){ var n=Date.now(); for(var i=0;i<L.length;i++){ var e=L[i]; if(n>=e.next){ e.next+=e.ms; if(e.next<=n) e.next=n+e.ms; try{ e.fn(); }catch(x){ try{ console.error('timer',x); }catch(_){} } } } } return function(fn,ms){ if(typeof fn!=='function') return 0; L.push({fn:fn,ms:Math.max(50,+ms||0),next:Date.now()+(+ms||0)}); if(!tm) tm=setInterval(tick,50); return L.length; }; })();</script><script id="assetHashes">window.__ASSET_H={"players/arlis_moves.js":"264b6ea39f","players/arlis_runner.js":"2f45cbf2bd","players/arlis_slide.js":"99ce911a07","players/capmodel_harvey.js":"520c454e2a","players/capmodel_yoder.js":"c74c35b16a","players/dw_moves.js":"58df75d8c8","players/glove_mizuno.js":"5344ea9088","players/greg_connell.js":"b0836f9485","players/jerry_williams.js":"523f52ac21","players/photos.js":"73994b0a22","players/rw_abrigo.js":"1fe79d79ee","players/rw_acevedo.js":"702c18346a","players/rw_acollins.js":"9b2d52bf81","players/rw_andrews.js":"8ebc58d8ea","players/rw_anninos.js":"994ad8300c","players/rw_arlis.js":"ff3bab2c4f","players/rw_barnes.js":"f1c65561ba","players/rw_bennett.js":"2e6f28f6eb","players/rw_bjones.js":"45fbe85023","players/rw_branch.js":"ddf4c1e2a8","players/rw_briggs.js":"608054e5f9","players/rw_campbell.js":"445d11a3ea","players/rw_capparelli.js":"1844ddb492","players/rw_cayton.js":"3a2cb41611","players/rw_center.js":"a18701b349","players/rw_clark.js":"3341b79ba6","players/rw_collins.js":"ea2fc76a1e","players/rw_dawe.js":"ed39e2adad","players/rw_dezern.js":"7e7a6f411b","players/rw_dickens.js":"ec531e7f99","players/rw_erickson.js":"324625c9a9","players/rw_ervine.js":"b5d4eebbc3","players/rw_ewilliams.js":"0973e24f41","players/rw_farmer.js":"5836cee710","players/rw_fcw.js":"e2e74fab7f","players/rw_fcw_bat.js":"f2cf1fafd3","players/rw_ffry.js":"cb6134ee0e","players/rw_greg.js":"4bc3c110c5","players/rw_greg_bat.js":"45097d805a","players/rw_guillen.js":"b13f1f19f2","players/rw_guillen_bat.js":"8a34fe7117","players/rw_harris.js":"457aba82de","players/rw_harvey.js":"b8930a1531","players/rw_helmer.js":"c3af30da05","players/rw_herren.js":"6633045f29","players/rw_herren_bat.js":"6f78b0b5ae","players/rw_honeycutt.js":"185ed878fe","players/rw_jerry.js":"329a8fc3c3","players/rw_jerry_bat.js":"a3fc785602","players/rw_jfry.js":"e858ee6a36","players/rw_jmiller.js":"68a55492b2","players/rw_jwilliams.js":"1333e48cd1","players/rw_latimore.js":"29becc913b","players/rw_macenko.js":"a55ab44ef0","players/rw_mack.js":"d9692f74c9","players/rw_marshburn.js":"5a5f656c3c","players/rw_matte.js":"09f63c6632","players/rw_matusik.js":"16287434f4","players/rw_nevoso.js":"b9d51874e8","players/rw_nevoso_bat.js":"dd3bd51219","players/rw_pearson.js":"34bf2499fd","players/rw_radich.js":"4486552e0c","players/rw_rainer.js":"a91dd4efbd","players/rw_reckart.js":"0ef3f378f2","players/rw_riley.js":"abf028ba24","players/rw_rscott.js":"4939f06827","players/rw_slewis.js":"f6ed432f6d","players/rw_storey.js":"22dc5c34b5","players/rw_streets.js":"35bff46a70","players/rw_tucker.js":"b0067db968","players/rw_valencia.js":"c3596b161d","players/rw_valencia_bat.js":"6704f6998e","players/rw_walsh.js":"cc5edd8a98","players/rw_walsh_bat.js":"8d8ef5fbd2","players/rw_wik.js":"ddca7f31b8","players/rw_wolf.js":"b974428f1e","players/rw_yates.js":"ec103d37c2","players/rw_yoder.js":"570b0d3048","players/stance_thumbs.js":"219a56a23f","players/photos/bradley_reckart.js":"a5c939fbc2","players/photos/brandon_streets.js":"33d7e07d85","players/photos/brett_helmer.js":"f2db8c3642","players/photos/buddy_wolf.js":"93ba753d9c","players/photos/chris_anninos.js":"6ca63082d3","players/photos/cody_collins.js":"255e8dd44c","players/photos/don_walsh.js":"bb48b46331","players/photos/erik_nevoso.js":"0bae7dee3c","players/photos/f_quincy_latimore_ii.js":"930562bf69","players/photos/filip_cabell_washington.js":"8572003760","players/photos/greg_connell.js":"091b8f6225","players/photos/jason_branch.js":"6222fe75da","players/photos/marc_wik.js":"567781cb99","players/photos/mason_farmer.js":"83f45e7c51","players/photos/mike_macenko.js":"94076162ae","players/photos/monty_tucker.js":"235644d3c9","media/batter-screen.js":"3b384814c6","media/boot.js":"297de65f05","media/field3d.js":"db38688e81","media/generic-batters.js":"bbea344448","phone/players/rw_abrigo.js":"c512758796","phone/players/rw_acevedo.js":"39b301c5f5","phone/players/rw_acollins.js":"f9018ca045","phone/players/rw_andrews.js":"438dc7b209","phone/players/rw_anninos.js":"ec6b155d5a","phone/players/rw_arlis.js":"319a286008","phone/players/rw_barnes.js":"6a16c060e7","phone/players/rw_bennett.js":"34a0864725","phone/players/rw_bjones.js":"c8957225d0","phone/players/rw_branch.js":"a21aee50d9","phone/players/rw_briggs.js":"9eb4fedb4e","phone/players/rw_campbell.js":"e6984ace79","phone/players/rw_capparelli.js":"f53c7b357e","phone/players/rw_cayton.js":"a0e155b60b","phone/players/rw_center.js":"064c4bffdd","phone/players/rw_clark.js":"5c82d98f77","phone/players/rw_collins.js":"f3b1846380","phone/players/rw_dawe.js":"e61dca3747","phone/players/rw_dezern.js":"3de6da840b","phone/players/rw_dickens.js":"ae1304ecb5","phone/players/rw_erickson.js":"b2bee4a0e1","phone/players/rw_ervine.js":"c9b64492ed","phone/players/rw_ewilliams.js":"0aee9edfad","phone/players/rw_farmer.js":"101bd32030","phone/players/rw_fcw.js":"14309736ed","phone/players/rw_fcw_bat.js":"efe31b29d7","phone/players/rw_ffry.js":"3bcb7a7d9b","phone/players/rw_greg.js":"3af41095df","phone/players/rw_greg_bat.js":"8942ee6a0d","phone/players/rw_guillen.js":"04ea59af87","phone/players/rw_guillen_bat.js":"90a68a8f90","phone/players/rw_harris.js":"2f88186229","phone/players/rw_harvey.js":"b950ecff5b","phone/players/rw_helmer.js":"fb5cce750d","phone/players/rw_herren.js":"996bdb7bdd","phone/players/rw_herren_bat.js":"b5ed553ac1","phone/players/rw_honeycutt.js":"bfb476db8b","phone/players/rw_jerry.js":"181e00cd46","phone/players/rw_jerry_bat.js":"4346da473d","phone/players/rw_jfry.js":"d0dcfa8791","phone/players/rw_jmiller.js":"6bb34aa17c","phone/players/rw_jwilliams.js":"2981c80a4f","phone/players/rw_latimore.js":"5b4992512c","phone/players/rw_macenko.js":"6ac8aff386","phone/players/rw_mack.js":"da6ee2dab5","phone/players/rw_marshburn.js":"e931b538ba","phone/players/rw_matte.js":"0ee5a97dd4","phone/players/rw_matusik.js":"d0c3c4920f","phone/players/rw_nevoso.js":"5383ae8f2b","phone/players/rw_nevoso_bat.js":"140b1127b2","phone/players/rw_pearson.js":"b663c6ad2b","phone/players/rw_radich.js":"c5f2bc7a29","phone/players/rw_rainer.js":"01bad83edd","phone/players/rw_reckart.js":"79f58d3ef4","phone/players/rw_riley.js":"ed55a81927","phone/players/rw_rscott.js":"894c587e3e","phone/players/rw_slewis.js":"b98846e8ee","phone/players/rw_storey.js":"b9bbdf5cb8","phone/players/rw_streets.js":"fc5719531d","phone/players/rw_tucker.js":"e5918b56db","phone/players/rw_valencia.js":"467fb86b31","phone/players/rw_valencia_bat.js":"e5651900c4","phone/players/rw_walsh.js":"7111e4b651","phone/players/rw_walsh_bat.js":"3dbb7fe55f","phone/players/rw_wik.js":"ace0ecd349","phone/players/rw_wolf.js":"5f655ddcf4","phone/players/rw_yates.js":"dc9694d8fd","phone/players/rw_yoder.js":"683bc90eba","phone/parks/ana.js":"e4a70fa3cf","phone/parks/anaReal.js":"c19aa61f43","phone/parks/arl.js":"4be3a7a5e5","phone/parks/arlReal.js":"93990af59b","phone/parks/atl.js":"b89cfd8f16","phone/parks/atlReal.js":"2d70b5056c","phone/parks/aub.js":"065e643bd6","phone/parks/aubReal.js":"25a4efbc97","phone/parks/bak.js":"b7647ccd02","phone/parks/bakReal.js":"d98c94c8e5","phone/parks/ben.js":"3eb19d1029","phone/parks/benReal.js":"6456a1b339","phone/parks/cen.js":"bc63dfb5eb","phone/parks/cenReal.js":"c8c6b69cdb","phone/parks/cle.js":"8f2cafe895","phone/parks/cleReal.js":"73d058dd35","phone/parks/cms.js":"9e44701c8b","phone/parks/cmsReal.js":"2f320fdcd7","phone/parks/colt.js":"e64325d05a","phone/parks/coltReal.js":"3f6acaad66","phone/parks/com.js":"91196daae6","phone/parks/comReal.js":"2df3a4ede9","phone/parks/cro47.js":"83d15a04d7","phone/parks/cro47Real.js":"9b96946170","phone/parks/cro57.js":"a9392a9486","phone/parks/cro57Real.js":"b5443bea29","phone/parks/cs.js":"5a3da39fd6","phone/parks/cs2Real.js":"ee2ea86a29","phone/parks/cs3.js":"82a9e1b963","phone/parks/cs4.js":"a67665541a","phone/parks/csReal.js":"980bd97dad","phone/parks/dea.js":"5b83853985","phone/parks/dea2Real.js":"00d9790cdf","phone/parks/deaReal.js":"eeab7c5bb6","phone/parks/fen.js":"71ffa56427","phone/parks/fen65Real.js":"50fdc8ddba","phone/parks/fenReal.js":"da9074ea02","phone/parks/hou.js":"e729eaba46","phone/parks/houReal.js":"d4b5246b0d","phone/parks/llp.js":"4996764e4b","phone/parks/llpReal.js":"fe2d36c442","phone/parks/ssp.js":"2323f8b5f1","phone/parks/ssp2Real.js":"249a8bc95e","phone/parks/ssp4.js":"c85d0e97e0","phone/parks/sspReal.js":"ab2dc77296","phone/parks/wvc.js":"9926962ba8","phone/parks/wvcReal.js":"a0e6b32153","phone/media/field3d.js":"e9e3936093"};window.__PHOTO_IDX={"Bradley Reckart":"bradley_reckart","Brandon Streets":"brandon_streets","Brett Helmer":"brett_helmer","Buddy Wolf":"buddy_wolf","Chris Anninos":"chris_anninos","Cody Collins":"cody_collins","Don Walsh":"don_walsh","Erik Nevoso":"erik_nevoso","F Quincy Latimore II":"f_quincy_latimore_ii","Filip Cabell-Washington":"filip_cabell_washington","Greg Connell":"greg_connell","Jason Branch":"jason_branch","Marc Wik":"marc_wik","Mason Farmer":"mason_farmer","Mike Macenko":"mike_macenko","Monty Tucker":"monty_tucker"};</script><script id="dbReplayHead">
+/* dbreplay 2026-12-11 (head): runs before anything else in the game.
+   window.__rpMul(seed) = a small seeded random number maker (same numbers on every computer).
+   Watch mode (?mp=1&watch=1, a viewer in the online lobby): the game never writes to the real localStorage/sessionStorage
+   (the lobby and the viewer's own game share them); its settings come from ?rpls=<json> and stay in memory. */
+(function () {
+  window.__rpMul = function (a) { a = a | 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('mp') !== '1' || Q.get('watch') !== '1') return;
+  window.__rpWatch = true;
+  document.documentElement.classList.add('rpWatch');
+  let seedLS = {}; try { seedLS = JSON.parse(Q.get('rpls') || '{}') || {}; } catch (e) { }
+  function overlay(store, init) {
+    const mem = new Map(); for (const k in init) mem.set(k, init[k] === null ? null : String(init[k]));
+    const real = { get: store.getItem.bind(store) };
+    try {
+      store.getItem = function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return real.get(k); };
+      store.setItem = function (k, v) { mem.set(String(k), String(v)); };
+      store.removeItem = function (k) { mem.set(String(k), null); };
+      store.clear = function () { };
+    } catch (e) { }
+  }
+  try { overlay(window.localStorage, Object.assign({ sbGpuPopOff: '1', sbLobbyRound: null, sbLobbyKeep: null }, seedLS)); } catch (e) { }
+  try { overlay(window.sessionStorage, seedLS.__ss || {}); } catch (e) { }
+})();
+
+</script>
+<script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */
+(function(){ var OK=/^(Digit[0-9]|Numpad[0-9]|NumpadEnter|Space|Escape|Enter|Tab|KeyK|KeyS|F\d+|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|CapsLock)$/;
+ function f(e){ try{ if(!window.__derbyOn || window.__psbOn) return; if(e.ctrlKey||e.altKey||e.metaKey) return; var t=e.target, tg=(t&&t.tagName)||''; if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg) || (t&&t.isContentEditable)) return;
+   var c=e.code||''; if(OK.test(c) || e.key===' ' || e.key==='Escape') return;
+   if(/^Arrow/.test(c)){ var pc=document.getElementById('pcardWrap'); if(pc && !pc.hidden) return; }   /* the player card arrows through players */
+   e.stopImmediatePropagation(); }catch(_){} }
+ ['keydown','keyup','keypress'].forEach(function(ty){ addEventListener(ty,f,true); }); })();</script>
+<script>/* saytype 2026-12-04 */for(const _ev of ['keydown','keyup','keypress']) addEventListener(_ev,e=>{ const t=e.target; if(t && t.closest && t.closest('#sayNamesWrap') && /^(INPUT|TEXTAREA)$/.test(t.tagName||'') && e.key!=='Escape'){ e.stopImmediatePropagation(); } },true);</script><script>/* DW 2026-12-02: loading bar */(function(){var R=document.documentElement,d=document.createElement('div'),st=document.createElement('style');
+st.textContent='#ldBar{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1320 radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0b1320 75%);color:#e8eef5;font:600 17px system-ui,sans-serif;visibility:visible!important;transition:opacity .4s}#ldBar .t{font:800 36px system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-align:center}#ldBar .t b{color:#ff3340}#ldBar .bb{width:min(440px,80vw);height:16px;border-radius:8px;background:#16233a;overflow:hidden;border:2px solid #2c5fb8}#ldBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3f82ff,#ff3340)}#ldBar .p{font-variant-numeric:tabular-nums}';
+d.id='ldBar'; d.innerHTML='<div style="font:600 18px system-ui,sans-serif;color:#cfe6ff;letter-spacing:.06em;margin-bottom:-6px"><!--welcome 2026-12-04-->Welcome to</div><div class="t">DW&#39;s Slowpitch <b>27</b></div><div class="bb"><i></i></div><div class="p">Loading 0%</div><div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#cfe6ff;text-align:left;line-height:1.7;max-width:92vw"><!--tipleft-->Press <b style="color:#ff4d5a">F11</b> for full screen mode<br><!--tipk 2026-12-04-->Press <b style="color:#ff4d5a">K</b> to see all the keys<br><!--tipmenu 2026-12-04-->Click <b style="color:#ff4d5a">Menu</b> for the ballpark, turf and walls, uniforms, wind and weather, camera views, announcer voice and more<br><b style="color:#ff4d5a">Space bar</b> to pause game<br><b style="color:#ff4d5a">Drag</b> the stats and information boxes anywhere on the screen<!--tipdrag-->'+(function(){ try{ return localStorage.getItem('sbGameType')==='derby'&&localStorage.getItem('sbDbStrikes')!=='1'?'<br><!--strikes 2026-12-09--><b style="color:#ff4d5a">Take 2</b> You can let 2 pitches go by each turn without swinging. They don\'t use up a pitch.':''; }catch(e){ return ''; } })()+'</div><div style="margin-top:14px;font:700 16px system-ui,sans-serif;color:#fff">Please send DW your feedback!</div>';
+R.appendChild(st); R.appendChild(d); var bar=d.querySelector('i'), txt=d.querySelector('.p'), cur=0, tgt=3, fin=false, t0=Date.now();
+window.__ldp=function(p){ if(p>tgt) tgt=p; draw(); };
+function draw(){ bar.style.width=cur.toFixed(1)+'%'; txt.textContent=(fin?'Ready ':'Loading ')+Math.floor(cur)+'%'; }
+function vis(e){ if(!e||!e.isConnected||e.hidden) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0'; }
+function ready(){ if(!document.body) return false; if(!R.classList.contains('boot')) return true; var a=document.querySelectorAll('#teamPick,.intro'); for(var i=0;i<a.length;i++) if(vis(a[i])) return true; return false; }
+function done(){ if(fin) return; fin=true; tgt=100; }
+function step(){ if(!d.isConnected) return; if(!fin && document.readyState!=='loading' && ready()) done();
+  if(cur<tgt) cur=Math.min(tgt,cur+Math.max(0.4,(tgt-cur)*0.12)); else if(!fin) cur+=Math.max(0,(Math.min(tgt+45,95)-cur))*0.004;
+  draw(); if(fin && cur>=100){ d.style.opacity='0'; setTimeout(function(){ d.remove(); st.remove(); },450); return; } requestAnimationFrame(step); }
+draw(); requestAnimationFrame(step); document.addEventListener('DOMContentLoaded',function(){ window.__ldp(94); });
+addEventListener('load',function(){ window.__ldp(97); setTimeout(done,6000); }); setTimeout(done,45000); })();</script>
+
+<style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}#btnMusic.hot,#btnCrowd.hot{background:#e0283a;color:#fff;border-color:#ff4d5a}.titlebox .fvtop.active{background:#e0283a!important;color:#fff!important;border-color:#e0283a!important}</style>
+<script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-30: no bare page while loading */ (function(){ const R=document.documentElement; R.classList.add('boot'); let seen=false, t0=0;
+  const show=()=>{ R.classList.remove('boot'); try{ mo.disconnect(); }catch(e){} };
+  const vis=e=>{ if(!e||!e.isConnected||e.hidden) return false; const c=getComputedStyle(e); return c.display!=='none' && c.opacity!=='0'; };
+  const has=()=>[...document.querySelectorAll('.intro,#teamPick')].some(vis);
+  const mo=new MutationObserver(()=>{ if(has()) seen=true; }); mo.observe(R,{childList:true,subtree:true});
+  const iv=setInterval(()=>{ if(has()) seen=true; else if(seen){ clearInterval(iv); show(); } },250);   /* the opening screens closed (removed or hidden) */
+  addEventListener('load',()=>setTimeout(()=>{ if(!seen && !has()) show(); },4000));   /* modes with no opening screen */
+  setTimeout(show,30000); })();</script>
+<style>html.hsWait,html.hsWait body{background:#0a0f16 radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0a0f16 75%) fixed!important}
+html.hsWait body>*:not(#teamPick){visibility:hidden!important}</style>
+<script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-30: the home screen comes first, nothing before it */
+(function(){ try{ if(/[?&]home=0/.test(location.search) || sessionStorage.getItem('sbHomeGo')) return; }catch(e){}
+  const R=document.documentElement; R.classList.add('hsWait'); const off=()=>{ R.classList.remove('hsWait'); try{ mo.disconnect(); }catch(e){} };
+  const mo=new MutationObserver(()=>{ const t=document.getElementById('teamPick'); if(t && t.classList.contains('home')) off(); }); mo.observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  addEventListener('load',()=>setTimeout(off,20000)); setTimeout(off,60000); })();</script>
+<script>window.__ldp&&__ldp(4)</script><script>/* fast_2026-11-24: gold moneyball with black stitching: the yellow body turns gold, everything else (stitches, printing) black */
+window.__goldOf=function(img){ try{ const cache=window.__goldOf.c||(window.__goldOf.c=new Map()); if(cache.has(img)) return cache.get(img); const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height; if(!w||!h) return img;
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0); const D=g.getImageData(0,0,w,h), d=D.data;
+  for(let i=0;i<d.length;i+=4){ if(d[i+3]<8) continue; const r=d[i],gg=d[i+1],b=d[i+2], L=(0.3*r+0.59*gg+0.11*b)/200;
+    if(r>110 && gg>110 && b<r*0.75 && b<gg*0.75){ const t=Math.max(0,Math.min(1,(L-0.55)/0.75)), k=t*t*(3-2*t), sp=Math.pow(k,6);   /* metallic: deep gold -> bright gold -> pale highlight */
+      d[i]=Math.min(255,150+105*k); d[i+1]=Math.min(255,98+122*k+30*sp); d[i+2]=Math.min(255,12+40*k+150*sp); } }   /* seams and stitching keep their own colour */
+  g.putImageData(D,0,0); c.complete=true; c.naturalWidth=w; c.naturalHeight=h; cache.set(img,c); return c; }catch(e){ return img; } };
+</script>
+<script>window.__ldp&&__ldp(4)</script><script>/* home2_2026-11-24: greyed fields (coming later) fall back to Champions Built */
+try{ (function(){ const OFF=['arlReal','bakReal','csReal','cs2Real','comReal','fenReal','llp','llpReal']; window.__OFF_FIELDS=OFF;   /* offfield 2026-12-04 */ if(OFF.includes(localStorage.getItem('sbPark'))) localStorage.setItem('sbPark','cs3');
+  const u=new URL(location.href); if(OFF.includes(u.searchParams.get('park'))){ u.searchParams.set('park','cs3'); history.replaceState(null,'',u.href); } })(); }catch(e){}
+</script>
+<script>window.__ldp&&__ldp(4)</script><script>/* menuresume_2026-11-24: DW 2026-11-24 defaults: field Champions Stadium (Built), home run limit 16. Reset once, then the player's own picks stick. */
+try{ if(!localStorage.getItem('sbDef1124')){ localStorage.setItem('sbPark','cs3'); localStorage.setItem('sbHrLimit','16');
+    /* DW 2026-11-24: Dan Smith navy shirts + navy pants, Resmondo light blue shirts + black pants ('bat' = visitors) */
+    const DS={Shirt:'Navy',Pants:'Navy'}, RS={Shirt:'Light blue',Pants:'Black'}, rv=localStorage.getItem('sbVisitors')==='Resmondo', V=rv?RS:DS, H=rv?DS:RS; let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
+    u.batShirt=V.Shirt; u.batPants=V.Pants; u.fldShirt=H.Shirt; u.fldPants=H.Pants; localStorage.setItem('sbUniform',JSON.stringify(u));
+    localStorage.setItem('sbDef1124','1'); } }catch(e){}
+try{ const C={'Juno Athletics':{Shirt:'Orange',Pants:'Black',Stripe:'Same as pants',Hat:'Black'},'Shore OL':{Shirt:'Gold',Pants:'Black',Stripe:'Same as shirt',Hat:'Red'},'Dan Smith':{Shirt:'Red',Pants:'White',Stripe:'Red',Stripe2:'Navy',Pipe:'Stripe with outline',Hat:'Navy'},'Resmondo':{Shirt:'Light blue',Pants:'White',Stripe:'Royal blue',Pipe:'Wide stripe',Hat:'Royal blue'}}, rv=localStorage.getItem('sbVisitors')==='Resmondo', v=localStorage.getItem('sbVisTeam')||(rv?'Resmondo':'Dan Smith'), h=localStorage.getItem('sbHomeTeam')||(rv?'Dan Smith':'Resmondo');   /* DW 2026-12-01: Dan Smith + Resmondo real uniforms */ let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
+  for(const [sd,t] of [['bat',v],['fld',h]]) if(C[t]){ u[sd+'Pipe']='Stripe'; for(const q in C[t]) u[sd+q]=C[t][q]; } localStorage.setItem('sbUniform',JSON.stringify(u)); }catch(e){}   /* DW 2026-11-30 Juno / Shore OL colours */</script>
+<script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-23 home screen: hold Play Ball and the intro until the opening screen closes */
+try{ window.__derbyOn=localStorage.getItem('sbGameType')==='derby'; window.__bpOn=localStorage.getItem('sbGameType')==='bp'; }catch(e){}
+window.__homeHold=(function(){ try{ if(/[?&]home=0/.test(location.search)) return false; if(sessionStorage.getItem('sbHomeGo')){ sessionStorage.removeItem('sbHomeGo'); window.__homeFresh=true; return false; } }catch(e){} return true; })();
+/* keys that belong to the computer's side are ignored (registered first, so it runs before the game's own key handlers) */
+addEventListener('keydown',function(e){ const M=window.__MODE; if(!M||!M.cpuSide||window.__psbOn) return; const t=e.target&&e.target.tagName; if(/INPUT|SELECT|TEXTAREA/.test(t||'')) return;
+  const c=e.code||'', live=!!window.__playLive;
+  if(M.cpuFields() && /^Key[QWEASDZXCF]$/.test(c) && !(c==='KeyS' && window.__derbyOn)){ e.stopImmediatePropagation(); e.preventDefault(); }   /* pitch spots and throws are the computer's */
+  else if(M.cpuBats() && (/^(Digit|Numpad)[0-9]$/.test(c) || /^Arrow/.test(e.key||''))){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
+/* DW 2026-11-23 "pause is stuck on the screen": Space never pauses behind the home screen, and a click on the PAUSED sign (without dragging it) also resumes */
+addEventListener('keydown',function(e){ if(e.code!=='Space' && e.key!==' ') return; if(document.querySelector('#teamPick.home') && !window.__paused){ e.stopImmediatePropagation(); } },true);
+(function(){ let d=null; addEventListener('pointerdown',function(e){ const pb=document.getElementById('pauseBanner'); d=(pb && pb.contains(e.target))?[e.clientX,e.clientY]:null; },true);
+  addEventListener('pointerup',function(e){ if(!d) return; const m=Math.hypot(e.clientX-d[0],e.clientY-d[1]); d=null; if(m<6 && window.__paused && window.__setPaused) setTimeout(()=>window.__setPaused(false),0); },true); })();
+if(window.__derbyOn) document.documentElement.classList.add('derbyOn');
+if(window.__bpOn) document.documentElement.classList.add('bpOn');
+try{ const m=/[?&]owner=([^&]+)/.exec(location.search); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); } }catch(e){}
+window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return !/github\.io$/i.test(location.hostname||''); })();
+if(window.__owner) document.documentElement.classList.add('owner');
+try{ const st=document.createElement('style'); st.textContent='html:not(.owner) .camOwn{display:none!important}'; document.head.appendChild(st); }catch(e){}   /* camowner: field camera controls for DW only */
+</script>
+<title>Night Pitching Sandbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: the camera view is the hero, full width; the pitch call pad, count and stats sit underneath like a dugout control board. Single dark "night scoreboard" theme by choice. */
+:root{
+  --ground:#10161a; --panel:#182127; --panel2:#202c33; --line:#2d3c45;
+  --ink:#eef3f1; --dim:#93a6a6; --optic:#e9f03b; --strike:#53b8ff; --ball:#ff6b5e; --clay:#b8573a;
+  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--ground);color:var(--ink)}
+body{font-family:var(--body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
+.wrap{max-width:max(1240px,min(97vw,calc((100vh - 76px)*16/9)));margin:0 auto;display:grid;gap:14px}
+body.fillw .wrap{max-width:min(calc(100vw - 16px),calc((100vh - 76px)*16/9/0.74))}
+body.fillw .stage{clip-path:inset(var(--crop,0px) 0 var(--crop,0px) 0 round 10px);margin:calc(-1*var(--crop,0px)) 0}
+body.fillw .stage .hud,body.fillw .stage .viewtog,body.fillw .stage .ovl{translate:0 var(--crop,0px)}
+body.fillw .stage .lasthit,body.fillw .stage .nowbat,body.fillw .stage .teambox{translate:0 calc(-1*var(--crop,0px))}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px}
+h1{font-family:var(--display);font-weight:700;font-size:1.9rem;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
+h1 span{color:var(--optic)}
+.sub{color:var(--dim);margin:0;font-size:.86rem}
+.field3d{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5;background:#000}
+.field3d.show{opacity:1;pointer-events:auto}
+/* DW: Field + pop-out layout */ .popbox{display:none} .stage.popout .popbox{display:block;position:absolute;right:1.6%;bottom:3%;height:78%;aspect-ratio:1160/1080;overflow:hidden;z-index:7;border:2px solid rgba(255,255,255,.85);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.65);transition:opacity .25s;background:#000}
+.stage.popout .popbox.away{opacity:0;pointer-events:none} .stage.popout .popbox canvas{position:absolute;top:0;left:-32.759%;width:165.517%;height:100%}
+.stage{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;max-width:100%}
+canvas{display:block;width:100%;height:100%}
+.flagfeed{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+/* DW: game OBP next to Team */ .teambox .obp{color:#ff4d5a;font-weight:800;margin-left:6px} .viewtog{position:absolute;left:10px;top:52px;z-index:36;font:700 13px/1 var(--display,system-ui);padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.55);background:rgba(10,14,20,.72);color:#fff;cursor:pointer} .viewtog:hover{background:rgba(30,40,55,.9)} .viewtog.active{background:#d6ff3a;color:#111;border-color:#d6ff3a}   /* DW 2026-11-19: view toggle sits on the game screen */
+.teambox{position:absolute;right:10px;bottom:52px;background:rgba(10,14,20,.38);color:#fff;border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.25;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.9)}   /* DW: team hitting stats this game, see-through, opposite the batter box */
+.teambox table{border-collapse:collapse}.teambox th,.teambox td{padding:1px 5px;text-align:right;font-variant-numeric:tabular-nums}.teambox th{font-weight:600;opacity:.85}.teambox td:first-child,.teambox th:first-child{text-align:left}
+.teambox tr.up td{color:#ff4d5a;font-weight:700}.teambox tr.tot td{border-top:1px solid rgba(255,255,255,.35);font-weight:700}.teambox caption{text-align:left;font-weight:700;letter-spacing:.04em;padding-bottom:2px;font-size:11px;opacity:.9}
+.replayvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:50;cursor:pointer}
+.nowbat{position:absolute;left:10px;bottom:10px;background:rgba(10,14,20,.78);line-height:1.35;max-width:46%;white-space:normal}   /* DW: who is up, lower left */
+.nowbat b{font-size:1.05em}.nowbat small{opacity:.8}
+.lasthit{position:absolute;right:10px;bottom:10px;background:rgba(10,14,20,.72)}
+.nudge{font:700 11px/1 system-ui;padding:1px 6px;margin-left:3px;border-radius:4px;border:1px solid rgba(255,255,255,.3);background:rgba(20,26,34,.85);color:#fff;cursor:pointer}
+.turfbtn{font:inherit;background:#18222e;color:inherit;border:1px solid #2c3a4a;border-radius:6px;padding:3px 8px;cursor:pointer;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turfpan{position:fixed;z-index:60;background:#121821;border:1px solid #2a3442;border-radius:8px;max-height:72vh;overflow:auto;padding:4px;width:340px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.turfpan[hidden],.turfbig[hidden]{display:none}
+.turfrow{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:5px;cursor:pointer;font:13px/1.25 system-ui,sans-serif;color:#e8edf3}
+.turfrow:hover,.turfrow.on{background:#22303f}
+.turfrow img{width:72px;height:33px;border-radius:3px;flex:none;object-fit:cover}
+.turfbig{position:fixed;z-index:61;width:min(440px,44vw);border-radius:8px;border:2px solid #ff4d5a;box-shadow:0 8px 30px #000;pointer-events:none}
+.windchip{position:absolute;right:10px;top:10px;z-index:30;background:rgba(10,14,20,.72);pointer-events:none} .windchip .warr{display:inline-block;color:#ff4d5a;font-weight:800;margin-right:4px} .stage.notext .windchipX{display:none!important} body.fillw .stage .windchip{translate:0 var(--crop,0px)}
+@media (hover:hover) and (pointer:fine){ .stage.lefty .teambox{right:auto;left:10px} .stage.lefty .nowbat{left:auto;right:10px} .stage.lefty .lasthit{right:auto;left:10px} }   /* DW: last distance + swing type, lower right */
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-family:var(--display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.95rem;
+  background:rgba(10,14,16,.72);border:1px solid rgba(255,255,255,.12);color:var(--ink);padding:3px 9px;border-radius:5px;font-variant-numeric:tabular-nums}
+.chip b{color:var(--optic);font-weight:700}
+.verdict{position:absolute;right:12px;top:10px;font-family:var(--display);font-weight:700;font-size:2rem;letter-spacing:.06em;
+  padding:2px 14px;border-radius:6px;background:rgba(10,14,16,.72);opacity:0;transition:opacity .2s}
+.verdict.show{opacity:1} .verdict{z-index:31} .stage:has(.verdict.show) .windchip{opacity:0;transition:opacity .15s}
+.verdict.s{color:var(--strike)} .verdict.b{color:var(--ball)}
+.viewbar button.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}
+.viewbar{display:none;flex-wrap:wrap;gap:6px;align-items:center;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#0d1218;border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}   /* DW 2026-11-18: everything up top lives in one drop-down next to the title */
+header{position:relative} header.open .viewbar{display:flex} .titlebox{display:flex;align-items:center;gap:10px} .menubtn{font-size:.85rem;padding:5px 11px}
+.viewbar button{font-size:.78rem;padding:5px 9px}
+.board{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:14px}
+@media (max-width:980px){.board{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.panel h2{font-family:var(--display);font-size:1rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:0}
+label{font-size:.8rem;color:var(--dim)}
+select,button{font-family:inherit;font-size:.9rem;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:7px 10px;cursor:pointer}
+select{width:100%}
+/* DW: sliders sit see-through on the left of the view, so changes show as you make them; default value in parentheses */
+.ovl{position:absolute;left:8px;top:40px;bottom:44px;width:min(340px,40%);overflow:auto;z-index:6;background:rgba(5,8,14,.42);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4px 10px;scrollbar-width:thin}
+.ovl.hide{display:none}
+.ovl .ovlhead{display:flex;align-items:center;gap:6px;font-size:11px;color:#cfd8e3;padding:2px 0 4px}
+.ovl .ovlhead span{opacity:.7;flex:1}
+.ovl .rate{grid-template-columns:158px 1fr 42px;margin:2px 0;gap:6px;font-size:11px}
+.ovl .rate label,.ovl .row label,.ovl .ovlhead b{color:#e6edf3;text-shadow:0 1px 2px #000}
+.ovl .rate label small{opacity:.72;font-weight:400}
+.ovl .rate .v{color:#fff;text-shadow:0 1px 2px #000}
+.ovl .row{font-size:11px;border:0;padding:2px 0;justify-content:flex-start;flex-wrap:wrap}
+.ovl button{font-size:11px;padding:2px 7px}
+.ovl > div > label{display:block;font-size:11px;color:#e6edf3;text-shadow:0 1px 2px #000;margin:4px 0 2px}
+.ovl select{font-size:11px;padding:2px 6px;width:100%;background:rgba(20,26,38,.75)}
+.ovl .row > span{color:#e6edf3;text-shadow:0 1px 2px #000}
+.ovl .row{justify-content:space-between}
+.rate{display:grid;grid-template-columns:78px 1fr 28px;align-items:center;gap:8px;margin:8px 0;font-size:.85rem}
+.rate input{width:100%;accent-color:var(--strike)}
+.rate .v{text-align:right}
+button:hover{border-color:#47606d}
+button:focus-visible,select:focus-visible{outline:2px solid var(--optic);outline-offset:2px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:.84rem;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:none}
+.row .v{color:var(--optic);font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.zb{aspect-ratio:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;font-size:.7rem;color:var(--dim)}
+.zb b{font-family:var(--display);font-size:1.35rem;color:var(--ink);line-height:1}
+.zb.active{background:var(--strike);border-color:var(--strike);color:#04121c}
+.zb.active b{color:#04121c}
+.zb.waste{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;gap:8px;padding:8px}
+.hint{font-size:.74rem;color:var(--dim);margin:0;line-height:1.5}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.72rem;font-family:var(--body)}
+.count{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cb{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center}
+.cb .n{font-family:var(--display);font-size:2.1rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.cb .l{font-size:.66rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.log{font-size:.84rem;color:var(--dim);background:var(--panel2);border-radius:8px;padding:10px;min-height:3.2em;border:1px solid var(--line)}
+.log b{color:var(--ink)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.actions button{padding:11px 6px;font-weight:600}
+.b-take{background:#1d3446;border-color:#2c5574}
+.b-foul{background:#45381a;border-color:#7a5f22}
+.b-con{background:#183f2a;border-color:#2b744a}
+.b-reset{background:#3a2020;border-color:#683030}
+table{width:100%;border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 5px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;letter-spacing:.05em}
+.bar{height:9px;border-radius:3px;background:var(--strike)}
+.simrow{display:flex;gap:6px}
+.simrow select{flex:1}
+.scale{font-size:.76rem;color:var(--dim);display:grid;gap:3px}
+.scale div{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.scale span:last-child{color:var(--ink)}
+.loading[hidden]{display:none}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+@media (max-width:600px){.chip{font-size:.72rem;padding:2px 6px}.verdict{font-size:1.2rem}.viewbar button{font-size:.68rem;padding:3px 6px}.hud{left:6px;top:6px}}
+@media (prefers-reduced-motion:reduce){.verdict{transition:none}}
+
+/* DW 2026-11-17: hide all on-screen text (button or double-click the game screen) */
+.stage.notext .hud,.stage.notext .verdict,.stage.notext #lastHit,.stage.notext #nowBat,.stage.notext #teamBox{display:none!important}
+.pname{cursor:pointer;pointer-events:auto;text-decoration:underline dotted rgba(255,255,255,.45);text-underline-offset:3px}
+.pname:hover{color:#6fb4ff}
+.pcard-wrap{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.pcard-wrap[hidden]{display:none}
+.pcard{background:#121821;color:#e8edf3;border:1px solid #2a3442;border-radius:12px;max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;font:14px/1.4 system-ui,sans-serif;position:relative}
+.pcard h2{margin:0;font:800 28px/1.1 system-ui,sans-serif;letter-spacing:.3px}
+.pcard h3{margin:16px 0 6px;font:700 13px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;color:#ff4d5a}
+.pcard .pcnav{position:absolute;right:110px;top:10px;display:flex;align-items:center;gap:8px;color:#9fb0c3;font-size:12px}.pcard .pcnav button{background:#222c39;border:1px solid #354254;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.pcard .x{position:absolute;right:12px;top:10px;background:#222c39;border:1px solid #354254;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.pcard .top{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+.pcard .photo{background:radial-gradient(circle at 50% 30%,#2b3a4d,#0d1218);border-radius:10px;overflow:hidden;height:300px;display:flex;align-items:flex-end;justify-content:center}
+.pcard .photo canvas{max-width:100%;max-height:100%}
+.pcard .photo{position:relative}.pcard .photo img{width:100%;height:100%;object-fit:cover}
+.pcard .photo .up{position:absolute;left:8px;top:8px;font-size:12px;padding:4px 8px;opacity:.85;cursor:pointer}.pcard .photo .rm{left:auto;right:8px}
+.pcard .sub{color:#9fb0c3;margin:4px 0 10px}
+.pcard dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 12px;margin:0}
+.pcard dt{color:#9fb0c3}.pcard dd{margin:0;font-weight:600}
+.pcard table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pcard th,.pcard td{padding:4px 6px;text-align:right;border-bottom:1px solid #222c39;white-space:nowrap}
+.pcard th:first-child,.pcard td:first-child{text-align:left}
+.pcard th{color:#9fb0c3;font-weight:600;font-size:12px}
+.pcard .abil{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:5px 22px}
+.pcard .ab{display:grid;grid-template-columns:110px 78px 1fr;gap:8px;align-items:center}   /* DW: name, rating, then the bar */
+.pcard .bar{height:6px;background:#222c39;border-radius:3px;overflow:hidden}.pcard .bar i{display:block;height:100%;background:linear-gradient(90deg,#3d8bfd,#ff4d5a)}
+.pcard .tier{font-weight:700;text-align:left}
+.pcard .note{color:#7f90a3;font-size:12px;margin-top:6px}
+@media (max-width:640px){.pcard .pcnav{position:static;margin:0 0 10px} .pcard .top{grid-template-columns:1fr}.pcard .photo{height:220px}.pcard dl{grid-template-columns:auto 1fr}}
+/* DW 2026-11-18: see-through touch controls for phones and tablets */
+.touch{position:absolute;inset:0;z-index:30;pointer-events:none;display:none;font-family:var(--display)}
+.touch.on{display:block}
+.touch .tp{position:absolute;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.touch button{pointer-events:auto;background:rgba(255,255,255,.13);color:rgba(255,255,255,.92);border:1.5px solid rgba(255,255,255,.38);border-radius:12px;font-weight:700;letter-spacing:.03em;
+  min-width:48px;min-height:44px;padding:4px 8px;font-size:13px;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);touch-action:none;user-select:none;-webkit-user-select:none}
+.touch button:active,.touch button.dn{background:rgba(214,255,58,.45);color:#111}
+.touch .swing{right:10px;bottom:10px;flex-direction:column;align-items:flex-end}
+.touch .swing .big{width:92px;height:92px;border-radius:50%;font-size:18px}
+.touch .swing .row{display:flex;gap:5px;pointer-events:none}
+.touch .throw{right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,48px);gap:6px}
+.touch .run{left:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:6px}
+.touch .top{left:10px;top:44px}
+.touch.hid .tp:not(.top){display:none!important} .touch.hid .top button:not([data-act=hide]){display:none} .touch.hid [data-act=hide]{opacity:.55}   /* DW 2026-11-18: hide the phone buttons */
+.touch .play-only{display:none} .touch.live .play-only{display:grid} .touch.live .bat-only{display:none}
+@media (max-width:700px){ .touch button{min-width:40px;min-height:38px;font-size:11px;padding:2px 5px} .touch .swing .big{width:72px;height:72px;font-size:15px}
+  .touch .throw{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,40px)} .touch .run{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px)} }
+/* DW 2026-11-18: phone held sideways: the game fills the screen; the Menu button floats top left */
+@media (orientation:landscape) and (max-height:540px){
+  body{overflow:hidden;background:#000}
+  .stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*16/9));height:auto;max-width:none;border-radius:0;border:0;z-index:20}
+  header{position:fixed;left:6px;top:4px;z-index:70;display:block;width:calc(100vw - 12px);pointer-events:none}
+  header .titlebox h1{display:none} header .menubtn{pointer-events:auto;opacity:.75;font-size:12px;padding:3px 9px}
+  header .viewbar{pointer-events:auto;max-height:calc(100vh - 50px);overflow:auto;top:34px}
+  .touch .top{left:auto;right:10px;top:6px}
+  .wrap > *:not(header):not(.stage){visibility:hidden}
+  .teambox{left:6px;top:34px;right:auto;bottom:auto;transform:scale(.62);transform-origin:top left}
+  .nowbat{transform:scale(.72);transform-origin:bottom left;max-width:60%}
+  .lasthit{transform:scale(.8);transform-origin:bottom right;bottom:118px}
+}
+/* phone held upright: ask to turn it */
+.rotate{display:none}
+@media (orientation:portrait) and (max-width:540px){ .rotate.show{display:block} }
+.rotate{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:31;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:4px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.playball{position:fixed;transform:translate(-50%,-50%) scale(1);z-index:60;pointer-events:none;font:800 clamp(46px,9vw,124px)/1 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;color:#fff;letter-spacing:.04em;
+  text-shadow:0 0 18px rgba(0,0,0,.85),0 4px 0 #b3121f,0 7px 14px rgba(0,0,0,.7);animation:pbIn .45s cubic-bezier(.2,1.6,.4,1) both;transition:opacity .8s,transform .8s}
+.playball.go{opacity:0;transform:translate(-50%,-50%) scale(1.15)}
+.playball.pbPulse:not(.go){animation:pbIn .45s cubic-bezier(.2,1.6,.4,1) both,pbPulse .6s ease-in-out .45s 3}
+@keyframes pbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.12)}}
+@keyframes pbIn{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="titlebox"><h1>Night Pitching <span>Sandbox</span></h1><button id="btnMenu" class="menubtn" type="button" aria-expanded="false" title="Show all the game buttons and menus">&#9662; Menu</button><button id="btnMusic" class="menubtn sndbtn" type="button" style="display:none" title="Derby music on or off">Music: on</button><button id="btnCrowd" class="menubtn sndbtn" type="button" style="display:none" title="Crowd sounds on or off">Crowd: on</button><button id="btnFieldView" class="menubtn fvtop" type="button" title="Switch between the batter/pitcher view and the 3D field view (V key, Esc goes back)">Field view</button><button id="btnSayNames" class="menubtn" type="button" title="How the announcer says each name">Say names</button><button id="btnFlight" class="menubtn" type="button" aria-pressed="false" title="Watch the flight of the ball instead of the field screen (click again for the field screen)">Ball flight: off</button></div>
+    <div class="viewbar">
+      <button id="btnView" type="button">Zoom view</button>
+      <button id="btnZone" type="button">Hide strike zone</button>
+      <button id="btnGuide" type="button">Show height guide</button>
+      <button id="btnFakes" type="button">Fakes: off</button>
+      <button id="btnOvl" type="button">Show sliders</button>
+      <button id="btnTrail" type="button">Ball trail: off</button>
+      <button id="btnFollowCam" type="button" title="On a hit the big field camera stays home, follows the ball, or zooms in on it from home (click to change)">Camera: stays home</button>
+      <button id="btnShadows" type="button">Ball shadow: one</button>
+      <button id="btnReplay" type="button" disabled>Replay</button><button id="btnReplayRec" type="button" aria-pressed="false" title="Records a video of every pitch and hit so the Replay button can show the last at-bat. Recording can make the game stutter on some computers, so it starts off (the page reloads; your game resumes)">Replay recording: off</button><button id="btnFill" type="button" title="Fit shows the whole picture. Fill width stretches it across a wide window and trims a little off the top and bottom">Screen: fit</button><button id="btnText" type="button" aria-pressed="true" title="Show or hide all text on the game screen (or double-click the screen)">Text: on</button><button id="btnResume" type="button" aria-pressed="true" title="When on, the game picks up where you left off (it saves after every batter)">Resume game: on</button><button id="btnTestStats" type="button" title="Saved test games: batting, pitching, swing types, spray chart">Test stats</button><button id="btnBox" type="button" title="Both teams' box score and the score by inning (or press B)">Box score</button><button id="btnNewGame" type="button" title="Start a new game from the top of the order">New game</button><label title="Over-the-fence home run limit for each team. After a team reaches it, every home run over the fence is an out and the runners stay put (home run for out). Pick by the highest class playing in the game.">Home run limit <select id="selHrLimit"><option value="0">No limit</option><option value="16">16 (Major)</option><option value="14">14 (AA)</option><option value="12">12 (A)</option><option value="8">8 (B)</option><option value="5">5 (C)</option><option value="3">3 (D)</option><option value="1">1 (E)</option></select></label><span id="rrWrap" title="Run rule: the game ends when a team is ahead by this many runs after that many innings. Untick to play all 7."><label><input type="checkbox" id="rrOn"> Run rule</label> <span id="rrBox"></span></span><label title="Visiting team shirt colour">Visitors' shirts <select class="uniSel" data-k="batShirt"></select></label><label title="Visiting team pants colour">Visitors' pants <select class="uniSel" data-k="batPants"></select></label><label title="Visiting team pants stripe colour">Visitors' stripes <select class="uniSel" data-k="batStripe"></select></label><label title="Visiting team pants stripe size and style">Visitors' stripe style <select class="uniSel" data-k="batPipe"></select></label><label title="Second stripe colour, for styles with an outline or two colours">Visitors' 2nd stripe colour <select class="uniSel" data-k="batStripe2"></select></label><label title="Visiting team hat colour">Visitors' hats <select class="uniSel" data-k="batHat"></select></label><label title="Home team shirt colour">Home shirts <select class="uniSel" data-k="fldShirt"></select></label><label title="Home team pants colour">Home pants <select class="uniSel" data-k="fldPants"></select></label><label title="Home team pants stripe colour">Home stripes <select class="uniSel" data-k="fldStripe"></select></label><label title="Home team pants stripe size and style">Home stripe style <select class="uniSel" data-k="fldPipe"></select></label><label title="Second stripe colour, for styles with an outline or two colours">Home 2nd stripe colour <select class="uniSel" data-k="fldStripe2"></select></label><label title="Home team hat colour">Home hats <select class="uniSel" data-k="fldHat"></select></label><label title="Classic = the plate view, with the 3D park on contact. Field + pop-out = the 3D park is the main screen and the pitcher/batter view sits in a window on the right">Layout <select id="selLayout"><option value="classic">Classic</option><option value="popout">Field + pop-out</option></select></label><label id="board1Wrap" title="Turn the left video board screen on or off (the page reloads; your game resumes). Off = the batter card fills the whole board">Left board <select id="selBoard1"><option value="0">Off</option><option value="1">On</option></select></label><label id="turfWrap" title="Turf colours and looks, and dirt fields, for the built parks (the page reloads; your game resumes)">Turf <select id="selTurf"><option value="std">Standard (striped green, red clay)</option><option value="solid">Solid field green, brown infield</option><option value="lime">Field green and lime panels, brown infield</option><option value="olive">Dark green and olive stripes, terracotta infield</option><option value="checker">Checkerboard green, terracotta infield</option><option value="grey">Striped green, grey infield</option><option value="green">All green, green infield</option><option value="black">Striped green, black infield</option><option value="blue">Blue turf, red clay</option><option value="gclay">Dirt field: grass, red clay infield</option><option value="gbrown">Dirt field: grass, brown dirt infield</option><option value="gsand">Dirt field: grass, sandy infield</option><option value="sclay">Dirt field: all-dirt infield, red clay</option><option value="sbrown">Dirt field: all-dirt infield, brown</option><option value="ssand">Dirt field: all-dirt infield, sandy</option><option value="dry">Dirt field: dry summer grass, hard brown dirt</option><option value="rclay">Dirt field: rolled stripes, red clay infield</option><option value="rbrown">Dirt field: rolled stripes, brown dirt infield</option><option value="rsand">Dirt field: rolled stripes, sandy infield</option><option value="qclay">Dirt field: rolled stripes, all-dirt infield, red clay</option><option value="qbrown">Dirt field: rolled stripes, all-dirt infield, brown</option><option value="qsand">Dirt field: rolled stripes, all-dirt infield, sandy</option></select></label><label id="wallWrap" title="Outfield wall colour on the built parks (the page reloads; your game resumes)">Wall <select id="selWall"><option value="park">Park default</option><option value="black">Black</option><option value="green">Dark green</option><option value="navy">Navy</option><option value="royal">Royal blue</option><option value="red">Red</option><option value="grey">Light grey</option><option value="tan">Tan wood</option></select></label><label id="parkWrap" title="Which ballpark to play in (the page reloads; your game resumes)">Field <select id="selPark"><option value="anaReal">Anaheim (Real) (LF-333, LC-369, CF-406, RC-369, RF-333)</option><option value="ana">Anaheim (Transformed) (LF-333, LC-369, CF-406, RC-369, RF-333)</option><option value="arlReal">Arlington (Real) (LF-330, LC-380, CF-400, RC-380, RF-330)</option><option value="arl">Arlington (Transformed) (LF-330, LC-380, CF-400, RC-380, RF-330)</option><option value="atlReal">Atlanta (Real) (LF-325, LC-385, CF-402, RC-385, RF-325)</option><option value="atl">Atlanta (Transformed) (LF-325, LC-385, CF-402, RC-385, RF-325)</option><option value="aubReal">Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)</option><option value="aub">Auburn Park (Transformed) (LF-330, LC-365, CF-400, RC-365, RF-330)</option><option value="bakReal">Baker Bowl (Real) (LF-341, LC-380, CF-408, RC-320, RF-280)</option><option value="bak">Baker Bowl (Transformed) (LF-341, LC-380, CF-408, RC-320, RF-280)</option><option value="benReal">Bennett Park (Real) (LF-295, LC-420, CF-490, RC-386, RF-440)</option><option value="ben">Bennett Park (Transformed) (LF-295, LC-420, CF-490, RC-386, RF-440)</option><option value="cenReal">Central Park (Real) (LF-320, LC-360, CF-390, RC-360, RF-320)</option><option value="cen">Central Park (Transformed) (LF-320, LC-360, CF-390, RC-360, RF-320)</option><option value="cs3">Champions Stadium (Built) (LF-335, LC-380, CF-400, RC-380, RF-324)</option><option value="cs4">Champions Stadium (Real) (LF-335, LC-380, CF-400, RC-380, RF-324)</option><option value="llpReal">Lasorda Legacy Park (Real) (LF-205, LC-220, CF-225, RC-220, RF-205)</option><option value="llp">Lasorda Legacy Park (Transformed) (LF-205, LC-220, CF-225, RC-220, RF-205)</option><option value="csReal">Champions Stadium (Real photo) (LF-335, LC-380, CF-400, RC-380, RF-324)</option><option value="cs2Real">Champions Stadium (Real, worn grass) (LF-335, LC-380, CF-400, RC-380, RF-324)</option><option value="cs">Champions Stadium (Transformed) (LF-335, LC-380, CF-400, RC-380, RF-324)</option><option value="cleReal">Cleveland (Real) (LF-325, LC-370, CF-405, RC-375, RF-325)</option><option value="cle">Cleveland (Transformed) (LF-325, LC-370, CF-405, RC-375, RF-325)</option><option value="coltReal">Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)</option><option value="colt">Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)</option><option value="comReal">Comiskey Park (Real) (LF-352, LC-375, CF-415, RC-375, RF-352)</option><option value="com">Comiskey Park (Transformed) (LF-352, LC-375, CF-415, RC-375, RF-352)</option><option value="cmsReal">Connie Mack (Real) (LF-334, LC-387, CF-447, RC-390, RF-329)</option><option value="cms">Connie Mack (Transformed) (LF-334, LC-387, CF-447, RC-390, RF-329)</option><option value="cro47Real">Crosley 1947 (Real) (LF-328, LC-380, CF-387, RC-383, RF-366)</option><option value="cro47">Crosley 1947 (Transformed) (LF-328, LC-380, CF-387, RC-383, RF-366)</option><option value="cro57Real">Crosley 1957 (Real) (LF-328, LC-380, CF-387, RC-370, RF-342)</option><option value="cro57">Crosley 1957 (Transformed) (LF-328, LC-380, CF-387, RC-370, RF-342)</option><option value="deaReal">Deaconess (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)</option><option value="dea2Real">Deaconess (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)</option><option value="dea">Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)</option><option value="fenReal">Fenway (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)</option><option value="fen">Fenway (Transformed) (LF-310, LC-379, CF-390, RC-380, RF-302)</option><option value="fen65Real">Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)</option><option value="houReal">Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)</option><option value="hou">Houston (Transformed) (LF-315, LC-362, CF-409, RC-373, RF-326)</option><option value="night">Night park (LF-325, LC-365, CF-385, RC-365, RF-325)</option><option value="ssp">Sandy Springs Park #3 (Built) (LF-315, LC-330, CF-355, RC-335, RF-315)</option><option value="ssp2Real">Sandy Springs Park #3 (Real, day) (LF-315, LC-330, CF-355, RC-335, RF-315)</option><option value="ssp4">Sandy Springs Park #3 (Built, photo ground) (LF-315, LC-330, CF-355, RC-335, RF-315)</option><option value="sspReal">Sandy Springs Park #3 (Real, night) (LF-315, LC-330, CF-355, RC-335, RF-315)</option><option value="wvcReal">West Valley College (Real) (LF-310, LC-365, CF-385, RC-365, RF-325)</option><option value="wvc">West Valley College (Transformed) (LF-310, LC-365, CF-385, RC-365, RF-325)</option></select></label><label id="bshWrap" title="How big the ball's shadow is, in the plate view and on the field. 100% = the old size">Ball shadow size <input type="range" id="bshPct" min="20" max="150" step="5" style="vertical-align:middle;width:140px"> <b id="bshVal"></b></label><label id="pmWrap" title="What shows where a pitch lands: the blue (strike) / red (ball) dot, a small ball mark, or nothing">Pitch mark <select id="selPitchMark"><option value="dot">Dot (blue strike, red ball)</option><option value="mark">Small ball mark</option><option value="off">Off</option></select></label><label id="ballWrap" title="Which ball to use (the page reloads; your game resumes). Each field starts with its own ball.">Ball <select id="selBall"></select></label>
+      <button id="btnRec" type="button">Record 3 swings</button>
+      <label style="display:none" title="On-screen touch buttons: Auto shows them on phones and tablets">Touch buttons <select id="selTouch"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
+      <label title="City weather = wind typical for this park's city in the month of the game date; it can shift during the game. Picked = the wind you choose under Show sliders">Wind <select id="selWindMode"><option value="city">City weather</option><option value="pick">Picked</option></select></label><span id="wxPickBox" style="display:none;align-items:center;gap:8px;flex-wrap:wrap"><label title="Which way the picked wind blows">Direction <select id="wpDir"></select></label><label title="Picked wind speed">Speed <input id="wpMph" type="range" min="0" max="20" value="10" style="width:110px"> <b id="wpMphV">10</b> mph</label><label title="How much the wind shifts in speed and direction during the game">Change <input id="wpChg" type="range" min="0" max="100" value="30" style="width:110px"> <b id="wpChgV">30</b>%</label></span><label title="Game date: sets the month for the city weather">Date <input id="wxDate" type="date" value="2026-06-15" style="font:inherit;background:#18222e;color:inherit;border:1px solid #2c3a4a;border-radius:6px;padding:3px 5px"></label><span id="wxCityNote" style="font-size:12px;opacity:.8;align-self:center"></span><button id="btnStadium" type="button" title="Build your own field: fence distances and wall heights (every panel), wall colour and fence topper colour. Save it and play in it.">Build your own field</button><button id="btnPractice" type="button" title="Defense practice on the 3D field: run a fielder around with the arrow keys and throw the ball around with W, A, D, S and X. No batter, no runners.">Defense practice</button><button id="btnDrill" type="button" title="Infield drill: rapid-fire grounders at one infielder so you can watch his plays and tune how fielders move">Infield drill</button><button id="btnRatePop" type="button" title="Show a small 1 to 30 Range number over a fielder going after the ball and a 1 to 30 Arm number when he throws (30 = Elite+)">Range/Arm: on</button><button id="btnRateName" type="button" title="Show the Range and Arm bubbles as the rating name (Major, Watch List...) or the 1 to 30 number">Range/Arm shows: rating</button><button id="btnCall" type="button" aria-pressed="true" title="When you hit the ball, show whether that pitch was a ball or a strike">Pitch call on hits: on</button><button id="btnInfo" type="button" aria-pressed="true" title="Show or hide the batter info box in the lower left of the screen">Batter info: on</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="1920" height="1080" aria-label="Camera view from behind home plate"></canvas><div class="popbox" id="popBox"></div>
+    <div class="loading" id="loading">Loading field…</div>
+    <div class="hud">
+      <span class="chip" id="hudCount">1-1 · 0 out</span>
+      <span class="chip" id="hudPitch">Pitch —</span>
+      <span class="chip" id="hud3d">Hit view: loading…</span>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="chip lasthit" id="lastHit" hidden></div>
+    <div class="chip nowbat" id="nowBat"></div>
+    <div class="teambox" id="teamBox" aria-label="Team hitting stats this game"></div>
+    <div class="field3d" id="field3d" role="img" aria-label="3D view of the ball in flight"></div>
+    <div class="rotate" id="rotateTip">Turn your phone sideways to play</div>
+    <div class="touch" id="touch" aria-label="Touch controls">
+      <div class="tp top"><button data-act="hide" type="button" title="Show or hide the on-screen buttons">Buttons: on</button><button data-act="menu" type="button">&#9776;</button><button data-act="full" type="button" title="Full screen, sideways">&#x26F6; Full</button><button data-act="pitch" type="button" class="bat-only">Pitch</button></div>
+      <div class="tp swing bat-only">
+        <div class="row"><button data-k="Numpad7" data-key="7" data-pp="L" type="button">Pull pwr</button><span></span><button data-k="Numpad9" data-key="9" data-pp="R" type="button">Pull pwr</button></div>
+        <div class="row"><button data-k="Numpad4" data-key="4" type="button">Power</button><button data-k="Numpad5" data-key="5" type="button">Gap</button><button data-k="Numpad6" data-key="6" type="button">Pull</button></div>
+        <div class="row"><button data-k="Numpad1" data-key="1" type="button">Cut</button><button data-k="Numpad2" data-key="2" type="button">Hole</button><button data-k="Numpad3" data-key="3" type="button">Keep</button></div>
+        <button class="big" data-k="Numpad0" data-key="0" type="button">SWING</button>
+      </div>
+      <div class="tp throw play-only">
+        <span></span><button data-k="KeyW" data-key="w" type="button">2B</button><span></span>
+        <button data-k="KeyA" data-key="a" type="button">3B</button><button data-k="KeyS" data-key="s" type="button">P</button><button data-k="KeyD" data-key="d" type="button">1B</button>
+        <span></span><button data-k="KeyX" data-key="x" type="button">Home</button><span></span>
+      </div>
+      <div class="tp run play-only">
+        <button data-k="Numpad4" data-key="4" type="button" title="Hold the runner going to 3rd">Stop 3B</button><button data-k="ArrowUp" data-key="ArrowUp" data-hold="1" type="button">Run &#9650;</button><button data-k="Numpad6" data-key="6" type="button" title="Hold the runner going to 1st">Stop 1B</button>
+        <button data-k="Numpad8" data-key="8" type="button" title="Hold the runner going to 2nd">Stop 2B</button><button data-k="ArrowDown" data-key="ArrowDown" data-hold="1" type="button">Back &#9660;</button><span></span>
+      </div>
+    </div>
+    <video id="replayVid" class="replayvid" muted playsinline hidden></video>
+    <div class="ovl hide" id="ovl"><div class="ovlhead"><b>Sliders</b> <span>(default)</span><button id="ovlReset" type="button">Reset all</button></div></div>
+  </div>
+
+  <div class="board">
+    <div class="panel">
+      <h2>Pitcher</h2>
+      <div><label for="tierSelect">Control tier</label>
+      <select id="tierSelect"></select></div>
+      <div class="row"><span>Numeric control</span><span class="v" id="controlVal">—</span></div>
+      <div class="rate"><label for="accRange">Accuracy</label><input id="accRange" type="range" min="1" max="99" value="65"><span class="v" id="accVal">65</span></div>
+      <div class="rate"><label for="expRange">Experience</label><input id="expRange" type="range" min="1" max="99" value="65"><span class="v" id="expVal">65</span></div>
+      <div><label for="hitterSelect">Hitter</label>
+      <select id="hitterSelect"><option value="walshR">Don Walsh righty</option><option value="walshL">Don Walsh lefty</option><option value="fcwR">Filip Cabell-Washington righty</option><option value="fcwL">Filip Cabell-Washington lefty</option><option value="rainerR">Michal Rainer righty</option><option value="rainerL">Michal Rainer lefty</option><option value="gregR">Greg Connell righty</option><option value="gregL">Greg Connell lefty</option><option value="farmerR">Mason Farmer righty</option><option value="farmerL">Mason Farmer lefty</option><option value="guillenR">Nicholas Guillen righty</option><option value="guillenL">Nicholas Guillen lefty</option><option value="harrisR">William Harris righty</option><option value="harrisL">William Harris lefty</option><option value="herrenR">Daniel Herren righty</option><option value="herrenL">Daniel Herren lefty</option><option value="jwilliamsR">Johnathon Williams righty</option><option value="jwilliamsL">Johnathon Williams lefty</option><option value="valenciaR">Matthew Valencia righty</option><option value="valenciaL">Matthew Valencia lefty</option><option value="nevosoR">Erik Nevoso righty</option><option value="nevosoL">Erik Nevoso lefty</option><option value="jerryR">Jerry Williams righty</option><option value="jerryL">Jerry Williams lefty</option><option value="honeycuttR">Ryan Honeycutt righty</option><option value="honeycuttL">Ryan Honeycutt lefty</option><option value="collinsR">Cody Collins righty</option><option value="collinsL">Cody Collins lefty</option><option value="rscottR">Robbie Scott righty</option><option value="rscottL">Robbie Scott lefty</option><option value="dickensR">Tyler Dickens righty</option><option value="dickensL">Tyler Dickens lefty</option><option value="anninosR">Chris Anninos righty</option><option value="anninosL">Chris Anninos lefty</option><option value="streetsR">Brandon Streets righty</option><option value="streetsL">Brandon Streets lefty</option><option value="branchR">Jason Branch righty</option><option value="branchL">Jason Branch lefty</option><option value="wolfR">Buddy Wolf righty</option><option value="wolfL">Buddy Wolf lefty</option><option value="campbellR">Henry Campbell righty</option><option value="campbellL">Henry Campbell lefty</option><option value="rileyR">Josh Riley righty</option><option value="rileyL">Josh Riley lefty</option><option value="daweR">Austyn Dawe righty</option><option value="daweL">Austyn Dawe lefty</option><option value="ffryR">Faron Fry righty</option><option value="ffryL">Faron Fry lefty</option><option value="bennettR">Joe Bennett righty</option><option value="bennettL">Joe Bennett lefty</option><option value="arlisR">Arlis Miller righty</option><option value="arlisL">Arlis Miller lefty</option><option value="storeyR">Tyler Storey righty</option><option value="storeyL">Tyler Storey lefty</option><option value="acevedoR">Anthony Sebastian Acevedo righty</option><option value="acevedoL">Anthony Sebastian Acevedo lefty</option><option value="jfryR">Jeremy Fry righty</option><option value="jfryL">Jeremy Fry lefty</option><option value="harveyR">Ryan Harvey righty</option><option value="harveyL">Ryan Harvey lefty</option><option value="ervineR">Tyler Ervine righty</option><option value="ervineL">Tyler Ervine lefty</option><option value="jmillerR">Joey Miller righty</option><option value="jmillerL">Joey Miller lefty</option><option value="yoderR">Brandon Yoder righty</option><option value="yoderL">Brandon Yoder lefty</option><option value="capparelliR">Joseph Capparelli righty</option><option value="capparelliL">Joseph Capparelli lefty</option><option value="radichR">John Radich righty</option><option value="radichL">John Radich lefty</option><option value="ericksonR">Chad Erickson righty</option><option value="ericksonL">Chad Erickson lefty</option><option value="abrigoR">Carlos Abrigo righty</option><option value="abrigoL">Carlos Abrigo lefty</option><option value="marshburnR">Tyler Marshburn righty</option><option value="marshburnL">Tyler Marshburn lefty</option><option value="centerR">Patrick Center righty</option><option value="centerL">Patrick Center lefty</option><option value="matusikR">Jason Matusik righty</option><option value="matusikL">Jason Matusik lefty</option><option value="mackR">Bubba Mack righty</option><option value="mackL">Bubba Mack lefty</option><option value="reckartR">Bradley Reckart righty</option><option value="reckartL">Bradley Reckart lefty</option><option value="yatesR">Jeremy Yates righty</option><option value="yatesL">Jeremy Yates lefty</option><option value="ewilliamsR">Everett Williams righty</option><option value="ewilliamsL">Everett Williams lefty</option><option value="pearsonR">Kyle Pearson righty</option><option value="pearsonL">Kyle Pearson lefty</option><option value="bjonesR">Bradley Jones righty</option><option value="bjonesL">Bradley Jones lefty</option><option value="slewisR">Steele Lewis righty</option><option value="slewisL">Steele Lewis lefty</option><option value="briggsR">Cory Briggs righty</option><option value="briggsL">Cory Briggs lefty</option><option value="barnesR">Heath Barnes righty</option><option value="barnesL">Heath Barnes lefty</option><option value="acollinsR">Andrew Collins righty</option><option value="acollinsL">Andrew Collins lefty</option><option value="clarkR">Travis Clark righty</option><option value="clarkL">Travis Clark lefty</option><option value="caytonR">Daniel Cayton righty</option><option value="caytonL">Daniel Cayton lefty</option><option value="matteR">Phil Matte righty</option><option value="matteL">Phil Matte lefty</option><option value="latimoreR">F Quincy Latimore II righty</option><option value="latimoreL">F Quincy Latimore II lefty</option><option value="andrewsR">Austin Andrews righty</option><option value="andrewsL">Austin Andrews lefty</option><option value="dezernR">Bryan Dezern righty</option><option value="dezernL">Bryan Dezern lefty</option><option value="wikR">Marc Wik righty</option><option value="wikL">Marc Wik lefty</option><option value="macenkoR">Mike Macenko righty</option><option value="macenkoL">Mike Macenko lefty</option><option value="helmerR">Brett Helmer righty</option><option value="helmerL">Brett Helmer lefty</option><option value="tuckerR">Monty Tucker righty</option><option value="tuckerL">Monty Tucker lefty</option><option value="gcR">Greg Connell righty (real)</option><option value="gcL">Greg Connell lefty (mirrored)</option><option value="jwL">Jerry Williams lefty (real)</option><option value="jwR">Jerry Williams righty (mirrored)</option><option value="b2L" selected>#2 lefty (real)</option><option value="b2R">#2 righty (mirrored)</option><option value="b4R">#4 righty (real)</option><option value="b4L">#4 lefty (mirrored)</option></select></div>
+      <div><label for="batSelect">Batter class</label>
+      <select id="batSelect"></select></div>
+      <div><label for="annVoice">Announcer voice</label>
+      <select id="annVoice"><option value="">Default voice</option></select></div>
+      <div class="row"><button type="button" id="annBtn" aria-pressed="true">Announcer: on</button></div>
+      <div id="sndBox" class="sndBox"><label>Sound volume</label><div class="sndRow"><span>Master</span><input type="range" min="0" max="100" step="1" value="100" data-snd="master" aria-label="Master volume"><b data-sndv="master">100%</b></div><div class="sndRow"><span>Music</span><input type="range" min="0" max="100" step="1" value="100" data-snd="music" aria-label="Music volume"><b data-sndv="music">100%</b></div><div class="sndRow"><span>Crowd</span><input type="range" min="0" max="100" step="1" value="100" data-snd="crowd" aria-label="Crowd volume"><b data-sndv="crowd">100%</b></div><div class="sndRow"><span>Announcer</span><input type="range" min="0" max="100" step="1" value="100" data-snd="ann" aria-label="Announcer volume"><b data-sndv="ann">100%</b></div><div class="sndRow"><span>Game sounds</span><input type="range" min="0" max="100" step="1" value="100" data-snd="fx" aria-label="Game sounds volume"><b data-sndv="fx">100%</b></div></div>
+      <div><label for="windSelect">Wind</label>
+      <select id="windSelect"><option value="city" selected>City weather (by date)</option><option value="random">Random, shifting</option><option value="calm">No wind</option><option value="inL">In from left</option><option value="inLC">In from left center</option><option value="inC">In from center</option><option value="inRC">In from right center</option><option value="inR">In from right</option><option value="rl">Across from right to left</option><option value="lr">Across from left to right</option><option value="outL">Out to left</option><option value="outLC">Out to left center</option><option value="outC">Out to center</option><option value="outRC">Out to right center</option><option value="outR">Out to right</option></select></div>
+      <div class="rate"><label for="windRange">Wind mph</label><input id="windRange" type="range" min="0" max="20" value="20"><span class="v" id="windVal">20</span></div>
+      <div class="rate"><label for="wxChange">Wind change %</label><input id="wxChange" type="range" min="0" max="100" value="30"><span class="v" id="wxChangeVal">30%</span></div>
+      <div class="rate"><label for="wxTemp">Temperature</label><input id="wxTemp" type="range" min="40" max="105" value="72"><span class="v" id="wxTempVal">72°F</span></div>
+      <div class="rate"><label for="wxHum">Humidity</label><input id="wxHum" type="range" min="0" max="100" value="50"><span class="v" id="wxHumVal">50%</span></div>
+      <div class="rate pv"><label for="pvH">Plate view height <button type="button" class="nudge" data-for="pvH" data-d="-0.5" title="Half a foot less">&minus;</button><button type="button" class="nudge" data-for="pvH" data-d="0.5" title="Half a foot more">+</button></label><input id="pvH" type="range" min="2" max="30" step="0.5" value="5.5"><span class="v" id="pvHVal">5.5 ft</span></div>
+      <div class="rate pv"><label for="pvB">Plate view back <button type="button" class="nudge" data-for="pvB" data-d="-0.5" title="Half a foot less">&minus;</button><button type="button" class="nudge" data-for="pvB" data-d="0.5" title="Half a foot more">+</button></label><input id="pvB" type="range" min="6" max="60" step="0.5" value="18.5"><span class="v" id="pvBVal">18.5 ft</span></div>
+      <div class="row pv"><button id="pvReset" type="button">Plate view: your camera spot</button></div>
+      <div class="rate camOwn"><label for="camRange">Hit view height</label><input id="camRange" type="range" min="5" max="120" value="50"><span class="v" id="camVal">50 ft</span></div>
+      <div class="rate camOwn"><label for="camBack">Hit view back</label><input id="camBack" type="range" min="15" max="150" value="74"><span class="v" id="camBackVal">74 ft</span></div>
+      <div class="row camOwn"><label><input id="camFit" type="checkbox" checked> Fit foul poles</label><label><input id="camStraight" type="checkbox" checked> Keep poles straight</label></div>
+      <div class="rate camOwn"><label for="camLens">Lens</label><input id="camLens" type="range" min="40" max="120" value="85" disabled><span class="v" id="camLensVal">85°</span></div>
+      <div class="rate camOwn"><label for="camAim">Aim</label><input id="camAim" type="range" min="-100" max="40" value="-25"><span class="v" id="camAimVal">-25</span></div>
+      <div class="row camOwn"><button id="camWeaver" type="button">Weaver view</button><button id="camDefault" type="button">Default view</button></div>
+      <div class="rate"><label for="flagRange">Flag speed</label><input id="flagRange" type="range" min="0.5" max="8" step="0.5" value="5"><span class="v" id="flagVal">5x</span></div>
+      <div class="row"><span>Experience edge</span><span class="v" id="edgeVal">—</span></div>
+      <div class="row"><span>Chance a pitch gets away</span><span class="v" id="awayVal">—</span></div>
+      <h2>Pitch call</h2>
+      <div class="pad">
+        <button class="zb" data-z="4" type="button"><b>Q</b>High-In</button>
+        <button class="zb" data-z="5" type="button"><b>W</b>High-Mid</button>
+        <button class="zb" data-z="6" type="button"><b>E</b>High-Out</button>
+        <button class="zb" data-z="1" type="button"><b>A</b>Str-In</button>
+        <button class="zb" data-z="2" type="button"><b>S</b>Str-Mid</button>
+        <button class="zb" data-z="3" type="button"><b>D</b>Str-Out</button>
+        <button class="zb" data-z="7" type="button"><b>Z</b>Low-In</button>
+        <button class="zb" data-z="8" type="button"><b>X</b>Low-Mid</button>
+        <button class="zb" data-z="9" type="button"><b>C</b>Low-Out</button>
+        <button class="zb waste" data-z="10" type="button"><b>F</b>Waste pitch</button>
+      </div>
+      <p class="hint">Keys <kbd>Q W E</kbd> <kbd>A S D</kbd> <kbd>Z X C</kbd> <kbd>F</kbd> to pitch. "In" means toward the batter, whichever box he stands in.</p>
+    </div>
+
+    <div class="panel">
+      <h2>At bat</h2>
+      <div class="count">
+        <div class="cb"><div class="n" id="ballsN">1</div><div class="l">Balls</div></div>
+        <div class="cb"><div class="n" id="strikesN">1</div><div class="l">Strikes</div></div>
+        <div class="cb"><div class="n" id="outsN">0</div><div class="l">Outs</div></div>
+      </div>
+      <div class="log" id="log">Pick a Control tier and call a pitch. Keypad 0 swings.</div>
+      <div class="actions" style="display:none">
+        <button class="b-take" id="btnTake" type="button">Take</button>
+        <button class="b-foul" id="btnFoul" type="button">Swing · Foul</button>
+        <button class="b-con" id="btnContact" type="button">Swing · Contact</button>
+      </div>
+      <button class="b-reset" id="btnReset" type="button">New batter (reset to 0-0)</button>
+      <p class="hint">Starting count is 0-0. 3 balls walk, 2 strikes is out. At 1 strike there's no protection: a foul or called strike ends the at-bat.</p>
+      <div class="scale" id="scaleInfo"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Swing</h2>
+      <div class="pad swpad">
+        <button class="zb sw" data-s="cut" type="button"><b>1</b>Cut/backspin</button>
+        <button class="zb sw" data-s="hole" type="button"><b>2</b>Hit a hole</button>
+        <button class="zb sw" data-s="keep" type="button"><b>3</b>Keep it in</button>
+        <button class="zb sw" data-s="power" type="button"><b>4</b>Pure power</button>
+        <button class="zb sw" data-s="gap" type="button"><b>5</b>Gap and go</button>
+        <button class="zb sw" data-s="pull" type="button"><b>6</b>Pull/push</button>
+        <button class="zb sw" data-s="ppL" type="button" title="Righties: pull power to left field (a lefty gets pure power)"><b>7</b>Pull power LF</button>
+        <button class="zb sw" data-s="ppR" type="button" title="Lefties: pull power to right field (a righty gets pure power)"><b>9</b>Pull power RF</button>
+        <button class="zb sw waste" data-s="line" type="button"><b>0</b>Line drive</button>
+      </div>
+      <p class="hint">Keys <kbd>0</kbd> to <kbd>7</kbd> and <kbd>9</kbd> on the top row or keypad swing (or tap a button). Early swings get pulled, late ones go the other way (about 0.05 s early or late reaches the gap; key 6 tries to go down that line).</p>
+      <h2>Session</h2>
+      <div>
+        <div class="row"><span>Pitches thrown</span><span id="statTotal">0</span></div>
+        <div class="row"><span>Strikes</span><span id="statStrikes">0</span></div>
+        <div class="row"><span>Balls</span><span id="statBalls">0</span></div>
+        <div class="row"><span>Strike %</span><span id="statStrikePct">—</span></div>
+        <div class="row"><span>Walks</span><span id="statWalks">0</span></div>
+        <div class="row"><span>Strikeouts</span><span id="statKs">0</span></div>
+      </div>
+      <h2>Batch simulator</h2>
+      <p class="hint">Fires pitches instantly at dead-center strike for a spread of Control tiers.</p>
+      <div class="simrow">
+        <select id="simCount"><option value="1000">1,000 / tier</option><option value="5000">5,000 / tier</option></select>
+        <button id="btnSim" type="button">Run</button>
+      </div>
+      <table id="simTable" hidden><thead><tr><th>Tier</th><th>Ctrl</th><th>Strike%</th><th></th></tr></thead><tbody id="simBody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<style>
+#boxWrap{position:fixed;inset:0;background:rgba(3,6,10,.72);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px}
+#boxWrap[hidden]{display:none}
+#boxCard{background:#0d1218;color:#eef2f6;border:1px solid #2a3442;border-radius:14px;max-width:1120px;width:100%;max-height:94vh;overflow:auto;font:14px/1.35 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.6);position:relative}
+#boxCard .bxTitle{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:18px 60px 12px;text-transform:uppercase}
+#boxCard .bxTitle span{font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:1.5px}
+#boxCard .bxTitle b{font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:1.5px;background:#e0283a;color:#fff;padding:6px 14px;border-radius:4px}
+#boxCard table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#boxCard .bxLine{padding:0 18px 12px}
+#boxCard .bxLine th,#boxCard .bxLine td{text-align:center;padding:9px 6px;font:700 22px/1 'Barlow Condensed',sans-serif;min-width:30px}
+#boxCard .bxLine th{color:#c9d2dc;font-size:13px;letter-spacing:1px;padding:6px;background:#1a2330}
+#boxCard .bxLine td.nm{text-align:left;padding-left:14px;letter-spacing:.5px;white-space:nowrap;font-size:20px}
+#boxCard .bxLine td.tot{color:#ff4d5a}
+#boxCard .bxLine tbody tr+tr td{border-top:2px solid #0d1218}
+#boxCard .bxCols{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px 18px;align-items:start}
+@media (max-width:820px){ #boxCard .bxCols{grid-template-columns:1fr} }
+#boxCard .bxT h4{margin:0;padding:9px 12px;font:700 20px/1 'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase}
+#boxCard .bxT th,#boxCard .bxT td{padding:5px 5px;text-align:center;font:600 17px/1.1 'Barlow Condensed',sans-serif}
+#boxCard .bxT th{font-size:11px;letter-spacing:.5px;background:var(--h);opacity:.95}
+#boxCard .bxT td:first-child,#boxCard .bxT th:first-child{text-align:left;padding-left:10px;white-space:nowrap}
+#boxCard .bxT tbody tr:nth-child(odd){background:var(--a)} #boxCard .bxT tbody tr:nth-child(even){background:var(--b)}
+#boxCard .bxT td .o{display:inline-block;min-width:20px} #boxCard .bxT td .n{margin-right:6px;opacity:.9}
+#boxCard .bxT td .ps{display:inline-block;background:rgba(255,255,255,.22);border-radius:3px;padding:0 5px;margin-right:7px;font-size:14px}
+#boxCard .bxT tr.up td:first-child{text-decoration:underline;text-decoration-color:#ff4d5a;text-decoration-thickness:3px;text-underline-offset:3px}
+#boxCard .bxT tfoot td{font-weight:700;background:#e0283a;color:#fff;font-size:18px}
+#boxCard .bxX{position:absolute;right:10px;top:8px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:3px 10px;font:600 13px system-ui,sans-serif;cursor:pointer;z-index:2}
+#boxCard .bxFoot{padding:0 22px 14px;color:#93a6a6;font:500 13px/1.3 'Barlow Condensed',sans-serif;letter-spacing:.5px}
+</style>
+<div id="boxWrap" hidden><div id="boxCard" role="dialog" aria-modal="true" aria-label="Box score"></div></div>
+<div class="pcard-wrap" id="pcardWrap" hidden><div class="pcard" id="pcard" role="dialog" aria-modal="true" aria-label="Player page"></div></div>
+<script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-22: Space bar pauses the game. Game time is frozen (performance.now and animation frame times stop), the announcer pauses, and nothing new starts until Space again. */
+(function(){ const real=performance.now.bind(performance); let off=0, at=0; window.__paused=false;
+  /* cleanup1 2026-12-14: while paused each drawing loop redraws 4x a second (real clock), not 60 */ const __pzT={}; window.__pzSkip=function(k){ if(!window.__paused) return false; const n=Date.now(); if(n-(__pzT[k]||0)<250) return true; __pzT[k]=n; return false; };
+  performance.now=function(){ return (window.__paused?at:real())-off; };
+  const raf=window.requestAnimationFrame.bind(window); window.requestAnimationFrame=function(cb){ return raf(()=>cb(performance.now())); };
+  function show(on){ let el=document.getElementById('pauseBanner'); if(on && !el){ el=document.createElement('div'); el.id='pauseBanner';
+      el.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:99999;font:700 54px/1.1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;color:#ff4d5a;background:rgba(5,7,12,.78);border:2px solid rgba(255,77,90,.55);border-radius:14px;padding:14px 34px;text-align:center;pointer-events:auto;cursor:move;touch-action:none;user-select:none';
+      el.innerHTML='PAUSED<div style="font:600 15px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;color:#eef3f1;margin-top:4px">Press Space to play · drag to move</div>'; document.body.appendChild(el);
+      const put=(x,y)=>{ const w=el.offsetWidth||300, h=el.offsetHeight||100; x=Math.max(w/2,Math.min(innerWidth-w/2,x)); y=Math.max(h/2,Math.min(innerHeight-h/2,y)); el.style.left=x+'px'; el.style.top=y+'px'; return [x,y]; };
+      try{ const p=JSON.parse(localStorage.getItem('sbPauseXY')||'null'); if(p) requestAnimationFrame(()=>put(p[0]*innerWidth,p[1]*innerHeight)); }catch(_){}
+      let dr=null; el.addEventListener('pointerdown',e=>{ const r=el.getBoundingClientRect(); dr={dx:e.clientX-(r.left+r.width/2), dy:e.clientY-(r.top+r.height/2)}; el.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('pointermove',e=>{ if(dr) put(e.clientX-dr.dx, e.clientY-dr.dy); });
+      const end=e=>{ if(!dr) return; dr=null; const x=parseFloat(el.style.left), y=parseFloat(el.style.top); try{ localStorage.setItem('sbPauseXY',JSON.stringify([x/innerWidth,y/innerHeight])); }catch(_){} };
+      el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); }   /* DW 2026-11-23: drag it out of the way */
+    if(el) el.style.display=on?'':'none'; }
+  window.__setPaused=function(on,quiet){ on=!!on; if(on===window.__paused) return; if(on){ at=real(); window.__paused=true; try{ speechSynthesis.pause(); }catch(e){} }
+    else { off+=real()-at; window.__paused=false; try{ speechSynthesis.resume(); }catch(e){} } show(on && !quiet); };
+  addEventListener('keydown',e=>{ if(e.code!=='Space' && e.key!==' ') return; if(e.ctrlKey||e.altKey||e.metaKey) return;
+    if(document.getElementById('recView')) return;   /* the recording viewer uses Space for play */ if(document.getElementById('tsWrap')) return; if(e.key===' ' && document.querySelector('header.open')){ e.preventDefault(); e.stopImmediatePropagation(); const mb=document.getElementById('btnMenu'); if(mb) mb.click(); return; }
+    if(e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) { if(e.target.tagName==='BUTTON') e.target.blur(); else return; }
+    e.preventDefault(); e.stopImmediatePropagation(); if(e.repeat) return; window.__setPaused(!window.__paused); },true);
+})();</script>
+<script>window.__ldp&&__ldp(4)</script><script>try{ window.__ballShK=(+(localStorage.getItem('sbBallShadowPct')||60))/100; }catch(e){ window.__ballShK=0.6; }</script>
+<script>window.__ldp&&__ldp(4)</script><script>try{ window.__pitchMark=localStorage.getItem('sbPitchMark')||'dot'; }catch(e){ window.__pitchMark='dot'; }</script>
+<script>window.__ldp&&__ldp(4)</script><script src="media/boot.js?h=297de65f05"></script><script>window.BALL_TEX_URL=__MEDIA["boot_24_0"];window.BALL_SPIN_URL=__MEDIA["boot_24_1"];window.BALL_SPIN=new Image();window.BALL_SPIN.src=window.BALL_SPIN_URL;</script>
+<script>window.__ldp&&__ldp(4)</script><script>/* ball_choice_2026-11-24: DW 2026-11-24 ball choice (home screen + Menu); each field starts with its own ball */
+window.BALLS={stadium:{name:'Dudley Thunder ZN Stadium (baseball fields)',carry:1,knuck:1,wob:1,bat:1,dull:false},
+  hardcore:{name:'Dudley Thunder ZN Hard Core (knuckles more off the bat)',carry:1,knuck:1,wob:1,bat:1.5,dull:false},
+  weak:{name:'Dudley Classic-M (softball fields, about 40 ft less carry)',carry:0.905,knuck:1,wob:1,bat:1,dull:true}};
+window.ballDefault=function(pid){ pid=String(pid||''); return /^ssp/.test(pid)?'hardcore':/^dea/.test(pid)?'weak':'stadium'; };
+window.ballPark=function(){ try{ return window.__PARK||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){ return 'cs3'; } };
+window.ballKind=function(){ let v=''; try{ v=localStorage.getItem('sbBall')||''; }catch(e){} return BALLS[v]?v:ballDefault(ballPark()); };
+window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
+if(ballKind()==='hardcore') document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/hardcore.js"><\/script>');
+</script>
+<script>window.__ldp&&__ldp(4)</script><script>if(window.__BALL_HC){ window.BALL_TEX_URL=__BALL_HC.tex; window.BALL_SPIN_URL=__BALL_HC.spin; window.BALL_SPIN.src=__BALL_HC.spin; }</script>
+<script>window.__ldp&&__ldp(4)</script><script src="js/gl2d.js?h=1660b68b4e"></script><script src="media/batter-screen.js?h=3b384814c6"></script><script src="phonetest/js/batter-screen.js?h=2dc8353fc2"></script>
+<script>window.__ldp&&__ldp(50)</script><script src="media/field3d.js?h=db38688e81"></script><script>/* phonever: smaller 3D park ground pictures on phones */ if(window.__PH('media/field3d.js')!=='media/field3d.js') document.write('<script src="phone/media/field3d.js'+window.__AV('phone/media/field3d.js')+'"><\/script>');</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="phonetest/js/field3d.js?h=9f0eea465f"></script>
+<script>window.__ldp&&__ldp(90)</script><script src="lib/GLTFLoader.js?h=f90d81aad7"></script>
+<script src="js/record-autodef.js?h=d4defeaa10"></script>
+<style>/* menuGroups_2026-11-22 */
+.viewbar .mgrpWrap{flex-basis:100%;display:flex;flex-direction:column;gap:6px;width:100%}
+.viewbar details.mgrp{border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.03)}
+.viewbar details.mgrp>summary{cursor:pointer;list-style:none;padding:7px 12px;font:700 16px/1.2 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ff4d5a;user-select:none}
+.viewbar details.mgrp>summary::-webkit-details-marker{display:none}
+.viewbar details.mgrp>summary::before{content:'\25B8';display:inline-block;width:1.1em;color:#eef3f1}
+.viewbar details.mgrp[open]>summary::before{content:'\25BE'}
+.viewbar details.mgrp .mbody{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px 10px}
+</style>
+<script src="js/menus-builder-tips.js?h=df0b3a461f"></script>
+<style>/* DW 2026-11-23 home screen */
+#teamPick.home{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0a0f16 75%);font-family:'Barlow Condensed',system-ui,sans-serif;color:#eef3f1;overflow:auto;padding:12px;box-sizing:border-box}
+#teamPick .hsCard{width:min(760px,100%);max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,22,32,.94);border:1px solid #2d4258;border-radius:14px;padding:18px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#teamPick h1{margin:0;font-size:34px;letter-spacing:.06em;color:#ff3340;text-transform:uppercase}
+#teamPick .hsSub{opacity:.75;font:500 14px Inter,system-ui,sans-serif;margin:2px 0 12px}
+#teamPick .hsStep{border-top:2px solid #2c5fb8;padding:12px 0 10px}
+#teamPick .hsStep>b{display:block;font-size:17px;letter-spacing:.07em;text-transform:uppercase;color:#3f82ff;margin-bottom:6px}
+#teamPick .hsOpts{display:flex;flex-wrap:wrap;gap:8px}
+#teamPick .hsOpt{display:flex;gap:8px;align-items:flex-start;border:1px solid #2d4258;border-radius:9px;padding:8px 11px;cursor:pointer;background:#111c28;font:500 15px Inter,system-ui,sans-serif;flex:1 1 300px}
+#teamPick .hsOpt:hover{border-color:#3f82ff}#teamPick .hsOpt.on{border-color:#ff3340;background:#2a1519}
+#teamPick .hsOpt.dis{opacity:.45;cursor:not-allowed}
+#teamPick .hsOpt input{margin-top:3px;accent-color:#ff3340}
+#teamPick .hsOpt small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}
+#teamPick select,#teamPick input[type=date]{font:500 15px Inter,system-ui,sans-serif;background:#18222e;color:#eef3f1;border:1px solid #2c3a4a;border-radius:7px;padding:5px 7px;max-width:100%}
+#teamPick label.hsRow{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;flex-wrap:wrap;margin:5px 0;font:500 15px Inter,system-ui,sans-serif;width:auto!important}
+#teamPick label.hsRow>span{min-width:110px;opacity:.85;display:inline-block!important}
+#teamPick label.hsRow select,#teamPick label.hsRow input[type=date]{width:auto!important;min-width:200px;max-width:calc(100% - 125px)!important;flex:0 1 auto}
+#teamPick label.hsRow input[type=range]{width:180px!important;flex:0 0 auto}
+#teamPick .hsNote{font:400 13px Inter,system-ui,sans-serif;opacity:.8;margin:6px 0 0;line-height:1.4}
+#teamPick .hsSave{font:500 14.5px Inter,system-ui,sans-serif;background:#122133;border:1px solid #2d4258;border-radius:9px;padding:8px 12px;margin-top:4px}
+#teamPick .hsGo{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+#teamPick .hsGo button{font:700 20px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:9px 26px;border-radius:9px;border:0;background:#ff3340;color:#fff;cursor:pointer}
+#teamPick .hsGo button:disabled{opacity:.4;cursor:not-allowed}
+#teamPick .hsGo button.sec{background:#1f4fa8;color:#fff}
+#teamPick .hide,#teamPick label.hsRow.hide{display:none!important}
+#teamPick .hsPl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:6px}
+#teamPick .hsPl label{display:flex;gap:6px;align-items:center;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+#teamPick .hsPl h5{grid-column:1/-1;margin:8px 0 2px;font:700 15px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;color:#3f82ff;text-transform:uppercase}
+
+#teamPick .hsPics{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:0 0 12px;padding:10px;border:2px solid #2c5fb8;border-radius:12px;background:#0d1724}
+#teamPick .hsPic{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,system-ui,sans-serif;color:#cfd9e6;text-align:center;flex:0 0 auto}
+#teamPick .hsPic img.fld{height:78px;width:auto;border-radius:7px;border:1px solid #2d4258;background:#111c28}
+#teamPick .hsPic canvas{border-radius:50%}
+#teamPick .hsPic .tms{display:flex;align-items:center;gap:8px;height:78px}
+#teamPick .hsPic .tms img{height:64px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#teamPick .hsPic .tms .mono{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1f4fa8;color:#fff;font:800 22px 'Barlow Condensed',system-ui,sans-serif}
+#teamPick .hsPic .tms i{font:800 18px 'Barlow Condensed',system-ui,sans-serif;color:#ff3340;font-style:normal}
+#teamPick .hsPic small{max-width:170px;opacity:.85;font-weight:500}
+#teamPick .hsInl{display:inline-flex;align-items:center;gap:8px;margin-left:6px;vertical-align:middle}
+#teamPick .hsInl img.fld{height:60px;width:auto;border-radius:7px;border:1px solid #2d4258}
+#teamPick .hsInl img.tmLogo{height:48px!important}
+#teamPick .hsInl .mono{width:46px;height:46px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#1f4fa8;color:#fff;font:800 18px 'Barlow Condensed',system-ui,sans-serif}
+#teamPick .hsWindPic{display:flex;align-items:center;gap:10px;margin-top:8px;font:500 13.5px Inter,system-ui,sans-serif;color:#cfd9e6}
+#teamPick .hsSmall{font:600 13px Inter,system-ui,sans-serif;padding:3px 10px;border-radius:6px;border:1px solid #2d4258;background:#18222e;color:#eef3f1;cursor:pointer;margin-right:6px}
+#derbyHud{position:fixed;right:14px;bottom:14px;z-index:40;width:300px;cursor:move;touch-action:none;user-select:none;background:rgba(8,14,22,.88);border:1px solid #c9a400;border-radius:10px;padding:8px 12px;color:#eef3f1;font:500 13px Inter,system-ui,sans-serif;pointer-events:auto}
+#derbyHud .dbPts{margin:2px 0 5px;font:800 20px Oswald,'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.5px;color:#ffd23f;text-transform:uppercase}#derbyHud .dbPts .dbPtsN{font-size:32px;line-height:1;color:#ffd23f;text-shadow:0 0 10px rgba(255,210,63,.45);vertical-align:-3px}#derbyHud .dbPts .sub{font:500 12px Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:#cbd5df}/* ptsup 2026-12-14 */ #derbyHud.lefty{}   /* layout 2026-12-10: DW wants it lower right for everyone */   /* DW: lower right for a righty, lower left for a lefty (out of the batter's way) */
+#derbyHud h3{margin:0 0 4px;font:700 20px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;color:#ff4d5a}
+#derbyHud .now{font:700 19px 'Barlow Condensed',system-ui,sans-serif}
+#derbyHud .big{font:700 30px 'Barlow Condensed',system-ui,sans-serif;color:#ff4d5a;line-height:1}
+#derbyHud .st{margin-top:4px;line-height:1.45}#derbyHud .st b{color:#ff4d5a}
+#derbyHud table{border-collapse:collapse;margin-top:6px;width:100%}#derbyHud td{padding:1px 4px}#derbyHud td:nth-child(n+2){text-align:right;font-weight:700;width:44px}
+#derbyHud tr.hd td{font-weight:600;opacity:.6;font-size:11.5px}
+#derbyHud tr.cur td{color:#ff4d5a}#derbyHud tr.done td{opacity:.75}
+html.derbyOn .scbug,html.derbyOn #nowBat,html.derbyOn #teamBox,html.derbyOn #hudCount,html.derbyOn #gameSS,html.derbyOn #modeChip,html.derbyOn #throwTo{display:none!important}   /* DW: derby shows only whether it got out */
+#derbyHud tr.out td{opacity:.55}#derbyHud tr.out span{font-size:11px;opacity:.85}
+#derbyHud .dbBtns{margin-top:7px;text-align:right}#derbyHud .dbBtns button{font:700 13px Inter,system-ui,sans-serif;padding:4px 10px;border-radius:6px;border:1px solid #e0283a;background:#16233a;color:#ff4d5a;cursor:pointer}
+#sprBox{position:fixed;left:14px;top:168px;z-index:41;width:290px;background:rgba(8,14,22,.9);border:1px solid #3d6a99;border-radius:10px;padding:7px 11px 9px;color:#eef3f1;font:500 12.5px Inter,system-ui,sans-serif}
+#sprBox .sprHd{user-select:none;display:flex;justify-content:space-between;align-items:center;font:700 16px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.07em;color:#9fd0ff}
+#sprBox .sprMin{background:none;border:1px solid #3d6a99;color:#9fd0ff;border-radius:5px;width:24px;cursor:pointer}
+#sprBox.min .sprBody{display:none}#sprBox label{display:block;margin-top:6px}#sprBox label span{display:flex;justify-content:space-between}#sprBox label i{font-style:normal;color:#ff4d5a;font-weight:700}
+#sprBox input[type=range]{width:100%;margin:2px 0 0}#sprBox .sprAreas{margin-top:7px;line-height:1.4;opacity:.9}#sprBox .sprAreas b,#sprBox .sprLast b{color:#ff4d5a}#sprBox .sprLast{margin-top:5px;line-height:1.4}
+#sprBox .sprReset{margin-top:7px;font:600 12px Inter,system-ui,sans-serif;padding:3px 9px;border-radius:6px;border:1px solid #3d6a99;background:#122133;color:#eef3f1;cursor:pointer}
+#bpHud{position:fixed;right:14px;bottom:14px;z-index:40;width:360px;cursor:move;touch-action:none;user-select:none;background:rgba(8,14,22,.88);border:1px solid #3d9a5a;border-radius:10px;padding:8px 12px;color:#eef3f1;font:500 13px Inter,system-ui,sans-serif;pointer-events:auto}
+#bpHud.lefty{right:auto;left:14px}
+#bpHud h3{margin:0 0 2px;font:700 20px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;color:#7fe0a0}
+#bpHud .now{font:700 21px 'Barlow Condensed',system-ui,sans-serif}#bpHud .sub{opacity:.75;font-size:12px}
+#bpHud .big3{display:flex;gap:14px;margin:5px 0 2px}#bpHud .big3 span{font:700 26px 'Barlow Condensed',system-ui,sans-serif;color:#ff4d5a;line-height:1}#bpHud .big3 i{display:block;font:600 11px Inter,system-ui,sans-serif;color:#9fc3e8;font-style:normal;letter-spacing:.06em}
+#bpHud .bpT{border-collapse:collapse;margin:4px 0 2px;width:100%}#bpHud .bpT th{font:600 11px Inter,system-ui,sans-serif;color:#9fc3e8;text-align:center;padding:0 2px}#bpHud .bpT td{font:700 17px 'Barlow Condensed',system-ui,sans-serif;text-align:center;color:#fff}
+#bpHud .st{margin-top:4px;line-height:1.5}#bpHud .bpG{margin-top:3px;border-top:1px solid rgba(159,195,232,.18);padding-top:2px}#bpHud .bpG .gh{font:700 11px Inter,system-ui,sans-serif;letter-spacing:.1em;color:#7fe0a0}#bpHud .bpG .bpT{margin:0}#bpHud .st b,#bpHud .last b{color:#ff4d5a}#bpHud .last{margin-top:4px}
+#bpHud .dbBtns{margin-top:7px;text-align:right}#bpHud .dbBtns button{font:700 13px Inter,system-ui,sans-serif;padding:4px 12px;border-radius:6px;border:1px solid #c94040;background:#2a1414;color:#ffb0b0;cursor:pointer}
+html.bpOn .scbug,html.bpOn #nowBat,html.bpOn #teamBox,html.bpOn #hudCount,html.bpOn #gameSS,html.bpOn #modeChip,html.bpOn #throwTo,html.bpOn #lastHit{display:none!important}   /* DW: no scoreboard in batting practice */
+html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestStats,html:not(.owner) #btnRec,html:not(.owner) #btnRecBat,html:not(.owner) #btnReplayRec,html:not(.owner) #sprBox,html:not(.owner) #errFlash,html:not(.owner) #errList,html:not(.owner) .ownerOnly{display:none!important}   /* DW 2026-11-23: only DW touches these */
+#pitchCall{top:4px!important}   /* DW 2026-11-23: the ball/strike call sits at the very top, off the next pitch */
+#keyGuide{position:fixed;inset:0;z-index:95;background:rgba(4,8,14,.72);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;overflow:auto}
+#keyGuide .kgCard{width:min(980px,100%);max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,22,32,.97);border:1px solid #2d4258;border-radius:14px;padding:14px 18px;color:#eef3f1;font:500 14px Inter,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#keyGuide .kgHd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#keyGuide .kgHd b{font:700 28px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;color:#ff4d5a}#keyGuide .kgHd span{opacity:.7;font-size:13px}
+#keyGuide .kgCols{columns:2 330px;column-gap:22px}#keyGuide .kgSec{break-inside:avoid;margin-bottom:12px}
+#keyGuide h4{margin:4px 0 4px;font:700 16px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#9fc3e8}
+#keyGuide table{border-collapse:collapse;width:100%}#keyGuide td{padding:3px 4px;border-top:1px solid #1f2f40;vertical-align:top}#keyGuide td.kgK{white-space:nowrap;width:1%;padding-right:12px}
+#keyGuide kbd{display:inline-block;min-width:22px;text-align:center;font:700 13px Inter,system-ui,sans-serif;background:#223246;border:1px solid #3d5876;border-bottom-width:2px;border-radius:5px;padding:1px 6px;margin-right:3px;color:#fff}#keyGuide td i{font-style:normal;opacity:.6;margin-right:4px;font-size:12px}
+@keyframes kPulse{0%,100%{opacity:1;transform:scale(1);text-shadow:0 0 0 rgba(255,77,90,0)}50%{opacity:.75;transform:scale(1.08);text-shadow:0 0 14px rgba(255,77,90,.85)}}
+#teamPick .kPulse{display:inline-block;animation:kPulse 1.4s ease-in-out infinite;transform-origin:left center}   /* DW 2026-11-23 */
+#teamPick .dbChamp{font:800 30px 'Barlow Condensed',system-ui,sans-serif;color:#fff;margin:6px 0 2px;letter-spacing:.02em}
+#modeChip{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;opacity:.85;z-index:30;font:600 12px Inter,system-ui,sans-serif;background:rgba(10,16,24,.72);color:#cfe0f0;border:1px solid #2d4258;border-radius:7px;padding:3px 8px;pointer-events:none}
+</style>
+<script src="js/home-screen.js?h=42611b9b6f"></script>
+<style>/* menuresume_2026-11-24: every box under the Menu the same size (DW) */
+.viewbar details.mgrp .mbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px;align-items:stretch}
+.viewbar details.mgrp .mbody>*{box-sizing:border-box;width:100%;min-width:0;height:54px;margin:0;font-size:.78rem}
+.viewbar details.mgrp .mbody>button{white-space:normal;line-height:1.15;padding:4px 8px}
+.viewbar details.mgrp .mbody>label{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:3px 8px;border:1px solid var(--line,#2c3a4a);border-radius:6px;background:rgba(255,255,255,.04);font-size:.72rem;line-height:1.1;overflow:hidden}
+.viewbar details.mgrp .mbody>label select,.viewbar details.mgrp .mbody>label input{width:100%;min-width:0;max-width:100%;font-size:.78rem;height:26px;padding:1px 4px;box-sizing:border-box}
+.viewbar details.mgrp .mbody>*[hidden],.viewbar details.mgrp .mbody>*[style*="display: none"],.viewbar details.mgrp .mbody>*[style*="display:none"]{display:none}
+.viewbar details.mgrp .mbody>span,.viewbar details.mgrp .mbody>div{height:auto;min-height:54px;grid-column:1/-1;overflow:visible}
+</style>
+<script src="js/home-extras.js?h=7312ba3a52"></script>
+<style>/* brother_2026-11-25: phone held sideways (touch screen, short window): smaller boxes so nothing sits on top of anything */
+@media (pointer:coarse) and (max-height:520px){
+  .stage .hud{font-size:10.5px!important;max-width:52%}
+  .stage .windchip{top:50px!important;font-size:10.5px!important;max-width:36%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage .scbug{transform:translateY(38px) scale(.7);transform-origin:top right}
+  .stage #teamBox{zoom:.62;margin-top:120px}
+  .stage #nowBat{zoom:.66}
+  .stage #btnFieldView{font-size:11px!important}
+  #bigNote{font-size:24px!important}
+  #pitchCall{font-size:18px!important;padding:5px 14px!important}
+}
+</style>
+<style>/* DW 2026-11-26 lineups */
+#teamPick .hsLuBtn{margin-top:8px;font:inherit;font-size:16px;padding:6px 12px;border-radius:8px;border:1px solid #4a6a8a;background:#1b2d42;color:#eef3f1;cursor:pointer}
+#luWrap{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.85);font-family:'Barlow Condensed',system-ui,sans-serif;color:#eef3f1;padding:10px;box-sizing:border-box}
+#luWrap .luCard{width:min(560px,100%);max-height:calc(100vh - 20px);overflow:auto;background:#0f1a27;border:1px solid #2d4258;border-radius:12px;padding:14px 16px}
+#luWrap h2{margin:0 0 6px;font-size:24px} #luWrap .luTop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#luWrap select,#luWrap button{font:inherit;font-size:16px;border-radius:6px;border:1px solid #3d5672;background:#16263a;color:#eef3f1;padding:3px 6px}
+#luWrap button{cursor:pointer} #luWrap table{width:100%;border-collapse:collapse;font-size:17px} #luWrap td{padding:3px 4px;border-top:1px solid #213347}
+#luWrap tr.bn td{opacity:.65} #luWrap .luMsg{min-height:22px;margin:8px 0;color:#ffb3a8} #luWrap .luMsg.ok{color:#9fe39f}
+#luWrap .luBot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end} #luWrap .luSave{background:#2a6b3c;border-color:#3f8f55}
+</style><script src="js/lineups.js?h=83d8af7ae3"></script>
+<style>/* DW 2026-11-30: the batter box header row readable */ #teamBox th{color:#ffe08a!important;background:rgba(10,18,30,.88)!important;font-weight:700!important}</style>
+<script>window.__ldp&&__ldp(92)</script><script src="js/bats-throws.js?h=d046475f09"></script>
+
+<style>
+#btnDefRec{margin-left:8px;background:#1d2733;color:#fff;border:1.5px solid #c9d1da;border-radius:8px;padding:5px 12px;font:700 14px system-ui,sans-serif;cursor:pointer}
+#btnDefRec.on{background:#b3121f;border-color:#ff8a8a;color:#fff}
+#btnDefRec.on::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:7px;vertical-align:1px}
+#defRecList{position:fixed;inset:0;z-index:9999;background:rgba(5,9,14,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+#defRecList .card{background:#121a24;color:#e8edf2;border:1.5px solid #3a4756;border-radius:12px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px;font:15px/1.4 system-ui,sans-serif}
+#defRecList h2{margin:0 0 6px;font-size:20px}
+#defRecList .row{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #2a3542;flex-wrap:wrap}
+#defRecList .row .t{flex:1;min-width:200px}
+#defRecList button{background:#24313f;color:#fff;border:1px solid #6b7a8a;border-radius:7px;padding:5px 11px;font:600 14px system-ui,sans-serif;cursor:pointer}
+#defRecList button.saved{background:#1f5130;border-color:#58b46f}
+#defRecList button.big{background:#e0283a;color:#fff;border-color:#ff4d5a}
+#defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
+</style>
+<script src="js/record-bats.js?h=128374873d"></script><script src="phonetest/js/bat-colors.js?h=b8947c2402"></script>
+<script src="phonetest/js/sandbox-derby-ui.js?h=392d07184e"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="phonetest/js/announcer-volume.js?h=3d7dae8c0f"></script><style>/* keypad 2026-12-07 */
+.swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
+.swpad .sw[data-s="power"]{grid-row:2;grid-column:1}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
+.swpad .sw[data-s="cut"]{grid-row:3;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
+.swpad .sw[data-s="line"]{grid-row:4;grid-column:1/-1}
+</style>
+<style>/* dbhudfield 2026-12-07 */ /* dbhudshow 2026-12-10: DW wants the derby box up on the field screen too */</style>
+<style>/* keypad2 2026-12-07 */
+#keyOv .kg button[data-s="ppL"]{grid-row:1;grid-column:1}#keyOv .kg button[data-s="ppR"]{grid-row:1;grid-column:3}
+#keyOv .kg button[data-s="power"]{grid-row:2;grid-column:1}#keyOv .kg button[data-s="gap"]{grid-row:2;grid-column:2}#keyOv .kg button[data-s="pull"]{grid-row:2;grid-column:3}
+#keyOv .kg button[data-s="cut"]{grid-row:3;grid-column:1}#keyOv .kg button[data-s="hole"]{grid-row:3;grid-column:2}#keyOv .kg button[data-s="keep"]{grid-row:3;grid-column:3}
+#keyOv .kg button[data-s="line"]{grid-row:4;grid-column:1/-1}
+</style>
+<script src="js/keypad2.js?h=07a03bd3db"></script>
+<style>/* exitbtn 2026-12-08 */ #exitBtn{align-self:center;margin-left:6px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:rgba(8,14,22,.82);color:#fff;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;letter-spacing:.02em}#exitBtn:hover{background:#c0283a;border-color:#ff4d5a}#exitBtn.mp{background:#b3202f;border-color:#ff4d5a}</style>
+<script src="js/exit-button.js?h=29051b8789"></script>
+<style>/* gpupop 2026-12-08 */ #gpuPop{position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+#gpuPop .gp{max-width:520px;width:100%;background:#151c26;color:#eef3f1;border:2px solid #c0283a;border-radius:14px;padding:18px 20px;font:500 15px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#gpuPop h3{margin:0 0 8px;font:700 22px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#ff4d5a}
+#gpuPop ol{margin:8px 0 12px;padding-left:22px}#gpuPop li{margin:4px 0}#gpuPop code{background:#0b1118;padding:1px 6px;border-radius:5px;color:#ffd35a}
+#gpuPop .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#gpuPop label{font-size:13px;opacity:.8;cursor:pointer}
+#gpuPop button{font:700 15px Inter,system-ui,sans-serif;padding:8px 22px;border-radius:9px;border:0;background:#c0283a;color:#fff;cursor:pointer}</style>
+<script src="js/gpu-popup.js?h=c82d40dc57"></script>
+<style>/* annvol 2026-12-08 */ #annVolTop{align-self:center;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:rgba(8,14,22,.82);color:#fff;font:700 12px Inter,system-ui,sans-serif;white-space:nowrap}#annVolTop input{width:72px;accent-color:#c8102e;margin:0}#annVolTop b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}</style>
+<script src="js/derby-tools.js?h=4a48ede83c"></script>
+<style id="fitbarCss">/* fitbar 2026-12-14 */
+.wrap{grid-template-columns:minmax(0,1fr)!important}
+header .titlebox{flex-wrap:nowrap!important;gap:6px!important;min-width:0}
+header .titlebox h1{font-size:clamp(18px,1.6vw,26px)!important;line-height:.95!important;white-space:nowrap}
+header .titlebox button{font-size:12px!important;padding:4px 8px!important;line-height:1.15!important;min-height:0!important;white-space:nowrap}
+header #btnDefRec,header #btnFlight{white-space:normal!important;max-width:84px}
+header #gfxTopWrap,header #btnMusic,header #btnCrowd{display:none!important}
+#sndSay{margin-left:6px}
+html.mpOn header #btnDefRec{display:none!important}
+header #annVolTop{padding:2px 6px!important;gap:6px!important;font-size:12px!important}
+header #annVolTop input[type=range]{width:64px!important}
+#stage.fitH{justify-self:center;margin-left:auto;margin-right:auto}
+</style>
+<script src="js/fitbar.js?h=58355c5b42"></script><script src="phonetest/js/phone-ui.js?h=ef4bc898ae"></script>
