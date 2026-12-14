@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game check</title></head>
+<body style="margin:0;background:#0b1626;color:#fff;font:16px/1.5 system-ui,-apple-system,sans-serif"><div style="max-width:560px;margin:0 auto;padding:20px">
+<h1 style="color:#ff4d5a;font-size:24px;margin:0 0 10px">Game check</h1><p>Take a screenshot of this page and send it to DW.</p>
+<pre id="o" style="white-space:pre-wrap;background:#13203a;border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,monospace"></pre></div>
+<script>
+var L=[]; function a(k,v){ L.push(k+': '+v); }
+try{ var b=JSON.parse(localStorage.getItem('sbBootLog')||'null'); a('Last game load', b? (b.st+' at '+b.s+' s, v'+b.v+(b.lobby?' (lobby)':'')+', '+b.at) : 'none saved'); }catch(e){ a('Last game load','cannot read ('+e.message+')'); }
+a('Phone mode', (matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600)?'yes':'no');
+a('Screen', screen.width+' x '+screen.height+' at '+devicePixelRatio+'x'); a('Window', innerWidth+' x '+innerHeight);
+a('Browser', navigator.userAgent); a('Home screen app', navigator.standalone?'yes':'no');
+try{ var c=document.createElement('canvas'), g=c.getContext('webgl2'); a('WebGL2', g?'yes, max texture '+g.getParameter(g.MAX_TEXTURE_SIZE):'no'); }catch(e){ a('WebGL2','error'); }
+a('Memory hint', navigator.deviceMemory?navigator.deviceMemory+' GB':'not shown by this browser'); a('Checked', new Date().toString());
+document.getElementById('o').textContent=L.join('\n');
+</script></body></html>
