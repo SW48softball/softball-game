@@ -17,7 +17,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=517'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=518'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -518,6 +518,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
 <div class="pcard-wrap" id="pcardWrap" hidden><div class="pcard" id="pcard" role="dialog" aria-modal="true" aria-label="Player page"></div></div>
 <script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-22: Space bar pauses the game. Game time is frozen (performance.now and animation frame times stop), the announcer pauses, and nothing new starts until Space again. */
 (function(){ const real=performance.now.bind(performance); let off=0, at=0; window.__paused=false;
+  /* cleanup1 2026-12-14: while paused each drawing loop redraws 4x a second (real clock), not 60 */ const __pzT={}; window.__pzSkip=function(k){ if(!window.__paused) return false; const n=Date.now(); if(n-(__pzT[k]||0)<250) return true; __pzT[k]=n; return false; };
   performance.now=function(){ return (window.__paused?at:real())-off; };
   const raf=window.requestAnimationFrame.bind(window); window.requestAnimationFrame=function(cb){ return raf(()=>cb(performance.now())); };
   function show(on){ let el=document.getElementById('pauseBanner'); if(on && !el){ el=document.createElement('div'); el.id='pauseBanner';
@@ -1621,7 +1622,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=517';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=518';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; if(window.__ldJerry) window.__ldJerry(); window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -2182,6 +2183,7 @@ function drawBallShadow(X,Y,Z){
 }
 
 function frame(){
+  if(window.__pzSkip && window.__pzSkip('bat')){ requestAnimationFrame(frame); return; }   /* cleanup1 2026-12-14 */
   if(F3D.shownAt && performance.now()-F3D.shownAt>450){ meterFrame(performance.now()); requestAnimationFrame(frame); return; }   // DW (smoothness): the 3D view covers this screen, so give it the whole frame
   perfTick(performance.now());
   const now=performance.now();
@@ -10446,7 +10448,7 @@ function derbyRep(fl,t,now){ try{ if(!window.__derbyOn||!fl||fl.rep||!fl.hr||fl.
   tag.textContent='REPLAY \u00b7 OVER '+nm.toUpperCase(); D.body.appendChild(tag);
   const iv=setInterval(()=>{ if(flight!==fl){ clearInterval(iv); camMode=pm; window.__playLive=false; tag.remove(); } },100);
   return true; }catch(e){ console.error('derbyRep',e); return false; } }   /* DW 2026-12-02 */
-function frame(now){ try{ frameBody(now); }catch(e){ console.error('FRAME '+e.message+' | '+String(e.stack).slice(0,400)); requestAnimationFrame(frame); } }   /* a slip in one frame never freezes the park */
+function frame(now){ if(window.__pzSkip && window.__pzSkip('f3d')){ requestAnimationFrame(frame); return; } try{ frameBody(now); }catch(e){ console.error('FRAME '+e.message+' | '+String(e.stack).slice(0,400)); requestAnimationFrame(frame); } }   /* a slip in one frame never freezes the park */
 function frameBody(now){
   adaptRes(now-last); const dt=Math.min(0.05,(now-last)/1000)*(window.__slowMo||1); last=now;
   if(DEF.on && !flight){ try{ defStep(now,dt); }catch(e){ console.error('practice',e); DEF.on=false; } }
@@ -16961,7 +16963,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=517'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=518'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17211,8 +17213,8 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=517'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
-  function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:(typeof PHONE_LITE!=='undefined'&&PHONE_LITE)?{Range:'bytes=-1500000'}:{}}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=518'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+  function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
   chk(true); setInterval(()=>chk(false),10*60*1000); })();
@@ -17378,7 +17380,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=517'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=518'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -17487,7 +17489,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=517'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=518'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -17830,7 +17832,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=517'.slice(2); window.__gameVer=V;
+(function(){ const V='v=518'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -18220,12 +18222,28 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
  function show(html){ close(); pop=document.createElement('div'); pop.id='smPop'; pop.innerHTML=html+'<div><button type="button" class="smBtn smClose" style="font-size:13px;padding:5px 12px">Close</button></div>'; document.body.appendChild(pop);
    pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); }); }
  function setLite(on){ try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
+ function hitchWhy(L,hitch,lob){ try{
+   if(!hitch) return '';
+   if(!lob) return '<div style="font-size:12px;color:#9fb0c3;margin-top:6px">Hitch finder needs Chrome or Edge.</div>';
+   var code=0, draw=0, rows={}, lines=[];
+   L.forEach(function(e){ var sc=0; (e.scripts||[]).forEach(function(x){ sc+=x.duration; var nm=(x.invoker||x.invokerType||'?')+(x.sourceFunctionName?' > '+x.sourceFunctionName:'')+(x.sourceURL?' @'+String(x.sourceURL).split('/').pop().split('?')[0]+':'+x.sourceCharPosition:''); var r=rows[nm]||(rows[nm]={n:0,ms:0,max:0}); r.n++; r.ms+=x.duration; r.max=Math.max(r.max,x.duration); });
+     code+=sc; draw+=Math.max(0,e.duration-sc); lines.push(Math.round(e.duration)+' ms frame: code '+Math.round(sc)+' ms, layout '+Math.round(e.renderStart&&e.styleAndLayoutStart?Math.max(0,e.startTime+e.duration-e.styleAndLayoutStart):0)+' ms'); });
+   var top=Object.keys(rows).sort(function(a,b){ return rows[b].ms-rows[a].ms; }).slice(0,5);
+   var txt='v'+(window.__gameVer||'?')+' hitches '+hitch+', long frames '+L.length+', code '+Math.round(code)+' ms, other '+Math.round(draw)+' ms\n'+top.map(function(k){ var r=rows[k]; return Math.round(r.ms)+' ms ('+r.n+'x, max '+Math.round(r.max)+') '+k; }).join('\n')+'\n'+lines.slice(0,12).join('\n');
+   window.__hitchTxt=txt; try{ console.log('hitch finder\n'+txt); }catch(e){}
+   var msg;
+   if(!L.length) msg='The game\'s own code never ran long during the hitches, so they came from drawing (graphics card or browser), not from game code.';
+   else if(code<draw) msg='Most of the slow time was drawing (graphics card or browser), not game code. Top game code:';
+   else msg='Most of the slow time was game code. What ran:';
+   return '<div style="font-size:12px;margin-top:8px;color:#c9d4e3"><b>Hitch finder:</b> '+msg+(L.length&&top.length?'<ul style="margin:4px 0 0 16px">'+top.map(function(k){ var r=rows[k]; return '<li>'+Math.round(r.ms)+' ms: '+k.replace(/[<>&]/g,'')+'</li>'; }).join('')+'</ul>':'')+'</div><button type="button" class="smBtn" onclick="try{navigator.clipboard.writeText(window.__hitchTxt||\'\');this.textContent=\'Copied\';}catch(e){}" title="Copy the hitch details so you can paste them to Claude">Copy hitch details</button> ';
+ }catch(e){ return ''; } }
  var running=false;
  function run(){ if(running) return; running=true; show('<h3>SMOOTHNESS CHECK</h3><div>Measuring for 6 seconds. Leave the game on screen and don\'t touch anything.</div>');
    /* smooth2 2026-12-10: real clock (performance.now freezes while the game is paused) */ var RN=function(){ var c=document.timeline&&document.timeline.currentTime; return (typeof c==='number'&&c>0)?c:Date.now(); };
+   /* cleanup1 2026-12-14: hitch finder (Long Animation Frames: what ran during each slow frame) */ var LOAF=[], lob=null; try{ lob=new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ LOAF.push(e); }); }); lob.observe({type:'long-animation-frame',buffered:false}); }catch(e){ lob=null; }
    var ts=[], t0=RN(), wasP=!!window.__paused, fin=false, safe=setTimeout(function(){ if(!fin){ fin=true; done(); } },7500);
    (function f(){ if(fin) return; var t=RN(); ts.push(t); if(window.__paused) wasP=true; if(t-t0<6000) requestAnimationFrame(f); else { fin=true; clearTimeout(safe); done(); } })();
-   function done(){ running=false; var d=[]; for(var i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); if(d.length<10 && wasP){ show('<h3>SMOOTHNESS CHECK</h3><div>The game is paused, so nothing was drawing. Press Space to play, then check again.</div><button type=\"button\" class=\"smBtn smAgain\">Check again</button>'); return; }
+   function done(){ running=false; try{ lob&&lob.disconnect(); }catch(e){} var d=[]; for(var i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); if(d.length<10 && wasP){ show('<h3>SMOOTHNESS CHECK</h3><div>The game is paused, so nothing was drawing. Press Space to play, then check again.</div><button type=\"button\" class=\"smBtn smAgain\">Check again</button>'); return; }
      if(d.length<10){ show('<h3>SMOOTHNESS CHECK</h3><div>The screen hardly drew anything (is this tab in the background?). Try again with the game in front.</div><button type="button" class="smBtn smAgain">Check again</button>'); return; }
      var s=d.slice().sort(function(a,b){return a-b;}), med=s[Math.floor(s.length/2)], mean=d.reduce(function(a,b){return a+b;},0)/d.length, fps=1000/mean, hz=Math.round(1000/med),
        lim=Math.max(med*2.5,40), hitch=d.filter(function(x){return x>lim;}).length, worst=Math.round(s[s.length-1]);
@@ -18236,7 +18254,7 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
      if(!good && !LITE) tips.push('Try <b>Light graphics</b> (tick box under the Drawing choice). <button type="button" class="smBtn smGoLite">Turn it on</button>');
      if(!good) tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
      if(good) tips.push('Your computer runs the game smoothly'+(LITE?' with Light graphics on.':'.'));
-     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul><button type="button" class="smBtn smAgain">Check again</button>'); }
+     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
  }
  window.__smoothCheck=run;
  function ctl(){ var r=document.createElement('span'); r.className='smRow2';
