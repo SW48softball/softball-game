@@ -1698,3 +1698,15 @@ setInterval(evOrder, 1500); setTimeout(evOrder, 300); setTimeout(evOrder, 1200);
 $('acctBtn').onclick = e => { e.stopPropagation(); evOrder(); $('acctMenu').classList.toggle('hide'); };
 document.addEventListener('click', e => { const m = $('acctMenu'); if (m && !m.classList.contains('hide') && !m.contains(e.target) && e.target !== $('acctBtn')) m.classList.add('hide'); });
 /* HIT NOW pulse: a CSS animation now (no 12 s timer forcing a page re-layout) */
+
+/* DW 2026-12-14: his computer went to sleep on the results screen. Keep the screen awake (Screen Wake Lock) while he is in an event,
+   hitting, or in Hit Now; let it sleep normally in the plain lobby, and after 30 minutes with no mouse or key anywhere. */
+const WL = { lock: null, last: Date.now() };
+['mousemove', 'keydown', 'pointerdown', 'touchstart', 'wheel'].forEach(t => addEventListener(t, () => { WL.last = Date.now(); }, { passive: true }));
+function wlWant() { return !!(cur || playing || hrPrac) && Date.now() - WL.last < 30 * 60e3 && document.visibilityState === 'visible'; }
+async function wlSync() {
+  try { const want = wlWant();
+    if (want && !WL.lock && navigator.wakeLock) { WL.lock = await navigator.wakeLock.request('screen'); WL.lock.addEventListener('release', () => { WL.lock = null; }); }
+    else if (!want && WL.lock) { const l = WL.lock; WL.lock = null; await l.release(); } } catch (e) { WL.lock = null; }
+}
+document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000); setTimeout(wlSync, 2000);
