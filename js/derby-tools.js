@@ -787,3 +787,20 @@ try{ (function(){
     if(cp){ cp.click&&cp.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true})); return; }
     var D=window.__DB, d=D&&D.st; if(d && d.fmt==='compass' && d.cp && window.__cpOpen) window.__cpOpen(); else open(); }catch(_){} },true);
 })(); }catch(e){ console.error('dbstand',e); }
+
+/* ==== litecorner 2026-12-14 (DW): "Light Graphics should be a check box in the upper right of pitcher/batter screen." Same setting (sbLite) as the Menu and opening-screen boxes; changing it saves and reloads, like those. ==== */
+try{ (function(){
+  function lite(){ try{ return localStorage.getItem('sbLite')==='1'; }catch(e){ return false; } }
+  function add(){ var st=document.getElementById('stage'); if(!st){ setTimeout(add,400); return; } if(document.getElementById('liteCorner')) return;
+    var css=document.createElement('style'); css.textContent='#liteCorner{position:absolute;right:10px;top:84px;z-index:30;display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:7px;background:rgba(8,14,22,.72);border:1px solid rgba(255,255,255,.18);color:#e8edf2;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;user-select:none}#liteCorner input{margin:0;cursor:pointer;accent-color:#ffd23f}html.boot #liteCorner,body:has(#teamPick.home) #liteCorner,body:has(#field3d.show) #liteCorner{display:none}';
+    document.head.appendChild(css);
+    var l=document.createElement('label'); l.id='liteCorner'; l.title='Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Saves and reloads the game.';
+    l.innerHTML='<input type="checkbox"'+(lite()?' checked':'')+'> Light Graphics';
+    var b=l.querySelector('input');
+    b.addEventListener('change',function(e){ e.stopPropagation(); try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.checked?'1':'0'); }catch(_){} location.reload(); });
+    ['keydown','pointerdown','mousedown','click'].forEach(function(t){ l.addEventListener(t,function(e){ e.stopPropagation(); }); });
+    if(getComputedStyle(st).position==='static') st.style.position='relative';
+    st.appendChild(l); var LT=84;
+    __every(function(){ try{ var c=lite(); if(b.checked!==c) b.checked=c; var sr=st.getBoundingClientRect(); ['windChip','pitchCall','verdict'].forEach(function(id){ var w=document.getElementById(id); if(!w||!w.offsetParent) return; var wr=w.getBoundingClientRect(); if(wr.width<4||wr.right<sr.right-l.offsetWidth-20||wr.top-sr.top>sr.height*0.3) return; var t=Math.round(wr.bottom-sr.top+6); if(t>LT){ LT=t; } }); if(l.style.top!==LT+'px') l.style.top=LT+'px';   /* sits below the wind chip and the pitch call box, never over them */ }catch(_){} },1000); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
+})(); }catch(e){ console.error('litecorner',e); }
