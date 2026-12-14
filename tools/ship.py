@@ -28,9 +28,17 @@ def fix(m):
     if m.group(0)!=want: stale.append(f)
     return want
 idx2=re.sub(r'<script src="((?:js|lib|media)/[^"]+)"></script>',fix,idx)
-# 2) players/*.js hashes for the loaders (window.__AV)
-H={('players/'+os.path.basename(p)):h8('players/'+os.path.basename(p)) for p in sorted(glob.glob(os.path.join(ROOT,'players','*.js')))}
-blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';</script>'
+# 2) board photos: players/photos.js -> players/photos/<slug>.js (lazy2), unless only checking
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import photos_split
+PIDX=photos_split.run() if not check else {}
+if check:
+    m=re.search(r'window\.__PHOTO_IDX=(\{.*?\});',idx); PIDX=json.loads(m.group(1)) if m else {}
+# 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
+H={}
+for sub in ['players','players/photos','media']:
+    for p in sorted(glob.glob(os.path.join(ROOT,*sub.split('/'),'*.js'))): H[sub+'/'+os.path.basename(p)]=h8(sub+'/'+os.path.basename(p))
+blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
 if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
 if idx3!=idx2 and not stale: stale.append('players/*.js list')

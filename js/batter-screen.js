@@ -8,6 +8,7 @@ const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:
 const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'cle', 'cleReal', 'fen', 'fenReal', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro47', 'cro47Real', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
+window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
 const ASSET = { field:BG_GEN?"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=":__MEDIA["batter-screen_31_0"], batterA:__MEDIA["batter-screen_31_1"], batterB:__MEDIA["batter-screen_31_2"], batter4:__MEDIA["batter-screen_31_3"], bshade:__MEDIA["batter-screen_31_4"], pitcher:__MEDIA["batter-screen_31_5"] };
 /* DW 2026-11-18: uniform colour menus. The sprites are baked in the default colours (batters: red shirt #EC1C28 from DW's photo,
    blue pants, red-white-red piping; fielders: Pantone 3005 C blue shirts). A pick re-tints those exact hues, keeping the shading. */
@@ -256,7 +257,7 @@ if(NIGHT){ // the night park's boxes are exact: inside lines 6 in off the 17 in 
   const fit=X=>{ const p=project(X,0,-1), q=project(X,0,4), a=(q.x-p.x)/(q.y-p.y); return {a, b:p.x-a*p.y}; };
   BOX_L=fit(-14.5/12); BOX_R=fit(14.5/12); BOX_HALF_GAP_IN=14.5; }                       // half the distance between the inside lines (measured)
 let ZONE_U_MAX = ZONE_HALF_W_IN / BOX_HALF_GAP_IN; // zone half-width as a fraction of that
-function boxMidHalf(y){ const l=BOX_L.a*y+BOX_L.b, r=BOX_R.a*y+BOX_R.b; return [(l+r)/2,(r-l)/2]; }
+
 /* Zone sides: start a ball's radius (1.9 in) outside each back corner of the plate, then run back parallel to the painted box lines.
    Symmetric about the plate itself, square with the lines. */
 let _ZE=null;
@@ -828,15 +829,7 @@ function swingKey(type){
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
 }
-function reportSwing(){
-  const p=pendingResult; if(!p) return;
-  const ballAt = ball ? (ball.t0 + p.flight.tFront*1000) : null;
-  if(ballAt===null) return;
-  const d = (swingAt + SWING_CONTACT_MS) - ballAt; // + = late
-  const txt = Math.abs(d)<=50 ? '<b>on time</b>' : `<b>${(Math.abs(d)/1000).toFixed(2)} s ${d<0?'early':'late'}</b>`;
-  $('log').innerHTML += ` Swing timing: ${txt} at the front of the plate.`;
-  swingAt=null;
-}
+
 
 /* ===== Hitting (DW 2026-11-16): he can hit any pitch; he only swings through it when it's way off =====
    Way off = way over his head, way short, way long, way inside, way outside, or a swing that's way early/late.
@@ -1266,10 +1259,7 @@ function drawScreenPoly(pts, fill, stroke){
   ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
   if(fill){ctx.fillStyle=fill; ctx.fill();} if(stroke){ctx.strokeStyle=stroke; ctx.stroke();}
 }
-function drawGroundQuad(pts, fill, stroke){
-  ctx.beginPath(); pts.forEach((p,i)=>{ const q=project(p[0],0,p[1]); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }); ctx.closePath();
-  if(fill){ctx.fillStyle=fill; ctx.fill();} if(stroke){ctx.strokeStyle=stroke; ctx.stroke();}
-}
+
 function drawShadow(sil, x, y, ky, alpha){ // x,y: feet point of the sprite box origin already offset
   ctx.save(); ctx.globalAlpha=alpha;
   try{ ctx.filter='blur(1.5px)'; }catch(e){}
@@ -4738,7 +4728,7 @@ function setUpBatter(announce){ const b=curBatter();
 }
 const NICKNAMES={"Anthony Sebastian Acevedo": "Weehoo, Tigre, Wiggle", "Joseph Bennett": "Yeeyee", "Joe Bennett": "Yeeyee", "Andrew Collins": "AC03, Drew", "Tyler Ervine": "Erv", "Justin Mucciarelli": "Mooch", "Josh Riley": "Riles, 9R", "Tyler Storey": "Story", "Jason Branch": "JB", "Filip Cabell-Washington": "Flip", "Greg Connell": "Connie", "Nicholas Guillen": "Nico", "William Harris": "Bishop", "Daniel Herren": "Smiley", "Erik Nevoso": "E", "Matthew Valencia": "Matty V, Matty Ice, Iceman", "Don Walsh": "BDD", "Jerry Williams": "Sport", "Johnathon Williams": "Johndre the Giant", "Austin Andrews": "Double A", "Heath Barnes": "Heater", "Cory Briggs": "Briggsy", "Daniel Cayton": "Bama", "Travis Clark": "Blaster", "Bradley Jones": "Badman", "F Quincy Latimore II": "Q", "Bubba Mack": "Bubba", "Tyler Marshburn": "Marsh", "Jason Matusik": "Moose", "Kyle Pearson": "KP, KP23", "Everett Williams": "E", "Joseph Capparelli": "Capp, CappDaddy", "Patrick Center": "PKC", "Ryan Honeycutt": "YEAHO", "Brandon Streets": "Streets"};   /* from '2026 A+ Players' column DO, rebuilt into the game */
 const COMMON_LAST=new Set('smith johnson williams brown jones miller davis garcia rodriguez wilson martinez anderson taylor thomas hernandez moore martin jackson thompson white lopez lee gonzalez harris clark lewis robinson walker perez hall young allen sanchez wright king scott green baker adams nelson hill ramirez campbell mitchell roberts carter phillips evans turner torres parker collins edwards stewart flores morris nguyen murphy rivera cook rogers morgan peterson cooper reed bailey bell gomez kelly howard ward cox diaz richardson wood watson brooks bennett gray james reyes cruz hughes price myers long foster sanders ross morales powell sullivan russell ortiz jenkins gutierrez perry butler barnes fisher henderson coleman simmons patterson jordan reynolds hamilton graham kim gonzales alexander ramos wallace griffin west cole hayes chavez gibson bryant ellis stevens murray ford marshall owens mcdonald harrison ruiz kennedy wells alvarez woods mendoza castillo olson webb washington tucker freeman burns henry vasquez snyder simpson crawford jimenez porter mason shaw gordon wagner hunter romero hicks dixon hunt palmer robertson black holmes stone meyer boyd mills warren fox rose rice moreno schmidt patel ferguson nichols herrera medina ryan fernandez weaver daniels stephens gardner payne kelley dunn pierce arnold tran spencer peters hawkins grant hansen castro hoffman hart elliott cunningham knight bradley fry davis'.split(' '));
-function batterShort(b){ const w=String(b.name||'').trim().split(/\s+/), first=w[0]||'', last=w[w.length-1]||first; return COMMON_LAST.has(last.toLowerCase())?first:last; }
+
 function batterNick(b){ const n=NICKNAMES[b.name]||(b.prof&&b.prof.nick)||''; return String(n).trim(); }
 function batterCallName(b,k){ const nk=batterNick(b).split(',').map(x=>x.trim()).filter(Boolean), w=String(b.name||'').trim().split(/\s+/).filter(x=>!/^(ii|iii|iv|jr\.?|sr\.?)$/i.test(x));
   const first=(w.length>1&&w[0].length===1?w[1]:w[0])||'', last=w[w.length-1]||first, j=k-2;   /* DW 2026-12-01: nicknames in order, then last, first, last from then on */
@@ -4871,7 +4861,7 @@ Object.assign(PHOTOS_BUILTIN, {"Arlis Miller": __MEDIA["batter-screen_31_38"], "
 /* photos3 2026-12-10: extra board photos (window.__PHOTOS_XX), one after another each time he comes up */
 const PHOTO_TURN={}; function photoPick(name){ const one=photoFor(name); try{ const u=JSON.parse(localStorage.getItem('sbPhotos')||'{}'); if(u[name]) return one; }catch(e){}
   const xs=(window.__PHOTOS_XX&&window.__PHOTOS_XX[name])||[]; if(!xs.length) return one; const all=[one].concat(xs); const k=PHOTO_TURN[name]=((PHOTO_TURN[name]==null?Math.floor(Math.random()*all.length):PHOTO_TURN[name]+1))%all.length; return all[k]; }
-function photoFor(name){ try{ const u=JSON.parse(localStorage.getItem('sbPhotos')||'{}'); if(u[name]) return u[name]; }catch(e){} return PHOTOS_BUILTIN[name]||null; }
+function photoFor(name){ try{ if(window.__photoNeed) window.__photoNeed(name); }catch(e){} /* lazy2 2026-12-14 */ try{ const u=JSON.parse(localStorage.getItem('sbPhotos')||'{}'); if(u[name]) return u[name]; }catch(e){} return PHOTOS_BUILTIN[name]||null; }
 function savePhoto(name,url){ try{ const u=JSON.parse(localStorage.getItem('sbPhotos')||'{}'); if(url) u[name]=url; else delete u[name]; localStorage.setItem('sbPhotos',JSON.stringify(u)); return true; }catch(e){ return false; } }
 function uploadPhoto(name){ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{   // shrink to 480 px tall so many fit in storage
@@ -5168,7 +5158,7 @@ function lbOverlay(){ try{ const live=!!(PV.moved && IMG_BG_LIVE), im=live?windo
       for(let i=0;i<N;i++){ const t0=i/N, t1=(i+1)/N, a=lp(A,D,t0), b=lp(B,C,t0), d=lp(A,D,t1), e=lp(B,C,t1); g.save(); g.beginPath(); g.moveTo(a[0],a[1]-0.5); g.lineTo(b[0],b[1]-0.5); g.lineTo(e[0],e[1]+0.5); g.lineTo(d[0],d[1]+0.5); g.closePath(); g.clip();
         g.transform((b[0]-a[0])/sw,(b[1]-a[1])/sw,(d[0]-a[0])/(sh/N),(d[1]-a[1])/(sh/N),a[0],a[1]); g.drawImage(src,0,sh*t0,sw,sh/N+1,0,0,sw,sh/N+1); g.restore(); } }
     g.restore(); }catch(e){} }
-function lbPlate(){ return lbCompose(window.__bgClean,window.__bgBoard,window.__bgVb); }
+
 function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
   const c=document.createElement('canvas'); c.width=im.naturalWidth||im.width; c.height=im.naturalHeight||im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); lbPut(g,lbPanel(window.__lbData),Q); const cc=window.__LBcardN&&window.__LBcard; if(V&&cc) lbPutQ(g,cc,V); return c; }
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
@@ -5186,21 +5176,7 @@ function playPlateClink(){ try{ if(!__audioCtx) __audioCtx=new (window.AudioCont
       const n=Math.floor(A.sampleRate*0.06), b=A.createBuffer(1,n,A.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
       const s=A.createBufferSource(); s.buffer=b; const f=A.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200; f.Q.value=0.8; const ng=A.createGain(); ng.gain.value=0.7*vol; s.connect(f).connect(ng).connect(A.destination); s.start(at); };
     hit(t0,1); hit(t0+0.24,0.35); }catch(e){} }
-function playPlateClinkOld(){
-  try{
-    if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    const ctxA=__audioCtx, now=ctxA.currentTime;
-    const osc=ctxA.createOscillator(); osc.type='triangle';
-    osc.frequency.setValueAtTime(950,now); osc.frequency.exponentialRampToValueAtTime(300,now+0.09);
-    const og=ctxA.createGain(); og.gain.setValueAtTime(0.35,now); og.gain.exponentialRampToValueAtTime(0.001,now+0.12);
-    osc.connect(og).connect(ctxA.destination); osc.start(now); osc.stop(now+0.13);
-    const n=ctxA.sampleRate*0.08, buf=ctxA.createBuffer(1,n,ctxA.sampleRate), d=buf.getChannelData(0);
-    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
-    const src=ctxA.createBufferSource(); src.buffer=buf;
-    const ng=ctxA.createGain(); ng.gain.setValueAtTime(0.25,now); ng.gain.exponentialRampToValueAtTime(0.001,now+0.08);
-    src.connect(ng).connect(ctxA.destination); src.start(now);
-  }catch(e){}
-}
+
 function liveRunsFor(i){ return (S.half?1:0)===i ? (S.liveAdd|0) : 0; }
 function hudLine(){ $('hudCount').textContent=`${S.half?'Bot':'Top'} ${S.inning} · ${TEAMS[0].name} ${teamRuns(0)+liveRunsFor(0)}, ${TEAMS[1].name} ${teamRuns(1)+liveRunsFor(1)} · ${CB()}-${CS()} · ${S.outs} out · ${basesText()}`; }
 function renderCount(){
@@ -5299,16 +5275,23 @@ function shadeToAlpha(img){ // grayscale shadow map -> black with that much opac
   for(let i=0;i<p.length;i+=4){ const v=p[i]; p[i]=p[i+1]=p[i+2]=8; p[i+3]=v; }
   g.putImageData(d,0,0); return c;
 }
-Promise.all([loadImg(ASSET.field),loadImg(ASSET.batterA),loadImg(ASSET.batterB),loadImg(ASSET.pitcher),loadImg(ASSET.bshade),loadImg(ASSET.batter4)]).then(([f,a,b,p,sh,b4])=>{
+/* lazy3 2026-12-14: generic batters come from media/generic-batters.js (not in the derby: 1x1 blank stand-ins) */
+const __blank1=()=>{ const c=document.createElement('canvas'); c.width=c.height=1; c.src='blank:1'; return c; };
+const __genLoad=()=>window.__GENB ? new Promise(res=>{ if(window.__MEDIA&&window.__MEDIA["batter-screen_31_1"]) return res(); const s=document.createElement('script'), p='media/generic-batters.js'; s.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); s.onload=()=>res(); s.onerror=()=>{ console.error('generic batters missing: '+p); res(); }; document.head.appendChild(s); })
+  .then(()=>Promise.all([loadImg(__MEDIA["batter-screen_31_1"]),loadImg(__MEDIA["batter-screen_31_2"]),loadImg(__MEDIA["batter-screen_31_3"])])) : Promise.resolve([__blank1(),__blank1(),__blank1()]);
+Promise.all([loadImg(ASSET.field),__genLoad(),loadImg(ASSET.pitcher),loadImg(ASSET.bshade)]).then(([f,[a,b,b4],p,sh])=>{
+  if(!window.__GENB){ window.__RAWSPR={a,b,b4,p}; p=uniRecolor(p,'fld'); IMG.batter4=b4; IMG.batterA=a; IMG.batterB=b; IMG.field=window.__bgGen||f; IMG.pitcher=NIGHT?pitMatch(relight(p),window.__RAWSPR.p):p; IMG.bshade=shadeToAlpha(sh); }
+  else {
   if(PHONE_LITE){ a=liteImg(a,0.5); b=liteImg(b,0.5); b4=liteImg(b4,0.5); }   /* phonemem 2026-12-12 */
   window.__RAWSPR={a,b,b4,p}; a=uniRecolor(a,'bat',MM(META.batterA,a)); b=uniRecolor(b,'bat',MM(META.batterB,b)); b4=uniRecolor(b4,'bat',MM(META.batter4,b4)); p=uniRecolor(p,'fld');   /* DW: uniform colour menus */
   IMG.batter4=NIGHT?relightTop(b4,META.batter4):b4;
   IMG.field=window.__bgGen||f; IMG.batterA=NIGHT?relightTop(a,META.batterA):a; IMG.batterB=NIGHT?relightTop(b,META.batterB):b; IMG.pitcher=NIGHT?pitMatch(relight(p),window.__RAWSPR.p):p; IMG.bshade=shadeToAlpha(sh);
   if(PHONE_LITE){ IMG.batterA=liteImg(IMG.batterA,0.5); IMG.batterB=liteImg(IMG.batterB,0.5); IMG.batter4=liteImg(IMG.batter4,0.5); }
+  }   /* lazy3 */
   SPRSETS[S.half?1:0]={batter4:IMG.batter4, batterA:IMG.batterA, batterB:IMG.batterB, pitcher:IMG.pitcher};
-  window.__ldGreg=()=>{ window.__ldGreg=null; const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='gregN:'+gi.width; c=cv; } }catch(e){}   /* filmed in sunshine: a touch darker under the lights */ try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(!c.src) c.src='greg:'+c.width; IMG.greg=c; if(PHONE_LITE&&c!==gi){ gi.onload=null; try{ gs.remove(); }catch(e){} } }; const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/greg_connell.js'; gs.onload=()=>{ gi.src=window.__GREG_SRC; window.__GREG_SRC=null; }; gs.onerror=()=>console.warn('Greg Connell picture missing: players/greg_connell.js'); document.head.appendChild(gs); }; if(!PHONE_LITE) window.__ldGreg();   /* phonemem 2026-12-12: phones load him when he bats */   /* DW 2026-11-26: Greg Connell (real colours, not the team uniform) */
+  window.__ldGreg=()=>{ window.__ldGreg=null; const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='gregN:'+gi.width; c=cv; } }catch(e){}   /* filmed in sunshine: a touch darker under the lights */ try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(!c.src) c.src='greg:'+c.width; IMG.greg=c; if(PHONE_LITE&&c!==gi){ gi.onload=null; try{ gs.remove(); }catch(e){} } }; const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/greg_connell.js'; gs.onload=()=>{ gi.src=window.__GREG_SRC; window.__GREG_SRC=null; }; gs.onerror=()=>console.warn('Greg Connell picture missing: players/greg_connell.js'); document.head.appendChild(gs); }; /* lazy1 2026-12-14: every device loads him when he is due up */   /* DW 2026-11-26: Greg Connell (real colours, not the team uniform) */
   window.__ldJerry=()=>{ window.__ldJerry=null; const gi=new Image(); gi.onload=()=>{ let c=gi; try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(gi,0,0); cv.src='jerryN:'+gi.width; c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(!c.src) c.src='jerry:'+c.width; IMG.jerry=c; if(PHONE_LITE&&c!==gi){ gi.onload=null; try{ gs.remove(); }catch(e){} } };
-    const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/jerry_williams.js'; gs.onload=()=>{ gi.src=window.__JERRY_SRC; window.__JERRY_SRC=null; }; gs.onerror=()=>console.warn('Jerry Williams picture missing: players/jerry_williams.js'); document.head.appendChild(gs); }; if(!PHONE_LITE) window.__ldJerry();   /* phonemem 2026-12-12: phones load him when he bats */   /* DW 2026-11-26: Jerry Williams */
+    const gs=document.createElement('script'); gs.src=(window.__PARKS_BASE||'')+'players/jerry_williams.js'; gs.onload=()=>{ gi.src=window.__JERRY_SRC; window.__JERRY_SRC=null; }; gs.onerror=()=>console.warn('Jerry Williams picture missing: players/jerry_williams.js'); document.head.appendChild(gs); }; /* lazy1 2026-12-14: every device loads him when he is due up */   /* DW 2026-11-26: Jerry Williams */
   $('loading').hidden=true;
   initField3D();
   requestAnimationFrame(frame);
