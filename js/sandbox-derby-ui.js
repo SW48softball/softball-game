@@ -410,27 +410,13 @@ try{
 /* ==== v518 script 90: wastenear 2026-12-04: a waste pitch is never a strike ==== */
 try{
 /* wastenear 2026-12-04: a waste pitch is never a strike */
-(function(){ const _rp=resolvePitch; resolvePitch=function(t){ let r=null; for(let i=0;i<40;i++){ r=_rp.apply(this,arguments); if(t!==10 || !r.isStrike) return r; } r.isStrike=false; return r; }; })();
+/* folded into the fold3 pitch layer (count00 script below) */
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #90]",e); }
 /* ==== v518 script 91: wastelook 2026-12-05: a good pitcher's waste looks closer, but every waste is clearly a ball ==== */
 try{
 /* wastelook 2026-12-05: a good pitcher's waste looks closer, but every waste is clearly a ball */
-(function(){ const _rp=resolvePitch;
-  resolvePitch=function(t, controlValue){ const r=_rp.apply(this,arguments); if(t!==10) return r;
-    const q=Math.max(0,Math.min(1,((controlValue==null?65:controlValue)-1)/98)), w=1-q, R=Math.random, side=R()<0.5?-1:1;
-    const kinds=['wide','wide','deep','short','high','flat'], k=kinds[Math.floor(R()*kinds.length)];
-    let rise=5.0+(R()-0.5)*1.4, off=-ZONE_CENTER_X_IN+(R()-0.5)*6, depth=PLATE_BACK_IN+ZONE_DEEP_IN/2+(R()-0.5)*10, mph=25+R()*2;
-    if(k==='wide')  off=-ZONE_CENTER_X_IN+side*(ZONE_HALF_W_IN+3+w*12+R()*(2+5*w));          /* Elite+ 3-5 in off the plate's reach, Rec- 15-22 in */
-    if(k==='deep')  depth=PLATE_BACK_IN+ZONE_DEEP_IN+5+w*18+R()*(3+6*w);                    /* past the back of the mat */
-    if(k==='short') depth=-(4+w*16+R()*(3+6*w));                                             /* lands in front of the plate */
-    if(k==='high'){ rise=(STRIKE_MAX_APEX_FT+0.5+w*2+R()*(0.4+0.8*w))-RELEASE_HEIGHT_FT; mph=22+R()*2; }   /* apex 10.5 ft up to about 13 ft */
-    if(k==='flat'){ rise=(STRIKE_MIN_APEX_FT-0.6-w*1.6-R()*(0.3+0.6*w))-RELEASE_HEIGHT_FT; mph=29+w*3+R()*1.5; }   /* too flat and fast */
-    let tries=0; const strikeish=()=>Math.abs(zoneU(off,depth))<=1.15 && depth>rearEdgeIn(off)-3 && depth<=PLATE_BACK_IN+ZONE_DEEP_IN+3 && RELEASE_HEIGHT_FT+rise>=STRIKE_MIN_APEX_FT-0.4 && RELEASE_HEIGHT_FT+rise<=STRIKE_MAX_APEX_FT+0.4;
-    while(strikeish() && tries++<4) off+=side*3;   /* safety: never near a strike */
-    r.rise=rise; r.peakHeight=RELEASE_HEIGHT_FT+rise; r.offsetIn=off; r.depthIn=Math.max(-24,Math.min(60,depth)); r.mph=mph;
-    r.hitPlate=Math.abs(off)<=8.5 && r.depthIn>=0 && r.depthIn<=rearEdgeIn(off); r.isStrike=false; r.wasteKind=k; return r; };
-})();
+/* folded into the fold3 pitch layer (count00 script below) */
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #91]",e); }
 /* ==== v518 script 92: pitsize 2026-12-04 ==== */
@@ -469,7 +455,24 @@ try{
     if(pg<bg) return true;   /* higher-class pitcher vs lower batter: touching counts on both strikes */
     if(pg>bg) return false;  /* higher-class batter: fully in for both */
     return (S.strikes|0)<=1; };  /* same class: touching counts on the 1st strike only */
-  const _rp=resolvePitch; resolvePitch=function(t,controlValue,accuracy,experience,batterValue){ const r=_rp.apply(this,arguments);
+  /* fold3 2026-12-14: one layer for wastenear + wastelook + count00 (same order, same random draws) */
+  const _rp=resolvePitch; resolvePitch=function(t,controlValue,accuracy,experience,batterValue){
+    if(t===10){ let r=null; for(let i=0;i<40;i++){ r=_rp.apply(this,arguments); if(!r.isStrike) break; }   /* wastenear: never a strike */
+      /* wastelook: a good pitcher's waste looks closer, every waste clearly a ball */
+    const q=Math.max(0,Math.min(1,((controlValue==null?65:controlValue)-1)/98)), w=1-q, R=Math.random, side=R()<0.5?-1:1;
+    const kinds=['wide','wide','deep','short','high','flat'], k=kinds[Math.floor(R()*kinds.length)];
+    let rise=5.0+(R()-0.5)*1.4, off=-ZONE_CENTER_X_IN+(R()-0.5)*6, depth=PLATE_BACK_IN+ZONE_DEEP_IN/2+(R()-0.5)*10, mph=25+R()*2;
+    if(k==='wide')  off=-ZONE_CENTER_X_IN+side*(ZONE_HALF_W_IN+3+w*12+R()*(2+5*w));          /* Elite+ 3-5 in off the plate's reach, Rec- 15-22 in */
+    if(k==='deep')  depth=PLATE_BACK_IN+ZONE_DEEP_IN+5+w*18+R()*(3+6*w);                    /* past the back of the mat */
+    if(k==='short') depth=-(4+w*16+R()*(3+6*w));                                             /* lands in front of the plate */
+    if(k==='high'){ rise=(STRIKE_MAX_APEX_FT+0.5+w*2+R()*(0.4+0.8*w))-RELEASE_HEIGHT_FT; mph=22+R()*2; }   /* apex 10.5 ft up to about 13 ft */
+    if(k==='flat'){ rise=(STRIKE_MIN_APEX_FT-0.6-w*1.6-R()*(0.3+0.6*w))-RELEASE_HEIGHT_FT; mph=29+w*3+R()*1.5; }   /* too flat and fast */
+    let tries=0; const strikeish=()=>Math.abs(zoneU(off,depth))<=1.15 && depth>rearEdgeIn(off)-3 && depth<=PLATE_BACK_IN+ZONE_DEEP_IN+3 && RELEASE_HEIGHT_FT+rise>=STRIKE_MIN_APEX_FT-0.4 && RELEASE_HEIGHT_FT+rise<=STRIKE_MAX_APEX_FT+0.4;
+    while(strikeish() && tries++<4) off+=side*3;   /* safety: never near a strike */
+    r.rise=rise; r.peakHeight=RELEASE_HEIGHT_FT+rise; r.offsetIn=off; r.depthIn=Math.max(-24,Math.min(60,depth)); r.mph=mph;
+    r.hitPlate=Math.abs(off)<=8.5 && r.depthIn>=0 && r.depthIn<=rearEdgeIn(off); r.isStrike=false; r.wasteKind=k;
+      return r; }
+    const r=_rp.apply(this,arguments);
     try{ if(t!==10 && !r.isStrike && !r.hitPlate && r.peakHeight>=STRIKE_MIN_APEX_FT && r.peakHeight<=STRIKE_MAX_APEX_FT && window.__zoneTouch(controlValue,batterValue==null?controlValue:batterValue)){
         const u=Math.abs(zoneU(r.offsetIn,r.depthIn)), crossed=r.depthIn>rearEdgeIn(r.offsetIn), deepOK=r.depthIn<=PLATE_BACK_IN+ZONE_DEEP_IN+1.9;
         if(u<=1+1.9/ZONE_HALF_W_IN && crossed && deepOK){ r.isStrike=true; r.touch=true; } } }catch(e){}
@@ -597,14 +600,7 @@ try{
 try{
 /* hilopct 2026-12-05: high/low keys hit a set strike % by Control level and wind speed */
 (function(){ const _rp=resolvePitch;
-  window.__hiloPct=function(controlValue){ const ti=(typeof tierOf==='function')?tierOf(controlValue==null?65:controlValue):0;
-    const mph=(typeof windSelect!=='undefined'&&windSelect.value!=='calm'&&typeof F3D!=='undefined'&&F3D.mph)||0;
-    return Math.max(0, 0.30-0.005*ti-0.005*mph); };
-  resolvePitch=function(t, controlValue){ const row=ZONE_ROW[t]; if(window.__strikeT||(row!=='high'&&row!=='low')) return _rp.apply(this,arguments);
-    const want=Math.random()<window.__hiloPct(controlValue); let r=null;
-    for(let i=0;i<60;i++){ r=_rp.apply(this,arguments); if(!!r.isStrike===want) return r; }
-    if(want){ const ws=windSelect.value; try{ windSelect.value='calm'; for(let i=0;i<60;i++){ r=_rp.apply(this,arguments); if(r.isStrike) break; } } finally{ windSelect.value=ws; } }
-    r.isStrike=want; return r; };
+  /* fold3 2026-12-14: the high/low re-roll layer was removed. It only ran without window.__strikeT, and windtable always sets it. */
 })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #102]",e); }
 /* ==== v518 script 103: windtable 2026-12-05: strike % by key, Control level and wind (DW's numbers), physics re-thrown to match ==== */
