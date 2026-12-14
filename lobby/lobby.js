@@ -215,7 +215,7 @@ function enterLobby() {
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
-function drawLobby() {
+function drawLobby() { if (window.__phOn) return;
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
   $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
@@ -604,7 +604,7 @@ $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur
   push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
-function drawChat() { const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
+function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
   if (c.length === chatSeen) return; chatSeen = c.length; $('chat').innerHTML = c.map(m => chatLine(m)).join(''); $('chat').scrollTop = 1e6; }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
@@ -1305,7 +1305,7 @@ function openWatch() { } function drawWatch() { } function wBox() { return false
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
-function drawLChat() { const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => chatLine(m)).join(''); $('lChat').scrollTop = 1e6; }
+function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.length; if (k === lChatKey) return; lChatKey = k; $('lChat').innerHTML = c.map(m => chatLine(m)).join(''); $('lChat').scrollTop = 1e6; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 /* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
@@ -1741,3 +1741,17 @@ function sKey(e) { const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) retu
 addEventListener('keydown', sKey, true);
 setInterval(() => { try { const w = $('game').contentWindow; if (w && !w.__lbSKey) { w.__lbSKey = 1; w.addEventListener('keydown', sKey, true); } } catch (e) { } }, 1000);   /* the game page reloads between turns: hook each new one */
 $('peekBack').onclick = () => peek(false);
+
+/* DW 2026-12-14: phones and iPads. (1) One-time "Add to Home Screen" tip in iPhone/iPad Safari (the Home Screen icon opens full screen).
+   (2) While a phone or iPad is hitting (event turn or Hit Now), the lobby and the game share one tab and its memory: leave voice and
+   skip redrawing the hidden lobby, event list and chats; everything is redrawn when the turn ends. */
+const MOB = !!window.__lbMob, IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const phPlay = () => MOB && !!(playing || hrPrac);
+setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window || LS('sbA2hs')) return; const t = $('a2hs'); if (!t) return;
+  const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); t.classList.remove('hide'); }; showIt();
+  $('a2hsX').onclick = () => { t.classList.add('hide'); LS('sbA2hs', '1'); }; setTimeout(() => { if (!t.classList.contains('hide')) LS('sbA2hs', '1'); }, 60000); } catch (e) { } }, 4000);
+let phWas = false;
+setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
+  window.__phOn = on; document.body.classList.toggle('phPlay', on);
+  if (on) { try { if (V.on) voiceLeave(); } catch (e) { } }
+  else { try { drawLobby(); } catch (e) { } try { lChatKey = ''; drawLChat(); } catch (e) { } try { if (cur) drawChat(); } catch (e) { } } }, 1000);
