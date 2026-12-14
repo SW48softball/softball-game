@@ -1728,7 +1728,7 @@ function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clea
 function tipSoon() { const w = 9000 - (Date.now() - tipAt); clearTimeout(tipT); if (w > 0) tipT = setTimeout(tipOff, w); else tipOff(); }   /* the tip stays up at least 9 s */
 setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM);
   el.classList.toggle('hide', !on); if (!on) return; const ms = Math.max(0, turnLeft()), sec = Math.ceil(ms / 1000);
-  el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left'; el.classList.toggle('low', ms < 60e3); }, 500);
+  el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left'; el.classList.toggle('low', ms < 60e3); el.classList.toggle('last', ms <= 30e3 && ms > 0); }, 500);   /* DW 2026-12-14: pulse in the last 30 s */
 let peeking = false;
 function peek(on) { if (on === peeking) return; if (on && !(playing && cur && !SIM)) return; peeking = on; $('play').classList.toggle('peek', on);
   try { const w = $('game').contentWindow; if (w && w.__setPaused) { if (on) { w.__qpAt = Date.now(); w.__setPaused(true); } else w.__setPaused(false); } } catch (e) { }
