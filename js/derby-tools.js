@@ -787,19 +787,45 @@ try{ (function(){
     var D=window.__DB, d=D&&D.st; if(d && d.fmt==='compass' && d.cp && window.__cpOpen) window.__cpOpen(); else open(); }catch(_){} },true);
 })(); }catch(e){ console.error('dbstand',e); }
 
-/* ==== litecorner 2026-12-14 (DW): "Light Graphics should be a check box in the upper right of pitcher/batter screen." Same setting (sbLite) as the Menu and opening-screen boxes; changing it saves and reloads, like those. ==== */
+/* ==== litetop 2026-12-14 (DW): "Light Graphics" checkbox in the top bar right next to Ball flight (was the batter screen's upper right in v525). Same setting (sbLite) as the Menu box; changing it saves and reloads. ==== */
 try{ (function(){
   function lite(){ try{ return localStorage.getItem('sbLite')==='1'; }catch(e){ return false; } }
-  function add(){ var st=document.getElementById('stage'); if(!st){ setTimeout(add,400); return; } if(document.getElementById('liteCorner')) return;
-    var css=document.createElement('style'); css.textContent='#liteCorner{position:absolute;right:10px;top:84px;z-index:30;display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:7px;background:rgba(8,14,22,.72);border:1px solid rgba(255,255,255,.18);color:#e8edf2;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;user-select:none}#liteCorner input{margin:0;cursor:pointer;accent-color:#ffd23f}html.boot #liteCorner,body:has(#teamPick.home) #liteCorner,body:has(#field3d.show) #liteCorner{display:none}';
+  function add(){ var fb=document.getElementById('btnFlight'); if(!fb){ setTimeout(add,400); return; } if(document.getElementById('liteTop')) return;
+    var css=document.createElement('style'); css.textContent='#liteTop{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e8edf2;font:600 12px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;align-self:center}#liteTop input{margin:0;cursor:pointer;accent-color:#ffd23f}';
     document.head.appendChild(css);
-    var l=document.createElement('label'); l.id='liteCorner'; l.title='Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Saves and reloads the game.';
+    var l=document.createElement('label'); l.id='liteTop'; l.title='Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Saves and reloads the game.';
     l.innerHTML='<input type="checkbox"'+(lite()?' checked':'')+'> Light Graphics';
     var b=l.querySelector('input');
     b.addEventListener('change',function(e){ e.stopPropagation(); try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.checked?'1':'0'); }catch(_){} location.reload(); });
     ['keydown','pointerdown','mousedown','click'].forEach(function(t){ l.addEventListener(t,function(e){ e.stopPropagation(); }); });
-    if(getComputedStyle(st).position==='static') st.style.position='relative';
-    st.appendChild(l); var LT=84;
-    __every(function(){ try{ var c=lite(); if(b.checked!==c) b.checked=c; var sr=st.getBoundingClientRect(); ['windChip','pitchCall','verdict'].forEach(function(id){ var w=document.getElementById(id); if(!w||!w.offsetParent) return; var wr=w.getBoundingClientRect(); if(wr.width<4||wr.right<sr.right-l.offsetWidth-20||wr.top-sr.top>sr.height*0.3) return; var t=Math.round(wr.bottom-sr.top+6); if(t>LT){ LT=t; } }); if(l.style.top!==LT+'px') l.style.top=LT+'px';   /* sits below the wind chip and the pitch call box, never over them */ }catch(_){} },1000); }
+    fb.after(l);
+    __every(function(){ try{ var c=lite(); if(b.checked!==c) b.checked=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
-})(); }catch(e){ console.error('litecorner',e); }
+})(); }catch(e){ console.error('litetop',e); }
+
+/* ==== dbmenu 2026-12-14 (DW): in the Home Run Derby the Menu only offers what can't change results or break a turn ==== */
+try{ (function(){
+  var IDS=['btnNewGame','btnHome','btnResume',                       /* Game: would end a lobby turn */
+    'btnBox','selHrLimit','rrWrap','selBases','btnFakes','btnAutoPitch','btnAutoDef','btnPractice','btnDrill','ballWrap',   /* Rules: regular game / changes carry */
+    'btnRatePop','gfxWrap','btnReplayRec','btnRec','btnRecBat',      /* range bubbles, Pick the batter, recording tools */
+    'selWindMode','wxDate','wxCityNote','parkWrap','turfWrap','wallWrap',         /* wind, weather date, field, turf, wall colour */
+    'btnOvl','btnHitDir','bshWrap'];                                  /* sliders */
+  function row(el){ if(!el) return null; var r=el.closest('label')||el; if(r.parentElement && r.parentElement.classList.contains('mbody')) return r; var u=r; while(u.parentElement && !u.parentElement.classList.contains('mbody') && u.parentElement!==document.body) u=u.parentElement; return u.parentElement&&u.parentElement.classList.contains('mbody')?u:r; }
+  var css=document.createElement('style'); css.textContent='html.dbMenuLock .dbHid{display:none!important}'; document.head.appendChild(css);
+  function apply(){ var on=!!window.__derbyOn && !window.__psbOn; document.documentElement.classList.toggle('dbMenuLock',on); if(!on){ document.querySelectorAll('header .mgrp.dbHid').forEach(function(g){ g.classList.remove('dbHid'); }); return; }
+    IDS.concat(['wxPickBox']).forEach(function(id){ document.querySelectorAll('[id="'+id+'"]').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); }); });
+    document.querySelectorAll('header .mbody select').forEach(function(sl){ if([].some.call(sl.options,function(o){ return o.value==='rating'; })){ var r=row(sl); if(r) r.classList.add('dbHid'); } });   /* range bubbles' rating-name select */
+    document.querySelectorAll('header details.mgrp, header .mgrp').forEach(function(g){ var b=g.querySelector('.mbody'); if(!b) return; var any=[].some.call(b.children,function(c){ return !c.classList.contains('dbHid') && getComputedStyle(c).display!=='none'; }); g.classList.toggle('dbHid',!any); }); }
+  __every(apply,700); if(document.readyState!=='loading') apply(); else document.addEventListener('DOMContentLoaded',apply);
+})(); }catch(e){ console.error('dbmenu',e); }
+
+/* homeclean 2026-12-14 (DW): going to the home screen (Home, New game, end card, any way out) closes the derby pitcher question,
+   the S standings/bracket panel and the pause, so none of them sit on top of the home screen. */
+(function(){ var was=false;
+  function tick(){ try{ var h=document.querySelector('#teamPick.home'), on=!!h;
+      var pa=document.getElementById('dbPitAsk'); if(on && pa) pa.remove();
+      if(on && !was){ ['dbStand','cpView'].forEach(function(id){ var e=document.getElementById(id); if(e) e.remove(); });
+        if(window.__paused && !document.getElementById('gpuPop') && window.__setPaused) window.__setPaused(false); }
+      was=on; }catch(e){} }
+  if(window.__every) window.__every(tick,250); else setInterval(tick,250);
+})();
