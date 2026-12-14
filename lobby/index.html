@@ -227,6 +227,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- 3. event room -->
 <div id="vEvent" class="wrap hide">
   <div class="top"><h1 id="evTitle"></h1><span class="pill" id="evStage"></span><button id="leave">Back to lobby</button><button id="evExit" title="Leave the lobby" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit</button></div>
+  <div id="evRules" title="This event's settings (locked once the event is made)" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,209,58,.35);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.6;color:#cfd6e2"></div>
   <div class="grid">
     <div class="card">
       <div id="topGo" style="margin-bottom:10px"></div>
@@ -260,7 +261,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <h2 class="cond" style="font-size:22px;margin-top:14px">Event chat</h2>
       <div class="chat" id="chat"></div>
       <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
-      <div class="muted" style="font-size:13px;margin-top:12px" id="evRules"></div>
     </div>
   </div>
 </div>
@@ -389,6 +389,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=2"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
-<script type="module" src="lobby.js?v=90"></script>
+<script type="module" src="lobby.js?v=91"></script>
 </body>
 </html>

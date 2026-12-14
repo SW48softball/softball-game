@@ -363,7 +363,7 @@ function drawEvent() {
     isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>');
+    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>'); $('evRules').innerHTML = '<b style="color:var(--gold)">Event settings:</b> ' + $('evRules').innerHTML.replace(/<br\s*\/?>/g, ' · ');   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
@@ -788,7 +788,7 @@ function drawPractice() {
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, isHost = ev.host === me.uid, L = ev.live || {}, onAir = !!(L.uid && L.step === 'practice');
   $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '');
   $('evStage').textContent = KIND[cfg.kind] + (onAir ? ' · live now' : ' · not started');
-  $('evRules').innerHTML = setupText(cfg.setup) + KIND[cfg.kind] + ': ' + esc(ev.hostName || '') + ' plays, and everyone in the event or the lobby can watch live. Host: ' + esc(ev.hostName || '') + '.';
+  $('evRules').innerHTML = setupText(cfg.setup) + KIND[cfg.kind] + ': ' + esc(ev.hostName || '') + ' plays, and everyone in the event or the lobby can watch live. Host: ' + esc(ev.hostName || '') + '.'; $('evRules').innerHTML = $('evRules').innerHTML.replace(/<br\s*\/?>/g, ' · ');
   $('boardTitle').textContent = ''; $('board').innerHTML = ''; $('champBox').innerHTML = ''; try { $('board').closest('table').style.display = 'none'; } catch (e) { }
   show('hostBar', isHost); ['hAssign', 'hStart', 'hEnd'].forEach(id => show(id, false));
   $('hostNote').textContent = isHost ? (onAir ? 'You are live.' : 'Start when you are ready; your game opens and the lobby can watch.') : '';
