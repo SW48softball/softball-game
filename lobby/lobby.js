@@ -635,6 +635,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
   /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
   const hw = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && held.ws === windPart(st0.round) ? gameWin() : null;
@@ -657,7 +658,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36);   /* DW 2026-12-11: the game's top-left title shows the event name */
+  else { $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
@@ -667,15 +668,18 @@ setInterval(() => {
     if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
     const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
   /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
+  if (playing.t0 && turnLeft() <= 0 && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
   try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; } catch (e) { }   /* DW 2026-12-13: a warm-up ball is live; its home run sits in the hitter's count until the next pitch */
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
   const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
+  if (!playing.t0) { playing.t0 = Date.now(); tipSoon(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
+  if (!row.done && turnLeft() <= 0) { row = { ...row, done: true }; peek(false); }   /* DW 2026-12-14: 5 minutes a turn, then he keeps whatever he has */
   postScore(row);
 }, 500);   /* DW 2026-12-11 (launch scaling): 0.5 s, was 0.15 s */
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
@@ -726,7 +730,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
 $('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 function finishPlay(done) {
-  if (!playing) return;
+  if (!playing) return; try { peek(false); tipOff(); } catch (e) { }
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
   if (done) dismissed = playing.key;
   rpSendStop();
@@ -1361,10 +1365,12 @@ $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if 
   applySetup({ park: $('prPark').value, ball: $('prBall').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([h])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
+  tipOn();
   $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Hit Now') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
    /* {hr, sw, long} of this Hit Now session */
 function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game').contentWindow.__DB; if (D && D.st && D.st.list) p = D.st.list[0]; } catch (e) { }
+  if (p && pracN && pracN.sw) tipSoon();
   if (p) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
   /* DW 2026-12-13/14: no lobby count on screen any more (the game's own Home Run Derby box shows it; this one covered the update banner) */ }
 setInterval(pracRead, 400);
@@ -1710,3 +1716,28 @@ async function wlSync() {
     else if (!want && WL.lock) { const l = WL.lock; WL.lock = null; await l.release(); } } catch (e) { WL.lock = null; }
 }
 document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000); setTimeout(wlSync, 2000);
+
+/* DW 2026-12-14: a turn lasts at most 5 minutes from when his game is ready (warm-ups included); then he gets whatever score he has.
+   The clock shows bottom centre. S in the derby pauses the game and shows the event page (scores, bracket or standings); S or Esc goes back.
+   While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
+const TURN_MS = 5 * 60e3;
+const turnLeft = () => playing && playing.t0 ? TURN_MS - (Date.now() - playing.t0) : TURN_MS;
+let tipT = 0, tipAt = 0, tipEv = null;
+function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
+function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
+function tipSoon() { const w = 9000 - (Date.now() - tipAt); clearTimeout(tipT); if (w > 0) tipT = setTimeout(tipOff, w); else tipOff(); }   /* the tip stays up at least 9 s */
+setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM);
+  el.classList.toggle('hide', !on); if (!on) return; const ms = Math.max(0, turnLeft()), sec = Math.ceil(ms / 1000);
+  el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left'; el.classList.toggle('low', ms < 60e3); }, 500);
+let peeking = false;
+function peek(on) { if (on === peeking) return; if (on && !(playing && cur && !SIM)) return; peeking = on; $('play').classList.toggle('peek', on);
+  try { const w = $('game').contentWindow; if (w && w.__setPaused) { if (on) { w.__qpAt = Date.now(); w.__setPaused(true); } else w.__setPaused(false); } } catch (e) { }
+  if (on) { try { drawEvent(); } catch (e) { } } else focusGame(); }
+setInterval(() => { if (!peeking) return; if (!playing) return peek(false); try { const w = $('game').contentWindow; if (w) { w.__qpAt = Date.now(); if (w.__setPaused && !w.__paused) w.__setPaused(true); } } catch (e) { } }, 1000);   /* the game's quiet auto-unpause must not end the pause */
+function sKey(e) { const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return; const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  if ((k === 's' || k === 'S') && playing && !SIM) { e.preventDefault(); e.stopImmediatePropagation(); peek(!peeking); }
+  else if (k === 'Escape' && peeking) { e.preventDefault(); e.stopImmediatePropagation(); peek(false); } }
+addEventListener('keydown', sKey, true);
+setInterval(() => { try { const w = $('game').contentWindow; if (w && !w.__lbSKey) { w.__lbSKey = 1; w.addEventListener('keydown', sKey, true); } } catch (e) { } }, 1000);   /* the game page reloads between turns: hook each new one */
+$('peekBack').onclick = () => peek(false);
