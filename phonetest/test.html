@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone test</title><style>body{font:18px system-ui;background:#0b1220;color:#eee;padding:20px;max-width:560px;margin:auto}a,button{display:block;margin:14px 0;padding:16px;border-radius:12px;background:#c8102e;color:#fff;font-size:20px;text-align:center;text-decoration:none;border:0;width:100%}#log{white-space:pre-wrap;color:#9cf;font-size:15px}</style></head><body>
+<h2>Phone version test (not the live game)</h2>
+<p>Turn the phone sideways after it loads. Swing with the number buttons on the screen. Hit at least 10 pitches, then close the tab.</p>
+<button id="go">Start Hit Now: Ryan Harvey, Champions</button>
+<p>If the game closed or reloaded by itself, open this page again: the line below says how far it got.</p>
+<div id="log"></div>
+<script>
+try{ var b=JSON.parse(localStorage.getItem('sbBootLog')||'null'); document.getElementById('log').textContent=b?('Last time: '+b.st+' after '+b.s+' s (v'+b.v+')'):'No earlier test on this phone.'; }catch(e){}
+document.getElementById('go').onclick=function(){ var S={sbPark:'cs3',sbBall:'stadium',sbWind:'calm',sbWindPick:'calm',sbDbFmt:'rounds',sbDbSame:'1',sbDbMoney:'0',sbDbExtra:'0',sbDbBonus:'0',sbGameType:'derby',sbDerbyPlayers:'["Ryan Harvey"]',sbDerbyCut2:'0',sbDerbyCutF:'0'};
+ for(var k in S) localStorage.setItem(k,S[k]); ['sbDbMac','sbDerbyState','sbDerbySave1','sbDerbyTarget'].forEach(function(k){ localStorage.removeItem(k); });
+ location.href='index.html?home=0&mp=1&dbn=999&phone=1&evname='+encodeURIComponent('Phone test')+'&v='+Date.now().toString(36); };
+</script></body></html>
