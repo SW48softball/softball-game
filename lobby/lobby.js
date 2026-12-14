@@ -1262,12 +1262,13 @@ function bracketView(cp, players, assign, curWave, hitting) {
     html += '<div class="sec"><h4>' + (K ? (br === 'E' && K !== 'double' ? 'Championship bracket' : CP.cpBracketName(cp, br)) : br === 'E' ? 'Championship bracket' : CP.ordinal(a) + '–' + CP.ordinal(b) + ' place bracket') + '</h4><div class="cols">';
     for (let rd = 1; rd <= last; rd++) {
       const col = ms.filter(m => m.rd === rd), left = last - rd;
+      if (!col.some(m => m.g || (m.reset && !m.g))) continue;   /* a round of only byes */
       html += '<div class="col"><div class="rh">' + (br === 'G' ? (rd === 1 ? 'Championship' : 'If needed') : br === 'L' ? (left === 0 ? 'Losers final' : 'Round ' + rd) : left === 0 ? (br === 'E' ? (K === 'double' ? 'Winners final' : 'Championship') : br === 'C' ? 'Consolation final' : CP.ordinal(cp.places[br]) + ' place game') : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + rd) + '</div>';
       for (const m of col) {
         if (m.reset && !m.g) { html += '<div class="gm"><div class="gh">' + (m.w != null ? 'Not needed' : 'Only if the losers-bracket winner wins') + '</div></div>'; continue; }
-        if (!m.g) { const v = m.w == null ? null : (m.w === 0 ? m.A : m.B); html += '<div class="gm"><div class="gh">Bye</div><div class="gr">' + (v && v !== CP.BYE ? nameOf(v) : '—') + '</div></div>'; continue; }
+        if (!m.g) continue;   /* DW 2026-12-13: a bye is not shown; that hitter appears in his next game, waiting for the winner */
         const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
-          return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(CP.cpSlot(cp, src, x => x)) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
+          return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(String(CP.cpSlot(cp, src, x => x)).replace(/^W(\d+)$/, 'Winner of Game $1').replace(/^L(\d+)$/, 'Loser of Game $1')) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
         html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>';
       }
       html += '</div>';
