@@ -1,0 +1,70 @@
+/* DW 2026-12-14: phones and iPads. The lobby and the game together are too big for one iPhone tab, so on phones a turn runs with the
+   game as the whole page (index.html?...&mp=1&mpTop=1). The game loads this file at the end of the page. It does what the lobby does
+   for a turn in its game frame: posts the score row every 0.5 s under the same rules, skips warm-ups, ends the turn after 5 minutes,
+   and goes back to the lobby when the turn is done or the player clicks Close game.
+   The turn details come from sessionStorage sbPhTurn, written by the lobby just before it opened the game. */
+(function () {
+  if (window.__phTurnOn) return; window.__phTurnOn = true; window.__phTurnOwnsExit = true;
+  let T = null; try { T = JSON.parse(sessionStorage.getItem('sbPhTurn') || 'null'); } catch (e) { }
+  const Q = new URLSearchParams(location.search), emu = Q.get('emu');
+  const back = (extra) => { try { sessionStorage.removeItem('sbPhTurn'); } catch (e) { }
+    let u = 'lobby/?phone=1' + (T && T.eid ? '&event=' + encodeURIComponent(T.eid) : '') + (emu ? '&emu=' + encodeURIComponent(emu) : '') + (extra || '');
+    location.replace(u); };
+  /* Close game / Exit: we own the way back (capture phase, before the game's own handler) */
+  let closing = false;
+  const onClose = e => { e.preventDefault(); e.stopImmediatePropagation(); if (closing) return; closing = true;
+    if (T && T.key && !T.hitnow) { try { sessionStorage.setItem('sbPhDismiss', T.key); } catch (e2) { } }
+    try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
+    flush().finally(() => back()); };
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
+  addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
+  if (!T || T.hitnow) return;   /* Hit Now: no scores, just the way back */
+
+  /* the game's derby end card and "The Home Run Derby Champion is ..." call are not the event's result */
+  try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
+    const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
+
+  const TURN_MS = 5 * 60e3, MAC = 'Mike Macenko';
+  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false, lastRow = null, ready = null;
+  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
+  ready = (async () => {
+    const v = '?v=' + (Q.get('ptv') || '1');
+    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
+    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); db = D.getDatabase(app); M = D;
+    if (emu) { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
+    await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
+    if (!auth.currentUser) throw new Error('not signed in');
+  })().catch(e => { console.warn('phoneturn', e); });
+  function post(row) {
+    row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
+    const B = T.base; if (B) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
+    const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
+    return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...row, name: T.slot === 'MACENKO' ? MAC : T.name })
+      .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1'); } });
+  }
+  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
+  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); }   /* let the game show "N HOME RUNS" first */
+  setInterval(() => {
+    if (done || !db) return;
+    if (t0 && Date.now() - t0 >= TURN_MS && best && !T.mac) return finish({ ...best, done: true });
+    try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
+    let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
+    if (!s) return;
+    const p = s.list.find(q => q.name === T.hitter) || s.list[0]; if (p.name && p.name !== T.hitter) return;
+    if (!t0) t0 = Date.now();
+    const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
+    let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
+    if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
+    else if (row.sw >= maxSw) { maxSw = row.sw; best = row; }
+    if (!row.done && Date.now() - t0 >= TURN_MS) row = { ...row, done: true };
+    if (row.done) finish(row); else post(row);
+  }, 500);
+  /* the 5-minute clock, top centre, small */
+  try { const el = document.createElement('div'); el.id = 'phClock';
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(2px + env(safe-area-inset-top));z-index:2147480000;background:#0d1a28;border:1px solid #2f4a85;color:#dfe8f5;border-radius:7px;padding:1px 9px;font:700 12px system-ui,sans-serif;pointer-events:none;display:none';
+    document.body.appendChild(el);
+    setInterval(() => { if (!t0 || done) { el.style.display = 'none'; return; } const ms = Math.max(0, TURN_MS - (Date.now() - t0)), sec = Math.ceil(ms / 1000);
+      el.style.display = ''; el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      el.style.background = ms < 60e3 ? '#7a1420' : '#0d1a28'; }, 500); } catch (e) { }
+})();
