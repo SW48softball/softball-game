@@ -6,6 +6,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `js/*.js`: the game code, one file per area (batter-screen, field3d, home-screen, derby-tools, salary-cap, ...). Each old inline script is marked `/* ==== v518 script N: ... ==== */` and wrapped in `try{}catch` so one failing patch never stops the next. Scripts that create global names (top-level const/let/function) are not wrapped.
 - `lib/`: three.js r160 and GLTFLoader, unchanged.
 - `media/*.js`: the pictures and sounds that used to be embedded. They set `window.__MEDIA[key]`; the code uses `__MEDIA["key"]` where the data: text used to be.
+- Board photos: edit `players/photos.js` as before; ship.py splits it into `players/photos/<name>.js`, loaded only for hitters who bat (v522). Generic batters live in `media/generic-batters.js` and are not loaded in the derby.
 - `players/`, `parks/`, `sounds/`, `balls/`, `logos/`: as before. Player files load with `window.__AV(path)` = content hash, so a new game version re-downloads only pictures that changed.
 - `lobby/`: the online lobby (its own thread owns it).
 
