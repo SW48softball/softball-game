@@ -221,14 +221,14 @@ function drawLobby() {
   $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
   voiceSync();
   const now = Date.now();
-  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < 36 * 3600e3)
+  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.official ? '🏆 OFFICIAL · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
-    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'Watch') + '</button>' +
+    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : e.status === 'done' ? 'Results' : 'View') + '</button>' +
     (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
