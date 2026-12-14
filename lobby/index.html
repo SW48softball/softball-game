@@ -373,6 +373,9 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <div id="play" class="hide">
   <div id="gameBox"><iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe></div>
   <div id="playWait"></div>
+  <div id="peekBar"><span>⏸ Game paused · press S or Esc to go back</span><button id="peekBack">Back to hitting</button></div>
+  <div id="turnClock" class="hide" title="Each hitter has 5 minutes for his pitches. When time runs out he keeps the score he has."></div>
+  <div id="loadTip" class="hide">🔊 Set the <b>All</b> volume slider at the top of the game to the level you like.<br>⚾ If the pitches don't look smooth, tick <b>Use Light Graphics</b> at the top.<br><span style="color:#9fb3d9;font-size:12px">During your turn, press <b>S</b> to see the scores and bracket (the game pauses).</span></div>
   <button id="playExit" title="Leave the lobby">✕ Exit</button>
   <button id="closeGame" title="Close the game and go back to the event screen. Your round stays open: click Back to my round to finish it.">✕ Close game</button>
   <div id="side"><button id="sideBtn" title="Hide scores">›</button>
@@ -387,8 +390,14 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <script src="pccheck.js?v=2"></script><script src="tips.js?v=1"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
+<style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
+#peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
+#peekBack{background:#c9a227;color:#111;border:0;border-radius:7px;padding:4px 12px;font-weight:800;cursor:pointer}
+#turnClock{position:fixed;left:50%;transform:translateX(-50%);bottom:9px;z-index:45;background:#0d1a28;border:1px solid #2f4a85;color:#dfe8f5;border-radius:8px;padding:4px 12px;font-weight:700;font-variant-numeric:tabular-nums}#turnClock.low{background:#7a1420;border-color:#ff6b6b;color:#fff}
+#loadTip{position:fixed;left:50%;transform:translateX(-50%);bottom:52px;z-index:46;max-width:min(640px,90vw);background:rgba(13,26,40,.96);border:1px solid #c9a227;color:#f4f0e2;border-radius:10px;padding:8px 14px;font-size:14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+</style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 103</div>
-<script type="module" src="lobby.js?v=103"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 104</div>
+<script type="module" src="lobby.js?v=104"></script>
 </body>
 </html>

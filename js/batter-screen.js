@@ -210,7 +210,7 @@ function resolvePitch(target, controlValue, accuracy=65, experience=65, batterVa
   /* DW 2026-11-18: wind moves the pitch too. A 25 mph lob is in the air about 1.6 s: a wind blowing in carries it deeper, blowing out holds it up short,
      a crosswind drifts it sideways (each pitch feels a slightly different gust) */
   if(target!==10 && typeof F3D!=='undefined' && F3D.mph && windSelect.value!=='calm'){ const wd=(F3D.dir||0)*Math.PI/180, g=(0.7+0.6*Math.random())*F3D.mph, wx=g*Math.sin(wd), wz=g*Math.cos(wd);
-    offsetIn -= wx*(window.__pscW?window.__pscW(controlValue):0.4); offsetIn += gaussP()*Math.abs(wx)*(window.__pscG?window.__pscG(controlValue):0); if(ZONE_ROW[target]==='high') offsetIn += gaussP()*Math.abs(wx)*0.3;   /* crosswind 2026-12-04 */ PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.4; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
+    offsetIn -= wx*(window.__pscW?window.__pscW(controlValue):0.4); if(window.__derbyOn) offsetIn += F3D.mph*Math.sin(wd)*(window.__pscW?window.__pscW(controlValue):0.4);   /* dbaim 2026-12-14 (DW): the derby pitcher aims into the crosswind so the pitch ends over the middle (gusts still vary) */ offsetIn += gaussP()*Math.abs(wx)*(window.__pscG?window.__pscG(controlValue):0); if(ZONE_ROW[target]==='high') offsetIn += gaussP()*Math.abs(wx)*0.3;   /* crosswind 2026-12-04 */ PITCH_WIND.depth=-wz*0.9; PITCH_WIND.side=-wx*0.9; PITCH_WIND.wx=wx;  if(typeof AUTOPITCH!=='undefined' && AUTOPITCH){ const k=Math.max(0.3,Math.min(1,0.3+0.7*(0.6*controlValue+0.4*experience)/99)), m=F3D.mph; offsetIn += k*m*Math.sin(wd)*0.4; PITCH_WIND.aimD = k*m*Math.cos(wd)*0.9; PITCH_WIND.aimK=k; } }   /* DW 2026-11-23: he aims into the wind */   /* no wind = no push */ else { PITCH_WIND.depth=0; PITCH_WIND.side=0; }
   const _windy=target!==10 && typeof F3D!=='undefined' && F3D.mph && windSelect.value!=='calm';   /* windaim 2026-12-05: pitchers allow for wind in/out */
   const _aimD=PITCH_WIND.aimD || (_windy ? (0.75+0.25*Math.max(0,Math.min(1,controlValue/99)))*F3D.mph*Math.cos((F3D.dir||0)*Math.PI/180)*0.9 : 0);
   const intendedDepth = PLATE_BACK_IN + ZONE_DEEP_IN/2 + (_windy?PITCH_WIND.depth:0) + _aimD; PITCH_WIND.aimD=0;
@@ -510,6 +510,7 @@ function selectTarget(z){
 document.addEventListener('keydown', e=>{
   const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
   if(e.target.tagName==='SELECT') return;
+  if(e.code==='KeyS' && window.__derbyOn) return;   /* dbstand 2026-12-14: S = standings in the derby */
   const sw=/^(Numpad|Digit)([0-79])$/.exec(e.code);
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
   if(sw){ e.preventDefault(); swingKey(SWING_BY_KEY[sw[2]]); return; }

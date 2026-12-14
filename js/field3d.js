@@ -2726,7 +2726,7 @@ function updateFielders(dt,t){
   const el=document.getElementById('throwTo'); if(el){ const P=FIELDERS.play; if(P && !P.passive && FIELDERS.on){ el.style.display=''; el.innerHTML=(P.held&&!P.pending&&!P.ballFly?'Ball held by <b>'+NAME[P.held.f.pos]+'</b>':P.ballFly||P.pending?'Throw to <b>'+BASES[P.lastKey||'W'][2]+'</b>'+(P.ballFly&&P.ballFly.of&&P.cutter&&!P.cutPending?' <small>(press '+(P.lastKey||'W')+' again to cut it)</small>':'')+(P.cutMsg?' · '+P.cutMsg:''):'Ball in play')+' &nbsp;<small>W 2nd · A 3rd · D 1st · S pitcher · X home</small>'; } else el.style.display='none'; }
 }
 function setFielders(on){ FIELDERS.on=!!on; }
-addEventListener('keydown',e=>{ const k={KeyW:'W',KeyA:'A',KeyD:'D',KeyS:'S',KeyX:'X'}[e.code]; const P=FIELDERS.play; if(!k || !P || P.passive) return;
+addEventListener('keydown',e=>{ const k={KeyW:'W',KeyA:'A',KeyD:'D',KeyS:'S',KeyX:'X'}[e.code]; const P=FIELDERS.play; if(!k || !P || P.passive || (k==='S' && window.__derbyOn)) return;
   if(e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault();
   if(P.pending && P.pending.f.kind==='OF' && k===P.pending.k){ P.wantCut=true; return; }
   if(P.ballFly && P.ballFly.of && k===P.lastKey){ const r=tryCut(P,P.now||0); P.cutMsg=r==='high'?'Too high to cut':r==='missed'?'Already past the cutoff':''; return; }   /* DW: same key again cuts a low throw */

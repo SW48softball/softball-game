@@ -761,3 +761,29 @@ try{
    setTimeout(function(){ if(!done) fin({skip:'timeout',n:d.length}); },6000); };
 })();
 }catch(e){ console.error("[js/derby-tools.js #139]",e); }
+
+/* ==== dbstand 2026-12-14 (DW): S in the derby = see the score and bracket/standings, game paused; S or Esc closes. Inside a lobby event (mp=1) the lobby handles S itself. ==== */
+try{ (function(){
+  var MP=/[?&]mp=1/.test(location.search), was=false;
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function pts(q){ return (q.pts!=null?q.pts:(q.hr|0))|0; }
+  function avg(q){ var a=q.hrd||q.dists; if(a&&a.length){ var s=0; a.forEach(function(x){ s+=+x||0; }); return Math.round(s/a.length); } return q.avg||''; }
+  function close(){ var w=document.getElementById('dbStand'); if(w) w.remove(); try{ if(!was && window.__setPaused) window.__setPaused(false); }catch(e){} }
+  function open(){ var D=window.__DB, d=D&&D.st; if(!d) return; was=!!window.__paused; try{ if(!was && window.__setPaused) window.__setPaused(true); }catch(e){}
+    var L=(d.list||[]).slice(), cur=L[d.i]; L.sort(function(a,b){ return pts(b)-pts(a) || (b.hr|0)-(a.hr|0) || (b.long|0)-(a.long|0); });
+    var w=document.createElement('div'); w.id='dbStand'; w.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(4,8,14,.82);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
+    w.innerHTML='<div style="background:#0d1622;border:1px solid #c9a400;border-radius:12px;padding:16px 20px;min-width:min(520px,100%);max-width:760px;color:#eef3f1;font:500 15px Inter,system-ui,sans-serif">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><b style="font:800 24px Oswald,\'Barlow Condensed\',system-ui,sans-serif;color:#ffd23f;letter-spacing:.04em">'+(d.over?'FINAL STANDINGS':'STANDINGS')+'</b><button type="button" id="dbStandX" style="font:600 14px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:7px;border:1px solid #445;background:#1b2635;color:#fff;cursor:pointer">Close (S or Esc)</button></div>'
+      +(cur&&!d.over?'<div style="margin:6px 0 10px;color:#9fc3e8">Now up: <b style="color:#fff">'+esc(cur.name)+'</b> · '+pts(cur)+' point'+(pts(cur)===1?'':'s')+'</div>':'')
+      +'<table style="width:100%;border-collapse:collapse"><tr style="color:#9aa7b4;font-size:12px;text-align:left"><th style="padding:4px">#</th><th style="padding:4px">Hitter</th><th style="padding:4px;text-align:right">Points</th><th style="padding:4px;text-align:right">HR</th><th style="padding:4px;text-align:right">Longest</th><th style="padding:4px;text-align:right">Pitches</th></tr>'
+      +L.map(function(q,k){ var me=q===cur&&!d.over; return '<tr style="border-top:1px solid #223;'+(me?'background:rgba(255,210,63,.12);':'')+'"><td style="padding:5px 4px">'+(k+1)+'</td><td style="padding:5px 4px">'+esc(q.name)+'</td><td style="padding:5px 4px;text-align:right;color:#ffd23f;font-weight:800">'+pts(q)+'</td><td style="padding:5px 4px;text-align:right">'+(q.hr|0)+'</td><td style="padding:5px 4px;text-align:right">'+(q.long?q.long+' ft':'-')+'</td><td style="padding:5px 4px;text-align:right">'+(q.sw|0)+'</td></tr>'; }).join('')
+      +'</table></div>';
+    w.addEventListener('click',function(e){ if(e.target===w) close(); }); document.body.appendChild(w); w.querySelector('#dbStandX').onclick=close; }
+  addEventListener('keydown',function(e){ try{ if(!window.__derbyOn || window.__psbOn || MP) return; if(e.ctrlKey||e.altKey||e.metaKey||e.repeat) return; var t=e.target, tg=(t&&t.tagName)||''; if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg)||(t&&t.isContentEditable)) return;
+    var cp=document.getElementById('cpView'), st=document.getElementById('dbStand');
+    if(e.code==='Escape' && st){ close(); e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if(e.code!=='KeyS') return; e.stopImmediatePropagation(); e.preventDefault();
+    if(st){ close(); return; }
+    if(cp){ cp.click&&cp.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true})); return; }
+    var D=window.__DB, d=D&&D.st; if(d && d.fmt==='compass' && d.cp && window.__cpOpen) window.__cpOpen(); else open(); }catch(_){} },true);
+})(); }catch(e){ console.error('dbstand',e); }
