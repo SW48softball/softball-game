@@ -256,24 +256,7 @@ try{
   new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true}); add(); })();
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #79]",e); }
-/* ==== v518 script 80: homeicon 2026-12-12: Add to Home Screen tip (iPhone/iPad Safari) / Install button (Android) on the home screen card ==== */
-try{
-/* homeicon 2026-12-12: Add to Home Screen tip (iPhone/iPad Safari) / Install button (Android) on the home screen card */
-(function(){ if(window.__inAppStop||/[?&]mp=1/.test(location.search)||window.top!==window) return;
-  var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1), sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
-  if(sa) return; var off=false; try{ off=localStorage.getItem('sbA2HSoff')==='1'; }catch(e){} if(off) return;
-  var ev=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ev=e; add(); });
-  var css=document.createElement('style'); css.textContent='#a2hsTip{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#13203a;border:1px solid rgba(255,255,255,.18);font:14px Inter,system-ui,sans-serif;color:#dbe6f3}#a2hsTip img{width:40px;height:40px;border-radius:9px}#a2hsTip b{color:#fff}#a2hsTip .x{margin-left:auto;background:none;border:0;color:#9fb0c3;font-size:22px;cursor:pointer}#a2hsTip .go{font:700 14px system-ui;padding:8px 14px;border-radius:10px;border:0;background:#ff4d5a;color:#fff;cursor:pointer}';
-  document.head.appendChild(css);
-  function add(){ if(!ios&&!ev) return; var c=document.querySelector('.hsCard'); if(!c||c.querySelector('#a2hsTip')) return;
-    var d=document.createElement('div'); d.id='a2hsTip'; d.title='Put the game on your home screen as an app icon';
-    d.innerHTML='<img src="icons/icon-180.png" alt=""><div>'+(ios?'<b>Put the game on your Home Screen:</b> tap <b>Share</b> <span style="font-size:17px">&#x2191;&#xFE0E;</span> then <b>Add to Home Screen</b>':'<b>Put the game on your phone</b> as an app icon')+'</div>'+(ios?'':'<button class="go" title="Install the game as an app">Install</button>')+'<button class="x" title="Hide this tip">&times;</button>';
-    d.querySelector('.x').onclick=function(){ d.remove(); try{ localStorage.setItem('sbA2HSoff','1'); }catch(e){} };
-    var g=d.querySelector('.go'); if(g) g.onclick=function(){ if(ev){ ev.prompt(); ev.userChoice.then(function(){ d.remove(); }); ev=null; } };
-    var l=c.querySelector('#hsLobbyBtn'), h=c.querySelector('h1'); if(l) l.after(d); else if(h) h.after(d); else c.prepend(d); }
-  new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true}); add(); })();
-
-}catch(e){ console.error("[js/sandbox-derby-ui.js #80]",e); }
+/* ==== v518 script 80: (removed 2026-12-14, DW: no phone/iPad install tip until phones work) ==== */
 /* ==== v518 script 81: verlabel 2026-12-04: second load after a version update ==== */
 try{
 /* verlabel 2026-12-04: second load after a version update */
@@ -308,7 +291,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=527'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=528'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
