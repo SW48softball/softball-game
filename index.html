@@ -17,7 +17,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=513'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=514'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -1621,7 +1621,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=513';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=514';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; if(window.__ldJerry) window.__ldJerry(); window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -16944,7 +16944,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=513'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=514'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17194,7 +17194,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=513'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=514'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:(typeof PHONE_LITE!=='undefined'&&PHONE_LITE)?{Range:'bytes=-1500000'}:{}}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17361,7 +17361,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=513'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=514'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -17470,7 +17470,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=513'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=514'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -17813,7 +17813,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=513'.slice(2); window.__gameVer=V;
+(function(){ const V='v=514'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -18689,4 +18689,47 @@ setInterval(function(){ try{ var h=(typeof window.__batHand==='function')?window
    else h+='<div class="note">No baseball-field line for him yet.</div>';
    var d=document.createElement('div'); d.className='dbCardOnly'; d.innerHTML=h; top.after(d);
  }catch(e){ console.warn('dbcard',e); } return r; };
+})();</script>
+<script>/* autolite 2026-12-14 */ (function(){
+ function LSg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } } function LSs(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+ var Q={}; try{ Q=Object.fromEntries(new URL(location.href).searchParams); }catch(e){}
+ function steps(){ var ua=navigator.userAgent, edge=/Edg\//.test(ua), ff=/Firefox\//.test(ua), saf=/Safari\//.test(ua)&&!/Chrome\//.test(ua);
+   return edge?'Type <b>edge://settings/system</b> in the address bar, turn on "Use graphics acceleration when available", click Restart.'
+     : ff?'Settings &gt; Performance: untick "Use recommended performance settings", tick "Use hardware acceleration when available", restart Firefox.'
+     : saf?'Safari has no switch for this: try Google Chrome or Microsoft Edge.'
+     : 'Type <b>chrome://settings/system</b> in the address bar, turn on "Use graphics acceleration when available", click Relaunch.'; }
+ function note(){ var w=document.getElementById('autoLite'); if(w) return; var st=document.getElementById('stage')||document.body;
+   var off=!!document.getElementById('gpuWarn');
+   w=document.createElement('div'); w.id='autoLite'; w.setAttribute('role','status');
+   w.style.cssText='position:absolute;left:12px;top:44px;z-index:46;max-width:min(440px,60%);background:rgba(12,22,36,.94);color:#e8eef5;border:1px solid #4fc3f7;border-radius:8px;padding:8px 30px 8px 12px;font:500 12.5px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.6)';
+   w.innerHTML='<b style="color:#4fc3f7">Switched to Light graphics</b> because the game was choppy on this computer. <a href="#" id="autoLiteUndo" style="color:#ffd54a">Undo</a><br>'
+     +(off?'<b style="color:#ff8a80">Your browser\'s graphics acceleration is OFF.</b> ':'To make it smoother, check graphics acceleration: ')+steps()
+     +' <span style="color:#9fb0c3">Then close other tabs and reopen the game.</span><button type="button" id="autoLiteX" aria-label="Close" style="position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font:700 16px system-ui;cursor:pointer">&times;</button>';
+   st.appendChild(w);
+   w.querySelector('#autoLiteX').onclick=function(e){ e.stopPropagation(); w.remove(); };
+   w.querySelector('#autoLiteUndo').onclick=function(e){ e.preventDefault(); e.stopPropagation(); LSs('sbLite','0'); LSs('sbLiteChk','undo'); try{ if(typeof saveGame==='function') saveGame(); }catch(_){} location.reload(); };
+   ['pointerdown','mousedown','click','keydown'].forEach(function(ev){ w.addEventListener(ev,function(x){ x.stopPropagation(); }); });
+   setTimeout(function(){ if(w.isConnected) w.remove(); },30000); }
+ /* the note after an auto switch: once per load while it is still on */
+ if(LSg('sbLiteChk')==='auto' && LSg('sbLite')==='1'){ var tn=setInterval(function(){ if(document.getElementById('stage') && !document.getElementById('ldBar')){ clearInterval(tn); note(); } },400); setTimeout(function(){ clearInterval(tn); },60000); }
+ if(typeof playBall!=='function') return;
+ function want(){ if(Q.autolite) return LSg('sbLiteChk')!=='auto' && LSg('sbLiteChk')!=='undo'; if(Q.lite!=null) return false; try{ if(window.parent!==window && new URL(window.parent.location.href).searchParams.get('lite')!=null) return false; }catch(e){} return !LSg('sbLiteChk') && LSg('sbLite')==null; }
+ var _pb=playBall, busy=false;
+ playBall=function(){ var self=this, args=arguments; if(busy) return; if(!want()) return _pb.apply(self,args);
+   busy=true; var tag=document.createElement('div'); tag.id='autoLiteChk'; tag.textContent='Checking how smoothly the game runs on this computer...';
+   tag.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9000;background:rgba(12,18,26,.85);color:#cfe3f5;font:500 13px system-ui,sans-serif;padding:6px 10px;border-radius:6px;pointer-events:none';
+   document.body.appendChild(tag);
+   var d=[], last=0, t0=performance.now(), done=false;
+   function fin(res){ if(done) return; done=true; try{ console.log('autolite '+JSON.stringify(res)); }catch(_){} busy=false; tag.remove(); window.__autoLite=res;
+     if(res.choppy){ LSs('sbLite','1'); LSs('sbLiteChk','auto'); try{ if(typeof saveGame==='function') saveGame(); }catch(_){} tag.textContent='Switching to Light graphics...'; document.body.appendChild(tag); setTimeout(function(){ location.reload(); },150); return; }
+     if(res.ok) LSs('sbLiteChk','ok');
+     _pb.apply(self,args); }
+   function fr(now){ if(done) return; if(document.hidden || window.__paused){ return fin({skip:'hidden'}); }
+     if(last) d.push(now-last); last=now;
+     if(now-t0>=2600 || d.length>=170){ if(d.length<20) return fin({skip:'few frames',n:d.length});
+       var a=d.slice().sort(function(x,y){ return x-y; }), med=a[a.length>>1], longF=d.filter(function(x){ return x>40; }).length/d.length;
+       var choppy=Q.autolite==='choppy' || med>25 || longF>=0.25; return fin({choppy:choppy, ok:!choppy, med:Math.round(med*10)/10, fps:Math.round(1000/med), longPct:Math.round(longF*100), n:d.length}); }
+     requestAnimationFrame(fr); }
+   requestAnimationFrame(fr);
+   setTimeout(function(){ if(!done) fin({skip:'timeout',n:d.length}); },6000); };
 })();</script>
