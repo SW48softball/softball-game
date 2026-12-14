@@ -79,9 +79,8 @@ try{
 /* takes 2026-12-09 */ (function(){
  function inst(){ var DB=window.__DB; if(!DB||typeof ANN==='undefined'||!window.__wuLive){ setTimeout(inst,150); return; } if(!DB.on) return;
   var say=false;
-  function mute(f){ return function(t){ if(!say && window.__wuLive && window.__wuLive()) return; return f.apply(this,arguments); }; }
-  /* nothing is announced during a warm-up swing */
-  ANN.say=mute(ANN.say); if(ANN.__raw) ANN.__raw=mute(ANN.__raw);
+  /* nothing is announced during a warm-up swing (checked by the fold1 announcer gate) */
+  ANN.__wuMute=function(){ return !say && window.__wuLive && window.__wuLive(); };
   if(typeof window.__brHR==='function'){ var _hr=window.__brHR; window.__brHR=function(){ if(window.__wuLive && window.__wuLive()) return; return _hr.apply(this,arguments); }; }   /* no live call, no streak */
   window.__wuSay=function(t){ say=true; try{ (ANN.__raw||ANN.say).call(ANN,t,false); }catch(e){} finally{ say=false; } };
   /* free takes left */
