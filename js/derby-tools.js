@@ -1,10 +1,10 @@
 /* ==== v518 script 115: annvol 2026-12-08 + musicvol 2026-12-08: top-bar Music + Announcer (game sounds and crowd untouched) ==== */
 try{
 /* annvol 2026-12-08 + musicvol 2026-12-08: top-bar Music + Announcer (game sounds and crowd untouched) */ (function(){
-  try{ if(window.__VOL && !localStorage.getItem('sbVolM1')){ localStorage.setItem('sbVolM1','1'); window.__VOL.master=1; localStorage.setItem('sbVol',JSON.stringify(window.__VOL)); window.__sndRefresh&&window.__sndRefresh(); } }catch(e){}
+  try{ if(window.__VOL && !localStorage.getItem('sbVolM1')){ localStorage.setItem('sbVolM1','1'); if(localStorage.getItem('sbVol')){ window.__VOL.master=1; localStorage.setItem('sbVol',JSON.stringify(window.__VOL)); window.__sndRefresh&&window.__sndRefresh(); } }   /* voldef: never on a fresh player (keeps the 50% default) */ }catch(e){}
   function add(){ if(document.getElementById('annVolTop')||!window.__VOL) return !!document.getElementById('annVolTop');
     var w=document.createElement('div'); w.id='annVolTop'; w.title='Music, announcer and crowd volume (also in Menu > Sound volume)';
-    w.innerHTML='<label style="display:inline-flex;align-items:center;gap:5px" title="Music volume"><span>🎵 Music</span><input type="range" min="0" max="100" step="1" data-k="music" aria-label="Music volume"><b></b></label>'
+    w.innerHTML='<label style="display:inline-flex;align-items:center;gap:5px;margin-right:8px" title="Overall volume: turns every sound up or down together"><span>🔊 All</span><input type="range" min="0" max="100" step="1" data-k="master" aria-label="Overall volume"><b></b></label>'+'<label style="display:inline-flex;align-items:center;gap:5px" title="Music volume"><span>🎵 Music</span><input type="range" min="0" max="100" step="1" data-k="music" aria-label="Music volume"><b></b></label>'
       +'<label style="display:inline-flex;align-items:center;gap:5px;margin-left:8px" title="Announcer volume"><span>🎙 Announcer</span><input type="range" min="0" max="100" step="1" data-k="ann" aria-label="Announcer volume"><b></b></label>'
       +'<label style="display:inline-flex;align-items:center;gap:5px;margin-left:8px" title="Crowd volume"><span>👥 Crowd</span><input type="range" min="0" max="100" step="1" data-k="crowd" aria-label="Crowd volume"><b></b></label>';   /* takes 2026-12-09: Crowd */
     var ins=[].slice.call(w.querySelectorAll('input'));

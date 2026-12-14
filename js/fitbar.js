@@ -17,7 +17,7 @@ try{
  var lastM=null, lastC=null, synced=false;
  __every(function(){ try{ if(!window.__derbyOn||!window.__VOL) return; var bm=document.getElementById('btnMusic'), bc=document.getElementById('btnCrowd'); if(!bm||!bc) return;
    var mOn=/:\s*on/i.test(bm.textContent), cOn=window.__crowdOn?!!window.__crowdOn():/:\s*on/i.test(bc.textContent), V=window.__VOL, vm=V.music==null?1:+V.music, vc=V.crowd==null?1:+V.crowd;
-   if(!synced){ synced=true; var ch=false; if(!mOn && vm>0){ V.music=0; vm=0; ch=true; } if(!cOn && vc>0){ V.crowd=0; vc=0; ch=true; } if(ch){ try{ localStorage.setItem('sbVol',JSON.stringify(V)); window.__sndRefresh&&window.__sndRefresh(); }catch(e){} } lastM=vm; lastC=vc; return; }
+   if(!synced){ synced=true; var ch=false; if(!mOn && vm>0){ V.music=0; vm=0; ch=true; } if(!cOn && vc>0){ V.crowd=0; vc=0; ch=true; } if(mOn && vm<=0) bm.click(); if(cOn && vc<=0) bc.click();   /* voldef: a slider at 0 = that sound off */ if(ch){ try{ localStorage.setItem('sbVol',JSON.stringify(V)); window.__sndRefresh&&window.__sndRefresh(); }catch(e){} } lastM=vm; lastC=vc; return; }
    if(vm!==lastM){ if(vm>0&&!mOn) bm.click(); else if(vm<=0&&mOn) bm.click(); lastM=vm; }
    if(vc!==lastC){ if(vc>0&&!cOn) bc.click(); else if(vc<=0&&cOn) bc.click(); lastC=vc; }
  }catch(e){} },400);
