@@ -1,0 +1,763 @@
+/* ==== v518 script 115: annvol 2026-12-08 + musicvol 2026-12-08: top-bar Music + Announcer (game sounds and crowd untouched) ==== */
+try{
+/* annvol 2026-12-08 + musicvol 2026-12-08: top-bar Music + Announcer (game sounds and crowd untouched) */ (function(){
+  try{ if(window.__VOL && !localStorage.getItem('sbVolM1')){ localStorage.setItem('sbVolM1','1'); window.__VOL.master=1; localStorage.setItem('sbVol',JSON.stringify(window.__VOL)); window.__sndRefresh&&window.__sndRefresh(); } }catch(e){}
+  function add(){ if(document.getElementById('annVolTop')||!window.__VOL) return !!document.getElementById('annVolTop');
+    var w=document.createElement('div'); w.id='annVolTop'; w.title='Music, announcer and crowd volume (also in Menu > Sound volume)';
+    w.innerHTML='<label style="display:inline-flex;align-items:center;gap:5px" title="Music volume"><span>🎵 Music</span><input type="range" min="0" max="100" step="1" data-k="music" aria-label="Music volume"><b></b></label>'
+      +'<label style="display:inline-flex;align-items:center;gap:5px;margin-left:8px" title="Announcer volume"><span>🎙 Announcer</span><input type="range" min="0" max="100" step="1" data-k="ann" aria-label="Announcer volume"><b></b></label>'
+      +'<label style="display:inline-flex;align-items:center;gap:5px;margin-left:8px" title="Crowd volume"><span>👥 Crowd</span><input type="range" min="0" max="100" step="1" data-k="crowd" aria-label="Crowd volume"><b></b></label>';   /* takes 2026-12-09: Crowd */
+    var ins=[].slice.call(w.querySelectorAll('input'));
+    function show(){ ins.forEach(function(inp){ var k=inp.dataset.k, v=Math.round((window.__VOL[k]==null?1:window.__VOL[k])*100); if(document.activeElement!==inp) inp.value=v; inp.nextElementSibling.textContent=v+'%'; }); }
+    ins.forEach(function(inp){ var k=inp.dataset.k;
+      inp.addEventListener('input',function(){ window.__VOL[k]=(+inp.value)/100; inp.nextElementSibling.textContent=inp.value+'%'; try{ window.__sndRefresh&&window.__sndRefresh(); localStorage.setItem('sbVol',JSON.stringify(window.__VOL)); }catch(e){}
+        try{ var m=document.querySelector('#sndBox input[data-snd="'+k+'"]'), mb=document.querySelector('#sndBox [data-sndv="'+k+'"]'); if(m){ m.value=inp.value; } if(mb) mb.textContent=inp.value+'%'; }catch(e){} });
+      inp.addEventListener('change',function(){ inp.blur(); });
+      inp.addEventListener('keydown',function(e){ e.stopPropagation(); }); });
+    w.addEventListener('click',function(e){ e.stopPropagation(); });
+    var anchor=document.getElementById('exitBtn')||document.getElementById('btnMenu'); if(anchor&&anchor.parentElement) anchor.after(w); else { w.style.cssText='position:fixed;left:8px;top:52px;z-index:2147483001'; document.body.appendChild(w); }
+    show(); __every(function(){ try{ show(); var hide=!!document.querySelector('#teamPick.home')||document.documentElement.classList.contains('boot'); var v=hide?'none':''; if(w.style.display!==v) w.style.display=v; var e=document.getElementById('exitBtn'); if(e && w.previousElementSibling!==e && e.parentElement) e.after(w); }catch(_){} },500); return true; }
+  var tries=0, t=setInterval(function(){ if(add()||++tries>60) clearInterval(t); },250); })();
+}catch(e){ console.error("[js/derby-tools.js #115]",e); }
+/* ==== v518 script 116: warmup 2026-12-09 ==== */
+try{
+/* warmup 2026-12-09 */ /* warmup3 2026-12-09 */ (function(){ var WN=2;
+ function inst(){ var DB=window.__DB; if(!DB||typeof throwPitch!=='function'||typeof applyRunners!=='function'||typeof S==='undefined'){ setTimeout(inst,100); return; }
+  if(!DB.on) return;
+  var W={idle:0, ball:null, msg:'', msgT:0}, real=DB.cur, SNAP=null, sw=null, T0=null;
+  function cur(){ var d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; }
+  function active(){ var d=DB.st, q=cur(); return !!(DB.on && q && !q.lim && !d.tb && (q.sw|0)===0 && (q.tkAll|0)===0 && (q.wu|0)<WN && !window.__wuOff); }
+  window.__wuActive=active; window.__wuLive=function(){ return !!W.ball; };
+  function look(b){ if(!b || b.done || b.__wu || b.__nwu) return; if(W.ball && b!==W.ball && DB.st && !DB.st.over){ try{ fin(); }catch(e){ console.error('warmup fin',e); } } if(!W.ball && active()){ var q=cur(); b.__wu=(q.wu|0)+1; W.ball=b; if(b.__wu===WN) setTimeout(function(){ try{ window.__wuSay&&window.__wuSay('Okay. The next pitch starts the round.'); }catch(e){} },500); if(real===b) real=null;
+      SNAP={hr:q.hr, pts:q.pts, hd:q.hd, long:q.long, bon:q.bon}; DB.moneyNow=false; window.__goldBall=false; q.pn=0; } else b.__nwu=1; }
+  /* a warm-up ball is never handed to the derby's pitch counter: DB.cur reads null while it is live */
+  Object.defineProperty(DB,'cur',{configurable:true, get:function(){ return real; }, set:function(v){ try{ look(v); }catch(e){} if(v && v.__wu){ real=null; } else real=v; }});
+  setInterval(function(){ try{ if(typeof ball!=='undefined') look(ball); }catch(e){} },15);
+  var _tp=throwPitch; throwPitch=function(){ var d=DB.st, w=active() && !W.ball, mo; if(w){ mo=d.money; d.money=false; }   /* never the moneyball */
+    try{ return _tp.apply(this,arguments); } finally { if(w) d.money=mo; } };
+  var _ar=applyRunners; applyRunners=function(){ var d=DB.st, hold=!!(W.ball && d && !d.over); if(hold) d.over=true;
+    try{ return _ar.apply(this,arguments); } finally { if(hold) d.over=false; } };
+  if(typeof window.__dbLand==='function'){ var _dl=window.__dbLand; window.__dbLand=function(){ var d=DB.st, q=d&&d.list?d.list[d.i]:null, k=W.ball&&q?{pts:q.pts,bon:q.bon}:null;
+    try{ return _dl.apply(this,arguments); } finally { if(k){ q.pts=k.pts; if(k.bon==null) delete q.bon; else q.bon=k.bon; DB.liveDone=false; } } }; }   /* the live home run call still happens, its points don't */
+  var _sk=swingKey; swingKey=function(){ try{ if(ball && ball.__wu && !ball.done) sw=ball; }catch(e){} return _sk.apply(this,arguments); };
+  if(typeof battedBall==='function'){ var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ if(ball && ball.__wu) T0=window.__lastTiming; }catch(e){} return r; }; }
+  function fin(){ var d=DB.st, now=performance.now(); W.idle=0;
+    var q=d.list[d.i], n=W.ball.__wu, swung=sw===W.ball, T=T0; W.ball=null; sw=null; T0=null;
+    var how=!swung?'Took it':!T?'Swing and a miss':(Math.abs(T.d)<=15?'Right on time':Math.abs(T.d)<=45?'Good timing, a hair '+(T.d<0?'early':'late'):(T.d<0?'Early':'Late')+' by '+(Math.abs(T.d)/1000).toFixed(2)+' s');
+    if(q){ q.wu=n; q.pn=0; if(SNAP){ for(var k in SNAP){ if(SNAP[k]==null) delete q[k]; else q[k]=SNAP[k]; } } } SNAP=null; DB.hrNow=false; DB.liveDone=false;
+    W.msg='Warm-up swing '+n+': '+how; W.msgT=now+2600;
+    S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; try{ renderCount(); }catch(e){}
+    try{ localStorage.setItem('sbDerbyState', JSON.stringify(d)); }catch(e){} DB.wait=Math.max(DB.wait||0, now+1400); }
+  __every(function(){ try{ var d=DB.st; if(!W.ball) return; if(!d || d.over){ W.ball=null; SNAP=null; return; }
+    if(ball || S.pitchInFlight || S.playing || window.__playLive){ W.idle=0; return; }
+    var now=performance.now(); if(!W.idle){ W.idle=now; return; } if(now-W.idle<300) return; fin(); }catch(e){ console.error('warmup',e); } },100);
+  (function(){ var st=document.createElement('style'); st.textContent='@keyframes wuPulse{0%,100%{transform:translateY(-50%) scale(1);box-shadow:0 0 0 rgba(79,195,247,0)}50%{transform:translateY(-50%) scale(1.08);box-shadow:0 0 22px rgba(79,195,247,.9)}} #wuTag.pulse{animation:wuPulse 1.1s ease-in-out infinite}'; document.head.appendChild(st); })();
+  var tag=document.createElement('div'); tag.id='wuTag';
+  tag.style.cssText='position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:79;max-width:190px;background:rgba(8,14,22,.88);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 18px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;color:#fff;text-align:center;pointer-events:none;display:none';
+  document.body.appendChild(tag);
+  __every(function(){ try{ var now=performance.now(), q=cur(), t='';
+    if((active()||W.ball) && !document.querySelector('#teamPick.home')){ var n=W.ball?W.ball.__wu:(q.wu|0)+1; t='<div style="color:#4fc3f7;font-size:22px">WARM-UP SWING</div><div style="font-size:26px">'+n+' OF '+WN+'</div><div style="font-size:15px;color:#cfe3f5">Doesn\'t count</div>'; }
+    if(W.msg && typeof ball!=='undefined' && ball && !ball.__wu && !ball.done) W.msgT=0;
+    if(W.msg && now<W.msgT) t=(t?'<div style="font-size:15px;color:#ffd54a;margin-bottom:4px">'+W.msg+'</div>'+t:'<span style="color:#ffd54a">'+W.msg+'</span>'+((q&&(q.wu|0)>=WN&&(q.sw|0)===0)?'<div style="color:#9fe39f">Now it counts!</div>':''));
+    var pu=/WARM-UP SWING/.test(t); if(tag.classList.contains('pulse')!==pu) tag.classList.toggle('pulse',pu);
+    if(tag.innerHTML!==t) tag.innerHTML=t; var v=t?'':'none'; if(tag.style.display!==v) tag.style.display=v; }catch(e){} },150);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
+}catch(e){ console.error("[js/derby-tools.js #116]",e); }
+/* ==== v518 script 117: strikes 2026-12-09 ==== */
+try{
+/* strikes 2026-12-09 */ (function(){
+ function on(){ try{ return !!(window.__DB && window.__DB.on && localStorage.getItem('sbDbStrikes')==='1'); }catch(e){ return false; } }
+ function inst(){ if(typeof autoPick!=='function' || typeof window.__strikeT!=='function'){ setTimeout(inst,100); return; }
+  var _ap=autoPick; autoPick=function(){ var k=_ap.apply(this,arguments); if(on()) return 1+Math.floor(Math.random()*9); return k; };   /* anywhere in the zone (the chain still runs: it marks the pitch as the computer's) */
+  var _st=window.__strikeT; window.__strikeT=function(){ if(on()) return 1; return _st.apply(this,arguments); };   /* every pitch a strike */
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
+}catch(e){ console.error("[js/derby-tools.js #117]",e); }
+/* ==== v518 script 118: takes 2026-12-09 ==== */
+try{
+/* takes 2026-12-09 */ (function(){
+ function inst(){ var DB=window.__DB; if(!DB||typeof ANN==='undefined'||!window.__wuLive){ setTimeout(inst,150); return; } if(!DB.on) return;
+  var say=false;
+  function mute(f){ return function(t){ if(!say && window.__wuLive && window.__wuLive()) return; return f.apply(this,arguments); }; }
+  /* nothing is announced during a warm-up swing */
+  ANN.say=mute(ANN.say); if(ANN.__raw) ANN.__raw=mute(ANN.__raw);
+  if(typeof window.__brHR==='function'){ var _hr=window.__brHR; window.__brHR=function(){ if(window.__wuLive && window.__wuLive()) return; return _hr.apply(this,arguments); }; }   /* no live call, no streak */
+  window.__wuSay=function(t){ say=true; try{ (ANN.__raw||ANN.say).call(ANN,t,false); }catch(e){} finally{ say=false; } };
+  /* free takes left */
+  var seen=null, tk=0;
+  __every(function(){ try{ var d=DB.st; if(!d||d.over||!d.list) { seen=null; return; } var q=d.list[d.i]; if(!q){ seen=null; return; }
+    var k=d.i+'|'+q.name+'|'+(d.tb?d.tb:'')+'|'+(q.lim||''); if(seen!==k || seen==null){ seen=k; tk=q.tk|0; return; }
+    var n=q.tk|0; if(n>tk && !q.ext){ tk=n; if(n===1) window.__wuSay('One take left.'); else if(n===2) window.__wuSay('No takes left.'); } else tk=n; }catch(e){} },150);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
+}catch(e){ console.error("[js/derby-tools.js #118]",e); }
+/* ==== v518 script 119: layout 2026-12-10: start everyone from the new defaults once ==== */
+try{
+/* layout 2026-12-10: start everyone from the new defaults once */ try{ if(!localStorage.getItem('sbLay1210')){ localStorage.setItem('sbLay1210','1'); ['sbDerbyXYL','sbDerbyXYR','sbXY_keyOv_swingL','sbXY_keyOv_swingR'].forEach(function(k){ localStorage.removeItem(k); }); } }catch(e){}
+}catch(e){ console.error("[js/derby-tools.js #119]",e); }
+/* ==== v518 script 120: lowleft 2026-12-12: start everyone from the lower-left defaults once ==== */
+try{
+/* lowleft 2026-12-12: start everyone from the lower-left defaults once */ try{ if(!localStorage.getItem('sbLay1212')){ localStorage.setItem('sbLay1212','1'); ['sbXY_ctBox','sbXY_keyOv_swingL','sbXY_keyOv_swingR'].forEach(function(k){ localStorage.removeItem(k); }); } }catch(e){}
+}catch(e){ console.error("[js/derby-tools.js #120]",e); }
+/* ==== v518 script 121: contactbox 2026-12-10 ==== */
+try{
+/* contactbox 2026-12-10 */ (function(){
+ function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } if(!window.__derbyOn) return;
+  var pend=null, seenField=false, hideT=0;
+  var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; } }catch(e){} return r; };
+  var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}';
+  document.head.appendChild(st);
+  var el=document.createElement('div'); el.id='ctBox'; (document.getElementById('stage')||document.body).appendChild(el);
+  function place(){ try{ if(localStorage.getItem('sbXY_ctBox')) return; }catch(e){} try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv'); if(sg0&&kk){ var kb=kk.getBoundingClientRect(), S0=sg0.getBoundingClientRect(); if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
+    if(k){ var b=k.getBoundingClientRect(); if(b.width>0 && getComputedStyle(k).display!=='none' && b.left>R.left+R.width/2 && b.top<R.top+260) r=Math.max(14, vr-b.left+12); } el.style.right=(R.right-vr+r)+'px'; }catch(e){} }
+  function show(p){ place(); var a=Math.abs(Math.round(p.d)), on=a<=15, c=on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';
+    el.innerHTML='<div class="h">CONTACT'+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
+    el.style.display='block'; requestAnimationFrame(function(){ el.style.opacity='1'; }); clearTimeout(hideT);
+    hideT=setTimeout(function(){ el.style.opacity='0'; setTimeout(function(){ if(el.style.opacity==='0') el.style.display='none'; },350); },3000); }
+  __every(function(){ try{ var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')); if(!pend) return;
+    if(up){ if(!seenField){ seenField=true; show(pend); } else { clearTimeout(hideT); if(el.style.display!=='block'){ el.style.display='block'; } el.style.opacity='1'; } return; }   /* ctfield 2026-12-11: shown on the field screen too */ if(!seenField && (performance.now()-pend.t<1500 || (typeof S!=='undefined' && S.playing))) return;   /* wait until the field screen has come and gone (no field screen: when the play ends) */
+    if(document.querySelector('#teamPick.home')){ pend=null; return; }
+    var p=pend; pend=null; show(p); }catch(e){} },100);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
+}catch(e){ console.error("[js/derby-tools.js #121]",e); }
+/* ==== v518 script 122: dragboxes 2026-12-10 ==== */
+try{
+/* dragboxes 2026-12-10 */ (function(){
+ var BOX={ctBox:0, wuTag:1};   /* 1 = its top is its middle (translateY(-50%)) */
+ function LSg(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+ function put(el,v,mid){ el.style.position='fixed'; el.style.right='auto'; el.style.left=Math.round(v[0]*innerWidth)+'px'; el.style.top=Math.round(v[1]*innerHeight)+'px'; }
+ function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right};
+  el.style.pointerEvents='auto'; el.style.cursor='move'; el.style.touchAction='none'; el.style.userSelect='none'; el.title='Drag to move. Double-click to put it back.';
+  var v=LSg(key); if(v) put(el,v,mid);
+  el.addEventListener('pointerdown',function(e){ var r=el.getBoundingClientRect(); dr={dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointermove',function(e){ if(!dr) return; var r=el.getBoundingClientRect(), x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-dr.h,e.clientY-dr.dy));
+    el.style.position='fixed'; el.style.right='auto'; el.style.left=x+'px'; el.style.top=(mid?y+dr.h/2:y)+'px'; e.preventDefault(); e.stopPropagation(); });
+  function end(e){ if(!dr) return; dr=null; try{ localStorage.setItem(key,JSON.stringify([parseFloat(el.style.left)/innerWidth, parseFloat(el.style.top)/innerHeight])); }catch(_){} if(e) e.stopPropagation(); }
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('click',function(e){ e.stopPropagation(); });
+  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; });
+  addEventListener('resize',function(){ var v=LSg(key); if(v) put(el,v,mid); }); }
+ __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el) mk(el); } },500);
+})();
+}catch(e){ console.error("[js/derby-tools.js #122]",e); }
+/* ==== v518 script 123: volslash 2026-12-10 ==== */
+try{
+/* volslash 2026-12-10 */ (function(){
+ var st=document.createElement('style'); st.textContent='#annVolTop .vIco{position:relative;display:inline-block}#annVolTop .vIco.off::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2.5px;background:#ff3340;border-radius:2px;transform:rotate(-45deg);box-shadow:0 0 0 1px rgba(0,0,0,.55)}#annVolTop .vIco.off{opacity:.75}';
+ document.head.appendChild(st);
+ var BTN={music:'btnMusic', crowd:'btnCrowd', ann:'annBtn'};
+ function isOff(k){ try{ var V=window.__VOL||{}; if((V.master!=null&&+V.master<=0) || (V[k]!=null&&+V[k]<=0)) return true; var b=document.getElementById(BTN[k]); if(b && /:\s*off/i.test(b.textContent||'')) return true; if(k==='ann' && typeof ANN!=='undefined' && ANN && ANN.on===false) return true; }catch(e){} return false; }
+ __every(function(){ try{ var w=document.getElementById('annVolTop'); if(!w) return;
+   w.querySelectorAll('input[data-k]').forEach(function(inp){ var k=inp.dataset.k, sp=inp.previousElementSibling; if(!sp) return; var ic=sp.querySelector('.vIco');
+     if(!ic){ var t=sp.textContent, m=/^(\S+)\s+(.*)$/.exec(t); if(!m) return; sp.innerHTML='<span class="vIco">'+m[1]+'</span> '+m[2]; ic=sp.querySelector('.vIco'); }
+     var off=isOff(k); if(ic.classList.contains('off')!==off) ic.classList.toggle('off',off); }); }catch(e){} },250);
+})();
+}catch(e){ console.error("[js/derby-tools.js #123]",e); }
+/* ==== v518 script 124: smooth 2026-12-10: smoothness check + Light graphics ==== */
+try{
+/* smooth 2026-12-10: smoothness check + Light graphics */ (function(){
+ var LITE=false; try{ LITE=localStorage.getItem('sbLite')==='1'; }catch(e){}
+ var st=document.createElement('style'); st.textContent='#gfxTopWrap.smStack{flex-direction:column;align-items:stretch;gap:3px}#gfxTopWrap .smRow{display:flex;align-items:center;gap:6px}#gfxTopWrap .smRow2{display:flex;align-items:center;gap:6px;font:600 11px system-ui,sans-serif;color:#c9d4e3}.smBtn{background:#1d2a44;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 7px;font:700 11px system-ui,sans-serif;cursor:pointer;white-space:nowrap}.smLite{display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap}#smPop{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,16,26,.97);color:#eef3f8;border:2px solid #4fc3f7;border-radius:12px;padding:14px 18px;width:min(440px,92vw);font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}#smPop h3{margin:0 0 6px;font:800 22px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em}#smPop .v{font:800 30px "Barlow Condensed",system-ui,sans-serif}#smPop ul{margin:6px 0 0 18px;padding:0}#smPop button{margin-top:10px}';
+ document.head.appendChild(st);
+ var pop=null; function close(){ if(pop){ pop.remove(); pop=null; } }
+ function show(html){ close(); pop=document.createElement('div'); pop.id='smPop'; pop.innerHTML=html+'<div><button type="button" class="smBtn smClose" style="font-size:13px;padding:5px 12px">Close</button></div>'; document.body.appendChild(pop);
+   pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); }); }
+ function setLite(on){ try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
+ function hitchWhy(L,hitch,lob){ try{
+   if(!hitch) return '';
+   if(!lob) return '<div style="font-size:12px;color:#9fb0c3;margin-top:6px">Hitch finder needs Chrome or Edge.</div>';
+   var code=0, draw=0, rows={}, lines=[];
+   L.forEach(function(e){ var sc=0; (e.scripts||[]).forEach(function(x){ sc+=x.duration; var nm=(x.invoker||x.invokerType||'?')+(x.sourceFunctionName?' > '+x.sourceFunctionName:'')+(x.sourceURL?' @'+String(x.sourceURL).split('/').pop().split('?')[0]+':'+x.sourceCharPosition:''); var r=rows[nm]||(rows[nm]={n:0,ms:0,max:0}); r.n++; r.ms+=x.duration; r.max=Math.max(r.max,x.duration); });
+     code+=sc; draw+=Math.max(0,e.duration-sc); lines.push(Math.round(e.duration)+' ms frame: code '+Math.round(sc)+' ms, layout '+Math.round(e.renderStart&&e.styleAndLayoutStart?Math.max(0,e.startTime+e.duration-e.styleAndLayoutStart):0)+' ms'); });
+   var top=Object.keys(rows).sort(function(a,b){ return rows[b].ms-rows[a].ms; }).slice(0,5);
+   var txt='v'+(window.__gameVer||'?')+' hitches '+hitch+', long frames '+L.length+', code '+Math.round(code)+' ms, other '+Math.round(draw)+' ms\n'+top.map(function(k){ var r=rows[k]; return Math.round(r.ms)+' ms ('+r.n+'x, max '+Math.round(r.max)+') '+k; }).join('\n')+'\n'+lines.slice(0,12).join('\n');
+   window.__hitchTxt=txt; try{ console.log('hitch finder\n'+txt); }catch(e){}
+   var msg;
+   if(!L.length) msg='The game\'s own code never ran long during the hitches, so they came from drawing (graphics card or browser), not from game code.';
+   else if(code<draw) msg='Most of the slow time was drawing (graphics card or browser), not game code. Top game code:';
+   else msg='Most of the slow time was game code. What ran:';
+   return '<div style="font-size:12px;margin-top:8px;color:#c9d4e3"><b>Hitch finder:</b> '+msg+(L.length&&top.length?'<ul style="margin:4px 0 0 16px">'+top.map(function(k){ var r=rows[k]; return '<li>'+Math.round(r.ms)+' ms: '+k.replace(/[<>&]/g,'')+'</li>'; }).join('')+'</ul>':'')+'</div><button type="button" class="smBtn" onclick="try{navigator.clipboard.writeText(window.__hitchTxt||\'\');this.textContent=\'Copied\';}catch(e){}" title="Copy the hitch details so you can paste them to Claude">Copy hitch details</button> ';
+ }catch(e){ return ''; } }
+ var running=false;
+ function run(){ if(running) return; running=true; show('<h3>SMOOTHNESS CHECK</h3><div>Measuring for 6 seconds. Leave the game on screen and don\'t touch anything.</div>');
+   /* smooth2 2026-12-10: real clock (performance.now freezes while the game is paused) */ var RN=function(){ var c=document.timeline&&document.timeline.currentTime; return (typeof c==='number'&&c>0)?c:Date.now(); };
+   /* cleanup1 2026-12-14: hitch finder (Long Animation Frames: what ran during each slow frame) */ var LOAF=[], lob=null; try{ lob=new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ LOAF.push(e); }); }); lob.observe({type:'long-animation-frame',buffered:false}); }catch(e){ lob=null; }
+   var ts=[], t0=RN(), wasP=!!window.__paused, fin=false, safe=setTimeout(function(){ if(!fin){ fin=true; done(); } },7500);
+   (function f(){ if(fin) return; var t=RN(); ts.push(t); if(window.__paused) wasP=true; if(t-t0<6000) requestAnimationFrame(f); else { fin=true; clearTimeout(safe); done(); } })();
+   function done(){ running=false; try{ lob&&lob.disconnect(); }catch(e){} var d=[]; for(var i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); if(d.length<10 && wasP){ show('<h3>SMOOTHNESS CHECK</h3><div>The game is paused, so nothing was drawing. Press Space to play, then check again.</div><button type=\"button\" class=\"smBtn smAgain\">Check again</button>'); return; }
+     if(d.length<10){ show('<h3>SMOOTHNESS CHECK</h3><div>The screen hardly drew anything (is this tab in the background?). Try again with the game in front.</div><button type="button" class="smBtn smAgain">Check again</button>'); return; }
+     var s=d.slice().sort(function(a,b){return a-b;}), med=s[Math.floor(s.length/2)], mean=d.reduce(function(a,b){return a+b;},0)/d.length, fps=1000/mean, hz=Math.round(1000/med),
+       lim=Math.max(med*2.5,40), hitch=d.filter(function(x){return x>lim;}).length, worst=Math.round(s[s.length-1]);
+     var g=null; try{ g=meterGpu&&meterGpu(); }catch(e){} var soft=!!(g&&g.soft), mode=(window.__gfx&&window.__gfx.mode)||'classic';
+     var good=!soft&&fps>=Math.max(50,Math.min(55,hz*0.9))&&hitch<=2, ok=fps>=40&&hitch<=8, v=good?'Smooth':ok?'OK':'Choppy', col=good?'#9fe39f':ok?'#ffd54a':'#ff6b6b', tips=[];
+     if(soft) tips.push('Your browser is not using the graphics card. Turn on graphics acceleration (Chrome: chrome://settings/system, Edge: edge://settings/system), then restart the browser. This is the biggest fix.');
+     if(!good && !soft && mode==='classic') tips.push('Try <b>GPU</b> in the Drawing choice.');
+     if(!good && !LITE) tips.push('Try <b>Light graphics</b> (tick box under the Drawing choice). <button type="button" class="smBtn smGoLite">Turn it on</button>');
+     if(!good) tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
+     if(good) tips.push('Your computer runs the game smoothly'+(LITE?' with Light graphics on.':'.'));
+     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
+ }
+ window.__smoothCheck=run;
+ function ctl(){ var r=document.createElement('span'); r.className='smRow2';
+   r.innerHTML='<button type="button" class="smBtn smRun" title="Measure how smoothly the game draws on this computer (6 seconds)">Check smoothness</button><label class="smLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Reloads the game (it is saved)."><input type="checkbox" class="smLiteBox"'+(LITE?' checked':'')+'> Use Light Graphics</label>';
+   r.querySelector('.smRun').addEventListener('click',function(e){ e.stopPropagation(); e.currentTarget.blur(); run(); });
+   r.querySelector('.smLiteBox').addEventListener('change',function(e){ e.stopPropagation(); setLite(e.target.checked); });
+   r.addEventListener('keydown',function(e){ e.stopPropagation(); }); return r; }
+ function add(){ var w=document.getElementById('gfxTopWrap'), m=document.getElementById('gfxWrap'); if(!w||!m){ setTimeout(add,400); return; }
+   if(!w.querySelector('.smRow2')){ var row=document.createElement('span'); row.className='smRow'; while(w.firstChild) row.appendChild(w.firstChild); w.appendChild(row); w.classList.add('smStack'); w.appendChild(ctl()); }
+   if(!document.getElementById('smMenuRow')){ var c=ctl(); c.id='smMenuRow'; c.style.marginLeft='8px'; m.after(c); } }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
+})();
+}catch(e){ console.error("[js/derby-tools.js #124]",e); }
+/* ==== v518 script 125: pccheck 2026-12-10 (DW): "Check my computer" + Light graphics for the game's opening screen and the online lobby. The fu ==== */
+try{
+/* pccheck 2026-12-10 (DW): "Check my computer" + Light graphics for the game's opening screen and the online lobby.
+   The full 6-second smoothness check stays in the game (it needs the ballpark drawing); this checks what can be checked anywhere:
+   is the browser using the graphics card, which graphics chip, memory and processor cores. Light graphics = localStorage sbLite. */
+(function(){
+  if (window.__pcCheckUI) return;
+  var REQ = 'What you need to play smoothly: a computer from about the last 6 years with a graphics card or newer built-in graphics ' +
+    '(Intel Iris Xe, AMD Radeon, Apple M1 or newer), 8 GB of memory, Chrome or Edge with graphics acceleration turned on, and a laptop plugged in. ' +
+    'If your computer is older or the game stutters, tick Light graphics.';
+  var st = document.createElement('style');
+  st.textContent = '.pcRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px;font:600 13px system-ui,sans-serif;color:#c9d4e3}' +
+    '.pcBtn{background:#1d2a44;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:5px 11px;font:700 13px system-ui,sans-serif;cursor:pointer}' +
+    '.pcBtn:hover{background:#26375a}.pcLite{display:inline-flex!important;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;margin:0!important;width:auto!important}.pcLite input{width:auto!important;margin:0!important}.pcInfo{cursor:help;color:#8fb3d9;border-bottom:1px dotted #8fb3d9}' +
+    '#pcPop{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,16,26,.98);color:#eef3f8;border:2px solid #4fc3f7;border-radius:12px;padding:14px 18px;width:min(480px,92vw);font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:left}' +
+    '#pcPop h3{margin:0 0 6px;font:800 22px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em}#pcPop .v{font:800 28px "Barlow Condensed",system-ui,sans-serif}#pcPop ul{margin:6px 0 0 18px;padding:0}#pcPop .k{color:#9fb0c3;font-size:12px}';
+  document.head.appendChild(st);
+  function lite(){ try { return localStorage.getItem('sbLite') === '1'; } catch (e) { return false; } }
+  function info(){
+    var c = document.createElement('canvas'), gl = null; try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+    var r = '', soft = false;
+    if (gl) { try { var x = gl.getExtension('WEBGL_debug_renderer_info'); r = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) {}
+      soft = /swiftshader|llvmpipe|software|basic render|softpipe/i.test(r); try { var l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } catch (e) {} }
+    var mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0;
+    var oldIntel = /intel/i.test(r) && !/iris|arc/i.test(r);   /* plain Intel HD / UHD graphics */
+    return { gl: !!gl, r: r.replace(/^ANGLE \(|\)$/g, ''), soft: soft, mem: mem, cores: cores, oldIntel: oldIntel };
+  }
+  function close(){ var p = document.getElementById('pcPop'); if (p) p.remove(); }
+  function show(){
+    close(); var I = info(), tips = [], v, col;
+    if (!I.gl) { v = 'Can\'t play'; col = '#ff6b6b'; tips.push('This browser can\'t draw 3D graphics. Use Chrome or Edge, and turn on graphics acceleration.'); }
+    else if (I.soft) { v = 'Graphics card is off'; col = '#ff6b6b'; tips.push('Your browser is not using the graphics card, so the game will stutter. Turn on graphics acceleration (Chrome: chrome://settings/system, Edge: edge://settings/system, "Use graphics acceleration when available"), then restart the browser. This is the biggest fix.'); }
+    else if (I.oldIntel || (I.mem && I.mem <= 4) || (I.cores && I.cores <= 2)) { v = 'Might stutter'; col = '#ffd54a'; tips.push('Your computer may be on the slow side for this game. Tick <b>Light graphics</b>.'); }
+    else { v = 'Looks good'; col = '#9fe39f'; tips.push('Your computer should run the game smoothly.'); }
+    if (I.gl && !I.soft) tips.push('In the game, the top bar\'s <b>Check smoothness</b> button measures it for real while the game is drawing.');
+    if (v !== 'Looks good' && I.gl && !lite()) tips.push('<button type="button" class="pcBtn pcGoLite">Turn on Light graphics</button>');
+    tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
+    var p = document.createElement('div'); p.id = 'pcPop';
+    p.innerHTML = '<h3>CHECK MY COMPUTER</h3><div class="v" style="color:' + col + '">' + v + '</div>' +
+      '<div class="k">Graphics: ' + (I.r || 'unknown') + (I.mem ? ' · memory about ' + I.mem + ' GB' + (I.mem >= 8 ? ' or more' : '') : '') + (I.cores ? ' · ' + I.cores + ' processor threads' : '') + (lite() ? ' · Light graphics on' : '') + '</div>' +
+      '<ul>' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul><div class="k" style="margin-top:8px">' + REQ + '</div>' +
+      '<button type="button" class="pcBtn pcClose" style="margin-top:10px">Close</button>';
+    p.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('.pcClose')) close();
+      if (e.target.closest('.pcGoLite')) { try { localStorage.setItem('sbLite', '1'); } catch (_) {} document.querySelectorAll('.pcLiteBox').forEach(function (b) { b.checked = true; }); show(); } });
+    (document.querySelector('#teamPick.home') || document.body).appendChild(p);   /* the game's opening screen hides everything outside it */
+  }
+  window.__pcCheck = show;
+  window.__pcCheckUI = function (where, how) {   /* adds the row: how = 'after' (default) or 'append' */
+    if (!where || document.querySelector('.pcRow[data-for="' + (where.id || '') + '"]')) return;
+    var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
+    r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
+      '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Use Light Graphics</label>' +
+      '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
+    r.querySelector('.pcRun').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); show(); });
+    r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); try { localStorage.setItem('sbLite', e.target.checked ? '1' : '0'); } catch (_) {}
+      if (window.__smoothCheck) location.reload(); });   /* inside the game the graphics are set up at load */
+    r.querySelector('.pcInfo').addEventListener('click', function (e) { e.stopPropagation(); show(); });
+    if (how === 'append') where.appendChild(r); else where.after(r);
+  };
+})();
+
+(function(){ function go(){ var b=document.getElementById('hsLobbyBtn'); if(!b){ setTimeout(go,400); return; } window.__pcCheckUI(b,'after'); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go(); })();
+}catch(e){ console.error("[js/derby-tools.js #125]",e); }
+/* ==== v518 script 126: volclick 2026-12-10 ==== */
+try{
+/* volclick 2026-12-10 */ (function(){
+ var st=document.createElement('style'); st.textContent='#annVolTop .vLbl{cursor:pointer;user-select:none;border-radius:4px;padding:0 2px}#annVolTop .vLbl:hover{background:rgba(255,255,255,.12)}';
+ document.head.appendChild(st);
+ function prev(){ try{ return JSON.parse(localStorage.getItem('sbVolPrev')||'{}')||{}; }catch(e){ return {}; } }
+ function fire(inp){ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
+ __every(function(){ var w=document.getElementById('annVolTop'); if(!w) return;
+   w.querySelectorAll('input[data-k]').forEach(function(inp){ var sp=inp.previousElementSibling; if(!sp || sp.classList.contains('vLbl')) return;
+     sp.classList.add('vLbl'); sp.title='Click to mute or unmute';
+     sp.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); var k=inp.dataset.k, P=prev(), v=+inp.value;
+       if(v>0){ P[k]=v; try{ localStorage.setItem('sbVolPrev',JSON.stringify(P)); }catch(_){} inp.value=0; }
+       else inp.value=(P[k]>0?P[k]:100);
+       fire(inp); try{ inp.blur(); sp.blur(); }catch(_){} }); }); },400);
+})();
+}catch(e){ console.error("[js/derby-tools.js #126]",e); }
+/* ==== v518 script 127: DW 2026-12-10: "Make tool tips for everything in every part of the game." Fills in a hover tip (title) on every button,  ==== */
+try{
+
+/* DW 2026-12-10: "Make tool tips for everything in every part of the game."
+   Fills in a hover tip (title) on every button, menu, slider, tick box and option that has none.
+   Hand-written tips by id / option first; then the option's own description text; then a plain fallback.
+   Runs at load and every 2 s (new screens and pop-ups get tips too). Never replaces a tip that is already there. */
+(function () {
+  if (window.__tipsOn) return; window.__tipsOn = 1;
+  const ID = {
+    rrOn: 'Run rule: the game ends early when one team leads by this many runs after the inning shown.',
+    accRange: 'Pitcher accuracy: how often he hits the spot he aims at. Higher = fewer pitches that get away.',
+    expRange: 'Pitcher experience: an experienced pitcher hits his spots more often against weaker hitters.',
+    windRange: 'Wind speed in miles per hour.',
+    wxChange: 'How much the wind can change during the game (0% = steady).',
+    wxTemp: 'Temperature. Warm air carries the ball a little farther; cold air a little shorter.',
+    wxHum: 'Humidity. Damp air carries the ball a little less.',
+    wxDate: 'Game date: sets the typical wind and weather for that time of year at the field\'s city.',
+    pvH: 'Batter view: how high the camera sits behind the plate (feet).',
+    pvB: 'Batter view: how far back the camera sits behind the plate (feet).',
+    camRange: 'Field view: camera height in feet.',
+    camBack: 'Field view: how far behind home plate the camera sits (feet).',
+    camFit: 'Field view: zoom so both foul poles sit at the edges of the screen.',
+    camStraight: 'Field view: keep the foul poles straight up and down instead of leaning.',
+    camLens: 'Field view: lens width. Bigger shows more of the field.',
+    camAim: 'Field view: tilt the camera up or down.',
+    flagRange: 'How fast the flags wave in the wind (looks only).',
+    hsLobbyBtn: 'Go to the online lobby: join or create a Home Run Derby against real people.',
+    capOpen: 'Salary Cap Tournament: build teams under a salary cap and play them.',
+    hsPsbP: 'Pick the pitcher for the pitching sandbox.',
+    hsPsbB: 'Pick the batter for the pitching sandbox.',
+    hsPark: 'Pick the field. Each one has its own fence distances, wind and look.',
+    hsBall: 'Pick the softball. Some balls carry farther or knuckle more.',
+    hsBpBat: 'Pick the hitter for batting practice.',
+    hsDbFmt: 'Derby format: rounds (top scores move on) or a bracket (head to head).',
+    hsDbBr: 'How many hitters are in the bracket.',
+    hsDbPit: 'Who pitches in the derby. "Game pitcher" uses the normal batting practice pitcher.',
+    hsDbMac: 'After the derby, the winner hits off against Mike Macenko.',
+    hsDate: 'Game date: sets the typical wind and weather for that time of year.',
+    hsDir: 'Where the wind blows from and to.',
+    hsMph: 'Wind speed in miles per hour.',
+    hsChg: 'How much the wind can change during the game.',
+    gpuWarnX: 'Hide this warning.',
+    exitBtn: 'Leave this game and go back to the home screen.',
+    btnMenu: 'Open the menu: game options, sound, graphics, field and more.',
+    btnHome: 'Back to the home screen.',
+    btnFieldView: 'Switch between the batter view and the field view.',
+    smRun: 'Check how smoothly the game is running on this computer (takes about 6 seconds).',
+    pcCheckBtn: 'Check whether this computer can run the game well.',
+  };
+  /* radio options by value (home screen choices) */
+  const VAL = {
+    new: 'Start a new game.', resume: 'Pick up the game you left off.', game: 'A full game between two teams.', derby: 'A Home Run Derby.',
+    bp: 'Batting practice: hit as long as you like.', drill: 'Infield drill: rapid-fire grounders at one fielder.', defpr: 'Defense practice: run a fielder around.',
+    psb: 'Pitching sandbox: pick any pitcher and batter and throw.', real: 'Real pitching: the pitcher works you like in a game.',
+    online: 'Play a real opponent over the internet.', cpu: 'Play the computer: you bat for your team.', cpuhit: 'Play the computer, but you hit for both teams.',
+    both: 'Play both teams yourself.', pick: 'Pick the wind yourself.', rand: 'A random wind.',
+  };
+  /* summaries (menu sections) and labels by their first words */
+  const TXT = {
+    'Game': 'Game options.', 'Rules': 'Game rules: run rule, home run limit, pitcher fakes.', 'Graphics': 'Graphics: drawing quality and smoothness.',
+    'Wind': 'Wind and weather.', 'Pick Field': 'Pick a field.', 'Build Field': 'Change the fences and look of the field.', 'Uniforms': 'Team uniform colours.',
+    'Sliders': 'Fine-tune pitcher and camera settings.', 'Sound volume': 'Sound levels. Click a word to mute it, click again to turn it back on.',
+    'Run rule': 'Run rule: the game ends early when one team leads by enough runs.', 'Control tier': 'Pitcher control level.', 'Hitter': 'Pick the hitter.',
+    'Batter class': 'The batter\'s level (Elite down to Rec).', 'Announcer voice': 'Pick the announcer\'s voice.', 'Runway': 'Announcer voice powered by Runway.',
+    'Innings': 'How many innings the game lasts.', 'Home run limit': 'How many over-the-fence home runs a team may hit; after that they are outs.',
+    'Pitcher fakes': 'Pitcher fake-outs before the pitch (on or off).', 'Make round 2': 'How many top hitters move on to round 2.', 'Make the finals': 'How many top hitters make the finals.',
+    'Your team': 'Which side you play.', 'Visitors': 'The visiting team.', 'Home': 'The home team.', 'Team': 'Pick the team.', 'Defense': 'Pick the team in the field.',
+    'Pitches per hitter': 'How many pitches each hitter gets.', 'Hitters per team': 'How many hitters each team sends to the derby.', 'Format': 'Derby format.',
+    'Bracket size': 'How many hitters are in the bracket.', 'Pitcher': 'Pick the pitcher.', 'Batter': 'Pick the batter.', 'Field': 'Pick the field.', 'Ball': 'Pick the softball.',
+    'Game date': 'Sets the typical wind and weather for that date.', 'Direction': 'Where the wind blows.', 'Speed': 'Wind speed.', 'Changes': 'How much the wind can change.',
+  };
+  const TK = Object.keys(TXT).sort((a, b) => b.length - a.length);
+  const short = s => String(s || '').replace(/\s+/g, ' ').trim();
+  function tipFor(el) {
+    if (el.id && ID[el.id]) return ID[el.id];
+    if (el.type === 'radio' && VAL[el.value]) return VAL[el.value];
+    if (el.tagName === 'LABEL') { const inn = el.querySelector('input[id],select[id]') || (el.htmlFor && document.getElementById(el.htmlFor)); if (inn && ID[inn.id]) return ID[inn.id]; }
+    const dp = el.tagName === 'LABEL' ? el.querySelector('input.hsDP') : null; if (dp) return 'Tick to put ' + dp.value + ' in the derby. Hover the name to see his stance.';
+    if (el.classList && el.classList.contains('hsDP')) return 'Tick to put ' + el.value + ' in the derby. Hover the name to see his stance.';
+    const lab = el.tagName === 'LABEL' ? el : el.closest && el.closest('label');
+    const t = short(el.tagName === 'SUMMARY' ? el.textContent : lab ? lab.innerText : el.innerText || el.value || el.getAttribute('aria-label'));
+    for (const k of TK) if (t.startsWith(k)) return TXT[k];
+    if (lab && lab.classList.contains('hsOpt') && t.length > 12) return t.slice(0, 200);   /* the option's own description */
+    if (lab && el.tagName !== 'LABEL') { const p = lab.getAttribute('title'); if (p) return p; }
+    if (el.tagName === 'INPUT' && el.type === 'checkbox' && t) return 'Tick to turn on: ' + t.slice(0, 80);
+    if (el.tagName === 'INPUT' && el.type === 'range' && t) return 'Slide to change: ' + t.replace(/\s*\(.*$/, '').slice(0, 80);
+    if (el.tagName === 'SELECT') { const lt = lab ? short([...lab.childNodes].filter(n => n.nodeType === 3 || (n.tagName && n.tagName !== 'SELECT')).map(n => n.textContent).join(' ')) : ''; return lt ? 'Pick the ' + lt.toLowerCase().slice(0, 50) + '.' : 'Pick an option.'; }
+    if (t && t.length <= 60) return t;
+    return t ? t.slice(0, 120) : '';
+  }
+  function run() {
+    try { for (const el of document.querySelectorAll('button,select,input,a,label,summary,[onclick],[role=button]')) {
+      if (el.hasAttribute('title') && el.getAttribute('title').trim()) continue; if (el.type === 'hidden') continue;
+      const t = tipFor(el); if (t) el.setAttribute('title', t); } } catch (e) { }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  __every(run, 2000);
+})();
+
+/* DW 2026-12-10: "Make sure nothing ever pops up in the batter/pitcher screen's middle that could ever block the batter's view of the entire pitch."
+   While a pitch is on its way (from the release until it is hit or reaches the catcher), any note, banner or pop-up sitting over the middle of the
+   batter/pitcher screen is hidden, and comes back right after. The top bar, the side boxes and the game picture itself are never touched.
+   (Checked 2026-12-10 with a bot in a derby and a full game: nothing showed there during pitches; this keeps it that way.) */
+(function () {
+  if (window.__noMidPop) return; window.__noMidPop = 1;
+  const hid = new Set();
+  function pitching() { try { return typeof S !== 'undefined' && !!S.pitchInFlight && typeof ball !== 'undefined' && !!ball && !ball.done && !ball.hit; } catch (e) { return false; } }
+  function inMiddle(el, W, H) { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+    if (r.width > W * 0.9 && r.height > H * 0.9) return false;   /* the whole-screen game layers */
+    return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.2 && r.top < H * 0.85; }
+  const SKIP = el => el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HEADER' || el.id === 'derbyHud' || el.id === 'keyOv' || el.id === 'field3d' || el.id === 'verTag' || el.classList.contains('stage') || el.querySelector && el.querySelector('canvas');
+  setInterval(() => {
+    const on = pitching();
+    if (!on) { if (hid.size) { hid.forEach(el => { el.style.visibility = el.dataset.midVis || ''; delete el.dataset.midVis; }); hid.clear(); } return; }
+    const W = innerWidth, H = innerHeight, st = document.querySelector('.stage');
+    const cand = [...document.body.children].concat(st ? [...st.children] : []);
+    for (const el of cand) { if (hid.has(el) || SKIP(el)) continue; const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
+      if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+      if (!inMiddle(el, W, H)) continue;
+      el.dataset.midVis = el.style.visibility || ''; el.style.visibility = 'hidden'; hid.add(el); }
+  }, 40);
+})();
+
+
+}catch(e){ console.error("[js/derby-tools.js #127]",e); }
+/* ==== v518 script 128: dbturn 2026-12-10 (lobby, DW: "Why can't once an event is created and loads, we just load all the hitters ... and the br ==== */
+try{
+
+/* dbturn 2026-12-10 (lobby, DW: "Why can't once an event is created and loads, we just load all the hitters ... and the bracket and results
+   pages and watch buttons between rounds just pop up on the batter/pitcher screen?")
+   window.__dbTurn({names:[hitter], n:pitches}) starts a fresh derby turn in the game that is already loaded: no page reload.
+   The lobby keeps one game open for the whole event, pauses it between turns, and calls this for the next turn. */
+(function () {
+  const LS = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
+  function ready() { return !!window.__DB && typeof window.__derbySetup === 'function'; }
+  window.__dbTurn = function (o) {
+    if (!ready() || !o || !o.names || !o.names.length) return false;
+    const DB = window.__DB;
+    try {
+      LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(o.names)); LS('sbDerbyState', null); LS('sbDerbySave1', null);
+      if (o.n) LS('sbDbN', String(o.n));
+      document.querySelectorAll('#teamPick').forEach(function (e) { e.remove(); });   /* last turn's end card / "Now up" card */
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+      DB.on = true; window.__derbyOn = true; DB.st = null; DB.setup = false; DB.swung = null; DB.wait = 0; DB.strike = null; DB.contact = null; DB.liveDone = false; DB.moneyNow = false;
+      window.__derbySetup();
+      if (DB.st) { if (o.n) DB.st.N = o.n | 0; DB.st.over = false; LS('sbDerbyState', JSON.stringify(DB.st)); }
+      return true;
+    } catch (e) { console.error('dbTurn', e); return false; }
+  };
+})();
+
+
+}catch(e){ console.error("[js/derby-tools.js #128]",e); }
+/* ==== v518 script 129: ctnomid 2026-12-10 ==== */
+try{
+/* ctnomid 2026-12-10 */ (function(){
+ function mid(v){ return v && v[0] > 0.25 && v[0] < 0.65 && v[1] > 0.15 && v[1] < 0.8; }
+ ['sbXY_ctBox','sbXY_wuTag'].forEach(function(k){ try{ if(mid(JSON.parse(localStorage.getItem(k)||'null'))) localStorage.removeItem(k); }catch(e){} });
+ function pitching(){ try{ return typeof S!=='undefined' && !!S.pitchInFlight && typeof ball!=='undefined' && !!ball && !ball.done && !ball.hit; }catch(e){ return false; } }
+ setInterval(function(){ if(!pitching()) return; ['ctBox'].forEach(function(id){ var el=document.getElementById(id); if(el && el.style.display!=='none' && getComputedStyle(el).display!=='none'){ el.style.opacity='0'; el.style.display='none'; } }); },30);
+})();
+}catch(e){ console.error("[js/derby-tools.js #129]",e); }
+/* ==== v518 script 130: annquiet 2026-12-11 ==== */
+try{
+/* annquiet 2026-12-11 */(function(){
+  function vis(e){ if(!e||!e.isConnected) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0'; }
+  function quiet(){ if(document.getElementById('ldBar')) return true;
+    var h=document.querySelector('#teamPick.home'); if(h && !h.querySelector('.dbChamp') && vis(h)) return true; return false; }
+  window.__annQuiet=quiet; window.__annDropped=0;
+  function gate(o,k){ try{ var f=o&&o[k]; if(typeof f!=='function'||f.__aq) return; var g=function(){ if(quiet()){ window.__annDropped++; return; } return f.apply(this,arguments); }; g.__aq=1; o[k]=g; }catch(e){} }
+  try{ if(typeof ANN!=='undefined') gate(ANN,'say'); }catch(e){}
+  if(window.__BR) gate(window.__BR,'play');
+  if(window.speechSynthesis) gate(window.speechSynthesis,'speak');
+  /* anything that started a moment before the screen showed */
+  var was=quiet(); __every(function(){ var q=quiet(); if(q&&!was){ try{ window.__BR&&window.__BR.stop&&window.__BR.stop(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} } was=q; },250);
+})();
+}catch(e){ console.error("[js/derby-tools.js #130]",e); }
+/* ==== v518 script 131: mplock 2026-12-11 (DW: "In a lobby game of any type, the event creator nor the users playing in the event should be able ==== */
+try{
+/* mplock 2026-12-11 (DW: "In a lobby game of any type, the event creator nor the users playing in the event should be able to change the wind or the rules once the event is created.")
+   Lobby games (mp=1) only: wind, weather, field, ball, HR limit, run rule, pitcher options and the test buttons are locked. */
+(function(){ if(!/[?&]mp=1/.test(location.search)) return;
+  var LOCK=['selWindMode','wpDir','wpMph','windSelect','windRange','wxChange','wxTemp','wxHum','selPark','btnStadium','selBall','selHrLimit','rrOn','btnFakes','btnAutoPitch','btnFoul','btnContact','btnReset','simCount'];
+  var HIDE=['btnFoul','btnContact','btnReset','btnStadium','btnTestStats','simCount'];
+  var TIP='Locked: the wind and the rules cannot change in a lobby event.';
+  function isLocked(e){ for(var n=e;n&&n!==document;n=n.parentNode){ if(n.id&&LOCK.indexOf(n.id)>=0) return true; if(n.id==='sprBox'||n.id==='psbPanel') return true; } return false; }
+  function apply(){ LOCK.forEach(function(id){ var e=document.getElementById(id); if(!e) return; if(!e.disabled){ e.disabled=true; } e.title=TIP; e.style.opacity='.5'; e.style.cursor='not-allowed'; });
+    HIDE.forEach(function(id){ var e=document.getElementById(id); if(e&&e.style.display!=='none') e.style.display='none'; });
+    ['sprBox','psbPanel'].forEach(function(id){ var b=document.getElementById(id); if(b) b.querySelectorAll('input,select,button').forEach(function(x){ x.disabled=true; x.title=TIP; }); }); }
+  ['click','change','input','mousedown','pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(ev){ var e=ev.target; if(e&&e.nodeType===1&&isLocked(e)){ ev.stopImmediatePropagation(); ev.preventDefault(); } },true); });
+  window.__mpLocked=true; apply(); __every(apply,1500);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
+})();
+
+}catch(e){ console.error("[js/derby-tools.js #131]",e); }
+/* ==== v518 script 132: dbreplay 2026-12-11 (DW: "Yes to all. Can we do the real fix now"): watching a hitter in the online lobby by DATA, not v ==== */
+try{
+
+/* dbreplay 2026-12-11 (DW: "Yes to all. Can we do the real fix now"): watching a hitter in the online lobby by DATA, not video.
+   Hitter (?mp=1): every pitch is written to window.__RPLOG as one small record once it is over: the random seed the pitch was made with,
+   the count/target/wind/derby state before it, his swing (type + time after release), the contact timing, the batted ball and the
+   seed/wind/gust the ball flight was made with. The lobby sends the records to everyone watching.
+   Viewer (?mp=1&watch=1): the game throws nothing by itself; window.__rpFeed(record) queues a record and the viewer's own game plays it:
+   same state, same seed (so the same pitch, pitcher motion and timing), the swing at the same moment, the same batted ball and the same
+   flight (ball flight is made from a fixed seed and the logged wind), so the home run, distance, bonus and points come out the same.
+   Everything is drawn by the viewer's own computer at full quality, and any number of people can watch. */
+(function () {
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('mp') !== '1') return;
+  const WATCH = !!window.__rpWatch, MUL = window.__rpMul;
+  const LOG = window.__RPLOG = window.__RPLOG || [];
+  const RP = window.__RP_ = { q: [], rec: null, go: false, sk: false, swAt: null, stats: { played: 0, fixed: 0, dropped: 0, hitFix: 0 }, idleAt: 0 };
+  const now = () => performance.now();
+  const J = o => JSON.parse(JSON.stringify(o));
+  function withSeed(seed, f) { const mr = Math.random; Math.random = MUL(seed); try { return f(); } finally { Math.random = mr; } }
+  function wind() { try { const W = window.FIELD3D && window.FIELD3D.wind; return W ? { mph: W.mph, dir: W.dir } : null; } catch (e) { return null; } }
+  function setWind(w) { try { const W = window.FIELD3D && window.FIELD3D.wind; if (!W || !w) return; W.mph = w.mph; W.dir = w.dir; W.tMph = w.mph; W.tDir = w.dir; W.next = Infinity; } catch (e) { } }
+  function wx() { try { const X = window.FIELD3D && window.FIELD3D.WEATHER; return X ? { temp: X.temp, hum: X.hum, day: X.day } : null; } catch (e) { return null; } }
+  function setWx(x) { try { const X = window.FIELD3D && window.FIELD3D.WEATHER; if (X && x) Object.assign(X, x); } catch (e) { } }
+  function dbg() { try { return { c: S.control, a: S.accuracy, e: S.experience, bt: S.batter, cl: pitcherAnim && pitcherAnim.clip ? pitcherAnim.clip.id : null, t0: ball ? Math.round(ball.t0 - now()) : null, pn: (window.__DB && window.__DB.st && window.__DB.st.list[window.__DB.st.i] || {}).pn }; } catch (e) { return null; } }
+  function dbState() { try { const D = window.__DB; return D && D.st ? J(D.st) : null; } catch (e) { return null; } }
+  function setDb(st) { try { const D = window.__DB; if (!D || !D.st || !st) return; const d = D.st;
+    for (const k of Object.keys(d)) if (!(k in st)) delete d[k];
+    for (const k of Object.keys(st)) { if (k === 'list' && Array.isArray(d.list) && Array.isArray(st.list)) {
+        st.list.forEach((q, i) => { if (!d.list[i]) d.list[i] = {}; const t = d.list[i]; for (const x of Object.keys(t)) if (!(x in q)) delete t[x]; Object.assign(t, J(q)); }); d.list.length = st.list.length; }
+      else d[k] = J(st[k]); } } catch (e) { console.error('rp setDb', e); } }
+  const RES = ['peakHeight', 'depthIn', 'offsetIn', 'isStrike', 'knuckle', 'mph'];
+  function resKey(r) { if (!r) return ''; return RES.map(k => typeof r[k] === 'number' ? r[k].toFixed(4) : String(r[k])).join('|'); }
+
+  /* the pitch itself is made inside window.__rpTP (the game's own throwPitch body calls it, under every other wrapper), with a seed */
+  window.__rpTP = function (body, self, args) {
+    if (WATCH) { if (!RP.go || !RP.rec) return; return withSeed(RP.rec.seed, () => body.apply(self, args)); }
+    const seed = (Math.random() * 4294967296) >>> 0; RP.seed = seed;   /* drawn from whatever random the derby uses (same pitches for every hitter stays) */
+    return withSeed(seed, () => body.apply(self, args)); };
+
+  /* ---------- hitter: record ---------- */
+  let cur = null;
+  function publish() { if (!cur || cur.pub) return; cur.pub = true; const r = Object.assign({}, cur); delete r.ball; delete r.pub; delete r.doneAt; LOG.push(r); cur = null; }
+  window.__rpCur = () => cur;
+
+  function install() {
+    if (typeof throwPitch !== 'function' || typeof __throwPitch0 !== 'function' || typeof swingKey !== 'function' || typeof battedBall !== 'function' || typeof resolveContact !== 'function' || typeof F3D === 'undefined' || !window.__DB) { setTimeout(install, 100); return; }
+    if (!WATCH) { const _tp = throwPitch;
+      throwPitch = function () {
+        const b0 = ball; RP.seed = null;
+        const pre = { fm: [F3D.mph, F3D.dir], tgt: S.target, b: S.balls, s: S.strikes, pa: S.paPitches | 0, pw: J(PITCH_WIND), w: wind(), st: dbState() };
+        const r = _tp.apply(this, arguments);
+        try { if (RP.seed != null && ball && ball !== b0 && !ball.done) { publish(); cur = Object.assign(pre, { seed: RP.seed, n: LOG.length, ball, res: pendingResult ? J(pendingResult.result) : null, dbg: dbg(), at: Date.now() }); } } catch (e) { console.error('rp pitch', e); }
+        return r; }; }
+    const _sk = swingKey;
+    swingKey = function (type) {
+      if (WATCH && !RP.sk) return;   /* a viewer never swings: only the hitter's logged swing */
+      const had = swingAt, b = ball, r = _sk.apply(this, arguments);
+      try { if (!WATCH && cur && b === cur.ball && had === null && swingAt !== null && !cur.sw) cur.sw = { ty: swingType, dt: swingAt - b.t0 }; } catch (e) { }
+      return r; };
+    const _rc = resolveContact;
+    resolveContact = function (t) {
+      try { const p = pendingResult; if (p && ball && p.flight) { const front = ball.t0 + p.flight.tFront * 1000;
+        if (WATCH) { if (RP.rec && RP.rec.rc && ball === RP.ball) t = front + RP.rec.rc.d; }
+        else if (cur && ball === cur.ball && !cur.rc) cur.rc = { d: t - front }; } } catch (e) { }
+      return _rc.call(this, t); };
+    const _bb = battedBall;
+    battedBall = function () {
+      const r = _bb.apply(this, arguments);
+      try { if (WATCH) { if (RP.rec && RP.rec.bb && ball === RP.ball && r) Object.assign(r, J(RP.rec.bb)); }
+        else if (cur && ball === cur.ball && r) cur.bb = J(r); } catch (e) { }
+      return r; };
+    /* the ball flight: a fixed seed plus the wind and flag gust at the moment of the hit */
+    const _call = F3D.call;
+    F3D.call = function (m, ...a) {
+      if (m === 'hit') try {
+        const o = Object.assign({}, a[3] || {});
+        if (WATCH) { if (RP.rec && RP.rec.ho && !RP.hitUsed) { RP.hitUsed = true; const h = RP.rec.ho; Object.assign(o, { seed: h.seed, wMph: h.wMph, wDir: h.wDir, gustT0: h.gustT0 }); setWind({ mph: h.wMph, dir: h.wDir }); setWx(h.wx); } }
+        else { const f = window.FIELD3D && window.FIELD3D._flag && window.FIELD3D._flag(), w = wind() || { mph: 0, dir: 0 };
+          o.seed = (Math.random() * 4294967296) >>> 0; o.wMph = w.mph; o.wDir = w.dir; if (f && f.ts != null) o.gustT0 = f.ts;
+          if (cur) { cur.ho = { seed: o.seed, wMph: o.wMph, wDir: o.wDir, gustT0: o.gustT0, wx: wx() }; cur.hitAt = Date.now(); publish(); } }
+        a[3] = o;
+      } catch (e) { console.error('rp hit', e); }
+      return _call.call(this, m, ...a); };
+    if (!WATCH) setInterval(() => { try {   /* a pitch with no hit is over once the ball is done (a late swing has had its chance) */
+      if (!cur) return; const b = cur.ball;
+      if (ball !== b && !b.hit) return publish();
+      if (b.done && !b.hit) { if (!cur.doneAt) cur.doneAt = now(); else if (now() - cur.doneAt > 450) publish(); }
+      else if (b.hit && !cur.ho) { if (!cur.doneAt) cur.doneAt = now(); else if (now() - cur.doneAt > 6000) publish(); }
+    } catch (e) { } }, 50);
+    if (WATCH) watchLoop();
+  }
+
+  /* ---------- viewer: play ---------- */
+  window.__rpFeed = function (rec) { if (!WATCH || !rec || rec.seed == null) return false; RP.q.push(rec); return true; };
+  window.__rpvStats = () => RP.stats;
+  function idle() {
+    try { const D = window.__DB;
+      return !!(PB.ok && F3D.ready) && !ball && !S.pitchInFlight && !S.playing && !window.__playLive && !(D && D.cur) && !(window.__wuLive && window.__wuLive()) && !window.__paused; } catch (e) { return false; } }
+  function play(rec) {
+    RP.rec = rec; RP.ball = null; RP.swAt = null; RP.hitUsed = false; RP.playAt = now();
+    if (rec.st) setDb(rec.st);
+    try { S.target = rec.tgt; S.balls = rec.b; S.strikes = rec.s; S.paPitches = rec.pa; Object.assign(PITCH_WIND, rec.pw || {}); setWind(rec.w); if (rec.fm) { F3D.mph = rec.fm[0]; F3D.dir = rec.fm[1]; } renderCount(); } catch (e) { }
+    const b0 = ball; RP.go = true;
+    try { throwPitch(); } catch (e) { console.error('rp throw', e); } finally { RP.go = false; }
+    if (!ball || ball === b0) { RP.rec = null; (RP.stats.fail = RP.stats.fail || []).push({ n: rec.n, pif: S.pitchInFlight, pl: S.playing, pb: PB.ok, ov: !!(window.__DB && window.__DB.st && window.__DB.st.over), on: !!(window.__DB && window.__DB.on), fin: (() => { try { return gameFinal(); } catch (e) { return 'x'; } })() }); return false; }
+    RP.ball = ball; RP.stats.played++; (RP.stats.recs = RP.stats.recs || []).push({ n: rec.n, sw: !!rec.sw, c: !!rec.bb, h: !!rec.ho }); if (RP.stats.recs.length > 40) RP.stats.recs.shift();
+    /* safety net: if this computer made a different pitch, use the hitter's */
+    try { const p = pendingResult; if (rec.res && p && resKey(p.result) !== resKey(rec.res)) { RP.stats.fixed++; (RP.stats.diff = RP.stats.diff || []).push({ n: rec.n, me: dbg(), hit: rec.dbg, r1: resKey(p.result), r0: resKey(rec.res) }); if (RP.stats.diff.length > 20) RP.stats.diff.shift();
+        Object.assign(p.result, J(rec.res)); const keep = RPX.next; RPX.next = (pitcherAnim && pitcherAnim.clip) || null; const fl = buildFlight(p.result); RPX.next = keep;
+        p.flight = fl; ball.flight = fl; S.guideFlight = fl; } } catch (e) { console.error('rp fix', e); }
+    if (rec.sw) RP.swAt = ball.t0 + rec.sw.dt;
+    return true; }
+  function watchLoop() {
+    setInterval(() => {
+      if (RP.rec && RP.ball && ball !== RP.ball && !S.playing && !window.__playLive && (!RP.rec.ho || RP.hitUsed || now() - RP.playAt > 15000)) { RP.rec = null; RP.ball = null; }
+      if (RP.rec || !RP.q.length) { RP.idleAt = 0; return; }
+      if (!idle()) { RP.idleAt = 0; return; }
+      if (RP.q.length > 2) { RP.stats.dropped += RP.q.length - 1; RP.q.splice(0, RP.q.length - 1); }   /* joined late or fell behind: jump to the newest pitch */
+      if (!RP.idleAt) { RP.idleAt = now(); return; } if (now() - RP.idleAt < 350) return; RP.idleAt = 0;
+      play(RP.q.shift());
+    }, 40);
+    const tick = () => { try { if (RP.swAt != null && ball === RP.ball && now() >= RP.swAt) { const ty = RP.rec && RP.rec.sw && RP.rec.sw.ty; RP.swAt = null; RP.sk = true; try { swingKey(ty); } finally { RP.sk = false; } } } catch (e) { console.error('rp swing', e); } requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    /* a viewer only watches: no keys, no clicks on the game */
+    for (const ty of ['keydown', 'keyup', 'keypress']) window.addEventListener(ty, e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    const css = document.createElement('style'); css.textContent = 'html.rpWatch body{pointer-events:none!important}html.rpWatch #gpuPop,html.rpWatch #gpuWarn,html.rpWatch #teamPick.home:has(.dbChamp){display:none!important}';   /* the hitter's own end card is not the event's result */
+    document.head.appendChild(css);
+    window.__rpMute = function (on) { try { RP.muted = !!on; const au = window.__sbAudio; if (au && au.state) { if (on && au.state === 'running') au.suspend().catch(() => { }); if (!on && au.state === 'suspended') au.resume().catch(() => { }); }
+        document.querySelectorAll('audio,video').forEach(m => { m.muted = !!on; }); if (on && window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } };
+    __every(() => { if (RP.muted) window.__rpMute(true); }, 500);
+    try { const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (RP.muted || /Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
+  }
+  if (document.readyState === 'complete') setTimeout(install, 50); else addEventListener('load', () => setTimeout(install, 50));
+})();
+
+
+}catch(e){ console.error("[js/derby-tools.js #132]",e); }
+/* ==== v518 script 133: pphand2 2026-12-11 ==== */
+try{
+/* pphand2 2026-12-11 */(function(){
+  function h(){ try{ return HAND(); }catch(e){ return 0; } }
+  function fix(){ var H=h(); if(!H) return; document.querySelectorAll('#keyOv [data-s="ppL"],#keyOv [data-s="ppR"]').forEach(function(e){ var own=(e.dataset.s==='ppL')?H<0:H>0, v=own?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; }); }
+  __every(fix,250);
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-s="ppL"],[data-s="ppR"]'); if(!b) return; var H=h(); if(!H) return; if((b.dataset.s==='ppL'&&H>0)||(b.dataset.s==='ppR'&&H<0)){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
+})();
+}catch(e){ console.error("[js/derby-tools.js #133]",e); }
+/* ==== v518 script 134: modetitle 2026-12-11 ==== */
+try{
+/* modetitle 2026-12-11 */(function(){
+  var BAD=/(f+u+c+k|sh[i1]t|b[i1]tch|cunt|n[i1]gg|fag|d[i1]ck|puss(y|ie)|asshole|\bass\b|bastard|whore|slut|cock|penis|vagina|porn|retard|kike|spic|chink|twat|wank|dildo|rape|nazi|hitler)/i;
+  var ev=''; try{ var u=new URLSearchParams(location.search); if(u.get('mp')==='1'){ ev=String(u.get('evname')||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,40); if(ev && BAD.test(ev.replace(/[^a-z0-9]/ig,''))) ev=''; } }catch(e){}
+  window.__evName=ev;
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function split(t){ var w=t.split(' '); if(w.length<2) return esc(t); var l=w.pop(); return esc(w.join(' '))+' <span>'+esc(l)+'</span>'; }
+  var last='';
+  function set(){ var h=document.querySelector('header .titlebox h1'); if(!h) return;
+    var t=ev ? ev : window.__derbyOn ? 'HR Derby' : window.__bpOn ? 'Live Batting Practice' : 'Night Pitching Sandbox';
+    if(t===last) return; last=t; h.innerHTML=split(t); h.title=t; h.style.fontSize=t.length>26?'1.35rem':''; try{ document.title=t; }catch(e){} }
+  __every(set,500); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set();
+})();
+}catch(e){ console.error("[js/derby-tools.js #134]",e); }
+/* ==== v518 script 135: pulltime 2026-12-12 ==== */
+try{
+/* pulltime 2026-12-12 */(function(){
+  /* buckets vs what THIS pitch needed (same as the CONTACT box): O = right on time (15 ms), e/l = a hair early/late (16-45 ms, still good timing), E/L = early/late, x = missed for location (not timing) */
+  window.__tmQ=window.__tmQ||[];
+  window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
+    try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; }catch(e){}
+    var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
+    var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
+    try{ var T=JSON.parse(localStorage.getItem('sbTiming')||'{}'); T[k]=(T[k]|0)+1; if(r.m) T.m=(T.m|0)+1; T.n=(T.n|0)+1; localStorage.setItem('sbTiming', JSON.stringify(T)); }catch(e){} };
+})();
+}catch(e){ console.error("[js/derby-tools.js #135]",e); }
+/* ==== v518 script 136: permission 2026-12-12 warm ==== */
+try{
+/* permission 2026-12-12 warm */(function(){ var n=0; function w(){ try{ if(typeof rpWarm==="function" && typeof TEAMS!=="undefined"){ rpWarm(); } }catch(e){} if(++n<8) setTimeout(w,1500); } w(); })();
+}catch(e){ console.error("[js/derby-tools.js #136]",e); }
+/* ==== v518 script 137: slowhelp 2026-12-12 ==== */
+try{
+/* slowhelp 2026-12-12 */(function(){
+  var force=/[?&]slowwarn=1/.test(location.search);
+  function off(){ try{ return localStorage.getItem('sbSlowOff')==='1' || sessionStorage.getItem('sbSlowSeen')==='1'; }catch(e){ return false; } }
+  function busy(){ return document.hidden || !!window.__paused || !!document.getElementById('ldBar') || !!document.querySelector('#teamPick.home') || !!document.getElementById('gpuWarn') || !!document.getElementById('gpuPop'); }
+  function show(){ if(document.getElementById('slowWarn') || (off() && !force)) return; try{ sessionStorage.setItem('sbSlowSeen','1'); }catch(e){}
+    var st=document.getElementById('stage')||document.body, el=document.createElement('div'); el.id='slowWarn'; el.setAttribute('role','status');
+    el.style.cssText='position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:45;background:rgba(20,40,80,.94);color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.45);max-width:min(560px,86%);box-shadow:0 4px 16px rgba(0,0,0,.6)';
+    el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light graphics</b> (top right), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
+    st.appendChild(el);
+    el.querySelector('#slowWarnX').onclick=function(e){ e.stopPropagation(); try{ if(el.querySelector('#slowWarnNo').checked) localStorage.setItem('sbSlowOff','1'); }catch(_){} el.remove(); };
+    el.querySelector('#slowWarnNo').onchange=function(){ try{ if(this.checked) localStorage.setItem('sbSlowOff','1'); else localStorage.removeItem('sbSlowOff'); }catch(_){} };
+    setTimeout(function(){ if(el.isConnected) el.remove(); },20000); }
+  var n=0, t0=0, slow=0, done=false;
+  function tick(t){ if(done) return; if(busy()){ n=0; t0=t; slow=0; requestAnimationFrame(tick); return; }
+    if(!t0) t0=t; n++; if(t-t0>=1000){ var fps=n*1000/(t-t0); n=0; t0=t; slow=(fps<40)?slow+1:0; if(slow>=10 || force){ done=true; setTimeout(show, force?3000:0); return; } }
+    requestAnimationFrame(tick); }
+  setTimeout(function(){ if(off() && !force) return; requestAnimationFrame(tick); },8000);
+})();
+}catch(e){ console.error("[js/derby-tools.js #137]",e); }
+/* ==== v518 script 138: dbcard 2026-12-13 ==== */
+try{
+/* dbcard 2026-12-13 */ (function(){
+ if(!window.__derbyOn || typeof openPlayer!=='function') return;
+ var _op=openPlayer;
+ function find(name){ var b=null; try{ b=LINEUP.find(function(p){ return p.name===name; }); }catch(e){} if(!b){ try{ for(var i=0;i<TEAMS.length&&!b;i++){ var t=TEAMS[i]; b=(t.lineup||[]).find(function(p){ return p.name===name; })||(t.lineup0||[]).find(function(p){ return p.name===name; })||Object.values(t.roster||{}).find(function(p){ return p&&p.name===name; }); } }catch(e){} } if(!b){ try{ b=(window.__GUESTS||[]).find(function(p){ return p.name===name; }); }catch(e){} } return b; }
+ function bar(lbl,t,tip){ var v=(typeof TIER_VALUE!=='undefined'&&TIER_VALUE[t])||0; return '<div class="ab" title="'+tip+'"><span>'+lbl+'</span><span class="tier">'+(t||'—')+'</span><span class="bar"><i style="width:'+v+'%"></i></span></div>'; }
+ function pc(v){ if(v==null||v==='') return '—'; var n=Number(v); if(!isFinite(n)) return String(v); return (n<=1?Math.round(n*1000)/10:Math.round(n*10)/10)+'%'; }
+ openPlayer=function(name){ var r=_op.apply(this,arguments); try{ if(!window.__derbyOn) return r; var card=document.getElementById('pcard'), b=find(name); if(!card||!b) return r;
+   var ab=b.abil||{}, bf=b.bf||{}, hit=(typeof TIERS!=='undefined'&&typeof tierOf==='function')?TIERS[tierOf(b.bat)]:'';
+   /* drop everything below the top block */
+   var top=card.querySelector('.top'); if(!top) return r; while(top.nextSibling) top.nextSibling.remove();
+   /* bio list: the in-game hitter line becomes the Hitting rating below */
+   card.querySelectorAll('.top dt').forEach(function(dt){ if(/In-game hitter/.test(dt.textContent)){ var dd=dt.nextElementSibling; dt.remove(); if(dd) dd.remove(); } });
+   card.querySelectorAll('.top label').forEach(function(l){ if(/^Glove colour/.test(l.textContent)) l.remove(); });
+   var AB=Number(bf.AB)||0, H=Number(bf.H)||0, HR=Number(bf.HR)||0, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
+   var h='<h3>Home Run Derby ratings</h3><div class="abil">'
+     +bar('Power',ab.Power,'How hard he hits it: exit speed and distance')
+     +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
+     +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
+     +'<div class="note">Derby power = 70% Power + 30% Hitting, blended 40/60 with his baseball-field HR rate.</div>';
+   if(b.bf){ h+='<h3>Real 2024-2026 on baseball fields</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr><tr><td>Baseball fields</td><td>'+AB+'</td><td>'+H+'</td><td>'+(AB?f3(H/AB):'—')+'</td><td>'+HR+'</td><td>'+(AB?(Math.round(1000*HR/AB)/10)+'%':'—')+'</td></tr></table>'
+     +'<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
+   else h+='<div class="note">No baseball-field line for him yet.</div>';
+   var d=document.createElement('div'); d.className='dbCardOnly'; d.innerHTML=h; top.after(d);
+ }catch(e){ console.warn('dbcard',e); } return r; };
+})();
+}catch(e){ console.error("[js/derby-tools.js #138]",e); }
+/* ==== v518 script 139: autolite 2026-12-14 ==== */
+try{
+/* autolite 2026-12-14 */ (function(){
+ function LSg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } } function LSs(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+ var Q={}; try{ Q=Object.fromEntries(new URL(location.href).searchParams); }catch(e){}
+ function steps(){ var ua=navigator.userAgent, edge=/Edg\//.test(ua), ff=/Firefox\//.test(ua), saf=/Safari\//.test(ua)&&!/Chrome\//.test(ua);
+   return edge?'Type <b>edge://settings/system</b> in the address bar, turn on "Use graphics acceleration when available", click Restart.'
+     : ff?'Settings &gt; Performance: untick "Use recommended performance settings", tick "Use hardware acceleration when available", restart Firefox.'
+     : saf?'Safari has no switch for this: try Google Chrome or Microsoft Edge.'
+     : 'Type <b>chrome://settings/system</b> in the address bar, turn on "Use graphics acceleration when available", click Relaunch.'; }
+ function note(){ var w=document.getElementById('autoLite'); if(w) return; var st=document.getElementById('stage')||document.body;
+   var off=!!document.getElementById('gpuWarn');
+   w=document.createElement('div'); w.id='autoLite'; w.setAttribute('role','status');
+   w.style.cssText='position:absolute;left:12px;top:44px;z-index:46;max-width:min(440px,60%);background:rgba(12,22,36,.94);color:#e8eef5;border:1px solid #4fc3f7;border-radius:8px;padding:8px 30px 8px 12px;font:500 12.5px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.6)';
+   w.innerHTML='<b style="color:#4fc3f7">Switched to Light graphics</b> because the game was choppy on this computer. <a href="#" id="autoLiteUndo" style="color:#ffd54a">Undo</a><br>'
+     +(off?'<b style="color:#ff8a80">Your browser\'s graphics acceleration is OFF.</b> ':'To make it smoother, check graphics acceleration: ')+steps()
+     +' <span style="color:#9fb0c3">Then close other tabs and reopen the game.</span><button type="button" id="autoLiteX" aria-label="Close" style="position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font:700 16px system-ui;cursor:pointer">&times;</button>';
+   st.appendChild(w);
+   w.querySelector('#autoLiteX').onclick=function(e){ e.stopPropagation(); w.remove(); };
+   w.querySelector('#autoLiteUndo').onclick=function(e){ e.preventDefault(); e.stopPropagation(); LSs('sbLite','0'); LSs('sbLiteChk','undo'); try{ if(typeof saveGame==='function') saveGame(); }catch(_){} location.reload(); };
+   ['pointerdown','mousedown','click','keydown'].forEach(function(ev){ w.addEventListener(ev,function(x){ x.stopPropagation(); }); });
+   setTimeout(function(){ if(w.isConnected) w.remove(); },30000); }
+ /* the note after an auto switch: once per load while it is still on */
+ if(LSg('sbLiteChk')==='auto' && LSg('sbLite')==='1'){ var tn=setInterval(function(){ if(document.getElementById('stage') && !document.getElementById('ldBar')){ clearInterval(tn); note(); } },400); setTimeout(function(){ clearInterval(tn); },60000); }
+ if(typeof playBall!=='function') return;
+ function want(){ if(Q.autolite) return LSg('sbLiteChk')!=='auto' && LSg('sbLiteChk')!=='undo'; if(Q.lite!=null) return false; try{ if(window.parent!==window && new URL(window.parent.location.href).searchParams.get('lite')!=null) return false; }catch(e){} return !LSg('sbLiteChk') && LSg('sbLite')==null; }
+ var _pb=playBall, busy=false;
+ playBall=function(){ var self=this, args=arguments; if(busy) return; if(!want()) return _pb.apply(self,args);
+   busy=true; var tag=document.createElement('div'); tag.id='autoLiteChk'; tag.textContent='Checking how smoothly the game runs on this computer...';
+   tag.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9000;background:rgba(12,18,26,.85);color:#cfe3f5;font:500 13px system-ui,sans-serif;padding:6px 10px;border-radius:6px;pointer-events:none';
+   document.body.appendChild(tag);
+   var d=[], last=0, t0=performance.now(), done=false;
+   function fin(res){ if(done) return; done=true; try{ console.log('autolite '+JSON.stringify(res)); }catch(_){} busy=false; tag.remove(); window.__autoLite=res;
+     if(res.choppy){ LSs('sbLite','1'); LSs('sbLiteChk','auto'); try{ if(typeof saveGame==='function') saveGame(); }catch(_){} tag.textContent='Switching to Light graphics...'; document.body.appendChild(tag); setTimeout(function(){ location.reload(); },150); return; }
+     if(res.ok) LSs('sbLiteChk','ok');
+     _pb.apply(self,args); }
+   function fr(now){ if(done) return; if(document.hidden || window.__paused){ return fin({skip:'hidden'}); }
+     if(last) d.push(now-last); last=now;
+     if(now-t0>=2600 || d.length>=170){ if(d.length<20) return fin({skip:'few frames',n:d.length});
+       var a=d.slice().sort(function(x,y){ return x-y; }), med=a[a.length>>1], longF=d.filter(function(x){ return x>40; }).length/d.length;
+       var choppy=Q.autolite==='choppy' || med>25 || longF>=0.25; return fin({choppy:choppy, ok:!choppy, med:Math.round(med*10)/10, fps:Math.round(1000/med), longPct:Math.round(longF*100), n:d.length}); }
+     requestAnimationFrame(fr); }
+   requestAnimationFrame(fr);
+   setTimeout(function(){ if(!done) fin({skip:'timeout',n:d.length}); },6000); };
+})();
+}catch(e){ console.error("[js/derby-tools.js #139]",e); }

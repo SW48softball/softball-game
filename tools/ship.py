@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""ship.py: run before EVERY push of a game change (replaces the old 'sed v=NNN' step).
+  python3 tools/ship.py 519      bump the game version to v519 everywhere, refresh every ?h= file hash and the
+                                 window.__ASSET_H list (players/*.js), so browsers and Cloudflare fetch only files that changed
+  python3 tools/ship.py --check  only check: exit 1 if a hash is stale (a file changed without running ship.py)
+Version markers: 'v=NNN' in index.html and js/*.js (bootlog, version check, vertag, __AV fallback)."""
+import sys, os, re, hashlib, glob, json
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def rd(p): return open(os.path.join(ROOT,p),encoding='utf-8').read()
+def wr(p,s): open(os.path.join(ROOT,p),'w',encoding='utf-8').write(s)
+def h8(p): return hashlib.sha1(open(os.path.join(ROOT,p),'rb').read()).hexdigest()[:10]
+idx=rd('index.html')
+cur=re.search(r"'v=(\d+)'\.slice\(2\)",idx).group(1)
+check='--check' in sys.argv
+new=next((a for a in sys.argv[1:] if a.isdigit()),None)
+changed=[]
+if new and not check:
+    for p in ['index.html']+sorted(glob.glob('js/*.js',root_dir=ROOT)):
+        s=rd(p); t=s.replace("v="+cur+"'","v="+new+"'")
+        if t!=s: wr(p,t); changed.append(p)
+    idx=rd('index.html'); print('version',cur,'->',new,'in',', '.join(changed))
+# 1) ?h= on every local script tag
+stale=[]
+def fix(m):
+    src=m.group(1); f=src.split('?')[0]
+    if not os.path.exists(os.path.join(ROOT,f)): return m.group(0)
+    h=h8(f); want='<script src="'+f+'?h='+h+'"></script>'
+    if m.group(0)!=want: stale.append(f)
+    return want
+idx2=re.sub(r'<script src="((?:js|lib|media)/[^"]+)"></script>',fix,idx)
+# 2) players/*.js hashes for the loaders (window.__AV)
+H={('players/'+os.path.basename(p)):h8('players/'+os.path.basename(p)) for p in sorted(glob.glob(os.path.join(ROOT,'players','*.js')))}
+blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';</script>'
+idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
+if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
+if idx3!=idx2 and not stale: stale.append('players/*.js list')
+if check:
+    if stale: print('STALE (run tools/ship.py):',', '.join(sorted(set(stale)))); sys.exit(1)
+    print('hashes OK, version',cur); sys.exit(0)
+wr('index.html',idx3); print('hashes refreshed:',', '.join(sorted(set(stale))) or 'none changed')
