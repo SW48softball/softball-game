@@ -674,6 +674,7 @@ setInterval(() => {
     if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
     const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
   /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
+  try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; } catch (e) { }   /* DW 2026-12-13: a warm-up ball is live; its home run sits in the hitter's count until the next pitch */
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
   if (!s) try { s = JSON.parse(LS('sbDerbyState') || 'null'); } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
@@ -681,6 +682,8 @@ setInterval(() => {
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
+  const fit = r => { r.hr = Math.min(r.hr, r.sw); r.pts = Math.min(r.pts, r.sw * 10); r.long = r.hr ? Math.min(r.long, 520) : 0; r.hd = Math.min(r.hd, r.hr * 520); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
+  fit(row); if (row.mac) fit(row.mac);
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
