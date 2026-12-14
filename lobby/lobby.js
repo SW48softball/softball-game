@@ -21,6 +21,7 @@ const TEAMS = OPTS.teams;   /* the game's derby hitter groups, same order and he
 
 /* ---------- small helpers ---------- */
 const Q = new URLSearchParams(location.search);
+const NO_WATCH = !Q.get('allowwatch');   /* DW 2026-12-13: "Lets get rid of all watching. It seems to just cause problems." No live picture, replays or watch buttons (?allowwatch=1 brings them back for tests) */
 const SIM = Q.get('sim') === '1';            /* tests: fake rounds instead of loading the game */
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => $(id).classList.toggle('hide', !on);
@@ -682,8 +683,6 @@ setInterval(() => {
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
-  const fit = r => { r.hr = Math.min(r.hr, r.sw); r.pts = Math.min(r.pts, r.sw * 10); r.long = r.hr ? Math.min(r.long, 520) : 0; r.hd = Math.min(r.hd, r.hr * 520); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
-  fit(row); if (row.mac) fit(row.mac);
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { playing.maxSw = row.sw; playing.best = row; }
   postScore(row);
@@ -752,7 +751,9 @@ function oppScore() {
   return { pts: PTS(sc[o] || {}) };
 }
 let rulesErr = false;
+const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
 function postScore(row) {
+  row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
   const B = playing.base; if (B && !SIM) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
   const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
@@ -764,6 +765,7 @@ function postScore(row) {
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
   const tie = Q.get('simtie') && !/t/.test(String(p.round));   /* tests: every hitter ties, so hit-offs happen */
+  if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
   const tick = () => { if (playing !== p) return; row.sw++; if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
@@ -1123,7 +1125,14 @@ async function lgFill() {
 /* final places for any event type: bracket places, else by the last round each hitter reached */
 function finalPlaces(d, st) {
   const out = {};
-  if (st.cp) { try { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); Object.assign(out, CP.cpFinal(cp)); } catch (e) { } }
+  if (st.cp) { try { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); Object.assign(out, CP.cpFinal(cp));
+      /* DW 2026-12-13 (32-player test): brackets only name the top places, so everyone else got no place, no rating and no Leaders row.
+         The rest are placed by how late they went out (the later their last game, the better); players out in the same wave share a place. */
+      const last = {}; (cp.m || []).forEach((m, i) => { if (m.bye || m.w == null) return; const wv = m.wv != null ? m.wv : i; [m.A, m.B].forEach(u => { if (u && u !== CP.BYE && !String(u).startsWith('~')) last[u] = Math.max(last[u] ?? -1, wv); }); });
+      const rest = Object.keys(last).filter(u => out[u] == null).sort((a, b) => last[b] - last[a]);
+      let p = Math.max(0, ...Object.values(out)) + 1, i = 0;
+      while (i < rest.length) { let j = i; while (j < rest.length && last[rest[j]] === last[rest[i]]) j++; for (let k = i; k < j; k++) out[rest[k]] = p; p += j - i; i = j; }
+    } catch (e) { } }
   else { let p = 1; const plan = st.plan || [];
     for (let r = Math.min(st.round ?? 0, plan.length - 1); r >= 0; r--) for (const x of roundRows(d, st, r)) if (x.u !== MACU && out[x.u] == null) out[x.u] = p++; }
   return out;
@@ -1482,7 +1491,7 @@ function tvTapGame() {
   TV.tapT = setTimeout(tvTapGame, 15);   /* keep checking: a reload of the game gives it a new window */
 }
 const TVW = 640, TVH = 360, TV_MAX = parseInt(Q.get('tvmax')) || 15;   /* DW 2026-12-11 launch scaling: smaller picture, 20 fps, 15 viewers */
-function tvBroadcast(eid) {
+function tvBroadcast(eid) { if (NO_WATCH) return;
   if (TV.eid === eid) return; tvStop();
   if (!window.RTCPeerConnection) return;
   TV.eid = eid; const cv = document.createElement('canvas'); cv.width = TVW; cv.height = TVH; TV.cv = cv; const x = cv.getContext('2d');
@@ -1529,7 +1538,7 @@ function tvStop() {
   if (TV.stream) TV.stream.getTracks().forEach(t => t.stop()); TV.stream = null; TV.cv = null; TV.eid = null;
 }
 /* watching: ask the hitter's computer for the picture; it calls back with an offer */
-function tvWatch(eid, from, box, slot = 0) {
+function tvWatch(eid, from, box, slot = 0) { if (NO_WATCH) return;
   tvUnwatch(slot); if (!window.RTCPeerConnection) { const m = box.querySelector('.msg'); if (m) m.textContent = 'This browser cannot show the live picture. The score below still updates.'; return; }
   const pc = new RTCPeerConnection(ICE), w = { eid, from, box, pc, q: [], got: false, tries: 0, slot }; TV.ws[slot] = w; TV.w = TV.ws[0] || w;
   const vid = box.querySelector('video'), msg = box.querySelector('.msg');
@@ -1576,7 +1585,7 @@ const RPK = (eid, slot) => 'rp/' + eid + '/' + slot;
 if (Q.get('watch') === 'replay' || Q.get('watch') === 'video') LS('sbLobbyWatch', Q.get('watch'));
 const rpOn = () => LS('sbLobbyWatch') === 'replay';
 const RS = { path: null, k: '', log: null, i: 0, skip: null, iv: 0, ls: null, on: false };
-function rpSendStart(slot, key, hw) {
+function rpSendStart(slot, key, hw) { if (NO_WATCH) return;
   rpSendStop(); if (SIM || !cur || !slot) return;
   RS.path = RPK(cur.eid, slot); RS.k = key; RS.on = false; RS.log = null; RS.i = 0; RS.skip = null;
   try { const w = $('game').contentWindow; if (hw === 'skip') RS.skip = (w && w.__RPLOG) || null; else if (hw && hw.__RPLOG) { RS.log = hw.__RPLOG; RS.i = hw.__RPLOG.length; } } catch (e) { }
@@ -1596,11 +1605,11 @@ function rpSendStop() { if (!RS.path) return; try { rpSendTick(); } catch (e) { 
 
 const RV = [];   /* the replay watchers, by pane (0 = main, 1 = second half of a split screen) */
 const wBox = box => !!((TV.w && TV.w.box === box) || TV.ws.some(w => w && w.box === box) || RV.some(w => w && w.box === box));
-function watchAny(eid, slot, box, i = 0, tvFrom) {
+function watchAny(eid, slot, box, i = 0, tvFrom) { if (NO_WATCH) return;
   if (!rpOn()) return tvWatch(eid, tvFrom || slot, box, i);
   rpWatch(eid, slot, box, i, tvFrom || slot);
 }
-function rpWatch(eid, slot, box, i, tvFrom) {
+function rpWatch(eid, slot, box, i, tvFrom) { if (NO_WATCH) return;
   tvUnwatch(i);
   const w = { eid, slot, box, i, tvFrom, k: null, q: [], on: false, ifr: null, iv: 0, unsub: null, fb: 0 }; RV[i] = w;
   const msg = box.querySelector('.msg'); if (msg) msg.textContent = 'Getting the game ready to watch in full quality…';
@@ -1657,7 +1666,7 @@ function rpSwitchBtn(box) {
 
 /* watching from the lobby (no need to join the event) */
 let watchEid = null;
-function openWatch(eid) { watchEid = eid; show('mWatch'); $('mWatchBox').dataset.k = ''; drawWatch(); }
+function openWatch(eid) { if (NO_WATCH) return; watchEid = eid; show('mWatch'); $('mWatchBox').dataset.k = ''; drawWatch(); }
 function drawWatch() {
   if (!watchEid) return; const e = lobbyEvents[watchEid], L = e && e.live, box = $('mWatchBox');
   if (!L || !L.uid || e.status === 'done') { if (wBox(box)) tvUnwatch(); box.dataset.k = ''; box.innerHTML = e && e.status === 'done' ? '<div class="champ" style="font-size:28px">The hit-off is over. Open the event for the results.</div>' : '<div class="muted">Nothing is live right now.</div>'; return; }
