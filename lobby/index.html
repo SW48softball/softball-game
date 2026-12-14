@@ -1,22 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Slowpitch 27"><meta name="theme-color" content="#0b1626"><link rel="manifest" href="../manifest.json"><link rel="apple-touch-icon" href="../icons/icon-180.png"><link rel="icon" type="image/png" href="../icons/icon-192.png">
-<script>/* homeicon 2026-12-12: opened inside another app (Mail, Facebook...) = stop loading and send them to the real browser */
+<meta charset="utf-8"><meta name="theme-color" content="#0b1626"><link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script>/* DW 2026-12-14: phones and iPads are off until the game works on them. Show a "use a computer" page instead of loading
+   (the game crashed back to the lobby on his iPhone). ?phone=1 still lets a tester try. */
 (function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
-  var inApp=(ios&&!/Safari\//.test(u))||/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|YahooMobile|; wv\)/.test(u);
-  if(!inApp||window.top!==window||/[?&](inapp|mp)=1/.test(location.search)||navigator.standalone) return;
+  var mob=ios||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
+  if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(location.search)) return;
   try{ window.stop(); }catch(e){}
-  var url=location.href.split('#')[0], br=ios?'Safari':'Chrome', any=url+(url.indexOf('?')<0?'?':'&')+'inapp=1';
-  var html='<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>DW\'s Slowpitch 27</title></head><body style="margin:0;background:#0b1626;color:#fff;font:17px/1.45 system-ui,-apple-system,sans-serif"><div style="max-width:520px;margin:0 auto;padding:28px 22px;text-align:center">'
-   +'<img src="../icons/icon-180.png" alt="" style="width:96px;height:96px;border-radius:22px"><h1 style="font-size:26px;margin:14px 0 6px;color:#ff4d5a">Open the game in '+br+'</h1>'
-   +'<p>This link opened inside another app (like Mail or Facebook). That app\'s little browser does not have enough memory for the game.</p>'
-   +'<p style="background:#13203a;border-radius:12px;padding:12px 14px;text-align:left"><b>How:</b> tap the <b>&middot;&middot;&middot;</b> or <b>Share</b> button in this app and choose <b>Open in '+br+'</b>. Or copy the link below and paste it into '+br+'.</p>'
-   +'<div style="word-break:break-all;color:#9fc3ff;margin:10px 0">'+url.replace(/[<>&"]/g,'')+'</div>'
-   +'<button id="cp" style="font:700 18px system-ui;padding:12px 22px;border-radius:12px;border:0;background:#ff4d5a;color:#fff">Copy link</button>'
-   +'<p style="margin-top:22px;font-size:14px"><a href="'+any.replace(/"/g,'')+'" style="color:#9fb0c3">Try here anyway</a></p></div></body>';
-  document.documentElement.innerHTML=html;
-  var b=document.getElementById('cp'); if(b) b.onclick=function(){ var done=function(){ b.textContent='Copied! Now paste it in '+br; }; try{ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); }catch(e){ prompt('Copy this link',url); } };
+  var url=location.href.split('#')[0], any=url+(url.indexOf('?')<0?'?':'&')+'phone=1';
+  document.documentElement.innerHTML='<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>DW\'s Slowpitch 27</title></head><body style="margin:0;background:#0b1626;color:#fff;font:17px/1.45 system-ui,sans-serif"><div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center">'
+   +'<img src="../icons/icon-180.png" alt="" style="width:96px;height:96px;border-radius:22px"><h1 style="font-size:26px;margin:14px 0 6px;color:#ff4d5a">Please use a computer</h1>'
+   +'<p>DW\'s Slowpitch 27 Home Run Derby works on <b>Windows and Mac computers</b> for now. Phones and iPads are coming later.</p>'
+   +'<p style="background:#13203a;border-radius:12px;padding:12px 14px">Open <b>play.dwslowpitch.com/lobby</b> in Chrome, Edge or Safari on your computer.</p>'
+   +'<p style="margin-top:26px;font-size:13px"><a href="'+any.replace(/"/g,'')+'" style="color:#56657a">Testers: try anyway</a></p></div></body>';
   window.__inAppStop=true; }catch(e){} })();
 </script>
 <script>/* 2026-12-13: never a blank screen. Keep the last errors; if nothing is showing after 10 s, show them with Reload / Reset buttons */
@@ -397,7 +394,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 #loadTip{position:fixed;left:50%;transform:translateX(-50%);bottom:52px;z-index:46;max-width:min(640px,90vw);background:rgba(13,26,40,.96);border:1px solid #c9a227;color:#f4f0e2;border-radius:10px;padding:8px 14px;font-size:14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 105</div>
-<script type="module" src="lobby.js?v=105"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 106</div>
+<script type="module" src="lobby.js?v=106"></script>
 </body>
 </html>
