@@ -3664,15 +3664,7 @@ async function build(){ await loadParkFile();
   const cutMat=t=>new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.35,side:THREE.DoubleSide,fog:false});
   // tree line: RF building + RC trees on the right, the same tree line mirrored on the left
   const STRIP_PX=307, DEG_PER_PX=0.068, BASE=FENCE_H-4;
-  function treeStrip(tex,a0,a1){
-    const N=90, pos=[], uv=[], idx=[];
-    for(let i=0;i<=N;i++){ const u=i/N, a=a0+(a1-a0)*u, R=fenceR(Math.max(-45,Math.min(45,a)))+40, th=a*Math.PI/180;
-      const top=BASE+STRIP_PX*R*DEG_PER_PX*Math.PI/180, x=R*Math.sin(th), y=R*Math.cos(th);
-      pos.push(x,0,-y, x,BASE,-y, x,top,-y); uv.push(u,0, u,0.002, u,1);
-      if(i<N){ const k=i*3; idx.push(k,k+3,k+1, k+1,k+3,k+4, k+1,k+4,k+2, k+2,k+4,k+5); } }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
-    scene.add(new THREE.Mesh(g,cutMat(tex)));
-  }
+  
   // DW 2026-11-16: trees (and the RF building strip) taken out for now; new things go behind the fence later
   // treeStrip(stripR, 2, 46); treeStrip(stripL, -46, -2);
   // a flat cutout standing on the ground at (x,y), turned to face home plate
@@ -3712,15 +3704,7 @@ const WIND={ mph:0, dir:0, tMph:0, tDir:0, next:Infinity };   /* DW 2026-11-17: 
 WIND.tMph=WIND.mph; WIND.tDir=WIND.dir;
 const WEATHER={temp:70, hum:40, day:false, change:30};   // see setWeather
 let flag=null; const FLAG_SPEED={v:5};   // DW: flag motion speed slider
-function flagTexture(){
-  const c=document.createElement('canvas'); c.width=988; c.height=520; const x=c.getContext('2d'), sh=520/13;
-  for(let i=0;i<13;i++){ x.fillStyle=i%2?'#ffffff':'#b22234'; x.fillRect(0,i*sh,988,sh+1); }
-  const cw=988*0.4, ch=sh*7; x.fillStyle='#3c3b6e'; x.fillRect(0,0,cw,ch);
-  x.fillStyle='#ffffff';
-  const star=(cx,cy,r)=>{ x.beginPath(); for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?r*0.382:r; x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } x.closePath(); x.fill(); };
-  for(let r=0;r<9;r++){ const n=r%2?5:6; for(let k=0;k<n;k++){ const cx=cw/12*(r%2?2*k+2:2*k+1), cy=ch/10*(r+1); star(cx,cy,520*0.0308); } }
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t;
-}
+
 /* DW 2026-11-19: Real parks: our waving flag goes on the picture's own pole (the picture's still flag is painted out), just in front of the picture */
 function photoFlagSpot(){ const P=CLE_PHOTO_(), F=P.flag, LX=P.LX||235, RX=P.RX||1740, a=-45+(F.x-LX)*90/(RX-LX), ac=Math.max(-45,Math.min(45,a));
   const at=(arr)=>{ const i=F.x/10, i0=Math.max(0,Math.min(arr.length-1,Math.floor(i))), i1=Math.min(arr.length-1,i0+1), f=i-i0; return arr[i0]*(1-f)+arr[i1]*f; };
@@ -3809,11 +3793,7 @@ function windText(){
   if(Math.abs(a)>=120){ const b=a>0?a-180:a+180; return `wind ${m} mph in from ${side(b)==='center'?'center':side(b)+' field'}`; }
   return `wind ${m} mph ${a>0?'left to right':'right to left'}`;
 }
-function ribbon(N, at, h0, h1, mat){   // vertical strip along points at(0..N) in feet, from height h0 to h1
-  const pos=[], idx=[];
-  for(let i=0;i<=N;i++){ const [x,y]=at(i); pos.push(x,h0,-y, x,h1,-y); if(i<N){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); return new THREE.Mesh(g,mat);
-}
+
 function quad(mat,a,b,c,d){
   const g=new THREE.BufferGeometry(); const P=[a,b,c,d].map(p=>W(p[0],p[1],p[2]));
   g.setFromPoints([P[0],P[1],P[2],P[0],P[2],P[3]]); scene.add(new THREE.Mesh(g,mat));

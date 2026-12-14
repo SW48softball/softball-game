@@ -257,7 +257,7 @@ if(NIGHT){ // the night park's boxes are exact: inside lines 6 in off the 17 in 
   const fit=X=>{ const p=project(X,0,-1), q=project(X,0,4), a=(q.x-p.x)/(q.y-p.y); return {a, b:p.x-a*p.y}; };
   BOX_L=fit(-14.5/12); BOX_R=fit(14.5/12); BOX_HALF_GAP_IN=14.5; }                       // half the distance between the inside lines (measured)
 let ZONE_U_MAX = ZONE_HALF_W_IN / BOX_HALF_GAP_IN; // zone half-width as a fraction of that
-function boxMidHalf(y){ const l=BOX_L.a*y+BOX_L.b, r=BOX_R.a*y+BOX_R.b; return [(l+r)/2,(r-l)/2]; }
+
 /* Zone sides: start a ball's radius (1.9 in) outside each back corner of the plate, then run back parallel to the painted box lines.
    Symmetric about the plate itself, square with the lines. */
 let _ZE=null;
@@ -828,15 +828,7 @@ function swingKey(type){
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
 }
-function reportSwing(){
-  const p=pendingResult; if(!p) return;
-  const ballAt = ball ? (ball.t0 + p.flight.tFront*1000) : null;
-  if(ballAt===null) return;
-  const d = (swingAt + SWING_CONTACT_MS) - ballAt; // + = late
-  const txt = Math.abs(d)<=50 ? '<b>on time</b>' : `<b>${(Math.abs(d)/1000).toFixed(2)} s ${d<0?'early':'late'}</b>`;
-  $('log').innerHTML += ` Swing timing: ${txt} at the front of the plate.`;
-  swingAt=null;
-}
+
 
 /* ===== Hitting (DW 2026-11-16): he can hit any pitch; he only swings through it when it's way off =====
    Way off = way over his head, way short, way long, way inside, way outside, or a swing that's way early/late.
@@ -1266,10 +1258,7 @@ function drawScreenPoly(pts, fill, stroke){
   ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
   if(fill){ctx.fillStyle=fill; ctx.fill();} if(stroke){ctx.strokeStyle=stroke; ctx.stroke();}
 }
-function drawGroundQuad(pts, fill, stroke){
-  ctx.beginPath(); pts.forEach((p,i)=>{ const q=project(p[0],0,p[1]); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }); ctx.closePath();
-  if(fill){ctx.fillStyle=fill; ctx.fill();} if(stroke){ctx.strokeStyle=stroke; ctx.stroke();}
-}
+
 function drawShadow(sil, x, y, ky, alpha){ // x,y: feet point of the sprite box origin already offset
   ctx.save(); ctx.globalAlpha=alpha;
   try{ ctx.filter='blur(1.5px)'; }catch(e){}
@@ -4738,7 +4727,7 @@ function setUpBatter(announce){ const b=curBatter();
 }
 const NICKNAMES={"Anthony Sebastian Acevedo": "Weehoo, Tigre, Wiggle", "Joseph Bennett": "Yeeyee", "Joe Bennett": "Yeeyee", "Andrew Collins": "AC03, Drew", "Tyler Ervine": "Erv", "Justin Mucciarelli": "Mooch", "Josh Riley": "Riles, 9R", "Tyler Storey": "Story", "Jason Branch": "JB", "Filip Cabell-Washington": "Flip", "Greg Connell": "Connie", "Nicholas Guillen": "Nico", "William Harris": "Bishop", "Daniel Herren": "Smiley", "Erik Nevoso": "E", "Matthew Valencia": "Matty V, Matty Ice, Iceman", "Don Walsh": "BDD", "Jerry Williams": "Sport", "Johnathon Williams": "Johndre the Giant", "Austin Andrews": "Double A", "Heath Barnes": "Heater", "Cory Briggs": "Briggsy", "Daniel Cayton": "Bama", "Travis Clark": "Blaster", "Bradley Jones": "Badman", "F Quincy Latimore II": "Q", "Bubba Mack": "Bubba", "Tyler Marshburn": "Marsh", "Jason Matusik": "Moose", "Kyle Pearson": "KP, KP23", "Everett Williams": "E", "Joseph Capparelli": "Capp, CappDaddy", "Patrick Center": "PKC", "Ryan Honeycutt": "YEAHO", "Brandon Streets": "Streets"};   /* from '2026 A+ Players' column DO, rebuilt into the game */
 const COMMON_LAST=new Set('smith johnson williams brown jones miller davis garcia rodriguez wilson martinez anderson taylor thomas hernandez moore martin jackson thompson white lopez lee gonzalez harris clark lewis robinson walker perez hall young allen sanchez wright king scott green baker adams nelson hill ramirez campbell mitchell roberts carter phillips evans turner torres parker collins edwards stewart flores morris nguyen murphy rivera cook rogers morgan peterson cooper reed bailey bell gomez kelly howard ward cox diaz richardson wood watson brooks bennett gray james reyes cruz hughes price myers long foster sanders ross morales powell sullivan russell ortiz jenkins gutierrez perry butler barnes fisher henderson coleman simmons patterson jordan reynolds hamilton graham kim gonzales alexander ramos wallace griffin west cole hayes chavez gibson bryant ellis stevens murray ford marshall owens mcdonald harrison ruiz kennedy wells alvarez woods mendoza castillo olson webb washington tucker freeman burns henry vasquez snyder simpson crawford jimenez porter mason shaw gordon wagner hunter romero hicks dixon hunt palmer robertson black holmes stone meyer boyd mills warren fox rose rice moreno schmidt patel ferguson nichols herrera medina ryan fernandez weaver daniels stephens gardner payne kelley dunn pierce arnold tran spencer peters hawkins grant hansen castro hoffman hart elliott cunningham knight bradley fry davis'.split(' '));
-function batterShort(b){ const w=String(b.name||'').trim().split(/\s+/), first=w[0]||'', last=w[w.length-1]||first; return COMMON_LAST.has(last.toLowerCase())?first:last; }
+
 function batterNick(b){ const n=NICKNAMES[b.name]||(b.prof&&b.prof.nick)||''; return String(n).trim(); }
 function batterCallName(b,k){ const nk=batterNick(b).split(',').map(x=>x.trim()).filter(Boolean), w=String(b.name||'').trim().split(/\s+/).filter(x=>!/^(ii|iii|iv|jr\.?|sr\.?)$/i.test(x));
   const first=(w.length>1&&w[0].length===1?w[1]:w[0])||'', last=w[w.length-1]||first, j=k-2;   /* DW 2026-12-01: nicknames in order, then last, first, last from then on */
@@ -5168,7 +5157,7 @@ function lbOverlay(){ try{ const live=!!(PV.moved && IMG_BG_LIVE), im=live?windo
       for(let i=0;i<N;i++){ const t0=i/N, t1=(i+1)/N, a=lp(A,D,t0), b=lp(B,C,t0), d=lp(A,D,t1), e=lp(B,C,t1); g.save(); g.beginPath(); g.moveTo(a[0],a[1]-0.5); g.lineTo(b[0],b[1]-0.5); g.lineTo(e[0],e[1]+0.5); g.lineTo(d[0],d[1]+0.5); g.closePath(); g.clip();
         g.transform((b[0]-a[0])/sw,(b[1]-a[1])/sw,(d[0]-a[0])/(sh/N),(d[1]-a[1])/(sh/N),a[0],a[1]); g.drawImage(src,0,sh*t0,sw,sh/N+1,0,0,sw,sh/N+1); g.restore(); } }
     g.restore(); }catch(e){} }
-function lbPlate(){ return lbCompose(window.__bgClean,window.__bgBoard,window.__bgVb); }
+
 function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
   const c=document.createElement('canvas'); c.width=im.naturalWidth||im.width; c.height=im.naturalHeight||im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); lbPut(g,lbPanel(window.__lbData),Q); const cc=window.__LBcardN&&window.__LBcard; if(V&&cc) lbPutQ(g,cc,V); return c; }
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
@@ -5186,21 +5175,7 @@ function playPlateClink(){ try{ if(!__audioCtx) __audioCtx=new (window.AudioCont
       const n=Math.floor(A.sampleRate*0.06), b=A.createBuffer(1,n,A.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
       const s=A.createBufferSource(); s.buffer=b; const f=A.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1200; f.Q.value=0.8; const ng=A.createGain(); ng.gain.value=0.7*vol; s.connect(f).connect(ng).connect(A.destination); s.start(at); };
     hit(t0,1); hit(t0+0.24,0.35); }catch(e){} }
-function playPlateClinkOld(){
-  try{
-    if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    const ctxA=__audioCtx, now=ctxA.currentTime;
-    const osc=ctxA.createOscillator(); osc.type='triangle';
-    osc.frequency.setValueAtTime(950,now); osc.frequency.exponentialRampToValueAtTime(300,now+0.09);
-    const og=ctxA.createGain(); og.gain.setValueAtTime(0.35,now); og.gain.exponentialRampToValueAtTime(0.001,now+0.12);
-    osc.connect(og).connect(ctxA.destination); osc.start(now); osc.stop(now+0.13);
-    const n=ctxA.sampleRate*0.08, buf=ctxA.createBuffer(1,n,ctxA.sampleRate), d=buf.getChannelData(0);
-    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
-    const src=ctxA.createBufferSource(); src.buffer=buf;
-    const ng=ctxA.createGain(); ng.gain.setValueAtTime(0.25,now); ng.gain.exponentialRampToValueAtTime(0.001,now+0.08);
-    src.connect(ng).connect(ctxA.destination); src.start(now);
-  }catch(e){}
-}
+
 function liveRunsFor(i){ return (S.half?1:0)===i ? (S.liveAdd|0) : 0; }
 function hudLine(){ $('hudCount').textContent=`${S.half?'Bot':'Top'} ${S.inning} · ${TEAMS[0].name} ${teamRuns(0)+liveRunsFor(0)}, ${TEAMS[1].name} ${teamRuns(1)+liveRunsFor(1)} · ${CB()}-${CS()} · ${S.outs} out · ${basesText()}`; }
 function renderCount(){
