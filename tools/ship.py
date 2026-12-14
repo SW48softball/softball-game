@@ -36,7 +36,7 @@ if check:
     m=re.search(r'window\.__PHOTO_IDX=(\{.*?\});',idx); PIDX=json.loads(m.group(1)) if m else {}
 # 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
 H={}
-for sub in ['players','players/photos','media']:
+for sub in ['players','players/photos','media','phone/players','phone/parks','phone/media']:
     for p in sorted(glob.glob(os.path.join(ROOT,*sub.split('/'),'*.js'))): H[sub+'/'+os.path.basename(p)]=h8(sub+'/'+os.path.basename(p))
 blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
