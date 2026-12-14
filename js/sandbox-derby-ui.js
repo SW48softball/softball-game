@@ -10,7 +10,7 @@ try{
   const T={n:0,k:0,b:0,bb:0,so:0,hbp:0}, logs=[]; let cur=null, lastCount='', abs=0;
   const findP=n=>{ for(const t of TEAMS.concat([{lineup:window.__GUESTS||[]}])){ const p=(t.all||t.lineup0||t.lineup||[]).find(x=>x.name===n); if(p) return p; } return null; };
   { const _sg=saveGame; saveGame=function(){ if(window.__psbOn) return; return _sg.apply(this,arguments); };
-    const _sw=swingKey; swingKey=function(){ if(window.__psbOn) return; return _sw.apply(this,arguments); };   /* he takes every pitch */
+    /* he takes every pitch: see fold2 swing key */
     /* the calls only: see fold1 announcer gate */ }   /* ballcalls 2026-12-04: the calls only */
   const setup=()=>{ try{ FAKES_ON=false; }catch(e){} const bp=findP(B);
     for(const t of TEAMS.slice(0,2)) RPX.sel[t.name]=P;   /* just for this session, not saved */
