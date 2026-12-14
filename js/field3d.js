@@ -115,9 +115,22 @@ function rNoise(x,y,s){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-
   const a=rHash(xi,yi,s), b=rHash(xi+1,yi,s), c=rHash(xi,yi+1,s), d=rHash(xi+1,yi+1,s); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
 function rFbm(x,y,s,o=4){ let f=0,a=0.5,t=0; for(let i=0;i<o;i++){ f+=a*rNoise(x,y,s+i*17); t+=a; x*=2.03; y*=2.03; a*=0.5; } return f/t; }
 // tileable value noise (period p cells)
-function rNoiseT(x,y,s,p){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi, u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf), m=k=>((k%p)+p)%p;
-  const a=rHash(m(xi),m(yi),s), b=rHash(m(xi+1),m(yi),s), c=rHash(m(xi),m(yi+1),s), d=rHash(m(xi+1),m(yi+1),s); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
+function rNoiseT(x,y,s,p){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi, u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);   /* speed 2026-12-14: same math, no closure per call (was 2 s of Hit Now load) */
+  const x0=((xi%p)+p)%p, x1=(((xi+1)%p)+p)%p, y0=((yi%p)+p)%p, y1=(((yi+1)%p)+p)%p;
+  const a=rHash(x0,y0,s), b=rHash(x1,y0,s), c=rHash(x0,y1,s), d=rHash(x1,y1,s); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
 function rFbmT(x,y,s,p,o=4){ let f=0,a=0.5,t=0; for(let i=0;i<o;i++){ f+=a*rNoiseT(x,y,s+i*17,p); t+=a; x*=2; y*=2; p*=2; a*=0.5; } return f/t; }
+/* speed 2026-12-14: rFbmT for a whole row of pixels at once, bit for bit the same numbers as rFbmT(x/dx, y/dy, s, p, o).
+   The column parts are worked out once and each lattice hash once per row, instead of 4 hashes per pixel per octave. */
+function rFbmRow(w,dx,dy,s,p0,o){ const XI=[], U=[], N=[];
+  for(let k=0;k<o;k++){ XI.push(new Int32Array(w)); U.push(new Float64Array(w)); }
+  for(let x=0;x<w;x++){ let xx=x/dx; for(let k=0;k<o;k++){ const xi=Math.floor(xx), xf=xx-xi; XI[k][x]=xi; U[k][x]=xf*xf*(3-2*xf); xx*=2; } }
+  for(let k=0;k<o;k++) N.push(XI[k][w-1]+2);
+  const A=N.map(n=>new Float64Array(n)), B=N.map(n=>new Float64Array(n)), V=new Float64Array(o), out=new Float64Array(w);
+  return function(y){ let yy=y/dy, p=p0; for(let k=0;k<o;k++){ const yi=Math.floor(yy), yf=yy-yi, m=q=>((q%p)+p)%p, y0=m(yi), y1=m(yi+1), sk=s+k*17, a=A[k], b=B[k];
+      for(let q=0;q<N[k];q++){ const xq=m(q); a[q]=rHash(xq,y0,sk); b[q]=rHash(xq,y1,sk); } V[k]=yf*yf*(3-2*yf); yy*=2; p*=2; }
+    for(let x=0;x<w;x++){ let f=0,am=0.5,t=0; for(let k=0;k<o;k++){ const i0=XI[k][x], u=U[k][x], v=V[k], a=A[k], b=B[k], qa=a[i0], qb=a[i0+1], qc=b[i0], qd=b[i0+1];
+        f+=am*(qa+(qb-qa)*u+(qc-qa)*v+(qa-qb-qc+qd)*u*v); t+=am; am*=0.5; } out[x]=f/t; }
+    return out; }; }
 function rCanvas(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
 function rTex(c,{srgb=true,rep=true}={}){ const t=new THREE.CanvasTexture(c); if(srgb) t.colorSpace=THREE.SRGBColorSpace; if(rep){ t.wrapS=t.wrapT=THREE.RepeatWrapping; }
   t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -205,16 +218,17 @@ function realFenceMat(){
   if(R_.fence) return R_.fence;
   const PW=256, NP=4, w=PW*NP, h=640, Hh=new Float32Array(w*h), c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, rnd=mulberry(5);
   const marks=[]; for(let n=0;n<34;n++) marks.push([rnd()*w, 80+rnd()*480, 6+rnd()*16, 0.05+rnd()*0.09]);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const u=(x%PW)/PW, v=y/h;
+  const gW=rFbmRow(w,22,60,7,w/22,3), gD=rFbmRow(w,9,5,11,w/9,2);   /* speed 2026-12-14: same numbers, a row at a time; ball marks checked only on rows they reach */
+  for(let y=0;y<h;y++){ const rW=gW(y).slice(), rD=(y/h-0.86>0)?gD(y):null, mk=marks.filter(([mx,my,mr])=>Math.abs((y-my)*1.2)<mr); for(let x=0;x<w;x++){ const u=(x%PW)/PW, v=y/h;
     const eu=Math.min(u,1-u)/0.08, ev=Math.min(v,1-v)/0.03, pill=(1-Math.pow(1-Math.min(1,eu),2))*(1-Math.pow(1-Math.min(1,ev),2));
-    const wr=rFbmT(x/22,y/60,7,w/22,3), fine=rHash(x,y,3);
+    const wr=rW[x], fine=rHash(x,y,3);
     Hh[y*w+x]=pill*1.0+(wr-0.5)*0.25+(fine-0.5)*0.03;
     let L=13+ (wr-0.5)*8 + pill*11 + (fine-0.5)*3;
-    for(const [mx,my,mr,ma] of marks){ const q=Math.hypot(x-mx,(y-my)*1.2)/mr; if(q<1) L+=ma*120*(1-q*q)*(0.6+0.4*fine); }   // ball marks
+    for(const [mx,my,mr,ma] of mk){ const q=Math.hypot(x-mx,(y-my)*1.2)/mr; if(q<1) L+=ma*120*(1-q*q)*(0.6+0.4*fine); }   // ball marks
     let r=L, gg=L+1, b=L+3;
-    const dust=Math.pow(Math.max(0,(v-0.86)/0.14),1.6)*(0.55+0.45*rFbmT(x/9,y/5,11,w/9,2)); r+=dust*70; gg+=dust*38; b+=dust*20;   // red dust kicked up from the track
+    const dust=Math.pow(Math.max(0,(v-0.86)/0.14),1.6)*(0.55+0.45*(rD?rD[x]:0)); r+=dust*70; gg+=dust*38; b+=dust*20;   // red dust kicked up from the track
     const seam=Math.min(u,1-u)*PW; if(seam<3){ r*=0.3; gg*=0.3; b*=0.3; } else if(seam<5){ r*=0.65; gg*=0.65; b*=0.65; }
-    const i=(y*w+x)*4; d[i]=r; d[i+1]=gg; d[i+2]=b; d[i+3]=255; }
+    const i=(y*w+x)*4; d[i]=r; d[i+1]=gg; d[i+2]=b; d[i+3]=255; } }
   g.putImageData(im,0,0);
   const map=rTex(c), nrm=rNormal(Hh,w,h,14);
   R_.fence=new THREE.MeshPhongMaterial({map, normalMap:nrm, normalScale:new THREE.Vector2(1,1), shininess:38, specular:0x2c2c2c, side:THREE.DoubleSide});
@@ -2952,7 +2966,19 @@ const chScript=(px)=>`${px}px ChScript, "Brush Script MT", cursive`;
 const chCond=(px,w)=>`${w||700} ${px}px ChCond, "Oswald", "Arial Narrow", Arial, sans-serif`;
 function chTex(c){ const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; return t; }
 function chNoise(g,w,h,amt,seed,sx,sy){ const im=g.getImageData(0,0,w,h), d=im.data, r=mulberry(seed||1);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(!d[i+3]) continue; const n=(rFbmT(x/(sx||40),y/(sy||40),seed||3,Math.max(1,Math.round(w/(sx||40))),3)-0.5)*amt+(r()-0.5)*amt*0.35; d[i]=Math.max(0,Math.min(255,d[i]+n)); d[i+1]=Math.max(0,Math.min(255,d[i+1]+n)); d[i+2]=Math.max(0,Math.min(255,d[i+2]+n)); }
+  /* speed 2026-12-14: the same noise as rFbmT(x/sx, y/sy, seed, P, 3), bit for bit, with the per-column and per-row parts worked out once
+     instead of for every pixel (was ~2 s of every Champions load) */
+  const SX=sx||40, SY=sy||40, S0=seed||3, P0=Math.max(1,Math.round(w/SX)), O=3;
+  const XI=[], XJ=[], U=[]; for(let o=0;o<O;o++){ XI.push(new Int32Array(w)); XJ.push(new Int32Array(w)); U.push(new Float64Array(w)); }
+  for(let x=0;x<w;x++){ let xx=x/SX, p=P0; for(let o=0;o<O;o++){ const xi=Math.floor(xx), xf=xx-xi; XI[o][x]=((xi%p)+p)%p; XJ[o][x]=(((xi+1)%p)+p)%p; U[o][x]=xf*xf*(3-2*xf); xx*=2; p*=2; } }
+  const HA=[], HB=[], V=new Float64Array(O); for(let o=0;o<O;o++){ HA.push(new Float64Array(P0<<o)); HB.push(new Float64Array(P0<<o)); }
+  for(let y=0;y<h;y++){
+    let yy=y/SY, p=P0; for(let o=0;o<O;o++){ const yi=Math.floor(yy), yf=yy-yi, y0=((yi%p)+p)%p, y1=(((yi+1)%p)+p)%p, s=S0+o*17, A=HA[o], B=HB[o];
+      for(let k=0;k<p;k++){ A[k]=rHash(k,y0,s); B[k]=rHash(k,y1,s); } V[o]=yf*yf*(3-2*yf); yy*=2; p*=2; }
+    for(let x=0;x<w;x++){ const i=(y*w+x)*4; if(!d[i+3]) continue;
+      let f=0,a=0.5,t=0; for(let o=0;o<O;o++){ const i0=XI[o][x], i1=XJ[o][x], u=U[o][x], v=V[o], A=HA[o], B=HB[o], qa=A[i0], qb=A[i1], qc=B[i0], qd=B[i1];
+        f+=a*(qa+(qb-qa)*u+(qc-qa)*v+(qa-qb-qc+qd)*u*v); t+=a; a*=0.5; }
+      const n=(f/t-0.5)*amt+(r()-0.5)*amt*0.35; d[i]=Math.max(0,Math.min(255,d[i]+n)); d[i+1]=Math.max(0,Math.min(255,d[i+1]+n)); d[i+2]=Math.max(0,Math.min(255,d[i+2]+n)); } }
   g.putImageData(im,0,0); }
 /* a flat face between two angles, standing 'back' ft behind the fence, from height h0 to h1 */
 function chFace(a0,a1,h0,h1,canvas,o){ o=o||{}; const back=o.back!=null?o.back:CH.back;
@@ -3146,9 +3172,10 @@ function chFlagO(){ const a=18.5*Math.PI/180, R=fenceR(18.5)+24; return {px:R*Ma
 /* ===== Helmer's Wall (DW): the cream stucco wall behind right field, mission-style parapets ===== */
 function chStucco(){ const PF=32, TW=32*PF, TH=28*PF, c=rCanvas(TW,TH), g=c.getContext('2d'), im=g.createImageData(TW,TH), d=im.data, r=mulberry(19);
   const streak=new Float32Array(TW); for(let k=0;k<34;k++){ const x0=Math.floor(r()*TW), w=4+Math.floor(r()*30), a=0.08+r()*0.14; for(let x=x0;x<x0+w;x++) streak[x%TW]=Math.max(streak[x%TW],a*Math.sin(Math.PI*(x-x0)/w)); }
-  for(let y=0;y<TH;y++){ const hft=(TH-y)/PF; for(let x=0;x<TW;x++){ const n=rFbmT(x/18,y/18,13,TW/18,5), f=rHash(x,y,4), big=rFbmT(x/160,y/160,7,TW/160,3), i=(y*TW+x)*4;
+  const gN=rFbmRow(TW,18,18,13,TW/18,5), gB=rFbmRow(TW,160,160,7,TW/160,3), gS=rFbmRow(TW,6,40,3,TW/6,2);   /* speed 2026-12-14: same numbers, a row at a time */
+  for(let y=0;y<TH;y++){ const hft=(TH-y)/PF, rN=gN(y).slice(), rB=gB(y).slice(), rS=hft>8?gS(y):null; for(let x=0;x<TW;x++){ const n=rN[x], f=rHash(x,y,4), big=rB[x], i=(y*TW+x)*4;
     let L=0.92+0.24*(n-0.5)+0.1*(f-0.5)+0.16*(big-0.5);
-    if(hft>8) L-=streak[x]*Math.min(1,(hft-8)/6)*(0.6+0.4*rFbmT(x/6,y/40,3,TW/6,2));   // rain streaks running down from the parapet
+    if(hft>8) L-=streak[x]*Math.min(1,(hft-8)/6)*(0.6+0.4*rS[x]);   // rain streaks running down from the parapet
     if(hft<2.2) L*=0.8+0.2*(hft/2.2)*(0.7+0.3*n);                                        // grime and splash at the foot
     const jx=Math.min(x%(16*PF),16*PF-x%(16*PF)); if(jx<3) L*=0.62; else if(jx<5) L*=1.08;  // control joints every 16 ft
     if(Math.abs(hft-9)<0.08) L*=0.6; else if(Math.abs(hft-9.12)<0.06) L*=1.1;            // reveal line at 9 ft

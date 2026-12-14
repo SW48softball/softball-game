@@ -53,7 +53,7 @@ addEventListener('message', e=>{ const d=e.data; if(!R.on||!d||!d.f3d) return;
   if(d.f3d==='call' && d.m==='hit') R.liveUntil=Infinity; if(d.f3d==='call' && d.m==='hit') ev('hit',{ev:r1(d.a&&d.a[0]), la:r1(d.a&&d.a[1]), spray:r1(d.a&&d.a[2]), opts:(()=>{ try{ return JSON.parse(JSON.stringify(d.a[3]||{})); }catch(_){ return null; } })()});
   else if(d.f3d==='call' && typeof d.text==='string') ev('call',{text:d.text.slice(0,200)});
   else if(d.f3d==='done') R.liveUntil=performance.now()+2500; if(d.f3d==='done') ev('result',{res:(()=>{ try{ return JSON.parse(JSON.stringify(d.res)); }catch(_){ return null; } })()}); });
-try{ const s0=ANN.say.bind(ANN); ANN.say=function(t,...a){ try{ ev('announcer',{text:String(t).slice(0,200)}); }catch(e){} return s0(t,...a); }; }catch(e){}
+ANN.__onSay=function(t){ ev('announcer',{text:String(t).slice(0,200)}); };   /* fold1: called by the announcer gate */
 /* DW's keys (throws, runners, swing) */
 addEventListener('keydown', e=>{ if(!R.on||e.repeat) return; ev('key',{key:e.code||e.key}); }, true);
 addEventListener('keyup', e=>{ if(!R.on) return; if(/^(Arrow|Numpad[2468])/.test(e.code||'')) ev('keyUp',{key:e.code}); }, true);

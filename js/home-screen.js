@@ -26,7 +26,7 @@ if(M.mode && M.mode!=='online' && !window.__derbyOn && !window.__bpOn) setTimeou
 const _sel=selectTarget, _auto=autoPick, _swing=swingKey; let cpuPitching=false, cpuSwinging=false;
 autoPick=function(){ cpuPitching=true; setTimeout(()=>cpuPitching=false,0); return _auto.apply(this,arguments); };
 selectTarget=function(z){ if(M.cpuFields() && !cpuPitching && !window.__psbOn) return; return _sel.apply(this,arguments); };
-swingKey=function(t){ if(M.cpuBats() && !cpuSwinging) return; return _swing.apply(this,arguments); };
+/* swingKey: the computer-side guard is in the fold2 swing key below */
 
 /* ---------- computer batter (mode 2, when the computer's team is up) ---------- */
 let seen=null, plan=null;
@@ -126,12 +126,29 @@ window.__derbySetup=function(){ if(!DB.on || DB.setup) return; DB.setup=true; le
   ps.splice(0,ps.length,...DB.st.list.map(q=>dbPlayer(q.name)));
   TEAMS[0].lineup=ps; LINEUP.splice(0,LINEUP.length,...ps); S.half=0; S.order=DB.st.i; S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; HR_LIMIT=0;
   window.__intro={done:true}; M.mode='cpuhit'; M.cpuSide=true; dbSave(); setTimeout(()=>{ try{ setUpBatter(false); dbHud(); if(DB.st.over){ window.__dbQuiet=performance.now()+4500; dbEnd(); } }catch(e){} },50); };   /* endquiet 2026-12-10: a finished derby reopened is not announced again */
-{ const _q=()=>window.__dbQuiet && performance.now()<window.__dbQuiet, _s=ANN.say; ANN.say=function(){ if(_q()) return; return _s.apply(this,arguments); }; }
+/* fold1 2026-12-14: one announcer gate instead of 8 stacked ANN.say wrappers. Same checks, same order (outermost first). */
+{ const core=ANN.say, dbFilter=function(t){ if(typeof t==='string' && /last pitch|full count|ball three|ball three|strike two|strike two|strike one|\b[0-3]-[0-2]\b|count|walk|strikes? out|swing and a miss/i.test(t)) return; if(typeof t==='string' && DB.saidAt && performance.now()-DB.saidAt<6000 && /home run|gone|goodbye|over the fence|cleared|point|feet/i.test(t) && !/now up|champion|round|final|tiebreak|sudden/i.test(t)) return; if(typeof t==='string' && !/home run|gone|goodbye|over the fence|cleared|moneyball|bonus|now up|tiebreak|sudden death|champion|round|final|wins|tied|keeps hitting|keeps swinging|derby|chance|point|pitch/i.test(t)) return; return true; };
+  const muted=()=>{ try{ return !!(ANN.__wuMute && ANN.__wuMute()); }catch(e){ return false; } };   /* derby warm-up swing (derby-tools) */
+  const raw=function(t){ if(muted()) return;
+    try{ if(DRILL.on) return; }catch(e){}   /* defense drill: silent */
+    try{ if(BP.on && !BP.say) return; }catch(e){}   /* BP: only the calls */
+    if(window.__dbQuiet && performance.now()<window.__dbQuiet) return;   /* endquiet: a finished derby reopened */
+    return core.apply(this,arguments); };
+  ANN.say=function(t,cut){ if(muted()) return;
+    if(window.__psbOn && !/^(Ball|High|Low|Inside|Outside|Heavy|Short|Too fast|Knuckleball|Spinner|Called strike|Strike)/.test(String(t||''))) return;   /* pitching sandbox: the calls only */
+    if(ANN.__onSay) try{ ANN.__onSay(t); }catch(e){}   /* Record 10 at-bats log */
+    if(DB.on){ if(DB.noCut && performance.now()<DB.noCut) cut=false; if(!dbFilter(t)) return; return raw.call(this,t,cut); }   /* derby: home runs and the derby only */
+    return raw.apply(this,arguments); };
+  if(DB.on) ANN.__raw=raw; }
 if(DB.on) window.__derbySetup();
 /* DW 2026-11-23: hitting-direction sliders for derby tests (saved as sbSprayTune; the game uses the same values) */
 const SPR_DEF={free:45, deg:65, noise:4, loc:4};   /* nopull 2026-12-13 */   /* DW 2026-11-23: pull%/oppo% no longer move the ball; it goes where the timing sends it */
 window.__SPR=Object.assign({},SPR_DEF); try{ Object.assign(window.__SPR, JSON.parse(LS('sbSprayTune')||'{}')||{}); }catch(e){} delete window.__SPR.pull; delete window.__SPR.oppo; if(window.__SPR.deg===45){ window.__SPR.deg=65; LS('sbSprayTune',JSON.stringify(window.__SPR)); }   /* DW 2026-11-23: still too hard to pull or push */
-{ const _bb2=battedBall; battedBall=function(res,dMs){ const r=_bb2.apply(this,arguments); try{ window.__lastSw={dMs, spray:r&&r.spray, hand:HAND(), mis:r&&r.mishit, lt:window.__lastTiming, strike:!!(res&&res.isStrike)}; sprShow(); }catch(e){} return r; }; }
+/* fold2 2026-12-14: one batted ball layer instead of 3 (hitting direction note, derby boost, BP contact), in the old order */
+{ const _bb2=battedBall; battedBall=function(res,dMs){ const r=_bb2.apply(this,arguments); try{ window.__lastSw={dMs, spray:r&&r.spray, hand:HAND(), mis:r&&r.mishit, lt:window.__lastTiming, strike:!!(res&&res.isStrike)}; sprShow(); }catch(e){}
+    try{ if(DB.on){ DB.contact=ball; if(r && r.la>=18 && r.la<=42 && r.ev>=80){ r.ev+=2.4; r.derbyBoost=true; } } }catch(e){}   /* derby home run try: about 10 ft more carry */
+    try{ if(BP.on){ BP.contact=ball; BP.hitStrike=!!(res&&res.isStrike); } }catch(e){}
+    return r; }; }
 function sprArea(sp,hand){ if(sp==null) return ''; const a=Math.abs(sp); if(a>45) return 'foul'; const pull=sp*hand>0, side=pull?'pull side':'opposite field'; return a<12?'up the middle':a>=34?side+', down the line':side+', gap'; }
 function sprShow(){ const el=$('sprBox'); if(!el) return; const S=window.__SPR, mid=Math.round(12/S.deg*100), line=Math.round(34/S.deg*100);
   el.querySelector('.sprAreas').innerHTML='For a middle strike: <b>up to 15 ms</b> either way = up the middle, <b>15 to 45 ms early</b> (still good timing) = pull side into the gap, 45 to 150 ms early = gap to the line, more than 150 ms early = foul. Late more than '+mid+' ms = <b>opposite field</b>, more than <b>'+line+' ms</b> late = toward the line.';
@@ -181,11 +198,11 @@ window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7
     g.fillStyle='#111'; g.beginPath(); g.ellipse(b.x,b.y,Math.max(2,s*0.12),Math.max(1.5,s*0.09),0,0,7); g.fill(); } g.restore(); };   /* the page's own call may have run before this script loaded */
 if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return DB.on?0:_kr.apply(this,arguments); };   /* a tumbler every time */
   const _ap=autoPick; autoPick=function(){ const z=_ap.apply(this,arguments); if(!DB.on) return z; try{ const _m=(typeof windSelect!=='undefined'&&windSelect.value!=='calm'&&typeof F3D!=='undefined'&&F3D.mph)?F3D.mph:0; if(_m<1e9) return 2; if(window.__strikeT){ let best=2, bp=window.__strikeT(2,S.control); for(let k=1;k<=9;k++){ const p=window.__strikeT(k,S.control); if(p>bp+1e-9){ bp=p; best=k; } } return best; } }catch(e){} return 2; };   /* derbypit 2026-12-06: down the middle unless strong wind (15+ mph, DW), then the best strike % */    /* down the middle; his normal misses still happen */
-  const _bb=battedBall; battedBall=function(){ const r=_bb.apply(this,arguments); try{ if(DB.on){ DB.contact=ball; if(r && r.la>=18 && r.la<=42 && r.ev>=80){ r.ev+=2.4; r.derbyBoost=true; } } }catch(e){} return r; };   /* home run try: about 10 ft more carry */
+  /* derby contact + home run try boost: see fold2 batted ball */
   const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && DB.st && !DB.st.over && res && res.hr){ const q=DB.st.list.find(x=>x.name===(curBatter()||{}).name); if(q){ q.hr=(q.hr|0)+1;
       setTimeout(()=>{ try{ const m=/HOME RUN[^0-9]*(\d{3}) ft/i.exec($('log').textContent||''); if(m){ const ft=+m[1]; q.hd=(q.hd|0)+ft; q.long=Math.max(q.long|0,ft); } dbSave(); dbHud(); }catch(e){} },300); } } }catch(e){}
     return _ar.apply(this,arguments); };   /* the home run goes to the hitter who hit it */
-  const _sk=swingKey; swingKey=function(){ if(DB.on && ball && !ball.done) DB.swung=ball; return _sk.apply(this,arguments); };
+  /* derby swing mark: see fold2 swing key */
   /* the batter stays in the box: no outs, no runners, no next hitter until his pitches are used */
   const _nbt=newBatter; newBatter=function(){ if(!DB.on) return _nbt.apply(this,arguments); S.paText=null; S.balls=1; S.strikes=1; S.outs=0; S.bases=[null,null,null,null]; S.paPitches=0; S.lastResult=null; try{ renderCount(); }catch(e){} setTimeout(()=>{ try{ const lg=$('log'); if(lg && /New batter up/.test(lg.innerHTML)) lg.innerHTML=lg.innerHTML.replace(/\s*New batter up\.?/g,''); }catch(e){} },0); };
   __every(()=>{ try{ dbTick(); }catch(e){ console.error('derby',e); } },150); }
@@ -236,9 +253,9 @@ window.__bpSetup=function(){ if(!BP.on||BP.setup) return; BP.setup=true; const p
 if(BP.on){ window.__bpSetup();
   const _kr=knuckleRate; knuckleRate=function(){ return (BP.on&&BP.st&&!BP.st.real)?0:_kr.apply(this,arguments); };   /* BP pitching: a tumbler */
   const _ap=autoPick; autoPick=function(){ const z=_ap.apply(this,arguments); return (BP.on&&BP.st&&!BP.st.real)?2:z; };   /* BP pitching: Strike-Mid every pitch (his normal misses still happen) */
-  const _sk=swingKey; swingKey=function(){ if(ball && !ball.done) BP.swung=ball; return _sk.apply(this,arguments); };
-  const _bb=battedBall; battedBall=function(res){ const r=_bb.apply(this,arguments); BP.contact=ball; BP.hitStrike=!!(res&&res.isStrike); return r; };
-  const _say=ANN.say; ANN.say=function(){ if(BP.on && !BP.say) return; return _say.apply(this,arguments); };   /* no announcing except the calls */
+  /* BP swing mark: see fold2 swing key */
+  /* BP contact: see fold2 batted ball */
+  /* BP announcer gate: see fold1 */
   const _wb=walkBatter; walkBatter=function(){ if(!BP.on) return _wb.apply(this,arguments); bpPA('bb','Walk','Ball three, walk.'); };
   const _ks=strikeoutStat; strikeoutStat=function(){ if(!BP.on) return _ks.apply(this,arguments); bpPA('k','Strikeout','Strikeout.'); };
   const _nb=newBatter; newBatter=function(){ if(!BP.on) return _nb.apply(this,arguments); S.paText=null; S.balls=1; S.strikes=1; S.outs=0; S.bases=[null,null,null,null]; S.paPitches=0; try{ renderCount(); }catch(e){} };
@@ -337,7 +354,7 @@ function drRecord(res){ const q=DRILL.cur, I=window.__drillInfo||{}; if(!q) retu
         clearInterval(tk); if(go==='drill'){ drPanel(); drStart(); } else { const ap=AUTOPITCH0; setPractice_(true); const k2=setInterval(()=>{ if(window.FIELD3D && FIELD3D.practiceOn && FIELD3D.practiceOn()) AUTOPITCH=false; else { clearInterval(k2); AUTOPITCH=ap; } },300); } }catch(e){ console.error('drill go',e); } },400); } }
   const _fp=finishPlay; finishPlay=function(res,bb){ if(!DRILL.on || !bb || bb.swing!=='Drill') return _fp.apply(this,arguments);
     S.batted=null; S.battedPos=null; S.playing=false; ball=null; try{ drRecord(res); }catch(e){ console.error('drill',e); } S.outs=0; S.bases=[null,null,null,null]; try{ renderCount(); }catch(e){} DRILL.next=performance.now()+((window.__drillInfo&&window.__drillInfo.b1T!=null)?400:drSet().every*1000); };   /* caught at 1st: the next one right away */
-  const _say=ANN.say; ANN.say=function(){ if(DRILL.on) return; return _say.apply(this,arguments); };
+  /* drill announcer gate: see fold1 */
   __every(()=>{ try{ { const pb=$('drPause'); if(pb){ const t=window.__paused?'Resume (Space)':'Pause (Space)'; if(pb.textContent!==t) pb.textContent=t; } } if(!DRILL.on) return; window.__drillAuto=!!drSet().auto; AUTOPITCH=false; if(F3D.ready && !$('field3d').classList.contains('show')){ $('field3d').classList.add('show'); F3D.call('setActive', true); } if(!DRILL.auto) return; if(document.hidden || window.__paused || document.querySelector('header.open')) return; if(performance.now()<DRILL.next) return; if(!drFire()) DRILL.next=performance.now()+300; }catch(e){ console.error('drill',e); } },150);
   setTimeout(()=>{ const b=$('btnDrill'); if(b) b.onclick=e=>{ e.target.blur(); e.stopPropagation(); try{ const h=document.querySelector('header'); h.classList.remove('open'); }catch(_){} if($('drillPanel')){ drStop(); $('drillPanel').remove(); } else drPanel(); }; },0); }
 function bpSummary(){ try{ const q=JSON.parse(LS('sbBpCur')||'null'); if(q && q.name){ const L=bpLine(q); return q.name+' vs '+q.def+' defense · '+q.ab+' AB, '+q.h+' H, '+q.hr+' HR, '+(q.bb|0)+' BB · AVG '+L.avg+', OBP '+L.obp+', RP7 '+L.rp7; } }catch(e){} return null; }
@@ -535,7 +552,11 @@ window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].fo
   const spk=document.getElementById('selPark'); if(spk) spk.addEventListener('change',()=>{ try{ localStorage.removeItem('sbBall'); }catch(e){} });
 })();
 window.showHome=showHome;
-{ const _skL=swingKey; swingKey=function(type){ const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=performance.now()+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
+/* fold2 2026-12-14: one swing key instead of 5 stacked layers. Order kept (outermost first): pitching sandbox takes every pitch,
+   BP and derby swing marks, the computer-side guard, the core swing, then the timing hold below. */
+{ const _skL=function(){ try{ if(BP.on && ball && !ball.done) BP.swung=ball; }catch(e){} try{ if(DB.on && ball && !ball.done) DB.swung=ball; }catch(e){}
+    if(M.cpuBats() && !cpuSwinging) return; return _swing.apply(this,arguments); };
+  swingKey=function(type){ if(window.__psbOn) return; const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=performance.now()+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
       if(d>0 && d<=win && !(typeof wayOff==='function' && wayOff(p.result))){ const b=ball; b.holdT=p.flight.tFront; setTimeout(()=>{ if(!b.hit) b.holdT=null; }, d+400); } } }catch(e){} return r; }; }   /* DW 2026-11-23 */
 /* DW 2026-11-23 'We still need more pitches short and long': twice the short/deep misses, and more front/back-edge pitches */
 try{ EDGE_DEPTH.far=1.0; EDGE_DEPTH.base=0.15; }catch(e){}
@@ -592,7 +613,6 @@ function startList(d,names,lim){ d.list=names.map(n=>newQ(d,n,lim)); d.i=0; if(!
 const pitchesTo=(d,q)=>q.pn|0;
 function isMoney(d,q,idx){ if(!d.money||q.lim) return false; return (q.sw|0)===(d.N||N0())-1; }   /* DW 2026-11-24: the LAST counted pitch (10th of 10); free takes don't move it */   /* DW 2026-11-24: the moneyball is the last pitch (12th of 12) */
 /* DW 2026-11-24: in the derby the announcer only talks home runs and the derby itself: no "ground rule double", no "ground ball to second" */
-if(DB.on && typeof ANN!=='undefined' && ANN.say){ const _say=ANN.say; ANN.__raw=_say; ANN.say=function(t){ if(typeof t==='string' && /last pitch|full count|ball three|ball three|strike two|strike two|strike one|\b[0-3]-[0-2]\b|count|walk|strikes? out|swing and a miss/i.test(t)) return; if(typeof t==='string' && DB.saidAt && performance.now()-DB.saidAt<6000 && /home run|gone|goodbye|over the fence|cleared|point|feet/i.test(t) && !/now up|champion|round|final|tiebreak|sudden/i.test(t)) return; if(typeof t==='string' && !/home run|gone|goodbye|over the fence|cleared|moneyball|bonus|now up|tiebreak|sudden death|champion|round|final|wins|tied|keeps hitting|keeps swinging|derby|chance|point|pitch/i.test(t)) return; return _say.apply(this,arguments); }; }
 
 /* standard bracket order: 1 v 16, 8 v 9, ... so the top two seeds can only meet in the final */
 function seedOrder(n){ let o=[1]; while(o.length<n){ const m=o.length*2+1; o=o.flatMap(s=>[s,m-s]); } return o; }
@@ -615,7 +635,6 @@ function cpPairDone(d){ if(!d || d.fmt!=='compass' || d.tb || !d.cp || d.i%2!==1
   const m=(d.cpWave||[]).map(id=>d.cp.m[id]).find(m=>(m.A===a.name&&m.B===b.name)||(m.A===b.name&&m.B===a.name)); if(!m) return null; const pa=P(a), pb=P(b);
   if(pa===pb) return {say:a.name+' and '+b.name+' are tied at '+pa+'. Tiebreaker!', a:'TIED · '+cpRound(d,m).toUpperCase(), b:cpLine(a.name+' '+pa+' – '+pb+' '+b.name)+'<div style="font-size:22px;font-weight:600;color:#ff5a66;margin-top:2px">Tiebreaker next</div>'};
   return pa>pb?cpResult(d,m,a.name,b.name,pa,pb):cpResult(d,m,b.name,a.name,pb,pa); }
-if(DB.on && typeof ANN!=='undefined' && ANN.say){ const _s2=ANN.say; ANN.say=function(t,cut){ if(DB.noCut && performance.now()<DB.noCut) cut=false; return _s2.call(this,t,cut); }; }
 function cpLine(t){ return '<div style="white-space:nowrap;font-size:30px;line-height:1.25">'+t+'</div>'; }
 function cpTbPairs(groups){ return groups.filter(g=>g.tied && g.tied.length).map(g=>g.tied.slice()); }
 function cpInit(d){ const all=d.all.slice(); let size=4; while(size<all.length && size<64) size*=2;
