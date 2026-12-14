@@ -16,8 +16,8 @@
   var b=document.getElementById('cp'); if(b) b.onclick=function(){ var done=function(){ b.textContent='Copied! Now paste it in '+br; }; try{ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); }catch(e){ prompt('Copy this link',url); } };
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
-(function(){ try{ var ph=matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600; if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=512'.slice(2);
+(function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
+  var K='sbBootLog', T0=Date.now(), ver='v=513'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -1432,7 +1432,7 @@ function loadImg(src){ return new Promise((res,rej)=>{ const i=new Image(); i.on
 const silCache = new Map();
 /* DW 2026-11-18 (iPhone closes on rotate): on a phone the big batter sheets are kept at half size. drawImage scales the source
    rectangle for any picture marked __s, so the frame numbers (META) stay the same */
-const PHONE_LITE=(()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600; }catch(_){ return false; } })();
+/* tabletlite 2026-12-14: iPads and touch tablets too */ const PHONE_LITE=(()=>{ try{ return ((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); }catch(_){ return false; } })();
 if(PHONE_LITE){ const di=CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage=function(im,...a){ if(im&&im.__s&&a.length===8){ const k=im.__s; a[0]*=k; a[1]*=k; a[2]*=k; a[3]*=k; } return di.call(this,im,...a); }; }
 function liteImg(img,k,flt){   /* phonemem 2026-12-12: optional filter */ if(!PHONE_LITE||!img||img.__s) return img; const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; if(flt) g.filter=flt; g.drawImage(img,0,0,c.width,c.height); c.__s=k; c.src='lite:'+(img.src||'').length+':'+img.width; return c; }
 function silhouette(img, r){ // black silhouette of one atlas cell, for cast shadows
@@ -1621,7 +1621,7 @@ function rwLoad(k){ const R=window.__RW[k]; if(!R || R.img || R.ld) return; R.ld
   const go=()=>{ const tk=R.tok; const gi=new Image(); gi.src=window.__RWSRC[k]; (gi.decode?gi.decode():new Promise(r=>gi.onload=r)).then(()=>typeof rwBatMask==='function'?rwBatMask(k):null).then(mk=>{ if(R.tok!==tk) return; let c=gi; try{ if(mk) c=batTint(gi,mk,BAT_COLORS[BATCOL[R.name]]); }catch(e){ console.warn('bat colour',e); } try{ if(NIGHT&&!PHONE_LITE){ const cv=document.createElement('canvas'); cv.width=gi.width; cv.height=gi.height; const g=cv.getContext('2d'); g.filter='brightness(0.86) saturate(1.05)'; g.drawImage(c,0,0); c=cv; } }catch(e){} try{ c=liteImg(c,0.5,NIGHT?'brightness(0.86) saturate(1.05)':''); }catch(e){} if(c!==gi) c.src='rw:'+k+':'+c.width; R.img=c;
       /* big pictures: keep only the last 3 swings in memory (the current batter, the next one and one more) */ const L=window.__RWLIVE||(window.__RWLIVE=[]); const j=L.indexOf(k); if(j>=0) L.splice(j,1); L.push(k);
       while(L.length>3){ const i=L.findIndex(q=>q!==HITTER.sheet); if(i<0) break; const q=L.splice(i,1)[0], Q=window.__RW[q]; if(Q){ Q.img=null; Q.ld=0; } } }).catch(()=>{ R.ld=0; }); };
-  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=512';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
+  if(window.__RWSRC && window.__RWSRC[k]) return go(); const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'.js?v=513';   /* new pictures load fresh, not from the browser's old copy */ sc.onload=go; sc.onerror=()=>{ R.ld=0; console.warn('swing picture missing: players/rw_'+k+'.js'); }; document.head.appendChild(sc); }
 function rwKey(n){ for(const k in window.__RW) if(window.__RW[k].name===n) return k; return null; }
 function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) return {img:R.img, r:R.meta[Math.min(idx,R.meta.length-1)], idx}; rwLoad(HITTER.sheet); window.__batWait=R.name||HITTER.sheet; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/R.real)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* noflash: no stand-in batter */ }
   if(HITTER.sheet==='jw'){ if(IMG.jerry) return {img:IMG.jerry, r:META.jerry[idx], idx}; if(window.__ldJerry) window.__ldJerry(); window.__batWait='Jerry Williams'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/42)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }
@@ -6263,7 +6263,7 @@ window.__LITE=LITE;
 const REPLAY3D=(()=>{ try{ return localStorage.getItem('sbReplay')==='1'; }catch(e){ return false; } })();   /* DW 2026-11-19 (stutter): the draw buffer is only kept when replay recording is on */
 const PX_BUDGET=1920*1080*1.05; function capPR(pr){ const w=canvas.clientWidth||window.innerWidth, h=canvas.clientHeight||window.innerHeight; return Math.min(pr, Math.sqrt(PX_BUDGET/Math.max(1,w*h))); }   /* never more than about a 1920x1080 picture */
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;   /* the sandbox records it for replays */
-renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
+renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
 { try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} }   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
@@ -6271,7 +6271,7 @@ scene.background=new THREE.Color(0x000000);
 scene.fog=new THREE.Fog(0x000000, 700, 1600);
 const camera=new THREE.PerspectiveCamera(55,1,2,4000);
 
-const PHONE=(()=>{ try{ return matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600; }catch(_){ return false; } })(); window.__phone=PHONE;
+const PHONE=(()=>{ try{ return ((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); }catch(_){ return false; } })(); window.__phone=PHONE;
 /* phonemem 2026-12-12: iPhone tab was killed for memory while loading. On phones every 3D texture is capped at 2048 px, and a big photo
    handed to a texture is swapped for a 2048 px copy so the full-size photo can be let go. Computers are unchanged. */
 if(PHONE){ try{ const C=renderer.capabilities; C.maxTextureSize=Math.min(C.maxTextureSize||2048,2048); }catch(e){}
@@ -16944,7 +16944,7 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
-  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=512'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js?v=513'; sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
 function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
   const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
   h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
@@ -17194,7 +17194,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   for(const el of [document.getElementById('windChip'), st.querySelector('.hud')]) if(el){ const v=off?Math.round(off)+'px':''; if(el.style.marginTop!==v) el.style.marginTop=v; } }catch(e){} }
   const q=()=>{ if(!raf) raf=requestAnimationFrame(upd); }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); setInterval(upd,1000); q(); })();
 </script><script>/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=512'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=513'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:(typeof PHONE_LITE!=='undefined'&&PHONE_LITE)?{Range:'bytes=-1500000'}:{}}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -17361,7 +17361,7 @@ window.__ldGo=function(){ try{ if(!document.getElementById('ldBar2')){ var d=doc
   var _ds=drawBallShadow; drawBallShadow=function(){ try{ if(hide()) return; }catch(e){} return _ds.apply(this,arguments); };
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();</script><script>/* photosx 2026-12-04 */
-(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=512'; s.async=true;
+(function(){ const s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+'players/photos.js?v=513'; s.async=true;
   s.onload=()=>{ try{ const X=window.__PHOTOS_X||{}; for(const k in X) if(!PHOTOS_BUILTIN[k]) PHOTOS_BUILTIN[k]=X[k]; try{ lastCardName=null; sendCard(); }catch(e){} }catch(e){ console.warn('photosx',e); } };
   document.head.appendChild(s); })();
 </script><script>/* strikepct 2026-12-04 */
@@ -17470,7 +17470,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   const css=document.createElement('style'); css.textContent='#dbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.92);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#dbStance img{display:block;height:260px;width:auto;margin:0 auto}#dbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(css);
   const keyOf=n=>{ try{ for(const k in window.__RW) if(window.__RW[k].name===n) return k; }catch(e){} return null; };
   const show=(lab,x,y)=>{ const inp=lab.querySelector('input.hsDP'); if(!inp) return; const k=keyOf(inp.value); if(!k){ hide(); return; }
-    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=512'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
+    if(!window.__STANCE){ if(!loading){ loading=true; const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/stance_thumbs.js?v=513'; sc.onload=()=>{ if(cur) show(cur.lab,cur.x,cur.y); }; document.head.appendChild(sc); } cur={lab,x,y}; return; }
     const src=window.__STANCE[k]; if(!src){ hide(); return; }
     if(!tip){ tip=document.createElement('div'); tip.id='dbStance'; tip.innerHTML='<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im=tip.querySelector('img'); if(im.getAttribute('src')!==src) im.src=src; im.style.transform=(window.__RW[k]&&window.__RW[k].lefty)?'scaleX(-1)':''; tip.querySelector('div').textContent=inp.value; tip.style.display='block';
@@ -17813,7 +17813,7 @@ window.__PSC={"ks": [0.026, 0.08, 0.12, 0.147, 0.171, 0.209, 0.243, 0.283, 0.297
   if(get()) setTimeout(()=>{ const c=get(); if(c&&c.cur==null&&!D.getElementById('teamPick')) show(); },4000);
 })();
 </script><script>/* vertag 2026-12-06 */
-(function(){ const V='v=512'.slice(2); window.__gameVer=V;
+(function(){ const V='v=513'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }

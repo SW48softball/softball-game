@@ -5,7 +5,7 @@
 <script>
 var L=[]; function a(k,v){ L.push(k+': '+v); }
 try{ var b=JSON.parse(localStorage.getItem('sbBootLog')||'null'); a('Last game load', b? (b.st+' at '+b.s+' s, v'+b.v+(b.lobby?' (lobby)':'')+', '+b.at) : 'none saved'); }catch(e){ a('Last game load','cannot read ('+e.message+')'); }
-a('Phone mode', (matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600)?'yes':'no');
+a('Phone mode', (((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)))?'yes':'no');
 a('Screen', screen.width+' x '+screen.height+' at '+devicePixelRatio+'x'); a('Window', innerWidth+' x '+innerHeight);
 a('Browser', navigator.userAgent); a('Home screen app', navigator.standalone?'yes':'no');
 try{ var c=document.createElement('canvas'), g=c.getContext('webgl2'); a('WebGL2', g?'yes, max texture '+g.getParameter(g.MAX_TEXTURE_SIZE):'no'); }catch(e){ a('WebGL2','error'); }
