@@ -714,12 +714,12 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; const live=!!DB.liveDone; DB.liveDone=false;
   if(DB.hrNow && !live){ g+=DB.moneyNow?2:1; /* moneyquiet 2026-12-07 */ }
   if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(hrWas&&!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push((b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); } else if(hrWas&&!live&&(function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) said.push("Over Helmer's Wall!"); }   /* helmcall 2026-12-10 */
-  DB.hrNow=false; DB.moneyNow=false; p.pts=(p.pts|0)+g; if(said.length) setTimeout(()=>{ try{ ANN.say(said.join(' '), true); }catch(e){} },900);
+  DB.hrNow=false; DB.moneyNow=false; p.pts=(p.pts|0)+g; if(said.length) setTimeout(()=>{ try{ ANN.say(said.join(' '), false); }catch(e){} },900);   /* hrfinish: queued, never cuts the call */
   S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
-  if(hrWas && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbSay(line); }catch(e){} }, said.length?2600:900); }   /* hrscore 2026-12-10 */
+  if(hrWas && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
   if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ p.ext=(p.ext|0)+1; dbSave(); dbHud(); setTimeout(()=>{ try{ ANN.say('Home run on his last ball! He keeps swinging until he makes an out.', true); }catch(e){} },1800); dbCard('BONUS PITCH', p.name, 1800); return; }   /* DW 2026-11-24 */
-  if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; dbSay(window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'));   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
+  if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
 /* ---- what happens when everyone in the current list has hit ---- */
 dbNext=function(){ const d=DB.st; DB.lastTxt=''; d.i++; if(d.i<d.list.length){ S.order=d.i; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); setTimeout(dbHud,60); const p=d.list[d.i]; try{ ANN.say('Now up, '+p.name+'.', true); }catch(e){} dbCard(d.tb?(d.tb.level>1?'SUDDEN DEATH':'TIEBREAKER'):'NOW UP', p.name, 2600); return; }
@@ -824,9 +824,9 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
   else { const seen=(p.sws|0)   /* strpct 2026-12-05: swings only */, tm=dbTeamOf(p.name);
     const hn=N>=999||(function(){ try{ return /^hit now$/i.test(new URLSearchParams(location.search).get('evname')||''); }catch(e){ return false; } })();   /* hitnowbox 2026-12-13 */
     html+='<div class="now">'+p.name+(tm?' <span class="tm">· '+tm+'</span>':'')+'</div>'
+    +'<div class="ln dbPts">Points: <span class="dbPtsN">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+(p.hr|0)+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>'   /* ptsup 2026-12-14 (DW): Points right under the hitter, standing out */
     +(hn?'<div class="ln">Home runs: '+y((p.hr|0)+' of '+(p.sw|0)+' pitches')+' <span class="sub">('+((p.sw|0)?Math.round(100*(p.hr|0)/(p.sw|0)):0)+'%)</span></div>':'')
     +(DB.lastTxt?'<div class="ln lastr">'+DB.lastTxt+(p.lev?' <span class="sub">'+p.lev+' mph · '+p.lla+'°</span>':'')+'</div>':'')
-    +'<div class="ln">Points: <span class="big">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+(p.hr|0)+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>'
     +'<div class="ln">Pitches: '+y(hn?(p.sw|0):(p.sw|0)+' of '+N)+(p.lim?' swings':'')+'</div>'
     +'<div class="ln">Takes: '+y(Math.min(2,p.tk|0)+' of 2')+'</div>'
     +'<div class="ln">Strikes hit: '+y(seen?Math.round(100*(p.sws_k|0)/seen)+'%':'-')+' <span class="sub">('+(p.sws_k|0)+' of '+seen+' swings)</span></div>'

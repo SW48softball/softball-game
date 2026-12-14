@@ -1,7 +1,7 @@
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=519'.slice(2); window.__gameVer=V;
+(function(){ const V='v=520'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -53,8 +53,8 @@ window.__BR_KEYS=["take_one","take_none","wu_go","against","mac_intro","mac_take
       BR.cur={nodes,out}; BR.curProt=!!it.prot; const ms=(t-a.currentTime)*1000; BR.endsAt=performance.now()+ms;
       nodes[nodes.length-1].onended=()=>{ if(g!==BR.gen) return; BR.cur=null; BR.curProt=false; playNext(); }; }); }
   BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
-  BR.stop=()=>{ BR.q.length=0; if(BR.cur && BR.curProt) return;   /* a live home run call is never cut off: what comes next waits for it */
-    BR.gen++; if(BR.cur && BR.cur.nodes){ BR.cur.nodes.forEach(n=>{ try{ n.onended=null; n.stop(); }catch(e){} }); } BR.cur=null; BR.curProt=false; BR.endsAt=0; };
+  BR.stop=()=>{ const keepQ=BR.q.filter(x=>x.prot); BR.q.length=0; keepQ.forEach(x=>BR.q.push(x)); if(BR.cur && BR.curProt) return;   /* hrfinish 2026-12-14 (DW): a queued home run call (Off the batter's eye! Projected NNN feet) survives a cut too */   /* a live home run call is never cut off: what comes next waits for it */
+    BR.gen++; if(BR.cur && BR.cur.nodes){ BR.cur.nodes.forEach(n=>{ try{ n.onended=null; n.stop(); }catch(e){} }); } BR.cur=null; BR.curProt=false; BR.endsAt=0; if(BR.q.length){ BR.cur={pending:1}; playNext(); } };
   BR.busy=()=>!!BR.cur || BR.q.length>0;
 
   /* ---- browser voice underneath ---- */
@@ -135,8 +135,8 @@ window.__BR_KEYS=["take_one","take_none","wu_go","against","mac_intro","mac_take
           const landing=HRW.test(text) && fl && fl.__brLive && !fl.__brLanded && /feet|Moneyball|points|Off the|Over/.test(text);
           if(landing){ fl.__brLanded=true; BR.mood=!!fl.__brX; if(fl.__brSaid) text=text.replace(HRW,''); if(fl.__brStk>=2) text=(text+' '+STK_T[Math.min(7,fl.__brStk)]).trim(); if(fl.__brLead) text=(text+' And he takes the lead!').trim(); }
           else BR.mood=false;
-          if(BR.active()){ let keys=BR.map(stripTail(text)); if(keys){ if(landing && fl.__brStk>=2) keys=keys.concat(['streak_'+Math.min(7,fl.__brStk)]); if(landing && fl.__brLead) keys=keys.concat(['lead_x']); if(keys.every(k=>KEYS.has(k))){ if(keys.length) BR.play(keys,{text,excited:BR.mood}); return; } } }
-          if(!text) return; if(BR.active() && BR.busy()){ BR.q.push({keys:[],text,excited:landing&&fl.__brX}); return; }
+          if(BR.active()){ let keys=BR.map(stripTail(text)); if(keys){ if(landing && fl.__brStk>=2) keys=keys.concat(['streak_'+Math.min(7,fl.__brStk)]); if(landing && fl.__brLead) keys=keys.concat(['lead_x']); if(keys.every(k=>KEYS.has(k))){ if(keys.length) BR.play(keys,{text,excited:BR.mood,prot:landing}); return; } } }
+          if(!text) return; if(BR.active() && BR.busy()){ BR.q.push({keys:[],text,excited:landing&&fl.__brX,prot:landing}); return; }
           if(text!==u.text){ speakRaw(text,landing&&fl.__brX); return; } if(landing&&fl.__brX){ u.rate=1.15; u.pitch=1.12; } } }catch(e){ console.error('brodie',e); }
       return _speak(u); };
     SS.cancel=function(){ try{ BR.stop(); }catch(e){} return _cancel(); };
