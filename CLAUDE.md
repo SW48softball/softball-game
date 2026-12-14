@@ -1,0 +1,24 @@
+# DW's Slowpitch 27: how the game files are laid out
+
+Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every part still runs in the same order as before.
+
+- `index.html`: the page itself (HTML, CSS, small start-up scripts). It loads the files below with `<script src="...?h=HASH">` tags in the old order.
+- `js/*.js`: the game code, one file per area (batter-screen, field3d, home-screen, derby-tools, salary-cap, ...). Each old inline script is marked `/* ==== v518 script N: ... ==== */` and wrapped in `try{}catch` so one failing patch never stops the next. Scripts that create global names (top-level const/let/function) are not wrapped.
+- `lib/`: three.js r160 and GLTFLoader, unchanged.
+- `media/*.js`: the pictures and sounds that used to be embedded. They set `window.__MEDIA[key]`; the code uses `__MEDIA["key"]` where the data: text used to be.
+- `players/`, `parks/`, `sounds/`, `balls/`, `logos/`: as before. Player files load with `window.__AV(path)` = content hash, so a new game version re-downloads only pictures that changed.
+- `lobby/`: the online lobby (its own thread owns it).
+
+## Changing the game
+
+1. Edit the right file in `js/` (find code with `grep -n "text" js/*.js index.html`). Old patch scripts that took `index.html` as their path can use `tools/patchlib.py` (`Game('.')`, `rep(old,new)`, `save()`): it finds the anchor in whichever file has it.
+2. Run `python3 tools/ship.py NNN` (new version number). It bumps every `v=NNN` marker and refreshes every `?h=` hash and the `window.__ASSET_H` player list. **Never push without it**: a file whose hash isn't refreshed stays cached in players' browsers.
+3. `python3 tools/ship.py --check` must say "hashes OK" before you push.
+4. If you add a new `js/` file, add its `<script src="js/name.js"></script>` tag to index.html in the right place; ship.py adds the hash.
+
+## Rules
+
+- The version check reads only the first 16 KB of index.html: keep the bootlog script (`'v=NNN'.slice(2)`) near the top.
+- Repeating UI timers use `__every(fn, ms)` (one shared 50 ms ticker). Use plain `setInterval` only for timing under 100 ms or a timer you clear later.
+- While paused, the batter screen and the 3D park redraw 4 times a second (`window.__pzSkip`).
+- The field view camera is locked (v407). Never change it.

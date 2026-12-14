@@ -1,0 +1,19 @@
+/* ==== v518 script 65 (top-level names, not wrapped) ==== */
+/* DW 2026-11-30: bat colours */
+const BAT_COLORS={'As filmed':null,'Black':[22,22,26],'Silver':[188,194,202],'White':[245,245,245],'Red':[205,22,32],'Royal blue':[32,64,205],'Navy':[22,34,90],'Light blue':[95,175,238],'Green':[22,140,60],'Lime':[155,232,40],'Orange':[247,122,22],'Yellow':[252,218,32],'Gold':[208,168,62],'Pink':[242,92,172],'Purple':[112,52,172],'Natural wood':[208,162,108]};
+window.RW_BAT_KEYS=["walsh", "fcw", "greg", "guillen", "herren", "valencia", "nevoso", "jerry"];
+let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')||{}; }catch(e){}
+function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
+  const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
+  if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/rw_'+k+'_bat.js'+window.__AV('players/rw_'+k+'_bat.js'); sc.onload=()=>dec().then(res,()=>res(null)); sc.onerror=()=>res(null); document.head.appendChild(sc); }); }
+function batTint(src,mk,rgb){ const W=src.width, H=src.height, L=document.createElement('canvas'); L.width=W; L.height=H; const g=L.getContext('2d'); g.drawImage(mk,0,0,W,H); g.globalCompositeOperation='source-in'; g.fillStyle='rgb('+rgb.join(',')+')'; g.fillRect(0,0,W,H);
+  const o=document.createElement('canvas'); o.width=W; o.height=H; const h=o.getContext('2d'); h.drawImage(src,0,0);
+  h.globalCompositeOperation='color'; h.drawImage(L,0,0);   /* his bat's own light and shade, in the new colour */
+  const lum=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2];
+  if(lum<70){ h.globalCompositeOperation='multiply'; h.globalAlpha=0.8; h.drawImage(L,0,0); }
+  else if(lum>215){ h.globalCompositeOperation='screen'; h.globalAlpha=0.55; h.drawImage(L,0,0); }
+  h.globalAlpha=1; h.globalCompositeOperation='source-over'; L.width=L.height=0; o.src=(src.src||'rw')+':bat'; return o; }
+window.setBatColor=function(name,col){ if(!col||col==='As filmed') delete BATCOL[name]; else BATCOL[name]=col; try{ localStorage.setItem('sbBatColors',JSON.stringify(BATCOL)); }catch(e){}
+  const k=rwKey(name), R=k&&window.__RW[k]; if(!R) return; R.tok=(R.tok||0)+1; R.img=null; R.ld=0; const Lv=window.__RWLIVE||[]; const j=Lv.indexOf(k); if(j>=0) Lv.splice(j,1); rwLoad(k); };
+

@@ -1,0 +1,25 @@
+/* ==== v518 script 140: fitbar 2026-12-14 ==== */
+try{
+/* fitbar 2026-12-14 */ (function(){
+ try{ if(/[?&]mp=1/.test(location.search)) document.documentElement.classList.add('mpOn'); }catch(e){}
+ function fit(){ try{ var h=document.querySelector('header'), tb=h&&h.querySelector('.titlebox'), st=document.getElementById('stage'), wr=document.querySelector('.wrap'); if(!h||!st||!wr) return;
+   if(tb){ h.style.zoom=''; var avail=wr.getBoundingClientRect().width, need=tb.scrollWidth; if(need>avail+2 && avail>200) h.style.zoom=String(Math.max(0.6,Math.floor(avail/need*1000)/1000)); }
+   var cs=getComputedStyle(st); if(cs.position==='fixed'||document.fullscreenElement&&cs.position!=='relative'&&cs.position!=='static'){ st.style.removeProperty('max-width'); st.classList.remove('fitH'); return; }
+   var R=st.getBoundingClientRect(), top=R.top+(window.scrollY||0), below=Math.max(0,document.documentElement.scrollHeight-(R.bottom+(window.scrollY||0))), left=Math.max(240, innerHeight-top-Math.max(6,Math.min(60,below))-2), w=Math.floor(left*16/9);
+   var full=wr.getBoundingClientRect().width; if(w<full-1){ st.style.setProperty('max-width',w+'px','important'); st.classList.add('fitH'); } else { st.style.removeProperty('max-width'); st.classList.remove('fitH'); }
+ }catch(e){} }
+ addEventListener('resize',function(){ fit(); setTimeout(fit,120); }); document.addEventListener('fullscreenchange',function(){ setTimeout(fit,60); setTimeout(fit,400); });
+ __every(fit,1000); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fit); else fit();
+ window.__fitbar=fit;
+ /* Say names -> Menu, next to Announcer: on (DW: everyone gets his list, already the default since v473) */
+ var mv=setInterval(function(){ var b=document.getElementById('btnSayNames'), a=document.getElementById('annBtn'); if(!b||!a) return; clearInterval(mv); b.id='btnSayNames'; b.classList.remove('menubtn'); b.removeAttribute('style'); a.after(b); b.style.marginLeft='6px'; },300); setTimeout(function(){ clearInterval(mv); },30000);
+ /* Music / Crowd buttons gone from the top bar: the volume sliders turn them on and off (0 = off). Derby only, where they exist. */
+ var lastM=null, lastC=null, synced=false;
+ __every(function(){ try{ if(!window.__derbyOn||!window.__VOL) return; var bm=document.getElementById('btnMusic'), bc=document.getElementById('btnCrowd'); if(!bm||!bc) return;
+   var mOn=/:\s*on/i.test(bm.textContent), cOn=window.__crowdOn?!!window.__crowdOn():/:\s*on/i.test(bc.textContent), V=window.__VOL, vm=V.music==null?1:+V.music, vc=V.crowd==null?1:+V.crowd;
+   if(!synced){ synced=true; var ch=false; if(!mOn && vm>0){ V.music=0; vm=0; ch=true; } if(!cOn && vc>0){ V.crowd=0; vc=0; ch=true; } if(ch){ try{ localStorage.setItem('sbVol',JSON.stringify(V)); window.__sndRefresh&&window.__sndRefresh(); }catch(e){} } lastM=vm; lastC=vc; return; }
+   if(vm!==lastM){ if(vm>0&&!mOn) bm.click(); else if(vm<=0&&mOn) bm.click(); lastM=vm; }
+   if(vc!==lastC){ if(vc>0&&!cOn) bc.click(); else if(vc<=0&&cOn) bc.click(); lastC=vc; }
+ }catch(e){} },400);
+})();
+}catch(e){ console.error("[js/fitbar.js #140]",e); }
