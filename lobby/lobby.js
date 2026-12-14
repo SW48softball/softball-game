@@ -658,6 +658,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, name: slot === MACU ? MAC : me.name }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
@@ -762,6 +763,7 @@ function preNext() {   /* which of my hitters most likely hits next, and in whic
   if (!e) { round = r + 1; const fin = st.cp ? CP.cpFinal(st.cp) : {}; e = mine.find(x => st.cp ? !fin[x] : (st.alive || []).includes(x)); }
   if (!e) return null; const pitches = cfg.pitches || 10; return { e, hitter: d.assign[e], pitches, round, sig: preSig(d.assign[e], pitches, round) }; }
 function preload() {
+  if (window.__lbMob) return false;   /* phones: no game kept open behind the bracket */
   if (SIM || playing || !cur || !stay) return false; const nx = preNext(); if (!nx) return false;
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([nx.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
@@ -778,6 +780,7 @@ let held = null, heldIv = 0;
 const gameWin = () => { try { const w = $('game').contentWindow; return w && w.location.href !== 'about:blank' && w.__dbTurn ? w : null; } catch (e) { return null; } };
 const windPart = round => preSig('', 0, round).split('|')[2];
 function holdGame() {
+  if (window.__lbMob) return false;   /* phones: no game kept open behind the bracket */
   if (SIM || !cur || !stay || !gameWin()) return false;
   held = { eid: cur.eid, ws: windPart((cur.data.state || {}).round | 0) }; $('play').classList.add('held');
   clearInterval(heldIv); heldIv = setInterval(() => { if (!held || playing) { clearInterval(heldIv); heldIv = 0; return; } preHold(true); }, 200); preHold(true);
@@ -1365,6 +1368,7 @@ $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if 
   applySetup({ park: $('prPark').value, ball: $('prBall').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : 'calm', mph: rnd ? rndMph() : 0, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([h])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   show('mPrac', false); hrPrac = true; $('play').classList.add('hrprac'); show('play');
+  if (window.__lbMob) return phoneGo({ hitnow: 1 }, 999, 'Hit Now');
   tipOn();
   $('game').src = '../index.html?home=0&mp=1&dbn=999&evname=' + encodeURIComponent('Hit Now') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); };
@@ -1755,3 +1759,15 @@ setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
   window.__phOn = on; document.body.classList.toggle('phPlay', on);
   if (on) { try { if (V.on) voiceLeave(); } catch (e) { } }
   else { try { drawLobby(); } catch (e) { } try { lChatKey = ''; drawLChat(); } catch (e) { } try { if (cur) drawChat(); } catch (e) { } } }, 1000);
+
+/* DW 2026-12-14: phones and iPads. The lobby plus the game frame were too much memory for one iPhone tab ("a problem repeatedly occurred"),
+   so on phones the game takes over the whole tab for a turn; lobby/phoneturn.js (loaded by the game when mpTop=1) posts the scores and comes back. */
+function phoneGo(turn, n, evname) {
+  try { sessionStorage.setItem('sbPhTurn', JSON.stringify(turn)); } catch (e) { }
+  try { voiceLeave(); } catch (e) { }
+  const emu = Q.get('emu');
+  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
+}
+const PTV = '108';
+try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
+if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
