@@ -1366,8 +1366,7 @@ $('prGo').onclick = () => { if (playing) return; const h = $('prHit').value; if 
    /* {hr, sw, long} of this Hit Now session */
 function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game').contentWindow.__DB; if (D && D.st && D.st.list) p = D.st.list[0]; } catch (e) { }
   if (p) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
-  const n = pracN || { hr: 0, sw: 0, long: 0 }, el = $('pracCount'), k = n.hr + '|' + n.sw + '|' + n.long; if (el.dataset.k === k) return; el.dataset.k = k;   /* only touch the page when the count changes */
-  el.innerHTML = '⚾ Home runs: <b>' + n.hr + '</b> of ' + n.sw + ' pitch' + (n.sw === 1 ? '' : 'es') + (n.sw ? ' (' + Math.round(100 * n.hr / n.sw) + '%)' : '') + (n.long ? ' · longest <b>' + n.long + '</b> ft' : ''); }
+  /* DW 2026-12-13/14: no lobby count on screen any more (the game's own Home Run Derby box shows it; this one covered the update banner) */ }
 setInterval(pracRead, 400);
 function hrPracEnd() { if (!hrPrac) return; pracRead(); hrPrac = false; $('play').classList.remove('hrprac'); show('pracCount', false);
   const n = pracN; pracN = null; if (n && n.sw) { const t = document.createElement('div'); t.className = 'muted'; t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:16px';
