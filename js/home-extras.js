@@ -34,7 +34,15 @@ try{
 (function(){
   const DIR='parks/pics/';
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
-  const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);   /* llpoff 2026-12-07 */
+  const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
+  /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','night','ssp','sspReal','ssp2Real','wvcReal','wvc']);
+  const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
+  const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
+      for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }
+      if(id==='hsPark'){ const was=sel.__dbOn; sel.__dbOn=on;   /* DW 2026-12-15: the derby starts on Champions Stadium (Built) */
+        if(on && (was!==true) && sel.value!=='cs3' || on && !DERBY.has(sel.value)){ sel.value='cs3'; sel.dispatchEvent(new Event('change',{bubbles:true})); } } } };
+  __every(derbyFilter,400);   /* llpoff 2026-12-07 */
   const css=document.createElement('style'); css.textContent=`
 .fpBtn{font:inherit;background:#18222e;color:inherit;border:1px solid #2c3a4a;border-radius:6px;padding:3px 8px;cursor:pointer;max-width:340px;text-align:left;display:inline-flex;flex-direction:column;gap:1px}
 .fpBtn:hover{border-color:#6fb4ff}
@@ -75,7 +83,8 @@ try{
     sel.style.display='none'; sel.parentNode.insertBefore(btn,sel.nextSibling); document.body.appendChild(pan); label();
     sel.addEventListener('change',label);
     const fill=()=>{ pan.innerHTML='';
-      [...sel.options].forEach(o=>{ const r=document.createElement('div'); r.className='fpRow'+(o.value===sel.value?' on':'');
+      try{ derbyFilter(); }catch(e){}
+      [...sel.options].forEach(o=>{ if(o.hidden) return; const r=document.createElement('div'); r.className='fpRow'+(o.value===sel.value?' on':'');
         const nm=o.textContent;
         [['plate','Batter and pitcher view'],['field','Full field']].forEach(([v,t])=>{ const im=document.createElement('img'); im.loading='lazy'; im.alt=t; im.title=t+' (click to pop out)';
           im.src=DIR+o.value+'_'+v+'.jpg'; im.onerror=()=>{ im.style.visibility='hidden'; };
