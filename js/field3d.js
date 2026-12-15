@@ -43,7 +43,7 @@ const PARKS={
   cro57:{ name:'Crosley 1957 (Transformed)', LF:328, LC:380, CF:387, RC:370, RF:342, wallH:a=>a<11.6?14:6, grass:true, wallCol:[0.55, 1.2, 0.75] },   /* DW 2026-11-19 */
   cro57Real:{ name:'Crosley 1957 (Real)', LF:328, LC:380, CF:387, RC:370, RF:342, wallH:a=>a<11.6?14:6, grass:true, wallCol:[0.55, 1.2, 0.75], photo:true, groundPhoto:true, dirt:[216,164,105] },   /* DW 2026-11-19: from his picture, its own grass and dirt (players and bases taken off) */
   wvc:{ name:'West Valley College (Transformed)', LF:310, LC:365, CF:385, RC:365, RF:325, wallH:a=>a<-25.7?26:8, grass:false, wallCol:[0.16,0.24,0.62] },   /* DW 2026-11-20: turf, navy fence, tall wall in left (26 ft and 8 ft are estimates from his picture) */
-  wvcReal:{ name:'West Valley College (Real)', LF:310, LC:365, CF:385, RC:365, RF:325, wallH:a=>a<-27.35?26:8, grass:false, noNumCover:true, photo:true, groundPhoto:true, dirt:[92,71,73] },   /* DW 2026-11-20: from his aerial picture: its own turf, wall and trees */
+  wvcReal:{ name:'West Valley College (Real)', numSame:true, LF:310, LC:365, CF:385, RC:365, RF:325, wallH:a=>a<-27.35?26:8, grass:false, noNumCover:true, photo:true, groundPhoto:true, dirt:[92,71,73] },   /* DW 2026-11-20: from his aerial picture: its own turf, wall and trees */
   hou:{ name:'Houston (Transformed)', LF:315, LC:362, CF:409, RC:373, RF:326, wallH:a=>a<-22?19:a<-11?22:a<20?10:7, hardWall:a=>a<-11, grass:true, wallCol:[0.5,1.1,0.8] },   /* DW 2026-11-20: our own built park with the Houston MLB park's distances and wall heights */
   houReal:{ name:'Houston (Real)', LF:315, LC:362, CF:409, RC:373, RF:326, wallH:a=>a<-22?19:a<-11?22:a<20?10:7, hardWall:a=>a<-11, grass:true, wallCol:[0.5,1.1,0.8], photo:true },   /* DW 2026-11-20: his picture for the walls, stands and roof; our own grass (the picture is too low to lift its ground) */
   cs:{ name:'Champions Stadium (Transformed)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, wallCol:[0.22,0.8,0.75] },   /* DW 2026-11-22: ESPN Wide World of Sports Champions Stadium, our own built park: grass, teal wall, 8 ft (measured against a player at the wall in his left-field photo) */
@@ -262,7 +262,9 @@ function paintWallNumbers(tex,P,LX,RX){
     const a=(PARK.signAt&&PARK.signAt[a0]!=null)?PARK.signAt[a0]:a0, x=LX+(a+45)*(RX-LX)/90;
     let cy=ca(P.cut,x), wy=P.wt!=null?ca(P.wt,x):cy-30;
     if(PARK.numFoot){ const f=wallFootAt(g,x*sx,wy*sy,cy*sy,sx); if(f) cy=f/sy; const tp=wallTopAt(g,x*sx,wy*sy,cy*sy,sx); if(tp!=null && tp<wy*sy) wy=tp/sy; }   /* DW 2026-12-15: the cut line runs along the grass, below the warning track; put the number on the wall itself, above its real foot */
-    const bh=(cy-wy)*sy; if(bh<4) continue;
+    let bh=(cy-wy)*sy; if(bh<4) continue;
+    if(PARK.numSame){ const all=[-43,-22.5,0,22.5,43].map(q=>{ const qa=(PARK.signAt&&PARK.signAt[q]!=null)?PARK.signAt[q]:q, qx=LX+(qa+45)*(RX-LX)/90, qc=ca(P.cut,qx); return (qc-(P.wt!=null?ca(P.wt,qx):qc-30))*sy; }).sort((p,q)=>p-q), med=all[2];
+      if(bh>med*1.2){ wy=cy-med/sy; bh=med; } }   /* DW 2026-12-15: a sign on a taller stretch of wall (West Valley's left field) is the same size as the others, at the same height off the ground */
     const ph=Math.min(bh*0.8, 60*sx), pw=ph*2.4, X=x*sx, Y=(wy*sy+cy*sy)/2;
     const x0=Math.max(0,Math.round(X-pw/2)), y0=Math.max(0,Math.round(Y-ph/2)), w=Math.round(pw), h=Math.round(ph);
     if(PARK.sspNum){ sspPaintSign(g,X,Y-(cy-wy)*sy*0.12,bh,String(d)); continue; }
