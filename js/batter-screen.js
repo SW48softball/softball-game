@@ -474,6 +474,11 @@ function applyWeather(){ const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('
   $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; $('wxChangeVal').textContent=c+'%';
   if(F3D.ready) F3D.call('setWeather', {temp:t, hum:h, change:c, day:wxIsDay()}); }
 for(const id of ['wxTemp','wxHum','wxChange']) $(id).oninput=applyWeather;
+/* windkeep 2026-12-15 (DW): the Wind change % you pick is kept (it went back to 30% after any reload, e.g. the automatic switch to Light
+   Graphics, and a picked 20 mph wind with 0% change then drifted to 16 mph). Not in lobby games (mp=1): the lobby sets the wind for everyone. */
+{ const MP=/[?&]mp=1/.test(location.search);
+  if(!MP){ try{ const c=localStorage.getItem('sbWxChange'); if(c!=null && c!=='' && isFinite(+c)) $('wxChange').value=String(Math.max(0,Math.min(100,+c))); }catch(e){} }
+  $('wxChange').addEventListener('input',()=>{ if(!MP) try{ localStorage.setItem('sbWxChange',$('wxChange').value); }catch(e){} }); }
 /* wxday 2026-12-15 DW: 'Day games have a higher chance of heat and humidity.' Each game rolls its own temperature and humidity: day parks lean hot and muggy,
    night parks milder. Houston has its roof closed (72 F, 50%). Online lobby events (mp=1) use fixed values so every hitter gets the same weather. The sliders still override. */
 function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); return /^(melDay|dea2Real|ssp2Real|arlReal|aubReal|bakReal|benReal|cenReal|comReal|llpReal)$/.test(id); }
