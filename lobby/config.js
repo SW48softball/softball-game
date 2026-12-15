@@ -12,4 +12,4 @@ const EMU = { apiKey: 'demo-key', authDomain: 'demo-derby.firebaseapp.com', proj
 export const FIREBASE_CONFIG = /[?&]emu=/.test(location.search) ? EMU : LIVE;
 
 /* DW 2026-12-10: sign-ups (name + email) are also sent to DW's Google Sheet through his Apps Script web app. Paste its /exec URL here. */
-export const SHEET_URL = '';
+export const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwcTvXoO9NSZ5_1sbfRclUv9Foi93mAKPidJDv2ZsM0TyfKALLysTy0uDw1vkZsyKdM/exec';

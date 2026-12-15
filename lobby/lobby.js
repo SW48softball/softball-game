@@ -7,7 +7,7 @@ import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
-import { FIREBASE_CONFIG, SHEET_URL } from './config.js';
+import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 import { OPTS } from './options.js?v=457';
 import * as CP from './compass.js?v=7';
 
