@@ -28,7 +28,14 @@ try{
   function cur(){ var d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; }
   function active(){ var d=DB.st, q=cur(); return !!(DB.on && q && !q.lim && !d.tb && (q.sw|0)===0 && (q.tkAll|0)===0 && (q.wu|0)<WN && !window.__wuOff); }
   window.__wuActive=active; window.__wuLive=function(){ return !!W.ball; };
-  function look(b){ if(!b || b.done || b.__wu || b.__nwu) return; if(W.ball && b!==W.ball && DB.st && !DB.st.over){ try{ fin(); }catch(e){ console.error('warmup fin',e); } } if(!W.ball && active()){ var q=cur(); b.__wu=(q.wu|0)+1; W.ball=b; if(b.__wu===WN) setTimeout(function(){ try{ window.__wuSay&&window.__wuSay('Okay. The next pitch starts the round.'); }catch(e){} },500); if(real===b) real=null;
+  /* wugo 2026-12-15 (DW): "The next pitch starts the live round" after the 2nd warm-up: as a hit ball is about to land
+     (0.7 s before), or as soon as the pitch ends when it is taken or missed */
+  function wuGo(b){ var t0=performance.now(), endAt=0, said=false, iv=setInterval(function(){ try{
+      var now=performance.now(), fl=window.__lastFl, say=function(){ said=true; clearInterval(iv); try{ window.__wuSay&&window.__wuSay('The next pitch starts the live round!'); }catch(e){} };
+      if(said) return clearInterval(iv); if(now-t0>15000) return say();
+      if(fl && fl.start>=t0-50 && fl.landed && fl.landed.t>0){ if(now>=fl.start+fl.landed.t*1000-700) say(); return; }
+      if(b.done || W.ball!==b){ if(!endAt) endAt=now; else if(now-endAt>(b.hit?4000:250)) say(); } }catch(e){ clearInterval(iv); } },50); }   /* contact: the field view (and its flight) starts ~0.4 s after the hit */
+  function look(b){ if(!b || b.done || b.__wu || b.__nwu) return; if(W.ball && b!==W.ball && DB.st && !DB.st.over){ try{ fin(); }catch(e){ console.error('warmup fin',e); } } if(!W.ball && active()){ var q=cur(); b.__wu=(q.wu|0)+1; W.ball=b; if(b.__wu===WN) wuGo(b); if(real===b) real=null;
       SNAP={hr:q.hr, pts:q.pts, hd:q.hd, long:q.long, bon:q.bon}; DB.moneyNow=false; window.__goldBall=false; q.pn=0; } else b.__nwu=1; }
   /* a warm-up ball is never handed to the derby's pitch counter: DB.cur reads null while it is live */
   Object.defineProperty(DB,'cur',{configurable:true, get:function(){ return real; }, set:function(v){ try{ look(v); }catch(e){} if(v && v.__wu){ real=null; } else real=v; }});
