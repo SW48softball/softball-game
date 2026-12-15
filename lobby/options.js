@@ -238,6 +238,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Lasorda Legacy Park (Transformed) (LF-205, LC-220, CF-225, RC-220, RF-205)"
 ],
 [
+"melDay",
+"Melbourne Day (LF-325, LC-365, CF-385, RC-365, RF-325)"
+],
+[
 "night",
 "Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
