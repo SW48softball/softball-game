@@ -1644,7 +1644,7 @@ $('report').onclick = () => {
   show('mRep'); $('mRepX').onclick = () => show('mRep', false);
   $('repSend').onclick = async () => { const t = $('repText').value.trim(); if (t.length < 3) { $('repMsg').textContent = 'Please type what happened first.'; return; }
     $('repSend').disabled = true; $('repMsg').textContent = 'Sending…';
-    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: t.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
+    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: t.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'report', name: me.name || '', text: t.slice(0, 1500), info: info.slice(0, 600) }) }).catch(() => { }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
     catch (e) { $('repMsg').textContent = 'Could not send it.' + (contactMail ? ' Please email DW at ' + contactMail + ' instead.' : ' Please try again in a minute.'); }
     finally { $('repSend').disabled = false; } }; };
 
