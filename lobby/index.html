@@ -6,10 +6,11 @@
    (the game crashed back to the lobby on his iPhone). ?phone=1 still lets a tester try. */
 (function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
   var mob=ios||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
-  var ok=false; try{ if(/[?&]phone=1/.test(location.search)) localStorage.setItem('sbPhoneOk','1'); ok=localStorage.getItem('sbPhoneOk')==='1'; }catch(e){}
+  var ok=true; /* DW 12-14 "Phone works" + "Make it live": phones and iPads are open to everyone */ try{ if(/[?&]phone=1/.test(location.search)) localStorage.setItem('sbPhoneOk','1'); ok=localStorage.getItem('sbPhoneOk')==='1'; }catch(e){}
   window.__lbMob=mob;
   /* DW 12-14: his Home Screen icon opened a regular game, not the lobby. On iOS drop the manifest so the icon opens the page it was saved from (apple-mobile-web-app-capable keeps it full screen). */
   if(ios){ var mf=document.querySelector('link[rel=manifest]'); if(mf) mf.remove(); }
+  return;   /* gate open (DW 12-14 "Make it live"); the page below is kept in case phones ever need to be shut off again */
   if(!mob||window.top!==window||ok||/[?&](phone|mp)=1/.test(location.search)) return;
   try{ window.stop(); }catch(e){}
   var url=location.href.split('#')[0], any=url+(url.indexOf('?')<0?'?':'&')+'phone=1';
@@ -406,7 +407,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 111</div>
-<script type="module" src="lobby.js?v=111"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 112</div>
+<script type="module" src="lobby.js?v=112"></script>
 </body>
 </html>
