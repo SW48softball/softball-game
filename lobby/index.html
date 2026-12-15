@@ -179,7 +179,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- 1. name -->
 <div id="vName" class="wrap hide">
-  <div class="top"><h1>DW's Slowpitch 27 · Home Run Derby</h1><a href="../" class="pill" style="text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:8px">← Game home screen</a></div>
+  <div class="top"><h1>DW's Slowpitch 27 · Home Run Derby</h1><a href="../" id="gameHomeLink" class="pill" style="text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:8px;display:none">← Game home screen</a><script>try{ if(localStorage.getItem('sbOwner')==='1') document.getElementById('gameHomeLink').style.display=''; }catch(e){}</script></div>
   <div class="card" style="max-width:440px">
     <h2 class="cond" style="font-size:24px" id="nameH">Type your name to enter the lobby</h2>
     <div id="acTabs" class="hide" style="display:flex;gap:6px;margin-bottom:10px"><button id="acUp" class="go" title="First time here: pick your username and sign up with your email">Sign up</button><button id="acIn" title="Already signed up: sign in with your email and password">Sign in</button></div>
@@ -413,7 +413,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 119</div>
-<script type="module" src="lobby.js?v=119"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 120</div>
+<script type="module" src="lobby.js?v=120"></script>
 </body>
 </html>
