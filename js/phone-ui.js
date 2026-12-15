@@ -17,25 +17,31 @@
    +'#phPause.on{background:#c8102e;border-color:#fff}'
    +'html.phoneUI #exitBtn{pointer-events:auto!important}'   /* phonefix 2026-12-15: the header is pointer-events none on phones; Close game must still take taps */
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
-   +'html.phoneUI #ctBox, html.phoneUI #wuTag{pointer-events:none!important;cursor:default!important}'
+   +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
    +'html.phoneUI #pauseBanner{cursor:pointer!important}';
   document.head.appendChild(st);
-  /* phonefix 2026-12-15 (DW: "moving things around the screen seem to mess them up"): no dragging on phones/iPads.
-     Every box stays in its phone spot; saved spots from earlier drags are cleared; a tap on PAUSED resumes. */
-  try{ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(/^sb(XY_|PauseXY|DerbyXY|DerbyResXY|BpResXY|SprXY)/.test(k)) localStorage.removeItem(k); } }catch(e){}
-  var NODRAG={keyOv:1,pauseBanner:1,derbyHud:1,bpHud:1,ctBox:1,wuTag:1,psbPanel:1,drillPanel:1,sprBox:1,result:1};
-  window.addEventListener('pointerdown',function(e){ try{ var path=e.composedPath?e.composedPath():[e.target], hit=null;
-      for(var j=0;j<path.length;j++){ var n=path[j]; if(!n||!n.tagName) continue; if(/^(BUTTON|INPUT|SELECT|TEXTAREA|A|LABEL)$/.test(n.tagName)) return; if(n.id&&NODRAG[n.id]){ hit=n; break; } }
-      if(!hit) return; e.stopPropagation(); e.preventDefault();
-      if(hit.id==='pauseBanner' && window.__setPaused) window.__setPaused(false); }catch(x){} },true);
-  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
+  /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
+     After a drag, a turn of the phone or the address bar coming and going, any box that ends up partly off the screen is pulled back inside it. */
+  var KEEP=['keyOv','pauseBanner','derbyHud','bpHud','ctBox','wuTag','phHud'];
+  function keepIn(){ try{ var W=innerWidth, H=innerHeight; for(var i=0;i<KEEP.length;i++){ var el=document.getElementById(KEEP[i]); if(!el||el.style.display==='none'||!el.style.left) continue;
+        var r=el.getBoundingClientRect(); if(!r.width) continue; var dx=0, dy=0;
+        if(r.width<=W){ if(r.left<0) dx=-r.left; else if(r.right>W) dx=W-r.right; } if(r.height<=H){ if(r.top<0) dy=-r.top; else if(r.bottom>H) dy=H-r.bottom; }
+        if(dx||dy){ var cs=getComputedStyle(el); el.style.left=((parseFloat(cs.left)||0)+dx)+'px'; el.style.top=((parseFloat(cs.top)||0)+dy)+'px'; } } }catch(e){} }
+  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem('sbXY_wuTag')) return; if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width||!b.width) return;
       if(a.left<b.right && a.right>b.left && a.bottom>b.top-6 && a.top<b.bottom){ var t=parseFloat(getComputedStyle(w).top)||0; w.style.top=Math.max(4,t-(a.bottom-b.top+8))+'px'; } }catch(e){} }
-  function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap here or RESUME to play'; }catch(e){} }
+  function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap to play · drag to move'; }catch(e){} }
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button>';
     document.body.appendChild(hud);
+    /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
+    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'); if(v){ hud.style.right='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
+    hud.style.pointerEvents='auto'; hud.style.touchAction='none'; var dr=null;
+    hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
+    hud.addEventListener('pointermove',function(e){ if(!dr) return; hud.style.right='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
+    var end=function(){ if(!dr) return; dr=null; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([parseFloat(hud.style.left)/innerWidth,parseFloat(hud.style.top)/innerHeight])); }catch(e){} };
+    hud.addEventListener('pointerup',end); hud.addEventListener('pointercancel',end);
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
@@ -46,6 +52,6 @@
       if(k===last) return; last=k;
       hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=(d&&d.over?'FINAL':'PITCHES LEFT')+'<i>'+(d&&d.over?'':left)+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074; PAUSE'; }catch(e){} }
-  function tick(){ upd(); unclash(); pzText(); }
+  function tick(){ upd(); unclash(); keepIn(); pzText(); }
   function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every) window.__every(tick,250); else setInterval(tick,250); }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();
