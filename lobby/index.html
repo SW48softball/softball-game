@@ -71,7 +71,8 @@ label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
 .teams .t{background:#0b121b;border:1px solid var(--line);border-radius:8px;padding:8px}
 .teams .t h3{font-size:17px;color:var(--gold);display:flex;justify-content:space-between;align-items:center}
 .teams .t h3 a{font:12px Barlow;color:var(--blue);cursor:pointer}
-.teams label{display:flex;gap:6px;align-items:center;color:var(--ink);margin:3px 0;font-size:14px}
+.teams label{display:flex;gap:6px;align-items:center;color:#9aa7b4;margin:3px 0;font-size:14px}
+.teams label.top{color:#fff;font-weight:700}
 .teams input{width:auto}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
 table{width:100%;border-collapse:collapse}
@@ -267,9 +268,9 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 
 <!-- create event -->
 <div id="mCreate" class="modal hide"><div class="card">
-  <h2 class="cond" style="font-size:26px" id="cTitle">Create an event</h2>
+  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="cTitle">Create an event</h2><button class="go" id="cGoTop">Create</button></div>
   <div class="row" id="cLgRow">
-    <div><label for="cLg">Single event or league</label><select id="cLg" title="A single event stands alone. A league event adds to that league's standings and win-loss records."><option value="" selected>Single event</option></select></div>
+    <div><label for="cLg">Kind of event</label><select id="cLg" title="Practice events count for nothing. HR Derby events count for your unofficial rating. League events add to that league's standings."><option value="" selected>Single event</option></select></div>
     <div id="cLgNameRow" style="display:none"><label for="cLgName">League name</label><input id="cLgName" maxlength="40" placeholder="Thursday Night League" title="Name your new league. It is saved for you with all its stats."></div>
   </div>
   <div class="row">
@@ -277,7 +278,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="row">
     <div><label for="cName">Event name</label><input id="cName" maxlength="40" placeholder="Wednesday Derby"></div>
-    <label id="cOffRow" style="display:none;margin-top:6px;gap:8px;align-items:center;cursor:pointer" title="Owner only: the winner goes on the official winners list and qualifies for the February 10 Championship"><input id="cOfficial" type="checkbox" style="width:auto"> 🏆 Official Wednesday Derby (winner qualifies for the Championship)</label>
     <div><label for="cPwOn">Event/League Password</label><select id="cPwOn"><option value="0" selected>No password needed</option><option value="1">Needs a password to join</option></select></div>
     <div id="cPwRow" style="display:none"><label for="cPw">Event/League Password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
@@ -316,6 +316,8 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
   </div>
+  <div class="muted dOnly" id="cBonusNote" style="font-size:13px;margin:-2px 0 8px;line-height:1.45"><b style="color:var(--gold)">Champions bonus points</b> (Champions Stadium only, added to a home run): clear the flags or the center field wall (clock tower, clock, scoreboard, batter's eye, video board) = <b>+2</b>. Hit off the flags, a flag pole or the center field wall = <b>+1</b>. No bonus for Helmer's Wall.
+  </div>
   <div class="row">
     <div><label for="cAnn">Announcer</label><select id="cAnn"><option value="brodie" selected>Brodie (pro voice)</option><option value="browser">Browser voice</option></select></div>
     <div><label for="cMusic">Derby music</label><select id="cMusic"><option value="0" selected>Off</option><option value="1">On</option></select></div>
@@ -342,13 +344,17 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 </div></div>
 
 <!-- leagues (DW 2026-12-10) -->
-<div id="mPrac" class="modal hide"><div class="card" style="max-width:560px">
+<div id="mPrac" class="modal hide"><div class="card" style="max-width:720px">
   <h2 class="cond" style="font-size:28px">⚾ Hit Now</h2>
-  <div class="muted" style="margin-bottom:10px">Pick a hitter, field and ball, then click <b>Hit</b>. Hit as long as you want: your home runs and pitches are counted at the bottom of the screen. Nothing is saved. Click <b>✕ Close game</b> (or Exit) when you are done.</div>
-  <div><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
+  <div class="muted" style="margin-bottom:10px">Practice one hitter as long as you want, or play a whole derby by yourself, hitting for every hitter you tick. Nothing is saved and no ratings change. Click <b>✕ Close game</b> (or Exit) when you are done.</div>
+  <div><label for="prType">Type</label><select id="prType" title="Practice one hitter, or play a whole derby by yourself, hitting for every hitter"><option value="prac">Practice, one hitter (endless pitches)</option><option value="rounds">Derby by myself: Rounds (top hitters move on)</option><option value="bracket">Derby by myself: Bracket (head to head)</option><option value="compass">Derby by myself: Compass bracket (everyone keeps hitting)</option></select></div>
+  <div id="prOneRow" style="margin-top:8px"><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
+  <div id="prMultiRow" class="hide" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label for="prN">Pitches per hitter</label><select id="prN"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div><button id="prClear" style="padding:4px 10px;font-size:13px">Clear all</button></div>
+    <label style="margin-top:6px">Hitters (you hit for every ticked hitter)</label><div class="teams" id="prTeams" style="max-height:38vh;overflow:auto"></div></div>
   <div style="margin-top:8px"><label for="prPark">Field</label><select id="prPark" title="The ballpark (Champions Stadium Built to start)"></select></div>
   <div style="margin-top:8px"><label for="prBall">Ball</label><select id="prBall" title="The softball (Stadium to start)"></select></div>
-  <div style="margin-top:8px"><label for="prWind">Wind</label><select id="prWind" title="The wind for your practice"><option value="calm">No wind</option><option value="random">Random wind</option></select></div>
+  <div style="margin-top:8px"><label for="prPit">Pitcher</label><select id="prPit" title="Who pitches to you"></select></div>
+  <div style="margin-top:8px;display:flex;gap:10px"><div style="flex:2"><label for="prWind">Wind</label><select id="prWind" title="The wind"></select></div><div style="flex:1" id="prMphRow"><label for="prMph">Speed</label><select id="prMph"></select></div></div>
   <div class="muted" id="prErr" style="color:#ff6b6b;margin-top:6px"></div>
   <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:14px"><button id="prCancel" title="Back to the lobby">Cancel</button><button class="go hitPulse" id="prGo" title="Go to the batter screen and start hitting">⚾ HIT</button></div>
 </div></div>
@@ -407,7 +413,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 117</div>
-<script type="module" src="lobby.js?v=117"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 118</div>
+<script type="module" src="lobby.js?v=118"></script>
 </body>
 </html>
