@@ -186,7 +186,7 @@ window.__ldp&&__ldp(92)
 try{
 /* DW 2026-12-04: phonetic spellings for the announcer */
 (function(){
-  const KEY='sbPhonetic'; const DEF={"Mike Macenko": "Mike Muh-senk-o", "Tyler Ervine": "Tyler Irvine", "F Quincy Latimore II": "Quincy Latimore", "Erik Nevoso": "Erik Navoso", "Filip Cabell-Washington": "Filip Washington", "Jerry Williams": "Sport Williams", "Johnathon Williams": "John Williams", "Nicholas Guillen": "Neeco Guillen", "William Harris": "Bishop Harris", "Carlos Abrigo": "Carlos uhbreego", "Chris Anninos": "Chris uhnninos", "John Radich": "John Rad-ich", "Patrick Center": "Kyle Center"};   /* saynames2 2026-12-10: DW's list, for everyone */ let MAP={}; try{ MAP=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){} for(const k in DEF) if(!(k in MAP)) MAP[k]=DEF[k];
+  const KEY='sbPhonetic'; const DEF={"Mike Macenko": "Mike Muh-senk-o", "Tyler Ervine": "Tyler Irvine", "F Quincy Latimore II": "Quincy Latimore", "Erik Nevoso": "Erik Navoso", "Filip Cabell-Washington": "Filip Washington", "Jerry Williams": "Sport Williams", "Johnathon Williams": "John Williams", "Nicholas Guillen": "Neeco Guillen", "William Harris": "Bishop Harris", "Carlos Abrigo": "Carlos uhbreego", "Chris Anninos": "Chris uhnninos", "John Radich": "John Rad-ich", "Patrick Center": "Kyle Center", "Phil Matte": "Phil Mat"};   /* saynames2 2026-12-10: DW's list, for everyone */ let MAP={}; try{ MAP=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){} for(const k in DEF) if(!(k in MAP)) MAP[k]=DEF[k];
   const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(MAP)); }catch(e){} RE=null; };
   const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   let RE=null, PAIRS=[];
