@@ -4,7 +4,7 @@
   python3 tools/phone_assets.py --all   rebuild every copy
 Computers never load anything in phone/. The game only picks a phone/ file when PHONE_LITE is on AND the file is listed in
 window.__ASSET_H (ship.py hashes phone/ too), so a missing copy just falls back to the full file.
-- players/rw_<k>.js (swing sheets) and rw_<k>_bat.js (bat masks): exactly half size. The sheet file also sets
+- players/rw_<k>.js (swing sheets) and rw_<k>_bat.js (bat masks): 35% size (RWK). The sheet file also sets
   window.__RWS[k]=0.5, so the game marks the picture __s=0.5 (frame boxes stay the same, as liteImg did on phones before).
 - parks/<id>.js: 3D park textures (field, fieldHi, grassT, dirtT, trees, smoky, skyband: longest side 2048; sky: 4096).
   'photo', 'dw', 'sign', 'json', 'fonts' are left as they are (their pixel positions are used by the code).
@@ -37,6 +37,7 @@ def todo(rel):
     if not ALL and SRC.get(rel)==h and os.path.exists(os.path.join(ROOT,'phone',rel)): return None
     return h
 done=[]
+RWK=0.35   # DW 2026-12-14: 'dummy down the swings' on phones/iPads (was 0.5)
 # 1) swing sheets + bat masks
 for p in sorted(glob.glob(os.path.join(ROOT,'players','rw_*.js'))):
     rel='players/'+os.path.basename(p); h=todo(rel)
@@ -44,9 +45,9 @@ for p in sorted(glob.glob(os.path.join(ROOT,'players','rw_*.js'))):
     s=open(p,encoding='utf-8').read(); bat=rel.endswith('_bat.js')
     m=re.search(r'window\.__RW(?:SRC|BAT)\["([^"]+)"\]',s); key=m.group(1) if m else None
     def rep(mm):
-        r=shrink(mm.group(2),scale=0.5,q=90); return '"'+r[0]+'"'
+        r=shrink(mm.group(2),scale=RWK,q=90); return '"'+r[0]+'"'
     t=DATA.sub(rep,s)
-    if not bat and key: t+=';(window.__RWS=window.__RWS||{})["'+key+'"]=0.5;'
+    if not bat and key: t+=';(window.__RWS=window.__RWS||{})["'+key+'"]='+str(RWK)+';'
     out(rel,t); SRC[rel]=h; done.append(rel); json.dump(SRC,open(STAMP,'w'),indent=0,sort_keys=True)
 # 2) parks
 KEYMAX={'field':2048,'fieldHi':2048,'grassT':2048,'dirtT':2048,'trees':2048,'smoky':2048,'skyband':2048,'sky':4096}
