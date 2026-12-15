@@ -3511,7 +3511,7 @@ function autoPick(){ const b=S.balls|0, k=S.strikes|0, R=Math.random, col=()=>{ 
       try{ const pb=document.getElementById('pauseBanner'), quiet=window.__paused && !(pb && pb.style.display!=='none') && !(window.__slRec && window.__slRec.playing) && !document.getElementById('recView');
         if(quiet){ if(!window.__qpAt) window.__qpAt=rn; else if(rn-window.__qpAt>4000){ window.__qpAt=0; window.__setPaused(false,true); } } else window.__qpAt=0;   /* DW 2026-11-22: pitcher stuck after Test stats */
         if(window.__pbWarm){ if(!window.__pwAt) window.__pwAt=rn; else if(rn-window.__pwAt>15000){ window.__pwAt=0; window.__pbWarm=false; } } else window.__pwAt=0; }catch(e){}
-      return; } const now=performance.now(); if(!idleAt){ idleAt=now+(window.__derbyOn?300:1800+Math.random()*900); return; }
+      if(S.pitchInFlight) window.__pifAt=Date.now(); return; } const now=performance.now(); if(!idleAt){ idleAt=now+(window.__derbyOn?Math.max(300,2700-(Date.now()-(window.__pifAt||0))):1800+Math.random()*900); return; }   /* takegap 2026-12-15 (DW): derby, after a take or a swing-and-miss wait ~2.7 s from the end of the pitch (a ball in play already takes longer) */
     if(now<idleAt) return; if(!window.__derbyOn && window.speechSynthesis && speechSynthesis.speaking && now<idleAt+6000) return;   /* DW 2026-12-02: derby, no waiting */
     idleAt=0; selectTarget(autoPick()); }catch(e){} },200); }
 setTimeout(()=>{ try{ const ab=$('annBtn'); if(!ab||$('btnAutoPitch')) return; const bt=document.createElement('button'); bt.id='btnAutoPitch'; bt.type='button'; bt.title='The computer picks where each pitch goes. Turn it off to pick with Q W E / A S D / Z X C / F';

@@ -461,7 +461,7 @@ try{
 try{
 /* annquiet 2026-12-11 */(function(){
   function vis(e){ if(!e||!e.isConnected) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0'; }
-  function quiet(){ if(document.getElementById('ldBar')) return true;
+  function quiet(){ if(window.__annForce>0) return false; /* annsay 2026-12-15: the lobby's own lines (window.__annSay) always play */ if(document.getElementById('ldBar')) return true;
     var h=document.querySelector('#teamPick.home'); if(h && !h.querySelector('.dbChamp') && vis(h)) return true; return false; }
   window.__annQuiet=quiet; window.__annDropped=0;
   function gate(o,k){ try{ var f=o&&o[k]; if(typeof f!=='function'||f.__aq) return; var g=function(){ if(quiet()){ window.__annDropped++; return; } return f.apply(this,arguments); }; g.__aq=1; o[k]=g; }catch(e){} }
@@ -831,4 +831,48 @@ try{ (function(){
         if(window.__paused && !document.getElementById('gpuPop') && window.__setPaused) window.__setPaused(false); }
       was=on; }catch(e){} }
   if(window.__every) window.__every(tick,250); else setInterval(tick,250);
+})();
+
+/* annsay + dbintro 2026-12-15 (DW, lobby): window.__annSay(text) speaks a line through the announcer (Brodie clips for hitter names
+   he has, browser voice for the rest, volume sliders apply) and returns a Promise that resolves when he is done.
+   window.__dbIntro (or ?intro= on the URL) = a line said after Play Ball and before the first pitch of a derby turn
+   (ahead of the warm-ups); the first pitch waits for it, then it is cleared. */
+(function(){
+  var BRK=function(){ return window.__BR; };
+  var slug=function(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
+  var wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+  function talking(){ var B=BRK(); try{ return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); }catch(e){ return false; } }
+  function idle(cap){ var t0=Date.now(); return new Promise(function(res){ (function f(){ if(!talking() || Date.now()-t0>cap) return res(); setTimeout(f,120); })(); }); }
+  function annOn(){ try{ return typeof ANN==='undefined' || ANN.on!==false; }catch(e){ return true; } }
+  function useBr(){ var B=BRK(); try{ return !!(B && B.active && B.active()); }catch(e){ return false; } }
+  /* split "DW2, you're hitting as Ryan Harvey, against Evie and Jeremy Fry." into text / name-clip pieces */
+  function split(text){ var B=BRK(), out=[], buf='', w=String(text).split(/(\s+)/), i=0;
+    if(!useBr()) return [{t:text}];
+    while(i<w.length){ var hit=null;
+      if(w[i].trim()) for(var n=4;n>=2&&!hit;n--){ var span=[], k=i, c=0; while(k<w.length && c<n){ span.push(w[k]); if(w[k].trim()) c++; k++; } if(c<n) continue;
+          var raw=span.join(''), core=raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.]+$/g,'').replace(/\.$/,''), key='name_'+slug(core);
+          if(B.has && B.has(key)) hit={key:key, raw:raw, core:core, len:k-i}; }
+      if(hit){ var pre=hit.raw.slice(0,hit.raw.indexOf(hit.core)), post=hit.raw.slice(hit.raw.indexOf(hit.core)+hit.core.length);
+        buf+=pre; if(buf.trim()) out.push({t:buf}); buf=''; out.push({k:hit.key,t:hit.core}); buf=post; i+=hit.len; }
+      else { buf+=w[i]; i++; } }
+    if(buf.replace(/[\s.,!?]+/g,'')) out.push({t:buf}); return out; }
+  function sayText(t){ return new Promise(function(res){ var done=false, fin=function(){ if(!done){ done=true; res(); } };
+      try{ var u=new SpeechSynthesisUtterance(t.replace(/^[\s,;:]+/,'').trim()); u.__br=1; try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05;
+        u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ return fin(); }
+      setTimeout(fin, t.length*95+2500); }).then(function(){ return idle(4000); }); }
+  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return sayText(t); } return wait(150).then(function(){ return idle(6000); }); }
+  window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
+    return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
+      parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
+
+  try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,240); }catch(e){}
+  var saying=false, seenT=null, seenAt=0;
+  function tick(){ try{ var t=window.__dbIntro, D=window.__DB; if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
+      if(t!==seenT){ seenT=t; seenAt=Date.now(); }
+      if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
+      D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
+      if(saying) return;
+      if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+      saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
+  if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
