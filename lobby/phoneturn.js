@@ -5,6 +5,9 @@
    The turn details come from sessionStorage sbPhTurn, written by the lobby just before it opened the game. */
 (function () {
   if (window.__phTurnOn) return; window.__phTurnOn = true; window.__phTurnOwnsExit = true;
+  let ready = null, lastRow = null;   /* declared first: Close game during Hit Now used them before they existed */
+  /* DW 12-14: Close game did nothing on his iPhone: the phone layout turns taps off for the whole top bar (header pointer-events none), so turn them back on for this button. */
+  try { const st = document.createElement('style'); st.textContent = '#exitBtn{pointer-events:auto!important}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
   let T = null; try { T = JSON.parse(sessionStorage.getItem('sbPhTurn') || 'null'); } catch (e) { }
   const Q = new URLSearchParams(location.search), emu = Q.get('emu');
   const back = (extra) => { try { sessionStorage.removeItem('sbPhTurn'); } catch (e) { }
@@ -17,6 +20,8 @@
     try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
     flush().finally(() => back()); };
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
+  /* on phones the game's touch code cancels the click after a tap, so a finger lifting on Close game also counts */
+  addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
   addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
   if (!T) { back(); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
   if (T.hitnow) return;   /* Hit Now: no scores, just the way back */
@@ -26,7 +31,7 @@
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
   const TURN_MS = 5 * 60e3, MAC = 'Mike Macenko';
-  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false, lastRow = null, ready = null;
+  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
