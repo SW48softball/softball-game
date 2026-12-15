@@ -472,8 +472,16 @@ wxSync();
 /* DW: weather. Heat, humidity and daylight take life out of the ball; Wind change % = the chance the wind shifts each time it's checked (every 8-22 s) */
 function applyWeather(){ const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
   $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; $('wxChangeVal').textContent=c+'%';
-  if(F3D.ready) F3D.call('setWeather', {temp:t, hum:h, change:c, day:!NIGHT}); }
+  if(F3D.ready) F3D.call('setWeather', {temp:t, hum:h, change:c, day:wxIsDay()}); }
 for(const id of ['wxTemp','wxHum','wxChange']) $(id).oninput=applyWeather;
+/* wxday 2026-12-15 DW: 'Day games have a higher chance of heat and humidity.' Each game rolls its own temperature and humidity: day parks lean hot and muggy,
+   night parks milder. Houston has its roof closed (72 F, 50%). Online lobby events (mp=1) use fixed values so every hitter gets the same weather. The sliders still override. */
+function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); return /^(melDay|dea2Real|ssp2Real|arlReal|aubReal|bakReal|benReal|cenReal|comReal|llpReal)$/.test(id); }
+(function wxRoll(){ try{ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''), day=wxIsDay(), mp=new URLSearchParams(location.search).get('mp')==='1';
+  const g=()=>{ let u=0; for(let i=0;i<6;i++) u+=Math.random(); return (u-3)/0.707; }, cl=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
+  let t, h; if(/^hou/.test(id)){ t=72; h=50; } else if(mp){ t=day?86:72; h=day?60:50; }
+  else if(day){ t=cl(86+7*g(),68,102); h=cl(62+13*g(),30,95); } else { t=cl(74+6*g(),58,90); h=cl(55+12*g(),25,90); }
+  $('wxTemp').value=t; $('wxHum').value=h; $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; }catch(e){} })();
 $('hitterSelect').onchange=()=>{ HITTER=HITTERS[$('hitterSelect').value]||HITTERS.b2L; batterMode='stance'; batterT0=performance.now(); renderCount(); $('hitterSelect').blur(); };
 function applyPV(){ const h=Number($('pvH').value), b=Number($('pvB').value); $('pvHVal').textContent=h.toFixed(1)+' ft'; $('pvBVal').textContent=b.toFixed(1)+' ft'; setPlateView(h,b); }
 if(NIGHT){ $('pvH').oninput=applyPV; $('pvB').oninput=applyPV;
