@@ -18,7 +18,8 @@
     flush().finally(() => back()); };
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
   addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
-  if (!T || T.hitnow) return;   /* Hit Now: no scores, just the way back */
+  if (!T) { back(); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
+  if (T.hitnow) return;   /* Hit Now: no scores, just the way back */
 
   /* the game's derby end card and "The Home Run Derby Champion is ..." call are not the event's result */
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
