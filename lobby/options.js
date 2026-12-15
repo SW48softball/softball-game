@@ -1,5 +1,5 @@
 /* game options for the lobby (read from the game's own home screen, v352; regenerate with /mnt/project-files/derby-lobby/regen_options.js when hitters, parks or pitchers change) */
-export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenReal','llp','llpReal'],
+export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal'],
 "teams": [
 [
 "2026 Dan Smith",
@@ -194,14 +194,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenR
 "Connie Mack (Transformed) (LF-334, LC-387, CF-447, RC-390, RF-329)"
 ],
 [
-"cro47Real",
-"Crosley 1947 (Real) (LF-328, LC-380, CF-387, RC-383, RF-366)"
-],
-[
-"cro47",
-"Crosley 1947 (Transformed) (LF-328, LC-380, CF-387, RC-383, RF-366)"
-],
-[
 "cro57Real",
 "Crosley 1957 (Real) (LF-328, LC-380, CF-387, RC-370, RF-342)"
 ],
@@ -220,10 +212,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenR
 [
 "dea",
 "Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
-],
-[
-"fenReal",
-"Fenway (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"
 ],
 [
 "fen",
@@ -250,8 +238,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','fenR
 "Lasorda Legacy Park (Transformed) (LF-205, LC-220, CF-225, RC-220, RF-205)"
 ],
 [
+"melDay",
+"Melbourne Day (LF-325, LC-365, CF-385, RC-365, RF-325)"
+],
+[
 "night",
-"Night park (LF-325, LC-365, CF-385, RC-365, RF-325)"
+"Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
 [
 "ssp4",
