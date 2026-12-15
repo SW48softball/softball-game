@@ -1,6 +1,7 @@
 {
   "name": "DW's Slowpitch 27 Home Run Derby",
   "short_name": "Slowpitch 27",
+  "id": "./?phone=1",
   "start_url": "./?phone=1",
   "scope": "../",
   "display": "fullscreen",

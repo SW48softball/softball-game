@@ -8,6 +8,8 @@
   var mob=ios||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   var ok=false; try{ if(/[?&]phone=1/.test(location.search)) localStorage.setItem('sbPhoneOk','1'); ok=localStorage.getItem('sbPhoneOk')==='1'; }catch(e){}
   window.__lbMob=mob;
+  /* DW 12-14: his Home Screen icon opened a regular game, not the lobby. On iOS drop the manifest so the icon opens the page it was saved from (apple-mobile-web-app-capable keeps it full screen). */
+  if(ios){ var mf=document.querySelector('link[rel=manifest]'); if(mf) mf.remove(); }
   if(!mob||window.top!==window||ok||/[?&](phone|mp)=1/.test(location.search)) return;
   try{ window.stop(); }catch(e){}
   var url=location.href.split('#')[0], any=url+(url.indexOf('?')<0?'?':'&')+'phone=1';
@@ -404,7 +406,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 108</div>
-<script type="module" src="lobby.js?v=108"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 109</div>
+<script type="module" src="lobby.js?v=109"></script>
 </body>
 </html>
