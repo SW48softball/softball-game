@@ -34,7 +34,7 @@ try{
 (function(){
   const DIR='parks/pics/';
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
-  const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','fenReal','llp','llpReal']);   /* llpoff 2026-12-07 */
+  const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);   /* llpoff 2026-12-07 */
   const css=document.createElement('style'); css.textContent=`
 .fpBtn{font:inherit;background:#18222e;color:inherit;border:1px solid #2c3a4a;border-radius:6px;padding:3px 8px;cursor:pointer;max-width:340px;text-align:left;display:inline-flex;flex-direction:column;gap:1px}
 .fpBtn:hover{border-color:#6fb4ff}
