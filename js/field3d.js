@@ -3875,9 +3875,9 @@ function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
 }catch(e){} }
 window.__impactSound=impactSound;
 let flight=null, camMode='fixed'; const __chase=()=>!!(window.__playLive || ((window.__derbyOn||window.__bpOn) && flight && !flight.__camDone));   /* dbfollow 2026-12-14 */
-// DW: the ball flies less in the heat and humidity, and during the day (the ball goes soft); neutral = 70 F, 40% humidity, night
+// DW: the ball flies less in the heat and humidity, and during the day (the ball goes soft), and farther in cool, dry air; neutral = 70 F, 40% humidity, night
 function setWeather(o){ Object.assign(WEATHER,o); WEATHER.temp=Number(WEATHER.temp); WEATHER.hum=Number(WEATHER.hum); WEATHER.change=Number(WEATHER.change); if(WEATHER.change>0 && WIND.mode && WIND.mode!=='random' && WIND.next===Infinity) WIND.next=0; }
-function weatherMul(){ return 1 - 0.009*Math.max(0,(WEATHER.temp-70)/10) - 0.0008*Math.max(0,WEATHER.hum-40) - (WEATHER.day?0.01:0); }
+function weatherMul(){ const t=Math.max(50,Math.min(105,WEATHER.temp)), h=Math.max(10,Math.min(100,WEATHER.hum)); return 1 - 0.009*(t-70)/10 - 0.0008*(h-40) - (WEATHER.day?0.01:0); }   /* wxcool 2026-12-15 DW: cooler, drier air helps the softball as much as heat and humidity hurt it (same slope, gain stops at 50 F / 10%) */
 const WIND_EFFECT=0.45, WIND_CROSS=1.8, WIND_SOFT=1.4, WIND_LOW=0.7, WIND_REF_H=60, SLICE_CHANCE=0.4, CROSS_DRAG=0.8, HEAD_GROW=0.05, TAIL_SOFT=2.0;   // share of the flag-height wind the ball actually feels (tuned to DW: never past 490, ~390 for top hitters into a 10 mph wind)
 const GB_OF_R=130*((typeof BASE_FT!=='undefined'?BASE_FT:75)/75);   /* DW 2026-11-24: where the infield ends and the outfield grass starts, for grounders (ft from home) */
 function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windDir=WIND.dir, opts={}){
