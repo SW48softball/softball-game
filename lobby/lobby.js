@@ -1787,6 +1787,6 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa === pb) return;   /* a tie goes to a hit-off */
   const k = cur.eid + '|' + skOf(st) + '|' + mo.m.g; if (saidRes[k]) return; saidRes[k] = 1;
   const myN = ME === MACU ? MAC : me.name, txt = (pa > pb ? myN + ' beat ' + mo.name + ', ' + ptsW(pa) + ' to ' + pb : mo.name + ' beat ' + myN + ', ' + ptsW(pb) + ' to ' + pa) + '.';
-  const w = gameWin(); if (w && typeof w.__annSay === 'function') { annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
+  const w = gameWin(); if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   if (window.speechSynthesis && !window.__phOn) { const u = new SpeechSynthesisUtterance(txt); speechSynthesis.speak(u); } } catch (e) { } }
 setInterval(resultSay, 500);
