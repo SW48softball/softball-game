@@ -1990,3 +1990,7 @@ function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(
     d.ondblclick = () => fieldBig(d.dataset.v, o && o.textContent); });
   function mark(scroll) { st.querySelectorAll('.fPic').forEach(d => { const on = d.dataset.v === sel.value; d.classList.toggle('on', on); if (on && scroll) d.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }); }
   mark(true); }
+
+/* DW 2026-12-16: "I dont want this white bubble ever": no browser autofill lists on any lobby text box (chat, names), also ones made later */
+(function () { const off = r => { try { r.querySelectorAll('input:not([autocomplete]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea:not([autocomplete])').forEach(i => i.setAttribute('autocomplete', 'off')); } catch (e) { } };
+  off(document); let t = 0; new MutationObserver(() => { if (!t) t = setTimeout(() => { t = 0; off(document); }, 300); }).observe(document.body, { childList: true, subtree: true }); })();

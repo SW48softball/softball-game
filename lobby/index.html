@@ -239,7 +239,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div class="muted" style="font-size:12px">Talk with everyone in the lobby. Opening an event switches you to that event's voice. Wear headphones so voices don't echo.</div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby chat</h2>
       <div class="chat" id="lChat"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="lChatIn" maxlength="200" placeholder="Say something to everyone"><button id="lChatGo">Send</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="lChatIn" autocomplete="off" maxlength="200" placeholder="Say something to everyone"><button id="lChatGo">Send</button></div>
     </div>
   </div>
 </div>
@@ -283,7 +283,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       </div>
       <h2 class="cond" style="font-size:22px;margin-top:14px">Event chat</h2>
       <div class="chat" id="chat"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
     </div>
   </div>
 </div>
@@ -293,13 +293,13 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="cTitle">Create an event</h2><button class="go" id="cGoTop">Create</button></div>
   <div class="row" id="cLgRow">
     <div><label for="cLg">Kind of event</label><select id="cLg" title="Practice events count for nothing. HR Derby events count for your unofficial rating. League events add to that league's standings."><option value="" selected>Single event</option></select></div>
-    <div id="cLgNameRow" style="display:none"><label for="cLgName">League name</label><input id="cLgName" maxlength="40" placeholder="Thursday Night League" title="Name your new league. It is saved for you with all its stats."></div>
+    <div id="cLgNameRow" style="display:none"><label for="cLgName">League name</label><input id="cLgName" autocomplete="off" maxlength="40" placeholder="Thursday Night League" title="Name your new league. It is saved for you with all its stats."></div>
   </div>
   <div class="row">
     <div style="display:none"><label for="cKind">Event type</label><select id="cKind"><option value="derby" selected>Home Run Derby</option><option value="bp">Batting practice (everyone in the lobby can watch you live)</option><option value="psb">Pitching sandbox (everyone in the lobby can watch you live)</option></select></div>
   </div>
   <div class="row">
-    <div><label for="cName">Event name</label><input id="cName" maxlength="40" placeholder="Tonight's Derby"></div>
+    <div><label for="cName">Event name</label><input id="cName" autocomplete="off" maxlength="40" placeholder="Tonight's Derby"></div>
     <div><label for="cPwOn">Event/League Password</label><select id="cPwOn"><option value="0" selected>No password needed</option><option value="1">Needs a password to join</option></select></div>
     <div id="cPwRow" style="display:none"><label for="cPw">Event/League Password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
@@ -395,7 +395,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- password -->
 <div id="mPw" class="modal hide"><div class="card" style="max-width:380px">
   <h2 class="cond" style="font-size:24px" id="pwTitle">Password</h2>
-  <label for="pwIn">Event/League Password</label><input id="pwIn" type="password" maxlength="40">
+  <label for="pwIn">Event/League Password</label><input id="pwIn" type="password" autocomplete="new-password" maxlength="40">
   <div class="err" id="pwErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button id="pwCancel">Cancel</button><button class="go" id="pwGo">Join</button></div>
 </div></div>
@@ -436,7 +436,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 147</div>
-<script type="module" src="lobby.js?v=147"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 148</div>
+<script type="module" src="lobby.js?v=148"></script>
 </body>
 </html>
