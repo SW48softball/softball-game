@@ -191,10 +191,14 @@ $('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('
 $('rename').onclick = () => ACCT ? acShow('ren') : showName();
 
 /* ---------- presence ---------- */
+let presH = '';   /* DW 2026-12-16: what each user is doing: 't' = hitting his turn, 'p' = Hit Now, '' = sitting */
+setInterval(() => { if (!presRef || !me) return; const h = playing ? 't' : hrPrac ? 'p' : ''; if (h !== presH) { presH = h; update(presRef, { h: h || null }).catch(() => { }); } }, 1000);
+function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e ? (e.name || 'an event') : 'an event';
+  return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 function setPresence(ev) {
   presRef = ref(db, 'presence/' + me.uid);
   onDisconnect(presRef).remove();
-  presEv = ev || null; return set(presRef, { name: me.name, t: serverTimestamp(), ev: ev || null, rd: myR.derby ? myR.derby.r : null, ro: myR.off ? myR.off.r : null, rg: myR.game ? myR.game.r : null });
+  presEv = ev || null; return set(presRef, { name: me.name, t: serverTimestamp(), ev: ev || null, h: presH || null, rd: myR.derby ? myR.derby.r : null, ro: myR.off ? myR.off.r : null, rg: myR.game ? myR.game.r : null });
 }
 
 /* ---------- 2. lobby ---------- */
@@ -215,10 +219,16 @@ function enterLobby() {
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
+function drawEvOn() { if (!$('evOnList')) return; const ppl = Object.entries(lobbyPeople);
+  try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
+    $('evOnCount').textContent = '(' + ppl.length + ')';
+    $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
+}
 function drawLobby() { if (window.__phOn) return;
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + '</span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
+  drawEvOn();
   voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
@@ -332,6 +342,8 @@ async function openEvent(eid, isNew) {
   if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || Object.keys(pl0).length < maxU))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
   watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; drawEvent(); });
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); });   /* DW 2026-12-16: who is in the lobby, seen from inside an event */
+  watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
   watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); drawEvent(); maybePlay(); drawChat(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
 function alertGone() { LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
@@ -343,7 +355,7 @@ $('leave').onclick = async () => {
 
 function stage() { const d = cur.data, st = d.state || {}; return st; }
 function drawEvent() {
-  if (!cur) return;
+  if (!cur) return; drawEvOn();
   try { $('board').closest('table').style.display = ''; } catch (e) { }
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {}, isHost = ev.host === me.uid;
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
@@ -826,6 +838,14 @@ window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playi
   rpt: { send(eid, slot, key) { const c = cur; cur = { eid }; try { rpSendStart(slot, key, 'skip'); } finally { cur = c; } }, stop: () => rpSendStop(), watch: (eid, slot, box) => rpWatch(eid, slot, box, 0, slot), unwatch: () => rpUnwatch(), html: liveHtml, get RV() { return RV; } } };   /* tests */
 
 /* ---------- lobby chat ---------- */
+let invAt = 0;
+$('evInvite').onclick = () => { if (!cur) return; const b = $('evInvite');
+  if (Date.now() - invAt < 30000) { b.textContent = '📣 Sent. Wait a few seconds to send again'; return; }
+  if (mutedMsg()) return;
+  const nm = (cur.ev && cur.ev.name) || 'my event', pw = cur.ev && cur.ev.hasPw;
+  invAt = Date.now();
+  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat('📣 Come join my event "' + nm + '"! Find it under Events in the lobby and click Join.' + (pw ? ' (It needs a password: ask me.)' : '')).slice(0, 200), at: serverTimestamp() })
+    .then(() => { b.textContent = '📣 Invite sent to the lobby chat'; setTimeout(() => { b.textContent = '📣 Invite the lobby to this event'; }, 4000); }).catch(() => { invAt = 0; }); };
 $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
   if (mutedMsg()) { $('lChatIn').value = t; return; }
   push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
