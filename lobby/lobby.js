@@ -980,7 +980,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
 const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'hou', 'night', 'melDay', 'ssp', 'sspReal', 'ssp2Real', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
-const TOP_HIT = new Set(['Kyle Pearson', 'Tyler Ervine', 'Ryan Harvey', 'Jeremy Yates', 'Phil Matte', 'Don Walsh', 'Austyn Dawe', 'Joseph Capparelli', 'Everett Williams', 'Travis Clark', 'Joe Bennett', 'Steele Lewis', 'Buddy Wolf', 'Bradley Jones', 'Greg Connell', 'Jason Matusik']);   /* DW 2026-12-16: top 16 by baseball-field HR per trip 2023-2026 (150+ PA) */
+const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champions, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click();
 const OFFP = v => (OPTS.off || []).includes(v);   /* greyed-out fields in the game: never load them */
 const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
