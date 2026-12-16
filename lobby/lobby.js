@@ -426,7 +426,7 @@ function drawEvent0() {
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
-    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut, start ' + roundName(plan, r + 1)) : 'Start';
+    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut (top ' + ((plan[r + 1] | 0) || '?') + ' move on), start ' + roundName(plan, r + 1)) : 'Start';
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
     $('hStart').disabled = r < 0 ? (n < needN || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
@@ -1088,7 +1088,7 @@ function fillSetup() {
   $('cPark').onchange = () => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
   put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || ''); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
-  $('cMph').oninput(); $('cChg').oninput(); $('cWind').onchange(); $('cPark').onchange();
+  $('cMph').oninput(); $('cChg').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { }
 }
 function setupText(st) {
   if (!st) return '';
@@ -1222,7 +1222,7 @@ function myStatus(d, st, sc, alive, players, ME = me.uid) {
   }
   const rows = roundRows(d, st, r), k = rows.findIndex(x => x.u === ME), left = rows.filter(x => !x.done).length;
   if (st.status === 'done' || (d.state || {}).champ) return '';
-  if (st.status === 'hitting' && mineSc.done) return '<div style="margin-top:6px"><b>' + rn + ' done:</b> ' + (mineSc.pts ?? mineSc.hr ?? 0) + ' points, #' + (k + 1) + ' of ' + rows.length + ' right now.' + (left ? ' Waiting for ' + left + ' more hitter' + (left === 1 ? '' : 's') + '.' : ' Everyone is done; the host makes the cut next.') + '</div>';
+  if (st.status === 'hitting' && mineSc.done) return '<div style="margin-top:6px"><b>' + rn + ' done:</b> ' + (mineSc.pts ?? mineSc.hr ?? 0) + ' points, #' + (k + 1) + ' of ' + rows.length + ' right now.' + (left ? ' Waiting for ' + left + ' more hitter' + (left === 1 ? '' : 's') + '.' : ' Everyone is done; the host makes the cut next.') + ((plan[r + 1] | 0) ? ' Top ' + (plan[r + 1] | 0) + ' make ' + roundName(plan, r + 1) + '.' : '') + '</div>';
   if (r > 0 && st.status === 'hitting') return '<div style="margin-top:6px;color:var(--green)"><b>You made ' + rn + '!</b></div>';
   return '';
 }
@@ -1388,8 +1388,8 @@ function popResults(d, st, players, assign, cfg, ev) {
         us.map(u => { const t = tot[u] || {}; return '<tr' + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + CP.ordinal(fin[u]) + '</td><td>' + esc((players[u] || {}).name || '?') + '</td><td>' + pl(assign[u]) + '</td><td class="n">' + (t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + '</td><td class="n">' + (t.long ? t.long + ' ft' : '') + '</td></tr>'; }).join('') + '</tbody></table>'; } catch (e) { } }
     body = stand + '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
   } else {
-    const rows = roundRows(d, st, r);
-    body = '<table><tbody>' + rows.map((x, k) => '<tr><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + PTS(x) + ' pts</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td></tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
+    const rows = roundRows(d, st, r), nCut = r < plan.length - 1 ? (plan[r + 1] | 0) : 0;   /* DW 2026-12-16: how many made it, and the line */
+    body = (nCut && rows.length > nCut ? '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-bottom:6px">Top ' + nCut + ' made ' + roundName(plan, r + 1) + '</div>' : '') + '<table><tbody>' + rows.map((x, k) => '<tr' + (nCut && k === nCut - 1 && rows.length > nCut ? ' data-cut="1"' : '') + '><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + PTS(x) + ' pts</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td></tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
   }
   const macNext = !st.mac && cfg.mac && r >= plan.length - 1 && ev.status !== 'done';
   $('mResT').innerHTML = title; $('mResB').innerHTML = body;
@@ -1469,7 +1469,7 @@ $('hrPrac').onclick = () => { if (playing) return;
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champions Stadium (Built) and the Stadium ball to start; then whatever he picked last */
   const pick = (id, v) => { if (v != null && [...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); };
-  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3');
+  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3'); try { fieldStrip('prPark'); } catch (e) { }
   pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', LS('sbPracPit') || ''); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8');
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
@@ -1970,3 +1970,20 @@ setInterval(() => { if (!pcT) return; try {
       + '</ul>' + (!good && !lite ? '<button type="button" class="pcBtn" id="pcLiteGo" style="margin-top:8px">Turn on Light graphics</button>' : '')
     : '<div>The check could not finish (the game was paused or in the background). Keep the game on screen and try again.</div>');
   try { const x = w.document.getElementById('smPop'); if (x) x.remove(); } catch (e) { } } catch (e) { console.error('pcTest', e); } }, 500);
+
+/* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
+   field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
+const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'hou', 'melDay', 'night', 'ssp', 'ssp2Real', 'sspReal', 'wvc', 'wvcReal']);
+const fPic = v => 'fields/' + v + '.webp?v=1';
+function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
+  m.innerHTML = '<div class="fbIn"><img src="' + fPic(v) + '" alt=""><div class="fbN">' + esc(name || v) + '</div><div class="muted" style="font-size:13px">Click anywhere to close</div></div>'; m.classList.add('on'); }
+function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(selId + 'Pics');
+  if (!st) { st = document.createElement('div'); st.id = selId + 'Pics'; st.className = 'fStrip'; (sel.closest('.row') || sel.closest('div') || sel.parentElement).after(st);
+    sel.addEventListener('change', () => mark(true)); sel.addEventListener('input', () => mark(true)); sel.addEventListener('keyup', () => mark(true)); }
+  const opts = [...sel.options].filter(o => !o.disabled && FIELD_PICS.has(o.value));
+  st.innerHTML = opts.map(o => '<div class="fPic" data-v="' + esc(o.value) + '" title="' + esc(o.textContent) + ' (click to pick)"><img loading="lazy" src="' + fPic(o.value) + '" alt=""><span>' + esc(o.textContent.replace(/\s*\(.*$/, '')) + '</span><b class="fz" title="Open it big">⤢</b></div>').join('');
+  st.querySelectorAll('.fPic').forEach(d => { const o = opts.find(x => x.value === d.dataset.v);
+    d.onclick = e => { if (e.target.classList.contains('fz')) { fieldBig(d.dataset.v, o && o.textContent); return; } sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); mark(false); };
+    d.ondblclick = () => fieldBig(d.dataset.v, o && o.textContent); });
+  function mark(scroll) { st.querySelectorAll('.fPic').forEach(d => { const on = d.dataset.v === sel.value; d.classList.toggle('on', on); if (on && scroll) d.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }); }
+  mark(true); }

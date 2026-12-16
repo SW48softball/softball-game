@@ -64,6 +64,18 @@ label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
 .muted{color:var(--dim)}
 .people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
+.fStrip{grid-column:1/-1;min-width:0;max-width:100%;display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;margin:4px 0 6px;scroll-snap-type:x proximity}
+.fPic{position:relative;flex:0 0 150px;cursor:pointer;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#0b1520;scroll-snap-align:center}
+.fPic img{display:block;width:150px;height:84px;object-fit:cover}
+.fPic span{display:block;font-size:11px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fPic.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+.fPic .fz{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:5px;padding:0 6px;font-size:15px;line-height:20px}
+.fPic .fz:hover{background:var(--gold);color:#111}
+#fBig{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#fBig.on{display:flex}
+#fBig .fbIn{max-width:92vw;text-align:center}
+#fBig img{max-width:92vw;max-height:80vh;border-radius:10px;border:2px solid var(--gold)}
+#fBig .fbN{font:700 22px 'Barlow Condensed',system-ui,sans-serif;color:var(--gold);margin-top:6px}
 @keyframes dFl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.03)}}
 .dFlash{margin:8px 0;padding:10px 14px;border-radius:10px;border:3px solid var(--gold);background:#2a2208;color:var(--gold);font:800 26px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-align:center;animation:dFl 1s ease-in-out infinite}
 .dFlash.me{border-color:#4ade80;background:#0b2a17;color:#7dffaa}
@@ -424,7 +436,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 144</div>
-<script type="module" src="lobby.js?v=144"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 145</div>
+<script type="module" src="lobby.js?v=145"></script>
 </body>
 </html>
