@@ -605,9 +605,12 @@ async function startMac(d, cfg, r, u, extra) {
 const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v && v['.sv']) ? v : v === undefined ? null : v));
 $('hEnd').onclick = async () => {
   const st = cur.data.state || {}, sc = (cur.data.scores || {})[skOf(st)] || {}, u = {};
-  for (const p of st.alive) if (!(sc[p] || {}).done) u[skOf(st) + '/' + p + '/done'] = true;
-  await update(ref(db, 'eventData/' + cur.eid + '/scores'), u);
-  await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' });
+  /* DW 2026-12-16 live: the database only lets each player write his own score row (anti-cheat), so marking everyone's row done failed
+     and the round never ended. Mark only my own rows; ending the round = the state says done, and the results count what everyone has. */
+  for (const p of st.alive || []) if (!(sc[p] || {}).done && (p === me.uid || p.startsWith(me.uid + '~'))) u[skOf(st) + '/' + p + '/done'] = true;
+  if (Object.keys(u).length) await update(ref(db, 'eventData/' + cur.eid + '/scores'), u).catch(() => { });
+  try { await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' }); }
+  catch (e) { alert('Could not end the round: ' + (e && e.message || e)); }
 };
 $('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
 /* the event's creator, or DW (owner), can delete it */
