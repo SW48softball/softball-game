@@ -1121,7 +1121,8 @@ try{ if(DB.on && isCp()) dbHud(); }catch(e){}
 
 { const st=document.createElement('style'); st.textContent='#derbyHud{max-height:50vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}'; document.head.appendChild(st); }   /* hudscroll 2026-12-16 (DW): the derby stats box never gets taller than half the screen; it scrolls inside */
 /* advline 2026-12-16 (DW): the derby box and the announcer say which ball is used and how many make the next round */
-window.__dbAdv=function(d){ try{ if(!d||d.over) return null; const f=d.fmt||'rounds';
+try{ const q=new URLSearchParams(location.search).get('adv'); if(q && !window.__lbAdv) window.__lbAdv=JSON.parse(q); }catch(e){}   /* lobby 122: phones pass the lobby's line as ?adv= */
+window.__dbAdv=function(d){ try{ if(!d||d.over) return null; { const L=window.__lbAdv; if(L && typeof L==='object' && L.txt) return {txt:String(L.txt), say:String(L.say||'')}; }   /* lobby turns: the lobby knows the event's cut */ const f=d.fmt||'rounds';
   if(f==='bracket'||f==='compass') return {txt:'Winner of each matchup moves on', say:'In this derby, the winner of each matchup moves on.'};
   if(f==='teams') return null;
   const pl=d.plan||[]; if(!(d.round<pl.length-1)) return null; const n=pl[d.round+1]|0; if(n<1) return null; const fin=d.round+1===pl.length-1, W=['','one','two','three','four','five','six'];
