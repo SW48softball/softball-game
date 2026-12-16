@@ -226,6 +226,7 @@ function drawEvOn() { if (!$('evOnList') || (playing && !peeking) || hrPrac) ret
     $('evOnCount').textContent = '(' + ppl.length + ')';
     $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
 }
+const evTip = { eid: null, cache: {} };
 function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
@@ -244,6 +245,13 @@ function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: 
     (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
+  /* DW 2026-12-16: hover an event to see what it's all about before joining */
+  $('evList').querySelectorAll('.ev').forEach(row => { const b = row.querySelector('button[data-eid]'); if (!b) return; const eid = b.dataset.eid;
+    row.onmouseenter = async () => { evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; evTip.cache[eid] = cfg; } catch (e) { return; } }
+      if (evTip.eid !== eid) return; const t = $('evTip'), r = row.getBoundingClientRect(), e = lobbyEvents[eid] || {};
+      t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
+      t.style.display = 'block'; const w = t.offsetWidth, h = t.offsetHeight; let x = r.right + 10, y = r.top; if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10); if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; };
+    row.onmouseleave = () => { evTip.eid = null; $('evTip').style.display = 'none'; }; });
   $('evList').querySelectorAll('button[data-live]').forEach(b => b.onclick = () => openWatch(b.dataset.live));
   drawWatch();
   $('evList').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => deleteEvent(b.dataset.del, (lobbyEvents[b.dataset.del] || {}).name));
@@ -367,6 +375,16 @@ $('leave').onclick = async () => {
 function stage() { const d = cur.data, st = d.state || {}; return st; }
 const LP = window.__lbPerf = { n: 0, ms: 0 };   /* how much drawing the event page costs (checks) */
 function drawEvent() { const t0 = performance.now(); try { drawEvent0(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
+/* the event's settings in words (event page, and the hover box on the Events list) */
+function rulesHtml(cfg, ev) {
+  return setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
+    isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on', isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
+    !isBr(cfg.fmt) && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, !isBr(cfg.fmt) && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
+    isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
+    cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
+    (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
+    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>'); 
+}
 function drawEvent0() {
   if (!cur) return; drawEvOn();
   try { $('board').closest('table').style.display = ''; } catch (e) { }
@@ -377,13 +395,7 @@ function drawEvent0() {
   const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  $('evRules').innerHTML = setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
-    isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on', isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
-    !isBr(cfg.fmt) && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, !isBr(cfg.fmt) && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
-    isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
-    cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
-    (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>'); $('evRules').innerHTML = '<b style="color:var(--gold)">Event settings:</b> ' + $('evRules').innerHTML.replace(/<br\s*\/?>/g, ' · ');   /* DW 2026-12-13: settings up under the event title */
+  $('evRules').innerHTML = rulesHtml(cfg, ev); $('evRules').innerHTML = '<b style="color:var(--gold)">Event settings:</b> ' + $('evRules').innerHTML.replace(/<br\s*\/?>/g, ' · ');   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', ...(sc[u] || {}), alive: alive.includes(u) }));
