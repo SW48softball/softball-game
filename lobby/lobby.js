@@ -238,7 +238,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: 
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
     inEv(eid) + ' here now · ' + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
-    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : e.status === 'done' ? 'Results' : 'View') + '</button>' +
+    '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'View') + '</button>' +
     (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
