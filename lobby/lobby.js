@@ -261,7 +261,7 @@ $('newEv').onclick = () => {
   lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
-    ns.map(n => '<label' + (TOP_HIT.has(n) || t === 'Legends' ? ' class="top"' : '') + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
+    ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
   /* DW 2026-12-09: remember the hitters picked last time, and a Clear all button */
   if (saved && saved.length) document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value));
@@ -1445,7 +1445,7 @@ $('hrPrac').onclick = () => { if (playing) return;
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
-    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + (TOP_HIT.has(n) || t === 'Legends' ? ' class="top"' : '') + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
+    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
     $('prClear').onclick = e => { e.preventDefault(); document.querySelectorAll('.prH').forEach(x => x.checked = false); };
     $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); };
