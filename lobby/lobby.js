@@ -416,7 +416,7 @@ function drawEvent0() {
   const pitchesNow = st.tb ? tbSw(st.tb.level) : (cfg.pitches || 10);
   const bCut = !cpMode && !st.mac && r >= 0 && ev.status !== 'done' ? (() => { const pl = st.plan || []; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })() : 0, bAlive = rows.filter(x => x.alive && !x.head).length;   /* DW 2026-12-16: cut line */
   $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="6" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag((lobbyPeople || {})[own(x.u)])) + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -1601,6 +1601,11 @@ import { SK } from './stance_keys.js?v=2';
 let myR = {}, presEv = null;
 const ELO0 = 1500, eloK = n => n < 10 ? 40 : n < 30 ? 24 : 16;
 const RTIP = 'Ratings: official / unofficial. Official = DW\'s Official Home Run Derby events only. Unofficial = HR Derby events anyone makes. Practice events count for neither. Everyone starts at 1,500; beating higher-rated players moves you up more.';
+/* DW 2026-12-16: players who left the lobby have no presence row, so read their ratings once from users/<uid>/elo (1500 / 1500 when they have none) */
+const boardRC = {};
+function boardR(u) { const p = (lobbyPeople || {})[u]; if (p) return p; if (!u || u === MACU) return null;
+  if (!(u in boardRC)) { boardRC[u] = { ro: ELO0, rd: ELO0 }; get(ref(db, 'users/' + u + '/elo')).then(s => { const e = s.val() || {}; boardRC[u] = { ro: e.off && e.off.r != null ? e.off.r : ELO0, rd: e.derby && e.derby.r != null ? e.derby.r : ELO0 }; if (cur && !playing) try { drawEvent(); } catch (er) { } }).catch(() => { }); }
+  return boardRC[u]; }
 const rTag = p => p ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--gold);font-size:12px">' + Math.round(p.ro != null ? p.ro : ELO0) + ' / ' + Math.round(p.rd != null ? p.rd : ELO0) + '</b>' : '';   /* DW 2026-12-15: official / unofficial */
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
