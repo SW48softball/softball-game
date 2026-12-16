@@ -1249,7 +1249,10 @@ function openCard(name) {
     const ld = w && w.document && w.document.getElementById('ldBar'), busy = ld && ld.isConnected && w.getComputedStyle(ld).display !== 'none' && w.getComputedStyle(ld).opacity !== '0';
     if (busy && Date.now() - t0 > 25000) { try { ld.remove(); } catch (e) { } }   /* the game's loading screen sits on top of the card */
     if (w && w.__openPlayerCard && w.document.readyState === 'complete' && !(busy && Date.now() - t0 <= 25000)) { try { if (!w.document.getElementById('lbCardCss')) { const cs = w.document.createElement('style'); cs.id = 'lbCardCss'; cs.textContent = '#teamPick.home{display:none!important}'; w.document.head.appendChild(cs); } } catch (e) { }   /* DW 2026-12-09: the card, not the game's home screen */
-    setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = ''; }, 300); return; }
+    setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = '';
+      /* DW 2026-12-16: the card's own Close showed the game underneath: when the card closes, close this window too */
+      clearInterval(openCard.iv); let seen = false; openCard.iv = setInterval(() => { try { const pw = w.document.getElementById('pcardWrap'), vis = pw && !pw.hidden && w.getComputedStyle(pw).display !== 'none';
+        if (vis) seen = true; else if (seen) { clearInterval(openCard.iv); show('mCard', false); } if (!$('mCard') || $('mCard').classList.contains('hide')) clearInterval(openCard.iv); } catch (e) { clearInterval(openCard.iv); } }, 150); }, 300); return; }
     if (Date.now() - t0 < 60000) setTimeout(go, 400); else $('mCardMsg').textContent = 'The player card did not load. Try again.'; };
   go();
 }
