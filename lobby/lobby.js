@@ -219,12 +219,12 @@ function enterLobby() {
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
-function drawEvOn() { if (!$('evOnList')) return; const ppl = Object.entries(lobbyPeople);
+function drawEvOn() { if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = Object.entries(lobbyPeople);
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = '(' + ppl.length + ')';
     $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
 }
-function drawLobby() { if (window.__phOn) return;
+function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
   $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
@@ -341,11 +341,16 @@ async function openEvent(eid, isNew) {
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
   if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || Object.keys(pl0).length < maxU))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
-  watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; drawEvent(); });
+  watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); });   /* DW 2026-12-16: who is in the lobby, seen from inside an event */
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
-  watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); drawEvent(); maybePlay(); drawChat(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
+  watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); evDraw(); maybePlay(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
+/* DW 2026-12-16 (first live event "slow and jittery"): the lobby and the game share one browser thread, and the hidden event page was
+   rebuilt every time ANY player's score changed. While I'm hitting (and not peeking with S) redraw it at most every 4 s. */
+let bgDraw = 0;
+function evDraw() { if (playing && !SIM && !peeking) { if (!bgDraw) bgDraw = setTimeout(() => { bgDraw = 0; if (cur) { drawEvent(); drawChat(); } }, 4000); return; }
+  clearTimeout(bgDraw); bgDraw = 0; drawEvent(); drawChat(); }
 function alertGone() { LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
 $('leave').onclick = async () => {
   if (cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
@@ -1422,7 +1427,7 @@ function pracRead() { if (!hrPrac) return; let p = null; try { const D = $('game
   if (p && LS('sbPracType') === 'prac' || p && !LS('sbPracType')) pracN = { hr: p.hr | 0, sw: p.sw | 0, long: Math.max(p.long | 0, (pracN && pracN.long) | 0) };
   /* DW 2026-12-13/14: no lobby count on screen any more (the game's own Home Run Derby box shows it; this one covered the update banner) */ }
 setInterval(pracRead, 400);
-function hrPracEnd() { if (!hrPrac) return; pracRead(); hrPrac = false; $('play').classList.remove('hrprac'); show('pracCount', false);
+function hrPracEnd() { if (!hrPrac) return; pracRead(); hrPrac = false; $('play').classList.remove('hrprac'); show('pracCount', false); setTimeout(() => { try { if (!cur) drawLobby(); } catch (e) { } }, 0);
   const n = pracN; pracN = null; if (n && n.sw) { const t = document.createElement('div'); t.className = 'muted'; t.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:16px';
     t.textContent = 'Hit Now: ' + n.hr + ' home run' + (n.hr === 1 ? '' : 's') + ' in ' + n.sw + ' pitches' + (n.long ? ', longest ' + n.long + ' ft' : '') + '.'; document.body.appendChild(t); setTimeout(() => t.remove(), 7000); } }
 
@@ -1794,7 +1799,7 @@ setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(pl
 let peeking = false;
 function peek(on) { if (on === peeking) return; if (on && !(playing && cur && !SIM)) return; peeking = on; $('play').classList.toggle('peek', on);
   try { const w = $('game').contentWindow; if (w && w.__setPaused) { if (on) { w.__qpAt = Date.now(); w.__setPaused(true); } else w.__setPaused(false); } } catch (e) { }
-  if (on) { try { drawEvent(); } catch (e) { } } else focusGame(); }
+  if (on) { try { drawEvent(); drawChat(); drawEvOn(); } catch (e) { } } else focusGame(); }
 setInterval(() => { if (!peeking) return; if (!playing) return peek(false); try { const w = $('game').contentWindow; if (w) { w.__qpAt = Date.now(); if (w.__setPaused && !w.__paused) w.__setPaused(true); } } catch (e) { } }, 1000);   /* the game's quiet auto-unpause must not end the pause */
 function sKey(e) { const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return; const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
