@@ -1535,7 +1535,7 @@ async function ratingsOpen() {
 }
 async function rateTop(K) {
   try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(50))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo[K] && v.elo[K].r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo[K].r, e: v.elo[K].n | 0, t: (v.timing || {})[K] }); });
-    if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">No official derbies played yet. The first is Wednesday at 9 PM Eastern.</div>'; return; }
+    if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">No official derbies played yet. The next one is tonight at 9 PM Eastern.</div>'; return; }
     rows.sort((a, b) => b.r - a.r);
     $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th><th class="n">On time</th></tr></thead><tbody>' + rows.map((x, i) => { const t = x.t || {}, n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0); return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.n) + '</td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td><td class="n">' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
@@ -1683,7 +1683,7 @@ $('report').onclick = () => {
     catch (e) { $('repMsg').textContent = 'Could not send it.' + (contactMail ? ' Please email DW at ' + contactMail + ' instead.' : ' Please try again in a minute.'); }
     finally { $('repSend').disabled = false; } }; };
 
-/* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official Wednesday derby ----------
+/* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official derby (nightly since 2026-12-16) ----------
    results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
    Only events with 2+ real players count. The Leaders box reads results from the last 8 days. */
 async function resSave(d, st, cfg, ev) {
@@ -1725,17 +1725,17 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
     '<h3 class="cond" style="margin-top:12px">Official winners</h3><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
     (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + esc(r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
 }
-/* the promo banner: the next official derby (every Wednesday 9 PM Eastern) */
-function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = (3 - t.getDay() + 7) % 7; if (add === 0 && n > t) add = 7; t.setDate(t.getDate() + add); return { t, ms: t - n }; }
+/* the promo banner: the next official derby (every night 9 PM Eastern; DW 2026-12-16, was Wednesdays) */
+function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = n > t ? 1 : 0;   /* DW 2026-12-16: every night */ t.setDate(t.getDate() + add); return { t, ms: t - n }; }
 function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
-  el.innerHTML = live ? '🏆 <b>The Official Wednesday Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
-    '<div style="font-size:17px">🏆 <b>Official Home Run Derby every Wednesday at 9 PM Eastern</b></div><div style="margin-top:4px">Winners qualify for the <b>Championship, Wed February 10, 2027, 9 PM ET</b>.</div><div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
+  el.innerHTML = live ? '🏆 <b>Tonight\'s Official Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
+    '<div style="font-size:17px">🏆 <b>Official Home Run Derby every night at 9 PM Eastern</b></div><div style="margin-top:4px">Winners qualify for the <b>Championship, Wed February 10, 2027, 9 PM ET</b>.</div><div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
   const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
   const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
 setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
-{ const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official Wednesday derby winners'; b.onclick = () => leadersOpen(); const a = $('myLg'); if (a) a.before(b); }
+{ const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official nightly derby winners'; b.onclick = () => leadersOpen(); const a = $('myLg'); if (a) a.before(b); }
 
 /* DW 2026-12-13 layout: big HIT NOW + CREATE EVENT, events, official banner, then a row of tabs: How to, My leagues, Leaders, Moderators.
    Account menu (⚙) holds Change username, Sign out, Check my computer and Light graphics. */
