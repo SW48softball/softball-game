@@ -717,7 +717,7 @@ try{
      +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
      +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
      +'<div class="note">Derby power = 70% Power + 30% Hitting, blended 40/60 with his baseball-field HR rate.</div>';
-   if(b.bf){ h+='<h3>Real 2024-2026 on baseball fields</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr><tr><td>Baseball fields</td><td>'+AB+'</td><td>'+H+'</td><td>'+(AB?f3(H/AB):'—')+'</td><td>'+HR+'</td><td>'+(AB?(Math.round(1000*HR/AB)/10)+'%':'—')+'</td></tr></table>'
+   if(b.bf){ h+='<h3>Real 2023-2026 on baseball fields</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr><tr><td>Baseball fields</td><td>'+AB+'</td><td>'+H+'</td><td>'+(AB?f3(H/AB):'—')+'</td><td>'+HR+'</td><td>'+(AB?(Math.round(1000*HR/AB)/10)+'%':'—')+'</td></tr></table>'
      +'<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
    else h+='<div class="note">No baseball-field line for him yet.</div>';
    var d=document.createElement('div'); d.className='dbCardOnly'; d.innerHTML=h; top.after(d);
