@@ -349,7 +349,7 @@ async function openEvent(eid, isNew) {
 /* DW 2026-12-16 (first live event "slow and jittery"): the lobby and the game share one browser thread, and the hidden event page was
    rebuilt every time ANY player's score changed. While I'm hitting (and not peeking with S) redraw it at most every 4 s. */
 let bgDraw = 0;
-function evDraw() { if (playing && !SIM && !peeking) { if (!bgDraw) bgDraw = setTimeout(() => { bgDraw = 0; if (cur) { drawEvent(); drawChat(); } }, 4000); return; }
+function evDraw() { if (playing && !SIM && !peeking && !window.__lbNoBg) { if (!bgDraw) bgDraw = setTimeout(() => { bgDraw = 0; if (cur) { drawEvent(); drawChat(); } }, 4000); return; }
   clearTimeout(bgDraw); bgDraw = 0; drawEvent(); drawChat(); }
 function alertGone() { LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
 $('leave').onclick = async () => {
@@ -359,7 +359,9 @@ $('leave').onclick = async () => {
 };
 
 function stage() { const d = cur.data, st = d.state || {}; return st; }
-function drawEvent() {
+const LP = window.__lbPerf = { n: 0, ms: 0 };   /* how much drawing the event page costs (checks) */
+function drawEvent() { const t0 = performance.now(); try { drawEvent0(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
+function drawEvent0() {
   if (!cur) return; drawEvOn();
   try { $('board').closest('table').style.display = ''; } catch (e) { }
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {}, isHost = ev.host === me.uid;
@@ -980,7 +982,7 @@ function meter(u, stream) {
   try { const src = V.ac.createMediaStreamSource(stream), an = V.ac.createAnalyser(); an.fftSize = 512; src.connect(an); V.an[u] = { an, buf: new Uint8Array(512) }; } catch (e) { }
 }
 setInterval(() => {
-  if (!V.on) return; let ch = false;
+  if (!V.on || (playing && !peeking) || hrPrac) return; let ch = false;   /* DW 2026-12-16: no talk meters while the game is on screen */
   for (const [u, m] of Object.entries(V.an)) { m.an.getByteTimeDomainData(m.buf); let s = 0; for (const v of m.buf) { const x = (v - 128) / 128; s += x * x; }
     const talk = Math.sqrt(s / m.buf.length) > 0.04 && !(u === me.uid && V.muted); if (V.level[u] !== talk) { V.level[u] = talk; ch = true; } }
   if (ch) drawVoice();
