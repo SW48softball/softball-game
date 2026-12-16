@@ -593,9 +593,10 @@ window.__dbBonusOn=()=>{ const d=DB.st; return !!(DB.on && d && d.bonus && isCh(
 /* the Champions bonus for one batted ball: called from the park with the flight */
 window.__dbChBonus=function(fl){ try{ if(!window.__dbBonusOn() || !fl || !fl.samples || !window.__chCleared) return null;
   const cl=window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h])), ht=window.__chHit?window.__chHit(fl.samples):null, hn=ht&&ht.name;
-  if(cl && (cl==='the flags' || CF_NAMES.includes(cl))) return {pts:2, what:'over '+cl};
+  /* chbonus3 2026-12-16 (DW): bonus ONLY for the middle scoreboard (its clock tower included), the video board and the batter's eye: 1 for hitting any part, 2 for going over. No flags. */
+  if(cl && CF_NAMES.includes(cl)) return {pts:2, what:'over '+cl};
   /* nohelmers 2026-12-09: no bonus for clearing Helmer's Wall (DW) */
-  if(hn && (hn==='the flags' || hn==='a flag pole' || CF_NAMES.includes(hn))) return {pts:1, what:'off '+hn};
+  if(hn && CF_NAMES.includes(hn)) return {pts:1, what:'off '+hn};
   return null; }catch(e){ return null; } };
 
 /* every player by name, from the club rosters (the derby rewrites the first lineup, so look them up here) */
@@ -939,7 +940,7 @@ function dbOpts(){ const wrap=$('hsDerby'); if(!wrap || wrap.querySelector('#hsD
    +chk('hsDbSame','Same pitches for everyone',LSg('sbDbSame')!=='0','Every hitter in a round gets the same pitches, just not in the same order')
    +chk('hsDbExtra','Last-ball homer keeps him hitting',LSg('sbDbExtra')==='1','Hit a home run on your last ball and you get another pitch, and another, until you make an out. Moneyball is off when this is on')
    +chk('hsDbMoney','Moneyball (worth 2)',LSg('sbDbMoney')==='1','One pitch to each hitter is the moneyball: a home run on it is worth 2 points')
-   +chk('hsDbBonus','Champions bonus points',LSg('sbDbBonus')==='1','Champions Stadium only: hit the flags or the center field wall = 1 point; clear the center field wall or the flags = 2 points');
+   +chk('hsDbBonus','Champions bonus points',LSg('sbDbBonus')==='1','Champions Stadium only: hit the middle scoreboard, video board or batter\'s eye = 1 point; clear one of them = 2 points');
   anchor.after(box);
   const note=wrap.querySelector('.hsNote:last-of-type'); const fixNote=()=>{ const n=$('hsDbN').value; wrap.querySelectorAll('.hsNote').forEach(x=>{ x.innerHTML=x.innerHTML.replace(/Each hitter gets \d+ pitches/,'Each hitter gets '+n+' pitches'); }); };
   const sync=()=>{ const f=$('hsDbFmt').value; $('hsDbBrRow').classList.toggle('hide',f!=='bracket'&&f!=='compass'); $('hsDbTmRow').classList.toggle('hide',f!=='teams');
