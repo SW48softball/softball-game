@@ -410,6 +410,9 @@ function drawEvent0() {
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
   { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
+  { let ot = $('ownerTake'); if (!ot) { ot = document.createElement('button'); ot.id = 'ownerTake'; ot.textContent = 'Take over hosting (owner)'; ot.title = 'For a stuck event whose host left: you become the host and your lobby moves the event on. A live Macenko Challenge switches to the computer Macenko.'; ot.style.margin = '12px 0 0 8px';
+      ot.onclick = () => { if (confirm('Take over hosting "' + ((cur.ev || {}).name || 'this event') + '"?')) takeHost(true); }; $('ownerDel').after(ot); }
+    show('ownerTake', amOwner && !isHost && ev.status === 'running'); }
   const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
   let topHost = '';
   if (isHost) {
@@ -508,8 +511,15 @@ setInterval(async () => { if (!cur || !cur.ev || !me || !me.uid) return; const e
   if (ev.status !== 'running' || !d.hb || Date.now() + srvOff - d.hb < HOST_GONE) return;   /* no heartbeat = an older host lobby: never take over */
   const pl = d.realPlayers || {}; if (!pl[me.uid]) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
-  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host'); } catch (e) { console.warn('host takeover', e && e.message); }
+  takeHost(false);
 }, 15000);
+/* DW 2026-12-16: become host of the event I'm in (automatic when the host is gone, or an owner's button). A live Macenko Challenge
+   would wait for a host who left, so after a takeover Macenko is the computer. */
+async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
+  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
+    const cfg = (cur.data || {}).config || {}; if (cfg.mac && cfg.macBy !== 'cpu') await update(ref(db, 'eventData/' + eid + '/config'), { macBy: 'cpu' }).catch(() => { });
+    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
+  } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
 const ROUND_MAX = 5 * 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
