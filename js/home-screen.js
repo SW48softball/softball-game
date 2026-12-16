@@ -780,7 +780,7 @@ function advance(d,kind,groups){ const last=d.past[d.past.length-1];
   if(kind==='final') return finish(d,[groups[0].adv[0]]);
   if(kind==='team'){ const w=groups[0].adv[0], t=d.teams.find(t=>t.mem.includes(w)); return finish(d,[t?t.name:w],true); }
   if(kind==='cut'){ const adv=groups[0].adv, old=last.list; const keep=adv.map(n=>old.find(q=>q.name===n)).sort((a,c)=>P(a)-P(c)||(a.long|0)-(c.long|0));   /* fewest first, like the real derby */
-    d.round++; const rn=_rn(d,d.round); startList(d,keep.map(q=>q.name)); try{ ANN.say(rn+'! '+d.list.map(q=>q.name).join(', ')+'.', true); }catch(e){} dbCard(rn.toUpperCase(), d.list.map(q=>q.name).join(' · '), 4500); return; }
+    d.round++; const rn=_rn(d,d.round); startList(d,keep.map(q=>q.name)); try{ const av=window.__dbAdv&&window.__dbAdv(d); ANN.say(rn+'! '+d.list.map(q=>q.name).join(', ')+'.'+(av?' '+av.say:''), true); }catch(e){}   /* advline 2026-12-16 */ dbCard(rn.toUpperCase(), d.list.map(q=>q.name).join(' · '), 4500); return; }
   if(kind==='pairs'){ const win=groups.map(g=>g.adv[0]).filter(Boolean); if(win.length<=1) return finish(d,win);
     const pairs=[]; for(let k=0;k<win.length;k+=2) pairs.push([win[k],win[k+1]||null]); d.pairs=pairs; d.round++; d.plan.push(win.length); d.rname=brName(win.length);
     const names=[]; for(const [a,b] of pairs){ if(a&&b){ const sa=d.all.indexOf(a), sb=d.all.indexOf(b); if(sa<sb) names.push(b,a); else names.push(a,b); } }   /* the lower seed hits first */
@@ -1119,6 +1119,19 @@ const _e=dbEnd; dbEnd=function(){ const r=_e.apply(this,arguments); try{ if(!isC
 try{ if(DB.on && isCp()) dbHud(); }catch(e){}
 })();
 
+{ const st=document.createElement('style'); st.textContent='#derbyHud{max-height:50vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}'; document.head.appendChild(st); }   /* hudscroll 2026-12-16 (DW): the derby stats box never gets taller than half the screen; it scrolls inside */
+/* advline 2026-12-16 (DW): the derby box and the announcer say which ball is used and how many make the next round */
+window.__dbAdv=function(d){ try{ if(!d||d.over) return null; const f=d.fmt||'rounds';
+  if(f==='bracket'||f==='compass') return {txt:'Winner of each matchup moves on', say:'In this derby, the winner of each matchup moves on.'};
+  if(f==='teams') return null;
+  const pl=d.plan||[]; if(!(d.round<pl.length-1)) return null; const n=pl[d.round+1]|0; if(n<1) return null; const fin=d.round+1===pl.length-1, W=['','one','two','three','four','five','six'];
+  return {txt:'Top '+n+' make '+(fin?'the finals':'round '+(d.round+2)), say:(n===1?'The top hitter makes ':'The top '+n+' make ')+(fin?'the finals':'round '+(W[d.round+2]||(d.round+2)))+'.'}; }catch(e){ return null; } };
+window.__dbBallSay=function(){ try{ const B=window.ballP&&window.ballP(); if(!B||!B.name) return ''; return 'This derby uses the '+String(B.name).replace(/\s*\(.*\)\s*$/,'')+' ball.'; }catch(e){ return ''; } };
+{ const _hAdv=dbHud; dbHud=function(){ const r=_hAdv.apply(this,arguments); try{ const h=document.getElementById('derbyHud'), a=window.__dbAdv(DB.st); if(h){ let el=h.querySelector('.dbAdv'); if(a){ if(!el){ el=document.createElement('div'); el.className='dbAdv'; el.style.cssText='margin:2px 0;color:#ffd23f;font-weight:700'; const w=h.querySelector('.dbWind'), t=h.querySelector('h3'); if(w) w.after(el); else if(t) t.after(el); else h.prepend(el); } el.textContent=a.txt; } else if(el) el.remove(); } }catch(e){} return r; }; }
+{ let seen=0; __every(()=>{ try{ const d=DB.st; if(!DB.on||!d||d.annAdv||d.over) return; if(d.round!==0||d.i!==0||(d.list[0]&&(d.list[0].sw|0)>0)){ d.annAdv=1; return; }
+    const pb=document.querySelector('.playball'), busy=window.__paused || document.querySelector('#teamPick.home') || (pb && pb.offsetParent!==null);
+    if(busy){ seen=0; return; } if(++seen<3) return; d.annAdv=1; try{ dbSave(); }catch(e){}
+    const a=window.__dbAdv(d), t=[window.__dbBallSay(), a?a.say:''].filter(Boolean).join(' '); if(t) ANN.say(t,false); }catch(e){ console.error('advline',e); } },500); }   /* said once when a new derby starts */
 if(window.__homeHold) showHome('load');
 })();
 
