@@ -660,7 +660,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
@@ -1800,7 +1800,7 @@ function phoneGo(turn, n, evname) {
   try { sessionStorage.setItem('sbPhTurn', JSON.stringify(turn)); } catch (e) { }
   try { voiceLeave(); } catch (e) { }
   const emu = Q.get('emu');
-  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
+  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
 const PTV = '111';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
@@ -1813,7 +1813,15 @@ function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.c
   return { m, o, name: ((d.players || {})[o] || {}).name || '', hit: (d.assign || {})[o] || '' }; } catch (e) { return null; } }
 function introTxt(slot, hitter) { const nm = slot === MACU ? MAC : me.name, mo = matchOf(slot);
   return nm + ", you're hitting as " + hitter + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.'; }
-setInterval(() => { if (!playing || playing.practice || playing.introSet || SIM) return; const w = gameWin(); if (!w) return; try { w.__dbIntro = introTxt(playing.slot, playing.hitter); playing.introSet = 1; } catch (e) { } }, 200);
+setInterval(() => { if (!playing || playing.practice || playing.introSet || SIM) return; const w = gameWin(); if (!w) return; try { w.__dbIntro = introTxt(playing.slot, playing.hitter); w.__lbAdv = advTxt(); playing.introSet = 1; } catch (e) { } }, 200);
+/* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
+   knows one hitter, so the lobby hands it the line as window.__lbAdv (phones: ?adv=), same shape as the game's __dbAdv: {txt, say}. */
+function advTxt() { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
+  if (st.cp) return { txt: 'Winner of each matchup moves on', say: 'In this derby, the winner of each matchup moves on.' };
+  const pl = st.plan || [], r = st.round | 0; if (!(r < pl.length - 1)) return null; const n = pl[r + 1] | 0; if (n < 1) return null;
+  const fin = r + 1 === pl.length - 1, W = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+  return { txt: 'Top ' + n + ' make ' + (fin ? 'the finals' : 'round ' + (r + 2)), say: (n === 1 ? 'The top hitter makes ' : 'The top ' + n + ' make ') + (fin ? 'the finals' : 'round ' + (W[r + 2] || (r + 2))) + '.' }; } catch (e) { return null; } }
+
 let annBusy = null; const saidRes = {}, ptsW = n => n + (n === 1 ? ' point' : ' points');
 function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur.data, st = d.state || {}; if (!st.cp || st.mac) return;
   const ME = (playing && playing.slot) || me.uid, mo = matchOf(ME); if (!mo) return;
