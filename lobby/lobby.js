@@ -425,7 +425,7 @@ function drawEvent0() {
     $('hStart').disabled = r < 0 ? (n < needN || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
     $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick ? 'Start the hitter draft, then start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
-      : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself 7 minutes after it started; "End round now" ends it sooner. Both count what they have.' : '';
+      : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself 5 minutes after it started; "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
     if (between && autoNext.key !== akey) { clearInterval(autoNext.iv); autoNext = { key: akey, at: Date.now() + AUTO_MS, iv: setInterval(() => {
@@ -435,7 +435,7 @@ function drawEvent0() {
       $('hostNote').textContent = 'Next step starts by itself in ' + left + ' s (or press the button).'; }, 500) }; }
     if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
     /* DW 2026-12-16 live: a player who never opens his game (or leaves) never posts "done", because the 5-minute clock runs in his own browser.
-       The host's lobby ends the round by itself ROUND_MAX after it started (5 minutes + loading), counting what everyone has. */
+       The host's lobby ends the round by itself ROUND_MAX after it started (DW 12-16: 5 minutes), counting what everyone has. */
     roundGuard = hitting && !allDone && !st.mac && st.t ? { key: cur.eid + '/' + r + '/' + st.t, at: st.t + (window.__lbRoundMax || ROUND_MAX) } : null;
     /* DW 2026-12-09: a button between rounds to go on: in the results pop-up and at the top of the event */
     { const go = between && !$('hStart').classList.contains('hide') && $('hStart').style.display !== 'none', txt = $('hStart').textContent;
@@ -498,7 +498,7 @@ function stayCheck() {
 }
 
 let autoNext = { key: null }, resShown = null;
-const ROUND_MAX = 7 * 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
+const ROUND_MAX = 5 * 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
