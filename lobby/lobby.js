@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-import { OPTS } from './options.js?v=457';
+import { OPTS } from './options.js?v=458';
 import * as CP from './compass.js?v=7';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
