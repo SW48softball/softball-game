@@ -1783,6 +1783,8 @@ function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMon
 function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial leaders, each with top 10 wins, home runs and rating */
   let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
+  /* DW 2026-12-16: opens on Unofficial, except from 9 PM to midnight Eastern (the official nightly derby) when it opens on Official */
+  if (!tab) { let h = 0; try { h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); } catch (e) { } tab = h >= 21 ? 'off' : 'derby'; }
   const K = tab === 'derby' ? 'derby' : 'off';
   m.innerHTML = '<div class="card" style="max-width:960px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🏅 Leaders</h2><button id="ldOff" class="rtTab' + (K === 'off' ? ' on' : '') + '">🏆 Official</button><button id="ldOpen" class="rtTab' + (K === 'derby' ? ' on' : '') + '">Unofficial</button><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
   show('mLead'); $('mLeadX').onclick = () => show('mLead', false); $('ldOff').onclick = () => leadersOpen('off'); $('ldOpen').onclick = () => leadersOpen('derby');
