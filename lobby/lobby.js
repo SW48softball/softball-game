@@ -233,7 +233,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: 
   drawEvOn();
   voiceSync();
   const now = Date.now();
-  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
+  const evs = Object.entries(lobbyEvents).filter(([, e]) => e && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
     .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
@@ -341,10 +341,12 @@ async function openEvent(eid, isNew) {
   const cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {};
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
-  if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || Object.keys(pl0).length < maxU))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
+  if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
   watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); });   /* DW 2026-12-16: who is in the lobby, seen from inside an event */
+  setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
   watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); evDraw(); maybePlay(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
@@ -373,7 +375,7 @@ function drawEvent0() {
   $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '');
   const r = st.round ?? -1;
   const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
-  $('evStage').textContent = ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
+  $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   $('evRules').innerHTML = setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
     isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on', isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
@@ -400,8 +402,9 @@ function drawEvent0() {
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
   const cpMode = st.fmt === 'compass' && !st.mac;
   const pitchesNow = st.tb ? tbSw(st.tb.level) : (cfg.pitches || 10);
-  $('board').innerHTML = rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span></td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
+  const bCut = !cpMode && !st.mac && r >= 0 && ev.status !== 'done' ? (() => { const pl = st.plan || []; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })() : 0, bAlive = rows.filter(x => x.alive && !x.head).length;   /* DW 2026-12-16: cut line */
+  $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="6" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span></td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -463,7 +466,8 @@ function drawEvent0() {
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
-    : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.</div>';
+    : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
+  if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB; }   /* DW 2026-12-16 */
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
@@ -505,14 +509,25 @@ let autoNext = { key: null }, resShown = null;
    The host's lobby writes eventData/<eid>/hb every 15 s. If a running event's heartbeat is over 2 minutes old, the first player
    (by uid) who is still on the event page takes over as host (database rule allows exactly this). The new host's lobby then runs the rounds. */
 const HOST_GONE = 120e3;
-setInterval(async () => { if (!cur || !cur.ev || !me || !me.uid) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
-  if (ev.status === 'done') return;
+async function hbTick() { if (!me || !me.uid) return;
+  /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
+  for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && (!cur || cur.eid !== k))
+    update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
+  if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
+  if (ev.status === 'done' || ev.status === 'closed') return;
   if (ev.host === me.uid) { update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { }); return; }
-  if (ev.status !== 'running' || !d.hb || Date.now() + srvOff - d.hb < HOST_GONE) return;   /* no heartbeat = an older host lobby: never take over */
-  const pl = d.realPlayers || {}; if (!pl[me.uid]) return;
+  if (!d.hb || Date.now() + srvOff - d.hb < HOST_GONE) return;   /* no heartbeat = an older host lobby: leave it alone */
+  const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
-  takeHost(false);
-}, 15000);
+  if (ev.status === 'open') closeHostGone(); else if (ev.status === 'running') takeHost(false);
+}
+setInterval(hbTick, 15000);
+/* DW 2026-12-16: "If creator disconnects then close the event and tell everyone why." (before it starts; a running event is taken over instead) */
+async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
+  const why = hn + ' (who made this event) left before starting it, so the event was closed.';
+  try { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: why });
+    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + why + ' Make a new event or join another one.', at: serverTimestamp() }).catch(() => { });
+  } catch (e) { console.warn('close event', e && e.message); } }
 /* DW 2026-12-16: become host of the event I'm in (automatic when the host is gone, or an owner's button). DW 2026-12-16: if the host left,
    skip the Macenko Challenge (unless it already started): the final's winner is the champion. */
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
@@ -867,7 +882,9 @@ function drawSide() {
       const a = PTS(sc[m.A] || {}), b = PTS(sc[m.B] || {});
       return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + '</td></tr>' + one(m.A) + one(m.B); }).join('');
     return; }
-  $('sideBoard').innerHTML = rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
+  /* DW 2026-12-16: a thick line under the last hitter who moves on if the round ended now, and how many move on */
+  const cutN = st.mac ? 0 : (() => { const pl = st.plan || [], r = st.round | 0; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })(), cutA = advTxt();
+  $('sideBoard').innerHTML = (cutN && cutA ? '<tr><td colspan="4" class="cond" style="padding:4px 2px 6px;color:#ffd23f;font-size:16px;font-weight:700">' + esc(cutA.txt) + '</td></tr>' : '') + rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"' + (cutN && i === cutN - 1 && rows.length > cutN ? ' data-cut="1"' : '') + '><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + (x.pts ?? x.hr ?? 0) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + playing.pitches) + '</td></tr>').join('');
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
    while the lobby page itself has focus (not a text box) is passed into the game */
@@ -1528,8 +1545,9 @@ function drawDraft(d, isHost, players) {
   box.innerHTML = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(S.got[e]) : '') + '</span>').join('') + '</div>'
     + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
-      : (myTurn ? '<div style="color:var(--green);font-weight:700;margin:6px 0">Your pick' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter</div>'
-        : '<div class="muted" style="margin:6px 0">Waiting for <b>' + nm(S.turn) + '</b> to pick.</div>')
+      /* DW 2026-12-16: flash whose pick it is (on the event page, never over the batter screen) */
+      : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter below</div>'
+        : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
       /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
       + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + (((d.config || {}).hitters) || []).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
           return by ? '<button disabled title="' + esc(h) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(h) + '</button>'

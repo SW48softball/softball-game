@@ -63,6 +63,10 @@ label{display:block;color:var(--dim);font-size:13px;margin:10px 0 4px}
 .ev .sub{color:var(--dim);font-size:13px}
 .muted{color:var(--dim)}
 .people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
+@keyframes dFl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.03)}}
+.dFlash{margin:8px 0;padding:10px 14px;border-radius:10px;border:3px solid var(--gold);background:#2a2208;color:var(--gold);font:800 26px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-align:center;animation:dFl 1s ease-in-out infinite}
+.dFlash.me{border-color:#4ade80;background:#0b2a17;color:#7dffaa}
 #onList,#evOnList{max-height:170px;overflow-y:auto;align-content:flex-start;padding-right:4px}
 .people span{background:var(--panel2);border-radius:6px;padding:3px 8px;font-size:13px}
 .hide{display:none!important}
@@ -420,7 +424,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 143</div>
-<script type="module" src="lobby.js?v=143"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 144</div>
+<script type="module" src="lobby.js?v=144"></script>
 </body>
 </html>

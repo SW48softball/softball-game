@@ -39,7 +39,8 @@ try{
       SNAP={hr:q.hr, pts:q.pts, hd:q.hd, long:q.long, bon:q.bon}; DB.moneyNow=false; window.__goldBall=false; q.pn=0; } else b.__nwu=1; }
   /* a warm-up ball is never handed to the derby's pitch counter: DB.cur reads null while it is live */
   Object.defineProperty(DB,'cur',{configurable:true, get:function(){ return real; }, set:function(v){ try{ look(v); }catch(e){} if(v && v.__wu){ real=null; } else real=v; }});
-  setInterval(function(){ try{ if(typeof ball!=='undefined') look(ball); }catch(e){} },15);
+  setInterval(function(){ try{ if(typeof ball!=='undefined') look(ball); }catch(e){}
+    try{ var q=W.ball&&SNAP?cur():null; if(q){ for(var k in SNAP){ if(SNAP[k]==null){ if(q[k]!=null) delete q[k]; } else if(q[k]!==SNAP[k]) q[k]=SNAP[k]; } } }catch(e){} },15);   /* wupts 2026-12-16 (DW): a warm-up swing never shows points or home runs, not even for a moment */
   var _tp=throwPitch; throwPitch=function(){ var d=DB.st, w=active() && !W.ball, mo; if(w){ mo=d.money; d.money=false; }   /* never the moneyball */
     try{ return _tp.apply(this,arguments); } finally { if(w) d.money=mo; } };
   var _ar=applyRunners; applyRunners=function(){ var d=DB.st, hold=!!(W.ball && d && !d.over); if(hold) d.over=true;
