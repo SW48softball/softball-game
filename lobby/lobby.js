@@ -1741,7 +1741,7 @@ setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
    Account menu (⚙) holds Change username, Sign out, Check my computer and Light graphics. */
 function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) t.appendChild(el); }   /* moves a button only when it is out of place (it used to re-append every 1.5 s) */
   const m = $('acctMenu'); if (m) { for (const id of ['rename', 'acOut']) { const el = $(id); if (el && el.parentElement !== m) m.appendChild(el); }
-    const pc = document.querySelector('#vLobby .pcRow'); if (pc && pc.parentElement !== m) m.appendChild(pc); } }
+    const pc = document.querySelector('#vLobby .pcRow'), pr = $('playRow'); if (pc && pr && pc.previousElementSibling !== pr) pr.after(pc); } }   /* DW 2026-12-16: Check my computer + Light graphics on the lobby screen, under HIT NOW */
 setInterval(evOrder, 1500); setTimeout(evOrder, 300); setTimeout(evOrder, 1200);
 $('acctBtn').onclick = e => { e.stopPropagation(); evOrder(); $('acctMenu').classList.toggle('hide'); };
 document.addEventListener('click', e => { const m = $('acctMenu'); if (m && !m.classList.contains('hide') && !m.contains(e.target) && e.target !== $('acctBtn')) m.classList.add('hide'); });
@@ -1836,3 +1836,38 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const w = gameWin(); if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   if (window.speechSynthesis && !window.__phOn) { const u = new SpeechSynthesisUtterance(txt); speechSynthesis.speak(u); } } catch (e) { } }
 setInterval(resultSay, 500);
+
+/* DW 2026-12-16: "Check my computer" runs a real test: it opens Hit Now (a practice hitter), waits for the pitches to start,
+   runs the game's own 6-second smoothness check, closes the game and shows the result here, with Light graphics to tick.
+   Phones keep the quick check (a phone turn takes the whole tab). */
+let pcT = null;
+function pcShow(html) { let p = $('pcRes'); if (!p) { p = document.createElement('div'); p.id = 'pcRes'; p.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,16,26,.98);color:#eef3f8;border:2px solid #4fc3f7;border-radius:12px;padding:14px 18px;width:min(500px,92vw);font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)'; document.body.appendChild(p); }
+  p.innerHTML = '<h3 style="margin:0 0 6px;font:800 22px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em">CHECK MY COMPUTER</h3>' + html + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pcBtn" id="pcResX">Close</button></div>';
+  $('pcResX').onclick = () => p.remove(); return p; }
+window.__pcRunReal = () => {
+  if (window.__lbMob) return window.__pcCheck && window.__pcCheck();
+  if (playing || hrPrac || cur) { pcShow('<div>Finish or leave what you are doing first (an event or Hit Now), then check again from the lobby.</div>'); return; }
+  $('hrPrac').onclick(); $('prType').value = 'prac'; $('prType').onchange(); $('prGo').onclick();
+  pcT = { t0: Date.now(), ran: 0 }; const tag = document.createElement('div'); tag.id = 'pcTag'; tag.textContent = 'Checking your computer: the game is loading. Leave it on screen and don\'t touch anything.';
+  tag.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2147483001;background:rgba(12,22,36,.95);color:#cfe3f5;border:1px solid #4fc3f7;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;pointer-events:none';
+  document.body.appendChild(tag); };
+function pcEnd(html) { const t = $('pcTag'); if (t) t.remove(); pcT = null; document.querySelectorAll('.pcLiteBox').forEach(b => b.checked = LS('sbLite') === '1');   /* the game may have switched itself to Light graphics */ try { if (hrPrac) $('closeGame').onclick(); } catch (e) { } pcShow(html);
+  const go = $('pcLiteGo'); if (go) go.onclick = () => { LS('sbLite', '1'); document.querySelectorAll('.pcLiteBox').forEach(b => b.checked = true); pcShow('<div><b style="color:#9fe39f">Light graphics is on.</b> The game uses it from your next turn. You can check again any time.</div>'); }; }
+setInterval(() => { if (!pcT) return; try {
+  if (!hrPrac) { const t = $('pcTag'); if (t) t.remove(); pcT = null; return; }   /* he closed the game himself */
+  if (Date.now() - pcT.t0 > 120000) return pcEnd('<div>The game took too long to start, so nothing was measured. That alone points to a slow computer or connection: tick <b>Light graphics</b>, close other tabs, and try again.</div><button type="button" class="pcBtn" id="pcLiteGo" style="margin-top:8px">Turn on Light graphics</button>');
+  const w = $('game').contentWindow; if (!w || !w.__smoothCheck) return;
+  const D = w.__DB, p0 = D && D.st && D.st.list && D.st.list[0];
+  if (!pcT.ran) { if (!p0 || (p0.sw | 0) < 1 || w.__paused) return; if (!pcT.go) pcT.go = Date.now(); if (Date.now() - pcT.go < 2500) return;
+    pcT.ran = Date.now(); const t = $('pcTag'); if (t) t.textContent = 'Checking your computer: measuring for 6 seconds...'; w.__smoothCheck(); return; }
+  if (Date.now() - pcT.ran < 7800) return;
+  const pop = w.document.getElementById('smPop'), v = pop && pop.querySelector('.v'), vt = v ? v.textContent.trim() : '';
+  const line = pop ? ((pop.querySelector('.v') || {}).nextElementSibling || {}).textContent || '' : '';
+  const lite = LS('sbLite') === '1', good = vt === 'Smooth', col = good ? '#9fe39f' : vt === 'OK' ? '#ffd54a' : '#ff6b6b';
+  let soft = false; try { soft = /graphics card/i.test(pop.textContent) && /not using the graphics card/i.test(pop.textContent); } catch (e) { }
+  pcEnd(vt ? '<div style="font:800 28px Barlow Condensed,system-ui,sans-serif;color:' + col + '">' + esc(vt) + '</div><div>' + esc(line) + '</div><ul style="margin:6px 0 0 18px;padding:0">'
+      + (soft ? '<li><b style="color:#ff8a80">Your browser is not using the graphics card.</b> Turn on graphics acceleration (Chrome: chrome://settings/system, Edge: edge://settings/system), then restart the browser. This is the biggest fix.</li>' : '')
+      + (good ? '<li>Your computer runs the game smoothly' + (lite ? ' with Light graphics on.' : '.') + '</li>' : (lite ? '<li>Light graphics is already on.</li>' : '<li>Turn on <b>Light graphics</b> for smoother pitches.</li>') + '<li>Close other tabs and programs, and plug a laptop in (battery saver slows the graphics). Microsoft Edge often runs it smoother.</li>')
+      + '</ul>' + (!good && !lite ? '<button type="button" class="pcBtn" id="pcLiteGo" style="margin-top:8px">Turn on Light graphics</button>' : '')
+    : '<div>The check could not finish (the game was paused or in the background). Keep the game on screen and try again.</div>');
+  try { const x = w.document.getElementById('smPop'); if (x) x.remove(); } catch (e) { } } catch (e) { console.error('pcTest', e); } }, 500);
