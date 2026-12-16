@@ -412,6 +412,8 @@ function realBattersEye(){
 /* ---- video board (DW 2026-11-17): 25 ft left of the batter's eye, 25 ft behind the fence, 8 ft above it.
    Left screen = the night pitching sandbox picture, right screen = this 3D park, logo columns down both sides ---- */
 const LOGOS=[__MEDIA["field3d_33_5"], __MEDIA["field3d_33_6"], __MEDIA["field3d_33_7"], __MEDIA["field3d_33_8"], __MEDIA["field3d_33_9"], __MEDIA["field3d_33_10"]], SB_STILL=__MEDIA["field3d_33_11"];
+/* hwtn 2026-12-16 (DW): Hitting with the Nation replaces softballcenter.com at the bottom right of the video board; clicking it opens their YouTube channel */
+window.__adLinks=Object.assign(window.__adLinks||{}, {5:"https://www.youtube.com/@hittingwiththenation"});
 const VB_RX=20;   /* DW 2026-11-18: right screen 10 ft wider, then 10 more (board grows by the same) */
 const VB={ W:VB_W()+VB_RX, H:VB_W()*0.24+15, colW:VB_W()*0.135, gap:0.9, bottom:FENCE_H+4-(PARK_ID.startsWith('dea')?5:0), eyeGap:5, back:50 };   /* DW 2026-11-17 try: 4 ft above the fence, 15 ft taller */   /* DW: right center, bigger, 15 ft right of the batter's eye */
 function VB_W(){ return window.__VBW||100.6;   /* DW: fills right center on the batter's screen, equal space each side */ }
@@ -602,6 +604,7 @@ function boardZoom(item){ if(item && item.kind==='ch'){ item=chZoomItem(item.id)
   if(!ov){ ov=window.document.createElement('div'); ov.id='vbZoom'; ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px;box-sizing:border-box'; ov.onclick=()=>{ ov.style.display='none'; clearInterval(ov.tm); }; window.document.body.appendChild(ov);
     addEventListener('keydown',e=>{ if(e.key==='Escape' && ov.style.display!=='none'){ ov.style.display='none'; clearInterval(ov.tm); } }); }
   clearInterval(ov.tm); ov.innerHTML=''; ov.style.display='flex';
+  if(item.kind==='ad' && item.url){ ov.style.display='none'; window.open(item.url,'_blank','noopener'); return; }   /* hwtn: an ad with a link opens it */
   if(item.kind==='ad'){ const box=window.document.createElement('div'); box.style.cssText='background:#f4f4f2;border-radius:10px;padding:28px;max-width:min(90vw,900px);max-height:85vh;display:flex;align-items:center;justify-content:center'; const im=new Image(); im.src=item.src; im.style.cssText='max-width:100%;max-height:75vh;object-fit:contain'; box.appendChild(im); ov.appendChild(box);
     if(item.url){ box.style.cursor='pointer'; box.onclick=e=>{ e.stopPropagation(); window.open(item.url,'_blank','noopener'); }; } return; }
   const cv=window.document.createElement('canvas'), src=item.kind==='right'?VB.card:(item.src||VB.leftCanvas); cv.width=src.width; cv.height=src.height; cv.style.cssText='max-width:95vw;max-height:88vh;width:auto;height:auto;border:6px solid #111;border-radius:6px;box-shadow:0 0 40px #000'; ov.appendChild(cv);
