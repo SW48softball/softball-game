@@ -498,6 +498,18 @@ function stayCheck() {
 }
 
 let autoNext = { key: null }, resShown = null;
+/* DW 2026-12-16 "Just make sure everything keeps moving": the host's lobby moves the bracket, so a host who leaves stopped the event.
+   The host's lobby writes eventData/<eid>/hb every 15 s. If a running event's heartbeat is over 2 minutes old, the first player
+   (by uid) who is still on the event page takes over as host (database rule allows exactly this). The new host's lobby then runs the rounds. */
+const HOST_GONE = 120e3;
+setInterval(async () => { if (!cur || !cur.ev || !me || !me.uid) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
+  if (ev.status === 'done') return;
+  if (ev.host === me.uid) { update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { }); return; }
+  if (ev.status !== 'running' || !d.hb || Date.now() + srvOff - d.hb < HOST_GONE) return;   /* no heartbeat = an older host lobby: never take over */
+  const pl = d.realPlayers || {}; if (!pl[me.uid]) return;
+  const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
+  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host'); } catch (e) { console.warn('host takeover', e && e.message); }
+}, 15000);
 const ROUND_MAX = 5 * 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
@@ -1258,10 +1270,12 @@ function bracketView(cp, players, assign, curWave, hitting) {
       const sorted = col.slice().sort((x, y) => x.id - y.id);
       for (let ci = 0; ci < sorted.length; ci++) {
         const m = sorted[ci];
-        if (pairUp && ci % 2 === 0) { if (!m.g && !(sorted[ci + 1] || {}).g) { html += GHOST; ci++; continue; } html += '<div style="display:flex;flex-direction:column;gap:10px;justify-content:center">'; }
+        if (pairUp && ci % 2 === 0) { if (!m.g && !(sorted[ci + 1] || {}).g) { html += '<div style="flex:1"></div>'; ci++; continue; } html += '<div style="flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center">'; }
         const close = () => { if (pairUp && ci % 2 === 1) html += '</div>'; };
         if (m.reset && !m.g) { html += '<div class="gm"><div class="gh">' + (m.w != null ? 'Not needed' : 'Only if the losers-bracket winner wins') + '</div></div>'; close(); continue; }
-        if (!m.g) { close(); continue; }   /* DW 2026-12-13: a bye is not shown; that hitter appears in his next game, waiting for the winner */
+        if (!m.g) { const bu = [m.A, m.B].find(x => x && x !== CP.BYE);   /* DW 2026-12-16: in a paired round the bye shows as a small line above or below the game it meets (like a printed bracket) */
+          if (pairUp && bu) html += '<div class="gm bye"><div class="gr"><span>' + nameOf(bu) + '</span><span class="s muted">bye</span></div></div>';
+          close(); continue; }   /* DW 2026-12-13: otherwise a bye is not shown; that hitter appears in his next game, waiting for the winner */
         const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
           return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(String(CP.cpSlot(cp, src, x => x)).replace(/^W(\d+)$/, 'Winner of Game $1').replace(/^L(\d+)$/, 'Loser of Game $1')) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
         html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>'; close();

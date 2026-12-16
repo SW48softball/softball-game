@@ -159,9 +159,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 .bk{display:flex;flex-direction:column;gap:14px}
 .bk .sec{border:1px solid #2a3c66;border-radius:10px;padding:10px;background:#0b1428}
 .bk .sec h4{margin:0 0 8px;font:700 17px "Barlow Condensed";letter-spacing:.03em;color:#fff;border-left:4px solid #c8102e;padding-left:8px}
-.bk .cols{display:flex;gap:12px;overflow-x:auto;align-items:center}
-.bk .col{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:190px}
-.bk .col .rh{font-size:11px;color:#9fb3d9;text-transform:uppercase;letter-spacing:.06em}
+.bk .cols{display:flex;gap:12px;overflow-x:auto;align-items:stretch}
+.bk .gm.bye{border-style:dashed;opacity:.85}
+.bk .col{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:190px;position:relative;padding-top:20px}
+.bk .col .rh{position:absolute;top:0;left:0;font-size:11px;color:#9fb3d9;text-transform:uppercase;letter-spacing:.06em}
 .bk .gm{border:1px solid #2f4a85;border-radius:7px;background:#101d3a;font-size:13px;overflow:hidden}
 .bk .gm .gh{font-size:11px;color:#9fb3d9;padding:2px 7px;background:#0c1630}
 .bk .gm .gr{display:flex;justify-content:space-between;gap:8px;padding:3px 7px;border-top:1px solid #1c2c52}
@@ -190,7 +191,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div id="acRealRow" class="hide"><label for="acReal">Your real name (first and last)</label><input id="acReal" maxlength="60" autocomplete="name" placeholder="First Last" title="Your real name. Private: only the game's owner sees it; the lobby shows your username."></div>
     <div id="acEmailRow" class="hide"><label for="acEmail">Email</label><input id="acEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" title="Your email. Only the game's owner sees it; it is never shown in the lobby."></div>
     <div id="acPwRow" class="hide"><label for="acPw">Password</label><input id="acPw" type="password" maxlength="60" autocomplete="current-password" placeholder="6 or more characters" title="Your password for the lobby (6 or more characters: letters, numbers or symbols). dwslowpitch.com never sees your password: Google's Firebase sign-in handles it."><div class="muted" style="font-size:12px;margin-top:3px">🔒 dwslowpitch.com never sees your password. It is handled by Google (Firebase sign-in).</div></div>
-    <label id="acMailRow" class="hide" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer" title="Optional. You can say no and still play."><input id="acMail" type="checkbox" style="width:auto;margin-top:3px"><span>Email me about the official Wednesday night derbies and game news (you can unsubscribe any time)</span></label>
+    <label id="acMailRow" class="hide" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer" title="Optional. You can say no and still play."><input id="acMail" type="checkbox" style="width:auto;margin-top:3px"><span>Email me about the official nightly derbies and game news (you can unsubscribe any time)</span></label>
     
     <div class="err" id="nameErr"></div>
     <div class="muted" id="acNote" style="font-size:13px;margin:6px 0"></div>
@@ -419,7 +420,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 137</div>
-<script type="module" src="lobby.js?v=137"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 138</div>
+<script type="module" src="lobby.js?v=138"></script>
 </body>
 </html>
