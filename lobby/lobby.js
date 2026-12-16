@@ -30,6 +30,7 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const NAMEKEY = Q.get('nk') || 'sbLobbyName';  /* nk= lets tests run several players in one browser */
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
+const BACKLB = ' <div style="margin-top:10px"><button class="go" style="font-size:17px;padding:9px 18px" onclick="document.getElementById(\'leave\').click()" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button></div>';   /* DW 2026-12-16 */
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const MAC = 'Mike Macenko', MACU = 'MACENKO';
 /* DW 2026-12-07: a player can run more than one hitter. Each hitter is an entry: the player's uid, then "<uid>~2", "<uid>~3"... */
@@ -217,7 +218,8 @@ function enterLobby() {
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
   modWatch();
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
-  const ev = Q.get('event'); if (ev) { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
+  const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
+    history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
 function drawEvOn() { if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = Object.entries(lobbyPeople);
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
@@ -341,7 +343,7 @@ async function openEvent(eid, isNew) {
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
   if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || Object.keys(pl0).length < maxU))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
-  watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } cur.ev = v; evDraw(); });
+  watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); });   /* DW 2026-12-16: who is in the lobby, seen from inside an event */
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
   watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); evDraw(); maybePlay(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
@@ -351,7 +353,9 @@ async function openEvent(eid, isNew) {
 let bgDraw = 0;
 function evDraw() { if (playing && !SIM && !peeking && !window.__lbNoBg) { if (!bgDraw) bgDraw = setTimeout(() => { bgDraw = 0; if (cur) { drawEvent(); drawChat(); } }, 4000); return; }
   clearTimeout(bgDraw); bgDraw = 0; drawEvent(); drawChat(); }
-function alertGone() { LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }
+/* DW 2026-12-16: a brief empty read of events/<eid> (reconnect) showed "The host deleted this event." during a live final. Check again before leaving. */
+function alertGone() { const eid = cur && cur.eid; if (!eid) return; setTimeout(async () => { if (!cur || cur.eid !== eid) return; let v = null; try { v = (await get(ref(db, 'events/' + eid))).val(); } catch (e) { }
+  if (v) return; LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }, 2500); }
 $('leave').onclick = async () => {
   if (cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
     await remove(ref(db, 'eventData/' + cur.eid + '/players/' + me.uid)).catch(() => { });
@@ -437,7 +441,11 @@ function drawEvent0() {
     if (st.mac && st.macStep) liveMirror(d, st, sc, ev);
   }
   /* everyone: the results pop up at the end of each round */
-  if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; popResults(d, st, players, assign, cfg, ev); } }
+  /* DW 2026-12-16: players who are already out skip the between-rounds pop-up (they stay on the event page); the final results still pop up for everyone,
+     and the pop-up closes itself once the next round starts, so nobody is left looking at "Next round starts in a few seconds". */
+  const imIn = (st.alive || []).some(u => u === me.uid || u.startsWith(me.uid + '~'));
+  if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; if (imIn || ev.status === 'done') popResults(d, st, players, assign, cfg, ev); } }
+  else if (resShown && !resShown.endsWith('/done') && $('mRes') && !$('mRes').classList.contains('hide')) show('mRes', false);
   drawLive(ev); drawChampWatch(d, st, players, assign, sc);
   /* my line */
   const mine = assign[me.uid], myE = myEntries(d);
@@ -1162,7 +1170,7 @@ function myStatus(d, st, sc, alive, players, ME = me.uid) {
     let last = -1; for (let i = r - 1; i >= 0; i--) if ((((st.hist || {})[i]) || []).includes(ME)) { last = i; break; }
     if (last < 0) return '<div class="muted">You are watching this round.</div>';
     const rows = roundRows(d, st, last), k = rows.findIndex(x => x.u === ME);
-    return '<div style="margin-top:6px">Knocked out in ' + roundName(plan, last) + ' (finished #' + (k + 1) + ' of ' + rows.length + '). Stay and watch, or chat.</div>';
+    return '<div style="margin-top:6px">Knocked out in ' + roundName(plan, last) + ' (finished #' + (k + 1) + ' of ' + rows.length + '). Stay and watch, or chat.' + BACKLB + '</div>';
   }
   const rows = roundRows(d, st, r), k = rows.findIndex(x => x.u === ME), left = rows.filter(x => !x.done).length;
   if (st.status === 'done' || (d.state || {}).champ) return '';
@@ -1234,12 +1242,20 @@ function bracketView(cp, players, assign, curWave, hitting) {
       const col = ms.filter(m => m.rd === rd), left = last - rd;
       if (!col.some(m => m.g || (m.reset && !m.g))) continue;   /* a round of only byes */
       html += '<div class="col"><div class="rh">' + (br === 'G' ? (rd === 1 ? 'Championship' : 'If needed') : br === 'L' ? (left === 0 ? 'Losers final' : 'Round ' + rd) : left === 0 ? (br === 'E' ? (K === 'double' ? 'Winners final' : 'Championship') : br === 'C' ? 'Consolation final' : CP.ordinal(cp.places[br]) + ' place game') : left === 1 ? 'Semifinals' : left === 2 ? 'Quarterfinals' : 'Round ' + rd) + '</div>';
-      for (const m of col) {
-        if (m.reset && !m.g) { html += '<div class="gm"><div class="gh">' + (m.w != null ? 'Not needed' : 'Only if the losers-bracket winner wins') + '</div></div>'; continue; }
-        if (!m.g) continue;   /* DW 2026-12-13: a bye is not shown; that hitter appears in his next game, waiting for the winner */
+      /* DW 2026-12-16: a play-in game sits beside the game it feeds. When this round has byes and every game of the next round is shown,
+         draw one slot per next-round game (the real games of each pair, or an empty space), so the columns line up like bracket lines. */
+      const nxt = ms.filter(m => m.rd === rd + 1), pairUp = col.some(m => !m.g && !m.reset) && nxt.length && col.length === 2 * nxt.length && nxt.every(m => m.g);
+      const GHOST = '<div class="gm" style="visibility:hidden"><div class="gh">Game</div><div class="gr"><span>&nbsp;</span></div><div class="gr"><span>&nbsp;</span></div></div>';
+      const sorted = col.slice().sort((x, y) => x.id - y.id);
+      for (let ci = 0; ci < sorted.length; ci++) {
+        const m = sorted[ci];
+        if (pairUp && ci % 2 === 0) { if (!m.g && !(sorted[ci + 1] || {}).g) { html += GHOST; ci++; continue; } html += '<div style="display:flex;flex-direction:column;gap:10px;justify-content:center">'; }
+        const close = () => { if (pairUp && ci % 2 === 1) html += '</div>'; };
+        if (m.reset && !m.g) { html += '<div class="gm"><div class="gh">' + (m.w != null ? 'Not needed' : 'Only if the losers-bracket winner wins') + '</div></div>'; close(); continue; }
+        if (!m.g) { close(); continue; }   /* DW 2026-12-13: a bye is not shown; that hitter appears in his next game, waiting for the winner */
         const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
           return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(String(CP.cpSlot(cp, src, x => x)).replace(/^W(\d+)$/, 'Winner of Game $1').replace(/^L(\d+)$/, 'Loser of Game $1')) + '</span>') + '</span><span class="s">' + (done ? (m.sc || [])[k] ?? '' : '') + '</span></div>'; };
-        html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>';
+        html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>'; close();
       }
       html += '</div>';
     }
@@ -1278,12 +1294,12 @@ function compassMine(d, st, sc, ME = me.uid) {
   if (st.tb && st.tb.mids && !st.mac) { const t = st.tb.mids.map(id => cp.m[id]).find(x => x.A === ME || x.B === ME);
     if (t) { const opp = t.A === ME ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off against ' + esc(((d.players || {})[opp] || {}).name || '?') + ': ' + swTxt(st.tb.level) + ' each.</b>' + ((sc[ME] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
     if (!fin) return '<div class="muted" style="margin-top:6px">Waiting for a hit-off to break a tie.</div>'; }
-  if (fin) return '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === ME && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + '</div>';
+  if (fin) return '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === ME && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + BACKLB + '</div>';
   if (st.mac) return '';
   if (m) { const opp = m.A === ME ? m.B : m.A, P = (d.players || {})[opp] || {};
     return '<div style="margin-top:6px">' + roundName(st.plan || [], r) + ', Game ' + m.g + ' (' + esc(CP.cpGameName(cp, m)) + '): you against <b>' + esc(P.name || '?') + '</b> (' + pl((d.assign || {})[opp]) + ').' + ((sc[ME] || {}).done && st.status === 'hitting' ? ' You are done; waiting for the other hitters.' : '') + '</div>'; }
-  if (cp.kind && cp.kind !== 'rr') { const o = outIn(cp, ME); if (o) return '<div style="margin-top:6px"><b>You are out</b> (lost Game ' + o.g + '). Stay and watch, or chat.</div>'; }
-  if (cp.kind === 'rr' && !cp.m.some(x => x.w == null && (x.A === ME || x.B === ME))) return '<div class="muted" style="margin-top:6px">You have played all your games. Stay and watch the standings.</div>';
+  if (cp.kind && cp.kind !== 'rr') { const o = outIn(cp, ME); if (o) return '<div style="margin-top:6px"><b>You are out</b> (lost Game ' + o.g + '). Stay and watch, or chat.' + BACKLB + '</div>'; }
+  if (cp.kind === 'rr' && !cp.m.some(x => x.w == null && (x.A === ME || x.B === ME))) return '<div class="muted" style="margin-top:6px">You have played all your games. Stay and watch the standings.' + BACKLB + '</div>';
   return '<div class="muted" style="margin-top:6px">You sit out this round; your next game comes up next round.</div>';
 }
 
@@ -1769,7 +1785,7 @@ setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 /* DW 2026-12-13 layout: big HIT NOW + CREATE EVENT, events, official banner, then a row of tabs: How to, My leagues, Leaders, Moderators.
    Account menu (⚙) holds Change username, Sign out, Check my computer and Light graphics. */
-function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) t.appendChild(el); }   /* moves a button only when it is out of place (it used to re-append every 1.5 s) */
+function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) { const sp = $('tabSp'); sp && sp.parentElement === t ? t.insertBefore(el, sp) : t.appendChild(el); } }   /* moves a button only when it is out of place (it used to re-append every 1.5 s) */
   const m = $('acctMenu'); if (m) { for (const id of ['rename', 'acOut']) { const el = $(id); if (el && el.parentElement !== m) m.appendChild(el); }
     const pc = document.querySelector('#vLobby .pcRow'), pr = $('playRow'); if (pc && pr && pc.previousElementSibling !== pr) pr.after(pc); } }   /* DW 2026-12-16: Check my computer + Light graphics on the lobby screen, under HIT NOW */
 setInterval(evOrder, 1500); setTimeout(evOrder, 300); setTimeout(evOrder, 1200);
