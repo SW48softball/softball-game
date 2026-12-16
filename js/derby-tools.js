@@ -655,7 +655,7 @@ try{
   var last='';
   function set(){ var h=document.querySelector('header .titlebox h1'); if(!h) return;
     var t=ev ? ev : window.__derbyOn ? 'HR Derby' : window.__bpOn ? 'Live Batting Practice' : 'Night Pitching Sandbox';
-    if(t===last) return; last=t; h.innerHTML=split(t); h.title=t; h.style.fontSize=t.length>26?'1.35rem':''; try{ document.title=t; }catch(e){} }
+    if(t===last) return; last=t; h.innerHTML=split(t); h.title=t; h.style.fontSize=t.length>26?'1.35rem':''; try{ document.title=ev?ev+" - DW's Slowpitch 27":window.__derbyOn?"DW's Slowpitch 27 - Home Run Derby":window.__bpOn?"DW's Slowpitch 27 - Batting Practice":"DW's Slowpitch 27"; }catch(e){}   /* ogtitle 2026-12-16 (DW): the tab/share title is the game's name */ }
   __every(set,500); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',set); else set();
 })();
 }catch(e){ console.error("[js/derby-tools.js #134]",e); }

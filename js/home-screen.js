@@ -123,7 +123,7 @@ function dbPlayer(n){ for(const t of TEAMS){ const p=(t.lineup0||[]).find(x=>x.n
 window.__derbySetup=function(){ if(!DB.on || DB.setup) return; DB.setup=true; let names=[]; try{ names=JSON.parse(LS('sbDerbyPlayers')||'[]'); }catch(e){} const ps=names.map(dbPlayer).filter(Boolean);
   if(!ps.length){ DB.on=false; window.__derbyOn=false; LS('sbGameType','game'); return; }
   try{ DB.st=JSON.parse(LS('sbDerbyState')||'null'); }catch(e){}
-  try{ const mp=/[?&]mp=1/.test(location.search); if(!mp && window.__lobbyDerby(DB.st)) DB.st=null; }catch(e){}   /* lobbyderby 2026-12-16 (DW): the game link never shows or resumes a derby played in the lobby (same browser storage) */
+  try{ const mp=/[?&]mp=1/.test(location.search); if(!mp && window.__lobbyDerby(DB.st)) DB.st=null; if(!mp && DB.st && DB.st.over) DB.st=null; }catch(e){}   /* oldcard 2026-12-16 (DW): a finished derby is never reopened on a fresh load; the home screen shows (its stats stay in All derbies) */   /* lobbyderby 2026-12-16 (DW): the game link never shows or resumes a derby played in the lobby (same browser storage) */
   const cut2=parseInt(LS('sbDerbyCut2'))||0, cutF=parseInt(LS('sbDerbyCutF'))||0, plan=[ps.length]; if(cut2>0 && cut2<ps.length) plan.push(cut2); if(cutF>0 && cutF<plan[plan.length-1]) plan.push(cutF);
   if(!DB.st || !DB.st.all || DB.st.all.join('|')!==ps.map(p=>p.name).join('|')) DB.st={i:0, over:false, round:0, plan, all:ps.map(p=>p.name), past:[], list:ps.map(p=>dbNew(p.name))};
   else if(DB.st.wind && !DB.st.over) window.__dbWindRestore(DB.st.wind);   /* dbwind 2026-12-07: a restarted derby keeps its wind */
