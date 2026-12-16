@@ -401,7 +401,7 @@ function drawEvent() {
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
     $('hStart').disabled = r < 0 ? (n < needN || Object.keys(players).some(u => !assign[u])) : false;   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
-    $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? 'Pick random hitters, then start.' : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
+    $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick ? 'Start the hitter draft, then start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. "End round now" counts what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -1446,11 +1446,15 @@ function drawDraft(d, isHost, players) {
   if (!S || d.assign) { box.innerHTML = ''; return; }
   const nm = e => esc(((players[own(e)] || {}).name) || '?') + (e.includes('~') ? ' #' + e.split('~')[1] : '');
   const myTurn = S.turn && own(S.turn) === me.uid;
-  box.innerHTML = '<div class="big">Hitter draft</div>'
+  box.innerHTML = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(S.got[e]) : '') + '</span>').join('') + '</div>'
     + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
-      : myTurn ? '<div style="color:var(--green);font-weight:700;margin:6px 0">Your pick' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + S.left.map(h => '<button class="dPick" data-h="' + esc(h) + '">' + esc(h) + '</button>').join('') + '</div>'
-      : '<div class="muted">Waiting for <b>' + nm(S.turn) + '</b> to pick.</div>')
+      : (myTurn ? '<div style="color:var(--green);font-weight:700;margin:6px 0">Your pick' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter</div>'
+        : '<div class="muted" style="margin:6px 0">Waiting for <b>' + nm(S.turn) + '</b> to pick.</div>')
+      /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + (((d.config || {}).hitters) || []).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
+          return by ? '<button disabled title="' + esc(h) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(h) + '</button>'
+            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? ' title="Pick ' + esc(h) + '"' : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + esc(h) + '</button>'; }).join('') + '</div>')
     + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
   box.querySelectorAll('.dPick').forEach(b => b.onclick = () => { box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
   const da = $('dAuto'); if (da) da.onclick = () => { const h = S.left[Math.floor(Math.random() * S.left.length)]; set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: h, at: serverTimestamp(), auto: true }); };
