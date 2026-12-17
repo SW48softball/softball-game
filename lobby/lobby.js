@@ -413,7 +413,7 @@ function rulesHtml(cfg, ev) {
     'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
-  if (!cur) return; drawEvOn();
+  if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
   try { $('board').closest('table').style.display = ''; } catch (e) { }
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {}, isHost = ev.host === me.uid;
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
@@ -1182,6 +1182,19 @@ async function lgFill() {
   sel.onchange = () => { $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); }; sel.onchange();
 }
 /* final places for any event type: bracket places, else by the last round each hitter reached */
+/* DW 2026-12-16: Export results after an event (CSV for a spreadsheet) */
+function exportCsv() { if (!cur) return; const ev = cur.ev || {}, d = cur.data || {}, st = d.state || {}, players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
+  let place = {}; try { place = finalPlaces(d, st); } catch (e) { }
+  const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const nm = (u, x) => u === MACU ? MAC : ((x && x.name) || (players[u] || {}).name || (players[own(u)] || {}).name || u);
+  const rows = [['Event', 'Date', 'Round', 'Final place', 'Player', 'Hitter', 'Points', 'Home runs', 'Longest HR (ft)', 'Total HR feet', 'Swings']];
+  const date = new Date(ev.created || Date.now()).toLocaleString();
+  const keys = Object.keys(d.scores || {}).filter(k => k !== 'draft').sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b));
+  for (const k of keys) { const sc = d.scores[k] || {}; const mm = /^(\d+)(?:t(\d+))?$/.exec(k); const rn = !mm ? k : (st.cp ? 'Game wave ' + (+mm[1] + 1) : roundName(plan, +mm[1])) + (mm[2] ? ' hit-off ' + mm[2] : '');
+    Object.entries(sc).sort((a, b) => PTS(b[1]) - PTS(a[1])).forEach(([u, x]) => rows.push([ev.name || '', date, rn, place[u] ?? place[own(u)] ?? '', nm(u, x), u === MACU ? MAC : (assign[u] || ''), PTS(x), x.hr | 0, x.long || '', x.hd || '', x.sw | 0])); }
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (ev.name || 'derby').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/ +/g, '_') + '_results.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+$('evCsv').onclick = exportCsv;
 function finalPlaces(d, st) {
   const out = {};
   if (st.cp) { try { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); Object.assign(out, CP.cpFinal(cp));
