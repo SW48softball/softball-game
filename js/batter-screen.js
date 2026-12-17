@@ -988,7 +988,8 @@ function battedBall(res, dMs, batterValue){
   const ql = Math.max(0, 1 - (Math.abs(res.offsetIn)/HIT.sideIn*0.2 + Math.abs(dd)*0.15 + Math.max(0,res.peakHeight-10)*0.2));
   const bad = !res.isStrike;   /* DW: chasing a pitch that isn't a strike makes worse contact and a less controlled hit */
   const kn = !!res.knuckle;   /* DW: a knuckleball is harder to square up than a spinner */
-  const q = Math.min(1, Math.max(0, 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
+  const PERF = Math.abs(dT)<=15 && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
+  const q = Math.min(1, Math.max(0, (PERF?0.05:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
   let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
   if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
@@ -1015,7 +1016,7 @@ function battedBall(res, dMs, batterValue){
       la = la*(1-wP) + laT*wP;
       /* nopull 2026-12-13 (DW): no pull/oppo habit; direction comes only from timing and the swing key */
       la = Math.round(Math.max(-8,Math.min(70,la))); } }
-  { let k=1; try{ const T=bfTend(); if(T) k=Math.max(0.4,Math.min(1.8,T.gb/0.32)); }catch(e){} const pg=Math.min(0.85,(TUNE.gbAdd*k+(SW.aim==='hole'?TUNE.gbHoleSwing:0))*(1-0.5*q));
+  { let k=1; try{ const T=bfTend(); if(T) k=Math.max(0.4,Math.min(1.8,T.gb/0.32)); }catch(e){} const pg=Math.min(0.85,(TUNE.gbAdd*k+(SW.aim==='hole'?TUNE.gbHoleSwing:0))*(1-0.5*q))*(PERF?0.6:1);
     if(la>=8 && Math.random()<pg){ la=Math.round(-6+Math.random()*13); }
     else if(la>=8 && !window.__derbyOn && !window.__bpOn && Math.random()<((typeof HR_LIMIT!=='undefined'&&HR_LIMIT>0)?0.085:0.04)){ la=Math.round(-6+Math.random()*13); } }   /* DW 2026-11-25: 5% more grounders */   /* DW 2026-11-23: more grounders, by each hitter's own ground-out rate, and more when he's trying to hit a hole */
   if(la<8 && Math.abs(spray)<44 && Math.random()<(SW.aim==='hole'?TUNE.gbHoleAim:TUNE.gbHole)){ try{ const L=(window.FIELD3D&&FIELD3D.FIELDERS&&FIELD3D.FIELDERS.list||[]).filter(f=>f.kind==='IF').map(f=>Math.atan2(f.x,f.y)*180/Math.PI).sort((a,b)=>a-b);
@@ -1024,7 +1025,7 @@ function battedBall(res, dMs, batterValue){
   /* DW 2026-11-18: the swing is what he is TRYING to do. Whether he pulls it off depends on how good he is, how good the pitch was
      (location, timing, knuckler), and he can still top it, pop it up, hit a lazy fly, bloop it or foul it off. */
   let skill0=batterValue/99; if(bfOK){ const av=Number(BF.H)/Number(BF.AB); skill0=(1-TUNE.bfW)*skill0 + TUNE.bfW*Math.max(0.2,Math.min(1,(av-0.40)/0.36)); }
-  const pExec=Math.max(0.12, Math.min(TUNE.execMax, TUNE.exec0 + TUNE.execS*skill0 + TUNE.execQ*q - (kn?0.07:0) - (bad?0.1:0) - (swingType==='cut'?0.08:0)));   /* cutmiss 2026-12-13 (DW): the backspin swing mishits more */
+  const pExec=Math.max(0.12, Math.min(TUNE.execMax+(PERF?0.04:0), (PERF?0.08:0) + TUNE.exec0 + TUNE.execS*skill0 + TUNE.execQ*q - (kn?0.07:0) - (bad?0.1:0) - (swingType==='cut'?0.08:0)));   /* cutmiss 2026-12-13 (DW): the backspin swing mishits more */
   let mishit=null, evMul=1;
   if(Math.random()>pExec){
     const w=[['topped',0.30],['popup',0.17],['weakfly',0.21],['blooper',0.15],['foul',0.17]]; let r=Math.random()*w.reduce((a,b)=>a+b[1],0); for(const [k,v] of w){ r-=v; if(r<=0){ mishit=k; break; } } mishit=mishit||'topped';
