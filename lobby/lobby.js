@@ -8,12 +8,12 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-import { OPTS } from './options.js?v=458';
+import { OPTS } from './options.js?v=459';
 import * as CP from './compass.js?v=7';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 /* DW 2026-12-12: only pitchers on Major teams, never Andrew Vitcak or Andy Purcell (permission) */
-const PITCH_OK = new Set(['Austyn Dawe', 'Brad Reckart', 'Faron Fry', 'Jeremy Fry', 'Jerry Williams', 'Kyle Center', 'Mason Farmer', 'Travis Clark']);
+const PITCH_OK = new Set(['Brad Reckart', 'Faron Fry', 'Jeremy Fry', 'Jerry Williams', 'Kyle Center', 'Mason Farmer', 'Travis Clark']);
 OPTS.pitchers = (OPTS.pitchers || []).filter(n => PITCH_OK.has(n));
 const NO_PLAYER = new Set(['Andy Purcell', 'Andrew Vitcak']);
 OPTS.teams = (OPTS.teams || []).map(([t, ns]) => [t, ns.filter(n => !NO_PLAYER.has(n))]).filter(([, ns]) => ns.length);
