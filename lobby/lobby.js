@@ -406,7 +406,9 @@ const LP = window.__lbPerf = { n: 0, ms: 0 };   /* how much drawing the event pa
 function drawEvent() { const t0 = performance.now(); try { drawEvent0(); markGone(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
 /* DW 2026-12-16: a player who left the event shows greyed out (back to normal when he returns) */
 function goneU(u) { if (!cur || !u || u === MACU) return false; const o = own(u); if (o === me.uid) return false; const p = (lobbyPeople || {})[o]; return !p || p.ev !== cur.eid; }
-function markGone() { if (!cur) return; document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u); el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); }
+function markGone() { if (!cur) return; const pre = (((cur.data || {}).state || {}).round ?? -1) < 0 && (cur.ev || {}).status === 'open';   /* DW 2026-12-16: before the start, players who left aren't listed at all (grey is for leaving after it starts) */
+  document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
+    const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
 function rulesHtml(cfg, ev) {
   return setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
@@ -591,7 +593,14 @@ setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone
   roundGuardDone = g.key; try { await endRound(); } catch (e) { roundGuardDone = ''; } }, 5000);
 const AUTO_MS = Q.get('auto') ? +Q.get('auto') : 8000;   /* DW 2026-12-16: next round within 10 s at most */
 /* ---------- host actions ---------- */
+/* DW 2026-12-16: players greyed out (not on the event page) when the hitters are handed out or the event starts are left out */
+async function dropGone() { if (!cur || !cur.data) return 0; const d = cur.data, ev = cur.ev || {}, E = 'eventData/' + cur.eid; let n = 0;
+  for (const u of Object.keys(d.players || {})) { if (u === ev.host || !goneU(u)) continue;
+    try { await remove(ref(db, E + '/players/' + u)); n++; for (const e of Object.keys(d.assign || {})) if (own(e) === u) await remove(ref(db, E + '/assign/' + e)).catch(() => { }); } catch (e) { } }
+  if (n) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: '(' + n + ' player' + (n === 1 ? '' : 's') + ' who left before the start ' + (n === 1 ? 'was' : 'were') + ' taken out of the event)', at: serverTimestamp() }); } catch (e) { } }
+  return n; }
 $('hAssign').onclick = async () => {
+  await dropGone();
   const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = shuffle((d.config || {}).hitters || []);
   const a = {}; let i = 0; for (let k = 1; k <= per; k++) for (const u of us) a[k === 1 ? u : u + '~' + k] = hs[i++ % hs.length];   /* round by round, so nobody gets the same hitter twice */
   await set(ref(db, 'eventData/' + cur.eid + '/assign'), a);
@@ -621,6 +630,7 @@ function preCpSync() {
   preCpBusy = true; set(ref(db, 'eventData/' + cur.eid + '/state/preCp'), clean(makeCp(us, cfg.fmt))).finally(() => { preCpBusy = false; });
 }
 async function hostAdvance1() {
+  if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
   if ((st.round ?? -1) < 0) {
     if (isBr(cfg.fmt)) {
@@ -1594,6 +1604,7 @@ function draftState(d) {
   return { dr, seq, got, taken, turn, done: !turn, left: hs.filter(h => !taken.has(h)) };
 }
 $('hDraft').onclick = async () => {
+  await dropGone();
   const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = (d.config || {}).hitters || [];
   if (us.length * per > hs.length) { $('hostNote').textContent = 'Not enough hitters in the list for a draft: ' + us.length + ' players x ' + per + ' = ' + us.length * per + ' picks, but only ' + hs.length + ' hitters. Edit the event and tick more.'; return; }
   await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { });
