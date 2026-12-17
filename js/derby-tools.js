@@ -110,7 +110,7 @@ try{
 /* ==== v518 script 121: contactbox 2026-12-10 ==== */
 try{
 /* contactbox 2026-12-10 */ (function(){
- function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } if(!window.__derbyOn) return;
+ function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } if(!window.__derbyOn && !window.__bpOn) return;   /* bpct 2026-12-17 (DW): batting practice shows the timing box too */
   var pend=null, seenField=false, hideT=0;
   var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; } }catch(e){} return r; };
   var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}';
