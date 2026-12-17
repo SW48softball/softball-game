@@ -19,7 +19,7 @@
 </script><script>/* derbyonly 2026-12-15 (DW): for the HR Derby launch, players only get the online lobby. The game page opened by itself
    (not the lobby's game, mp=1) goes to the lobby. DW gets the full game with ?owner=sw48 once in a browser (?owner=off undoes it). */
 (function(){ try{ var q=location.search, m=/[?&]owner=([^&]+)/.exec(q); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); }
-  if(window.top!==window||(/[?&]mp=1/.test(q)&&/[?&]mpTop=1/.test(q))||location.pathname.indexOf('/phonetest/')>=0||localStorage.getItem('sbOwner')==='1') return;   /* derbyonly2 2026-12-17: a page typed with ?mp=1 by itself is not the lobby's game */
+  if(window.top!==window||(/[?&]mp=1/.test(q)&&/[?&]mpTop=1/.test(q))||location.pathname.indexOf('/phonetest/')>=0||localStorage.getItem('sbOwner')==='1'||(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp')) return;   /* modbp 2026-12-17 DW: moderators may open Batting Practice from the lobby. derbyonly2 2026-12-17: a page typed with ?mp=1 by itself is not the lobby's game */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'+(location.hash||'')); }catch(e){} })();
 </script><script>/* homeicon 2026-12-12: opened inside another app (Mail, Facebook...) = stop loading and send them to the real browser */
 (function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
