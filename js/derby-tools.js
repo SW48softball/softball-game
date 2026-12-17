@@ -920,3 +920,18 @@ try{ (function(){ var K='sbKey4Said',   /* key4cut 2026-12-17 (DW): new line, so
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
     clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say("Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+
+/* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
+   is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default
+   spots once, and whenever either box is showing but can't be seen, it goes back to its default spot. ==== */
+try{ (function(){
+  try{ if(!localStorage.getItem('sbLay1217')){ localStorage.setItem('sbLay1217','1'); ['sbXY_ctBox','sbXY_wuTag'].forEach(function(k){ localStorage.removeItem(k); }); } }catch(e){}
+  function shown(el){ var cs=getComputedStyle(el); return cs.display!=='none' && cs.visibility!=='hidden' && +cs.opacity>0.5; }
+  function inView(el){ var r=el.getBoundingClientRect(); if(r.width<10||r.top<0||r.left<0||r.bottom>innerHeight||r.right>innerWidth) return false;
+    var pe=el.style.pointerEvents; el.style.pointerEvents='auto'; var a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); el.style.pointerEvents=pe; return !!(a && (a===el || el.contains(a))); }
+  setInterval(function(){ try{ ['ctBox','wuTag'].forEach(function(id){ var el=document.getElementById(id); if(!el || !shown(el) || inView(el)) return;
+      try{ localStorage.removeItem('sbXY_'+id); }catch(e){}
+      var home=el.__home||document.getElementById('stage'); if(home && el.parentElement!==home) home.appendChild(el);
+      ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';
+      if(id==='ctBox' && !inView(el)){ el.style.right='auto'; el.style.left='24px'; el.style.top='auto'; el.style.bottom='250px'; } }); }catch(e){} },400);
+})(); }catch(e){ console.error('[boxvis]',e); }
