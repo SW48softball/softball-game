@@ -1730,9 +1730,9 @@ import { SK } from './stance_keys.js?v=5';
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = n; tip.style.display = 'block';
-    const w = tip.offsetWidth || 200, h = tip.offsetHeight || 300; let L = x + 24, T = y - h / 2; if (L + w > innerWidth - 8) L = x - 24 - w; T = Math.max(8, Math.min(innerHeight - h - 8, T)); tip.style.left = L + 'px'; tip.style.top = T + 'px'; };
-  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label'); const inp = lab && lab.querySelector('input.cH'); if (inp) { curH = { n: inp.value, x: e.clientX, y: e.clientY }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
-  document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
+    const w = tip.offsetWidth || 200, h = tip.offsetHeight || 300; const R = curH && curH.r; let L = R ? R.right + 16 : x + 24, T = y - h / 2; if (L + w > innerWidth - 8) L = (R ? R.left - 16 : x - 24) - w; if (L < 8) L = Math.min(innerWidth - w - 8, (R ? R.right : x) + 16); T = Math.max(8, Math.min(innerHeight - h - 8, T)); tip.style.left = L + 'px'; tip.style.top = T + 'px'; };
+  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label'); const inp = lab && lab.querySelector('input.cH'); if (inp) { const col = lab.parentElement; curH = { n: inp.value, x: e.clientX, y: e.clientY, r: (col || lab).getBoundingClientRect() }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
+  document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { /* DW 12-17: picture sits beside the list, never over the names */ curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
   document.addEventListener('click', hide, true); }
 
 /* ---------- DW 2026-12-12: each player's swing timing and chess-style (Elo) ratings ----------
@@ -2212,7 +2212,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 191, NOTE_ID = 'swings-2026-12-17e';
+const LOBBY_VER = 193, NOTE_ID = 'swings-2026-12-17e';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
