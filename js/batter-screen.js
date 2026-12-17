@@ -526,7 +526,7 @@ document.addEventListener('keydown', e=>{
   const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
   if(e.target.tagName==='SELECT') return;
   if(e.code==='KeyS' && window.__derbyOn) return;   /* dbstand 2026-12-14: S = standings in the derby */
-  const sw=/^(Numpad|Digit)([0-79])$/.exec(e.code);
+  const sw=/^(Numpad|Digit)([0-35-9])$/.exec(e.code);   /* key8 2026-12-17 (DW): Middle power moved from 4 to 8 (7 8 9 in a row); 4 no longer swings */
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
   if(sw){ e.preventDefault(); swingKey(SWING_BY_KEY[sw[2]]); return; }
   if(window.__playLive) return;   // during a play W/A/S/D/X pick the base the defense throws to
@@ -803,7 +803,7 @@ const SWINGS = {
   cut:   {key:1, name:'Cut/Backspin Power', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
   hole:  {key:2, name:'Hit a hole',   la:1,  sd:7,  ev:0.95, win:1.05, aim:'hole'},
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
-  power: {key:4, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
+  power: {key:8, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
   gap:   {key:5, name:'Gap and Go Power',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
   pull:  {key:6, name:'Pull/push for hit', la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
@@ -995,6 +995,14 @@ window.__pullDeg=e=>e<=15?e*0.8:e<=45?12+(e-15)*14/30:e<=120?26+(e-45)*14/75:e<=
    Push power (9 righty / 7 lefty): 30 ms late. Gap and go: 15 ms early (pull gap) or 15 ms late (other gap), whichever the swing is closer to. d0 = ms vs on time (pitch location counted). */
 window.__keyPerfect=function(d0){ const SW=SWINGS[swingType]||{}; if(SW.aim==='pp') return ((SW.side||HAND())===HAND())?-30:30; if(SW.aim==='gap') return d0<0?-15:15; return 0; };
 const CURVE_KEYS={power:1, ppL:1, ppR:1, gap:1, cut:1};
+/* withpitch 2026-12-17 (DW): going with the pitch is rewarded, going against it costs. Pull power (7 righty / 9 lefty) likes inside pitches,
+   push power (9 righty / 7 lefty) likes outside pitches: up to +/-6 mph exit speed (DW picked 6) at the edge of the zone (11 in off center), nothing within 3 in.
+   Gap and Go Power: half (pull gap likes inside, the other gap outside). Middle power: likes the middle. Other swings: no change. Balls past the edge count as the edge. */
+window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWINGS[swingType]||{}; let A=0, pull=0;
+  const a=Math.abs(insIn), A0=window.__gwA??6;
+  if(swingType==='power') return A0*(a<=3?1:Math.max(-1,1-(a-3)/4));   /* DW 2026-12-17: Middle power: +6 right down the middle (within 3 in), 0 at 7 in, -6 at the edge (11 in) */
+  if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
+  const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
@@ -1011,7 +1019,8 @@ function battedBall(res, dMs, batterValue){
   if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
   const evMax = TUNE.ev0 + TUNE.evK*pw/99, evMin = evMax*TUNE.evMinF;                  // DW: pros hit 90-118 mph; Rec tops out about 84
   const SW = SWINGS[swingType] || SWINGS.line;
-  const ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
+  let ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
+  { const GW=window.__gwPitch?window.__gwPitch(insIn,KP):0; if(GW) ev=Math.min(118, Math.round(ev+GW)); window.__lastGW=GW; }   /* withpitch 2026-12-17 (DW) */
   const eMs = SW.aim==='pp' ? Math.min(0,dT) : swingType==='power' ? (dMs>=-60?0:dMs<-100?dMs:(dMs+60)*2.5) : Math.min(0,dMs);   /* pptime: early roll-over judged from each swing's own sweet spot */
   let la = SW.la + gauss()*SW.sd + dd*6 + eMs/HIT.goodTimingMs*12 + gauss()*18*(1-q);   // deep pitches get under it, early swings roll over
   la = Math.round(Math.max(-8, Math.min(70, la)));
@@ -1042,8 +1051,8 @@ function battedBall(res, dMs, batterValue){
      (location, timing, knuckler), and he can still top it, pop it up, hit a lazy fly, bloop it or foul it off. */
   let skill0=batterValue/99; if(bfOK){ const av=Number(BF.H)/Number(BF.AB); skill0=(1-TUNE.bfW)*skill0 + TUNE.bfW*Math.max(0.2,Math.min(1,(av-0.40)/0.36)); }
   const pExec=Math.max(0.12, Math.min(TUNE.execMax+(PERF?PBK.cap:0), (PERF?PBK.e:0) + TUNE.exec0 + TUNE.execS*skill0 + TUNE.execQ*q - (kn?0.07:0) - (bad?0.1:0) - (swingType==='cut'?0.08:0)));   /* cutmiss 2026-12-13 (DW): the backspin swing mishits more */
-  let mishit=null, evMul=1;
-  if(Math.random()>pExec){
+  let mishit=null, evMul=1; const gwF=Math.max(-1,Math.min(1,(window.__lastGW||0)/(window.__gwA??6)))*(window.__gwM??0.15);   /* withpitch: up to 15% fewer (with) or more (against) mishits */
+  if(Math.random()>Math.min(1,pExec*(1+gwF))){
     const w=[['topped',0.30],['popup',0.17],['weakfly',0.21],['blooper',0.15],['foul',0.17]]; let r=Math.random()*w.reduce((a,b)=>a+b[1],0); for(const [k,v] of w){ r-=v; if(r<=0){ mishit=k; break; } } mishit=mishit||'topped';
     if(mishit==='topped'){ la=-7+Math.random()*12; evMul=0.72+0.22*Math.random(); spray+=gauss()*10; }
     else if(mishit==='popup'){ la=54+Math.random()*18; evMul=0.6+0.2*Math.random(); spray=spray*0.5+gauss()*14; }
@@ -1054,7 +1063,7 @@ function battedBall(res, dMs, batterValue){
   /* timecurve4 2026-12-17 (DW: +5 -> 75/65/50/40/30/25/15; sim tops out ~70 at perfect, ~42% on tonight's timing). timecurve3 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
   if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,1],[45,.77],[60,.62],[75,.47],[90,.4],[120,.28],[150,.5],[400,.5]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
     for(let i=0;i<TF.length;i++){ if(a<=TF[i][0]){ const p=TF[i-1]||TF[i]; f=p[0]===TF[i][0]?TF[i][1]:p[1]+(TF[i][1]-p[1])*(a-p[0])/(TF[i][0]-p[0]); break; } }
-    f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */
+    f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */ f=Math.min(1,f*(1+gwF));   /* withpitch */
     const tMiss=Math.random()>f;
     if(tMiss && swingType==='cut' && Math.random()<(window.__cutPGL??0.65)){ const r3=Math.random(); if(r3<1/3){ mishit='popup'; la=52+Math.random()*18; evMul=0.6+0.2*Math.random(); } else if(r3<2/3){ mishit='topped'; la=-6+Math.random()*12; evMul=0.72+0.22*Math.random(); } else { mishit='liner'; la=8+Math.random()*10; evMul=0.85+0.1*Math.random(); } la=Math.round(la); }   /* backspin missed: MORE OFTEN a pop-up, grounder or line drive (DW 12-17: not every one; ~2 in 3, the rest are normal misses) */
     else if(tMiss){ if(dT<0 && Math.random()<0.6){ mishit='topped'; la=-7+Math.random()*14; evMul=0.72+0.22*Math.random(); } else if(Math.random()<0.5){ mishit='weakfly'; la=26+Math.random()*20; evMul=0.66+0.14*Math.random(); } else { mishit='popup'; la=50+Math.random()*20; evMul=0.6+0.2*Math.random(); spray=spray*0.6+gauss()*10; }
