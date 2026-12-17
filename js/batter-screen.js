@@ -809,6 +809,12 @@ const SWINGS = {
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
+/* bpkeys 2026-12-17 (DW): in batting practice and games the hit keys go for hits, not homers (the derby keeps them as they were).
+   Line drive = a hit, Pull/push for hit = paint the line, Gap and Go = the outfield gap (a homer is OK). Measured (Kyle Pearson, Champions, no wind):
+   HR% line 36 -> 6, pull/push for hit 49 -> ~10 (DW: about 10%), gap 46 -> 24. */
+if(!window.__derbyOn){ Object.assign(SWINGS.line,{ev:0.90, la:8, sd:5}); Object.assign(SWINGS.pull,{ev:0.865, la:10.2}); Object.assign(SWINGS.gap,{ev:0.97, la:14}); SWINGS.gap.name='Gap and Go'; }
+__every(()=>{ try{ const t=window.__derbyOn?'Gap and Go Power':'Gap and Go';   /* bpkeys: the label says Power only in the derby */
+  document.querySelectorAll('.sw[data-s="gap"], #keyOv button[data-s="gap"]').forEach(e=>{ const v='<b>5</b>'+t; if(e.innerHTML!==v){ e.innerHTML=v; e.title=t+': perfect = 15 ms early (pull gap) or 15 ms late (other gap)'+(window.__derbyOn?'':'. Aims for the outfield gap; a homer is a bonus'); } }); }catch(e){} },500);
 __every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17: hide the removed derby swings (3 Keep it in, 6 Pull/push for hit; 0 = Middle power) */
   document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], .sw[data-s="line"], #touch button[data-key="3"], #touch button[data-key="6"], #touch button[data-key="0"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
 }catch(e){} }, 300);
@@ -995,6 +1001,14 @@ window.__pullDeg=e=>e<=15?e*0.8:e<=45?12+(e-15)*14/30:e<=120?26+(e-45)*14/75:e<=
    Push power (9 righty / 7 lefty): 30 ms late. Gap and go: 15 ms early (pull gap) or 15 ms late (other gap), whichever the swing is closer to. d0 = ms vs on time (pitch location counted). */
 window.__keyPerfect=function(d0){ const SW=SWINGS[swingType]||{}; if(SW.aim==='pp') return ((SW.side||HAND())===HAND())?-30:30; if(SW.aim==='gap') return d0<0?-15:15; return 0; };
 const CURVE_KEYS={power:1, ppL:1, ppR:1, gap:1, cut:1};
+/* swrate 2026-12-17 (DW): in BP and games (not the derby) a better swing rating means fewer accidental homers on the keys that aren't trying for one.
+   Line Drive, Pull/push for hit and Hit a Hole use the average of that swing's rating and Keep It In; Keep It In uses its own; Gap and Go its own.
+   Returns RF: 1 = Major (no change), below 1 = tighter and lower launch, above 1 = looser and higher. */
+window.__swRate=function(){ try{ if(window.__derbyOn || window.__swRateOff) return 1; const N={line:'Line Drive', gap:'Gap and Go', pull:'Pull/Push', hole:'Hit a Hole', keep:'Keep It In'}[swingType]; if(!N) return 1;
+  const b=curBatter(), A=(b&&b.abil)||{}, val=n=>{ const t=A[n]; return (t&&TIER_VALUE[t]!=null)?TIER_VALUE[t]:TIER_VALUE['Major']; };
+  let v=val(N); if(swingType==='line'||swingType==='pull'||swingType==='hole') v=(v+val('Keep It In'))/2;
+  const m=TIER_VALUE['Major'], K=window.__swRateK??0.6;
+  return v>=m ? 1-K*(v-m)/(99-m) : 1+K*(m-v)/(m-1); }catch(e){ return 1; } };
 /* withpitch 2026-12-17 (DW): going with the pitch is rewarded, going against it costs. Pull power (7 righty / 9 lefty) likes inside pitches,
    push power (9 righty / 7 lefty) likes outside pitches: up to +/-6 mph exit speed (DW picked 6) at the edge of the zone (11 in off center), nothing within 3 in.
    Gap and Go Power: half (pull gap likes inside, the other gap outside). Middle power: likes the middle. Other swings: no change. Balls past the edge count as the edge. */
@@ -1022,17 +1036,19 @@ function battedBall(res, dMs, batterValue){
   let ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
   { const GW=window.__gwPitch?window.__gwPitch(insIn,KP):0; if(GW) ev=Math.min(118, Math.round(ev+GW)); window.__lastGW=GW; }   /* withpitch 2026-12-17 (DW) */
   const eMs = SW.aim==='pp' ? Math.min(0,dT) : swingType==='power' ? (dMs>=-60?0:dMs<-100?dMs:(dMs+60)*2.5) : Math.min(0,dMs);   /* pptime: early roll-over judged from each swing's own sweet spot */
+  const RF=window.__swRate?window.__swRate():1;   /* swrate 2026-12-17 */
   let la = SW.la + gauss()*SW.sd + dd*6 + eMs/HIT.goodTimingMs*12 + gauss()*18*(1-q);   // deep pitches get under it, early swings roll over
+  if(RF!==1) la = SW.la + (la-SW.la)*RF + (RF-1)*(window.__swRateLA??12);   /* swrate: a good rating keeps the launch near what the key asks for */
   la = Math.round(Math.max(-8, Math.min(70, la)));
   // DW: timing decides the direction. Lefty: early pulls to right field (+), on time goes up the middle-right,
   // late goes the other way to left (-), about 30 deg per 0.1 s; a righty is the mirror. Location only nudges it.
   let spray = HAND()*(dMs<0 ? window.__pullDeg(-dMs) : (0 - Math.max(window.__pullDeg(dMs), dMs/100*((window.__SPR||{}).deg??45)))) - res.offsetIn*0.35 + gauss()*((window.__SPR||{}).noise??4);   // DW 2026-11-19: more forgiving: on time = up the middle, 45 deg per 0.1 s early (pull) or late (push)   // offsetIn<0 = toward the lefty's box, so inside pulls either way
   // the swing's aim: gap = the gap on the side the timing sends it, line = down that line (pull early / push late), hole = between infielders, center = up the middle
   const raw=spray, side = Math.sign(spray)||HAND();
-  if(SW.aim==='gap'){ const gs=KP<0?HAND():-HAND(); spray = gs*(21+gauss()*5)*0.6 + spray*0.4; }   /* keyperfect: early = pull gap, late = the other gap */
+  if(SW.aim==='gap'){ const gs=KP<0?HAND():-HAND(); spray = gs*(21+gauss()*5*RF)*0.6 + spray*0.4; }   /* keyperfect: early = pull gap, late = the other gap */
   if(SW.aim==='pp'){ const ppOK = qt>0.6 && !bad && Math.abs(dT)<=45, PS=SW.side||HAND();   /* pptime: on time (dT 30) is still a good pull */ spray = ppOK ? PS*(35+gauss()*5) + (spray-PS*35)*0.1 : PS*Math.abs(spray)*0.6 + spray*0.4; }   /* DW 2026-12-05: pull power into the pull field; late or a bad pitch goes where the timing sends it */   /* DW 2026-12-02: timing decides; the gap swing only leans */
   const lineGood = SW.aim==='line' && qt>0.6 && !bad;   // DW 2026-11-19: key 6 only finds the line when the timing is fairly right on a good pitch
-  if(SW.aim==='line')   spray = lineGood ? side*(35+gauss()*5) + (spray-side*35)*0.2 : side*(38+gauss()*11) + (spray-side*38)*0.35;    // hugs the line; mistimed or a bad pitch = often foul
+  if(SW.aim==='line')   spray = lineGood ? side*(35+gauss()*5*RF) + (spray-side*35)*0.2 : side*(38+gauss()*11*RF) + (spray-side*38)*0.35;    // hugs the line; mistimed or a bad pitch = often foul
   if(SW.aim==='hole')   spray = side*(14+Math.random()*12) + gauss()*3;        // 3B/SS hole or 1B/2B hole
   if(SW.aim==='center') spray = spray*0.55;
   { const T=bfTend(); if(T){   /* real tendencies: each hitter's own mix of grounders, liners, flies and pop-ups (from his baseball-field line) pulls the launch toward his kind of swing */
