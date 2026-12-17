@@ -221,7 +221,7 @@ function enterLobby() {
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
-function drawEvOn() { if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = Object.entries(lobbyPeople);
+function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = Object.entries(lobbyPeople);
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = '(' + ppl.length + ')';
     $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
@@ -401,7 +401,10 @@ $('leave').onclick = async () => {
 
 function stage() { const d = cur.data, st = d.state || {}; return st; }
 const LP = window.__lbPerf = { n: 0, ms: 0 };   /* how much drawing the event page costs (checks) */
-function drawEvent() { const t0 = performance.now(); try { drawEvent0(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
+function drawEvent() { const t0 = performance.now(); try { drawEvent0(); markGone(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
+/* DW 2026-12-16: a player who left the event shows greyed out (back to normal when he returns) */
+function goneU(u) { if (!cur || !u || u === MACU) return false; const o = own(u); if (o === me.uid) return false; const p = (lobbyPeople || {})[o]; return !p || p.ev !== cur.eid; }
+function markGone() { if (!cur) return; document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u); el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); }
 /* the event's settings in words (event page, and the hover box on the Events list) */
 function rulesHtml(cfg, ev) {
   return setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
@@ -1316,12 +1319,12 @@ function openCard(name) {
 
 
 /* ---------- compass bracket view (red, white and blue like the game's) ---------- */
-const who = (players, assign, u) => u === MACU ? MAC : u ? esc((players[u] || {}).name || '?') + ' <span class="muted" style="font-size:11px">' + esc(assign[u] || '') + '</span>' : '';
+const who = (players, assign, u) => u === MACU ? MAC : u ? '<span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span>' + ' <span class="muted" style="font-size:11px">' + esc(assign[u] || '') + '</span>' : '';
 function tieNote(m) { if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1; return ' (tied, won the hit-off ' + m.tbs.map(x => x[k] + '-' + x[1 - k]).join(', then ') + ')'; }
   return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
 function gameLine(cp, m, players, assign) {
   const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, ws = (m.sc || [])[m.w], ls = (m.sc || [])[1 - m.w];
-  const nm = u => esc((players[u] || {}).name || '?') + ' (' + esc(assign[u] || '') + ')';
+  const nm = u => '<span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span> (' + esc(assign[u] || '') + ')';
   return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> <span class="w">' + nm(W) + ' ' + (ws ?? 0) + '</span>, ' + nm(L) + ' ' + (ls ?? 0) + tieNote(m) +
     '. <b>' + esc(((players[W] || {}).name || '')) + '</b> ' + CP.cpWinnerGoes(cp, m) + '; ' + esc(((players[L] || {}).name || '')) + ' ' + CP.cpLoserGoes(cp, m) + '.</div>';
 }
@@ -1427,7 +1430,7 @@ function popResults(d, st, players, assign, cfg, ev) {
     const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
     const ms = ((cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
     /* the host has not stored the winners yet: show the scores as they stand */
-    const nm = u => esc((players[u] || {}).name || '?') + ' (' + esc(assign[u] || '') + ')';
+    const nm = u => '<span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span> (' + esc(assign[u] || '') + ')';
     const tsc = (d.scores || {})[skOf(st)] || {}, inTb = st.tb ? st.tb.mids || [] : [];
     const lines = ms.map(m => { if (m.w != null) return gameLine(cp, m, players, assign);
       if (inTb.includes(m.id)) { const a = tsc[m.A] || {}, b = tsc[m.B] || {}, prev = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
