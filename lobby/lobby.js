@@ -866,6 +866,8 @@ function startPlay(key, hitter, pitches, round, slot) {
   const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!((cur.data.state || {}).tb) };
+  /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
+  { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
   /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
@@ -873,7 +875,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   if (hw) { heldDrop(); preDrop();
     LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round);
     rpSendStart(slot, key, hw);
-    try { hw.__wuOff = !!playing.tb; } catch (e) { }   /* a held game: warm-ups again after a hit-off */
+    try { hw.__wuOff = !!playing.noWU; } catch (e) { }   /* a held game: warm-ups again after a hit-off */
     let ok = false; try { ok = hw.__dbTurn({ names: [hitter], n: left }); } catch (e) { }
     if (ok) { show('mRes', false); show('play'); stayOn(); stayMode(); tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
       $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
@@ -890,7 +892,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
@@ -2134,7 +2136,7 @@ function phoneGo(turn, n, evname) {
   try { sessionStorage.setItem('sbPhTurn', JSON.stringify(turn)); } catch (e) { }
   try { voiceLeave(); } catch (e) { }
   const emu = Q.get('emu');
-  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
+  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
 const PTV = '160';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
@@ -2147,7 +2149,7 @@ function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.c
   return { m, o, name: ((d.players || {})[o] || {}).name || '', hit: (d.assign || {})[o] || '' }; } catch (e) { return null; } }
 function introTxt(slot, hitter) { const nm = slot === MACU ? MAC : me.name, mo = matchOf(slot);
   return nm + ", you're hitting as " + hitter + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.'; }
-setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet) return; try { w.__lbSet = 1; w.__wuOff = !!playing.tb; w.__dbIntro = introTxt(playing.slot, playing.hitter);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(); } catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
+setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet) return; try { w.__lbSet = 1; w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(); } catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
    knows one hitter, so the lobby hands it the line as window.__lbAdv (phones: ?adv=), same shape as the game's __dbAdv: {txt, say}. */
 function advTxt() { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
@@ -2275,7 +2277,7 @@ async function whatsNew(force) { if (playing) return;
     '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> for a top power hitter at Champions with no wind. Full chance out to 20 ms early or late:</div>' +
     '<table style="width:100%"><thead><tr><th>ms off</th><th>0-20</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>120</th></tr></thead><tbody><tr><td>Early</td><td><b>70%</b></td><td>60%</td><td>50%</td><td>40%</td><td>30%</td><td>25%</td><td>16%</td></tr><tr><td>Late</td><td><b>70%</b></td><td>61%</td><td>50%</td><td>42%</td><td>22%</td><td>4%</td><td>1%</td></tr></tbody></table>' +
     '<div class="wnPulse" style="margin-top:6px;padding:6px 10px;border:2px solid #6cb6ff;border-radius:8px;color:#e6f2ff;font-weight:800">Your real chance also depends on the hitter\'s power, the pitch location, the swing key, wind, temperature and humidity, the fence distances and the ball. These numbers are only a guide.</div>' +
-    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, keys 0, 1, 3 and 6 don\'t swing.</div>' +
+    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, key 1 doesn\'t swing.</div>' +
     '<div style="margin-top:8px;padding:6px 10px;border:1px solid #ffd13a;border-radius:8px;color:#ffe27a"><b>Go with the pitch:</b> pull inside pitches, push outside ones, and use Middle power (8) on the middle. Up to +6 mph and fewer mishits; going against the pitch costs the same. Gap and Go Power gets half.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
   show('mNew', true); }
