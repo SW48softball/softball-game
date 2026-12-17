@@ -2126,7 +2126,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 173, NOTE_ID = 'swings-2026-12-17';
+const LOBBY_VER = 174, NOTE_ID = 'swings-2026-12-17';
 setInterval(async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if ((j.v | 0) > LOBBY_VER) {
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px'; b.onclick = () => { LS('sbNoteShow', '1'); location.reload(); }; document.body.appendChild(b); }
   b.style.display = playing ? 'none' : ''; } } catch (e) { } }, 60000);
@@ -2135,8 +2135,8 @@ function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; i
     '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. Early or late both cost you now, and the timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
     '<tr><td><b>4</b></td><td>Middle power (was Pure power)</td><td>Right on time</td><td>Up the middle</td></tr>' +
-    '<tr><td><b>7</b></td><td>Power to left field</td><td>Righty: 30 ms early (pull)<br>Lefty: 30 ms late (push)</td><td>Left field</td></tr>' +
-    '<tr><td><b>9</b></td><td>Power to right field</td><td>Lefty: 30 ms early (pull)<br>Righty: 30 ms late (push)</td><td>Right field</td></tr>' +
+    '<tr><td><b>7</b></td><td>Righty: <b>Pull power</b><br>Lefty: <b>Push power</b></td><td>Pull: 30 ms early<br>Push: 30 ms late</td><td>Left field</td></tr>' +
+    '<tr><td><b>9</b></td><td>Righty: <b>Push power</b><br>Lefty: <b>Pull power</b></td><td>Push: 30 ms late<br>Pull: 30 ms early</td><td>Right field</td></tr>' +
     '<tr><td><b>5</b></td><td>Gap and go</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
     '<tr><td><b>1</b></td><td>Cut / backspin</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
     '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> (power hitter, power key, Champions, no wind):</div>' +

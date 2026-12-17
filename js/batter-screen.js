@@ -804,10 +804,15 @@ const SWINGS = {
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
   power: {key:4, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
   gap:   {key:5, name:'Gap and go',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
-  pull:  {key:6, name:'Pull/push',    la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
+  pull:  {key:6, name:'Pull/push for hit', la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
+__every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW): 9 = push power for a righty, pull power for a lefty; 7 the reverse */
+  const L7=h<0?'Pull power LF':'Push power LF', L9=h>0?'Pull power RF':'Push power RF', T7=h<0?'Pull power to left field: perfect = 30 ms early':'Push power to left field: perfect = 30 ms late', T9=h>0?'Pull power to right field: perfect = 30 ms early':'Push power to right field: perfect = 30 ms late';
+  document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v='<b>7</b>'+L7; if(e.innerHTML!==v){ e.innerHTML=v; e.title=T7; } }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v='<b>9</b>'+L9; if(e.innerHTML!==v){ e.innerHTML=v; e.title=T9; } });
+  document.querySelectorAll('#touch button[data-pp="L"]').forEach(e=>{ const v=h<0?'Pull pwr':'Push pwr'; if(e.textContent!==v) e.textContent=v; }); document.querySelectorAll('#touch button[data-pp="R"]').forEach(e=>{ const v=h>0?'Pull pwr':'Push pwr'; if(e.textContent!==v) e.textContent=v; });
+  SWINGS.ppL.name=h<0?'Pull power':'Push power'; SWINGS.ppR.name=h>0?'Pull power':'Push power'; }catch(e){} },250);
 __every(()=>{ try{ const h=HAND(); document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); }catch(e){} },250);   /* pphand: show only the batter's own pull-power button */   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
 const SWING_BY_KEY = Object.fromEntries(Object.entries(SWINGS).map(([k,v])=>[String(v.key),k]));
 let swingType='line';
