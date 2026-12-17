@@ -394,8 +394,8 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
       <div class="tp top"><button data-act="hide" type="button" title="Show or hide the on-screen buttons">Buttons: on</button><button data-act="menu" type="button">&#9776;</button><button data-act="full" type="button" title="Full screen, sideways">&#x26F6; Full</button><button data-act="pitch" type="button" class="bat-only">Pitch</button></div>
       <div class="tp swing bat-only">
         <div class="row"><button data-k="Numpad7" data-key="7" data-pp="L" type="button">Pwr LF</button><button data-k="Numpad8" data-key="8" type="button">Power</button><button data-k="Numpad9" data-key="9" data-pp="R" type="button">Pwr RF</button></div>
-        <div class="row"><span></span><button data-k="Numpad5" data-key="5" type="button">Gap</button><button data-k="Numpad6" data-key="6" type="button">Pull</button></div>
-        <div class="row"><button data-k="Numpad1" data-key="1" type="button">Cut</button><button data-k="Numpad2" data-key="2" type="button">Hole</button><button data-k="Numpad3" data-key="3" type="button">Keep</button></div>
+        <div class="row"><button data-k="Numpad4" data-key="4" type="button">Cut</button><button data-k="Numpad5" data-key="5" type="button">Gap</button><button data-k="Numpad6" data-key="6" type="button">Pull</button></div>
+        <div class="row"><span></span><button data-k="Numpad2" data-key="2" type="button">Hole</button><button data-k="Numpad3" data-key="3" type="button">Keep</button></div>
         <button class="big" data-k="Numpad0" data-key="0" type="button">SWING</button>
       </div>
       <div class="tp throw play-only">
@@ -483,7 +483,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
     <div class="panel">
       <h2>Swing</h2>
       <div class="pad swpad">
-        <button class="zb sw" data-s="cut" type="button" title="Cut/Backspin Power: perfect = right on time, but the window is half as wide"><b>1</b>Cut/Backspin Power</button>
+        <button class="zb sw" data-s="cut" type="button" title="Cut/Backspin Power: perfect = right on time, but the window is half as wide"><b>4</b>Cut/Backspin Power</button>
         <button class="zb sw" data-s="hole" type="button"><b>2</b>Hit a hole</button>
         <button class="zb sw" data-s="keep" type="button"><b>3</b>Keep it in</button>
         <button class="zb sw" data-s="power" type="button" title="Middle power: perfect = right on time, up the middle"><b>8</b>Middle power</button>
@@ -733,14 +733,14 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 <script src="js/sandbox-derby-ui.js?h=5b1a3eaa0c"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/announcer-volume.js?h=0564d00b8d"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
-.swpad .sw[data-s="cut"]{grid-row:3;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
+.swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
 .swpad .sw[data-s="line"]{grid-row:4;grid-column:1/-1}
 </style>
 <style>/* dbhudfield 2026-12-07 */ /* dbhudshow 2026-12-10: DW wants the derby box up on the field screen too */</style>
 <style>/* keypad2 2026-12-07 */
 #keyOv .kg button[data-s="ppL"]{grid-row:1;grid-column:1}#keyOv .kg button[data-s="ppR"]{grid-row:1;grid-column:3}
 #keyOv .kg button[data-s="power"]{grid-row:1;grid-column:2}#keyOv .kg button[data-s="gap"]{grid-row:2;grid-column:2}#keyOv .kg button[data-s="pull"]{grid-row:2;grid-column:3}
-#keyOv .kg button[data-s="cut"]{grid-row:3;grid-column:1}#keyOv .kg button[data-s="hole"]{grid-row:3;grid-column:2}#keyOv .kg button[data-s="keep"]{grid-row:3;grid-column:3}
+#keyOv .kg button[data-s="cut"]{grid-row:2;grid-column:1}#keyOv .kg button[data-s="hole"]{grid-row:3;grid-column:2}#keyOv .kg button[data-s="keep"]{grid-row:3;grid-column:3}
 #keyOv .kg button[data-s="line"]{grid-row:4;grid-column:1/-1}
 </style>
 <script src="js/keypad2.js?h=07a03bd3db"></script>

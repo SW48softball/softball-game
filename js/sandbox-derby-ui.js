@@ -554,7 +554,7 @@ try{
     t.dispatchEvent(new KeyboardEvent(type,{key:keyOf(k), code:code(k), bubbles:true, cancelable:true})); }
   const tap=k=>{ send('keydown',k); send('keyup',k); }, held={};
   function hold(k,on){ if(!!held[k]===on) return; held[k]=on; send(on?'keydown':'keyup',k); }
-  const SWING={0:'0',1:'8',2:'2',3:'5',4:'1',5:'6',6:'3'};   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
+  const SWING={0:'0',1:'8',2:'2',3:'5',4:'4',5:'6',6:'3'};   /* key4cut: LB = Cut/Backspin Power, now key 4 */   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
   const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
   let prev=[], toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
