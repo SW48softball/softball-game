@@ -77,7 +77,8 @@ tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
 #fBig img{max-width:92vw;max-height:80vh;border-radius:10px;border:2px solid var(--gold)}
 #fBig .fbN{font:700 22px 'Barlow Condensed',system-ui,sans-serif;color:var(--gold);margin-top:6px}
 @keyframes dFl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.03)}}
-.pulseGo{animation:hitPulse 1.2s ease-in-out infinite}   /* DW 2026-12-16: host move-on buttons stand out */
+.pulseGo{animation:hitPulse 1.2s ease-in-out infinite}
+@keyframes wnPulse{0%,100%{box-shadow:0 0 0 0 rgba(108,182,255,.0);background:rgba(108,182,255,.06)}50%{box-shadow:0 0 14px 3px rgba(108,182,255,.75);background:rgba(108,182,255,.22)}}.wnPulse{animation:wnPulse 1.4s ease-in-out infinite}   /* DW 2026-12-16: host move-on buttons stand out */
 .dFlash{margin:8px 0;padding:10px 14px;border-radius:10px;border:3px solid var(--gold);background:#2a2208;color:var(--gold);font:800 26px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-align:center;animation:dFl 1s ease-in-out infinite}
 .dFlash.me{border-color:#4ade80;background:#0b2a17;color:#7dffaa}
 #onList,#evOnList{max-height:170px;overflow-y:auto;align-content:flex-start;padding-right:4px}
