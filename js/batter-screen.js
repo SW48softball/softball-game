@@ -1107,7 +1107,7 @@ function resolveContact(now){
   if(!reason && Math.abs(d) > HIT.missTimingMs*(SWINGS[swingType]||SWINGS.line).win) reason = d<0 ? 'way early' : 'way late';
   try{ window.__tmRecord && window.__tmRecord(d, p.result, reason, ball); }catch(e){}
   if(!reason && ball.done && now-ball.landAt>150) reason = 'way late';
-  if(reason){ tsSwing('miss');
+  if(reason){ tsSwing('miss'); try{ window.__ctMiss={t:performance.now(), d, why:reason, wu:!!ball.__wu}; }catch(e){}   /* ctmiss 2026-12-17 (DW): the timing box shows on a miss too */
     if(ball.done){ S.lastResult=null; ANN.say(S.strikes>=2?'Swing and a miss, strike two!':'Swing and a miss.', true); addStrike(`${$('log').innerHTML} <b>Swing and miss</b> (${reason}).`); renderCount(); }
     else S.swingOutcome={miss:true, reason};
     return; }
