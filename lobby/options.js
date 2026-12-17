@@ -370,6 +370,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Jacob Zachmann",
 "Jeremy Fry",
 "Jerry Williams",
+"Josh Miron",
 "Kyle Center",
 "Kyle Harmon",
 "Kyle Johnson",
