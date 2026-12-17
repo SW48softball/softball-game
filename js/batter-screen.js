@@ -484,7 +484,8 @@ for(const id of ['wxTemp','wxHum','wxChange']) $(id).oninput=applyWeather;
 function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); return /^(melDay|dea2Real|ssp2Real|arlReal|aubReal|bakReal|benReal|cenReal|comReal|llpReal)$/.test(id); }
 (function wxRoll(){ try{ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''), day=wxIsDay(), mp=new URLSearchParams(location.search).get('mp')==='1';
   const g=()=>{ let u=0; for(let i=0;i<6;i++) u+=Math.random(); return (u-3)/0.707; }, cl=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
-  let t, h; if(/^hou/.test(id)){ t=72; h=50; } else if(mp){ t=day?86:72; h=day?60:50; }
+  let t, h; const lT=mp?localStorage.getItem('sbLbTemp'):null, lH=mp?localStorage.getItem('sbLbHum'):null;   /* lbwx 2026-12-17 DW: the lobby event's own temperature and humidity */
+  if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else if(/^hou/.test(id)){ t=72; h=50; } else if(mp){ t=day?86:72; h=day?60:50; }
   else if(day){ t=cl(86+7*g(),68,102); h=cl(62+13*g(),30,95); } else { t=cl(74+6*g(),58,90); h=cl(55+12*g(),25,90); }
   $('wxTemp').value=t; $('wxHum').value=h; $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; }catch(e){} })();
 $('hitterSelect').onchange=()=>{ HITTER=HITTERS[$('hitterSelect').value]||HITTERS.b2L; batterMode='stance'; batterT0=performance.now(); renderCount(); $('hitterSelect').blur(); };

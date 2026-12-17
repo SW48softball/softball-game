@@ -342,6 +342,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div><label for="cMph">Speed: <b id="cMphV">10</b> mph</label><input id="cMph" type="range" min="0" max="20" value="10"></div>
     <div><label for="cChg">Changes: <b id="cChgV">0</b>%</label><input id="cChg" type="range" min="0" max="100" value="0"></div>
   </div>
+  <div class="row" id="cWxRow">
+    <div><label for="cTemp">Temperature: <b id="cTempV">72</b>°F</label><input id="cTemp" type="range" min="50" max="105" value="72" title="Hot air takes life out of the ball; cool air carries it farther. 70°F is neutral."></div>
+    <div><label for="cHum">Humidity: <b id="cHumV">50</b>%</label><input id="cHum" type="range" min="10" max="100" value="50" title="Humid air takes life out of the ball; dry air carries it farther. 40% is neutral."></div>
+  </div>
   <div class="row hide" id="cCityRow">
     <div><label for="cDate">Game date</label><input id="cDate" type="date" value="2026-06-15"></div>
     <div class="muted" style="font-size:13px;align-self:end">Real weather shifts during play, so hitters on different computers may get slightly different wind.</div>
@@ -451,8 +455,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 182</div>
-<script type="module" src="lobby.js?v=185"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 186</div>
+<script type="module" src="lobby.js?v=186"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>
