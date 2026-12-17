@@ -30,7 +30,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const TURN_MS = 5 * 60e3, MAC = 'Mike Macenko';
+  const TURN_MS = T && T.tb ? 60e3 : 5 * 60e3, MAC = 'Mike Macenko';   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
   ready = (async () => {

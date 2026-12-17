@@ -234,7 +234,11 @@ document.addEventListener('mousedown', evTipHide, true);
 setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') return; const v = $('vLobby'), row = document.querySelector('#evList .ev:hover');
   let busy = true; try { busy = !!(playing || hrPrac); } catch (e) { }
   if (busy || !row || !v || v.classList.contains('hide') || v.offsetParent === null || (evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
-function drawLobby() { if (window.__phOn || hrPrac) return;   /* DW 2026-12-16: nothing to redraw behind Hit Now */
+function drawLobby() { if (window.__phOn || hrPrac) return;
+  { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
+    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running');
+    hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
+    if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + ')';
   $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
@@ -461,11 +465,12 @@ function drawEvent0() {
     if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
     /* DW 2026-12-16 live: a player who never opens his game (or leaves) never posts "done", because the 5-minute clock runs in his own browser.
        The host's lobby ends the round by itself ROUND_MAX after it started (DW 12-16: 5 minutes), counting what everyone has. */
-    roundGuard = hitting && !allDone && !st.mac && st.t ? { key: cur.eid + '/' + r + '/' + st.t, at: st.t + (window.__lbRoundMax || ROUND_MAX) } : null;
+    roundGuard = hitting && !allDone && !st.mac && st.t ? { key: cur.eid + '/' + r + '/' + st.t, at: st.t + (window.__lbRoundMax || (st.tb ? TB_ROUND_MAX : ROUND_MAX)) } : null;   /* DW 2026-12-16: hit-offs 1 minute (+15 s for the game to load) */
     /* DW 2026-12-09: a button between rounds to go on: in the results pop-up and at the top of the event */
     { const go = between && !$('hStart').classList.contains('hide') && $('hStart').style.display !== 'none', txt = $('hStart').textContent;
       show('mResGo', go); $('mResGo').textContent = txt + ' ▶';
-      if (go) topHost = '<button class="go" id="topNext" style="font-size:18px;padding:10px 18px">' + esc(txt) + ' ▶</button>'; }
+      $('hStart').classList.toggle('pulseGo', go); $('mResGo').classList.toggle('pulseGo', go);
+      if (go) topHost = '<button class="go pulseGo" id="topNext" style="font-size:18px;padding:10px 18px">' + esc(txt) + ' ▶</button>'; }
     if (st.mac && st.macStep) liveMirror(d, st, sc, ev);
   }
   /* everyone: the results pop up at the end of each round */
@@ -530,7 +535,7 @@ let autoNext = { key: null }, resShown = null;
 const HOST_GONE = 120e3, HOST_GONE_RUN = 45e3;   /* DW 2026-12-16: a tie sat waiting for a host who was gone: a running event moves on after 45 s without the host */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
-  for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && (!cur || cur.eid !== k))
+  for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
     update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
@@ -554,7 +559,7 @@ async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
     await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
-const ROUND_MAX = 5 * 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
+const ROUND_MAX = 5 * 60e3, TB_ROUND_MAX = 75e3, TB_TURN_MS = 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
@@ -632,6 +637,7 @@ async function hostAdvance1() {
       for (const id of st.tb.mids || []) { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {};
         m.tbs = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
         if (PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1;
+        else if (!(a.sw | 0) || !(b.sw | 0)) { m.w = (a.sw | 0) !== (b.sw | 0) ? ((a.sw | 0) > (b.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); m.ff = 1; }   /* DW 2026-12-16: a hit-off is 1 minute; no swing = forfeit (neither swung: the higher seed) */
         else if (st.tb.level >= TB_MAX) m.w = (a.long | 0) !== (b.long | 0) ? ((a.long | 0) > (b.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
         else tied.push(id);
         if (m.w != null) m.tb = 'hitoff'; }
@@ -731,7 +737,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   const st0 = cur.data.state || {}, isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
   const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
-  playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra };
+  playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!((cur.data.state || {}).tb) };
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
   /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
@@ -755,7 +761,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
@@ -821,7 +827,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
   const tie = Q.get('simtie') && !/t/.test(String(p.round));   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
-  const tick = () => { if (playing !== p) return; row.sw++; if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
+  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ row.sw++; if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
   setTimeout(tick, 400);
 }
@@ -1904,7 +1910,8 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    The clock shows bottom centre. S in the derby pauses the game and shows the event page (scores, bracket or standings); S or Esc goes back.
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
-const turnLeft = () => playing && playing.t0 ? TURN_MS - (Date.now() - playing.t0) : TURN_MS;
+const turnMs = () => playing && playing.tb ? TB_TURN_MS : TURN_MS;   /* DW 2026-12-16: hit-off turns are 1 minute */
+const turnLeft = () => playing && playing.t0 ? turnMs() - (Date.now() - playing.t0) : turnMs();
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
 function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
@@ -1947,7 +1954,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '146';
+const PTV = '158';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
