@@ -305,7 +305,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="haveGo" class="go">Go to it</button><button id="haveDel">Close it and make a new one</button><button id="haveX">Cancel</button></div>
 </div></div>
 <div id="mCreate" class="modal hide"><div class="card">
-  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="cTitle">Create an event</h2><button class="go" id="cGoTop">Create</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="cTitle">Create an event</h2><button id="cCancelTop" title="Close without making an event">Cancel</button><button class="go" id="cGoTop">Create</button></div>
   <div class="row" id="cLgRow">
     <div><label for="cLg">Kind of event</label><select id="cLg" title="Practice events count for nothing. HR Derby events count for your unofficial rating. League events add to that league's standings."><option value="" selected>Single event</option></select></div>
     <div id="cLgNameRow" style="display:none"><label for="cLgName">League name</label><input id="cLgName" autocomplete="off" maxlength="40" placeholder="Thursday Night League" title="Name your new league. It is saved for you with all its stats."></div>
@@ -461,8 +461,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 201</div>
-<script type="module" src="lobby.js?v=201"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 202</div>
+<script type="module" src="lobby.js?v=202"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>
