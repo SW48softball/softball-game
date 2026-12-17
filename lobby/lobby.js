@@ -350,12 +350,15 @@ $('cGo').onclick = async () => {
 
 /* ---------- join (password if needed) ---------- */
 let pwFor = null;
+let modPeek = null;
 async function tryJoin(eid) {
+  modPeek = null;
   const e = lobbyEvents[eid] || (await get(ref(db, 'events/' + eid))).val();
   if (!e) return;
   if (e.host === me.uid || !e.hasPw) return openEvent(eid);
   const k = await get(ref(db, 'eventKeys/' + eid + '/' + me.uid)).catch(() => null);
   if (k && k.exists()) return openEvent(eid);
+  if (amMod()) { modPeek = eid; return openEvent(eid); }   /* DW 2026-12-16: moderators look into password events (watch only, not joined) */
   pwFor = eid; $('pwTitle').textContent = e.name; $('pwIn').value = ''; $('pwErr').textContent = ''; show('mPw'); $('pwIn').focus();
 }
 $('pwCancel').onclick = () => show('mPw', false);
@@ -379,7 +382,7 @@ async function openEvent(eid, isNew) {
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
-  if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  if (modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
   watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
