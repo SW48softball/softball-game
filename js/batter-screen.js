@@ -808,6 +808,10 @@ const SWINGS = {
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
+__every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17: hide the removed derby swings (3 Keep it in, 6 Pull/push for hit; 0 = Middle power) */
+  document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], #touch button[data-key="3"], #touch button[data-key="6"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
+  document.querySelectorAll('.sw[data-s="line"]').forEach(e=>{ const v=on?'<b>0</b>Swing (middle power)':'<b>0</b>Line drive'; if(e.innerHTML!==v){ e.innerHTML=v; e.title=on?'0 = Middle power in the derby':''; } });
+}catch(e){} }, 300);
 __every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW): 9 = push power for a righty, pull power for a lefty; 7 the reverse */
   const L7=h<0?'Pull power LF':'Push power LF', L9=h>0?'Pull power RF':'Push power RF', T7=h<0?'Pull power to left field: perfect = 30 ms early':'Push power to left field: perfect = 30 ms late', T9=h>0?'Pull power to right field: perfect = 30 ms early':'Push power to right field: perfect = 30 ms late';
   document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v='<b>7</b>'+L7; if(e.innerHTML!==v){ e.innerHTML=v; e.title=T7; } }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v='<b>9</b>'+L9; if(e.innerHTML!==v){ e.innerHTML=v; e.title=T9; } });
@@ -844,6 +848,9 @@ setTimeout(()=>{ try{ const on=$('rrOn'), box=$('rrBox'); if(!on) return; on.che
   for(const ev of ['keydown','keyup','keypress']) box.addEventListener(ev,e=>e.stopPropagation()); }catch(e){} },0);   /* DW: you can type in what you want */
 function swingKey(type){
   if(batterMode==='swing') return;
+  if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull')){   /* DW 12-17: no Line drive, Keep it in or Pull/push for hit in the HR derby; 0 swings Middle power */
+    const cpu=!!(window.__cpuSw || window.__RPsk);
+    if(!type || type==='line' || cpu) type='power'; else return; }
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
@@ -1043,12 +1050,12 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
     else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
     la=Math.round(Math.max(-8,Math.min(75,la))); }
-  /* timecurve 2026-12-17 (DW): perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
-  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[5,1],[10,.935],[15,.84],[25,.7],[35,.62],[45,.68],[60,1],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[5,1],[10,.935],[15,.84],[25,.68],[35,.55],[45,.42],[60,.27],[75,.33],[90,.9],[120,0]]):(window.__TF||[[0,1],[5,1],[10,.935],[15,.84],[25,.68],[35,.55],[45,.42],[60,.24],[75,.13],[90,.05],[120,0]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
+  /* timecurve2 2026-12-17 (DW): ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
+  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,.98],[45,.95],[60,1],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,.98],[45,.95],[60,1],[75,1],[90,1],[120,1],[150,0]]):(window.__TF||[[0,1],[20,1],[30,.98],[45,.95],[60,.93],[75,.9],[90,.88],[120,.85],[150,.85],[400,.8]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
     for(let i=0;i<TF.length;i++){ if(a<=TF[i][0]){ const p=TF[i-1]||TF[i]; f=p[0]===TF[i][0]?TF[i][1]:p[1]+(TF[i][1]-p[1])*(a-p[0])/(TF[i][0]-p[0]); break; } }
     f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */
     const tMiss=Math.random()>f;
-    if(tMiss && swingType==='cut'){ const r3=Math.random(); if(r3<1/3){ mishit='popup'; la=52+Math.random()*18; evMul=0.6+0.2*Math.random(); } else if(r3<2/3){ mishit='topped'; la=-6+Math.random()*12; evMul=0.72+0.22*Math.random(); } else { mishit='liner'; la=8+Math.random()*10; evMul=0.85+0.1*Math.random(); } la=Math.round(la); }   /* backspin missed: pop-up, grounder or line drive */
+    if(tMiss && swingType==='cut' && Math.random()<(window.__cutPGL??0.65)){ const r3=Math.random(); if(r3<1/3){ mishit='popup'; la=52+Math.random()*18; evMul=0.6+0.2*Math.random(); } else if(r3<2/3){ mishit='topped'; la=-6+Math.random()*12; evMul=0.72+0.22*Math.random(); } else { mishit='liner'; la=8+Math.random()*10; evMul=0.85+0.1*Math.random(); } la=Math.round(la); }   /* backspin missed: MORE OFTEN a pop-up, grounder or line drive (DW 12-17: not every one; ~2 in 3, the rest are normal misses) */
     else if(tMiss){ if(dT<0 && Math.random()<0.6){ mishit='topped'; la=-7+Math.random()*14; evMul=0.72+0.22*Math.random(); } else if(Math.random()<0.5){ mishit='weakfly'; la=26+Math.random()*20; evMul=0.66+0.14*Math.random(); } else { mishit='popup'; la=50+Math.random()*20; evMul=0.6+0.2*Math.random(); spray=spray*0.6+gauss()*10; }
       la=Math.round(la); } }
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */

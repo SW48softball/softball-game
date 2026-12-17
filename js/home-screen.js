@@ -43,7 +43,7 @@ function cpuBatTick(){ if(!M.cpuBats() || !ball || ball.done || !pendingResult |
   const at=ball.t0+pendingResult.flight.tFront*1000, SPq=window.__SPR||{}, insIn=-(r.offsetIn||0)*HAND(), sd=18+42*(1-bat), err=-insIn*(SPq.loc??4)+gauss()*sd;   /* DW 2026-11-25: the computer was hitting badly */
   plan={ball, t:at-SWING_CONTACT_MS+err, type:pickSwing(b)}; const pl=plan; setTimeout(()=>{ if(plan===pl) cpuBatFire(); }, Math.max(0,plan.t-performance.now())); }   /* a timer, not the next frame, so a slow frame doesn't make him late */
 function cpuBatFire(){ if(!plan) return; if(plan.ball!==ball || !M.cpuBats()){ plan=null; return; }
-  if(performance.now()>=plan.t){ const t=plan.type; plan=null; cpuSwinging=true; try{ swingKey(t); }finally{ cpuSwinging=false; } } }
+  if(performance.now()>=plan.t){ const t=plan.type; plan=null; cpuSwinging=true; window.__cpuSw=true; try{ swingKey(t); }finally{ cpuSwinging=false; window.__cpuSw=false; } } }
 
 /* ---------- computer lead baserunner (mode 2) ---------- */
 let lastLead=null;

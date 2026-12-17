@@ -620,7 +620,7 @@ try{
       if (!RP.idleAt) { RP.idleAt = now(); return; } if (now() - RP.idleAt < 350) return; RP.idleAt = 0;
       play(RP.q.shift());
     }, 40);
-    const tick = () => { try { if (RP.swAt != null && ball === RP.ball && now() >= RP.swAt) { const ty = RP.rec && RP.rec.sw && RP.rec.sw.ty; RP.swAt = null; RP.sk = true; try { swingKey(ty); } finally { RP.sk = false; } } } catch (e) { console.error('rp swing', e); } requestAnimationFrame(tick); };
+    const tick = () => { try { if (RP.swAt != null && ball === RP.ball && now() >= RP.swAt) { const ty = RP.rec && RP.rec.sw && RP.rec.sw.ty; RP.swAt = null; RP.sk = true; window.__RPsk = true; try { swingKey(ty); } finally { RP.sk = false; window.__RPsk = false; } } } catch (e) { console.error('rp swing', e); } requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     /* a viewer only watches: no keys, no clicks on the game */
     for (const ty of ['keydown', 'keyup', 'keypress']) window.addEventListener(ty, e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
@@ -888,4 +888,18 @@ try{ (function(){
       if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
+})();
+/* windcall 2026-12-17 (DW): wind over 5 mph -> the announcer tells the hitter how hard and which way before his first pitch */
+(function(){ var seen={}, busy=false;
+  function words(){ try{ var W=window.FIELD3D&&FIELD3D.wind; if(!W) return ''; var m=Math.round(W.mph||0); if(m<=5) return ''; var w=windWords(W.dir).replace(/\bRC\b/,'right center').replace(/\bLC\b/,'left center');
+    return 'The wind is blowing '+m+' miles per hour '+w+'.'; }catch(e){ return ''; } }
+  function tick(){ try{ var D=window.__DB, d=D&&D.st; if(!window.__derbyOn || !d || d.over || !d.list) return; var p=d.list[d.i]; if(!p) return;
+    var k=(d.i|0)+'|'+(p.name||'')+'|'+(d.round==null?'':d.round)+'|'+(d.tb==null?'':JSON.stringify(d.tb)); if(seen[k]) return;
+    if((p.sw|0)>0){ seen[k]=1; return; }
+    if(busy) return; var t=words(); if(!t){ seen[k]=1; return; }
+    if(typeof window.__dbIntro==='string' && window.__dbIntro.trim()) return;   /* the lobby's matchup intro goes first */
+    D.wait=Math.max(D.wait||0, performance.now()+1500);
+    if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+    seen[k]=1; busy=true; (window.__annSay?window.__annSay(t):Promise.resolve()).then(function(){ busy=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){ busy=false; } }
+  if(window.__every) window.__every(tick,200); else setInterval(tick,200);
 })();

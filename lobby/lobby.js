@@ -209,7 +209,7 @@ function setPresence(ev) {
 }
 
 /* ---------- 2. lobby ---------- */
-let lobbyEvents = {}, lobbyPeople = {};
+let lobbyEvents = {}, lobbyPeople = {}; const emptySince = {};
 let amOwner = false;
 function enterLobby() {
   isOwner().then(v => { amOwner = v; drawLobby(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
@@ -252,8 +252,12 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
   voiceSync();
   const now = Date.now();
   /* DW 2026-12-16: waiting events with nobody on them (the host left) clutter the list: hide them after 3 minutes (the host and the owner still see them) */
-  const empty = (eid, e) => e.status === 'open' && now - (e.created || now) > 180e3 && !ppl.some(([, p]) => p.ev === eid);
-  const evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
+  const empty = (eid, e) => { const none = !ppl.some(([, p]) => p.ev === eid); if (!none) { delete emptySince[eid]; return false; }
+    if (e.status === 'open') return now - (e.created || now) > (window.__lbEmptyOpen || 180e3);
+    if (e.status === 'running') { emptySince[eid] = emptySince[eid] || Date.now(); return Date.now() - emptySince[eid] > (window.__lbEmptyRun || 300e3); }   /* DW 12-17: everyone left a running event: hide it after 5 minutes with nobody on its page */
+    return false; };
+  if (amMod()) for (const [eid, e] of Object.entries(lobbyEvents)) if (e && (e.status === 'open' || e.status === 'running') && empty(eid, e)) closeEmpty(eid, e);
+  const evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
     .sort((a, b) => { const mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
@@ -414,8 +418,16 @@ function stage() { const d = cur.data, st = d.state || {}; return st; }
 const LP = window.__lbPerf = { n: 0, ms: 0 };   /* how much drawing the event page costs (checks) */
 function drawEvent() { const t0 = performance.now(); try { drawEvent0(); markGone(); } finally { LP.n++; LP.ms += performance.now() - t0; } }
 /* DW 2026-12-16: a player who left the event shows greyed out (back to normal when he returns) */
-function goneU(u) { if (!cur || !u || u === MACU) return false; const o = own(u); if (o === me.uid) return false; const p = (lobbyPeople || {})[o]; return !p || p.ev !== cur.eid; }
-function markGone() { if (!cur) return; const pre = (((cur.data || {}).state || {}).round ?? -1) < 0 && (cur.ev || {}).status === 'open';   /* DW 2026-12-16: before the start, players who left aren't listed at all (grey is for leaving after it starts) */
+/* DW 12-17: greyed players were still scoring (phone turns leave the lobby page, presence lags). Anyone hitting right now or whose score changed in the last 3 minutes is NOT gone. */
+const actSeen = {}, actAt = {}; let actEid = '';
+function noteActivity() { if (!cur) return; const first = actEid !== cur.eid; actEid = cur.eid; const sc = (cur.data || {}).scores || {};
+  for (const [rk, rows] of Object.entries(sc)) for (const [slot, row] of Object.entries(rows || {})) { const k = cur.eid + '|' + rk + '|' + slot, j = JSON.stringify(row);
+    if (!first && actSeen[k] !== j) actAt[own(slot)] = Date.now(); actSeen[k] = j; } }
+function activeU(o) { if (!cur) return false; if (Date.now() - (actAt[o] || 0) < 180000) return true;
+  const d = cur.data || {}, st = d.state || {}; if (st.status === 'done') return false; const rows = (d.scores || {})[skOf(st)] || {};
+  return Object.entries(rows).some(([slot, row]) => own(slot) === o && row && !row.done && (row.sw | 0) > 0); }
+function goneU(u) { if (!cur || !u || u === MACU) return false; const o = own(u); if (o === me.uid) return false; const p = (lobbyPeople || {})[o]; if (p && p.ev === cur.eid) return false; return !activeU(o); }
+function markGone() { if (!cur) return; noteActivity(); const pre = (((cur.data || {}).state || {}).round ?? -1) < 0 && (cur.ev || {}).status === 'open';   /* DW 2026-12-16: before the start, players who left aren't listed at all (grey is for leaving after it starts) */
   document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
     const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; el.classList.toggle('hostN', !!hu && own(hu) === (cur.ev || {}).host); if (own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
@@ -481,7 +493,8 @@ function drawEvent0() {
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
-    $('hStart').textContent = r < 0 ? 'Start round 1' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut (top ' + ((plan[r + 1] | 0) || '?') + ' move on), start ' + roundName(plan, r + 1)) : 'Start';
+    const tiePend = between && tieNext(d, st);   /* DW 12-17: it said Crown the champion with a hit-off still to come */
+    $('hStart').textContent = r < 0 ? 'Start round 1' : between && tiePend ? '⚔ Tied: start the hit-off' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut (top ' + ((plan[r + 1] | 0) || '?') + ' move on), start ' + roundName(plan, r + 1)) : 'Start';
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
     $('hStart').disabled = r < 0 ? (n < needN || (selfPick && Object.keys(players).some(u => !assign[u]))) : false;   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
@@ -590,6 +603,15 @@ async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cu
   } catch (e) { console.warn('close event', e && e.message); } }
 /* DW 2026-12-16: become host of the event I'm in (automatic when the host is gone, or an owner's button). DW 2026-12-16: if the host left,
    skip the Macenko Challenge (unless it already started): the final's winner is the champion. */
+/* DW 12-17: "close out events that don't have anyone left in them". The owner's or a moderator's open lobby does it: an event nobody is on
+   (waiting 3+ min, or under way 5+ min with no round started or ended in the last 7 min) is taken over (allowed for mods) and closed. */
+const closeTried = {};
+setInterval(() => { try { if (me && me.name && amMod() && !playing && !cur && !$('vLobby').classList.contains('hide')) drawLobby(); } catch (e) { } }, window.__lbModTick || 30000);   /* re-check empty events even when nothing changes */
+async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTried[eid] < 120e3) return; closeTried[eid] = Date.now();
+  try { if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; if (Date.now() + srvOff - t < (window.__lbRunIdle || 420e3)) return; }
+    if (e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
+    await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Everyone left' });
+    console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
@@ -682,7 +704,7 @@ async function hostAdvance1() {
       for (const id of st.tb.mids || []) { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {};
         m.tbs = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
         if (PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1;
-        else if (!(a.sw | 0) || !(b.sw | 0)) { m.w = (a.sw | 0) !== (b.sw | 0) ? ((a.sw | 0) > (b.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); m.ff = 1; }   /* DW 2026-12-16: a hit-off is 1 minute; no swing = forfeit (neither swung: the higher seed) */
+        else if (!(a.sw | 0) || !(b.sw | 0)) { m.w = (a.sw | 0) !== (b.sw | 0) ? ((a.sw | 0) > (b.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); m.ff = (a.sw | 0) !== (b.sw | 0) ? 1 : 2; }   /* DW 2026-12-16: a hit-off is 1 minute; no swing = forfeit (neither swung: the higher seed) */
         else if (st.tb.level >= TB_MAX) m.w = (a.long | 0) !== (b.long | 0) ? ((a.long | 0) > (b.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
         else tied.push(id);
         if (m.w != null) m.tb = 'hitoff'; }
@@ -718,6 +740,13 @@ async function hostAdvance1() {
   const next = rows.slice(0, st.plan[r + 1]).map(x => x.u);
   await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp() });
 }
+/* will the next host step be a hit-off? (same tests as hostAdvance) */
+function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv = st.tb ? st.tb.level : 0;
+  if (st.mac) { if (st.macStep === 'champ') return false; const u = st.champU || (st.alive || [])[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {}); return PTS(me1) === PTS(mc) && lv < TB_MAX; }
+  if (st.fmt !== 'compass' || !st.cp) return false; const cp = st.cp;
+  if (st.tb) return (st.tb.mids || []).some(id => { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {}; return PTS(a) === PTS(b) && (a.sw | 0) && (b.sw | 0) && lv < TB_MAX; });
+  return ((cp.waves || [])[st.round] || []).some(id => { const m = cp.m[id]; if (!m || m.w != null || !m.g || !m.A || !m.B || String(m.A).startsWith('~') || String(m.B).startsWith('~')) return false; return PTS(sc[m.A] || {}) === PTS(sc[m.B] || {}); });
+} catch (e) { return false; } }
 /* the Macenko Challenge: with "the host hits as Macenko" the champ hits first and then the host, one at a time, live for everyone */
 async function startMac(d, cfg, r, u, extra) {
   const live = cfg.macBy !== 'cpu';
@@ -1344,7 +1373,9 @@ function openCard(name) {
 
 /* ---------- compass bracket view (red, white and blue like the game's) ---------- */
 const who = (players, assign, u) => u === MACU ? MAC : u ? '<span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span>' + ' <span class="muted" style="font-size:11px">' + esc(assign[u] || '') + '</span>' : '';
-function tieNote(m) { if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1; return ' (tied, won the hit-off ' + m.tbs.map(x => x[k] + '-' + x[1 - k]).join(', then ') + ')'; }
+function tieNote(m) { if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1, sc = m.tbs.map(x => x[k] + '-' + x[1 - k]);   /* DW 12-17: say a forfeit plainly */
+  if (m.ff) { sc.pop(); const why = m.ff === 2 ? 'neither hitter swung in the 1-minute hit-off, so the higher seed moved on' : 'won by forfeit: the other hitter did not swing in the 1-minute hit-off'; return ' (tied' + (sc.length ? ', hit-off ' + sc.join(', then ') : '') + '; ' + why + ')'; }
+  return ' (tied, won the hit-off ' + sc.join(', then ') + ')'; }
   return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
 function gameLine(cp, m, players, assign) {
   const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, ws = (m.sc || [])[m.w], ls = (m.sc || [])[1 - m.w];
@@ -1901,7 +1932,7 @@ const AVG_MIN = 10, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-
 async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial leaders, each with top 10 wins, home runs and rating */
   let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
   /* DW 2026-12-16: opens on Unofficial, except from 9 PM to midnight Eastern (the official nightly derby) when it opens on Official */
-  if (!tab) { let h = 0; try { h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); } catch (e) { } tab = h >= 21 ? 'off' : 'derby'; }
+  if (!tab) { let h = 0; try { h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); } catch (e) { } tab = 'derby'; }   /* DW 12-17: always Unofficial for now */
   const K = tab === 'derby' ? 'derby' : 'off';
   m.innerHTML = '<div class="card" style="max-width:960px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🏅 Leaders</h2><button id="ldOff" class="rtTab' + (K === 'off' ? ' on' : '') + '">🏆 Official</button><button id="ldOpen" class="rtTab' + (K === 'derby' ? ' on' : '') + '">Unofficial</button><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
   show('mLead'); $('mLeadX').onclick = () => show('mLead', false); $('ldOff').onclick = () => leadersOpen('off'); $('ldOpen').onclick = () => leadersOpen('derby');
@@ -2133,22 +2164,28 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 176, NOTE_ID = 'swings-2026-12-17';
-setInterval(async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if ((j.v | 0) > LOBBY_VER) {
-  let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px'; b.onclick = () => { LS('sbNoteShow', '1'); location.reload(); }; document.body.appendChild(b); }
-  b.style.display = playing ? 'none' : ''; } } catch (e) { } }, 60000);
+const LOBBY_VER = 177, NOTE_ID = 'swings-2026-12-17b';
+/* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
+   If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
+async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
+async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_VER)) return;
+  const tried = +(LS('sbUpdTry') || 0), at = +(LS('sbUpdAt') || 0); if (tried >= v && Date.now() - at < 600000) return;
+  let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px';
+    b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
+  b.style.display = playing ? 'none' : ''; } catch (e) { } }
+setInterval(updCheck, 60000);
 function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; if (playing) return; LS('sbSeenNote', NOTE_ID);
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)"><h2 style="margin:0 0 8px">⚾ New: every swing has its own perfect</h2>' +
-    '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. Early or late both cost you now, and the timing box and your stats measure from your swing\'s own perfect.</div>' +
+    '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
     '<tr><td><b>4</b></td><td>Middle power (was Pure power)</td><td>Right on time</td><td>Up the middle</td></tr>' +
     '<tr><td><b>7</b></td><td>Righty: <b>Pull power</b><br>Lefty: <b>Push power</b></td><td>Pull: 30 ms early<br>Push: 30 ms late</td><td>Left field</td></tr>' +
     '<tr><td><b>9</b></td><td>Righty: <b>Push power</b><br>Lefty: <b>Pull power</b></td><td>Push: 30 ms late<br>Pull: 30 ms early</td><td>Right field</td></tr>' +
     '<tr><td><b>5</b></td><td>Gap and go</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
     '<tr><td><b>1</b></td><td>Cut / backspin</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
-    '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> (power hitter, power key, Champions, no wind):</div>' +
-    '<table style="width:100%"><tbody><tr><td>0-5 ms</td><td>10</td><td>15</td><td>25</td><td>35</td><td>45</td><td>60</td><td>75</td><td>90</td></tr><tr><td><b>62%</b></td><td>58%</td><td>52%</td><td>41%</td><td>34%</td><td>27%</td><td>15%</td><td>8%</td><td>3%</td></tr></tbody></table>' +
-    '<div class="muted" style="margin-top:6px">Gap and go tops out near 52% and backspin near 50% (it drops twice as fast).</div>' +
+    '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> (power hitter, power key, Champions, field\'s ball, no wind). Full chance out to 20 ms early or late:</div>' +
+    '<table style="width:100%"><thead><tr><th>ms off</th><th>0-20</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>120</th></tr></thead><tbody><tr><td>Early</td><td><b>61%</b></td><td>60%</td><td>60%</td><td>61%</td><td>59%</td><td>55%</td><td>46%</td></tr><tr><td>Late</td><td><b>61%</b></td><td>61%</td><td>62%</td><td>56%</td><td>20%</td><td>4%</td><td>1%</td></tr></tbody></table>' +
+    '<div class="muted" style="margin-top:6px">Late swings get fouled off fast; early ones still carry. Backspin\'s window is half as wide. In the derby, keys 3 (Keep it in) and 6 (Pull/push for hit) are gone, and 0 now swings Middle power.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
   show('mNew', true); }
 setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000);
