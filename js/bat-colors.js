@@ -1,7 +1,7 @@
 /* ==== v518 script 65 (top-level names, not wrapped) ==== */
 /* DW 2026-11-30: bat colours */
 const BAT_COLORS={'As filmed':null,'Black':[22,22,26],'Silver':[188,194,202],'White':[245,245,245],'Red':[205,22,32],'Royal blue':[32,64,205],'Navy':[22,34,90],'Light blue':[95,175,238],'Green':[22,140,60],'Lime':[155,232,40],'Orange':[247,122,22],'Yellow':[252,218,32],'Gold':[208,168,62],'Pink':[242,92,172],'Purple':[112,52,172],'Natural wood':[208,162,108]};
-window.RW_BAT_KEYS=["walsh", "fcw", "greg", "guillen", "herren", "valencia", "nevoso", "jerry"];
+window.RW_BAT_KEYS=["walsh", "fcw", "greg", "guillen", "herren", "valencia", "nevoso"];   /* DW 2026-12-17: Jerry's new swing has no bat mask yet */
 let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')||{}; }catch(e){}
 function rwBatMask(k){ const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
