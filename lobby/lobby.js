@@ -255,7 +255,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
     inEv(eid) + ' here now · ' + (empty(eid, e) ? '<span style="color:#f5c26b">nobody here, hidden from players</span> · ' : '') + ({ open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<button class="' + (e.status === 'open' ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' ? 'Join' : 'View') + '</button>' +
-    (e.host === me.uid || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
+    ((e.host === me.uid && (e.status || 'open') === 'open') || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>';
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
   /* DW 2026-12-16: hover an event to see what it's all about before joining */
@@ -293,7 +293,7 @@ $('newEv').onclick = (clk) => {
     $('haveTxt').textContent = '"' + (e.name || 'Your event') + '" is still ' + (e.status === 'running' ? 'running' : 'open') + '. Finish or close it before making another one.';
     $('haveGo').onclick = () => { show('mHave', false); tryJoin(eid); };
     $('haveDel').onclick = async () => { show('mHave', false); await deleteEvent(eid, e.name); if (!lobbyEvents[eid] || !myLiveEvent()) $('newEv').onclick({}); };
-    show('mHave'); return; } }
+    show('haveDel', e.status !== 'running'); show('mHave'); return; } }
   lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create'; $('cGoTop').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
@@ -729,9 +729,11 @@ async function endRound(byHand) {
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' }); }
   catch (e) { if (byHand) alert('Could not end the round: ' + (e && e.message || e)); else throw e; }
 }
+setInterval(() => { try { const st = cur && cur.ev && cur.ev.status; const v = amOwner || !st || st === 'open' || st === 'closed' ? '' : 'none'; if ($('hDelete').style.display !== v) $('hDelete').style.display = v; } catch (e) { } }, 500);
 $('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
 /* the event's creator, or DW (owner), can delete it */
 async function deleteEvent(eid, name, inside) {
+  { const st = (lobbyEvents[eid] || (cur && cur.eid === eid ? cur.ev : null) || {}).status; if (!amOwner && (st === 'running' || st === 'done')) { alert('This event has started, so it cannot be deleted. Only DW can delete a started event.'); return; } }   /* DW 2026-12-17: no deleting once it started */
   if (!confirm('Delete "' + (name || 'this event') + '" for everyone?')) return;
   try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
   catch (e) { alert('Could not delete it: ' + e.message); return; }
@@ -1676,6 +1678,9 @@ const rTag = p => p ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
   if (!me || !me.uid) return; let w = null; try { w = $('game').contentWindow; } catch (e) { }
+  try { const B = w && w.__tmB; if (B && B.length) { const tk = B.splice(0, B.length), u2 = {}, K = 'ms_' + tmKind() + '/';   /* DW 2026-12-17: HR % by ms, 5 ms steps (e = early, l = late, c0 = perfect, x = missed location) */
+    for (const r of tk) { const b = Math.max(-200, Math.min(200, Math.round((r.d | 0) / 5) * 5)), key = r.x ? 'x' : (b < 0 ? 'e' + (-b) : b > 0 ? 'l' + b : 'c0'); u2[K + key + '/n'] = (u2[K + key + '/n'] || 0) + 1; if (r.h) u2[K + key + '/h'] = (u2[K + key + '/h'] || 0) + 1; }
+    for (const k in u2) u2[k] = increment(u2[k]); update(ref(db, 'users/' + me.uid + '/timing'), u2).catch(e => { console.warn('ms save', e); try { B.unshift(...tk); } catch (_) { } }); } } catch (e) { }
   let q = null; try { q = w && w.__tmQ; } catch (e) { } if (!q || !q.length) return;
   const take = q.splice(0, q.length), u = { n: increment(take.length) }, c = {};
   for (const r of take) { c[r.k] = (c[r.k] || 0) + 1; if (r.m) c.m = (c.m || 0) + 1; }
@@ -1774,7 +1779,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
 const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
-function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div>' + (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }

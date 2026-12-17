@@ -802,7 +802,7 @@ const SWINGS = {
   cut:   {key:1, name:'Cut/backspin', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
   hole:  {key:2, name:'Hit a hole',   la:1,  sd:7,  ev:0.95, win:1.05, aim:'hole'},
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
-  power: {key:4, name:'Pure power',   la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
+  power: {key:4, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
   gap:   {key:5, name:'Gap and go',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
   pull:  {key:6, name:'Pull/push',    la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
   ppL:   {key:7, name:'Pull power LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', hand:-1},

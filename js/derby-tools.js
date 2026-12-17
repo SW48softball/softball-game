@@ -665,10 +665,15 @@ try{
 /* pulltime 2026-12-12 */(function(){
   /* buckets vs what THIS pitch needed (same as the CONTACT box): O = right on time (15 ms), e/l = a hair early/late (16-45 ms, still good timing), E/L = early/late, x = missed for location (not timing) */
   window.__tmQ=window.__tmQ||[];
+  window.__tmB=window.__tmB||[];
+  function tmFin(){ var p=window.__tmP; if(!p) return; window.__tmP=null; clearTimeout(p.to); window.__tmB.push({d:p.d, h:p.h|0, x:p.x|0, s:p.s}); if(window.__tmB.length>500) window.__tmB.shift(); }
+  window.__tmOut=function(hr){ var p=window.__tmP; if(p){ p.h=hr?1:0; tmFin(); } };
   window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
     try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; }catch(e){}
     var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
     var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
+    /* DW 2026-12-17 "give me real numbers": each swing's ms + whether it went out, finished when the ball's result is known (next swing or 15 s = no HR) */
+    try{ tmFin(); var P=window.__tmP={d:r.d, x:k==='x'?1:0, h:0, s:(typeof swingType!=='undefined'?swingType:'')}; if(reason) tmFin(); else P.to=setTimeout(tmFin,15000); }catch(e){}
     try{ var T=JSON.parse(localStorage.getItem('sbTiming')||'{}'); T[k]=(T[k]|0)+1; if(r.m) T.m=(T.m|0)+1; T.n=(T.n|0)+1; localStorage.setItem('sbTiming', JSON.stringify(T)); }catch(e){} };
 })();
 }catch(e){ console.error("[js/derby-tools.js #135]",e); }
