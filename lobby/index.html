@@ -101,6 +101,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .big{font-family:"Barlow Condensed";font-size:26px}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:18px}
 .chat{height:170px;overflow:auto;background:#0b121b;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px}
+#lChat{height:min(460px,55vh)}   /* DW 2026-12-16: longer lobby chat */
 .chat div{margin:2px 0}.chat b{color:var(--gold)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
@@ -436,8 +437,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 156</div>
-<script type="module" src="lobby.js?v=156"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 157</div>
+<script type="module" src="lobby.js?v=157"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>
