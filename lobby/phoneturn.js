@@ -25,7 +25,16 @@
   addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
   if (!T) { back(); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
-  { const mark = k => { try { const P = JSON.parse(localStorage.getItem('sbStepPend') || '{}'); if (!P[k]) { P[k] = Date.now(); localStorage.setItem('sbStepPend', JSON.stringify(P)); } } catch (e) { } };
+  { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
+    let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
+      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
+      const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
+      if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
+      await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
+      return { D, d, uid: auth.currentUser && auth.currentUser.uid }; })());
+    const dev = 'phone' + (/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i.test(navigator.userAgent || '') ? '-fb' : '');
+    const mark = k => { try { const P = JSON.parse(localStorage.getItem('sbStepPend') || '{}'); if (P[k] || localStorage.getItem('sbStepSent_' + k)) return; P[k] = Date.now(); localStorage.setItem('sbStepPend', JSON.stringify(P));
+        fbGet().then(F => { if (!F.uid || localStorage.getItem('sbStep_' + F.uid + '_' + k)) return; return F.D.update(F.D.ref(F.d, 'users/' + F.uid + '/timing/steps'), { [k]: P[k], dev }).then(() => { localStorage.setItem('sbStep_' + F.uid + '_' + k, '1'); }); }).catch(() => { }); } catch (e) { } };
     const si = setInterval(() => { try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) { mark('ld'); if (Db.st.list.some(q => (q.sw | 0) > 0)) { mark('sw'); clearInterval(si); } } } catch (e) { } }, 1000); }
   if (T.hitnow) return;   /* Hit Now: no scores, just the way back */
 
@@ -40,7 +49,7 @@
     const v = '?v=' + (Q.get('ptv') || '1');
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
     const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); db = D.getDatabase(app); M = D;
-    if (emu) { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
+    if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
     if (!auth.currentUser) throw new Error('not signed in');
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
