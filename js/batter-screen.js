@@ -857,7 +857,7 @@ function swingKey(type){
   if(batterMode==='swing') return;
   if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull')){   /* DW 12-17: no Line drive, Keep it in or Pull/push for hit in the HR derby; 0 swings Middle power */
     const cpu=!!(window.__cpuSw || window.__RPsk);
-    if(cpu) type='power'; else return; }   /* DW 12-17: 0 is gone from the derby too */
+    if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();

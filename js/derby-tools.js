@@ -935,14 +935,3 @@ try{ (function(){
       ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';
       if(id==='ctBox' && !inView(el)){ el.style.right='auto'; el.style.left='24px'; el.style.top='auto'; el.style.bottom='250px'; } }); }catch(e){} },400);
 })(); }catch(e){ console.error('[boxvis]',e); }
-
-/* ==== dbkeyhide 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): Line drive (0), Keep it in (3) and
-   Pull/push for hit (6) don't swing in the derby (v562), so the derby no longer shows them on the swing pad, the side panel or the touch pad. ==== */
-try{ (function(){
-  var st=document.createElement('style');
-  st.textContent='html.derbyOn #keyOv button[data-s="line"],html.derbyOn #keyOv button[data-s="keep"],html.derbyOn #keyOv button[data-s="pull"],'
-   +'html.derbyOn .swpad .sw[data-s="line"],html.derbyOn .swpad .sw[data-s="keep"],html.derbyOn .swpad .sw[data-s="pull"],'
-   +'html.derbyOn #touch button[data-key="0"],html.derbyOn #touch button[data-key="3"],html.derbyOn #touch button[data-key="6"]{visibility:hidden!important;pointer-events:none!important}';
-  document.head.appendChild(st);
-  setInterval(function(){ var on=!!window.__derbyOn, R=document.documentElement; if(R.classList.contains('derbyOn')!==on) R.classList.toggle('derbyOn',on); },500);   /* a lobby game can become a derby after it loads */
-})(); }catch(e){ console.error('[dbkeyhide]',e); }
