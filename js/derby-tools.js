@@ -640,9 +640,9 @@ try{
 try{
 /* pphand2 2026-12-11 */(function(){
   function h(){ try{ return HAND(); }catch(e){ return 0; } }
-  function fix(){ var H=h(); if(!H) return; document.querySelectorAll('#keyOv [data-s="ppL"],#keyOv [data-s="ppR"]').forEach(function(e){ var own=(e.dataset.s==='ppL')?H<0:H>0, v=own?'':'hidden'; if(e.style.visibility!==v) e.style.visibility=v; }); }
+  function fix(){ var H=h(); if(!H) return; document.querySelectorAll('#keyOv [data-s="ppL"],#keyOv [data-s="ppR"]').forEach(function(e){ var v='';   /* dirkeys 2026-12-17: both keys for every hitter */ if(e.style.visibility!==v) e.style.visibility=v; }); }
   __every(fix,250);
-  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-s="ppL"],[data-s="ppR"]'); if(!b) return; var H=h(); if(!H) return; if((b.dataset.s==='ppL'&&H>0)||(b.dataset.s==='ppR'&&H<0)){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-s="ppL"],[data-s="ppR"]'); if(!b) return; var H=h(); if(!H) return; if(false){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
 })();
 }catch(e){ console.error("[js/derby-tools.js #133]",e); }
 /* ==== v518 script 134: modetitle 2026-12-11 ==== */
@@ -669,7 +669,7 @@ try{
   function tmFin(){ var p=window.__tmP; if(!p) return; window.__tmP=null; clearTimeout(p.to); window.__tmB.push({d:p.d, h:p.h|0, x:p.x|0, s:p.s}); if(window.__tmB.length>500) window.__tmB.shift(); }
   window.__tmOut=function(hr){ var p=window.__tmP; if(p){ p.h=hr?1:0; tmFin(); } };
   window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
-    try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; }catch(e){}
+    try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; if(window.__keyPerfect) dT-=window.__keyPerfect(dT); }catch(e){}   /* keyperfect 2026-12-17 (DW): measured from each swing key's own perfect */
     var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
     var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
     /* DW 2026-12-17 "give me real numbers": each swing's ms + whether it went out, finished when the ball's result is known (next swing or 15 s = no HR) */

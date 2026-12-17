@@ -805,10 +805,10 @@ const SWINGS = {
   power: {key:4, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
   gap:   {key:5, name:'Gap and go',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
   pull:  {key:6, name:'Pull/push',    la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
-  ppL:   {key:7, name:'Pull power LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', hand:-1},
-  ppR:   {key:9, name:'Pull power RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', hand:1} };   /* DW 2026-12-05 pullpow */
+  ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
+  ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
-__every(()=>{ try{ const h=HAND(); document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v=h<0?'':'none'; if(e.style.display!==v) e.style.display=v; }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v=h>0?'':'none'; if(e.style.display!==v) e.style.display=v; }); }catch(e){} },250);   /* pphand: show only the batter's own pull-power button */   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
+__every(()=>{ try{ const h=HAND(); document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); }catch(e){} },250);   /* pphand: show only the batter's own pull-power button */   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
 const SWING_BY_KEY = Object.fromEntries(Object.entries(SWINGS).map(([k,v])=>[String(v.key),k]));
 let swingType='line';
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ swingKey(b.dataset.s); b.blur(); });
@@ -839,7 +839,6 @@ setTimeout(()=>{ try{ const on=$('rrOn'), box=$('rrBox'); if(!on) return; on.che
   for(const ev of ['keydown','keyup','keypress']) box.addEventListener(ev,e=>e.stopPropagation()); }catch(e){} },0);   /* DW: you can type in what you want */
 function swingKey(type){
   if(batterMode==='swing') return;
-  { const W=SWINGS[type]; try{ if(W && W.hand && HAND()!==W.hand) return; }catch(e){} }   /* DW 2026-12-05 pphand: 7 righties only, 9 lefties only */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
@@ -980,8 +979,12 @@ setTimeout(()=>{ try{ const o=JSON.parse(localStorage.getItem(TS.CUR)||'null'); 
   const b=document.getElementById('btnTestStats'); if(b) b.onclick=e=>{ e.target.blur(); try{ document.querySelector('header').classList.remove('open'); }catch(_){} tsView(); }; },0);
 
 window.__pullDeg=e=>e<=15?e*0.8:e<=45?12+(e-15)*14/30:e<=120?26+(e-45)*14/75:e<=150?40+(e-120)/6:45+(e-150)*0.3;   /* pulltime 2026-12-12 */ /* ms early (or late) -> degrees; 45 ms = 26 deg; DW 2026-12-12: about 15% pulled and 15% pushed for average timing */   /* DW 2026-12-02: ms early -> degrees of pull */
+/* keyperfect 2026-12-17 (DW): every swing key has its own perfect. Middle power, backspin and the rest: right on time. Pull power (7 righty / 9 lefty): 30 ms early.
+   Push power (9 righty / 7 lefty): 30 ms late. Gap and go: 15 ms early (pull gap) or 15 ms late (other gap), whichever the swing is closer to. d0 = ms vs on time (pitch location counted). */
+window.__keyPerfect=function(d0){ const SW=SWINGS[swingType]||{}; if(SW.aim==='pp') return ((SW.side||HAND())===HAND())?-30:30; if(SW.aim==='gap') return d0<0?-15:15; return 0; };
+const CURVE_KEYS={power:1, ppL:1, ppR:1, gap:1, cut:1};
 function battedBall(res, dMs, batterValue){
-  const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4)-(((SWINGS[swingType]||{}).aim==='pp')?(SPRq.ppEarly??30):0), dT=dMs-tgtMs, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
+  const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
   const qt = Math.max(0, 1-Math.max(0,Math.abs(dT)-FREEq)/(HIT.goodTimingMs*(SWINGS[swingType]||SWINGS.line).win));   /* DW 2026-11-23 whole field: free window each way */                  // timing quality
   const dd = (res.depthIn-(PLATE_BACK_IN+ZONE_DEEP_IN/2))/12;                 // ft deeper (+) or shorter (-) than the middle of the zone
@@ -1004,8 +1007,8 @@ function battedBall(res, dMs, batterValue){
   let spray = HAND()*(dMs<0 ? window.__pullDeg(-dMs) : (0 - Math.max(window.__pullDeg(dMs), dMs/100*((window.__SPR||{}).deg??45)))) - res.offsetIn*0.35 + gauss()*((window.__SPR||{}).noise??4);   // DW 2026-11-19: more forgiving: on time = up the middle, 45 deg per 0.1 s early (pull) or late (push)   // offsetIn<0 = toward the lefty's box, so inside pulls either way
   // the swing's aim: gap = the gap on the side the timing sends it, line = down that line (pull early / push late), hole = between infielders, center = up the middle
   const raw=spray, side = Math.sign(spray)||HAND();
-  if(SW.aim==='gap')    spray = side*(21+gauss()*5)*0.35 + spray*0.65;
-  if(SW.aim==='pp'){ const ppOK = qt>0.6 && !bad && dT<=45;   /* pptime: on time (dT 30) is still a good pull */ spray = ppOK ? HAND()*(35+gauss()*5) + (spray-HAND()*35)*0.1 : spray; }   /* DW 2026-12-05: pull power into the pull field; late or a bad pitch goes where the timing sends it */   /* DW 2026-12-02: timing decides; the gap swing only leans */
+  if(SW.aim==='gap'){ const gs=KP<0?HAND():-HAND(); spray = gs*(21+gauss()*5)*0.6 + spray*0.4; }   /* keyperfect: early = pull gap, late = the other gap */
+  if(SW.aim==='pp'){ const ppOK = qt>0.6 && !bad && Math.abs(dT)<=45, PS=SW.side||HAND();   /* pptime: on time (dT 30) is still a good pull */ spray = ppOK ? PS*(35+gauss()*5) + (spray-PS*35)*0.1 : PS*Math.abs(spray)*0.6 + spray*0.4; }   /* DW 2026-12-05: pull power into the pull field; late or a bad pitch goes where the timing sends it */   /* DW 2026-12-02: timing decides; the gap swing only leans */
   const lineGood = SW.aim==='line' && qt>0.6 && !bad;   // DW 2026-11-19: key 6 only finds the line when the timing is fairly right on a good pitch
   if(SW.aim==='line')   spray = lineGood ? side*(35+gauss()*5) + (spray-side*35)*0.2 : side*(38+gauss()*11) + (spray-side*38)*0.35;    // hugs the line; mistimed or a bad pitch = often foul
   if(SW.aim==='hole')   spray = side*(14+Math.random()*12) + gauss()*3;        // 3B/SS hole or 1B/2B hole
@@ -1035,6 +1038,14 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
     else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
     la=Math.round(Math.max(-8,Math.min(75,la))); }
+  /* timecurve 2026-12-17 (DW): perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
+  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[5,1],[10,.935],[15,.84],[25,.7],[35,.62],[45,.68],[60,1],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[5,1],[10,.935],[15,.84],[25,.68],[35,.55],[45,.42],[60,.27],[75,.33],[90,.9],[120,0]]):(window.__TF||[[0,1],[5,1],[10,.935],[15,.84],[25,.68],[35,.55],[45,.42],[60,.24],[75,.13],[90,.05],[120,0]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
+    for(let i=0;i<TF.length;i++){ if(a<=TF[i][0]){ const p=TF[i-1]||TF[i]; f=p[0]===TF[i][0]?TF[i][1]:p[1]+(TF[i][1]-p[1])*(a-p[0])/(TF[i][0]-p[0]); break; } }
+    f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */
+    const tMiss=Math.random()>f;
+    if(tMiss && swingType==='cut'){ const r3=Math.random(); if(r3<1/3){ mishit='popup'; la=52+Math.random()*18; evMul=0.6+0.2*Math.random(); } else if(r3<2/3){ mishit='topped'; la=-6+Math.random()*12; evMul=0.72+0.22*Math.random(); } else { mishit='liner'; la=8+Math.random()*10; evMul=0.85+0.1*Math.random(); } la=Math.round(la); }   /* backspin missed: pop-up, grounder or line drive */
+    else if(tMiss){ if(dT<0 && Math.random()<0.6){ mishit='topped'; la=-7+Math.random()*14; evMul=0.72+0.22*Math.random(); } else if(Math.random()<0.5){ mishit='weakfly'; la=26+Math.random()*20; evMul=0.66+0.14*Math.random(); } else { mishit='popup'; la=50+Math.random()*20; evMul=0.6+0.2*Math.random(); spray=spray*0.6+gauss()*10; }
+      la=Math.round(la); } }
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
@@ -1071,8 +1082,9 @@ function resolveContact(now){
   const v=bb.ev*1.4667, la=bb.la*Math.PI/180, sp=bb.spray*Math.PI/180;
   S.batted={t0:now, X:pos.X, Y:Math.max(1.5,liftY(pos.Y,pos.u)), Z:pos.Z, vx:v*Math.cos(la)*Math.sin(sp), vy:v*Math.sin(la), vz:v*Math.cos(la)*Math.cos(sp)};
   playCrackHit(bb);
-  const timing = (window.__lastTiming&&window.__lastTiming.lbl?window.__lastTiming.lbl+' for this pitch, ':'')+(Math.abs(d)<=15 ? 'on time' : `${(Math.abs(d)/1000).toFixed(2)} s ${d<0?'early':'late'}`);   /* DW 2026-11-23: perfect / good / ok / bad timing */
-  const MISH={topped:'topped it',popup:'got under it',weakfly:'lifted it without much on it',blooper:'blooped it',foul:'fouled it off'};
+  const dK=(window.__lastTiming&&window.__lastTiming.d!=null)?window.__lastTiming.d:d;   /* keyperfect: early/late from this swing key's own perfect */
+  const timing = (window.__lastTiming&&window.__lastTiming.lbl?window.__lastTiming.lbl+' for this pitch, ':'')+(Math.abs(dK)<=15 ? 'on time' : `${(Math.abs(dK)/1000).toFixed(2)} s ${dK<0?'early':'late'}`);   /* DW 2026-11-23: perfect / good / ok / bad timing */
+  const MISH={topped:'topped it',popup:'got under it',weakfly:'lifted it without much on it',blooper:'blooped it',foul:'fouled it off',liner:'lined it instead of backspin'};
   log(`${bb.swing}${bb.mishit?' (tried, but '+MISH[bb.mishit]+')':''}${p.result.knuckle?' off a knuckler':''}${bb.knuckle?', ball knuckling':''}: <b>contact</b> (${timing}). ${bb.ev} mph off the bat, ${bb.la}° launch, ${bb.spray===0?'straightaway':Math.abs(bb.spray)+'° to '+(bb.spray>0?'right':'left')}.`);
   S.lastResult=null; S.hitInfo=bb;
   setTimeout(()=>showField3D(bb), 380);

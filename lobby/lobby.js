@@ -2123,3 +2123,25 @@ async function histOpen(u, n) {
   } catch (er) { if (histOpen.tok === tok) $('mHistB').innerHTML = '<div class="muted">Could not load the history: ' + esc(er.message || String(er)) + '</div>'; }
 }
 try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 'Your event history'; mn.addEventListener('click', () => { if (me && me.uid && !playing) histOpen(me.uid, me.name); }); } } catch (e) { }
+
+/* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
+   an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
+const LOBBY_VER = 173, NOTE_ID = 'swings-2026-12-17';
+setInterval(async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if ((j.v | 0) > LOBBY_VER) {
+  let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px'; b.onclick = () => { LS('sbNoteShow', '1'); location.reload(); }; document.body.appendChild(b); }
+  b.style.display = playing ? 'none' : ''; } } catch (e) { } }, 60000);
+function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; if (playing) return; LS('sbSeenNote', NOTE_ID);
+  let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)"><h2 style="margin:0 0 8px">⚾ New: every swing has its own perfect</h2>' +
+    '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. Early or late both cost you now, and the timing box and your stats measure from your swing\'s own perfect.</div>' +
+    '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
+    '<tr><td><b>4</b></td><td>Middle power (was Pure power)</td><td>Right on time</td><td>Up the middle</td></tr>' +
+    '<tr><td><b>7</b></td><td>Power to left field</td><td>Righty: 30 ms early (pull)<br>Lefty: 30 ms late (push)</td><td>Left field</td></tr>' +
+    '<tr><td><b>9</b></td><td>Power to right field</td><td>Lefty: 30 ms early (pull)<br>Righty: 30 ms late (push)</td><td>Right field</td></tr>' +
+    '<tr><td><b>5</b></td><td>Gap and go</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
+    '<tr><td><b>1</b></td><td>Cut / backspin</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
+    '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> (power hitter, power key, Champions, no wind):</div>' +
+    '<table style="width:100%"><tbody><tr><td>0-5 ms</td><td>10</td><td>15</td><td>25</td><td>35</td><td>45</td><td>60</td><td>75</td><td>90</td></tr><tr><td><b>62%</b></td><td>58%</td><td>52%</td><td>41%</td><td>34%</td><td>27%</td><td>15%</td><td>8%</td><td>3%</td></tr></tbody></table>' +
+    '<div class="muted" style="margin-top:6px">Gap and go tops out near 52% and backspin near 50% (it drops twice as fast).</div>' +
+    '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
+  show('mNew', true); }
+setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000);
