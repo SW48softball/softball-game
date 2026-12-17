@@ -246,7 +246,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
   voiceSync();
   const now = Date.now();
   const evs = Object.entries(lobbyEvents).filter(([, e]) => e && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
-    .sort((a, b) => (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
+    .sort((a, b) => ((b[1].host === me.uid) - (a[1].host === me.uid)) || (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0));
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   $('evList').innerHTML = evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">Host ' + esc(e.hostName) + ' · ' +
@@ -275,7 +275,15 @@ const RULE_IDS = ['cPitches', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cPark'
 function lockRules(on) { RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change once the event is made.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
   let n = $('cLockNote'); if (!n) { n = document.createElement('div'); n.id = 'cLockNote'; n.className = 'muted'; n.style.cssText = 'font-size:13px;margin:0 0 8px;color:#f5c26b'; $('cName').parentNode.insertAdjacentElement('afterend', n); }
   n.textContent = on ? 'The wind and the rules are locked now that the event is made. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
-$('newEv').onclick = () => {
+/* DW 2026-12-16: one open or running event per host (owner exempt) */
+function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
+$('haveX').onclick = () => show('mHave', false);
+$('newEv').onclick = (clk) => {
+  if (clk && !amOwner) { const m = myLiveEvent(); if (m) { const [eid, e] = m;
+    $('haveTxt').textContent = '"' + (e.name || 'Your event') + '" is still ' + (e.status === 'running' ? 'running' : 'open') + '. Finish or close it before making another one.';
+    $('haveGo').onclick = () => { show('mHave', false); tryJoin(eid); };
+    $('haveDel').onclick = async () => { show('mHave', false); await deleteEvent(eid, e.name); if (!lobbyEvents[eid] || !myLiveEvent()) $('newEv').onclick({}); };
+    show('mHave'); return; } }
   lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create'; $('cGoTop').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
   let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
@@ -354,7 +362,7 @@ async function openEvent(eid, isNew) {
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid);
-  const ev0 = (await get(ref(db, 'events/' + eid))).val(); if (!ev0) return enterLobby(); cur.ev = ev0;
+  const ev0 = (await get(ref(db, 'events/' + eid))).val(); if (!ev0) return enterLobby(); if (!cur) return; cur.ev = ev0;
   if (vCarry && cur && cur.eid === eid) voiceJoin().then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   const isHost = ev0.host === me.uid;
   const cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {};
@@ -363,11 +371,11 @@ async function openEvent(eid, isNew) {
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   if (ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
-  watch(ref(db, 'events/' + eid), s => { const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
+  watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
   setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
-  watch(ref(db, 'eventData/' + eid), s => { cur.data = expand(s.val() || {}); evDraw(); maybePlay(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
+  watch(ref(db, 'eventData/' + eid), s => { if (!cur) return; cur.data = expand(s.val() || {}); evDraw(); maybePlay(); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
 /* DW 2026-12-16 (first live event "slow and jittery"): the lobby and the game share one browser thread, and the hidden event page was
    rebuilt every time ANY player's score changed. While I'm hitting (and not peeking with S) redraw it at most every 4 s. */

@@ -291,6 +291,11 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 </div>
 
 <!-- create event -->
+<div id="mHave" class="modal hide"><div class="card" style="max-width:440px">
+  <h2 class="cond" style="margin:0 0 8px">You already have an event</h2>
+  <p id="haveTxt" style="margin:0 0 14px"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="haveGo" class="go">Go to it</button><button id="haveDel">Close it and make a new one</button><button id="haveX">Cancel</button></div>
+</div></div>
 <div id="mCreate" class="modal hide"><div class="card">
   <div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1" id="cTitle">Create an event</h2><button class="go" id="cGoTop">Create</button></div>
   <div class="row" id="cLgRow">
@@ -438,8 +443,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 160</div>
-<script type="module" src="lobby.js?v=160"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 161</div>
+<script type="module" src="lobby.js?v=161"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>
