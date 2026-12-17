@@ -1002,7 +1002,7 @@ function battedBall(res, dMs, batterValue){
   const ql = Math.max(0, 1 - (Math.abs(res.offsetIn)/HIT.sideIn*0.2 + Math.abs(dd)*0.15 + Math.max(0,res.peakHeight-10)*0.2));
   const bad = !res.isStrike;   /* DW: chasing a pitch that isn't a strike makes worse contact and a less controlled hit */
   const kn = !!res.knuckle;   /* DW: a knuckleball is harder to square up than a spinner */
-  const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.12,e:0.2,cap:0.1,gb:0.3}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
+  const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.16,e:0.27,cap:0.14,gb:0.2}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
   const PERF = Math.abs(dT)<=PBK.w && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
   const q = Math.min(1, Math.max(0, (PERF?PBK.q:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
   let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
@@ -1050,8 +1050,8 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
     else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
     la=Math.round(Math.max(-8,Math.min(75,la))); }
-  /* timecurve3 2026-12-17 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
-  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,.98],[45,.69],[60,.64],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,.98],[45,.69],[60,.64],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,.96],[45,.69],[60,.54],[75,.39],[90,.32],[120,.19],[150,.3],[400,.3]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
+  /* timecurve4 2026-12-17 (DW: +5 -> 75/65/50/40/30/25/15; sim tops out ~70 at perfect, ~42% on tonight's timing). timecurve3 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
+  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,1],[45,.77],[60,.62],[75,.47],[90,.4],[120,.28],[150,.5],[400,.5]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
     for(let i=0;i<TF.length;i++){ if(a<=TF[i][0]){ const p=TF[i-1]||TF[i]; f=p[0]===TF[i][0]?TF[i][1]:p[1]+(TF[i][1]-p[1])*(a-p[0])/(TF[i][0]-p[0]); break; } }
     f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */
     const tMiss=Math.random()>f;
