@@ -526,7 +526,7 @@ document.addEventListener('keydown', e=>{
   const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
   if(e.target.tagName==='SELECT') return;
   if(e.code==='KeyS' && window.__derbyOn) return;   /* dbstand 2026-12-14: S = standings in the derby */
-  const sw=/^(Numpad|Digit)([0-35-9])$/.exec(e.code);   /* key8 2026-12-17 (DW): Middle power moved from 4 to 8 (7 8 9 in a row); 4 no longer swings */
+  const sw=/^(Numpad|Digit)([02-9])$/.exec(e.code);   /* key4cut 2026-12-17 (DW): Cut/Backspin Power moved from 1 to 4; 1 no longer swings */   /* key8 2026-12-17 (DW): Middle power moved from 4 to 8 (7 8 9 in a row); 4 no longer swings */
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
   if(sw){ e.preventDefault(); swingKey(SWING_BY_KEY[sw[2]]); return; }
   if(window.__playLive) return;   // during a play W/A/S/D/X pick the base the defense throws to
@@ -800,7 +800,7 @@ let swingAt=null;
    aim = where it tries to go (gap / line / hole / center); spin = backspin chance factor. Timing still steers it. */
 const SWINGS = {
   line:  {key:0, name:'Line drive',   la:12, sd:7,  ev:1.00, win:1.00},
-  cut:   {key:1, name:'Cut/Backspin Power', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
+  cut:   {key:4, name:'Cut/Backspin Power', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
   hole:  {key:2, name:'Hit a hole',   la:1,  sd:7,  ev:0.95, win:1.05, aim:'hole'},
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
   power: {key:8, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
