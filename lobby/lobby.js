@@ -2226,15 +2226,15 @@ function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; i
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)"><h2 style="margin:0 0 8px">⚾ New: every swing has its own perfect</h2>' +
     '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
-    '<tr><td><b>8</b></td><td>Middle power (was Pure power, key 4)</td><td>Right on time</td><td>Up the middle</td></tr>' +
+    '<tr><td><b>8</b></td><td>Middle power</td><td>Right on time</td><td>Up the middle</td></tr>' +
     '<tr><td><b>7</b></td><td>Righty: <b>Pull power</b><br>Lefty: <b>Push power</b></td><td>Pull: 30 ms early<br>Push: 30 ms late</td><td>Left field</td></tr>' +
     '<tr><td><b>9</b></td><td>Righty: <b>Push power</b><br>Lefty: <b>Pull power</b></td><td>Push: 30 ms late<br>Pull: 30 ms early</td><td>Right field</td></tr>' +
     '<tr><td><b>5</b></td><td>Gap and Go Power</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
-    '<tr><td><b>1</b></td><td>Cut/Backspin Power</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
+    '<tr><td><b>4</b></td><td>Cut/Backspin Power (was key 1)</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
     '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> for a top power hitter at Champions with no wind. Full chance out to 20 ms early or late:</div>' +
     '<table style="width:100%"><thead><tr><th>ms off</th><th>0-20</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>120</th></tr></thead><tbody><tr><td>Early</td><td><b>70%</b></td><td>60%</td><td>50%</td><td>40%</td><td>30%</td><td>25%</td><td>16%</td></tr><tr><td>Late</td><td><b>70%</b></td><td>61%</td><td>50%</td><td>42%</td><td>22%</td><td>4%</td><td>1%</td></tr></tbody></table>' +
     '<div class="wnPulse" style="margin-top:6px;padding:6px 10px;border:2px solid #6cb6ff;border-radius:8px;color:#e6f2ff;font-weight:800">Your real chance also depends on the hitter\'s power, the pitch location, the swing key, wind, temperature and humidity, the fence distances and the ball. These numbers are only a guide.</div>' +
-    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, keys 0 (Line drive), 3 (Keep it in), 4 and 6 (Pull/push for hit) don\'t swing.</div>' +
+    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, keys 0, 1, 3 and 6 don\'t swing.</div>' +
     '<div style="margin-top:8px;padding:6px 10px;border:1px solid #ffd13a;border-radius:8px;color:#ffe27a"><b>Go with the pitch:</b> pull inside pitches, push outside ones, and use Middle power (8) on the middle. Up to +6 mph and fewer mishits; going against the pitch costs the same. Gap and Go Power gets half.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
   show('mNew', true); }
