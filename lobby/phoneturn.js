@@ -24,6 +24,9 @@
   addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
   addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
   if (!T) { back(); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
+  /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
+  { const mark = k => { try { const P = JSON.parse(localStorage.getItem('sbStepPend') || '{}'); if (!P[k]) { P[k] = Date.now(); localStorage.setItem('sbStepPend', JSON.stringify(P)); } } catch (e) { } };
+    const si = setInterval(() => { try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) { mark('ld'); if (Db.st.list.some(q => (q.sw | 0) > 0)) { mark('sw'); clearInterval(si); } } } catch (e) { } }, 1000); }
   if (T.hitnow) return;   /* Hit Now: no scores, just the way back */
 
   /* the game's derby end card and "The Home Run Derby Champion is ..." call are not the event's result */

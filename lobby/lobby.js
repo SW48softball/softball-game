@@ -130,6 +130,13 @@ async function claimName(n) {
 }
 /* 12-17: a sign-up in Facebook's in-app browser got "Permission denied" on the first read (lost or stale sign-in token). Refresh the sign-in and try once more. */
 const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|Twitter|Snapchat|TikTok/i.test(navigator.userAgent || '');
+/* DW 2026-12-17 step counter: where do new players stop? users/<uid>/timing/steps/<k> = first time (once per browser), dev = phone/pc (+fb in-app).
+   su signed up, lb opened the lobby, ho opened Hit Now, hn hit Hit Now's HIT, ev started an event turn, ld game loaded, sw first swing */
+function step(k, at) { try { if (!me || !me.uid || LS('sbStep_' + me.uid + '_' + k)) return; LS('sbStep_' + me.uid + '_' + k, '1');
+    update(ref(db, 'users/' + me.uid + '/timing/steps'), { [k]: at || Date.now(), dev: (window.__lbMob ? 'phone' : 'pc') + (IN_APP ? '-fb' : '') }).catch(() => { }); } catch (e) { } }
+function stepPend() { try { const P = JSON.parse(LS('sbStepPend') || '{}'); LS('sbStepPend', null); Object.entries(P).forEach(([k, t]) => step(k, t)); } catch (e) { } }
+function newHint() { const h = $('newHint'); if (!h) return; h.classList.toggle('hide', !(LS('sbNewPlayer') === '1' && me && me.uid && !LS('sbStep_' + me.uid + '_ho'))); }
+setInterval(() => { if (!playing && !hrPrac) return; try { const w = $('game').contentWindow, Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) { step('ld'); if (Db.st.list.some(q => (q.sw | 0) > 0)) step('sw'); } } catch (e) { } }, 1000);
 const isDenied = x => /permission.denied/i.test(((x && x.code) || '') + ' ' + ((x && x.message) || ''));
 async function authFresh() { try { if (!auth.currentUser) await signInAnonymously(auth); await auth.currentUser.getIdToken(true); } catch (e) { } await new Promise(r => setTimeout(r, 900)); }
 async function dbRetry(fn) { try { if (window.__lbFailOnce) { window.__lbFailOnce = 0; throw new Error('Permission denied'); } return await fn(); } catch (x) { if (!isDenied(x)) throw x; await authFresh(); return await fn(); } }
@@ -150,7 +157,8 @@ async function acGo() {
       try { await dbRetry(() => claimName(n)); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
       sheetSend(n, em, real, mail);
     } else await dbRetry(() => claimName(n));
-    me.name = n; LS(NAMEKEY, n); show('acOut'); enterLobby();
+    if (acMode === 'up') { LS('sbNewPlayer', '1'); try { LS('sbSeenNote', NOTE_ID); } catch (e) { } }   /* a new player gets the Hit Now pointer, not the what-changed box */
+    me.name = n; LS(NAMEKEY, n); show('acOut'); enterLobby(); if (acMode === 'up') step('su');
   } catch (x) { $('nameErr').textContent = isDenied(x) ? 'Permission denied. ' + DENIED_HELP : x && x.code ? acErr(x) : (x && x.message) || String(x); }
   finally { $('nameGo').disabled = false; }
 }
@@ -212,6 +220,7 @@ function setPresence(ev) {
 let lobbyEvents = {}, lobbyPeople = {}; const emptySince = {};
 let amOwner = false;
 function enterLobby() {
+  setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
   isOwner().then(v => { amOwner = v; drawLobby(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
@@ -617,7 +626,13 @@ async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
     await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
-const ROUND_MAX = 5 * 60e3, TB_ROUND_MAX = 75e3, TB_TURN_MS = 60e3; let roundGuard = null, roundGuardDone = '', srvOff = 0;
+const ROUND_MAX = 5 * 60e3, TB_ROUND_MAX = 75e3, TB_TURN_MS = 60e3;
+/* DW 12-17: players who are done see how long the round has left on the event page */
+setInterval(() => { try { const el = $('rndLeft'); if (!el) return; const st = cur && cur.data && cur.data.state || {};
+  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running');
+  if (!on) { if (!el.classList.contains('hide')) show('rndLeft', false); return; }
+  const left = Math.max(0, st.t + (window.__lbRoundMax || (st.tb ? TB_ROUND_MAX : ROUND_MAX)) - (Date.now() + srvOff)), m = Math.floor(left / 60000), sx = Math.floor(left % 60000 / 1000);
+  const txt = '⏱ ' + (st.tb ? 'Hit-off' : 'Round') + ' time left: ' + m + ':' + String(sx).padStart(2, '0'); if (el.textContent !== txt) el.textContent = txt; show('rndLeft', true); } catch (e) { } }, 1000); let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
@@ -801,6 +816,10 @@ function maybePlay(force) {
   const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
   if (!should) { if (playing) finishPlay(!!(playing.slot && (sc0[playing.slot] || {}).done)); return; }   /* my turn is over (done): keep the game for the next turn */
   if (playing && playing.key === key) return;
+  /* DW 2026-12-17 "flashes the batter screen then goes back to the load screen": the host's own state write fires twice (the local
+     guess of the server time, then the server's real time), so the key changed and the game was loaded a second time. Same turn = keep it. */
+  if (playing && !playing.practice && playing.key && key.split('/').length === playing.key.split('/').length) { const a = playing.key.split('/'), b = key.split('/');
+    if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[4] === b[4] && Math.abs((+a[3] || 0) - (+b[3] || 0)) < 15000) { playing.key = key; LS('sbLobbyRound', key); return; } }
   if (!force && dismissed === key) return;
   /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
   if (!force && !macTurn && Date.now() - openedAt > 20000 && myEntries(d).some(e => e !== slot && (sc0[e] || {}).done && (st.alive || []).includes(e))) return;
@@ -808,6 +827,7 @@ function maybePlay(force) {
   startPlay(key, mine, st.tb ? tbSw(st.tb.level) : (d.config || {}).pitches || 10, skOf(st), slot);
 }
 function startPlay(key, hitter, pitches, round, slot) {
+  step('ev');
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
   const st0 = cur.data.state || {}, isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
@@ -821,6 +841,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   if (hw) { heldDrop(); preDrop();
     LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round);
     rpSendStart(slot, key, hw);
+    try { hw.__wuOff = !!playing.tb; } catch (e) { }   /* a held game: warm-ups again after a hit-off */
     let ok = false; try { ok = hw.__dbTurn({ names: [hitter], n: left }); } catch (e) { }
     if (ok) { show('mRes', false); show('play'); stayOn(); stayMode(); tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + swTxt(st0.tb.level) : roundName(st0.plan || [], st0.round);
       $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
@@ -838,7 +859,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
-  else { $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
+  else { gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
@@ -953,6 +974,12 @@ function preload() {
   clearInterval(preIv); preIv = setInterval(() => { if (!pre || playing) { clearInterval(preIv); preIv = 0; return; } preHold(true); }, 200);
   return true; }
 function preDrop() { pre = null; clearInterval(preIv); preIv = 0; }
+/* DW 2026-12-17: the game kept behind the bracket (held or preloaded) flashed on screen for a moment when the next turn needed a
+   fresh game, and then the load screen came back. Hide the game frame until the new page has replaced the old one. */
+function gameSwap() { const f = $('game'); let old = null; try { old = f.contentDocument; } catch (e) { }
+  f.style.visibility = 'hidden'; const t0 = Date.now();
+  const iv = setInterval(() => { let d = null; try { d = f.contentDocument; } catch (e) { }
+    if ((d && d !== old && d.body) || Date.now() - t0 > 8000) { clearInterval(iv); f.style.visibility = ''; } }, 40); }
 /* DW 2026-12-10: one game for the whole event. When a turn ends the game stays open (paused, silent) behind the bracket and results;
    the next turn starts in it at once through the game's window.__dbTurn (game patch dbturn, v479+). No reload between turns. */
 let held = null, heldIv = 0;
@@ -1575,7 +1602,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
 }
 $('hEdit').onclick = () => openEdit();
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
-$('hrPrac').onclick = () => { if (playing) return;
+$('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
@@ -1596,7 +1623,7 @@ $('hrPrac').onclick = () => { if (playing) return;
   $('prType').onchange(); $('prWind').onchange();
   $('prErr').textContent = ''; show('mPrac'); };
 $('prCancel').onclick = () => show('mPrac', false);
-$('prGo').onclick = () => { if (playing) return; const ty = $('prType').value, solo = ty === 'prac', h = $('prHit').value, many = [...document.querySelectorAll('.prH:checked')].map(x => x.value);
+$('prGo').onclick = () => { if (playing) return; step('hn'); const ty = $('prType').value, solo = ty === 'prac', h = $('prHit').value, many = [...document.querySelectorAll('.prH:checked')].map(x => x.value);
   if (solo && !h) { $('prErr').textContent = 'Pick a hitter.'; return; }
   if (!solo && many.length < 2) { $('prErr').textContent = 'Tick at least 2 hitters for a derby.'; return; }
   const wd = $('prWind').value, mph = +$('prMph').value || 10;
@@ -2048,9 +2075,9 @@ function phoneGo(turn, n, evname) {
   try { sessionStorage.setItem('sbPhTurn', JSON.stringify(turn)); } catch (e) { }
   try { voiceLeave(); } catch (e) { }
   const emu = Q.get('emu');
-  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
+  location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '158';
+const PTV = '159';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
@@ -2061,7 +2088,7 @@ function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.c
   return { m, o, name: ((d.players || {})[o] || {}).name || '', hit: (d.assign || {})[o] || '' }; } catch (e) { return null; } }
 function introTxt(slot, hitter) { const nm = slot === MACU ? MAC : me.name, mo = matchOf(slot);
   return nm + ", you're hitting as " + hitter + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.'; }
-setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet) return; try { w.__lbSet = 1; w.__dbIntro = introTxt(playing.slot, playing.hitter); w.__lbAdv = advTxt(); } catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
+setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet) return; try { w.__lbSet = 1; w.__wuOff = !!playing.tb; w.__dbIntro = introTxt(playing.slot, playing.hitter);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(); } catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
    knows one hitter, so the lobby hands it the line as window.__lbAdv (phones: ?adv=), same shape as the game's __dbAdv: {txt, say}. */
 function advTxt() { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
@@ -2164,7 +2191,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 178, NOTE_ID = 'swings-2026-12-17d';
+const LOBBY_VER = 179, NOTE_ID = 'swings-2026-12-17d';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

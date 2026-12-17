@@ -21,7 +21,7 @@ try{
 }catch(e){ console.error("[js/derby-tools.js #115]",e); }
 /* ==== v518 script 116: warmup 2026-12-09 ==== */
 try{
-/* warmup 2026-12-09 */ /* warmup3 2026-12-09 */ (function(){ var WN=2;
+/* warmup 2026-12-09 */ /* warmup3 2026-12-09 */ (function(){ var WN=2; try{ if(new URLSearchParams(location.search).get('nowu')==='1') window.__wuOff=true; }catch(e){}   /* DW 12-17: no warm-ups in lobby hit-offs (phones) */
  function inst(){ var DB=window.__DB; if(!DB||typeof throwPitch!=='function'||typeof applyRunners!=='function'||typeof S==='undefined'){ setTimeout(inst,100); return; }
   if(!DB.on) return;
   var W={idle:0, ball:null, msg:'', msgT:0}, real=DB.cur, SNAP=null, sw=null, T0=null;
