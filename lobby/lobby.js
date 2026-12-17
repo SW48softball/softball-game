@@ -532,7 +532,7 @@ let stay = null, stayHome = null, stayLeft = null;
 function inMyPart() {
   if (!cur) return false; const ev = cur.ev || {}, d = cur.data || {}, st = d.state || {};
   if (ev.status === 'done' || (st.round ?? -1) < 0) return false;
-  if (ev.host === me.uid) return true;   /* the host runs the event to the end */
+  /* DW 2026-12-17: a host who is out no longer keeps the (empty, black) game screen beside the event page; the event page runs the event full width */
   const mine = myEntries(d).filter(e => (d.assign || {})[e]); if (!mine.length) return false;
   if (st.fmt === 'compass' && st.cp && st.cp.kind && st.cp.kind !== 'rr') return mine.some(e => !outIn(st.cp, e));   /* elimination brackets: until he is out */
   if (st.fmt === 'compass') return true;   /* compass: everyone hits for a place until the end */
@@ -2126,7 +2126,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 174, NOTE_ID = 'swings-2026-12-17';
+const LOBBY_VER = 175, NOTE_ID = 'swings-2026-12-17';
 setInterval(async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if ((j.v | 0) > LOBBY_VER) {
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px'; b.onclick = () => { LS('sbNoteShow', '1'); location.reload(); }; document.body.appendChild(b); }
   b.style.display = playing ? 'none' : ''; } } catch (e) { } }, 60000);
