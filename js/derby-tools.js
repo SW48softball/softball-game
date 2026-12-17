@@ -903,3 +903,10 @@ try{ (function(){
     seen[k]=1; busy=true; (window.__annSay?window.__annSay(t):Promise.resolve()).then(function(){ busy=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){ busy=false; } }
   if(window.__every) window.__every(tick,200); else setInterval(tick,200);
 })();
+
+/* ==== key8note 2026-12-17 (DW): when players load in, the announcer says Middle power moved to 8 and to go with the pitch. Spoken only (nothing on screen), once a day per browser. ==== */
+try{ (function(){ var K='sbKey8Said', day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
+  var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
+    if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
+    if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
+    clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say("Heads up! Middle power is now on the 8 key, so 7, 8 and 9 are all in one row. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
