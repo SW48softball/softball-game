@@ -610,7 +610,7 @@ const isCh=()=>/^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:
 window.__dbBonusOn=()=>{ const d=DB.st; return !!(DB.on && d && d.bonus && isCh()); };
 /* the Champions bonus for one batted ball: called from the park with the flight */
 window.__dbChBonus=function(fl){ try{ if(!window.__dbBonusOn() || !fl || !fl.samples || !window.__chCleared) return null;
-  const cl=window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h])), ht=window.__chHit?window.__chHit(fl.samples):null, hn=ht&&ht.name;
+  const cl=fl.chStop?null:window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h])), ht=fl.chStop?null:(window.__chHit?window.__chHit(fl.samples):null), hn=fl.chStop||(ht&&ht.name);   /* chbonus4 2026-12-17 (kingworm/DW): a ball stopped by the wall has its path cut AT the wall, so re-checking it missed ~half the hits; use the stop the flight already found */
   /* chbonus3 2026-12-16 (DW): bonus ONLY for the middle scoreboard (its clock tower included), the video board and the batter's eye: 1 for hitting any part, 2 for going over. No flags. */
   if(cl && CF_NAMES.includes(cl)) return {pts:2, what:'over '+cl};
   /* nohelmers 2026-12-09: no bonus for clearing Helmer's Wall (DW) */
