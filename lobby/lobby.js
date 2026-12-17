@@ -161,7 +161,7 @@ async function acGo() {
       try { await dbRetry(() => claimName(n)); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
       sheetSend(n, em, real, mail);
     } else await dbRetry(() => claimName(n));
-    if (acMode === 'up') { LS('sbNewPlayer', '1'); try { LS('sbSeenNote', NOTE_ID); } catch (e) { } }   /* a new player gets the Hit Now pointer, not the what-changed box */
+    if (acMode === 'up') { LS('sbNewPlayer', '1'); try { LS('sbSeenNote', NOTE_ID); setTimeout(() => { try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { } }, 8000); } catch (e) { } }   /* a new player gets the Hit Now pointer, not the what-changed box */
     me.name = n; LS(NAMEKEY, n); show('acOut'); enterLobby(); if (acMode === 'up') step('su');
   } catch (x) { $('nameErr').textContent = isDenied(x) ? 'Permission denied. ' + DENIED_HELP : x && x.code ? acErr(x) : (x && x.message) || String(x); }
   finally { $('nameGo').disabled = false; }
@@ -2212,7 +2212,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 196, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 197, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2222,7 +2222,10 @@ async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_V
     b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
   b.style.display = playing ? 'none' : ''; } catch (e) { } }
 setInterval(updCheck, 60000);
-function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; if (playing) return; LS('sbSeenNote', NOTE_ID);
+/* DW 12-17: shown ONCE per person, ever (any version counts): local flag + users/<uid>/timing/wnSeen on the account. The What's new link opens it any time. */
+async function whatsNew(force) { if (playing) return;
+  if (!force) { if (LS('sbSeenNote')) return; try { if (me && me.uid && (await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).exists()) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
+  LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)"><h2 style="margin:0 0 8px">⚾ New: every swing has its own perfect</h2>' +
     '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
@@ -2238,4 +2241,4 @@ function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; i
     '<div style="margin-top:8px;padding:6px 10px;border:1px solid #ffd13a;border-radius:8px;color:#ffe27a"><b>Go with the pitch:</b> pull inside pitches, push outside ones, and use Middle power (8) on the middle. Up to +6 mph and fewer mishits; going against the pitch costs the same. Gap and Go Power gets half.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
   show('mNew', true); }
-setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000);
+setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
