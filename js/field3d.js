@@ -4146,7 +4146,7 @@ function lsStop(fl){ if(!LSCR.g || !LSCR.g.visible || !fl || fl.foul || !fl.samp
    when a fielder catches it, or when an infielder's throw would (or would not) beat him to 1st. Doubles and triples are estimated from where the
    outfielder picks it up, his arm, and the batter's speed. */
 function bpCall(fl,P){ const L=fl.landed, Wa=fl.wallAt, S=fl.samples, last=S[S.length-1];
-  const first=(L&&Wa)?Math.min(L.t,Wa.t):L?L.t:Wa?Wa.t:last.t;
+  const Lt=L?(L.hillT!=null?Math.min(L.t,L.hillT):L.t):null, first=(L&&Wa)?Math.min(Lt,Wa.t):L?Lt:Wa?Wa.t:last.t;   /* hillcall 2026-12-17 (DW): a home run that rolls up/over the Champions hill is called when it lands on the hill, not when it stops rolling */
   const caught=P&&!P.passive&&P.how==='caught'&&!P.bobble&&P.catch;
   if(fl.foul){ if(P&&P.foulCatch&&caught) return {call:'FOUL OUT', t:P.catch.t, out:1, pos:P.fielder&&P.fielder.pos}; let ft=Math.min(first,0.5); if(window.__derbyOn && fl.la>=10){ ft=first; for(const q of S){ if(q.t>=first) break; if(Math.hypot(q.x,q.y)>60 && Math.abs(Math.atan2(q.x,q.y))*180/Math.PI>45){ ft=q.t; break; } } }   /* dbfoul 2026-12-07: called as it crosses the line */
     return {call:'FOUL BALL', t:(fl.la<10&&fl.hop2!=null)?Math.min(fl.hop2,first+1.2):ft, foul:1}; }
@@ -4194,7 +4194,7 @@ function hillBounce(fl){ if(!fl || !fl.hr || fl.foul || typeof window.__chGround
   let sp=Math.hypot(vx,vy); const ux=sp?vx/sp:0, uy=sp?vy/sp:0;
   for(let k=0;k<400 && sp>0.4;k++){ const nx=x+ux*sp*dt, ny=y+uy*sp*dt, g0=gnd(x,y), g1=gnd(nx,ny), slope=(g1-g0)/Math.max(0.01,sp*dt);
     sp-= (10 + 32.2*0.7*Math.max(-0.6,Math.min(1.5,slope)))*dt; if(sp<=0) break; x=nx; y=ny; t+=dt; keep.push({x,y,h:g1,t}); }   /* rolls, uphill slows it fast */
-  fl.samples=keep; fl.hillRest=true; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:keep[keep.length-1].t}); }   /* DW 2026-11-23 */
+  fl.samples=keep; fl.hillRest=true; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:keep[keep.length-1].t, hillT:B.t}); }   /* DW 2026-11-23 */   /* hillcall 2026-12-17: hillT = when it first hits the hill */
 function leaveHrBall(fl){ const sm=fl.samples||[]; const L=sm[sm.length-1]; if(!L || !ball) return; let h=Math.max(0,L.h||0);
   try{ if(typeof window.__chGround==='function'){ const gh=window.__chGround(L.x,L.y); if(isFinite(gh)) h=Math.max(gh,0); } }catch(e){}
   const HM=leaveHrBall.M||(leaveHrBall.M={}), gold=!!ball.userData.gold, u=ball.userData; let mat=HM[gold?'g':'y'];
