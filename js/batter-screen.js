@@ -809,8 +809,7 @@ const SWINGS = {
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
 __every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17: hide the removed derby swings (3 Keep it in, 6 Pull/push for hit; 0 = Middle power) */
-  document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], #touch button[data-key="3"], #touch button[data-key="6"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
-  document.querySelectorAll('.sw[data-s="line"]').forEach(e=>{ const v=on?'<b>0</b>Swing (middle power)':'<b>0</b>Line drive'; if(e.innerHTML!==v){ e.innerHTML=v; e.title=on?'0 = Middle power in the derby':''; } });
+  document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], .sw[data-s="line"], #touch button[data-key="3"], #touch button[data-key="6"], #touch button[data-key="0"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
 }catch(e){} }, 300);
 __every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW): 9 = push power for a righty, pull power for a lefty; 7 the reverse */
   const L7=h<0?'Pull power LF':'Push power LF', L9=h>0?'Pull power RF':'Push power RF', T7=h<0?'Pull power to left field: perfect = 30 ms early':'Push power to left field: perfect = 30 ms late', T9=h>0?'Pull power to right field: perfect = 30 ms early':'Push power to right field: perfect = 30 ms late';
@@ -850,7 +849,7 @@ function swingKey(type){
   if(batterMode==='swing') return;
   if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull')){   /* DW 12-17: no Line drive, Keep it in or Pull/push for hit in the HR derby; 0 swings Middle power */
     const cpu=!!(window.__cpuSw || window.__RPsk);
-    if(!type || type==='line' || cpu) type='power'; else return; }
+    if(cpu) type='power'; else return; }   /* DW 12-17: 0 is gone from the derby too */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done) swingAt=performance.now();
@@ -1003,8 +1002,9 @@ function battedBall(res, dMs, batterValue){
   const ql = Math.max(0, 1 - (Math.abs(res.offsetIn)/HIT.sideIn*0.2 + Math.abs(dd)*0.15 + Math.max(0,res.peakHeight-10)*0.2));
   const bad = !res.isStrike;   /* DW: chasing a pitch that isn't a strike makes worse contact and a less controlled hit */
   const kn = !!res.knuckle;   /* DW: a knuckleball is harder to square up than a spinner */
-  const PERF = Math.abs(dT)<=15 && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
-  const q = Math.min(1, Math.max(0, (PERF?0.05:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
+  const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.12,e:0.2,cap:0.1,gb:0.3}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
+  const PERF = Math.abs(dT)<=PBK.w && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
+  const q = Math.min(1, Math.max(0, (PERF?PBK.q:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
   let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
   if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
@@ -1031,7 +1031,7 @@ function battedBall(res, dMs, batterValue){
       la = la*(1-wP) + laT*wP;
       /* nopull 2026-12-13 (DW): no pull/oppo habit; direction comes only from timing and the swing key */
       la = Math.round(Math.max(-8,Math.min(70,la))); } }
-  { let k=1; try{ const T=bfTend(); if(T) k=Math.max(0.4,Math.min(1.8,T.gb/0.32)); }catch(e){} const pg=Math.min(0.85,(TUNE.gbAdd*k+(SW.aim==='hole'?TUNE.gbHoleSwing:0))*(1-0.5*q))*(PERF?0.6:1);
+  { let k=1; try{ const T=bfTend(); if(T) k=Math.max(0.4,Math.min(1.8,T.gb/0.32)); }catch(e){} const pg=Math.min(0.85,(TUNE.gbAdd*k+(SW.aim==='hole'?TUNE.gbHoleSwing:0))*(1-0.5*q))*(PERF?PBK.gb:1);
     if(la>=8 && Math.random()<pg){ la=Math.round(-6+Math.random()*13); }
     else if(la>=8 && !window.__derbyOn && !window.__bpOn && Math.random()<((typeof HR_LIMIT!=='undefined'&&HR_LIMIT>0)?0.085:0.04)){ la=Math.round(-6+Math.random()*13); } }   /* DW 2026-11-25: 5% more grounders */   /* DW 2026-11-23: more grounders, by each hitter's own ground-out rate, and more when he's trying to hit a hole */
   if(la<8 && Math.abs(spray)<44 && Math.random()<(SW.aim==='hole'?TUNE.gbHoleAim:TUNE.gbHole)){ try{ const L=(window.FIELD3D&&FIELD3D.FIELDERS&&FIELD3D.FIELDERS.list||[]).filter(f=>f.kind==='IF').map(f=>Math.atan2(f.x,f.y)*180/Math.PI).sort((a,b)=>a-b);
@@ -1040,7 +1040,7 @@ function battedBall(res, dMs, batterValue){
   /* DW 2026-11-18: the swing is what he is TRYING to do. Whether he pulls it off depends on how good he is, how good the pitch was
      (location, timing, knuckler), and he can still top it, pop it up, hit a lazy fly, bloop it or foul it off. */
   let skill0=batterValue/99; if(bfOK){ const av=Number(BF.H)/Number(BF.AB); skill0=(1-TUNE.bfW)*skill0 + TUNE.bfW*Math.max(0.2,Math.min(1,(av-0.40)/0.36)); }
-  const pExec=Math.max(0.12, Math.min(TUNE.execMax+(PERF?0.04:0), (PERF?0.08:0) + TUNE.exec0 + TUNE.execS*skill0 + TUNE.execQ*q - (kn?0.07:0) - (bad?0.1:0) - (swingType==='cut'?0.08:0)));   /* cutmiss 2026-12-13 (DW): the backspin swing mishits more */
+  const pExec=Math.max(0.12, Math.min(TUNE.execMax+(PERF?PBK.cap:0), (PERF?PBK.e:0) + TUNE.exec0 + TUNE.execS*skill0 + TUNE.execQ*q - (kn?0.07:0) - (bad?0.1:0) - (swingType==='cut'?0.08:0)));   /* cutmiss 2026-12-13 (DW): the backspin swing mishits more */
   let mishit=null, evMul=1;
   if(Math.random()>pExec){
     const w=[['topped',0.30],['popup',0.17],['weakfly',0.21],['blooper',0.15],['foul',0.17]]; let r=Math.random()*w.reduce((a,b)=>a+b[1],0); for(const [k,v] of w){ r-=v; if(r<=0){ mishit=k; break; } } mishit=mishit||'topped';
@@ -1050,8 +1050,8 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
     else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
     la=Math.round(Math.max(-8,Math.min(75,la))); }
-  /* timecurve2 2026-12-17 (DW): ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
-  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,.98],[45,.95],[60,1],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,.98],[45,.95],[60,1],[75,1],[90,1],[120,1],[150,0]]):(window.__TF||[[0,1],[20,1],[30,.98],[45,.95],[60,.93],[75,.9],[90,.88],[120,.85],[150,.85],[400,.8]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
+  /* timecurve3 2026-12-17 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
+  if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,.98],[45,.69],[60,.64],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,.98],[45,.69],[60,.64],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,.96],[45,.69],[60,.54],[75,.39],[90,.32],[120,.19],[150,.3],[400,.3]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
     for(let i=0;i<TF.length;i++){ if(a<=TF[i][0]){ const p=TF[i-1]||TF[i]; f=p[0]===TF[i][0]?TF[i][1]:p[1]+(TF[i][1]-p[1])*(a-p[0])/(TF[i][0]-p[0]); break; } }
     f*=(window.__TFk||{ppL:0.81,ppR:0.81})[swingType]??1;   /* 7/9 aim at the shorter line: same top HR chance as middle power */
     const tMiss=Math.random()>f;
