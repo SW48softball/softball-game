@@ -65,7 +65,7 @@ const PARKS={
   const fr=a=>{ const u=(Math.max(-45,Math.min(45,a))+45)/90*n-0.5, i=Math.floor(u), f=u-i; if(i<0) return D[0]; if(i>=n-1) return D[n-1]; return D[i]*(1-f)+D[i+1]*f; };
   const hex=h=>{ const m=/^#?([0-9a-f]{6})$/i.exec(h||''); return m?parseInt(m[1],16):null; }, rgb=v=>[(v>>16)&255,(v>>8)&255,v&255], wv=hex(c.wall), tv=hex(c.top);
   PARKS.custom={ name:String(c.name||'My stadium').slice(0,40), LF:Math.round(fr(-45)), LC:Math.round(fr(-22.5)), CF:Math.round(fr(0)), RC:Math.round(fr(22.5)), RF:Math.round(fr(45)),
-    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv }; })();
+    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv, boardLC:c.board==='lc', eyeHex:hex(c.eye) }; })();   /* DW 2026-12-17: board side + batter's eye colour from the builder */
 const PARK_ID=(()=>{ let id=window.__PARK; try{ id=id||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark'); }catch(e){} return PARKS[id]?id:'night'; })();
 const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
@@ -392,14 +392,14 @@ function realBattersEye(){
     const weave=((x+y)%3===0?0.5:0)+((x-y+999)%3===0?0.5:0);
     const hem=Math.min(u,1-u)*(w/2)<5;
     Hh[y*w+x]=sag+(wr-0.5)*0.5+weave*0.05+(hem?0.4:0);
-    let L=14+(wr-0.5)*7+sag*3+weave*2; if(hem) L+=6;
+    let L=14+(wr-0.5)*7+sag*3+weave*2; if(hem) L+=6; if(PARK.eyeHex!=null) L=Math.min(255,150+(L-14)*6);   /* eyecol 2026-12-17: light fabric, tinted by the chosen colour */
     const gx=Math.min(u,1-u)*(w/2), gy=(y%Math.round(2*px))-px;      // grommets every 2 ft on the hems
     if(gx<5 && Math.abs(gy)<2.5) L=38;
     const i=(y*w+x)*4; d[i]=L; d[i+1]=L+1; d[i+2]=L+2; d[i+3]=255; }
   g.putImageData(im,0,0);
   const map=rTex(c), nrm=rNormal(Hh,w,h,4);
   const EW=2*EYE_HALF_W; map.repeat.set(EW/(2*PW),1); nrm.repeat.copy(map.repeat);
-  const screen=new THREE.Mesh(new THREE.PlaneGeometry(EW,48), new THREE.MeshPhongMaterial({map, normalMap:nrm, shininess:12, specular:0x111111, side:THREE.DoubleSide, fog:false}));
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(EW,48), new THREE.MeshPhongMaterial({map, normalMap:nrm, shininess:12, specular:0x111111, side:THREE.DoubleSide, fog:false, color:PARK.eyeHex!=null?PARK.eyeHex:0xffffff}));
   screen.position.set(0,24,0); grp.add(screen);
   const steel=new THREE.MeshStandardMaterial({color:0x2a2d31, metalness:0.7, roughness:0.55, envMap:realEnv(), fog:false});
   const box=(sx,sy,sz,x,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),steel); m.position.set(x,y,z); grp.add(m); return m; };
@@ -417,7 +417,7 @@ window.__adLinks=Object.assign(window.__adLinks||{}, {5:"https://www.youtube.com
 const VB_RX=20;   /* DW 2026-11-18: right screen 10 ft wider, then 10 more (board grows by the same) */
 const VB={ W:VB_W()+VB_RX, H:VB_W()*0.24+15, colW:VB_W()*0.135, gap:0.9, bottom:FENCE_H+4-(PARK_ID.startsWith('dea')?5:0), eyeGap:5, back:50 };   /* DW 2026-11-17 try: 4 ft above the fence, 15 ft taller */   /* DW: right center, bigger, 15 ft right of the batter's eye */
 function VB_W(){ return window.__VBW||100.6;   /* DW: fills right center on the batter's screen, equal space each side */ }
-{ const cx=EYE_HALF_W+VB.eyeGap+VB.W/2; let a=20; for(let i=0;i<20;i++){ const r=fenceR(a)+VB.back; a=Math.asin(cx/r)*180/Math.PI; } VB.a=a; VB.r=fenceR(a)+VB.back; const th=a*Math.PI/180; VB.x=VB.r*Math.sin(th); VB.y=VB.r*Math.cos(th); }
+{ const sd=PARK.boardLC?-1:1, cx=sd*(EYE_HALF_W+VB.eyeGap+VB.W/2); let a=20*sd;   /* boardlc 2026-12-17: a built stadium can put the board in left center */ for(let i=0;i<20;i++){ const r=fenceR(a)+VB.back; a=Math.asin(cx/r)*180/Math.PI; } VB.a=a; VB.r=fenceR(a)+VB.back; const th=a*Math.PI/180; VB.x=VB.r*Math.sin(th); VB.y=VB.r*Math.cos(th); }
 VB.vidW=(VB.W-VB_RX-2*VB.colW-3*VB.gap)/2; VB.vidWR=VB.vidW+VB_RX; VB.vidH=VB.H-2*VB.gap; VB.asp=VB.vidW/VB.vidH; VB.aspR=VB.vidWR/VB.vidH; VB.ch=Math.round(640/VB.asp);
 VB.xL=-VB.W/2+VB.colW+VB.gap+VB.vidW/2; VB.xR=VB.xL+VB.vidW/2+VB.gap+VB.vidWR/2;
 /* DW 2026-11-18: the left screen is optional (off by default); when it's off the right screen (batter card) fills both */
@@ -3780,7 +3780,7 @@ function photoFlagSpot(){ const P=CLE_PHOTO_(), F=P.flag, LX=P.LX||235, RX=P.RX|
   return { px:r*Math.sin(th), py:r*Math.cos(th), poleH, noPole:true, k:Math.max(0.45,Math.min(1.1,poleH/70)) }; }
 function buildFlag(o){ o=o||{};
   const POLE_H=o.poleH||70;                                             // 2/3 of the 105 ft light towers
-  const FA=PARK.ssp?-9:-17, a=FA*Math.PI/180, R=fenceR(FA)+40;   /* DW 2026-11-23: Sandy Springs flag right of the LC light pole */   /* DW: between the left-center light tower (-24 deg) and the batter's eye (edge ~-10 deg) */ const px=o.px!=null?o.px:R*Math.sin(a), py=o.py!=null?o.py:R*Math.cos(a);
+  const FA=PARK.ssp?-9:PARK.boardLC?17:-17,   /* boardlc: flag swaps to right center when the board is in left center */ a=FA*Math.PI/180, R=fenceR(FA)+40;   /* DW 2026-11-23: Sandy Springs flag right of the LC light pole */   /* DW: between the left-center light tower (-24 deg) and the batter's eye (edge ~-10 deg) */ const px=o.px!=null?o.px:R*Math.sin(a), py=o.py!=null?o.py:R*Math.cos(a);
   scene.add(new THREE.AmbientLight(0xffffff,PARK.day?1.05:0.75));
   const sun=new THREE.DirectionalLight(PARK.day?0xfff6e8:0xfff1dc,PARK.day?2.1:1.6); sun.position.copy(PARK.day?W(-260,-120,420):W(0,-200,140)); scene.add(sun);   // the park lights, from behind home
   if(!o.noPole) realFlagPole(px,py,POLE_H);   // realism pass: brushed aluminium, gold ball, halyard, concrete base
