@@ -809,6 +809,12 @@ const SWINGS = {
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
+/* bpkeys 2026-12-17 (DW): in batting practice and games the hit keys go for hits, not homers (the derby keeps them as they were).
+   Line drive = a hit, Pull/push for hit = paint the line, Gap and Go = the outfield gap (a homer is OK). Measured (Kyle Pearson, Champions, no wind):
+   HR% line 36 -> 6, pull/push for hit 49 -> ~10 (DW: about 10%), gap 46 -> 24. */
+if(!window.__derbyOn){ Object.assign(SWINGS.line,{ev:0.90, la:8, sd:5}); Object.assign(SWINGS.pull,{ev:0.865, la:10.2}); Object.assign(SWINGS.gap,{ev:0.97, la:14}); SWINGS.gap.name='Gap and Go'; }
+__every(()=>{ try{ const t=window.__derbyOn?'Gap and Go Power':'Gap and Go';   /* bpkeys: the label says Power only in the derby */
+  document.querySelectorAll('.sw[data-s="gap"], #keyOv button[data-s="gap"]').forEach(e=>{ const v='<b>5</b>'+t; if(e.innerHTML!==v){ e.innerHTML=v; e.title=t+': perfect = 15 ms early (pull gap) or 15 ms late (other gap)'+(window.__derbyOn?'':'. Aims for the outfield gap; a homer is a bonus'); } }); }catch(e){} },500);
 __every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17: hide the removed derby swings (3 Keep it in, 6 Pull/push for hit; 0 = Middle power) */
   document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], .sw[data-s="line"], #touch button[data-key="3"], #touch button[data-key="6"], #touch button[data-key="0"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
 }catch(e){} }, 300);
