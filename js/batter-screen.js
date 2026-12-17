@@ -1001,10 +1001,13 @@ window.__pullDeg=e=>e<=15?e*0.8:e<=45?12+(e-15)*14/30:e<=120?26+(e-45)*14/75:e<=
    Push power (9 righty / 7 lefty): 30 ms late. Gap and go: 15 ms early (pull gap) or 15 ms late (other gap), whichever the swing is closer to. d0 = ms vs on time (pitch location counted). */
 window.__keyPerfect=function(d0){ const SW=SWINGS[swingType]||{}; if(SW.aim==='pp') return ((SW.side||HAND())===HAND())?-30:30; if(SW.aim==='gap') return d0<0?-15:15; return 0; };
 const CURVE_KEYS={power:1, ppL:1, ppR:1, gap:1, cut:1};
-/* swrate 2026-12-17 (DW): outside the derby each hit key reads the hitter's own rating for that swing. A high rating does what the key asks
-   (tighter launch, on target, fewer accidental homers); a low rating sprays more. Spread x0.6 at Elite+ .. x1.4 at Rec-, Major = x1 (today). No rating = Major. */
-window.__swRate=function(){ try{ if(window.__derbyOn || window.__swRateOff) return 1; const N={line:'Line Drive', gap:'Gap and Go', pull:'Pull/Push', hole:'Hit a Hole', keep:'Keep It In', cut:'Cut/Backspin'}[swingType]; if(!N) return 1;
-  const b=curBatter(), t=b&&b.abil&&b.abil[N], v=(t&&TIER_VALUE[t]!=null)?TIER_VALUE[t]:TIER_VALUE['Major'], m=TIER_VALUE['Major'], K=window.__swRateK??0.4;
+/* swrate 2026-12-17 (DW): in BP and games (not the derby) a better swing rating means fewer accidental homers on the keys that aren't trying for one.
+   Line Drive, Pull/push for hit and Hit a Hole use the average of that swing's rating and Keep It In; Keep It In uses its own; Gap and Go its own.
+   Returns RF: 1 = Major (no change), below 1 = tighter and lower launch, above 1 = looser and higher. */
+window.__swRate=function(){ try{ if(window.__derbyOn || window.__swRateOff) return 1; const N={line:'Line Drive', gap:'Gap and Go', pull:'Pull/Push', hole:'Hit a Hole', keep:'Keep It In'}[swingType]; if(!N) return 1;
+  const b=curBatter(), A=(b&&b.abil)||{}, val=n=>{ const t=A[n]; return (t&&TIER_VALUE[t]!=null)?TIER_VALUE[t]:TIER_VALUE['Major']; };
+  let v=val(N); if(swingType==='line'||swingType==='pull'||swingType==='hole') v=(v+val('Keep It In'))/2;
+  const m=TIER_VALUE['Major'], K=window.__swRateK??0.6;
   return v>=m ? 1-K*(v-m)/(99-m) : 1+K*(m-v)/(m-1); }catch(e){ return 1; } };
 /* withpitch 2026-12-17 (DW): going with the pitch is rewarded, going against it costs. Pull power (7 righty / 9 lefty) likes inside pitches,
    push power (9 righty / 7 lefty) likes outside pitches: up to +/-6 mph exit speed (DW picked 6) at the edge of the zone (11 in off center), nothing within 3 in.
@@ -1035,7 +1038,7 @@ function battedBall(res, dMs, batterValue){
   const eMs = SW.aim==='pp' ? Math.min(0,dT) : swingType==='power' ? (dMs>=-60?0:dMs<-100?dMs:(dMs+60)*2.5) : Math.min(0,dMs);   /* pptime: early roll-over judged from each swing's own sweet spot */
   const RF=window.__swRate?window.__swRate():1;   /* swrate 2026-12-17 */
   let la = SW.la + gauss()*SW.sd + dd*6 + eMs/HIT.goodTimingMs*12 + gauss()*18*(1-q);   // deep pitches get under it, early swings roll over
-  if(RF!==1) la = SW.la + (la-SW.la)*RF;   /* swrate: a good rating keeps the launch near what the key asks for */
+  if(RF!==1) la = SW.la + (la-SW.la)*RF + (RF-1)*(window.__swRateLA??12);   /* swrate: a good rating keeps the launch near what the key asks for */
   la = Math.round(Math.max(-8, Math.min(70, la)));
   // DW: timing decides the direction. Lefty: early pulls to right field (+), on time goes up the middle-right,
   // late goes the other way to left (-), about 30 deg per 0.1 s; a righty is the mirror. Location only nudges it.
