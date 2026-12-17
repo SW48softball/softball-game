@@ -271,10 +271,18 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
 /* ---------- create ---------- */
 let editEid = null;
 /* DW 2026-12-11: once an event is made, nobody (host included) may change the wind or the rules. Edit keeps name, password, hitters, sound. */
-const RULE_IDS = ['cPitches', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cPark', 'cBall', 'cPitcher', 'cWind', 'cDir', 'cMph', 'cChg', 'cDate', 'cSame', 'cStrikes', 'cMoney', 'cExtra', 'cBonus', 'cMac', 'cMacBy'];
-function lockRules(on) { RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change once the event is made.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
+const RULE_IDS = ['cPitches', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cRounds', 'cPark', 'cBall', 'cPitcher', 'cWind', 'cDir', 'cMph', 'cChg', 'cDate', 'cSame', 'cStrikes', 'cMoney', 'cExtra', 'cBonus', 'cMac', 'cMacBy'];
+function lockRules(on) { document.querySelectorAll('#cCutsBox .cCut').forEach(x => x.disabled = on); RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change once the event is made.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
   let n = $('cLockNote'); if (!n) { n = document.createElement('div'); n.id = 'cLockNote'; n.className = 'muted'; n.style.cssText = 'font-size:13px;margin:0 0 8px;color:#f5c26b'; $('cName').parentNode.insertAdjacentElement('afterend', n); }
   n.textContent = on ? 'The wind and the rules are locked now that the event is made. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
+/* DW 2026-12-16: Round by Round = pick how many rounds, then how many move on after each round */
+function cutsOf(cfg) { return Array.isArray(cfg.cuts) ? cfg.cuts.map(x => x | 0) : [cfg.cut2 | 0, cfg.cutF | 0]; }
+function planFor(cfg, n) { const p = [n]; for (const c of cutsOf(cfg)) if (c > 0 && c < p[p.length - 1]) p.push(c); return p; }
+function cutsDraw(vals) { const k = parseInt($('cRounds').value) || 3, box = $('cCutsBox'); const old = vals || [...box.querySelectorAll('.cCut')].map(x => parseInt(x.value) || 0);
+  let d = []; for (let i = k - 2, v = 2; i >= 0; i--, v *= 2) d[i] = v; if (old.length === k - 1) d = old; else if (old.length) { const t = old.slice(-(k - 1)); d = d.slice(0, k - 1 - t.length).concat(t); }
+  box.innerHTML = d.map((v, i) => '<div><label>' + (i === k - 2 ? 'Make the finals (top)' : 'Make round ' + (i + 2) + ' (top)') + '</label><input class="cCut" type="number" min="1" max="64" value="' + v + '"></div>').join(''); }
+$('cRounds').onchange = () => cutsDraw();
+function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].map(x => Math.max(0, parseInt(x.value) || 0)); }
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
 function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
@@ -298,7 +306,7 @@ $('newEv').onclick = (clk) => {
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
   $('cSize').value = LS('sbLobbySize') || '8';
   $('cFmt').onchange = () => { const f = $('cFmt').value; show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
-  $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = LS('sbLobbyHitPick') === 'draft' ? 'draft' : 'random'; $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; }
+  $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = LS('sbLobbyHitPick') === 'draft' ? 'draft' : 'random'; $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; } { let cs = null; try { cs = JSON.parse(LS('sbLobbyCuts') || 'null'); } catch (e) { } if (!Array.isArray(cs)) { const c2 = parseInt(LS('sbLobbyCut2')) || 4, cf = parseInt(LS('sbLobbyCutF')) || 2; cs = [c2, cf]; } $('cRounds').value = String(Math.min(6, Math.max(2, cs.length + 1))); cutsDraw(cs); }
   $('cFmt').onchange(); $('cMac').onchange();
   $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = me.name + (k === 'bp' ? "'s Batting Practice" : k === 'psb' ? "'s Pitching Sandbox" : "'s Derby"); }; $('cKind').onchange();
   show('mCreate');
@@ -310,7 +318,7 @@ $('cGo').onclick = async () => {
   const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value };
   windRandom(setup);
   LS('sbLobbySetup2', JSON.stringify(setup));
-  const cut2 = Math.max(0, parseInt($('cCut2').value) || 0), cutF = Math.max(0, parseInt($('cCutF').value) || 0);
+  const cuts = cutsVal(), cut2 = cuts[0] || 0, cutF = cuts.length > 1 ? cuts[cuts.length - 1] : 0;
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
   if (badWords(name)) { $('cErr').textContent = 'Please keep swear words and rude words out of the event name.'; return; }
   const kind = $('cKind').value;
@@ -319,7 +327,7 @@ $('cGo').onclick = async () => {
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const lgVal = $('cLg').value, isPrac = lgVal === 'practice', isOff = lgVal === 'official' && amOwner, lgPick = (isPrac || lgVal === 'official') ? '' : lgVal, lgNew = $('cLgName').value.trim();
   if (lgPick === 'new' && lgNew.length < 2) { $('cErr').textContent = 'Name your league (2 letters or more).'; return; }
-  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt3', $('cFmt').value); LS('sbLobbyPlay', $('cPlay').checked ? '1' : '0'); LS('sbLobbyHitPick', $('cHitPick').value); LS('sbLobbyMac', $('cMac').checked ? '1' : '0'); LS('sbLobbyCut2', $('cCut2').value); LS('sbLobbyCutF', $('cCutF').value); LS('sbLobbyPitches', $('cPitches').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
+  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt3', $('cFmt').value); LS('sbLobbyPlay', $('cPlay').checked ? '1' : '0'); LS('sbLobbyHitPick', $('cHitPick').value); LS('sbLobbyMac', $('cMac').checked ? '1' : '0'); LS('sbLobbyCuts', JSON.stringify(cuts)); LS('sbLobbyPitches', $('cPitches').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
     let league = null, leagueName = null;   /* DW 2026-12-10: single event or league */
@@ -331,7 +339,7 @@ $('cGo').onclick = async () => {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -398,7 +406,7 @@ function drawEvent() { const t0 = performance.now(); try { drawEvent0(); } final
 function rulesHtml(cfg, ev) {
   return setupText(cfg.setup) + [(cfg.pitches || 12) + ' pitches a hitter',
     isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on', isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
-    !isBr(cfg.fmt) && cfg.cut2 ? 'Top ' + cfg.cut2 + ' make round 2' : null, !isBr(cfg.fmt) && cfg.cutF ? 'Top ' + cfg.cutF + ' make the finals' : null,
+    !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
@@ -615,7 +623,7 @@ async function hostAdvance1() {
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
       await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', t: serverTimestamp() }) });
     } else {
-      const plan = [us.length]; if (cfg.cut2 > 0 && cfg.cut2 < us.length) plan.push(cfg.cut2); if (cfg.cutF > 0 && cfg.cutF < plan[plan.length - 1]) plan.push(cfg.cutF);
+      const plan = planFor(cfg, us.length);
       await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', t: serverTimestamp() } });
     }
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
@@ -1234,8 +1242,7 @@ function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
   if (isBr(cfg.fmt) || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); return; }
-  if (r < 0) { const n = Object.keys(players).length, c2 = cfg.cut2 | 0, cF = cfg.cutF | 0;
-    const p = [n]; if (c2 > 0 && c2 < n) p.push(c2); if (cF > 0 && cF < p[p.length - 1]) p.push(cF);
+  if (r < 0) { const n = Object.keys(players).length; const p = planFor(cfg, n);
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
@@ -1468,7 +1475,7 @@ function openEdit() {
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   put('cFmt', cfg.fmt); put('cSize', cfg.size || 8); $('cFmt').onchange(); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
   if ($('cCut2').tagName === 'SELECT') put('cCut2', cfg.cut2); else $('cCut2').value = cfg.cut2 || 0;
-  if ($('cCutF').tagName === 'SELECT') put('cCutF', cfg.cutF); else $('cCutF').value = cfg.cutF || 0;
+  if ($('cCutF').tagName === 'SELECT') put('cCutF', cfg.cutF); else $('cCutF').value = cfg.cutF || 0; { const cs = cutsOf(cfg); $('cRounds').value = String(Math.min(6, Math.max(2, cs.length + 1))); cutsDraw(cs); }
   $('cPlay').checked = !!cfg.hostPlays; $('cHitPick').value = cfg.hitPick === 'draft' ? 'draft' : 'random'; $('cMac').checked = !!cfg.mac; $('cFmt').onchange(); $('cMac').onchange();
   const keep = LS('sbLobbySetup'); LS('sbLobbySetup', JSON.stringify(cfg.setup || {})); fillSetup(); LS('sbLobbySetup', keep);
   lockRules(true);

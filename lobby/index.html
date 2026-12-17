@@ -318,8 +318,9 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
   <div class="muted dOnly" id="cFmtNote" style="font-size:13px;margin:-4px 0 8px"></div>
   <div class="row hide dOnly" id="cCutRow">
-    <div><label for="cCut2">Make round 2 (top)</label><input id="cCut2" type="number" min="0" max="64" value="4"></div>
-    <div><label for="cCutF">Make the finals (top)</label><input id="cCutF" type="number" min="0" max="64" value="2"></div>
+    <div><label for="cRounds">How many rounds</label><select id="cRounds"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div id="cCutsBox" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    <input id="cCut2" type="hidden" value="4"><input id="cCutF" type="hidden" value="2">
   </div>
   <div class="row">
     <div><label for="cPark">Field</label><select id="cPark"></select></div>
@@ -443,8 +444,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 162</div>
-<script type="module" src="lobby.js?v=162"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 163</div>
+<script type="module" src="lobby.js?v=163"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>
