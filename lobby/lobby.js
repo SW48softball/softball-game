@@ -532,7 +532,7 @@ let autoNext = { key: null }, resShown = null;
 /* DW 2026-12-16 "Just make sure everything keeps moving": the host's lobby moves the bracket, so a host who leaves stopped the event.
    The host's lobby writes eventData/<eid>/hb every 15 s. If a running event's heartbeat is over 2 minutes old, the first player
    (by uid) who is still on the event page takes over as host (database rule allows exactly this). The new host's lobby then runs the rounds. */
-const HOST_GONE = 120e3, HOST_GONE_RUN = 45e3;   /* DW 2026-12-16: a tie sat waiting for a host who was gone: a running event moves on after 45 s without the host */
+const HOST_GONE = 120e3, HOST_GONE_RUN = 45e3, STALL_MS = 7 * 60e3 + 20e3;   /* DW 2026-12-16: a tie sat waiting for a host who was gone: a running event moves on after 45 s without the host */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
   for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
@@ -540,7 +540,11 @@ async function hbTick() { if (!me || !me.uid) return;
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
   if (ev.host === me.uid) { update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { }); return; }
-  if (!d.hb || Date.now() + srvOff - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE)) return;   /* no heartbeat = an older host lobby: leave it alone */
+  const st0 = d.state || {}, nowS = Date.now() + srvOff;
+  /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
+     means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
+  const stalled = ev.status === 'running' && !st0.mac && typeof st0.t === 'number' && nowS - st0.t > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
+  if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
   if (ev.status === 'open') closeHostGone(); else if (ev.status === 'running') takeHost(false);
