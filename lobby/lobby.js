@@ -80,7 +80,7 @@ const RES_KEY = /^(dw.*|ew|daleweiser)$/;   /* DW 2026-12-11: every username sta
 async function acctOn() { if (ACCT != null) return ACCT; try { await get(ref(db, 'usernames/zz')); ACCT = true; } catch (e) { ACCT = false; } return ACCT; }
 let acMode = 'up';
 function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a username (signed in, no name yet), ren = change name */
-  acMode = mode; ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
+  acMode = mode; try { show('inAppNote', IN_APP && (mode === 'up' || mode === 'in')); } catch (e) { } ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
   show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
   $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
   show('nameRow', mode !== 'in'); show('acEmailRow', mode === 'up' || mode === 'in'); show('acPwRow', mode === 'up' || mode === 'in'); show('acRealRow', mode === 'up'); show('acMailRow', mode === 'up'); $('acMailRow').style.display = mode === 'up' ? 'flex' : 'none';
@@ -128,6 +128,12 @@ async function claimName(n) {
   const old = me.name && ukey(me.name); if (old && old !== k) await remove(ref(db, 'usernames/' + old)).catch(() => { });
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
 }
+/* 12-17: a sign-up in Facebook's in-app browser got "Permission denied" on the first read (lost or stale sign-in token). Refresh the sign-in and try once more. */
+const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|Twitter|Snapchat|TikTok/i.test(navigator.userAgent || '');
+const isDenied = x => /permission.denied/i.test(((x && x.code) || '') + ' ' + ((x && x.message) || ''));
+async function authFresh() { try { if (!auth.currentUser) await signInAnonymously(auth); await auth.currentUser.getIdToken(true); } catch (e) { } await new Promise(r => setTimeout(r, 900)); }
+async function dbRetry(fn) { try { if (window.__lbFailOnce) { window.__lbFailOnce = 0; throw new Error('Permission denied'); } return await fn(); } catch (x) { if (!isDenied(x)) throw x; await authFresh(); return await fn(); } }
+const DENIED_HELP = IN_APP ? 'Your Facebook/Instagram browser blocked the sign-in. Tap ••• (top right) and pick "Open in browser" (Safari or Chrome), then sign up there.' : 'The connection lost its sign-in. Reload the page (pull down or press F5) and try again.';
 function sheetSend(name, email, real, mail) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, real, email, mail: !!mail, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
 async function acGo() {
   const n = cleanName($('nameIn').value), em = $('acEmail').value.trim(), pw = $('acPw').value; $('nameErr').textContent = '';
@@ -139,13 +145,13 @@ async function acGo() {
     if (acMode === 'up') {
       const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
-      const k = ukey(n), owner = (await get(ref(db, 'usernames/' + k))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
+      const k = ukey(n), owner = (await dbRetry(() => get(ref(db, 'usernames/' + k)))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
-      try { await claimName(n); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      try { await dbRetry(() => claimName(n)); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
       sheetSend(n, em, real, mail);
-    } else await claimName(n);
+    } else await dbRetry(() => claimName(n));
     me.name = n; LS(NAMEKEY, n); show('acOut'); enterLobby();
-  } catch (x) { $('nameErr').textContent = x && x.code ? acErr(x) : (x && x.message) || String(x); }
+  } catch (x) { $('nameErr').textContent = isDenied(x) ? 'Permission denied. ' + DENIED_HELP : x && x.code ? acErr(x) : (x && x.message) || String(x); }
   finally { $('nameGo').disabled = false; }
 }
 
@@ -2127,7 +2133,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 175, NOTE_ID = 'swings-2026-12-17';
+const LOBBY_VER = 176, NOTE_ID = 'swings-2026-12-17';
 setInterval(async () => { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if ((j.v | 0) > LOBBY_VER) {
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px'; b.onclick = () => { LS('sbNoteShow', '1'); location.reload(); }; document.body.appendChild(b); }
   b.style.display = playing ? 'none' : ''; } } catch (e) { } }, 60000);
