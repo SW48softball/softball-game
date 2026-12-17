@@ -799,11 +799,11 @@ let swingAt=null;
    aim = where it tries to go (gap / line / hole / center); spin = backspin chance factor. Timing still steers it. */
 const SWINGS = {
   line:  {key:0, name:'Line drive',   la:12, sd:7,  ev:1.00, win:1.00},
-  cut:   {key:1, name:'Cut/backspin', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
+  cut:   {key:1, name:'Cut/Backspin Power', la:24, sd:10, ev:0.98, win:0.85, spin:2.2, cut:1.6},
   hole:  {key:2, name:'Hit a hole',   la:1,  sd:7,  ev:0.95, win:1.05, aim:'hole'},
   keep:  {key:3, name:'Keep it in',   la:8,  sd:8,  ev:0.92, win:1.15, aim:'center'},
   power: {key:4, name:'Middle power', la:30, sd:11, ev:1.04, win:0.80, spin:1.3},
-  gap:   {key:5, name:'Gap and go',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
+  gap:   {key:5, name:'Gap and Go Power',   la:20, sd:8,  ev:1.00, win:0.95, aim:'gap'},
   pull:  {key:6, name:'Pull/push for hit', la:18, sd:10, ev:1.00, win:0.90, aim:'line'},
   ppL:   {key:7, name:'Power to LF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:-1},
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
@@ -4928,7 +4928,7 @@ function openPlayer(name){ let b=LINEUP.find(p=>p.name===name); if(!b){ try{ for
   const non=b.bf?line({GM:sub('GM'),PA:sub('PA'),AB:sub('AB'),H:sub('H'),'1B':sub('1B'),'2B':sub('2B'),'3B':sub('3B'),HR:sub('HR'),RBI:sub('RBI'),R:sub('R'),BB:sub('BB')}):null;
   const g=BOX(b.name), game=line({GM:g.PA?1:0,PA:g.PA,AB:g.AB,H:g.H,'1B':g['1B'],'2B':g['2B'],'3B':g['3B'],HR:g.HR,RBI:g.RBI,R:g.R,BB:g.BB});
   const head='<tr><th></th>'+['Games','OB','PA','OBP','H','AB','AVG','1B','2B','3B','HR','RBI','Runs','BB','SLG'].map(h=>`<th>${h}</th>`).join('')+'</tr>';
-  const ab=Object.entries(b.abil||{}).map(([k,t])=>{ const v=TIER_VALUE[t]||0; return `<div class="ab"><span>${/^(Experience|Control|Deception)$/.test(k)?'Pitching '+k:k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${v}%"></i></span></div>`; }).join('');
+  const ab=Object.entries(b.abil||{}).map(([k,t])=>{ const v=TIER_VALUE[t]||0; return `<div class="ab"><span>${/^(Experience|Control|Deception)$/.test(k)?'Pitching '+k:k==='Gap and Go'?'Gap and Go Power':k==='Cut/Backspin'?'Cut/Backspin Power':k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${v}%"></i></span></div>`; }).join('');
   const fld=Object.entries(b.field||{}).map(([k,t])=>`<div class="ab"><span>${POSNAME[k]||k}</span><span class="tier">${t}</span><span class="bar"><i style="width:${TIER_VALUE[t]||0}%"></i></span></div>`).join('');
   const pct=v=>v==null?'—':v;
   const html=`<div class="pcnav"><button type="button" class="pcprev" aria-label="Previous player">◀</button><span>${idx+1} of ${LINEUP.length} · use ← → keys</span><button type="button" class="pcnext" aria-label="Next player">▶</button></div><button class="x" type="button" aria-label="Close">Close ✕</button>
