@@ -2066,9 +2066,10 @@ $('peekBack').onclick = () => peek(false);
    skip redrawing the hidden lobby, event list and chats; everything is redrawn when the turn ends. */
 const MOB = !!window.__lbMob, IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const phPlay = () => MOB && !!(playing || hrPrac);
-setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window || LS('sbA2hs')) return; const t = $('a2hs'); if (!t) return;
+/* DW 2026-12-17: remind iPhone users every visit (not just once) until they open the lobby from the Home Screen icon; ✕ hides it for this visit */
+setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
   const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); t.classList.remove('hide'); }; showIt();
-  $('a2hsX').onclick = () => { t.classList.add('hide'); LS('sbA2hs', '1'); }; setTimeout(() => { if (!t.classList.contains('hide')) LS('sbA2hs', '1'); }, 60000); } catch (e) { } }, 4000);
+  $('a2hsX').onclick = () => { t.classList.add('hide'); try { sessionStorage.setItem('sbA2hsOff', '1'); } catch (e) { } }; } catch (e) { } }, 4000);
 let phWas = false;
 setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
   window.__phOn = on; document.body.classList.toggle('phPlay', on);
@@ -2197,7 +2198,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 180, NOTE_ID = 'swings-2026-12-17d';
+const LOBBY_VER = 181, NOTE_ID = 'swings-2026-12-17d';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
