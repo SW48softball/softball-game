@@ -234,6 +234,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"
 ],
 [
+"gvl",
+"Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"
+],
+[
 "houReal",
 "Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"
 ],
