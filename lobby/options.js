@@ -85,12 +85,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mike Macenko",
 "Brett Helmer"
 ]
-],
-[
-"Creator Team",
-[
-"Drew Irvine"
-]
 ]
 ],
 "parks": [
