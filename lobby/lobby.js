@@ -1854,6 +1854,14 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; }); }
 const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
+/* DW 2026-12-17: Batting Practice for moderators only. The lobby marks a moderator's browser (sbMod) so the game page lets ?bp=1 through. */
+setInterval(() => { try { const m = !!(me && me.uid && amMod()); show('modBp', m); if (m) LS('sbMod', '1'); else if (LS('sbMod')) LS('sbMod', null); } catch (e) { } }, 1500);
+$('modBp').onclick = () => { if (!amMod()) return; const sel = $('bpHit');
+  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
+  if (LS('sbBpBatter') && [...sel.options].some(o => o.value === LS('sbBpBatter'))) sel.value = LS('sbBpBatter'); $('bpPitch').value = LS('sbBpPitch') === 'real' ? 'real' : 'bp'; show('mBp'); };
+$('bpX').onclick = () => show('mBp', false);
+$('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);
+  show('mBp', false); window.open('../index.html?home=0&bp=1&v=' + Date.now().toString(36), '_blank'); };
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
 function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
@@ -2204,7 +2212,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 186, NOTE_ID = 'swings-2026-12-17d';
+const LOBBY_VER = 187, NOTE_ID = 'swings-2026-12-17e';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2218,14 +2226,15 @@ function whatsNew(force) { if (!force && LS('sbSeenNote') === NOTE_ID) return; i
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)"><h2 style="margin:0 0 8px">⚾ New: every swing has its own perfect</h2>' +
     '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
-    '<tr><td><b>4</b></td><td>Middle power (was Pure power)</td><td>Right on time</td><td>Up the middle</td></tr>' +
+    '<tr><td><b>8</b></td><td>Middle power (was Pure power, key 4)</td><td>Right on time</td><td>Up the middle</td></tr>' +
     '<tr><td><b>7</b></td><td>Righty: <b>Pull power</b><br>Lefty: <b>Push power</b></td><td>Pull: 30 ms early<br>Push: 30 ms late</td><td>Left field</td></tr>' +
     '<tr><td><b>9</b></td><td>Righty: <b>Push power</b><br>Lefty: <b>Pull power</b></td><td>Push: 30 ms late<br>Pull: 30 ms early</td><td>Right field</td></tr>' +
     '<tr><td><b>5</b></td><td>Gap and Go Power</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
     '<tr><td><b>1</b></td><td>Cut/Backspin Power</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
     '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> (power hitter, power key, Champions, field\'s ball, no wind). Full chance out to 20 ms early or late:</div>' +
     '<table style="width:100%"><thead><tr><th>ms off</th><th>0-20</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>120</th></tr></thead><tbody><tr><td>Early</td><td><b>70%</b></td><td>60%</td><td>50%</td><td>40%</td><td>30%</td><td>25%</td><td>16%</td></tr><tr><td>Late</td><td><b>70%</b></td><td>61%</td><td>50%</td><td>42%</td><td>22%</td><td>4%</td><td>1%</td></tr></tbody></table>' +
-    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, keys 0 (Line drive), 3 (Keep it in) and 6 (Pull/push for hit) are gone.</div>' +
+    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, keys 0 (Line drive), 3 (Keep it in), 4 and 6 (Pull/push for hit) don\'t swing.</div>' +
+    '<div style="margin-top:8px;padding:6px 10px;border:1px solid #ffd13a;border-radius:8px;color:#ffe27a"><b>Go with the pitch:</b> pull inside pitches, push outside ones, and use Middle power (8) on the middle. Up to +6 mph and fewer mishits; going against the pitch costs the same. Gap and Go Power gets half.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); }
   show('mNew', true); }
 setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000);
