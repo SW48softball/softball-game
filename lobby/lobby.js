@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-var macCountFail = {}; var SITE = null;   /* sitestats: siteConfig/stats {hr, done, reg} */
+var macCountFail = {}; var SITE = null; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=8';
 
@@ -2165,6 +2165,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; });
   watch(ref(db, 'siteConfig/stats'), s => { SITE = s.val() || null; drawSite(); drawLobby(); });
+  watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
@@ -2358,12 +2359,26 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
 }
 /* the promo banner: the next official derby (every night 9 PM Eastern; DW 2026-12-16, was Wednesdays) */
 function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = n > t ? 1 : 0;   /* DW 2026-12-16: every night */ t.setDate(t.getDate() + add); return { t, ms: t - n }; }
-function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+/* DW 2026-12-18: "make this editable to moderators ... just by clicking it": owner/mods click the gold banner and type; saved in siteConfig/promo for everyone. **text** = bold. */
+const PROMO_D1 = 'Official Home Run Derby every night at 9 PM Eastern', PROMO_D2 = 'Winners qualify for the **Championship, Wed February 10, 2027, 9 PM ET**.';
+const promoMd = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function promoEditOpen() { const el = $('offPromo'); if (!el || !amMod()) return; promoEdit = true;
+  const v1 = (PROMO && PROMO.t1) || PROMO_D1, v2 = (PROMO && PROMO.t2) || PROMO_D2, inp = 'style="width:100%;box-sizing:border-box;margin:3px 0;padding:5px;background:#0d1117;color:var(--ink);border:1px solid #ffd13a;border-radius:5px" maxlength="200" autocomplete="off"';
+  el.innerHTML = '<div style="font-weight:700">✏ Edit the banner (everyone sees it). Put ** around words for bold.</div><input id="prT1" ' + inp + '><input id="prT2" ' + inp + '>' +
+    '<div class="muted" style="font-size:12px">The "Next one" countdown line stays automatic.</div><div style="margin-top:4px;display:flex;gap:6px"><button class="go" id="prSave">Save</button><button id="prCancel">Cancel</button><button id="prDef" title="Put back the original wording">Original wording</button></div>';
+  $('prT1').value = v1; $('prT2').value = v2; $('prT1').focus();
+  const done = () => { promoEdit = false; promoDraw(); };
+  $('prCancel').onclick = e => { e.stopPropagation(); done(); };
+  $('prDef').onclick = e => { e.stopPropagation(); $('prT1').value = PROMO_D1; $('prT2').value = PROMO_D2; };
+  $('prSave').onclick = async e => { e.stopPropagation(); const t1 = $('prT1').value.trim().slice(0, 200), t2 = $('prT2').value.trim().slice(0, 200);
+    try { await set(ref(db, 'siteConfig/promo'), { t1: t1 || PROMO_D1, t2, by: me.name, at: serverTimestamp() }); done(); } catch (x) { $('prSave').textContent = 'Could not save (rules not published?)'; } }; }
+function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
   el.innerHTML = live ? '🏆 <b>Tonight\'s Official Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
-    '<div style="font-size:17px">🏆 <b>Official Home Run Derby every night at 9 PM Eastern</b></div><div style="margin-top:4px">Winners qualify for the <b>Championship, Wed February 10, 2027, 9 PM ET</b>.</div><div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
+    '<div style="font-size:17px">🏆 <b>' + promoMd((PROMO && PROMO.t1) || PROMO_D1) + '</b></div>' + ((PROMO ? PROMO.t2 : PROMO_D2) ? '<div style="margin-top:4px">' + promoMd(PROMO ? PROMO.t2 : PROMO_D2) + '</div>' : '') + '<div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
   const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
-  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
+  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); leadersOpen(); }; if (j) { const o = j.onclick; j.onclick = ev => { ev.stopPropagation(); o(ev); }; }
+  const mod = !live && amMod(); el.style.cursor = mod ? 'pointer' : ''; el.title = mod ? 'Moderators: click to edit this banner' : ''; el.onclick = mod ? () => promoEditOpen() : null; }
 setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 { const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official nightly derby winners'; b.onclick = () => leadersOpen(); const a = $('myLg'); if (a) a.before(b); }
@@ -2566,7 +2581,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 220, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 221, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
