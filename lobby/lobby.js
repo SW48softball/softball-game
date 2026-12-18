@@ -709,7 +709,7 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
   if (!nudgeSince) nudgeSince = Date.now(); if (Date.now() - nudgeSince < (window.__lbNudgeHold || 30e3)) return;
   if (hb) hb.classList.add('pulseGo');
   if (nudgeN < 3 && Date.now() - nudgeAt > 90e3) { nudgeN++; nudgeAt = Date.now(); window.__lbNudge = (window.__lbNudge | 0) + 1;
-    const a = new Audio('../sounds/announcer/brodie/host_moveon.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
+    const a = brAudio('../sounds/announcer/brodie/host_moveon.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
   } catch (e) { } }, 3000);
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
@@ -817,7 +817,7 @@ function hoTop(d, st, ev) { const L = hoList(d, st), P = d.players || {}, A = d.
   /* the announcer, once per new hit-off, for everyone who is not hitting right now */
   if (key !== hoSaid) { const prev = new Set(hoSaid.split(',').filter(Boolean)), fresh = L.filter(o => !prev.has(o.id)); hoSaid = key;
     if (fresh.length && !playing && Date.now() - hoSayAt > 15e3) { hoSayAt = Date.now(); window.__lbHoSaid = (window.__lbHoSaid | 0) + 1;
-      if (!SIM) try { const a = new Audio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'); a.volume = 1; a.play().catch(() => { }); } catch (x) { } }
+      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'); a.play().catch(() => { }); } catch (x) { } }
     /* the host's page writes one chat line per new hit-off */
     if (fresh.length && ev.host === me.uid) { const sk = 'sbHoChat_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
       const say = fresh.filter(o => !done.includes(o.id)); if (say.length) { LS(sk, JSON.stringify(done.concat(say.map(o => o.id)).slice(-60)));
@@ -1008,7 +1008,7 @@ function maybePlay(force) {
    when the turn starts, and a hidden tab flashes its title until it is looked at. */
 let upSaid = '', upFlash = 0;
 function upCall(key) { try { if (SIM || upSaid === key) return; upSaid = key; window.__lbUp = (window.__lbUp | 0) + 1;
-  const a = new Audio('../sounds/announcer/brodie/you_up.mp3'); a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => { try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('You are up to bat!')); } catch (e) { } });
+  const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('You are up to bat!')); } catch (e) { } });
   if (document.hidden && !upFlash) { const t0 = document.title; let k = 0; upFlash = setInterval(() => { if (!document.hidden || ++k > 600) { clearInterval(upFlash); upFlash = 0; document.title = t0; return; } document.title = k % 2 ? '⚾ YOU ARE UP TO BAT!' : t0; }, 1000); }
   } catch (e) { } }
 /* upcall2 2026-12-17 (DW): "the up to bat is when they are in the lobby asleep at the wheel": a player who joined a running event but sits on the
@@ -2005,7 +2005,7 @@ function dTick() {
   const gone = Date.now() + srvOff - c.t0, left = Math.max(0, Math.ceil((DRAFT_MS - gone) / 1000));
   if (el) { el.textContent = '⏱ ' + left + ' s'; el.style.color = left <= 5 ? '#ff6b6b' : ''; }
   if (c.mine && gone >= DRAFT_WARN && dWarned !== c.key) { dWarned = c.key;
-    try { if (!SIM) { const a = new Audio('../sounds/announcer/brodie/pick_now.mp3'); a.volume = 1; a.play().catch(() => { }); } } catch (e) { } }
+    try { if (!SIM) { const a = brAudio('../sounds/announcer/brodie/pick_now.mp3'); a.play().catch(() => { }); } } catch (e) { } }
   if (dAutoed !== c.key && ((c.mine && gone >= DRAFT_MS) || (c.host && gone >= DRAFT_MS + 3000)) && c.left.length) { dAutoed = c.key;
     const h = c.left[Math.floor(Math.random() * c.left.length)];
     set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + c.turn), { pick: h, at: serverTimestamp(), auto: true }).catch(() => { dAutoed = ''; }); }
@@ -2611,7 +2611,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 228, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 229, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2653,3 +2653,95 @@ async function whatsNew(force) { if (playing) return;
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
 setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
+
+/* brodielobby 2026-12-18 (DW): "Can Brodie say in the lobby for people whats going on? ... have a volume slider and be able to mute him ... tell them whether they made it
+   in the event on time or not and then whats going on with the event" + "describe the hit now button and all the buttons on the screen and what they do".
+   Clips: sounds/announcer/lobby/<key>.mp3 (Runway TTS preset Brodie; text in /mnt/project-files/announcer/lobby_guide/lines.json). */
+const BRL = { q: [], cur: null, said: {}, tour: null };
+const brVolOf = () => { if (LS('sbBrodieMute') === '1') return 0; const v = parseInt(LS('sbBrodieVol') ?? '80', 10); return Math.max(0, Math.min(100, isNaN(v) ? 80 : v)) / 100; };
+function brAudio(src) { const a = new Audio(src); a.volume = brVolOf(); return a; }   /* every lobby Brodie call goes through this volume */
+window.__brAudio = brAudio;
+const BR_TXT = { lg_welcome: "Welcome to the lobby! To join a derby, click an event in the Events list, then click Join. Or make your own with the gold Create button.", lg_practice: "Want to warm up? Click Hit Now to take some practice swings.", lg_official: "The Official DW Derby starts at 9 PM Eastern. Join it from the gold banner at the top.", lg_joined: "You're in! Waiting for the event creator to start the derby.", lg_too_late: "Sorry, this event has already started, so you can't join it. You can watch, or pick another event.", lg_host: "You made this event. When everyone is in, click Start.", lg_draft: "The draft is on. Pick your hitter when it's your turn.", lg_start: "The derby is starting. Get ready to hit!", lg_round_done: "Nice round! Waiting for the other hitters to finish.", lg_made_cut: "Congratulations, you made the next round!", lg_missed_cut: "Tough break, you didn't make the next round. Thanks for playing. Stick around and watch, or join another event.", lg_won_match: "You won your matchup! On to the next round.", lg_losers: "You lost this one, but you're not out. You drop to the losers bracket.", lg_out: "You've been knocked out. Thanks for playing!", lg_tied: "You're tied! Get ready for a hit-off.", lg_forfeit: "You were away from the event too long, so your round was forfeited.", lg_champ: "You won the derby! Congratulations, champ!", lg_over: "The derby is over. Check the final standings.", lg_mac: "Now the champion takes on Mike Macenko!", lg_mac_you: "You won the bracket! Now you take on Mike Macenko.", lg_chat_tip: "While you wait, say hi in the event chat.",
+  t1: "Here's a quick tour of the lobby.", t2: "Hit Now lets you take practice swings with any hitter, any time. It doesn't count in any event.", t3: "Create makes your own derby. You pick the format, the field, the ball and how many pitches, and other players can join.", t4: "This is the Events list. Click an event to see what it's about, then click Join to get in.", t5: "The gold banner is the Official DW Derby, every night at 9 PM Eastern. Winners qualify for the Championship.", t6: "Leaders shows the top players: wins, home runs, ratings and longest home runs. Click a title to see the top 100.", t7: "This list shows who's in the lobby right now. Click a name to see that player's event history.", t8: "Use the lobby chat to talk to everyone, find opponents, or invite people to your event.", t9: "Join lobby voice to talk with your microphone. You can mute yourself any time.", t10: "How to explains the keys and how to swing.", t11: "What's new shows the newest fields and rules.", t12: "If something goes wrong, click Report a problem and tell us what happened. The moderators will see it.", t13: "Have an idea? Put it in the Suggestion box.", t14: "Account is where you change your username or sign out.", t15: "Use this slider to turn me up or down, or mute me. Enjoy the derby!",
+  e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
+/* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
+function brPlay(key) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; BRL.cur = null; res(); };
+  window.__brLog = (window.__brLog || []).concat(key).slice(-40);
+  const v = brVolOf(); if (!v || SIM) { setTimeout(fin, SIM ? 300 : 50); return; }
+  try { const a = brAudio('../sounds/announcer/lobby/' + key + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
+  setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
+function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
+let brBusy = false; const BR_KEEP = ['lg_made_cut', 'lg_won_match', 'lg_losers', 'lg_tied', 'lg_mac_you'];   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; await brPlay(BRL.q.shift()); } } finally { brBusy = false; } }
+const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
+const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
+/* volume slider + mute + tour button (lobby top bar and event top bar) */
+function brCtl() { const w = document.createElement('span'); w.className = 'brCtl'; w.title = "Brodie the announcer: volume, mute, and a tour of the lobby";
+  w.innerHTML = '<span style="font-weight:700">🔊 Brodie</span> <input type="range" min="0" max="100" step="5" class="brVol" aria-label="Brodie volume"> <button class="brMute" type="button"></button> <button class="brTourB" type="button">▶ Tour</button>';
+  const sync = () => document.querySelectorAll('.brCtl').forEach(c => { c.querySelector('.brVol').value = String(Math.round((parseInt(LS('sbBrodieVol') ?? '80', 10) || 0))); c.querySelector('.brMute').textContent = LS('sbBrodieMute') === '1' ? '🔇 Unmute' : 'Mute'; c.classList.toggle('muted', LS('sbBrodieMute') === '1'); });
+  w.querySelector('.brVol').addEventListener('input', e => { LS('sbBrodieVol', e.target.value); if (+e.target.value > 0 && LS('sbBrodieMute') === '1') LS('sbBrodieMute', null); if (BRL.cur) BRL.cur.volume = brVolOf(); sync(); });
+  w.querySelector('.brMute').addEventListener('click', () => { LS('sbBrodieMute', LS('sbBrodieMute') === '1' ? null : '1'); if (BRL.cur) BRL.cur.volume = brVolOf(); sync(); });
+  w.querySelector('.brTourB').addEventListener('click', () => { if (cur) evTour(true); else brTour(true); });
+  setTimeout(sync, 0); return w; }
+{ const st = document.createElement('style'); st.textContent = '.brCtl{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,209,58,.45);border-radius:10px;padding:4px 10px;margin:0 8px;white-space:nowrap}.brCtl .brVol{width:90px;accent-color:#ffd13a}.brCtl button{padding:3px 9px;font-size:13px}.brCtl.muted .brVol{opacity:.4}'
+    + '.brGlow{outline:4px solid #ffd13a!important;outline-offset:4px;border-radius:8px;animation:brGl 1s ease-in-out infinite;position:relative;z-index:30}@keyframes brGl{0%,100%{box-shadow:0 0 0 0 rgba(255,209,58,.0)}50%{box-shadow:0 0 22px 8px rgba(255,209,58,.55)}}'
+    + '#brCap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9000;max-width:min(760px,92vw);background:#0f1722;border:2px solid #ffd13a;border-radius:12px;padding:10px 14px 10px 16px;color:#fff;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}#brCap b{color:#ffd13a}#brCap button{flex:none}';
+  document.head.appendChild(st);
+  try { const a = $('acctWrap'); if (a) a.before(brCtl()); } catch (e) { }
+  try { const t = document.querySelector('#vEvent .top'), l = $('leave'); if (t) (l && l.parentElement === t ? l : null) ? l.after(brCtl()) : t.appendChild(brCtl()); } catch (e) { } }
+/* the guided tours: each control glows while Brodie talks about it, with the words on screen; Skip stops it */
+function brCap(txt, stop) { let c = $('brCap'); if (!txt) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = 'brCap'; document.body.appendChild(c); }
+  c.innerHTML = '<div style="flex:1"><b>Brodie:</b> ' + esc(txt) + '</div><button type="button" id="brSkip">Skip tour ✕</button>'; $('brSkip').onclick = stop; }
+async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = { stop: false }; BRL.q = []; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { }
+  const stop = () => { T.stop = true; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { } };
+  try { for (const [key, sel] of steps) { if (T.stop || (playing && !playing.practice)) break; const el = sel ? document.querySelector(sel) : null; if (sel && (!el || !el.offsetParent)) continue;
+      document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); if (el) { el.classList.add('brGlow'); try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
+      brCap(BR_TXT[key], stop); await brPlay(key); if (!brVolOf()) await new Promise(r => setTimeout(r, 1500 + BR_TXT[key].length * 55)); }
+  } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
+function brTour(force) { if (!force && LS('sbTourDone')) return; LS('sbTourDone', '1'); BRL.said.welcome = 1;
+  runTour([['t1', null], ['t2', '#hrPrac'], ['t3', '#newEv'], ['t4', '#evList'], ['t5', '#offPromo'], ['t6', '#leadBtn'], ['t7', '#onList'], ['t8', '#lChat'], ['t9', '#lvJoin'], ['t10', '#howTo'], ['t11', '#wnLink'], ['t12', '#report'], ['t13', '#suggest'], ['t14', '#acctBtn'], ['t15', '#vLobby .brCtl']], 'lobby'); }
+function evTour(force) { if (!force && LS('sbEvTourDone')) return; LS('sbEvTourDone', '1');
+  runTour([['e1', '#board'], ['e2', '#bracket'], ['e3', '#chat'], ['e4', '#leave']], 'event'); }
+/* what's going on: checked every second */
+let brEv = null;
+setInterval(() => { try {
+  if (!me || !me.uid || SIM && !Q.get('brtest')) return;
+  const modalUp = [...document.querySelectorAll('.modal')].some(m => m.offsetParent && !m.classList.contains('hide'));
+  const lobbyOn = $('vLobby') && !$('vLobby').classList.contains('hide') && !cur;
+  if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
+    if (!LS('sbTourDone')) { brTour(); return; }
+    if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
+    BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
+    try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
+    return; }
+  BRL.lobbyAt = 0; if (!cur || !cur.ev || !cur.data) return; const eid = cur.eid, ev = cur.ev, d = cur.data, st = d.state || {}, pl = d.players || {};
+  if (!brEv || brEv.eid !== eid) brEv = { eid, at: Date.now(), r: st.round ?? -1, m: {}, s: {} };
+  const S = brEv.s, once = k => { if (S[k]) return false; S[k] = 1; return true; };
+  if (Date.now() - brEv.at < 1500 || modPeek === eid) return;
+  const inEv = !!pl[me.uid] || myEntries(d).length > 0, isHost = ev.host === me.uid, mine = myEntries(d);
+  if (ev.status === 'open') {
+    if (!S.first) { S.first = 1; if (isHost) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
+    if (d.draft && inEv && once('draft')) brSay('lg_draft');
+    if (inEv && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
+    if (inEv && Date.now() - brEv.at > 25000 && once('chat') && brOnceDay('chattip')) brSay('lg_chat_tip');
+    return; }
+  if (!S.first) { S.first = 1; if (!inEv && ev.status === 'running') brSay('lg_too_late'); }
+  if (!inEv || !mine.length) return;
+  const r = st.round ?? -1;
+  if (ev.status === 'running' && r === 0 && once('start') && Date.now() - brEv.at < 60000) brSay('lg_start');
+  /* forfeit */
+  if (st.gf && mine.some(e => st.gf[e]) && once('gf' + skOf(st))) brSay('lg_forfeit');
+  /* my round is done, others still going */
+  const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && once('rd' + skOf(st))) brSay('lg_round_done');
+  if (st.cp) { const cp = st.cp;
+    for (const m of cp.m || []) { const me1 = mine.find(e => m.A === e || m.B === e); if (!me1 || m.w == null) continue; const k = 'm' + m.id; if (brEv.m[k]) continue; brEv.m[k] = 1; if (Date.now() - brEv.at < 3000) continue;   /* only results that happen while he is here */
+      const won = (m.w === 0 ? m.A : m.B) === me1, eid0 = eid;
+      setTimeout(() => { try { if (!cur || cur.eid !== eid0) return; const st2 = (cur.data || {}).state || {}; if (cur.ev.status === 'done' || st2.champ || st2.mac) return;   /* the final: champ / derby over is said instead */
+        const cp2 = st2.cp || cp; if (won) { if (cp2.kind !== 'compass') brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
+    const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
+    if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
+  } else if (r !== brEv.r) { const was = brEv.r; brEv.r = r; if (was >= 0 && r > was && !st.mac) { const alive = st.alive || []; if (mine.some(e => alive.includes(e))) brSay('lg_made_cut'); else brSay('lg_missed_cut'); } }
+  let champMe = !!(st.champU && own(st.champU) === me.uid); try { if (!champMe && ev.status === 'done') { const pl1 = finalPlaces(d, st); champMe = mine.some(e => pl1[e] === 1); } } catch (e) { }
+  if (st.mac && once('mac')) brSay(champMe ? 'lg_mac_you' : 'lg_mac');
+  if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over');
+} catch (e) { } }, 1000);
