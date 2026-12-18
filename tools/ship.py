@@ -34,6 +34,20 @@ import photos_split
 PIDX=photos_split.run() if not check else {}
 if check:
     m=re.search(r'window\.__PHOTO_IDX=(\{.*?\});',idx); PIDX=json.loads(m.group(1)) if m else {}
+# 2b) phone/ copies (v630, 12-18): a sheet changed without phone_assets.py left phones on the OLD picture with the NEW frame boxes
+#     (Brandon Streets glitched on iPhones). Ship rebuilds them; --check fails while one is stale.
+def phone_stale():
+    try: S=json.load(open(os.path.join(ROOT,'phone','.sources.json')))
+    except Exception: S={}
+    out=[]
+    for rel in sorted(glob.glob('players/rw_*.js',root_dir=ROOT)+glob.glob('parks/*.js',root_dir=ROOT)):
+        h=hashlib.sha1(open(os.path.join(ROOT,rel),'rb').read()).hexdigest()[:12]
+        if S.get(rel)!=h or not os.path.exists(os.path.join(ROOT,'phone',rel)): out.append('phone/'+rel)
+    return out
+if not check:
+    import subprocess
+    if phone_stale(): subprocess.run([sys.executable,os.path.join(ROOT,'tools','phone_assets.py')],check=True)
+stale+=phone_stale()
 # 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
 H={}
 for sub in ['players','players/photos','media','phone/players','phone/parks','phone/media']:
@@ -41,7 +55,7 @@ for sub in ['players','players/photos','media','phone/players','phone/parks','ph
 blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
 if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
-if idx3!=idx2 and not stale: stale.append('players/*.js list')
+if idx3!=idx2 and not [x for x in stale if not x.startswith('phone/')]: stale.append('players/*.js list')
 if check:
     if stale: print('STALE (run tools/ship.py):',', '.join(sorted(set(stale)))); sys.exit(1)
     print('hashes OK, version',cur); sys.exit(0)

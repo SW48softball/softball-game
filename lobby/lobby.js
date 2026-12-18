@@ -253,6 +253,10 @@ const evTip = { eid: null, cache: {} };
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
 const evTipHide = () => { evTip.eid = null; const t = $('evTip'); if (t) t.style.display = 'none'; };
+/* Lobby 236 (iPhone report 12-18 "it just said the rules, couldn't join"): a tap on a phone/iPad fires mouseenter, so the rules box opened right over the Join button
+   and stayed (the row keeps :hover after a tap; taps on the box don't close it). The hover box is for a real mouse only; any touch closes it. */
+const evTipOk = () => !window.__lbMob && !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+document.addEventListener('touchstart', () => evTipHide(), { capture: true, passive: true });
 document.addEventListener('mousedown', e => { if (e.target && e.target.closest && e.target.closest('#evTip')) return; evTipHide(); }, true);   /* DW 2026-12-18: the box can be hovered and scrolled */
 setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') return; const v = $('vLobby'), row = document.querySelector('#evList .ev:hover'), onTip = t.matches(':hover') || Date.now() < (evTip.grace || 0);
   let busy = true; try { busy = !!(playing || hrPrac); } catch (e) { }
@@ -292,7 +296,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
   /* DW 2026-12-16: hover an event to see what it's all about before joining */
   $('evList').querySelectorAll('.ev').forEach(row => { const b = row.querySelector('button[data-eid]'); if (!b) return; const eid = b.dataset.eid;
-    row.onmouseenter = async () => { evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; evTip.cache[eid] = cfg; } catch (e) { return; } }
+    row.onmouseenter = async () => { if (!evTipOk()) return; evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; evTip.cache[eid] = cfg; } catch (e) { return; } }
       if (evTip.eid !== eid || playing || hrPrac || !row.isConnected || !row.matches(':hover')) return; const t = $('evTip'), r = row.getBoundingClientRect(), e = lobbyEvents[eid] || {};
       t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
       { const pk = ((cfg.setup || {}).park); if (pk && FIELD_PICS.has(pk)) t.insertAdjacentHTML('beforeend', '<img src="' + fPic(pk) + '" alt="" style="display:block;width:360px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--line)">'); }   /* DW 2026-12-18: the field picture right in the hover box (the box can't be hovered itself) */
@@ -2621,7 +2625,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 235, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 236, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
