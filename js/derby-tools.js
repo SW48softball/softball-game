@@ -456,6 +456,7 @@ try{
       if (o.n) LS('sbDbN', String(o.n));
       document.querySelectorAll('#teamPick').forEach(function (e) { e.remove(); });   /* last turn's end card / "Now up" card */
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+      window.__dbTurnN = (window.__dbTurnN | 0) + 1;   /* turnpb: a new turn in a game kept open = a new "Play ball" */
       DB.on = true; window.__derbyOn = true; DB.st = null; DB.setup = false; DB.swung = null; DB.wait = 0; DB.strike = null; DB.contact = null; DB.liveDone = false; DB.moneyNow = false;
       window.__derbySetup();
       if (DB.st) { if (o.n) DB.st.N = o.n | 0; DB.st.over = false; LS('sbDerbyState', JSON.stringify(DB.st)); }
@@ -895,7 +896,7 @@ try{ (function(){
       if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
       if(saying) return;
-      if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+      if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
@@ -909,7 +910,7 @@ try{ (function(){
     if(busy) return; var t=words(); if(!t){ seen[k]=1; return; }
     if(typeof window.__dbIntro==='string' && window.__dbIntro.trim()) return;   /* the lobby's matchup intro goes first */
     D.wait=Math.max(D.wait||0, performance.now()+1500);
-    if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+    if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
     seen[k]=1; busy=true; (window.__annSay?window.__annSay(t):Promise.resolve()).then(function(){ busy=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){ busy=false; } }
   if(window.__every) window.__every(tick,200); else setInterval(tick,200);
 })();
@@ -935,3 +936,28 @@ try{ (function(){
       ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';
       if(id==='ctBox' && !inView(el)){ el.style.right='auto'; el.style.left='24px'; el.style.top='auto'; el.style.bottom='250px'; } }); }catch(e){} },400);
 })(); }catch(e){ console.error('[boxvis]',e); }
+
+/* turnpb 2026-12-18 (DW): "when it starts a new round after it loads it should say play ball when everything is loaded and stable and then pitch".
+   A new derby round (or a new lobby turn in a game kept open) holds the pitcher until the screen is up, not paused, past the lobby's start box
+   and drawing smoothly (last 20 frames under 50 ms), then shows Play Ball! with Brodie's call, then the first pitch (after any intro / wind call).
+   A freshly loaded page already gets the normal Play Ball, so a turn that starts within 6 s of it is left alone. */
+(function(){ var seen={}, st=null, fr=[], last=0, pbAt=0, sawPause=false;
+  function raf(t){ if(last) { fr.push(t-last); if(fr.length>20) fr.shift(); } last=t; requestAnimationFrame(raf); } requestAnimationFrame(raf);
+  function done(k){ seen[k]=1; st=null; window.__pbTurn=false; sawPause=false; }
+  function tick(){ try{ var now=performance.now(), pbOk=typeof PB!=='undefined' && PB.ok; if(pbOk && !pbAt) pbAt=now; if(window.__paused || document.hidden) sawPause=true;
+    var D=window.__DB, d=D&&D.st; if(!window.__derbyOn || !d || d.over || !d.list){ if(st) done(st.k); return; } var p=d.list[d.i]; if(!p) return;
+    var k=(window.__dbTurnN|0)+'|'+(d.round==null?'':d.round)+'|'+(d.tb==null?'':JSON.stringify(d.tb)); if(seen[k]) return;
+    if(!st || st.k!==k){ if(!pbOk) return; if((now-pbAt<6000 && !sawPause) || (p.sw|0)>0 || (d.i|0)>0 && d.round==null){ seen[k]=1; return; } st={k:k, t0:now}; }
+    window.__pbTurn=true; D.wait=Math.max(D.wait||0, now+1500);
+    if(st.said){ if(now-st.said>9000) done(k); return; }
+    var ok=!window.__paused && !window.__lbHold && !document.hidden && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar')
+      && fr.length>=20 && Math.max.apply(null,fr)<50 && now-st.t0>1200;
+    if(!ok && now-st.t0<20000) return;
+    st.said=now; var el=document.createElement('div'); el.className='playball pbPulse'; el.textContent='Play Ball!'; el.style.left=(innerWidth/2)+'px'; el.style.top=(innerHeight*0.17)+'px'; document.body.appendChild(el);
+    setTimeout(function(){ el.classList.add('go'); },2400); setTimeout(function(){ el.remove(); },3200);
+    var kk=k, fin=function(){ if(st && st.k===kk){ done(kk); var D2=window.__DB; if(D2) D2.wait=Math.max(D2.wait||0, performance.now()+900); } };
+    var pr=null; try{ pr=window.__annSay?window.__annSay('Play ball!'):null; if(!pr && typeof ANN!=='undefined') ANN.say('Play ball!', true); }catch(e){}
+    Promise.race([Promise.resolve(pr), new Promise(function(r){ setTimeout(r,4000); })]).then(function(){ setTimeout(fin, 1200); });
+    window.__pbTurnN=(window.__pbTurnN|0)+1; }catch(e){} }
+  if(window.__every) window.__every(tick,100); else setInterval(tick,100);
+})();
