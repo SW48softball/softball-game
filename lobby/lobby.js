@@ -2566,7 +2566,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 220, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 220, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2578,7 +2578,7 @@ async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_V
 setInterval(updCheck, 60000);
 /* DW 12-17: shown ONCE per person, ever (any version counts): local flag + users/<uid>/timing/wnSeen on the account. The What's new link opens it any time. */
 async function whatsNew(force) { if (playing) return;
-  if (!force) { if (LS('sbSeenNote')) return; try { if (me && me.uid && (await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).exists()) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
+  if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)">' +
     '<h2 style="margin:0 0 6px">🆕 New fields and rules (Dec 17-18)</h2>' +
