@@ -3600,6 +3600,12 @@ F65.back=a=>F65.sH(a,F65.dep(a))+6;                           // top of the back
 F65.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 F65.roofD0=a=>F65.dep(a)*0.42;                                 // the roof covers the back part of the grandstand
 F65.foul={ slope:0.5, dep:105, roofB:56 };
+/* hittable things behind the walls (DW 2026-12-18 "Is all that stuff hitable?"): boxes standing square to home plate */
+F65.obs=[];
+function f65Ob(x,y,h0,h1,w,d,sound,name,o){ F65.obs.push(Object.assign({x,y,h0,h1,w,d,sound,name},o||{})); }
+function f65ObHit(ob,x,y,h){ const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, rx=x-ob.x, ry=y-ob.y, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
+  if(ob.cyl) return Math.hypot(rx,ry)<=ob.w/2+B && h>=ob.h0-B && h<=ob.h1+B;
+  return Math.abs(dt)<=ob.w/2+B && Math.abs(dr)<=ob.d/2+B && h>=ob.h0-B && h<=ob.h1+B; }
 function f65P(a,r){ const t=a*Math.PI/180; return [r*Math.sin(t), r*Math.cos(t)]; }
 function f65Wood(){ if(R_.f65w) return R_.f65w; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(65);
   g.fillStyle='#3b6a55'; g.fillRect(0,0,512,512);
@@ -3634,14 +3640,14 @@ function f65Strip(a0,a1,off,h0,h1,mat,N){ const pos=[], uv=[], idx=[]; let s=0, 
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); scene.add(m); return m; }
 /* a flat sign facing home plate */
-function f65Sign(c,a,r,h,w,hh,lit){ const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+function f65Sign(c,a,r,h,w,hh,lit,name,snd){ const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh), lit?new THREE.MeshBasicMaterial({map:t,transparent:true,fog:false}):new THREE.MeshLambertMaterial({map:t,transparent:true,emissive:0x202020,emissiveMap:t}));
-  const [x,y]=f65P(a,r); m.position.copy(W(x,y,h)); m.lookAt(W(0,0,h)); scene.add(m); return m; }
+  const [x,y]=f65P(a,r); m.position.copy(W(x,y,h)); m.lookAt(W(0,0,h)); scene.add(m); f65Ob(x,y,h-hh/2,h+hh/2,w,2,snd||'wood',name||'the sign'); return m; }
 function f65Box(x,y,h,w,d,ht,mat,face){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,ht,d),mat); m.position.copy(W(x,y,h+ht/2)); if(face!==false) m.lookAt(W(0,0,h+ht/2)); scene.add(m); return m; }
 function f65Neon(txt,w,h,col,font){ const c=rCanvas(w,h), g=c.getContext('2d'); g.font=font; g.textAlign='center'; g.textBaseline='middle';
   g.shadowColor=col; g.shadowBlur=h*0.12; g.fillStyle=col; const L=txt.split('\n'); L.forEach((s,i)=>g.fillText(s,w/2,h*(i+0.5)/L.length)); g.shadowBlur=0; g.fillStyle='#fff3ec'; g.globalAlpha=0.55; L.forEach((s,i)=>g.fillText(s,w/2,h*(i+0.5)/L.length)); return c; }
 /* lattice steel light tower with a big rectangular bank of lamps */
-function f65Tower(a,r,H,glowTex){ const [x,y]=f65P(a,r), grp=new THREE.Group(); grp.position.copy(W(x,y,0)); grp.lookAt(W(0,0,0));
+function f65Tower(a,r,H,glowTex){ const [x,y]=f65P(a,r), grp=new THREE.Group(); f65Ob(x,y,0,H,9,9,'metal','the light tower'); { const [bx,by]=f65P(a,r-3.2); f65Ob(bx,by,H-2,H+20.5,35,3,'glass','the light tower'); } grp.position.copy(W(x,y,0)); grp.lookAt(W(0,0,0));
   const steel=new THREE.MeshLambertMaterial({color:0x9aa0a6, emissive:0x1c1e20, fog:false}), B0=7, B1=2.6;
   const leg=(sx,sz)=>{ const a3=new THREE.Vector3(sx*B0,0,sz*B0), b3=new THREE.Vector3(sx*B1,H,sz*B1), L=a3.distanceTo(b3), m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,L,6),steel); m.position.copy(a3).add(b3).multiplyScalar(0.5); m.lookAt(b3); m.rotateX(Math.PI/2); grp.add(m); };
   leg(-1,-1); leg(1,-1); leg(-1,1); leg(1,1);
@@ -3660,7 +3666,7 @@ function f65BldgTex(seed,lit,col){ const c=rCanvas(256,512), g=c.getContext('2d'
   for(let y=24;y<500;y+=36) for(let x=14;x<240;x+=26){ const on=r()<lit*(0.6+0.8*r()*r()); g.fillStyle=on?(r()<0.7?'#f2d488':'#fff0c0'):'#14171c'; g.fillRect(x,y,14,20); if(on){ g.fillStyle='rgba(120,80,30,.35)'; g.fillRect(x,y+12,14,8); } }
   return rTex(c); }
 function f65Building(a,r,w,d,h,seed,lit,col){ const [x,y]=f65P(a,r), t=f65BldgTex(seed,lit,col); t.repeat.set(Math.max(1,Math.round(w/50)),h/80); const side=new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.4,color:0x9a9a9a}), top=new THREE.MeshLambertMaterial({color:0x1a1716});
-  const m=f65Box(x,y,0,w,d,h,[side,side,top,top,side,side]); return m; }
+  const m=f65Box(x,y,0,w,d,h,[side,side,top,top,side,side]); f65Ob(x,y,0,h,w,d,'concrete','a building'); return m; }
 /* manual scoreboard on the big wall */
 function f65Scoreboard(a0,a1,h0,h1){ const N=24, pos=[], uv=[], idx=[]; let w=0, prev=null;
   for(let i=0;i<=N;i++){ const a=a0+(a1-a0)*i/N, [x,y]=f65P(a,F65.R(a)-0.4); if(prev) w+=Math.hypot(x-prev[0],y-prev[1]); prev=[x,y]; pos.push(...W(x,y,h0).toArray(), ...W(x,y,h1).toArray()); uv.push(i/N,0, i/N,1); if(i<N){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
@@ -3678,7 +3684,7 @@ function f65Door(a,w,h){ const c=rCanvas(256,240), g=c.getContext('2d'); g.fillS
   const t=rTex(c,{rep:false}), m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   const [x,y]=f65P(a,F65.R(a)-0.3); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); }
 function f65Clock(a){ const r=F65.R(a)+F65.dep(a)-6, base=F65.back(a)-6, [x,y]=f65P(a,r), green=new THREE.MeshLambertMaterial({color:0x33594a});
-  f65Box(x,y,0,34,10,base+22,green); const c=rCanvas(256,256), g=c.getContext('2d'); g.fillStyle='#f3f1e8'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.strokeStyle='#222'; g.lineWidth=8; g.stroke();
+  f65Box(x,y,0,34,10,base+22,green); f65Ob(x,y,base,base+22,34,10,'concrete','the clock tower'); { const [cx,cy]=f65P(a,r-5.2); f65Ob(cx,cy,base+6.5,base+19.5,13,1.2,'gong','the clock',{disk:[base+13,6.5]}); } const c=rCanvas(256,256), g=c.getContext('2d'); g.fillStyle='#f3f1e8'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.strokeStyle='#222'; g.lineWidth=8; g.stroke();
   g.fillStyle='#111'; for(let k=0;k<12;k++){ const t=k*Math.PI/6; g.fillRect(128+Math.sin(t)*104-4,128-Math.cos(t)*104-8,8,16); }
   g.lineCap='round'; g.lineWidth=10; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(4.4)*60,128-Math.cos(4.4)*60); g.stroke(); g.lineWidth=6; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(0.5)*96,128-Math.cos(0.5)*96); g.stroke();
   const [cx,cy]=f65P(a,r-5.2); const m=new THREE.Mesh(new THREE.CircleGeometry(6.5,48),new THREE.MeshBasicMaterial({map:rTex(c,{rep:false})})); m.position.copy(W(cx,cy,base+13)); m.lookAt(W(0,0,base+13)); scene.add(m); }
@@ -3732,11 +3738,11 @@ async function f65Build(){ const glowTex=makeGlow(), r=mulberry(1965);
   { const c=rCanvas(512,512), g=c.getContext('2d'); g.fillStyle='#f4f1e6'; g.beginPath(); g.arc(256,256,250,0,Math.PI*2); g.fill(); g.strokeStyle='#c8202b'; g.lineWidth=22; g.beginPath(); g.arc(256,256,236,0,Math.PI*2); g.stroke();
     g.fillStyle='#1d3a8a'; g.font='bold 120px Georgia, serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CALSO',256,190);
     g.fillStyle='#c8202b'; g.beginPath(); g.moveTo(140,270); g.lineTo(256,330); g.lineTo(372,270); g.lineTo(372,310); g.lineTo(256,370); g.lineTo(140,310); g.fill(); g.fillStyle='#1d3a8a'; g.beginPath(); g.moveTo(140,330); g.lineTo(256,390); g.lineTo(372,330); g.lineTo(372,370); g.lineTo(256,430); g.lineTo(140,370); g.fill();
-    f65Sign(c,-32.5,F65.R(-32.5)+52,98,22,22,true); const [x,y]=f65P(-32.5,F65.R(-32.5)+53); const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.9,87,8),new THREE.MeshLambertMaterial({color:0x6a6e72})); pole.position.copy(W(x,y,43.5)); scene.add(pole); }
+    f65Sign(c,-32.5,F65.R(-32.5)+52,98,22,22,true,'the Calso sign','metal'); const [x,y]=f65P(-32.5,F65.R(-32.5)+53); const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.9,87,8),new THREE.MeshLambertMaterial({color:0x6a6e72})); pole.position.copy(W(x,y,43.5)); scene.add(pole); f65Ob(x,y,0,87,1.8,1.8,'metal','the sign pole',{cyl:true}); }
   { const c=rCanvas(512,640), g=c.getContext('2d'); g.fillStyle='#f6f3ea'; g.beginPath(); g.ellipse(256,230,200,224,0,0,Math.PI*2); g.fill(); g.strokeStyle='#c11f24'; g.lineWidth=26; g.stroke();
     g.fillStyle='#c11f24'; g.font='bold italic 92px Georgia, serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CITIES',256,180); g.fillText('SERVICE',256,285);
     g.shadowColor='#ff3b22'; g.shadowBlur=18; g.fillStyle='#ff5a3a'; g.font='bold 78px Arial Narrow, Arial'; g.fillText('PRODUCTS',256,560);
-    f65Sign(c,-17.5,F65.R(-17.5)+125,92,26,32.5,true); const [x,y]=f65P(-17.5,F65.R(-17.5)+128); f65Box(x,y,0,60,40,74,new THREE.MeshLambertMaterial({map:f65BldgTex(55,0.45,'#4a3a32'),emissive:0xffffff,emissiveMap:f65BldgTex(55,0.45,'#4a3a32'),emissiveIntensity:0.5})); }
+    f65Sign(c,-17.5,F65.R(-17.5)+125,92,26,32.5,true,'the Cities Service sign','metal'); const [x,y]=f65P(-17.5,F65.R(-17.5)+128); f65Box(x,y,0,60,40,74,new THREE.MeshLambertMaterial({map:f65BldgTex(55,0.45,'#4a3a32'),emissive:0xffffff,emissiveMap:f65BldgTex(55,0.45,'#4a3a32'),emissiveIntensity:0.5})); f65Ob(x,y,0,74,60,40,'concrete','a building'); }
   { const c=rCanvas(768,320), g=c.getContext('2d'); g.fillStyle='#f1ece0'; g.fillRect(0,0,768,320); g.strokeStyle='#8a2b26'; g.lineWidth=12; g.strokeRect(6,6,756,308);
     g.fillStyle='#3a2a22'; g.font='bold 64px Georgia, serif'; g.textAlign='left'; g.textBaseline='middle'; g.fillText("BOSTON'S",40,80); g.fillText('FAVORITE',40,160); g.fillText('CHOICE',40,240);
     g.fillStyle='#6b3b1f'; g.fillRect(560,70,90,210); g.fillRect(588,30,34,50); g.fillStyle='#e8d9b0'; g.fillRect(568,140,74,80);
@@ -3744,7 +3750,7 @@ async function f65Build(){ const glowTex=makeGlow(), r=mulberry(1965);
   { const c=rCanvas(640,320), g=c.getContext('2d'); g.fillStyle='#efe9d8'; g.fillRect(0,0,640,320); g.fillStyle='#2b2018'; g.font='italic bold 96px Georgia, serif'; g.textBaseline='middle'; g.fillText('Old',30,110); g.fillText('Harbor',30,215); g.font='bold 34px Arial'; g.fillText('ALE',40,290);
     g.fillStyle='#c79a5c'; g.fillRect(470,40,120,250); g.fillStyle='#7a3c20'; g.beginPath(); g.arc(530,120,40,0,Math.PI*2); g.fill();
     f65Sign(c,2.2,F65.R(2.2)+F65.dep(2.2)+18,F65.back(2.2)+14,24,12,false); }
-  f65Sign(f65Neon('BUCK\nPRINTING CO',1024,420,'#ff3b2a','bold 150px Arial, Helvetica'),15.5,F65.R(15.5)+F65.dep(15.5)+60,F65.back(15.5)+30,40,16.5,true);
+  f65Sign(f65Neon('BUCK\nPRINTING CO',1024,420,'#ff3b2a','bold 150px Arial, Helvetica'),15.5,F65.R(15.5)+F65.dep(15.5)+60,F65.back(15.5)+30,40,16.5,true,'the Buck Printing sign','glass');
   { const c=rCanvas(768,256), g=c.getContext('2d'); g.fillStyle='#f2efe6'; g.fillRect(0,0,768,256); g.fillStyle='#14385f'; g.font='bold 70px Arial Narrow, Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('THE JIMMY FUND',440,90); g.font='bold 46px Arial Narrow, Arial'; g.fillText('HELP FIGHT CANCER',440,180);
     g.fillStyle='#1d6e3a'; g.beginPath(); g.arc(110,128,80,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.font='bold 70px Georgia'; g.fillText('J',110,132);
     f65Sign(c,38.5,F65.R(38.5)+F65.dep(38.5)-6,F65.roofB+F65.roofT+8,36,12,false); }
@@ -3753,11 +3759,12 @@ async function f65Build(){ const glowTex=makeGlow(), r=mulberry(1965);
   f65Clock(25.5);
   window.__chCleared=f65Cleared; window.__f65Stop=f65Stop;
 }
-function f65FlagO(){ const a=-8.6, R=F65.R(a)+14; const [x,y]=f65P(a,R); return {px:x, py:y, poleH:78}; }
+function f65FlagO(){ const a=-8.6, R=F65.R(a)+14; const [x,y]=f65P(a,R); f65Ob(x,y,0,78,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:78}; }
 /* where a batted ball meets the stands, the grandstand roof or the back wall: the ball is gone there (DW 2026-12-18) */
-function f65Gone(S){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
+function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
+    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
     if(a>=F65.a0 && a<=45.6){ const R=F65.R(a), dB=rB-R, dA=rA-F65.R(Math.atan2(A.x,A.y)*180/Math.PI), dep=F65.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)) return lerp(1,a<2.6?'the seats':'the crowd');
       if(a>=F65.aRoof && dB>=F65.roofD0(a) && dB<=dep+0.5){ const top=F65.roofB+F65.roofT*(dB-F65.roofD0(a))/(dep+0.5-F65.roofD0(a)); if(B.h>=F65.roofB-2.5 && B.h<=top+0.3) return lerp(1,'the roof'); if(A.h>top && B.h<=top) return lerp(1,'the roof'); }
@@ -3770,7 +3777,14 @@ function f65Gone(S){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q
       if(d>=F.dep*0.45 && d<=F.dep+2 && B.h>=F.roofB-2.5 && B.h<=F.roofB+4.3) return lerp(1,'the roof'); } }
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
-  const S=fl.samples, g=f65Gone(S); if(!g) return; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
+  const S=fl.samples, g=f65Gone(S); if(!g) return;
+  if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
+    let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
+    for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
+    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    const g2=f65Gone(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
+    const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
+  const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
   fl.samples=keep; fl.goneT=g.t; fl.goneIn=g.what; if(fl.impacts) fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01); if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:g.t}); fl.hop2=null; }
 /* the live call: "He cleared ..." only when it leaves the park */
 function f65Cleared(path){ if(!path||path.length<2) return null;
@@ -4086,7 +4100,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='gong'){ try{ chHitSound('gong',1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champions: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
