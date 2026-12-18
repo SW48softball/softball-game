@@ -66,7 +66,7 @@ function builtPark(c){
   const fr=a=>{ const u=(Math.max(-45,Math.min(45,a))+45)/90*n-0.5, i=Math.floor(u), f=u-i; if(i<0) return D[0]; if(i>=n-1) return D[n-1]; return D[i]*(1-f)+D[i+1]*f; };
   const hex=h=>{ const m=/^#?([0-9a-f]{6})$/i.exec(h||''); return m?parseInt(m[1],16):null; }, rgb=v=>[(v>>16)&255,(v>>8)&255,v&255], wv=hex(c.wall), tv=hex(c.top);
   return { name:String(c.name||'My stadium').slice(0,40), LF:Math.round(fr(-45)), LC:Math.round(fr(-22.5)), CF:Math.round(fr(0)), RC:Math.round(fr(22.5)), RF:Math.round(fr(45)),
-    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv, boardLC:c.board==='lc', eyeHex:hex(c.eye), turfDef:c.turf||null }; }
+    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv, boardLC:c.board==='lc', eyeHex:hex(c.eye), turfDef:c.turf||null, turfPatDef:c.pat||null }; }
 (()=>{ let c=null; try{ const all=JSON.parse(localStorage.getItem('sbStadiums')||'{}'); c=window.__STADIUM||all[localStorage.getItem('sbStadium')||'']||null; }catch(e){}   /* stprev 2026-12-17: the builder's hover preview passes the stadium it is drawing */
   PARKS.custom=builtPark(c); })();
 /* gvl 2026-12-17 (DW): Greenville Park, built in DW's field builder, now a field for everyone */
@@ -80,7 +80,7 @@ const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
    PARK_EDITS = the published settings everyone gets; DW's own saved tries (localStorage sbParkEdit) and the editor's live preview (window.__PARKEDIT) go on top. */
 const PARK_EDITS={};
 const PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
-if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); }
+if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); }
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
 const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
@@ -2923,6 +2923,26 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   rclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, rbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, rsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]}, qclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, qbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, qsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1},   /* DW 2026-11-20: the same grass with light roller stripes from the mower */ };   /* DW 2026-11-20: dirt fields too. skin = the whole infield is dirt (no infield grass), like most softball parks */
 const TURF_LOOK=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v='std'; try{ v=(PARK_ID==='custom'&&window.__TURF)||PARK.turfEdit||localStorage.getItem(tp?'sbTurf':'sbTurf:'+PARK_ID)||PARK.turfDef||'std'; }catch(e){} return (tp ? (!PARK.grass && !PARK.groundPhoto && TURF_LOOKS[v]) : ((!/Real$/.test(PARK_ID)||PARK.turfDef) && TURF_LOOKS[v]))||null; })();   /* turfall_2026-11-24: any regular field can take a turf or dirt look */
 if(TURF_LOOK && TURF_LOOK.dirt) PARK.dirt=TURF_LOOK.dirt;
+/* turfpat 2026-12-18 (DW): "Give me a drop down for turf patterns ... the same pattern is getting boring. Have one turf that has SW48 on YouTube carved into the outfield." */
+const TURF_PAT=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v=''; try{ v=(PARK_ID==='custom'&&window.__TURFPAT)||PARK.turfPatEdit||localStorage.getItem(tp?'sbTurfPat':'sbTurfPat:'+PARK_ID)||PARK.turfPatDef||''; }catch(e){} return v; })();
+const TURF_LOOK2=TURF_LOOK||(()=>{ if(!TURF_PAT) return null; const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); const ok=tp ? (!PARK.grass && !PARK.groundPhoto) : !/Real$/.test(PARK_ID); return ok?{A:[104,152,62],B:[72,114,44]}:null; })();   /* a pattern on the standard green turf */
+let PAT_MASK=null;
+function patMask(){ if(PAT_MASK!==null) return PAT_MASK; try{ const cw=1200, ch=150, c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d'); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+    let fs=130; g.font='900 '+fs+'px Arial Black, Arial, sans-serif'; const w=g.measureText('SW48 on YouTube').width; g.save(); g.translate(cw/2,ch/2); g.scale(Math.min(1,(cw-40)/w),1); g.fillText('SW48 on YouTube',0,6); g.restore();
+    const d=g.getImageData(0,0,cw,ch).data, m=new Float32Array(cw*ch); for(let i=0;i<cw*ch;i++) m[i]=d[i*4+3]/255;
+    const R=fenceR(0), W=Math.min(290,R*0.78), Y0=Math.max(175,Math.min(225,R*0.56));   /* centered about two thirds of the way to the center field fence; tall letters so they read from home */
+    PAT_MASK={m,cw,ch,x0:-W/2,kx:W/cw,yc:Y0,ky:100/ch}; }catch(e){ PAT_MASK=false; } return PAT_MASK; }
+function patT(X,Y,t0){ const P=TURF_PAT, fl=Math.floor;
+  switch(P){ case 'solid': return 0.5; case 'bands': return (fl((X+600)/30)&1)?1:0; case 'thin': return (fl((X+600)/8)&1)?1:0; case 'cross': return (fl((Y+600)/20)&1)?1:0;
+    case 'checker': return ((fl((X+600)/15)+fl((Y+600)/15))&1)?1:0; case 'bigcheck': return ((fl((X+600)/32)+fl((Y+600)/32))&1)?1:0;
+    case 'diamond': return ((fl((X+Y+1200)/18)+fl((X-Y+1200)/18))&1)?1:0; case 'rings': return (fl(Math.hypot(X,Y)/16)&1)?1:0;
+    case 'sunburst': return (fl((Math.atan2(X,Y)*180/Math.PI+90)/6)&1)?1:0;
+    case 'plaid': return 0.5*((fl((X+600)/24)&1)+(fl((Y+600)/24)&1));
+    case 'chevron': return (fl((Y-Math.abs(X)*0.6+1200)/18)&1)?1:0; case 'wave': return (fl((Y+10*Math.sin(X/22)+600)/16)&1)?1:0;
+    case 'sw48': return (fl((X+600)/15)&1)?1:0; }
+  return t0; }
+function patBox(X,Y){ const M=patMask(); if(!M) return false; return X>M.x0-12 && X<-M.x0+12 && Math.abs(Y-M.yc)<M.ch*M.ky/2+6; }
+function patLogo(X,Y){ if(TURF_PAT!=='sw48') return 0; const M=patMask(); if(!M) return 0; const cx=Math.round((X-M.x0)/M.kx), cy=Math.round((M.yc-Y)/M.ky+M.ch/2); if(cx<0||cy<0||cx>=M.cw||cy>=M.ch) return 0; return M.m[cy*M.cw+cx]; }
 const WALL_LOOK=PARK.wallRGB ? PARK.wallRGB.map(v=>0.15+v/255*1.6) : (()=>{ let v='park'; try{ v=localStorage.getItem('sbWall')||'park'; }catch(e){} return ({black:[1,1,1], green:[0.55,1.25,0.8], navy:[0.2,0.3,0.8], royal:[0.32,0.42,1.6], red:[1.7,0.28,0.26], grey:[2.6,2.65,2.7], tan:[1.9,1.4,0.85]})[v]||null; })();
 const SKIN_R=88;
 /* DW 2026-11-20 'the sides are messed up': the sharp infield picture drew the foul-ground dirt track a little differently from the big field picture, which left notches where the two met. The sharp picture now fades out 18 to 24 ft outside the foul lines, so the track comes from one picture only */
@@ -2944,7 +2964,7 @@ function parkWarp(t,ext){ if(!PARK.fr || !t || !t.image) return; try{ const img=
       const a=Math.atan2(X,Y)*57.29578, q=(a<-45?-45:a>45?45:a)*10+450, i0=Math.floor(q), k=K[i0]+(K[Math.min(900,i0+1)]-K[i0])*(q-i0), m=(R0+(r-R0)*k)/r, sx=Math.floor((X*m-ext[0])/kx), sy=Math.floor((ext[3]-Y*m)/ky);
       o[i]=(sx>=0&&sx<w&&sy>=0&&sy<h)?s[sy*w+sx]:s[i]; } }
   g.putImageData(O,0,0); t.image=c; t.needsUpdate=true; }catch(e){ console.error('park warp',e); } }
-function turfRecolor(t,ext){ const L=TURF_LOOK; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
+function turfRecolor(t,ext){ const L=TURF_LOOK2; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data, w=c.width, h=c.height, A=L.A, B=L.B, dc=L.dirt, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h;
   const NAT=L.nat?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
     for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const X=-340+i*2, Y=-80+j*2; a[j*gw+i]=0.45*vn(X/70,Y/70,1)+0.33*vn(X/22,Y/22,2)+0.22*vn(X/7,Y/7,3); b[j*gw+i]=vn(X/45,Y/45,4); }
@@ -2953,7 +2973,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK; if(!L || !t || !t.image) return;
   const TW=Math.max(8,Math.round(26/kx)), TH=Math.max(8,Math.round(20/ky)), TILE=new Float32Array(TW*TH); if(L.skin){ const x0=Math.round((-13-ext[0])/kx), y0=Math.round((ext[3]-149)/ky); for(let v=0;v<TH;v++) for(let u=0;u<TW;u++){ const j=((y0+v)*w+x0+u)*4; TILE[v*TW+u]=(0.3*d[j]+0.59*d[j+1]+0.11*d[j+2])/80||1; } }
   for(let y=0,i=0;y<h;y++){ const Y=ext[3]-y*ky; for(let x=0;x<w;x++,i+=4){ const r=d[i], gg=d[i+1], b=d[i+2]; if(d[i+3]===0 || (r<45&&gg<45&&b<45)) continue; if(r>170&&gg>170&&b>170) continue;
       let dd=Math.max(0,Math.min(1,(r-gg+18)/50)), sk=0; if(L.skin && dd<1){ const X=ext[0]+x*kx, e=Math.min(Y-Math.abs(X)+1.5, SKIN_R-Math.hypot(X,Y-50)); if(e>0){ sk=Math.min(1,e/1.5); } } let G0=r,G1=gg,G2=b, D0=r,D1=gg,D2=b;
-      if(A && dd<1){ let tt; if(L.pat==='solid') tt=0.5; else if(L.pat==='checker'){ const X=ext[0]+x*kx; tt=((Math.floor((X+600)/15)+Math.floor((Y+600)/15))&1)?1:0; } else tt=Math.max(0,Math.min(1,(gg-98)/32));
+      if(A && dd<1){ let tt; if(L.pat==='solid') tt=0.5; else if(L.pat==='checker'){ const X=ext[0]+x*kx; tt=((Math.floor((X+600)/15)+Math.floor((Y+600)/15))&1)?1:0; } else tt=Math.max(0,Math.min(1,(gg-98)/32)); if(TURF_PAT){ const Xp=ext[0]+x*kx; tt=patT(Xp,Y,tt); const lg=patLogo(Xp,Y); if(TURF_PAT==='sw48' && patBox(Xp,Y)) tt=0.15; if(lg>0) tt=tt*(1-lg)+1.7*lg; }   /* turfpat */
         const n=1; G0=(B[0]+(A[0]-B[0])*tt)*n; G1=(B[1]+(A[1]-B[1])*tt)*n; G2=(B[2]+(A[2]-B[2])*tt)*n; }
       if(NAT && dd<1){ const Xn=ext[0]+x*kx, gi=Math.max(0,Math.min(NAT.gw-1.001,(Xn+340)/2)), gj=Math.max(0,Math.min(NAT.gh-1.001,(Y+80)/2)), i0=gi|0, j0=gj|0, fx=gi-i0, fy=gj-j0, k0=j0*NAT.gw+i0, k1=k0+NAT.gw, bl=T=>(T[k0]*(1-fx)+T[k0+1]*fx)*(1-fy)+(T[k1]*(1-fx)+T[k1+1]*fx)*fy;
         let mm=1+0.42*Math.max(-0.5,Math.min(0.5,(bl(NAT.a)-0.5)*1.5)); let yel=(bl(NAT.b)-0.5)*0.16;
@@ -2962,6 +2982,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK; if(!L || !t || !t.image) return;
           for(const sp of [[-140,253],[0,290],[140,253]]){ const dw=Math.hypot(Xn-sp[0],Y-sp[1]); if(dw<13){ const k=1-dw/13; mm*=1+0.07*k; yel+=0.10*k; } }   /* worn spots where the outfielders stand */
           if(!L.roll){ const sw=Xn/5.5+200, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.12); mm*=1+((Math.floor(sw)&1)?0.022:-0.022)*e; } }   /* faint mower passes */
         if(L.roll){ const sw=Xn/12+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.07); mm*=1+((Math.floor(sw)&1)?0.06:-0.06)*e; }
+        if(TURF_PAT && !A){ const tp=patT(Xn,Y,0.5), lg=patLogo(Xn,Y); mm*=1+0.10*(tp-0.5)+0.16*lg; }   /* turfpat: mowed into real grass */
         G0*=mm*(1+yel); G1*=mm; G2*=mm*(1-yel); }   /* real grass is never one flat colour: soft lighter and darker patches, a little yellow here and there; roll = the mower's roller leaves light and dark 12 ft bands */
       if(dc && (dd>0||sk>0)){ let l=(0.3*r+0.59*gg+0.11*b)/80; if(sk>dd){ let u=(x+4*TW)%(2*TW), v=(y+4*TH)%(2*TH); if(u>=TW) u=2*TW-1-u; if(v>=TH) v=2*TH-1-v; l=l*(1-sk)+TILE[v*TW+u]*sk; dd=Math.max(dd,sk); }   /* DW: the filled-in infield wears the same dirt as the edges (a piece of the real dirt behind 2nd, repeated) */ D0=dc[0]*l; D1=dc[1]*l; D2=dc[2]*l; }
       d[i]=Math.min(255,G0+(D0-G0)*dd); d[i+1]=Math.min(255,G1+(D1-G1)*dd); d[i+2]=Math.min(255,G2+(D2-G2)*dd); } }

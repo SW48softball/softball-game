@@ -12,7 +12,7 @@ try{
     ['Graphics',   ['L:Layout','#btnFill','#btnText','#btnView','#btnZone','#btnGuide','#btnTrail','#btnFollowCam','#btnShadows','#btnCall','#btnInfo','#btnRatePop','#btnRateName','L:Board photo','#board1Wrap','L:Touch buttons','#annBtn','L:Voice','#btnSayNames','#btnReplay','#btnReplayRec','#btnRec','#btnRecBat']],
     ['Wind',       ['L:Wind','#wxPickBox','L:Date','#wxCityNote']],
     ['Pick Field', ['#parkWrap']],
-    ['Build Field',['#btnStadium','#btnParkEdit','#turfWrap','#wallWrap']],
+    ['Build Field',['#btnStadium','#btnParkEdit','#turfWrap','#turfPatWrap','#wallWrap']],
     ['Uniforms',   ["L:Visitors' shirts","L:Visitors' pants","L:Visitors' stripes ","L:Visitors' stripe style","L:Visitors' 2nd","L:Visitors' hats",'L:Home shirts','L:Home pants','L:Home stripes ','L:Home stripe style','L:Home 2nd','L:Home hats']],
     ['Sliders',    ['#btnOvl','#bshWrap']]];
   let KEY='sbMenuOpen';
