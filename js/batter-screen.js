@@ -5111,8 +5111,10 @@ $('btnFieldView').onclick=e=>{ toggleView(); e.target.blur(); };
 /* parkedit 2026-12-18 (DW): "a way to edit a transformed field in the game so I can change the field turf or dirt and move the video board and flag around".
    Owner only. Live 3D preview in a little frame; Save keeps it in this browser; Copy settings gives the text to send so it goes into the game for everyone. */
 (()=>{ let own=false; try{ own=localStorage.getItem('sbOwner')==='1'; }catch(_){} const b=$('btnParkEdit'); if(!b) return;
-  const pid=(typeof PARK_ID!=='undefined'?PARK_ID:''), opt=[...$('selPark').options].find(o=>o.value===pid), pname=opt?opt.textContent.replace(/\s*\(LF.*$/,''):pid;
-  const ok=own && (/\(Transformed\)/.test(pname) || pid==='night' || pid==='melDay') && !/^llp/.test(pid); if(!ok) return; b.style.display='';
+  /* pe2 2026-12-18 (DW couldn't find it in the derby): the button shows for the owner on every field and mode; the field to edit is picked inside the editor */
+  const nm=o=>o.textContent.replace(/\s*\(LF.*$/,''), EDITABLE=[...$('selPark').options].filter(o=>(/\(Transformed\)/.test(nm(o)) || o.value==='night' || o.value==='melDay') && !/^llp/.test(o.value) && !o.disabled);
+  if(!own || !EDITABLE.length) return; b.style.display='';
+  const here=(typeof PARK_ID!=='undefined'?PARK_ID:''); let pid=EDITABLE.some(o=>o.value===here)?here:EDITABLE[0].value; const pnameOf=id=>{ const o=EDITABLE.find(x=>x.value===id); return o?nm(o):id; }; let pname=pnameOf(pid);
   const KEY='sbParkEdit', all=()=>{ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(_){ return {}; } };
   let wrap=null, E=null, fr=null, tm=0;
   const cur=()=>{ const e=all()[pid]||{}; return { turf:e.turf||'', board:e.board||'rc', flagA:e.flagA!=null?+e.flagA:(e.board==='lc'?17:-17), flagR:e.flagR!=null?+e.flagR:40 }; };
@@ -5128,9 +5130,9 @@ $('btnFieldView').onclick=e=>{ toggleView(); e.target.blur(); };
   const changed=()=>{ read(); clearTimeout(tm); tm=setTimeout(preview,700); };
   const open=()=>{ if(!wrap){ wrap=document.createElement('div'); wrap.className='pcard-wrap'; wrap.style.zIndex='10055';
       const tOpts=[...$('selTurf').options].map(o=>'<option value="'+o.value+'">'+(o.value==='std'?"This field's own grass and dirt":o.textContent)+'</option>').join('');
-      wrap.innerHTML='<div class="pcard" style="max-width:1100px;width:96vw"><h2 style="margin:0 0 8px">Edit this field: '+pname.replace(/[<&>]/g,'')+'</h2>'
+      wrap.innerHTML='<div class="pcard" style="max-width:1100px;width:96vw"><h2 style="margin:0 0 8px">Edit a field</h2>'
         +'<style>#peGrid{display:grid;grid-template-columns:330px 1fr;gap:16px}#peGrid label{display:block;margin:10px 0 4px;font-weight:600}#peGrid select,#peGrid button{font:inherit;background:#1d2a38;color:inherit;border:1px solid #37495d;border-radius:6px;padding:5px 10px;cursor:pointer}#peGrid input[type=range]{width:100%}#peGrid .go{background:#e0283a;color:#fff;font-weight:700;border-color:#ff4d5a}@media(max-width:820px){#peGrid{grid-template-columns:1fr}}</style>'
-        +'<div id="peGrid"><div><label>Turf or dirt</label><select id="peTurf" style="width:100%">'+tOpts+'</select>'
+        +'<div id="peGrid"><div><label>Field</label><select id="pePark" style="width:100%">'+EDITABLE.map(o=>'<option value="'+o.value+'">'+nm(o).replace(/[<&>]/g,'')+'</option>').join('')+'</select><label>Turf or dirt</label><select id="peTurf" style="width:100%">'+tOpts+'</select>'
         +'<label>Video board</label><select id="peBoard" style="width:100%"><option value="rc">Right center</option><option value="lc">Left center</option></select>'
         +'<label>Flag spot <span id="peFlagAv" style="font-weight:400;opacity:.8"></span></label><input id="peFlagA" type="range" min="-44" max="44" step="1">'
         +'<label>Flag distance behind the fence <span id="peFlagRv" style="font-weight:400;opacity:.8"></span></label><input id="peFlagR" type="range" min="10" max="120" step="5">'
@@ -5142,13 +5144,15 @@ $('btnFieldView').onclick=e=>{ toggleView(); e.target.blur(); };
       const q=s=>wrap.querySelector(s), msg=t=>{ q('#peMsg').textContent=t; };
       for(const id of ['#peTurf','#peBoard']) q(id).addEventListener('change',changed); for(const id of ['#peFlagA','#peFlagR']) q(id).addEventListener('input',changed);
       q('#peBoard').addEventListener('change',()=>{ const a=+q('#peFlagA').value; if((q('#peBoard').value==='lc' && a<0 && a>-30) || (q('#peBoard').value==='rc' && a>0 && a<30)){ q('#peFlagA').value=-a; changed(); } });   /* keep the flag off the board */
-      q('#peSave').onclick=()=>{ read(); const m=all(); m[pid]=E; try{ localStorage.setItem(KEY,JSON.stringify(m)); if(E.turf) localStorage.setItem('sbTurf:'+pid,E.turf); saveGame(); sessionStorage.setItem('sbHomeGo','1'); }catch(_){} location.reload(); };
+      q('#pePark').addEventListener('change',()=>{ pid=q('#pePark').value; pname=pnameOf(pid); fill(); });
+      q('#peSave').onclick=()=>{ read(); const m=all(); m[pid]=E; try{ localStorage.setItem(KEY,JSON.stringify(m)); if(E.turf) localStorage.setItem('sbTurf:'+pid,E.turf); }catch(_){} if(pid!==here){ msg('Saved for '+pname+'. It shows the next time you play there.'); return; } try{ saveGame(); sessionStorage.setItem('sbHomeGo','1'); }catch(_){} location.reload(); };
       q('#peCopy').onclick=()=>{ read(); const tx=JSON.stringify(Object.assign({park:pid,name:pname},E)), ta=q('#peTxt'); ta.style.display=''; ta.value=tx; ta.select(); let c=false; try{ c=document.execCommand('copy'); }catch(_){} try{ navigator.clipboard&&navigator.clipboard.writeText(tx).catch(()=>{}); }catch(_){} msg(c?'Copied. Paste it to Claude to put it in the game for everyone.':'Select the text below and copy it.'); };
-      q('#peUndo').onclick=()=>{ const m=all(); delete m[pid]; try{ localStorage.setItem(KEY,JSON.stringify(m)); localStorage.removeItem('sbTurf:'+pid); saveGame(); sessionStorage.setItem('sbHomeGo','1'); }catch(_){} location.reload(); };
+      q('#peUndo').onclick=()=>{ const m=all(); delete m[pid]; try{ localStorage.setItem(KEY,JSON.stringify(m)); localStorage.removeItem('sbTurf:'+pid); }catch(_){} if(pid!==here){ fill(); msg('Back to how '+pname+' is in the game.'); return; } try{ saveGame(); sessionStorage.setItem('sbHomeGo','1'); }catch(_){} location.reload(); };
       q('#peClose').onclick=close; wrap.addEventListener('mousedown',e=>{ if(e.target===wrap) close(); }); }
-    const c=cur(), q=s=>wrap.querySelector(s); let tv=c.turf; if(!tv){ try{ tv=localStorage.getItem('sbTurf:'+pid)||'std'; }catch(_){ tv='std'; } } q('#peTurf').value=tv; if(!q('#peTurf').value) q('#peTurf').value='std';
+    fill(); wrap.hidden=false; try{ if(!window.__paused && window.__setPaused) window.__setPaused(true,true); }catch(_){} };
+  const fill=()=>{ const c=cur(), q=s=>wrap.querySelector(s); q('#pePark').value=pid; let tv=c.turf; if(!tv){ try{ tv=localStorage.getItem('sbTurf:'+pid)||'std'; }catch(_){ tv='std'; } } q('#peTurf').value=tv; if(!q('#peTurf').value) q('#peTurf').value='std';
     q('#peBoard').value=c.board; q('#peFlagA').value=c.flagA; q('#peFlagR').value=c.flagR; q('#peMsg').textContent=''; q('#peTxt').style.display='none';
-    wrap.hidden=false; read(); preview(); try{ if(!window.__paused && window.__setPaused) window.__setPaused(true,true); }catch(_){} };
+    read(); preview(); };
   const close=()=>{ if(!wrap) return; wrap.hidden=true; if(fr){ fr.remove(); fr=null; } };
   b.onclick=e=>{ e.stopPropagation(); try{ const h=document.querySelector('header'); h.classList.remove('open'); const mb=$('btnMenu'); if(mb){ mb.setAttribute('aria-expanded','false'); mb.innerHTML='&#9662; Menu'; } }catch(_){} open(); }; })();
 /* DW 2026-12-17: after View stadium, open the field view on the built stadium with a Back to builder button */
