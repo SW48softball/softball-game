@@ -1277,12 +1277,15 @@ const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John R
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
 const OFFP = v => (OPTS.off || []).includes(v);   /* greyed-out fields in the game: never load them */
 const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+const BDEF = pk => /^ssp/.test(pk || '') ? 'hardcore' : /^dea/.test(pk || '') ? 'weak' : 'stadium';   /* same as the game's ballDefault */
+const BSHORT = t => String(t || '').replace(/\s*\(.*$/, '');
 function fillSetup() {
   let sv = null; try { sv = JSON.parse(LS('sbLobbySetup2') || 'null'); } catch (e) { }
   if (!sv) sv = { wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, bonus: true, ann: 'brodie', music: false, crowd: true };   /* DW 2026-12-15 defaults; the user's own picks are kept after that */
   if (!$('cPark').options.length) {
     $('cPark').innerHTML = OPTS.parks.filter(([v]) => !DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3').map(([v, t]) => OFFP(v) ? '<option value="' + esc(v) + '" disabled style="color:#777">' + esc(t) + ' (not ready)</option>' : o(v, t)).join('');
-    $('cBall').innerHTML = o('', "The field's usual ball") + OPTS.balls.map(([v, t]) => o(v, t)).join('');
+    $('cBall').innerHTML = OPTS.balls.map(([v, t]) => o(v, BSHORT(t))).join('');   /* ballname 2026-12-18 (DW): list the balls by name; the field's own ball is picked for you */
+    $('cPark').addEventListener('change', () => { $('cBall').value = BDEF($('cPark').value); });
     $('cPitcher').innerHTML = o('', 'Game pitcher (default)') + OPTS.pitchers.map(n => o(n, n)).join('');
     $('cDir').innerHTML = OPTS.wind.filter(([v]) => !/city|random/.test(v)).map(([v, t]) => o(v, t)).join('');
     $('cWind').onchange = () => { show('cPickRow', $('cWind').value === 'pick'); show('cCityRow', $('cWind').value === 'city'); show('cWxRow', $('cWind').value !== 'city'); };
@@ -1294,7 +1297,7 @@ function fillSetup() {
   $('cMoney').checked = !!sv.money; $('cStrikes').checked = !!sv.strikes; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', LS('sbLobbyPitches') || '8');   /* DW 2026-12-10: 8 by default, his own pick remembered */
   $('cSame').checked = sv.same !== false; put('cAnn', sv.ann || 'brodie'); put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = () => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
-  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || ''); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
+  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
   $('cMph').oninput(); $('cChg').oninput(); $('cTemp').oninput(); $('cHum').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { }
@@ -1304,7 +1307,7 @@ function windShort(st) { st = st || {}; if (st.wind === 'city') return 'real wea
 function setupText(st) {
   if (!st) return '';
   const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
-  const ball = st.ball ? nm(OPTS.balls, st.ball).replace(/\s*\(.*$/, '') : "the field's usual ball";
+  const ball = BSHORT(nm(OPTS.balls, st.ball || BDEF(st.park)));
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
   const L = ['Field: ' + esc(park), 'Ball: ' + esc(ball), 'Pitcher: ' + esc(st.pitcher || 'game pitcher'), 'Wind: ' + esc(wind)]; if (st.wind !== 'city' && st.temp != null) L.push('Weather: ' + (st.temp | 0) + '°F, ' + (st.hum | 0) + '% humidity');   /* DW 2026-12-09: one piece of information per line */
   if (st.strikes) L.push('Strikes only'); if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champions bonus points');
@@ -1689,7 +1692,7 @@ $('hEdit').onclick = () => openEdit();
 $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
-    $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+    $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
@@ -2306,7 +2309,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 209, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 210, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
