@@ -66,7 +66,7 @@ function builtPark(c){
   const fr=a=>{ const u=(Math.max(-45,Math.min(45,a))+45)/90*n-0.5, i=Math.floor(u), f=u-i; if(i<0) return D[0]; if(i>=n-1) return D[n-1]; return D[i]*(1-f)+D[i+1]*f; };
   const hex=h=>{ const m=/^#?([0-9a-f]{6})$/i.exec(h||''); return m?parseInt(m[1],16):null; }, rgb=v=>[(v>>16)&255,(v>>8)&255,v&255], wv=hex(c.wall), tv=hex(c.top);
   return { name:String(c.name||'My stadium').slice(0,40), LF:Math.round(fr(-45)), LC:Math.round(fr(-22.5)), CF:Math.round(fr(0)), RC:Math.round(fr(22.5)), RF:Math.round(fr(45)),
-    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv, boardLC:c.board==='lc', eyeHex:hex(c.eye), turfDef:c.turf||null, turfPatDef:c.pat||null }; }
+    wallH:a=>H[Math.max(0,Math.min(n-1,Math.floor((Math.max(-45,Math.min(44.999,a))+45)/90*n)))], grass:false, fr, custom:true, wallRGB:wv!=null?rgb(wv):null, topHex:tv, boardLC:c.board==='lc', eyeHex:hex(c.eye), turfDef:c.turf||null, turfPatDef:c.pat||null, dirtDef:c.dirt||null }; }
 (()=>{ let c=null; try{ const all=JSON.parse(localStorage.getItem('sbStadiums')||'{}'); c=window.__STADIUM||all[localStorage.getItem('sbStadium')||'']||null; }catch(e){}   /* stprev 2026-12-17: the builder's hover preview passes the stadium it is drawing */
   PARKS.custom=builtPark(c); })();
 /* gvl 2026-12-17 (DW): Greenville Park, built in DW's field builder, now a field for everyone */
@@ -83,7 +83,7 @@ const PARK_EDITS={   /* fields DW edited for everyone (Edit a field > Copy setti
   arl:{turf:"rbrown",pat:"wave",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
 };
 const PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
-if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); }
+if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); if(PARK_EDIT.dirt) PARK.dirtEdit=String(PARK_EDIT.dirt); }
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
 const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
@@ -2929,6 +2929,10 @@ if(TURF_LOOK && TURF_LOOK.dirt) PARK.dirt=TURF_LOOK.dirt;
 /* turfpat 2026-12-18 (DW): "Give me a drop down for turf patterns ... the same pattern is getting boring. Have one turf that has SW48 on YouTube carved into the outfield." */
 const TURF_PAT=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v=''; try{ v=(PARK_ID==='custom'&&window.__TURFPAT)||PARK.turfPatEdit||localStorage.getItem(tp?'sbTurfPat':'sbTurfPat:'+PARK_ID)||PARK.turfPatDef||''; }catch(e){} return v; })();
 const TURF_LOOK2=TURF_LOOK||(()=>{ if(!TURF_PAT) return null; const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); const ok=tp ? (!PARK.grass && !PARK.groundPhoto) : !/Real$/.test(PARK_ID); return ok?{A:[104,152,62],B:[72,114,44]}:null; })();   /* a pattern on the standard green turf */
+/* dirtpick 2026-12-18 (DW): pick the infield dirt separately from the turf (Edit a field, Build your own field) */
+const DIRT_RGB={clay:[156,76,46],brown:[120,86,58],sandy:[178,148,106],terra:[160,86,54],tan:[190,160,120],grey:[112,114,118],dkgrey:[70,70,74],black:[46,46,50]};
+const DIRT_PICK=(()=>{ let v=''; try{ v=(PARK_ID==='custom'&&window.__DIRT)||PARK.dirtEdit||PARK.dirtDef||''; }catch(e){} return DIRT_RGB[v]||null; })();
+const TURF_LOOK3=DIRT_PICK ? Object.assign({},TURF_LOOK2||{},{dirt:DIRT_PICK}) : TURF_LOOK2; if(DIRT_PICK) PARK.dirt=DIRT_PICK;
 let PAT_MASK=null;
 function patMask(){ if(PAT_MASK!==null) return PAT_MASK; try{ const cw=1200, ch=150, c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d'); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
     let fs=130; g.font='900 '+fs+'px Arial Black, Arial, sans-serif'; const w=g.measureText('SW48 on YouTube').width; g.save(); g.translate(cw/2,ch/2); g.scale(Math.min(1,(cw-40)/w),1); g.fillText('SW48 on YouTube',0,6); g.restore();
@@ -2967,7 +2971,7 @@ function parkWarp(t,ext){ if(!PARK.fr || !t || !t.image) return; try{ const img=
       const a=Math.atan2(X,Y)*57.29578, q=(a<-45?-45:a>45?45:a)*10+450, i0=Math.floor(q), k=K[i0]+(K[Math.min(900,i0+1)]-K[i0])*(q-i0), m=(R0+(r-R0)*k)/r, sx=Math.floor((X*m-ext[0])/kx), sy=Math.floor((ext[3]-Y*m)/ky);
       o[i]=(sx>=0&&sx<w&&sy>=0&&sy<h)?s[sy*w+sx]:s[i]; } }
   g.putImageData(O,0,0); t.image=c; t.needsUpdate=true; }catch(e){ console.error('park warp',e); } }
-function turfRecolor(t,ext){ const L=TURF_LOOK2; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
+function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data, w=c.width, h=c.height, A=L.A, B=L.B, dc=L.dirt, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h;
   const NAT=L.nat?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
     for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const X=-340+i*2, Y=-80+j*2; a[j*gw+i]=0.45*vn(X/70,Y/70,1)+0.33*vn(X/22,Y/22,2)+0.22*vn(X/7,Y/7,3); b[j*gw+i]=vn(X/45,Y/45,4); }
