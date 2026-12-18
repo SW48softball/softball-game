@@ -183,8 +183,8 @@ try{
  document.head.appendChild(st);
  var pop=null; function close(){ if(pop){ pop.remove(); pop=null; } }
  function show(html){ close(); pop=document.createElement('div'); pop.id='smPop'; pop.innerHTML=html+'<div><button type="button" class="smBtn smClose" style="font-size:13px;padding:5px 12px">Close</button></div>'; document.body.appendChild(pop);
-   pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); }); }
- function setLite(on){ try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
+   pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); if(e.target.closest('.smGoXLite')) setLite(2); }); }
+ function setLite(on){ if(window.__setGfxLevel){ window.__setGfxLevel(on===2?2:on?1:0); return; } try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
  function hitchWhy(L,hitch,lob){ try{
    if(!hitch) return '';
    if(!lob) return '<div style="font-size:12px;color:#9fb0c3;margin-top:6px">Hitch finder needs Chrome or Edge.</div>';
@@ -215,13 +215,15 @@ try{
      if(soft) tips.push('Your browser is not using the graphics card. Turn on graphics acceleration (Chrome: chrome://settings/system, Edge: edge://settings/system), then restart the browser. This is the biggest fix.');
      if(!good && !soft && mode==='classic') tips.push('Try <b>GPU</b> in the Drawing choice.');
      if(!good && !LITE) tips.push('Try <b>Light graphics</b> (tick box under the Drawing choice). <button type="button" class="smBtn smGoLite">Turn it on</button>');
+     if(!good && LITE && !window.__XLITE) tips.push('Try <b>Extra Light</b> graphics (for work computers and weak graphics: half-size pictures, 30 frames a second). <button type="button" class="smBtn smGoXLite">Turn it on</button>');
      if(!good) tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
-     if(good) tips.push('Your computer runs the game smoothly'+(LITE?' with Light graphics on.':'.'));
-     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
+     if(good) tips.push('Your computer runs the game smoothly'+(window.__XLITE?' with Extra Light graphics on.':LITE?' with Light graphics on.':'.'));
+     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(window.__XLITE?' · Extra Light graphics on':LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
  }
  window.__smoothCheck=run;
  function ctl(){ var r=document.createElement('span'); r.className='smRow2';
-   r.innerHTML='<button type="button" class="smBtn smRun" title="Measure how smoothly the game draws on this computer (6 seconds)">Check smoothness</button><label class="smLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Reloads the game (it is saved)."><input type="checkbox" class="smLiteBox"'+(LITE?' checked':'')+'> Use Light Graphics</label>';
+   r.innerHTML='<button type="button" class="smBtn smRun" title="Measure how smoothly the game draws on this computer (6 seconds)">Check smoothness</button><label class="smLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Reloads the game (it is saved)."><input type="checkbox" class="smLiteBox"'+(LITE?' checked':'')+'> Use Light Graphics</label><label class="smLite" title="Extra Light: for work computers and weak graphics. Half-size pictures, half-size batter screen drawing, 30 frames a second. Reloads the game (it is saved)."><input type="checkbox" class="smXLiteBox"'+((window.__gfxLevel&&window.__gfxLevel()===2)?' checked':'')+'> Extra Light</label>';
+   r.querySelector('.smXLiteBox').addEventListener('change',function(e){ e.stopPropagation(); window.__setGfxLevel(e.target.checked?2:1); });
    r.querySelector('.smRun').addEventListener('click',function(e){ e.stopPropagation(); e.currentTarget.blur(); run(); });
    r.querySelector('.smLiteBox').addEventListener('change',function(e){ e.stopPropagation(); setLite(e.target.checked); });
    r.addEventListener('keydown',function(e){ e.stopPropagation(); }); return r; }
@@ -240,7 +242,7 @@ try{
   if (window.__pcCheckUI) return;
   var REQ = 'What you need to play smoothly: a computer from about the last 6 years with a graphics card or newer built-in graphics ' +
     '(Intel Iris Xe, AMD Radeon, Apple M1 or newer), 8 GB of memory, Chrome or Edge with graphics acceleration turned on, and a laptop plugged in. ' +
-    'If your computer is older or the game stutters, tick Light graphics.';
+    'If your computer is older or the game stutters, tick Light graphics, or Extra Light for work computers and weak graphics.';
   var st = document.createElement('style');
   st.textContent = '.pcRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px;font:600 13px system-ui,sans-serif;color:#c9d4e3}' +
     '.pcBtn{background:#1d2a44;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:5px 11px;font:700 13px system-ui,sans-serif;cursor:pointer}' +
@@ -283,10 +285,16 @@ try{
     var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
     r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
       '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Use Light Graphics</label>' +
+      '<label class="pcLite" title="Extra Light: for work computers and weak graphics. Half-size pictures, half-size batter screen drawing, 30 frames a second."><input type="checkbox" class="pcXLiteBox"' + ((window.__gfxLevel && window.__gfxLevel() === 2) ? ' checked' : '') + '> Extra Light</label>' +
       '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
     r.querySelector('.pcRun').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); show(); });
     r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); try { localStorage.setItem('sbLite', e.target.checked ? '1' : '0'); } catch (_) {}
       if (window.__smoothCheck) location.reload(); });   /* inside the game the graphics are set up at load */
+    r.querySelector('.pcXLiteBox').addEventListener('change', function (e) { e.stopPropagation(); var on = e.target.checked;   /* xlite 2026-12-18 */
+      try { localStorage.setItem('sbXLite', on ? '1' : '0'); if (on) localStorage.setItem('sbLite', '1'); } catch (_) {}
+      document.querySelectorAll('.pcLiteBox').forEach(function (b) { if (on) b.checked = true; });
+      if (window.__smoothCheck) location.reload(); });
+    r.querySelector('.pcLiteBox').addEventListener('change', function (e) { if (!e.target.checked) { try { localStorage.setItem('sbXLite', '0'); } catch (_) {} document.querySelectorAll('.pcXLiteBox').forEach(function (b) { b.checked = false; }); } });
     r.querySelector('.pcInfo').addEventListener('click', function (e) { e.stopPropagation(); show(); });
     if (how === 'append') where.appendChild(r); else where.after(r);
   };
@@ -456,6 +464,7 @@ try{
       if (o.n) LS('sbDbN', String(o.n));
       document.querySelectorAll('#teamPick').forEach(function (e) { e.remove(); });   /* last turn's end card / "Now up" card */
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+      window.__dbTurnN = (window.__dbTurnN | 0) + 1;   /* turnpb: a new turn in a game kept open = a new "Play ball" */
       DB.on = true; window.__derbyOn = true; DB.st = null; DB.setup = false; DB.swung = null; DB.wait = 0; DB.strike = null; DB.contact = null; DB.liveDone = false; DB.moneyNow = false;
       window.__derbySetup();
       if (DB.st) { if (o.n) DB.st.N = o.n | 0; DB.st.over = false; LS('sbDerbyState', JSON.stringify(DB.st)); }
@@ -700,7 +709,7 @@ try{
   function show(){ if(document.getElementById('slowWarn') || (off() && !force)) return; try{ sessionStorage.setItem('sbSlowSeen','1'); }catch(e){}
     var st=document.getElementById('stage')||document.body, el=document.createElement('div'); el.id='slowWarn'; el.setAttribute('role','status');
     el.style.cssText='position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:45;background:rgba(20,40,80,.94);color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.45);max-width:min(560px,86%);box-shadow:0 4px 16px rgba(0,0,0,.6)';
-    el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light graphics</b> (top right), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
+    el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light</b> or <b>Extra Light</b> graphics (top bar), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
     st.appendChild(el);
     el.querySelector('#slowWarnX').onclick=function(e){ e.stopPropagation(); try{ if(el.querySelector('#slowWarnNo').checked) localStorage.setItem('sbSlowOff','1'); }catch(_){} el.remove(); };
     el.querySelector('#slowWarnNo').onchange=function(){ try{ if(this.checked) localStorage.setItem('sbSlowOff','1'); else localStorage.removeItem('sbSlowOff'); }catch(_){} };
@@ -819,13 +828,15 @@ try{ (function(){
   function add(){ var fb=document.getElementById('btnFlight'); if(!fb){ setTimeout(add,400); return; } if(document.getElementById('liteTop')) return;
     var css=document.createElement('style'); css.textContent='#liteTop{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e8edf2;font:600 12px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;align-self:center}#liteTop input{margin:0;cursor:pointer;accent-color:#ffd23f}';
     document.head.appendChild(css);
-    var l=document.createElement('label'); l.id='liteTop'; l.title='Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Saves and reloads the game.';
-    l.innerHTML='<input type="checkbox"'+(lite()?' checked':'')+'> Light Graphics';
-    var b=l.querySelector('input');
-    b.addEventListener('change',function(e){ e.stopPropagation(); try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.checked?'1':'0'); }catch(_){} location.reload(); });
+    /* xlite 2026-12-18 (DW): the box became a 3-way choice: Full / Light / Extra Light (work computers, weak graphics) */
+    css.textContent+='#liteTop select{width:auto!important;min-width:98px;background:#14203a;color:#e8edf2;border:1px solid rgba(255,255,255,.3);border-radius:5px;font:600 12px Inter,system-ui,sans-serif;padding:1px 3px;cursor:pointer}';
+    var l=document.createElement('label'); l.id='liteTop'; l.title='Graphics for slower computers. Light: smaller batter screen drawing, no flag animation, no smoothing on the field view. Extra Light (work computers, weak graphics): also half-size pictures and 30 frames a second. Saves and reloads the game.';
+    l.innerHTML='Graphics <select><option value="0">Full</option><option value="1">Light</option><option value="2">Extra Light</option></select>';
+    var b=l.querySelector('select'); b.value=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0));
+    b.addEventListener('change',function(e){ e.stopPropagation(); b.blur(); if(window.__setGfxLevel) window.__setGfxLevel(+b.value); else { try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.value!=='0'?'1':'0'); }catch(_){} location.reload(); } });
     ['keydown','pointerdown','mousedown','click'].forEach(function(t){ l.addEventListener(t,function(e){ e.stopPropagation(); }); });
     fb.after(l);
-    __every(function(){ try{ var c=lite(); if(b.checked!==c) b.checked=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
+    __every(function(){ try{ var c=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0)); if(b.value!==c && document.activeElement!==b) b.value=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
 })(); }catch(e){ console.error('litetop',e); }
 
@@ -864,7 +875,10 @@ try{ (function(){
   var BRK=function(){ return window.__BR; };
   var slug=function(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
   var wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
-  function talking(){ var B=BRK(); try{ return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); }catch(e){ return false; } }
+  function talking(){ var B=BRK(); try{ return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)) || lbTalk(); }catch(e){ return false; } }
+  /* oneVoice 2026-12-18 (DW: announcers talking over each other): wait for the lobby's Brodie too */
+  function lbTalk(){ try{ return window.parent!==window && !!(window.parent.__lbTalking && window.parent.__lbTalking()); }catch(e){ return false; } }
+  window.__lbTalk=lbTalk;
   function idle(cap){ var t0=Date.now(); return new Promise(function(res){ (function f(){ if(!talking() || Date.now()-t0>cap) return res(); setTimeout(f,120); })(); }); }
   function annOn(){ try{ return typeof ANN==='undefined' || ANN.on!==false; }catch(e){ return true; } }
   function useBr(){ var B=BRK(); try{ return !!(B && B.active && B.active()); }catch(e){ return false; } }
@@ -895,7 +909,7 @@ try{ (function(){
       if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
       if(saying) return;
-      if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+      if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
@@ -909,7 +923,7 @@ try{ (function(){
     if(busy) return; var t=words(); if(!t){ seen[k]=1; return; }
     if(typeof window.__dbIntro==='string' && window.__dbIntro.trim()) return;   /* the lobby's matchup intro goes first */
     D.wait=Math.max(D.wait||0, performance.now()+1500);
-    if(!(typeof PB!=='undefined' && PB.ok) || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
+    if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
     seen[k]=1; busy=true; (window.__annSay?window.__annSay(t):Promise.resolve()).then(function(){ busy=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){ busy=false; } }
   if(window.__every) window.__every(tick,200); else setInterval(tick,200);
 })();
@@ -918,6 +932,7 @@ try{ (function(){
 try{ (function(){ var K='sbKey4Said',   /* key4cut 2026-12-17 (DW): new line, so everyone hears it again */ day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
+    if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
     clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say("Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
@@ -935,3 +950,31 @@ try{ (function(){
       ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';
       if(id==='ctBox' && !inView(el)){ el.style.right='auto'; el.style.left='24px'; el.style.top='auto'; el.style.bottom='250px'; } }); }catch(e){} },400);
 })(); }catch(e){ console.error('[boxvis]',e); }
+
+/* turnpb 2026-12-18 (DW): "when it starts a new round after it loads it should say play ball when everything is loaded and stable and then pitch".
+   A new derby round (or a new lobby turn in a game kept open) holds the pitcher until the screen is up, not paused, past the lobby's start box
+   and drawing smoothly (last 20 frames under 50 ms), then shows Play Ball! with Brodie's call, then the first pitch (after any intro / wind call).
+   A freshly loaded page already gets the normal Play Ball, so a turn that starts within 6 s of it is left alone. */
+(function(){ var seen={}, st=null, fr=[], last=0, pbAt=0, sawPause=false;
+  function raf(t){ if(last) { fr.push(t-last); if(fr.length>20) fr.shift(); } last=t; requestAnimationFrame(raf); } requestAnimationFrame(raf);
+  function done(k){ seen[k]=1; st=null; window.__pbTurn=false; sawPause=false; }
+  /* DW 12-18 ("press here to start round long before the round had loaded in"): the lobby shows its start box only once this says the game is up and drawing smoothly */
+  window.__gameReady=function(){ try{ return typeof PB!=='undefined' && !!PB.ok && !window.__paused && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar') && fr.length>=20 && Math.max.apply(null,fr)<80; }catch(e){ return false; } };
+  function tick(){ try{ var now=performance.now(), pbOk=typeof PB!=='undefined' && PB.ok; if(pbOk && !pbAt) pbAt=now; if(window.__paused || document.hidden) sawPause=true;
+    var D=window.__DB, d=D&&D.st; if(!window.__derbyOn || !d || d.over || !d.list){ if(st) done(st.k); return; } var p=d.list[d.i]; if(!p) return;
+    var k=(window.__dbTurnN|0)+'|'+(d.round==null?'':d.round)+'|'+(d.tb==null?'':JSON.stringify(d.tb)); if(seen[k]) return;
+    if(!st || st.k!==k){ if(!pbOk) return; if((now-pbAt<6000 && !sawPause) || (p.sw|0)>0 || (d.i|0)>0 && d.round==null){ seen[k]=1; return; } st={k:k, t0:now}; }
+    window.__pbTurn=true; D.wait=Math.max(D.wait||0, now+1500);
+    if(window.__lbHold && !st.said) st.t0=now;   /* fix 12-18: the 20 s "say it anyway" clock starts after the start box, not while it is up */
+    if(st.said){ if(now-st.said>9000) done(k); return; }
+    var ok=!window.__paused && !window.__lbHold && !document.hidden && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar')
+      && fr.length>=20 && Math.max.apply(null,fr)<50 && now-st.t0>1200;
+    if(!ok && now-st.t0<20000) return;
+    st.said=now; var el=document.createElement('div'); el.className='playball pbPulse'; el.textContent='Play Ball!'; el.style.left=(innerWidth/2)+'px'; el.style.top=(innerHeight*0.17)+'px'; document.body.appendChild(el);
+    setTimeout(function(){ el.classList.add('go'); },2400); setTimeout(function(){ el.remove(); },3200);
+    var kk=k, fin=function(){ if(st && st.k===kk){ done(kk); var D2=window.__DB; if(D2) D2.wait=Math.max(D2.wait||0, performance.now()+900); } };
+    var pr=null; try{ pr=window.__annSay?window.__annSay('Play ball!'):null; if(!pr && typeof ANN!=='undefined') ANN.say('Play ball!', true); }catch(e){}
+    Promise.race([Promise.resolve(pr), new Promise(function(r){ setTimeout(r,4000); })]).then(function(){ setTimeout(fin, 1200); });
+    window.__pbTurnN=(window.__pbTurnN|0)+1; }catch(e){} }
+  if(window.__every) window.__every(tick,100); else setInterval(tick,100);
+})();

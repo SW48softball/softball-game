@@ -183,7 +183,11 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 .bk{display:flex;flex-direction:column;gap:14px}
 .bk .sec{border:1px solid #2a3c66;border-radius:10px;padding:10px;background:#0b1428}
 .bk .sec h4{margin:0 0 8px;font:700 17px "Barlow Condensed";letter-spacing:.03em;color:#fff;border-left:4px solid #c8102e;padding-left:8px}
-.bk .cols{display:flex;gap:12px;overflow-x:auto;align-items:stretch}
+.bk .cols{display:flex;gap:34px;overflow-x:auto;align-items:stretch;position:relative}
+.bk .cols>svg.bkSvg{position:absolute;left:0;top:0;pointer-events:none;z-index:0}.bk .cols>svg.bkSvg path{stroke:#6f8fd6;stroke-width:2;fill:none}.bk .col{z-index:1}.bkR{color:#9fb3d9;font-size:11px}
+/* DW 2026-12-17: chat column on the left, narrow live scores */
+@media (min-width:821px){#vEvent .grid{grid-template-columns:340px 1fr}#vEvent .grid>.card:nth-child(2){order:-1}}
+#vEvent #board{}#vEvent .grid>.card:first-child>table{max-width:720px}
 .bk .gm.bye{border-style:dashed;opacity:.85}
 .bk .col{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:160px;flex:1 1 0;position:relative;padding-top:20px}
 .bk .col .rh{position:absolute;top:0;left:0;font-size:11px;color:#9fb3d9;text-transform:uppercase;letter-spacing:.06em}
@@ -199,6 +203,17 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 .res div{padding:3px 0;font-size:14px}.res .w{color:#fff;font-weight:700}
 .champ{font-family:"Barlow Condensed";font-size:40px;color:var(--gold);text-align:center;margin:8px 0}
 .rtTab{font-size:13px;padding:3px 10px;opacity:.65}.rtTab.on{opacity:1;border-color:var(--gold);color:var(--gold)}
+#fHov{position:fixed;z-index:9999;display:none;pointer-events:none;background:#0d1117;border:2px solid #ffd13a;border-radius:10px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.7)}#fHov img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}#fHov .fhN{font-weight:700;font-size:18px;margin-top:6px;text-align:center}.fhD{color:#ffe27a;font-size:15px;text-align:center;margin:2px 0 2px}
+@keyframes meP{0%,100%{color:#ffd13a;text-shadow:0 0 0 rgba(255,209,58,0)}50%{color:#fff3b0;text-shadow:0 0 10px rgba(255,209,58,.95)}}
+.meP{animation:meP 1.4s ease-in-out infinite;font-weight:800}
+@keyframes gatePulse{0%,100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(255,209,58,.7)}50%{transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 14px rgba(255,209,58,0)}}
+.fLink{color:var(--gold);text-decoration:underline dotted;cursor:help}
+#hwWatch{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}#hwWatch .wBox{width:min(96vw,1400px);background:#0f1722;border:1px solid #2f4a85;border-radius:12px;padding:10px}#hwWatch .wBar{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:18px}#hwWatch .wWrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:8px}#hwWatch iframe{position:absolute;left:0;top:0;width:1680px;height:945px;border:0;background:#000;transform-origin:0 0}.wBtn{padding:1px 7px;font-size:12px;margin-left:6px;border-radius:6px}
+.macR{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(255,209,58,.1);font-size:16px;color:#ffe9a8}
+#siteStats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(255,209,58,.08);border:1px solid rgba(255,209,58,.35);font-size:18px;color:#e8edf5}#siteStats b{color:var(--gold);font-size:22px}
+#startGate{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;animation:gatePulse 1.2s ease-in-out infinite;font-size:28px;font-weight:800;padding:22px 34px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:manipulation}#startGate small{font-size:14px;font-weight:600;opacity:.85}
+.offRem{margin:6px 0;padding:5px 8px;border:1px solid #ffd13a;border-radius:6px;background:rgba(255,209,58,.12);color:#ffe27a;font-size:13px}
+.wnF{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wnF .fLink{width:150px;font-size:11px;line-height:1.25;cursor:zoom-in;text-decoration:none}.wnF img{width:150px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ffd13a;display:block;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -232,7 +247,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div class="card">
       <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button></div>
       <div id="edgeNote" title="The game draws most smoothly in Microsoft Edge on most computers" style="margin-top:10px;padding:6px 12px;border-radius:8px;background:#10304a;border:1px solid #2f7fb8;color:#cfe8ff;font-size:15px;text-align:center">💡 Works best in <b>Microsoft Edge</b> browser.</div>
-      <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button></div>
+      <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="linkBtn" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion box</button></div>
       <div id="offPromo" title="The official derby: every night at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:15px"></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
@@ -276,7 +291,10 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div id="myBar" style="margin-top:12px"></div>
     </div>
     <div class="card">
-      <h2 class="cond" style="font-size:22px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted" id="evOnCount"></span></h2>
+      <h2 class="cond" style="font-size:22px;margin-top:0">Event chat</h2>
+      <div class="chat" id="chat"></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
+      <h2 class="cond" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted" id="evOnCount"></span></h2>
       <div class="people" id="evOnList"></div>
       <button id="evInvite" style="margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
       <h2 class="cond" style="font-size:22px">Voice</h2>
@@ -291,9 +309,6 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
         <div class="muted" style="font-size:12px;margin-top:6px">Wear headphones so the game and other voices don't echo.</div>
         <div class="err" id="vErr"></div>
       </div>
-      <h2 class="cond" style="font-size:22px;margin-top:14px">Event chat</h2>
-      <div class="chat" id="chat"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
     </div>
   </div>
 </div>
@@ -356,16 +371,16 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" title="Every pitch is a strike, anywhere in the zone"><input id="cStrikes" type="checkbox" style="width:auto"> Strikes only (anywhere in the zone)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMoney" type="checkbox" style="width:auto"> Moneyball (one pitch worth 2)</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champions bonus points</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champ Stadium bonus points</label>
   </div>
-  <div class="muted dOnly" id="cBonusNote" style="font-size:13px;margin:-2px 0 8px;line-height:1.45"><b style="color:var(--gold)">Champions bonus points</b> (Champions Stadium only, added to a home run): hit any part of the middle scoreboard (clock tower included), the video board or the batter's eye = <b>+1</b>. Clear one of them = <b>+2</b>. No bonus for the flags or Helmer's Wall.
+  <div class="muted dOnly" id="cBonusNote" style="font-size:13px;margin:-2px 0 8px;line-height:1.45"><b style="color:var(--gold)">Champ Stadium bonus points</b> (Champ Stadium only): hit any part of the wall above the center field fence (the middle scoreboard and its clock tower, the batter's eye, the video board) = <b>+1</b>. Hitting the regular fence is no bonus. Clear one of them = <b>+2</b>. No bonus for the flags or Helmer's Wall.
   </div>
   <div class="row">
     <div><label for="cAnn">Announcer</label><select id="cAnn"><option value="brodie" selected>Brodie (pro voice)</option><option value="browser">Browser voice</option></select></div>
     <div><label for="cMusic">Derby music</label><select id="cMusic"><option value="0" selected>Off</option><option value="1">On</option></select></div>
     <div><label for="cCrowd">Crowd</label><select id="cCrowd"><option value="1" selected>On</option><option value="0">Off</option></select></div>
   </div>
-  <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's)</label>
+  <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> <span>Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's). <b>You, the host, hit as Macenko</b> (or pick the computer below).</span></label>
   <div class="row hide dOnly" id="cMacRow"><div><label for="cMacBy">Who hits as Macenko</label><select id="cMacBy"><option value="host">Me, the host (live, everyone watches: the champ hits first, then Macenko)</option><option value="cpu">The computer (in the champ's own game)</option></select></div></div>
   <div class="row dOnly"><div><label for="cHitPick">How players get hitters</label><select id="cHitPick" title="Pick Random Hitters: you (the host) click one button and everyone gets a random hitter from the list. Each player picks: a random order is drawn and each player picks his own hitter from the list, no two the same."><option value="random">Pick Random Hitters (the host clicks one button)</option><option value="draft">Each player picks his own hitter (random order, no two the same)</option></select></div></div>
   <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
@@ -399,7 +414,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div id="prOneRow" style="margin-top:8px"><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
   <div id="prMultiRow" class="hide" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label for="prN">Pitches per hitter</label><select id="prN"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div><button id="prClear" style="padding:4px 10px;font-size:13px">Clear all</button></div>
     <label style="margin-top:6px">Hitters (you hit for every ticked hitter)</label><div class="teams" id="prTeams" style="max-height:38vh;overflow:auto"></div></div>
-  <div style="margin-top:8px"><label for="prPark">Field</label><select id="prPark" title="The ballpark (Champions Stadium Built to start)"></select></div>
+  <div style="margin-top:8px"><label for="prPark">Field</label><select id="prPark" title="The ballpark (Champ Stadium to start)"></select></div>
   <div style="margin-top:8px"><label for="prBall">Ball</label><select id="prBall" title="The softball (Stadium to start)"></select></div>
   <div style="margin-top:8px"><label for="prPit">Pitcher</label><select id="prPit" title="Who pitches to you"></select></div>
   <div style="margin-top:8px;display:flex;gap:10px"><div style="flex:2"><label for="prWind">Wind</label><select id="prWind" title="The wind"></select></div><div style="flex:1" id="prMphRow"><label for="prMph">Speed</label><select id="prMph"></select></div></div>
@@ -431,7 +446,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   <div id="gameBox"><iframe id="game" allow="autoplay; fullscreen" title="Home Run Derby"></iframe></div>
   <div id="playWait"></div>
   <div id="peekBar"><span>⏸ Game paused · press S or Esc to go back</span><button id="peekBack">Back to hitting</button></div>
-  <div id="turnClock" class="hide" title="Each hitter has 5 minutes for his pitches. When time runs out he keeps the score he has."></div>
+  <div id="turnClock" class="hide" title="Each hitter has about 19 seconds a pitch plus 1 minute (8 pitches = 3:30). When time runs out he keeps the score he has."></div>
   <div id="loadTip" class="hide">🔊 Set the <b>All</b> volume slider at the top of the game to the level you like.<br>⚾ If the pitches don't look smooth, tick <b>Use Light Graphics</b> at the top, or try playing in <b>Microsoft Edge</b>, which often runs smoother.<br><span style="color:#9fb3d9;font-size:12px">During your turn, press <b>S</b> to see the scores and bracket (the game pauses).</span></div>
   <button id="playExit" title="Leave the lobby">✕ Exit</button>
   <button id="closeGame" title="Close the game and go back to the event screen. Your round stays open: click Back to my round to finish it.">✕ Close game</button>
@@ -445,7 +460,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
   </div>
 </div>
 
-<script src="pccheck.js?v=3"></script><script src="tips.js?v=1"></script>
+<script src="pccheck.js?v=5"></script><script src="tips.js?v=4"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -461,8 +476,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 202</div>
-<script type="module" src="lobby.js?v=202"></script>
-<div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 237</div>
+<script type="module" src="lobby.js?v=237"></script>
+<div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
+<script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
 </html>

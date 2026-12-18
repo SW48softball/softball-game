@@ -67,11 +67,11 @@ window.__ldp&&__ldp(92)
 /* ==== v518 script 71: DW 2026-12-02: derby crowd ==== */
 try{
 /* DW 2026-12-02: derby crowd */
-(function(){ if(!window.__derbyOn) return; const B=(window.__PARKS_BASE||'')+'sounds/crowd/', pick=a=>a[Math.floor(Math.random()*a.length)];
+(function(){ if(!window.__derbyOn && !window.__bpOn) return; const B=(window.__PARKS_BASE||'')+'sounds/crowd/'   /* bpcheer 2026-12-17 (DW): batting practice gets the home run cheer too (no crowd loop) */, pick=a=>a[Math.floor(Math.random()*a.length)];
   const MED=['cheer_med_1','cheer_med_2'], BIG=['cheer_big_1','cheer_big_2','cheer_big_3'], DER=['derby_cheer_1','derby_cheer_2','derby_cheer_3','derby_cheer_4','derby_cheer_5','derby_cheer_6'];
   const loop=new Audio(B+'crowd_loop.mp3?v=340'); loop.loop=true; loop.volume=0.32; loop.preload='auto'; let on=false;
   window.__dbLive=window.__dbLive||(()=>!document.querySelector('#teamPick.home')&&!document.getElementById('capWrap')&&!document.getElementById('capTour')&&!document.getElementById('capStart'));
-  const go=()=>{ if(on||!window.__dbLive()) return; on=true; loop.play().catch(()=>{ on=false; }); }; __every(go,700);
+  const go=()=>{ if(on||!window.__derbyOn||!window.__dbLive()) return; on=true; loop.play().catch(()=>{ on=false; }); }; __every(go,700);
   ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,go,{capture:true}));
   setTimeout(go,500);   /* the Play Ball press usually lets it start at once */
   __every(()=>{ try{ const hush=document.hidden || window.__paused; if(hush && !loop.paused) loop.pause(); else if(!hush && on && loop.paused) loop.play().catch(()=>{}); }catch(e){} },500);
@@ -79,7 +79,7 @@ try{
   const cheer=d=>{ try{ const n='crowd_cheer',   /* DW 2026-12-02: for now the crowd cheer for every home run */ a=new Audio(B+n+'.mp3'); a.volume=d<400?0.75:0.95; a.play().catch(()=>{});
       loop.volume=0.2; setTimeout(()=>{ loop.volume=0.32; },4000); }catch(e){} };
   window.__dbCheer=cheer;
-  const _ar=applyRunners; applyRunners=function(res){ try{ if(window.__derbyOn && res && res.hr && !res.foul && !(window.__lastFl && window.__lastFl.__cheer) && performance.now()-lastFly>8000){ lastFly=performance.now(); cheer(res.dist|0); } }catch(e){} return _ar.apply(this,arguments); };
+  const _ar=applyRunners; applyRunners=function(res){ try{ if((window.__derbyOn||window.__bpOn) && res && res.hr && !res.foul && !(window.__lastFl && window.__lastFl.__cheer) && performance.now()-lastFly>8000){ lastFly=performance.now(); cheer(res.dist|0); } }catch(e){} return _ar.apply(this,arguments); };
 })();
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #71]",e); }
@@ -291,7 +291,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=589'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=630'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -555,6 +555,9 @@ try{
   const tap=k=>{ send('keydown',k); send('keyup',k); }, held={};
   function hold(k,on){ if(!!held[k]===on) return; held[k]=on; send(on?'keydown':'keyup',k); }
   const SWING={0:'0',1:'8',2:'2',3:'5',4:'4',5:'6',6:'3'};   /* key4cut: LB = Cut/Backspin Power, now key 4 */   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
+  /* padderby 2026-12-18 (DW: "Do we need to change buttons for the controller?"): the derby has no line drive (0) or pull/push for hit (6),
+     so there A = Power to LF (7) and RB = Power to RF (9); everything else stays */
+  const SWING_DB={0:'7',1:'8',2:'2',3:'5',4:'4',5:'9',6:'3'};
   const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
   let prev=[], toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
@@ -573,10 +576,24 @@ try{
       hold('ArrowUp',up && !dn); hold('ArrowDown',dn && !up);
       hold('ArrowLeft',lf && !rt); hold('ArrowRight',rt && !lf); return; }
     ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(k=>hold(k,false));
-    for(const i in SWING) if(down(+i)) tap(SWING[i]);
+    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)) tap(SW[i]);
     if(down(7)){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
     if(down(11)) tap('F'); }
   requestAnimationFrame(frame);
+  /* padmap 2026-12-18 (DW: "do the controller players get a button map on the screen like the keypad does?"): while a controller is connected,
+     a small button map shows bottom left with what each button swings right now (derby or game, righty or lefty names) */
+  const BTN=['A','B','X','Y','LB','RB','LT'], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
+  const nameOf=k=>{ try{ for(const v of Object.values(SWINGS)) if(String(v.key)===String(k)) return v.name; }catch(e){} return 'key '+k; };
+  let last='';
+  __every(()=>{ try{ let g=null; try{ g=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean)[0]:null; }catch(e){}
+      if(window.__padTest) g=g||{};
+      let el=document.getElementById('padMap'); const fv=document.querySelector('#field3d.show'), show=!!g && !fv && !window.__playLive;
+      if(!show){ if(el) el.style.display='none'; return; }
+      const SW=window.__derbyOn?SWING_DB:SWING, rows=BTN.map((b,i)=>'<div><b style="background:'+(COL[b]||'#2a3442')+'">'+b+'</b>'+nameOf(SW[i])+'</div>').join('')
+        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">Start = pause · Back = all keys</div>';
+      if(!el){ el=document.createElement('div'); el.id='padMap'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;background:rgba(8,14,24,.86);border:1px solid #3b4a5e;border-radius:10px;padding:7px 10px;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none;line-height:1.5';
+        const st=document.createElement('style'); st.textContent='#padMap b{display:inline-block;min-width:26px;margin-right:7px;padding:0 4px;border-radius:9px;text-align:center;color:#fff;font-weight:800;font-size:12px}#padMap .pmF{color:#9fb0c4;font-size:11px;margin-top:3px}#padMap .pmT{color:#ffd24a;font-size:12px;margin-bottom:2px}'; document.head.appendChild(st); document.body.appendChild(el); }
+      const h='<div class="pmT">🎮 CONTROLLER</div>'+rows; if(h!==last){ last=h; el.innerHTML=h; } el.style.display='block'; }catch(e){} },500);
 })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #101]",e); }
 /* ==== v518 script 102: hilopct 2026-12-05: high/low keys hit a set strike % by Control level and wind speed ==== */
