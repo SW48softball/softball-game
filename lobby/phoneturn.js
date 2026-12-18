@@ -42,7 +42,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => Math.max(60e3, Math.ceil(Math.max((T && T.pitches) || 8, T && T.extra ? ((T.base ? T.base.sw | 0 : 0) + maxSwT + 1) : 0) * 18750 / 5000) * 5000);   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; };   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
   ready = (async () => {

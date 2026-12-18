@@ -530,7 +530,7 @@ function drawEvent0() {
     $('hStart').disabled = r < 0 ? (n < needN || (selfPick && Object.keys(players).some(u => !assign[u]))) : false;   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone);
     $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick ? 'Start the hitter draft, then start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
-      : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch); "End round now" ends it sooner. Both count what they have.' : '';
+      : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
     if (between && autoNext.key !== akey) { clearInterval(autoNext.iv); autoNext = { key: akey, at: Date.now() + AUTO_MS, iv: setInterval(() => {
@@ -668,7 +668,7 @@ async function macAbandon(why) { if (!cur || !cur.data) return; const d = cur.da
 const ROUND_MAX = 5 * 60e3, TB_ROUND_MAX = 75e3, TB_TURN_MS = 60e3;
 /* turnclock 2026-12-17 (DW): "Base the time needed for each round off of how many pitches. So for 8 pitches 2.5 minutes is enough."
    A turn = 18.75 s a pitch (rounded up to 5 s, at least 1 minute); the round ends 45 s after that (time to load the game). */
-const turnFor = n => Math.max(60e3, Math.ceil((n || 8) * 18750 / 5000) * 5000), LOAD_MS = 60e3;
+const turnFor = (n, extra) => Math.max(60e3, Math.ceil((n || 8) * 18750 / 5000) * 5000) + 60e3 + (extra | 0) * 20e3, LOAD_MS = 60e3;   /* DW 12-18: "immediately add one minute to all round timers"; each extra swing from a last-ball homer adds 20 s */
 const roundMaxOf = st => window.__lbRoundMax || (turnFor(st && st.tb ? tbN(st) : (((cur && cur.data && cur.data.config) || {}).pitches || 8)) + LOAD_MS);
 /* DW 12-17: players who are done see how long the round has left on the event page */
 setInterval(() => { try { const el = $('rndLeft'); if (!el) return; const st = cur && cur.data && cur.data.state || {};
@@ -2411,7 +2411,7 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    The clock shows bottom centre. S in the derby pauses the game and shows the event page (scores, bracket or standings); S or Esc goes back.
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
-const turnMs = () => playing ? turnFor(Math.max(playing.pitches, playing.extra ? ((playing.row || {}).sw | 0) + 1 : 0)) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
+const turnMs = () => playing ? turnFor(playing.pitches, playing.extra ? Math.max(0, ((playing.row || {}).sw | 0) + 1 - (playing.pitches | 0)) : 0) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
 const turnLeft = () => playing && playing.t0 ? turnMs() - (Date.now() - playing.t0) : turnMs();
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
@@ -2456,7 +2456,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '165';
+const PTV = '166';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
@@ -2583,7 +2583,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 223, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 224, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2604,7 +2604,7 @@ async function whatsNew(force) { if (playing) return;
     '<div style="margin-top:6px"><b>Champions:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself. New Softball Center and SW48 banners. 14 new turf colours in Build Field.</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>Leave the event page during your round and you forfeit it</b> (about 15 seconds). If both players in a game left, nobody gets a hit-off.</li>' +
-    '<li><b>Round time</b> is about 19 seconds a pitch (8 pitches = 2.5 minutes). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
+    '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; each extra swing from a last-ball homer adds 20 seconds). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you.</li>' +
     '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li>' +
