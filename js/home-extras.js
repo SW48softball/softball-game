@@ -35,7 +35,7 @@ try{
 (function(){
   const DIR='parks/pics/';
   /* fieldpics 2026-12-18: bump a field's number when its pictures are re-shot, so browsers fetch the new ones */
-  window.__PICV=window.__PICV||{ana:2,arl:2};
+  window.__PICV=window.__PICV||{ana:2,arl:2,cle:2};
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
