@@ -76,7 +76,7 @@
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
-  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); }   /* let the game show "N HOME RUNS" first */
+  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 8500); }); }   /* let the game show "N HOME RUNS" first */
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now();
   if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ Press here or hit Enter to start your round<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in 60 s</small>';
