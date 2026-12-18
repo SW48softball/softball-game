@@ -92,7 +92,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Drew Irvine",
 "Misael Tavarez",
 "Cole Campbell",
-"Cody Anthony"
+"Cody Anthony",
+"Sarah Davis"
 ]
 ]
 ],
