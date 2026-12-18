@@ -80,6 +80,7 @@ const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
    PARK_EDITS = the published settings everyone gets; DW's own saved tries (localStorage sbParkEdit) and the editor's live preview (window.__PARKEDIT) go on top. */
 const PARK_EDITS={   /* fields DW edited for everyone (Edit a field > Copy settings) */
   ana:{turf:"std",pat:"bands",board:"lc",flagA:17,flagR:40},   /* DW 2026-12-18 */
+  arl:{turf:"rbrown",pat:"wave",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
 };
 const PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
 if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); }
