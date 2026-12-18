@@ -30,11 +30,25 @@ export function cpBuild(uids, kind = 'compass') {
   const WL = build(seedOrder(size).map(s => ({ e: s - 1 })), 'E');
   const eFin = cp.m.filter(m => m.br === 'E').pop(); if (kind !== 'compass') eFin.ch = 1;
   if (kind === 'double') {   /* losers bracket: winners-bracket round 1 losers pair up, then each later round's losers drop in */
-    let cur = [], rd = 1; const pair = a => { const nx = []; for (let i = 0; i < a.length; i += 2) nx.push({ m: mk('L', rd, a[i], a[i + 1]).id, t: 'W' }); rd++; return nx; };
-    cur = WL[0].length >= 2 ? pair(WL[0]) : WL[0].slice();
-    for (let i = 1; i < WL.length; i++) { const dr = i % 2 ? WL[i].slice().reverse() : WL[i];   /* reversed every other round so a rematch comes as late as possible */
-      const nx = []; for (let j = 0; j < cur.length; j++) nx.push({ m: mk('L', rd, cur[j], dr[j]).id, t: 'W' }); rd++; cur = nx;
-      if (i < WL.length - 1 && cur.length > 1) cur = pair(cur); }
+    /* DW 2026-12-18: drop pattern chosen so two hitters who already met in the winners bracket can't meet again in the losers bracket
+       until its last rounds (where it can't be helped). Each losers slot keeps the bracket lines its hitters could come from
+       ([line, round lost]); two hitters met before if their lines join at or below the round either of them lost in. */
+    const met = (A, B) => A.some(([p, rp]) => B.some(([q, rq]) => { let r = 0, x = p, y = q; while (x !== y) { x >>= 1; y >>= 1; r++; } return r <= Math.min(rp, rq); }));
+    const from = (i, j) => { const w = 1 << (i + 1), o = []; for (let p = j * w; p < (j + 1) * w; p++) o.push([p, i + 1]); return o; };
+    let cur = [], org = [], rd = 1; const pair = a => { const nx = []; for (let i = 0; i < a.length; i += 2) nx.push({ m: mk('L', rd, a[i], a[i + 1]).id, t: 'W' }); rd++; return nx; };
+    const pairO = o => { const nx = []; for (let i = 0; i < o.length; i += 2) nx.push(o[i].concat(o[i + 1])); return nx; };
+    if (WL[0].length >= 2) { cur = pair(WL[0]); org = pairO(WL[0].map((x, j) => from(0, j))); } else { cur = WL[0].slice(); org = [from(0, 0)]; }
+    for (let i = 1; i < WL.length; i++) { const n = WL[i].length, last = i === WL.length - 1;
+      /* try the usual patterns (reversed first, then halves/quarters swapped) and keep the one with the fewest possible rematches */
+      let best = null;
+      for (let c = 0; c < n; c++) for (const rev of [1, 0]) { const perm = [...Array(n).keys()].map(j => (rev ? n - 1 - j : j) ^ c);
+        const o = org.map((x, j) => x.concat(from(i, perm[j])));
+        let bad = 0; org.forEach((x, j) => { if (met(x, from(i, perm[j]))) bad += 10; });
+        if (!last && o.length > 1) for (let j = 0; j < o.length; j += 2) if (met(o[j], o[j + 1])) bad++;
+        if (!best || bad < best.bad) best = { bad, perm, o }; if (!bad) break; }
+      const dr = best.perm.map(j => WL[i][j]);
+      const nx = []; for (let j = 0; j < cur.length; j++) nx.push({ m: mk('L', rd, cur[j], dr[j]).id, t: 'W' }); rd++; cur = nx; org = best.o;
+      if (!last && cur.length > 1) { cur = pair(cur); org = pairO(org); } }
     delete eFin.ch;
     const g1 = mk('G', 1, { m: eFin.id, t: 'W' }, cur[0]); g1.ch = 1;
     const g2 = mk('G', 2, { m: g1.id, t: 'W' }, { m: g1.id, t: 'L' }); g2.ch = 1; g2.reset = 1; }
