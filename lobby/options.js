@@ -155,23 +155,23 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ],
 [
 "cs3",
-"Champions Stadium (Built) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+"Champ Stadium (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
 "csReal",
-"Champions Stadium (Real photo) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+"Champ Stadium (Real photo) (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
 "cs2Real",
-"Champions Stadium (Real, worn grass) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+"Champ Stadium (Real, worn grass) (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
 "cs4",
-"Champions Stadium (Real) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+"Champ Stadium (Real) (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
 "cs",
-"Champions Stadium (Transformed) (LF-335, LC-380, CF-400, RC-380, RF-324)"
+"Champ Stadium (Transformed) (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
 "cleReal",

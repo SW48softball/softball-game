@@ -516,7 +516,7 @@ function showHome(start){ let w=$('teamPick'); if(w) w.remove(); const D=documen
           if(C.roof){ wt=C.city+': no wind'; } else { mph=Math.round(C.mph[m]*(/^night/.test(pk)?0.8:1)); a=C.from[m]+180-C.brg; a=((a%360)+540)%360-180; wt='Real wind: about '+mph+' mph, usually '+windWords(a); } }catch(e){ wt='Real wind'; } }
       const logo=n=>(typeof teamLogoKey==='function'&&teamLogoKey(n))?teamLogoImg(n,'64px').replace('margin-right:.4em;',''):'<span class="mono">'+n.split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase()+'</span>';
       const spot=(sel,id)=>{ const row=q(sel).closest('label'); let e=row.querySelector('#'+id); if(!e){ e=document.createElement('span'); e.id=id; e.className='hsInl'; row.appendChild(e); } return e; };
-      spot('#hsPark','hsFldPic').innerHTML='<img class="fld" alt="" src="'+PB_+'parks/pics/'+pk+'_field.jpg" onerror="this.onerror=null;this.src=\''+PB_+'parks/pics/'+pk+'_plate.jpg\'">';
+      spot('#hsPark','hsFldPic').innerHTML='<img class="fld" alt="" src="'+PB_+'parks/pics/'+pk+'_field.jpg'+((window.__PICV||{})[pk]?'?v='+window.__PICV[pk]:'')+'" onerror="this.onerror=null;this.src=\''+PB_+'parks/pics/'+pk+'_plate.jpg\'">';
       { q('#hsBall').style.setProperty('max-width','calc(100% - 200px)','important'); q('#hsBall').style.setProperty('min-width','0','important'); q('#hsBall').closest('label').style.flexWrap='nowrap'; const e=spot('#hsBall','hsBallPic'); if(!e.contains(ballCv)) e.appendChild(ballCv); ballCv.style.width=ballCv.style.height='52px'; drawBall(); }
       spot('#hsVis','hsVisLogo').innerHTML=logo(vis); spot('#hsHome','hsHomeLogo').innerHTML=logo(hom);
       { const st=q('#hsDateRow').parentNode; let e=st.querySelector('#hsWindPic'); if(!e){ e=document.createElement('div'); e.id='hsWindPic'; e.className='hsWindPic'; st.insertBefore(e,q('#hsDateRow')); } e.innerHTML=flagSvg(a,mph)+'<span>'+wt+'</span>'; } };
@@ -597,7 +597,7 @@ setTimeout(()=>{ try{ const ng=$('btnNewGame'); if(ng && !$('btnHome')){ const b
 try{ const pw=JSON.parse(sessionStorage.getItem('sbHomeWind')||'null'); if(pw){ sessionStorage.removeItem('sbHomeWind'); setTimeout(()=>{ try{ const wr=$('windRange'), wc=$('wxChange'); wr.value=pw.mph; wr.dispatchEvent(new Event('input')); wc.value=pw.chg; wc.dispatchEvent(new Event('input')); }catch(e){} },300); } }catch(e){}
 /* derby2_2026-11-24 (DW 2026-11-24): Home Run Derby options.
    - Points: a home run = 1 point. Moneyball option: one pitch per hitter is the moneyball; a home run on it = 2 points.
-   - Champions bonus option (Champions Stadium only): hit the flags or the center field wall, or clear Helmer's Wall = +1;
+   - Champions bonus option (Champ Stadium only): hit the flags or the center field wall, or clear Helmer's Wall = +1;
      clear the center field wall or the flags = +2.
    - Same pitches option (on by default): every hitter in a round gets the same pitches, in a different order.
    - Pitches per hitter (12 by default).
@@ -964,7 +964,7 @@ function dbOpts(){ const wrap=$('hsDerby'); if(!wrap || wrap.querySelector('#hsD
    +chk('hsDbSame','Same pitches for everyone',LSg('sbDbSame')!=='0','Every hitter in a round gets the same pitches, just not in the same order')
    +chk('hsDbExtra','Last-ball homer keeps him hitting',LSg('sbDbExtra')==='1','Hit a home run on your last ball and you get another pitch, and another, until you make an out. Moneyball is off when this is on')
    +chk('hsDbMoney','Moneyball (worth 2)',LSg('sbDbMoney')==='1','One pitch to each hitter is the moneyball: a home run on it is worth 2 points')
-   +chk('hsDbBonus','Champions bonus points',LSg('sbDbBonus')==='1','Champions Stadium only: hit the wall above the center field fence (scoreboard, clock tower, batter\'s eye, video board) = 1 point; clear it = 2 points. The regular fence is no bonus');
+   +chk('hsDbBonus','Champ Stadium bonus points',LSg('sbDbBonus')==='1','Champ Stadium only: hit the wall above the center field fence (scoreboard, clock tower, batter\'s eye, video board) = 1 point; clear it = 2 points. The regular fence is no bonus');
   anchor.after(box);
   const note=wrap.querySelector('.hsNote:last-of-type'); const fixNote=()=>{ const n=$('hsDbN').value; wrap.querySelectorAll('.hsNote').forEach(x=>{ x.innerHTML=x.innerHTML.replace(/Each hitter gets \d+ pitches/,'Each hitter gets '+n+' pitches'); }); };
   const sync=()=>{ const f=$('hsDbFmt').value; $('hsDbBrRow').classList.toggle('hide',f!=='bracket'&&f!=='compass'); $('hsDbTmRow').classList.toggle('hide',f!=='teams');
