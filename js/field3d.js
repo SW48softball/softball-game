@@ -108,7 +108,7 @@ const REPLAY3D=(()=>{ try{ return localStorage.getItem('sbReplay')==='1'; }catch
 const PX_BUDGET=1920*1080*1.05; function capPR(pr){ const w=canvas.clientWidth||window.innerWidth, h=canvas.clientHeight||window.innerHeight; return Math.min(pr, Math.sqrt(PX_BUDGET/Math.max(1,w*h))); }   /* never more than about a 1920x1080 picture */
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;   /* the sandbox records it for replays */
 renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
-{ try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} }   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
+{ try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} } if(window.__XLITE) renderer.setPixelRatio(0.6);   /* xlite 2026-12-18: Extra Light draws the 3D park at 0.6x */   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(PARK.day?0xa9c8e8:0x000000);
@@ -5037,7 +5037,7 @@ let last=performance.now(), resultShown=false;
 /* DW 2026-11-18 (field too jerky): if frames run slow while the park is on screen, draw it at a lower resolution until it's smooth */
 const ADAPT={dts:[], low:0, fast:0, quietUntil:0};
 window.document.addEventListener('visibilitychange',()=>{ ADAPT.dts.length=0; ADAPT.quietUntil=performance.now()+3000; last=performance.now(); });   // coming back to the game: the first frames are slow while the browser wakes up, don't judge on them
-function adaptRes(ms){ if(LITE || !(ACTIVE||!EMBED) || ms<=0 || ms>500) return; const A=ADAPT; A.dts.push(ms); if(A.dts.length<40) return;
+function adaptRes(ms){ if(LITE || window.__XLITE || !(ACTIVE||!EMBED) || ms<=0 || ms>500) return; const A=ADAPT; A.dts.push(ms); if(A.dts.length<40) return;
   const s=A.dts.slice().sort((a,b)=>a-b), med=s[20]; A.dts.length=0; const pr=renderer.getPixelRatio();
   /* DW 2026-11-19 (graphics blurry): never below one picture pixel per screen pixel, and back up to full sharpness once frames are quick again */
   const top=window.__phone?1:Math.min(window.__EMBED__?1.5:2, window.devicePixelRatio||1), floor=Math.min(1,top);   /* phonemem2 2026-12-13 */
@@ -5055,7 +5055,7 @@ function derbyRep(fl,t,now){ try{ if(!window.__derbyOn||!fl||fl.rep||!fl.hr||fl.
   tag.textContent='REPLAY \u00b7 OVER '+nm.toUpperCase(); D.body.appendChild(tag);
   const iv=setInterval(()=>{ if(flight!==fl){ clearInterval(iv); camMode=pm; window.__playLive=false; tag.remove(); } },100);
   return true; }catch(e){ console.error('derbyRep',e); return false; } }   /* DW 2026-12-02 */
-function frame(now){ if(window.__pzSkip && window.__pzSkip('f3d')){ requestAnimationFrame(frame); return; } try{ frameBody(now); }catch(e){ console.error('FRAME '+e.message+' | '+String(e.stack).slice(0,400)); requestAnimationFrame(frame); } }   /* a slip in one frame never freezes the park */
+function frame(now){ if(window.__pzSkip && window.__pzSkip('f3d')){ requestAnimationFrame(frame); return; } if(window.__XLITE){ if(now-(frame.__xl||0)<29){ requestAnimationFrame(frame); return; } frame.__xl=now; }   /* xlite 2026-12-18: 30 frames a second (ball flight and fielders run on the clock, so nothing changes but smoothness) */ try{ frameBody(now); }catch(e){ console.error('FRAME '+e.message+' | '+String(e.stack).slice(0,400)); requestAnimationFrame(frame); } }   /* a slip in one frame never freezes the park */
 function frameBody(now){
   adaptRes(now-last); const dt=Math.min(0.05,(now-last)/1000)*(window.__slowMo||1); last=now;
   if(DEF.on && !flight){ try{ defStep(now,dt); }catch(e){ console.error('practice',e); DEF.on=false; } }
