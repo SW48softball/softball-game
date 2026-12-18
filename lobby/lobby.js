@@ -252,10 +252,10 @@ const evTip = { eid: null, cache: {} };
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
 const evTipHide = () => { evTip.eid = null; const t = $('evTip'); if (t) t.style.display = 'none'; };
-document.addEventListener('mousedown', evTipHide, true);
-setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') return; const v = $('vLobby'), row = document.querySelector('#evList .ev:hover');
+document.addEventListener('mousedown', e => { if (e.target && e.target.closest && e.target.closest('#evTip')) return; evTipHide(); }, true);   /* DW 2026-12-18: the box can be hovered and scrolled */
+setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') return; const v = $('vLobby'), row = document.querySelector('#evList .ev:hover'), onTip = t.matches(':hover') || Date.now() < (evTip.grace || 0);
   let busy = true; try { busy = !!(playing || hrPrac); } catch (e) { }
-  if (busy || !row || !v || v.classList.contains('hide') || v.offsetParent === null || (evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
+  if (busy || (!row && !onTip) || !v || v.classList.contains('hide') || v.offsetParent === null || (row && evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
 function drawLobby() { if (window.__phOn || hrPrac) return;
   { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
     const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running');
@@ -296,7 +296,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
       t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
       { const pk = ((cfg.setup || {}).park); if (pk && FIELD_PICS.has(pk)) t.insertAdjacentHTML('beforeend', '<img src="' + fPic(pk) + '" alt="" style="display:block;width:360px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--line)">'); }   /* DW 2026-12-18: the field picture right in the hover box (the box can't be hovered itself) */
       t.style.display = 'block'; const w = t.offsetWidth, h = t.offsetHeight; let x = r.right + 10, y = r.top; if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10); if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; const im = t.querySelector('img'); if (im && !im.complete) im.onload = () => { if (t.style.display === 'none') return; const h2 = t.offsetHeight; if (y + h2 > innerHeight - 8) t.style.top = Math.max(8, innerHeight - h2 - 8) + 'px'; }; };
-    row.onmouseleave = () => { evTip.eid = null; $('evTip').style.display = 'none'; }; });
+    row.onmouseleave = () => { evTip.grace = Date.now() + 600; const k = evTip.eid; setTimeout(() => { const t = $('evTip'); if (evTip.eid === k && t && !t.matches(':hover') && !document.querySelector('#evList .ev:hover')) evTipHide(); }, 600); }; });   /* DW 2026-12-18: 0.6 s to move the mouse into the box */
   $('evList').querySelectorAll('button[data-live]').forEach(b => b.onclick = () => openWatch(b.dataset.live));
   drawWatch();
   $('evList').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => deleteEvent(b.dataset.del, (lobbyEvents[b.dataset.del] || {}).name));
@@ -471,6 +471,7 @@ function drawEvent0() {
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {}, isHost = ev.host === me.uid;
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
   { const nP = Object.keys((cur.data || {}).players || {}).length; $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '') + (nP ? ' (' + nP + ')' : ''); $('evTitle').title = nP + ' players in this event'; }   /* DW 2026-12-17: how many are in it */
+  try { hoTop(d, st, ev); } catch (x) { console.warn('hoTop', x); }
   { let eb = $('ehBox'); const tb = $('board').closest('table'); if (!eb && tb) { eb = document.createElement('div'); eb.id = 'ehBox'; eb.style.cssText = 'margin:8px 0;color:#ffb4a8;font-weight:600'; tb.after(eb); } if (eb) { const h = ehLines(d, st); if (eb.innerHTML !== h) eb.innerHTML = h; } }   /* earlyhit */
   const r = st.round ?? -1;
   const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
@@ -748,6 +749,34 @@ function ehLines(d, st) { if (st.tb || !st.eh || !st.cp) return ''; const P = d.
   return Object.entries(st.eh).map(([id, e]) => { const m = st.cp.m[id]; if (!m || !e) return ''; const k = st.round + 'e' + id + '_' + e.lv, sk = (d.scores || {})[k] || {}, x = sk[m.A] || {}, y = sk[m.B] || {};
     if (e.w != null) { const t = (e.tbs || [])[(e.tbs || []).length - 1] || [0, 0]; return '<div>⚔ Game ' + m.g + ' hit-off: <b>' + nm(e.w ? m.B : m.A) + '</b> wins ' + t[e.w] + '-' + t[1 - e.w] + (e.ff ? ' (no swings)' : '') + '</div>'; }
     return '<div>⚔ Game ' + m.g + ' tied, hit-off now' + (e.lv > 1 ? ' (#' + e.lv + ')' : '') + ': ' + nm(m.A) + ' ' + PTS(x) + (x.done ? ' ✓' : '') + ', ' + nm(m.B) + ' ' + PTS(y) + (y.done ? ' ✓' : '') + '</div>'; }).join(''); }
+/* hotop 2026-12-18 (DW): "when there is a hitoff others in the event don't know that's what is going on. The hitoff has to be at the top so they
+   can see it, put in the chat what is going on, and have the announcer say there is one hitoff or two hitoffs." */
+function hoList(d, st) { const out = []; if (!st || st.status !== 'hitting' || !st.cp || st.mac) return out; const cp = st.cp;
+  if (st.tb) { const sk = (d.scores || {})[skOf(st)] || {}; for (const id of st.tb.mids || []) { const m = cp.m[id]; if (m) out.push({ id: 'tb' + st.round + '_' + st.tb.level + '_' + id, m, x: sk[m.A] || {}, y: sk[m.B] || {}, lv: st.tb.level, big: st.tb.big }); } }
+  else for (const [id, e] of Object.entries(st.eh || {})) { if (!e || e.w != null) continue; const m = cp.m[id]; if (!m) continue; const sk = (d.scores || {})[st.round + 'e' + id + '_' + e.lv] || {}; out.push({ id: 'eh' + st.round + '_' + e.lv + '_' + id, m, x: sk[m.A] || {}, y: sk[m.B] || {}, lv: e.lv, big: e.big }); }
+  return out; }
+let hoSaid = '', hoSayAt = 0;
+function hoTop(d, st, ev) { const L = hoList(d, st), P = d.players || {}, A = d.assign || {};
+  const nm = u => esc((P[own(u)] || {}).name || '?'), hit = u => esc(A[u] || '');
+  let el = $('hoTop'); if (!el) { el = document.createElement('div'); el.id = 'hoTop'; el.style.cssText = 'margin:0 0 10px;padding:10px 14px;border:2px solid #ff6b6b;border-radius:10px;background:#2a1014;color:#ffe2de;font-weight:700'; const top = $('evTitle').closest('.top'); (top || $('evTitle')).after(el); }
+  const nTxt = L.length === 1 ? 'ONE HIT-OFF GOING ON' : L.length + ' HIT-OFFS GOING ON';
+  const h = !L.length ? '' : '<div style="font:800 22px Barlow Condensed,system-ui,sans-serif;color:#ff6b6b;letter-spacing:.5px">⚔ ' + nTxt + '</div>' + L.map(o => {
+      const N = o.big ? BIG_SW : tbSw(o.lv), sw = q => (q.done ? 'done' : (q.sw | 0) + '/' + N);
+      return '<div style="margin-top:4px">Game ' + o.m.g + (o.lv > 1 ? ' (hit-off #' + o.lv + ')' : '') + ': ' + nm(o.m.A) + ' <span class="muted">(' + hit(o.m.A) + ')</span> <b style="color:#f5c84b">' + PTS(o.x) + '</b> <span class="muted" style="font-size:12px">' + sw(o.x) + '</span>'
+        + ' &nbsp;vs&nbsp; ' + nm(o.m.B) + ' <span class="muted">(' + hit(o.m.B) + ')</span> <b style="color:#f5c84b">' + PTS(o.y) + '</b> <span class="muted" style="font-size:12px">' + sw(o.y) + '</span></div>'; }).join('')
+    + '<div class="muted" style="font-size:12px;margin-top:4px;font-weight:400">' + (L[0].big ? BIG_SW + ' pitches each with a moneyball; still tied = the longest home run wins.' : 'A tied game is settled by a hit-off: ' + swTxt(L[0].lv) + ' each.') + ' The rest of the event waits for it.</div>';
+  if (el.innerHTML !== h) el.innerHTML = h; el.style.display = L.length ? '' : 'none';
+  const key = L.map(o => o.id).sort().join(',');
+  if (!L.length) { hoSaid = ''; return; }
+  /* the announcer, once per new hit-off, for everyone who is not hitting right now */
+  if (key !== hoSaid) { const prev = new Set(hoSaid.split(',').filter(Boolean)), fresh = L.filter(o => !prev.has(o.id)); hoSaid = key;
+    if (fresh.length && !playing && Date.now() - hoSayAt > 15e3) { hoSayAt = Date.now(); window.__lbHoSaid = (window.__lbHoSaid | 0) + 1;
+      if (!SIM) try { const a = new Audio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'); a.volume = 1; a.play().catch(() => { }); } catch (x) { } }
+    /* the host's page writes one chat line per new hit-off */
+    if (fresh.length && ev.host === me.uid) { const sk = 'sbHoChat_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
+      const say = fresh.filter(o => !done.includes(o.id)); if (say.length) { LS(sk, JSON.stringify(done.concat(say.map(o => o.id)).slice(-60)));
+        const t = '⚔ Hit-off' + (say.length > 1 ? 's' : '') + ' now: ' + say.map(o => 'Game ' + o.m.g + ', ' + ((P[own(o.m.A)] || {}).name || '?') + ' vs ' + ((P[own(o.m.B)] || {}).name || '?') + ' (tied ' + ((o.m.sc || [])[0] ?? PTS((((d.scores || {})[st.round] || {})[o.m.A]) || {})) + '-' + ((o.m.sc || [])[1] ?? PTS((((d.scores || {})[st.round] || {})[o.m.B]) || {})) + ')').join('; ') + '. ' + (say[0].big ? BIG_SW + ' pitches each with a moneyball.' : swTxt(say[0].lv) + ' each.');
+        push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { }); } } } }
 async function hostAdvance() {
   if (advancing) return; advancing = true;
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
@@ -2411,7 +2440,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 213, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 214, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
