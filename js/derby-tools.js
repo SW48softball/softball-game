@@ -183,8 +183,8 @@ try{
  document.head.appendChild(st);
  var pop=null; function close(){ if(pop){ pop.remove(); pop=null; } }
  function show(html){ close(); pop=document.createElement('div'); pop.id='smPop'; pop.innerHTML=html+'<div><button type="button" class="smBtn smClose" style="font-size:13px;padding:5px 12px">Close</button></div>'; document.body.appendChild(pop);
-   pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); }); }
- function setLite(on){ try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
+   pop.addEventListener('click',function(e){ e.stopPropagation(); if(e.target.closest('.smClose')) close(); if(e.target.closest('.smAgain')) run(); if(e.target.closest('.smGoLite')) setLite(true); if(e.target.closest('.smGoXLite')) setLite(2); }); }
+ function setLite(on){ if(window.__setGfxLevel){ window.__setGfxLevel(on===2?2:on?1:0); return; } try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',on?'1':'0'); }catch(e){} location.reload(); }
  function hitchWhy(L,hitch,lob){ try{
    if(!hitch) return '';
    if(!lob) return '<div style="font-size:12px;color:#9fb0c3;margin-top:6px">Hitch finder needs Chrome or Edge.</div>';
@@ -215,13 +215,15 @@ try{
      if(soft) tips.push('Your browser is not using the graphics card. Turn on graphics acceleration (Chrome: chrome://settings/system, Edge: edge://settings/system), then restart the browser. This is the biggest fix.');
      if(!good && !soft && mode==='classic') tips.push('Try <b>GPU</b> in the Drawing choice.');
      if(!good && !LITE) tips.push('Try <b>Light graphics</b> (tick box under the Drawing choice). <button type="button" class="smBtn smGoLite">Turn it on</button>');
+     if(!good && LITE && !window.__XLITE) tips.push('Try <b>Extra Light</b> graphics (for work computers and weak graphics: half-size pictures, 30 frames a second). <button type="button" class="smBtn smGoXLite">Turn it on</button>');
      if(!good) tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
-     if(good) tips.push('Your computer runs the game smoothly'+(LITE?' with Light graphics on.':'.'));
-     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
+     if(good) tips.push('Your computer runs the game smoothly'+(window.__XLITE?' with Extra Light graphics on.':LITE?' with Light graphics on.':'.'));
+     show('<h3>SMOOTHNESS CHECK</h3><div class="v" style="color:'+col+'">'+v+'</div><div>'+fps.toFixed(0)+' frames a second'+(hz>=50?' (screen refresh '+hz+' Hz)':'')+' · '+hitch+' hitch'+(hitch===1?'':'es')+' in 6 s (worst '+worst+' ms)</div>'+(wasP?'<div style="font-size:12px;color:#ffd54a">The game was paused during the check. For a true reading, unpause (Space) and check again.</div>':'')+'<div style="font-size:12px;color:#9fb0c3">Drawing: '+({gpu:'GPU',classic:'Classic',phone:'Phone/iPad'}[mode]||mode)+(window.__XLITE?' · Extra Light graphics on':LITE?' · Light graphics on':'')+'. A pitch in the air or the field view works harder, so if it stutters while playing, check again during play.</div><ul>'+tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+hitchWhy(LOAF,hitch,lob)+'<button type="button" class="smBtn smAgain">Check again</button>'); }
  }
  window.__smoothCheck=run;
  function ctl(){ var r=document.createElement('span'); r.className='smRow2';
-   r.innerHTML='<button type="button" class="smBtn smRun" title="Measure how smoothly the game draws on this computer (6 seconds)">Check smoothness</button><label class="smLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Reloads the game (it is saved)."><input type="checkbox" class="smLiteBox"'+(LITE?' checked':'')+'> Use Light Graphics</label>';
+   r.innerHTML='<button type="button" class="smBtn smRun" title="Measure how smoothly the game draws on this computer (6 seconds)">Check smoothness</button><label class="smLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Reloads the game (it is saved)."><input type="checkbox" class="smLiteBox"'+(LITE?' checked':'')+'> Use Light Graphics</label><label class="smLite" title="Extra Light: for work computers and weak graphics. Half-size pictures, half-size batter screen drawing, 30 frames a second. Reloads the game (it is saved)."><input type="checkbox" class="smXLiteBox"'+((window.__gfxLevel&&window.__gfxLevel()===2)?' checked':'')+'> Extra Light</label>';
+   r.querySelector('.smXLiteBox').addEventListener('change',function(e){ e.stopPropagation(); window.__setGfxLevel(e.target.checked?2:1); });
    r.querySelector('.smRun').addEventListener('click',function(e){ e.stopPropagation(); e.currentTarget.blur(); run(); });
    r.querySelector('.smLiteBox').addEventListener('change',function(e){ e.stopPropagation(); setLite(e.target.checked); });
    r.addEventListener('keydown',function(e){ e.stopPropagation(); }); return r; }
@@ -240,7 +242,7 @@ try{
   if (window.__pcCheckUI) return;
   var REQ = 'What you need to play smoothly: a computer from about the last 6 years with a graphics card or newer built-in graphics ' +
     '(Intel Iris Xe, AMD Radeon, Apple M1 or newer), 8 GB of memory, Chrome or Edge with graphics acceleration turned on, and a laptop plugged in. ' +
-    'If your computer is older or the game stutters, tick Light graphics.';
+    'If your computer is older or the game stutters, tick Light graphics, or Extra Light for work computers and weak graphics.';
   var st = document.createElement('style');
   st.textContent = '.pcRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px;font:600 13px system-ui,sans-serif;color:#c9d4e3}' +
     '.pcBtn{background:#1d2a44;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:5px 11px;font:700 13px system-ui,sans-serif;cursor:pointer}' +
@@ -283,10 +285,16 @@ try{
     var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
     r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
       '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Use Light Graphics</label>' +
+      '<label class="pcLite" title="Extra Light: for work computers and weak graphics. Half-size pictures, half-size batter screen drawing, 30 frames a second."><input type="checkbox" class="pcXLiteBox"' + ((window.__gfxLevel && window.__gfxLevel() === 2) ? ' checked' : '') + '> Extra Light</label>' +
       '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
     r.querySelector('.pcRun').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); show(); });
     r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); try { localStorage.setItem('sbLite', e.target.checked ? '1' : '0'); } catch (_) {}
       if (window.__smoothCheck) location.reload(); });   /* inside the game the graphics are set up at load */
+    r.querySelector('.pcXLiteBox').addEventListener('change', function (e) { e.stopPropagation(); var on = e.target.checked;   /* xlite 2026-12-18 */
+      try { localStorage.setItem('sbXLite', on ? '1' : '0'); if (on) localStorage.setItem('sbLite', '1'); } catch (_) {}
+      document.querySelectorAll('.pcLiteBox').forEach(function (b) { if (on) b.checked = true; });
+      if (window.__smoothCheck) location.reload(); });
+    r.querySelector('.pcLiteBox').addEventListener('change', function (e) { if (!e.target.checked) { try { localStorage.setItem('sbXLite', '0'); } catch (_) {} document.querySelectorAll('.pcXLiteBox').forEach(function (b) { b.checked = false; }); } });
     r.querySelector('.pcInfo').addEventListener('click', function (e) { e.stopPropagation(); show(); });
     if (how === 'append') where.appendChild(r); else where.after(r);
   };
@@ -701,7 +709,7 @@ try{
   function show(){ if(document.getElementById('slowWarn') || (off() && !force)) return; try{ sessionStorage.setItem('sbSlowSeen','1'); }catch(e){}
     var st=document.getElementById('stage')||document.body, el=document.createElement('div'); el.id='slowWarn'; el.setAttribute('role','status');
     el.style.cssText='position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:45;background:rgba(20,40,80,.94);color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.45);max-width:min(560px,86%);box-shadow:0 4px 16px rgba(0,0,0,.6)';
-    el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light graphics</b> (top right), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
+    el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light</b> or <b>Extra Light</b> graphics (top bar), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
     st.appendChild(el);
     el.querySelector('#slowWarnX').onclick=function(e){ e.stopPropagation(); try{ if(el.querySelector('#slowWarnNo').checked) localStorage.setItem('sbSlowOff','1'); }catch(_){} el.remove(); };
     el.querySelector('#slowWarnNo').onchange=function(){ try{ if(this.checked) localStorage.setItem('sbSlowOff','1'); else localStorage.removeItem('sbSlowOff'); }catch(_){} };
@@ -820,13 +828,15 @@ try{ (function(){
   function add(){ var fb=document.getElementById('btnFlight'); if(!fb){ setTimeout(add,400); return; } if(document.getElementById('liteTop')) return;
     var css=document.createElement('style'); css.textContent='#liteTop{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#e8edf2;font:600 12px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;align-self:center}#liteTop input{margin:0;cursor:pointer;accent-color:#ffd23f}';
     document.head.appendChild(css);
-    var l=document.createElement('label'); l.id='liteTop'; l.title='Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view. Saves and reloads the game.';
-    l.innerHTML='<input type="checkbox"'+(lite()?' checked':'')+'> Light Graphics';
-    var b=l.querySelector('input');
-    b.addEventListener('change',function(e){ e.stopPropagation(); try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.checked?'1':'0'); }catch(_){} location.reload(); });
+    /* xlite 2026-12-18 (DW): the box became a 3-way choice: Full / Light / Extra Light (work computers, weak graphics) */
+    css.textContent+='#liteTop select{width:auto!important;min-width:98px;background:#14203a;color:#e8edf2;border:1px solid rgba(255,255,255,.3);border-radius:5px;font:600 12px Inter,system-ui,sans-serif;padding:1px 3px;cursor:pointer}';
+    var l=document.createElement('label'); l.id='liteTop'; l.title='Graphics for slower computers. Light: smaller batter screen drawing, no flag animation, no smoothing on the field view. Extra Light (work computers, weak graphics): also half-size pictures and 30 frames a second. Saves and reloads the game.';
+    l.innerHTML='Graphics <select><option value="0">Full</option><option value="1">Light</option><option value="2">Extra Light</option></select>';
+    var b=l.querySelector('select'); b.value=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0));
+    b.addEventListener('change',function(e){ e.stopPropagation(); b.blur(); if(window.__setGfxLevel) window.__setGfxLevel(+b.value); else { try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.value!=='0'?'1':'0'); }catch(_){} location.reload(); } });
     ['keydown','pointerdown','mousedown','click'].forEach(function(t){ l.addEventListener(t,function(e){ e.stopPropagation(); }); });
     fb.after(l);
-    __every(function(){ try{ var c=lite(); if(b.checked!==c) b.checked=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
+    __every(function(){ try{ var c=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0)); if(b.value!==c && document.activeElement!==b) b.value=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
 })(); }catch(e){ console.error('litetop',e); }
 
