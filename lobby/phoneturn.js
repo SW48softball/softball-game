@@ -42,7 +42,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const TURN_MS = T && T.tb ? 60e3 : 5 * 60e3, MAC = 'Mike Macenko';   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const TURN_MS = Math.max(60e3, Math.ceil(((T && T.pitches) || 8) * 18750 / 5000) * 5000), MAC = 'Mike Macenko';   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
   ready = (async () => {
@@ -64,8 +64,17 @@
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); }   /* let the game show "N HOME RUNS" first */
+  /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
+  let gateUp = !!(T && T.gate), gateT = Date.now();
+  if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ Press here to start your round<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in 60 s</small>';
+    b.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99999;font:800 24px system-ui,sans-serif;padding:20px 28px;border-radius:14px;border:0;background:#ffd13a;color:#111;box-shadow:0 0 0 6px rgba(255,209,58,.35);touch-action:manipulation';
+    const go = () => { if (!gateUp) return; gateUp = false; t0 = 0; b.remove(); }; b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
+    const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); const left = 60 - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
+      t0 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
     if (done || !db) return;
+    if (gateUp) return;
     if (t0 && Date.now() - t0 >= TURN_MS && best && !T.mac) return finish({ ...best, done: true });
     try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
     let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
