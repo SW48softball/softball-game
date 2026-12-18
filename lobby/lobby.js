@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-import { OPTS } from './options.js?v=465';
+import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=7';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
@@ -1229,7 +1229,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'hou', 'night', 'melDay', 'ssp', 'sspReal', 'ssp2Real', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'hou', 'night', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champions, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -2206,7 +2206,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'hou', 'melDay', 'night', 'ssp', 'ssp2Real', 'sspReal', 'wvc', 'wvcReal']);
+const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'hou', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'wvc', 'wvcReal']);
 const fPic = v => 'fields/' + v + '.webp?v=1';
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
   m.innerHTML = '<div class="fbIn"><img src="' + fPic(v) + '" alt=""><div class="fbN">' + esc(name || v) + '</div><div class="muted" style="font-size:13px">Click anywhere to close</div></div>'; m.classList.add('on'); }
@@ -2252,7 +2252,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 205, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 206, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

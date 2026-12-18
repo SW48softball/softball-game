@@ -262,6 +262,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
 [
+"osc",
+"Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
+],
+[
 "ssp4",
 "Sandy Springs Park #3 (Built, photo ground) (LF-315, LC-330, CF-355, RC-335, RF-315)"
 ],
