@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-var SITE = null;   /* sitestats: siteConfig/stats {hr, done, reg} */
+var macCountFail = {}; var SITE = null;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=7';
 
@@ -570,8 +570,16 @@ function drawEvent0() {
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
-  if (isHost && ev.status === 'done' && !d.elo && !ev.pracEv && !cfg.pracEv) eloSave(d, st, cfg);
-  if (isHost && ev.status === 'done' && !d.resSaved && !ev.pracEv && !cfg.pracEv) resSave(d, st, cfg, ev);   /* DW 2026-12-12: daily/weekly leaders + official winners */   /* DW 2026-12-12: chess-style ratings */
+  /* DW 2026-12-18: "make the winner before the Macenko Challenge the winner and count it as a completed tournament. The Macenko Challenge part is just extra."
+     Ratings and results are saved as soon as the bracket ends (Macenko stage starts), not when the challenge ends. Needs the rules clause (state/mac); without it they still save at the end. */
+  const macCount = ev.status === 'running' && st.mac && st.champU && !macCountFail[cur.eid];
+  if (isHost && (ev.status === 'done' || macCount) && !d.elo && !ev.pracEv && !cfg.pracEv) eloSave(d, st, cfg);
+  if (isHost && (ev.status === 'done' || macCount) && !d.resSaved && !ev.pracEv && !cfg.pracEv) resSave(d, st, cfg, ev);
+  { let mr = $('macRem'); if (!mr) { mr = document.createElement('div'); mr.id = 'macRem'; $('evRules').after(mr); }   /* DW 12-18: remind the event maker he hits as Macenko */
+    const on = isHost && cfg.mac && cfg.macBy !== 'cpu' && ev.status !== 'done' && ev.status !== 'closed' && !(st.macStep === 'mac' && st.status === 'hitting');
+    const h = !on ? '' : st.macStep === 'champ' ? '<div class="macR pulseGo">⚾ GET READY: you hit as Mike Macenko as soon as ' + esc(champName(d, st.champU)) + ' finishes. Stay on this page.</div>'
+      : '<div class="macR">⚾ Reminder: you made a Macenko Challenge. When the bracket ends, <b>YOU hit as Mike Macenko</b> against the winner. The bracket winner is the champion either way.</div>';
+    if (mr.innerHTML !== h) mr.innerHTML = h; }   /* DW 2026-12-12: daily/weekly leaders + official winners */   /* DW 2026-12-12: chess-style ratings */
   if (d.elo) eloApply(cur.eid, d.elo);
   drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
 }
@@ -2118,7 +2126,7 @@ async function eloSave(d, st, cfg) {
       rows[a] = { b: Math.round(R[a].r), d: Math.round(eloK(R[a].n) * sum / Math.sqrt(N - 1)), p: best[a], n: ((d.realPlayers || d.players || {})[a] || {}).name || '' }; }
     await update(ref(db, 'eventData/' + eid), { elo: { kind, at: serverTimestamp(), N, rows } });
     await update(ref(db, 'events/' + eid), { elo: true }).catch(() => { });
-  } catch (e) { console.warn('rating save', e); eloSave.busy = null; }
+  } catch (e) { console.warn('rating save', e); eloSave.busy = null; if (cur && cur.ev && cur.ev.status !== 'done') macCountFail[eid] = 1; }
 }
 /* every player: add my change once (seen/<eid> keeps it from counting twice) */
 async function eloApply(eid, E) {
@@ -2257,23 +2265,24 @@ $('report').onclick = () => repOpen(false); $('suggest').onclick = () => repOpen
 function repOpen(idea) {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
   const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
-  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
-    (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send to DW</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
+  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion box' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
+    (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send suggestion</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
     '<textarea id="repText" maxlength="1500" placeholder="' + (idea ? 'Your idea' : 'What happened?') + '" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
-    '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="go" id="repSend" title="Send this to DW">Send to DW</button><span id="repMsg" class="muted"></span></div>' +
-    (contactMail ? '<p style="font-size:17px;margin:12px 0 4px">Or email DW: <b style="color:var(--gold)">' + esc(contactMail) + '</b></p>' : '') +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="go" id="repSend" title="Send this to DW">' + (idea ? 'Send suggestion' : 'Send to DW') + '</button><span id="repMsg" class="muted"></span></div>' +
+    (contactMail && !idea ? '<p style="font-size:17px;margin:12px 0 4px">Or email DW: <b style="color:var(--gold)">' + esc(contactMail) + '</b></p>' : '') +
     '<div class="muted" style="font-size:12px">Your username, event and browser are sent along so DW can find the problem.</div></div>';
   show('mRep'); $('mRepX').onclick = () => show('mRep', false);
   $('repSend').onclick = async () => { const t = $('repText').value.trim(); if (t.length < 3) { $('repMsg').textContent = idea ? 'Please type your idea first.' : 'Please type what happened first.'; return; }
     const tt = (idea ? '💡 SUGGESTION: ' : '') + t;
     $('repSend').disabled = true; $('repMsg').textContent = 'Sending…';
-    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: tt.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: idea ? 'suggestion' : 'report', name: me.name || '', text: tt.slice(0, 1500), info: info.slice(0, 600) }) }).catch(() => { }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
+    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: tt.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); if (SHEET_URL && !idea) fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'report', name: me.name || '', text: tt.slice(0, 1500), info: info.slice(0, 600) }) }).catch(() => { }); $('repMsg').textContent = idea ? '✅ Sent. Thank you for the idea!' : '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
     catch (e) { $('repMsg').textContent = 'Could not send it.' + (contactMail ? ' Please email DW at ' + contactMail + ' instead.' : ' Please try again in a minute.'); }
     finally { $('repSend').disabled = false; } }; }
 
 /* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official derby (nightly since 2026-12-16) ----------
    results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
    Only events with 2+ real players count. The Leaders box reads results from the last 8 days. */
+
 async function resSave(d, st, cfg, ev) {
   if (resSave.busy === cur.eid) return; resSave.busy = cur.eid; const eid = cur.eid;
   try {
@@ -2284,7 +2293,7 @@ async function resSave(d, st, cfg, ev) {
     const cu = us.find(u => rows[u].p === 1) || null;
     await set(ref(db, 'results/' + eid), { at: serverTimestamp(), name: ev.name || '', official: !!ev.official, N: us.length, pk: parkName(cfg.setup), champ: cu ? { u: cu, n: rows[cu].n } : null, rows });
     await update(ref(db, 'eventData/' + eid), { resSaved: true });
-  } catch (e) { console.warn('results save', e); resSave.busy = null; }
+  } catch (e) { console.warn('results save', e); resSave.busy = null; if (ev.status !== 'done') macCountFail[eid] = 1; }
 }
 /* days and weeks run on Eastern time; a week starts Monday */
 const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
@@ -2550,7 +2559,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 217, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 218, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
