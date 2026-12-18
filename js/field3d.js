@@ -429,7 +429,7 @@ function realBattersEye(){
    Left screen = the night pitching sandbox picture, right screen = this 3D park, logo columns down both sides ---- */
 const LOGOS=[__MEDIA["field3d_33_5"], __MEDIA["field3d_33_6"], __MEDIA["field3d_33_7"], __MEDIA["field3d_33_8"], __MEDIA["field3d_33_9"], __MEDIA["field3d_33_10"]], SB_STILL=__MEDIA["field3d_33_11"];
 /* hwtn 2026-12-16 (DW): Hitting with the Nation replaces softballcenter.com at the bottom right of the video board; clicking it opens their YouTube channel */
-window.__adLinks=Object.assign(window.__adLinks||{}, {5:"https://www.youtube.com/@hittingwiththenation"});
+window.__adLinks=Object.assign(window.__adLinks||{}, {5:"https://www.youtube.com/@hittingwiththenation", 0:"https://www.youtube.com/@sw48"});   /* DW 2026-12-18: SW48 logo (top left of the night-park board) opens the SW48 YouTube page */
 const VB_RX=20;   /* DW 2026-11-18: right screen 10 ft wider, then 10 more (board grows by the same) */
 const VB={ W:VB_W()+VB_RX, H:VB_W()*0.24+15, colW:VB_W()*0.135, gap:0.9, bottom:FENCE_H+4-(PARK_ID.startsWith('dea')?5:0), eyeGap:5, back:50 };   /* DW 2026-11-17 try: 4 ft above the fence, 15 ft taller */   /* DW: right center, bigger, 15 ft right of the batter's eye */
 function VB_W(){ return window.__VBW||100.6;   /* DW: fills right center on the batter's screen, equal space each side */ }
@@ -3100,18 +3100,18 @@ function chHeader(g,cx,yTop,w,h,p,emblem){   /* dark slate sign with a double wh
    part (no white board behind them); SW48 replaces Hess on the sign above. The pictures are in media/champ-ads.js; chAdsReady() decodes them first. */
 const CHAD={};
 function chAdOn(){ const t=Date.now(); return t>=Date.UTC(2026,11,18,17) && t<Date.UTC(2026,11,19,5); }   /* noon to midnight ET, Dec 18 2026 */
-window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrightleatherco.com/'});   /* champads2: a Champions piece with a link opens it instead of zooming */
+window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrightleatherco.com/', sbc:'https://www.facebook.com/SoftballCenter', sw48:'https://www.youtube.com/@sw48', hess:'https://www.youtube.com/@sw48'});   /* DW 2026-12-18: Softball Center -> its Facebook page, SW48 (banners + the old Hess sign) -> the SW48 YouTube page */   /* champads2: a Champions piece with a link opens it instead of zooming */
 function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); })); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
   g.fillStyle='#1f2e72'; g.beginPath(); g.moveTo(x+w,y+h*0.43); g.lineTo(x+w,y+h); g.lineTo(x+w*0.18,y+h*0.93); g.closePath(); g.fill();
   g.fillStyle='#1d2130'; g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y+h*0.985); g.lineTo(x+w*0.18,y+h*0.93); g.lineTo(x+w,y+h); g.closePath(); g.fill();
   /* red part: from the top down to the diagonal; centred left-right on the banner and up-down in the red at that spot */
-  const sw=w*0.9, sh=sw*S.naturalHeight/S.naturalWidth, rcx=x+w/2, redBot=y+h*(0.93-(0.5-0.18)/0.82*0.5); g.drawImage(S,rcx-sw/2,(y+redBot)/2-sh/2,sw,sh);
+  const sw=w*0.9, sh=sw*S.naturalHeight/S.naturalWidth, rcx=x+w/2, redBot=y+h*(0.93-(0.5-0.18)/0.82*0.5); g.drawImage(S,rcx-sw/2,(y+redBot)/2-sh/2,sw,sh); CHAD.fr={sbc:[(rcx-sw/2-x)/w,((y+redBot)/2-sh/2-y)/h,(rcx+sw/2-x)/w,((y+redBot)/2+sh/2-y)/h]};   /* links 2026-12-18: where the logos sit, as banner fractions */
   /* blue triangle: SW48 on its inscribed circle, smaller than the Softball Center logo */
   const A=[x+w,y+h*0.43], Bv=[x+w,y+h], C=[x+w*0.18,y+h*0.93], L=(P,Q)=>Math.hypot(P[0]-Q[0],P[1]-Q[1]), a=L(Bv,C), b=L(A,C), c=L(A,Bv), per=a+b+c;
   const ix=(a*A[0]+b*Bv[0]+c*C[0])/per, iy=(a*A[1]+b*Bv[1]+c*C[1])/per, area=Math.abs((Bv[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(Bv[1]-A[1]))/2, r=area/(per/2);
-  const d=Math.min(2*r*0.92, sw*0.8); g.drawImage(B,ix-d/2,iy-d/2,d,d); g.restore(); return true; }
+  const d=Math.min(2*r*0.92, sw*0.8); g.drawImage(B,ix-d/2,iy-d/2,d,d); CHAD.fr.sw48=[(ix-d/2-x)/w,(iy-d/2-y)/h,(ix+d/2-x)/w,(iy+d/2-y)/h]; g.restore(); return true; }
 function chChampion(g,x,y,w,h,p){   /* the red and blue Champion banner */
   if(chChampAds(g,x,y,w,h)) return;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
@@ -3175,7 +3175,9 @@ function chBuildWall(){
       const s0=X(fx(2270,8)), s1=X(fx(2486,8)); g.fillStyle='#0b0c0d'; g.fillRect(s0-0.9*p,Y(36.2),s1-s0+1.8*p,(36.2-11.4)*p); chFrame(g,s0-0.9*p,Y(36.2),s1-s0+1.8*p,(36.2-11.4)*p,p,0.5);
       CH.scr={a0:chA(2270), a1:chA(2486), h0:12.4, h1:35}; }
     chNoise(g,W_,H_,10,20+i,60,60);
-    const fm=chFace(a0,a1,0,HT,c,{alpha:true}); for(const r of rects) chZadd(r.id,fm,r.u0,r.v0,r.u1,r.v1,r.draw,r.live); }
+    const fm=chFace(a0,a1,0,HT,c,{alpha:true}); for(const r of rects) chZadd(r.id,fm,r.u0,r.v0,r.u1,r.v1,r.draw,r.live);
+    for(const r of rects) if((r.id==='champL'||r.id==='champR') && CHAD.fr && CHAD.fr.sw48) for(const k of ['sbc','sw48']){ const f=CHAD.fr[k], U=t=>r.u0+t*(r.u1-r.u0), V=t=>r.v1-t*(r.v1-r.v0);   /* links: the logo itself opens its page */
+      CH.Z.unshift({id:k,mesh:fm,u0:U(f[0]),v0:V(f[3]),u1:U(f[2]),v1:V(f[1]),draw:r.draw}); } }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
   /* champads sticker (DW 2026-12-18): the inside-joke sticker, full height of the batter's eye, on its own panel in front of the pillars.
      Shows ONLY from noon to midnight Eastern on Dec 18 2026 (17:00-05:00 UTC; DW moved the end from 10 PM to midnight); outside that it is hidden.
