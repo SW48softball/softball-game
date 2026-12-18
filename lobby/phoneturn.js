@@ -64,6 +64,8 @@
       const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
       const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...r0, done: true, name: T.name }).catch(() => { }) : Promise.resolve();
       save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); });
+    /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
+    if (T && T.eid && !T.mac) { try { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid); M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(n => { if (!n.val()) return; M.onDisconnect(pr).remove(); return M.set(pr, { name: n.val(), t: M.serverTimestamp(), ev: T.eid, h: 't' }); }).catch(e => console.warn('phpres', e)); } catch (e) { } }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); });
   function post(row) {
