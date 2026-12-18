@@ -8,6 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
+var SITE = null;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=7';
 
@@ -262,7 +263,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
     hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
     if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
-  $('onCount').textContent = '(' + ppl.length + ')';
+  $('onCount').textContent = '(' + ppl.length + (SITE && SITE.reg ? ' / ' + Number(SITE.reg).toLocaleString('en-US') + ' registered' : '') + ')';   /* DW 12-18: online / registered */
   $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
   drawEvOn();
   voiceSync();
@@ -2097,7 +2098,23 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   const watch = (r, fn) => onValue(r, fn, () => { });
   watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); });
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
-  watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; }); }
+  watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; });
+  watch(ref(db, 'siteConfig/stats'), s => { SITE = s.val() || null; drawSite(); drawLobby(); });
+  setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
+/* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
+   lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
+   usernames = registered) and saves siteConfig/stats; everyone else just reads that one small record. Needs the rules clause siteConfig/stats. */
+function drawSite() { let b = $('siteStats'); if (!b) { b = document.createElement('div'); b.id = 'siteStats'; const pr = $('playRow'); if (!pr) return; (($('newHint') || pr)).before(b); }
+  const f = n => Number(n || 0).toLocaleString('en-US');
+  b.style.display = SITE ? '' : 'none'; if (!SITE) return;
+  const h = '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
+  if (b.innerHTML !== h) b.innerHTML = h; }
+async function statsRefresh() { try { if (!amMod() || window.__lbNoStats) return;
+  const rs = (await get(ref(db, 'results'))).val() || {}; let hr = 0, done = 0;
+  for (const r of Object.values(rs)) { if (!r || !r.rows) continue; done++; for (const x of Object.values(r.rows)) hr += (x && x.hr) | 0; }
+  const reg = Object.keys((await get(ref(db, 'usernames'))).val() || {}).length;
+  if (SITE && SITE.hr === hr && SITE.done === done && SITE.reg === reg) return;
+  await set(ref(db, 'siteConfig/stats'), { hr, done, reg, at: serverTimestamp() }); } catch (e) { console.warn('stats', e && e.code); } }
 const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
 /* DW 2026-12-17: Batting Practice for moderators only. The lobby marks a moderator's browser (sbMod) so the game page lets ?bp=1 through. */
 setInterval(() => { try { const m = !!(me && me.uid && amMod()); show('modBp', m); if (m) LS('sbMod', '1'); else if (LS('sbMod')) LS('sbMod', null); } catch (e) { } }, 1500);
