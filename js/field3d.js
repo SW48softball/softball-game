@@ -4865,8 +4865,10 @@ function lScreen(on){ if(on && !LSCR.g && typeof scene!=='undefined' && scene){ 
     const panel=(xa,xb,ha,hb)=>{ const tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set((xb-xa)/2,(hb-ha)/2);
       const n=new THREE.Mesh(new THREE.PlaneGeometry(xb-xa,hb-ha), new THREE.MeshBasicMaterial({map:tx, transparent:true, opacity:0.75, side:THREE.DoubleSide, depthWrite:false})); n.position.set((xa+xb)/2,(ha+hb)/2,0); g.add(n); };
     panel(L.x0,L.x1,0,L.hl); panel(L.x0,L.xu,L.hl,L.h);
+    { const M=window.__MEDIA||{}; if(M.chad_hefty){ const tx=new THREE.TextureLoader().load(M.chad_hefty); tx.colorSpace=THREE.SRGBColorSpace;   /* hefty 2026-12-18: Too Hefty ball on the screen when Josh Miron pitches */
+      const hb=new THREE.Mesh(new THREE.PlaneGeometry(3,3), new THREE.MeshBasicMaterial({map:tx, transparent:true, alphaTest:0.4, side:THREE.DoubleSide})); hb.position.set(3.5,1.75,0.06); hb.visible=false; g.add(hb); LSCR.hb=hb; } }
     g.position.copy(W(0,L.y,0)); scene.add(g); LSCR.g=g; }
-  if(LSCR.g){ LSCR.g.visible=!!on; LSCR.g.scale.x=window.__pitLefty?-1:1; } }
+  if(LSCR.g){ LSCR.g.visible=!!on; LSCR.g.scale.x=window.__pitLefty?-1:1; if(LSCR.hb){ LSCR.hb.visible=!!window.__heftyOn; LSCR.hb.scale.x=window.__pitLefty?-1:1; } } }
 function lsStop(fl){ if(!LSCR.g || !LSCR.g.visible || !fl || fl.foul || !fl.samples) return; const S=fl.samples;
   for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(!(A.y<LSCR.y && B.y>=LSCR.y)) continue;
     const q=(LSCR.y-A.y)/(B.y-A.y), x=A.x+(B.x-A.x)*q, h=A.h+(B.h-A.h)*q, t=A.t+(B.t-A.t)*q;
