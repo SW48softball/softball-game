@@ -208,6 +208,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 .meP{animation:meP 1.4s ease-in-out infinite;font-weight:800}
 @keyframes gatePulse{0%,100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(255,209,58,.7)}50%{transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 14px rgba(255,209,58,0)}}
 .fLink{color:var(--gold);text-decoration:underline dotted;cursor:help}
+#hwWatch{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}#hwWatch .wBox{width:min(96vw,1400px);background:#0f1722;border:1px solid #2f4a85;border-radius:12px;padding:10px}#hwWatch .wBar{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:18px}#hwWatch .wWrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:8px}#hwWatch iframe{position:absolute;left:0;top:0;width:1680px;height:945px;border:0;background:#000;transform-origin:0 0}.wBtn{padding:1px 7px;font-size:12px;margin-left:6px;border-radius:6px}
 #siteStats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(255,209,58,.08);border:1px solid rgba(255,209,58,.35);font-size:18px;color:#e8edf5}#siteStats b{color:var(--gold);font-size:22px}
 #startGate{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;animation:gatePulse 1.2s ease-in-out infinite;font-size:28px;font-weight:800;padding:22px 34px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:manipulation}#startGate small{font-size:14px;font-weight:600;opacity:.85}
 </style>
@@ -243,7 +244,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
     <div class="card">
       <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button></div>
       <div id="edgeNote" title="The game draws most smoothly in Microsoft Edge on most computers" style="margin-top:10px;padding:6px 12px;border-radius:8px;background:#10304a;border:1px solid #2f7fb8;color:#cfe8ff;font-size:15px;text-align:center">💡 Works best in <b>Microsoft Edge</b> browser.</div>
-      <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button></div>
+      <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="linkBtn" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion</button></div>
       <div id="offPromo" title="The official derby: every night at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:15px"></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
@@ -472,8 +473,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 216</div>
-<script type="module" src="lobby.js?v=216"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 217</div>
+<script type="module" src="lobby.js?v=217"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 </body>
 </html>

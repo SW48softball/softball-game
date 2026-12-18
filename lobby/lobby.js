@@ -231,7 +231,7 @@ function enterLobby() {
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
   isOwner().then(v => { amOwner = v; drawLobby(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
-  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
+  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null); myStatsLoad();
@@ -496,11 +496,11 @@ function drawEvent0() {
   } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
   $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
-  const cpMode = st.fmt === 'compass' && !st.mac;
+  const cpMode = st.fmt === 'compass' && !st.mac, wOK = canWatch() && st.status === 'hitting' && ev.status === 'running';   /* hostwatch */
   const pitchesNow = st.tb ? tbN(st) : (cfg.pitches || 10);
   const bCut = !cpMode && !st.mac && r >= 0 && ev.status !== 'done' ? (() => { const pl = st.plan || []; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })() : 0, bAlive = rows.filter(x => x.alive && !x.head).length;   /* DW 2026-12-16: cut line */
   $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="6" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="6" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + (wOK && x.alive && !x.done && x.u !== MACU && own(x.u) !== me.uid ? ' <button class="wBtn" data-w="' + esc(x.u) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '" title="Watch this hitter (host and moderators). It never slows him down.">👁 Watch</button>' : '') + '</td><td>' + (x.hitter ? pl(x.hitter) : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
     '<td class="n">' + (r >= 0 && x.alive ? (x.pts ?? x.hr ?? 0) : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
     '<tr><td colspan="6" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -1243,7 +1243,7 @@ $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); 
 /* closing or reloading mid-round keeps the round (sbLobbyRound) so the player picks it up again; otherwise put his own settings back */
 setTimeout(() => { try { if (LS('sbLobbyKeep') && !LS('sbLobbyRound')) stopPlay(); } catch (e) { console.warn('restore', e); } }, 0);   /* 2026-12-13: after the whole module has loaded (it ran too early and blanked the lobby after a Hit Now tab was closed) */
 window.__lobby = { get me() { return me; }, get cur() { return cur; }, get playing() { return playing; }, get voice() { return V; }, get chW() { return chW; },
-  rpt: { send(eid, slot, key) { const c = cur; cur = { eid }; try { rpSendStart(slot, key, 'skip'); } finally { cur = c; } }, stop: () => rpSendStop(), watch: (eid, slot, box) => rpWatch(eid, slot, box, 0, slot), unwatch: () => rpUnwatch(), html: liveHtml, get RV() { return RV; } } };   /* tests */
+  rpt: { send(eid, slot, key) { const c = cur; cur = { eid }; try { rpSendStart(slot, key, 'skip'); } finally { cur = c; } }, stop: () => rpSendStop(), watch: (eid, slot, name) => rpWatch(eid, slot, name), unwatch: () => rpUnwatch(), html: liveHtml, get RW() { return RW; } } };   /* tests */
 
 /* ---------- lobby chat ---------- */
 let invAt = 0;
@@ -1792,7 +1792,57 @@ let feedPrev = {}, feedLines = [], watchEid = null; const RV = [];
 const liveFeed = () => [];
 function liveMirror() { } function drawLive() { } function liveHtml() { return ''; } function fillLive() { }
 function tvBroadcast() { } function tvStop() { } function tvWatch() { } function tvUnwatch() { }
-function rpSendStart() { } function rpSendStop() { } function rpWatch() { } function rpUnwatch() { } function watchAny() { }
+function watchAny() { }
+/* hostwatch 2026-12-18 (DW): "give moderators and the host a small watch button for any tournament that is going on and see how it goes".
+   Replay watching (built Dec 11, game patch dbreplay): the hitter's game writes each finished pitch as one small record (window.__RPLOG: seed,
+   count, wind, swing, batted ball); his lobby page pushes it to rp/<event>/<slot>. The watcher's own game (?mp=1&watch=1) replays the same pitch
+   at full quality. The hitter's game does no extra drawing or video, so his game runs exactly as before. No video fallback (DW 12-13). */
+const RPK = (eid, slot) => 'rp/' + eid + '/' + slot;
+const RS = { path: null, k: '', log: null, i: 0, skip: null, iv: 0, ls: null, on: false };
+function rpSendStart(slot, key, hw) {
+  rpSendStop(); if ((SIM && !Q.get('simrp')) || !cur || !slot || window.__lbNoRp) return;
+  RS.path = RPK(cur.eid, slot); RS.k = key; RS.on = false; RS.log = null; RS.i = 0; RS.skip = null;
+  try { const w = $('game').contentWindow; if (hw === 'skip') RS.skip = (w && w.__RPLOG) || null; else if (hw && hw.__RPLOG) { RS.log = hw.__RPLOG; RS.i = hw.__RPLOG.length; } } catch (e) { }
+  const ls = {}; GAMEKEYS.forEach(k => { const v = LS(k); if (v != null) ls[k] = v; }); try { const hw2 = sessionStorage.getItem('sbHomeWind'); if (hw2) ls.__ss = { sbHomeWind: hw2 }; } catch (e) { } RS.ls = JSON.stringify(ls);
+  remove(ref(db, RS.path)).catch(() => { });
+  RS.iv = setInterval(rpSendTick, 500);
+}
+function rpSendTick() {
+  if (!RS.path) return; let L = null; try { L = $('game').contentWindow.__RPLOG; } catch (e) { }
+  if (!L || L === RS.skip) return;
+  if (L !== RS.log) { RS.log = L; RS.i = 0; }
+  const path = RS.path;
+  if (!RS.on) { RS.on = true; set(ref(db, path + '/~on'), { k: RS.k, at: serverTimestamp() }).catch(() => { }); }
+  while (RS.i < L.length) { const r = L[RS.i++]; push(ref(db, path), { j: JSON.stringify(r), k: RS.k, ls: RS.ls, at: serverTimestamp() }).catch(() => { }); }
+}
+function rpSendStop() { if (!RS.path) return; try { rpSendTick(); } catch (e) { } clearInterval(RS.iv); RS.iv = 0; RS.path = null; RS.log = null; }
+const canWatch = () => !!cur && !playing && ((cur.ev || {}).host === me.uid || amMod());
+let RW = null;
+function rpWatch(eid, slot, name) { rpUnwatch(); let m = $('hwWatch');
+  if (!m) { m = document.createElement('div'); m.id = 'hwWatch';
+    m.innerHTML = '<div class="wBox"><div class="wBar"><b id="wTitle"></b><span id="wMsg" class="muted"></span><span style="flex:1"></span><button id="wSnd">🔇 Sound off</button><button id="wX" class="go">✕ Close</button></div><div class="wWrap"><iframe id="wIfr" title="Watching (replay)" allow="autoplay" tabindex="-1"></iframe></div><div class="muted" style="font-size:12px;margin-top:4px">Replay of each pitch right after it is thrown. Watching never slows the hitter down.</div></div>';
+    document.body.appendChild(m); $('wX').onclick = () => rpUnwatch();
+    $('wSnd').onclick = () => { if (!RW) return; RW.snd = !RW.snd; LS('sbWatchSnd', RW.snd ? '1' : '0'); rpMute(); }; }
+  m.style.display = 'flex'; $('wTitle').textContent = '👁 Watching ' + name; $('wMsg').textContent = ' · waiting for the next pitch…';
+  const w = RW = { eid, slot, k: null, q: [], ready: false, snd: LS('sbWatchSnd') === '1', iv: 0, unsub: null, ifr: $('wIfr') };
+  const fit = () => { const wr = m.querySelector('.wWrap'); if (wr && wr.clientWidth) w.ifr.style.transform = 'scale(' + (wr.clientWidth / 1680) + ')'; }; fit(); w.fit = fit; addEventListener('resize', fit);
+  w.unsub = onChildAdded(ref(db, RPK(eid, slot)), s => { if (RW !== w) return; const v = s.val(); if (!v || !v.j || s.key === '~on') return; let r = null; try { r = JSON.parse(v.j); } catch (e) { return; }
+    if (w.k !== v.k) rpGame(w, r, v); w.q.push(r); });
+  w.iv = setInterval(() => { if (RW !== w) return; let gw = null; try { gw = w.ifr.contentWindow; } catch (e) { } if (!gw || typeof gw.__rpFeed !== 'function') return;
+    if (!w.ready) { w.ready = true; $('wMsg').textContent = ''; rpMute(); } try { const x = gw.document.getElementById('exitBtn'); if (x && x.style.display !== 'none') x.style.display = 'none'; } catch (e) { }   /* the watcher closes with the box's own Close */
+    while (w.q.length) gw.__rpFeed(w.q.shift()); }, 150);
+  rpMute(); }
+function rpGame(w, r, v) { w.k = v.k; w.q = []; w.ready = false;
+  let ls = {}; try { ls = JSON.parse(v.ls || '{}') || {}; } catch (e) { }
+  const names = ((r.st && r.st.list) || []).map(q => q.name).filter(Boolean), n = (r.st && r.st.N) || 10;
+  Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
+  $('wMsg').textContent = ' · loading the game…';
+  w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
+function rpUnwatch() { const w = RW; RW = null; const m = $('hwWatch'); if (m) m.style.display = 'none'; if (!w) return;
+  clearInterval(w.iv); try { w.unsub && w.unsub(); } catch (e) { } try { removeEventListener('resize', w.fit); } catch (e) { }
+  try { w.ifr.contentWindow.__rpMute && w.ifr.contentWindow.__rpMute(true); } catch (e) { } w.ifr.src = 'about:blank'; }
+function rpMute() { const w = RW; if (!w) return; const b = $('wSnd'); if (b) b.textContent = w.snd ? '🔊 Sound on' : '🔇 Sound off'; try { const gw = w.ifr.contentWindow; if (gw && gw.__rpMute) gw.__rpMute(!w.snd); } catch (e) { } }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.wBtn'); if (!b || !cur) return; e.preventDefault(); e.stopPropagation(); if (!canWatch()) return; rpWatch(cur.eid, b.dataset.w, b.dataset.n || 'hitter'); }, true);
 function openWatch() { } function drawWatch() { } function wBox() { return false; }
 /* DW 2026-12-09: the chats clear every day at 2 AM Eastern (older lines are no longer shown) */
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
@@ -2202,21 +2252,24 @@ async function ownerPanel() {
 /* DW 2026-12-12 23:10: only his email, plus a box to type the issue. Sent reports go to reports/<id> (only the owner reads them, in 🛡 Moderators).
    The email shown comes from siteConfig/contactEmail, which DW types himself in the 🛡 Moderators panel. */
 let contactMail = ''; try { get(ref(db, 'siteConfig/contactEmail')).then(s => { contactMail = s.val() || ''; }, () => { }); } catch (e) { }
-$('report').onclick = () => {
+/* DW 2026-12-18: a Suggestion button (same box as Report a problem) with "Note: Full Game coming February 15th" */
+$('report').onclick = () => repOpen(false); $('suggest').onclick = () => repOpen(true);
+function repOpen(idea) {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
   const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
-  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🆘 Report a problem</h2><button id="mRepX" title="Close">Close</button></div>' +
-    '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>' +
-    '<textarea id="repText" maxlength="1500" placeholder="What happened?" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
+  m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
+    (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send to DW</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
+    '<textarea id="repText" maxlength="1500" placeholder="' + (idea ? 'Your idea' : 'What happened?') + '" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
     '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="go" id="repSend" title="Send this to DW">Send to DW</button><span id="repMsg" class="muted"></span></div>' +
     (contactMail ? '<p style="font-size:17px;margin:12px 0 4px">Or email DW: <b style="color:var(--gold)">' + esc(contactMail) + '</b></p>' : '') +
     '<div class="muted" style="font-size:12px">Your username, event and browser are sent along so DW can find the problem.</div></div>';
   show('mRep'); $('mRepX').onclick = () => show('mRep', false);
-  $('repSend').onclick = async () => { const t = $('repText').value.trim(); if (t.length < 3) { $('repMsg').textContent = 'Please type what happened first.'; return; }
+  $('repSend').onclick = async () => { const t = $('repText').value.trim(); if (t.length < 3) { $('repMsg').textContent = idea ? 'Please type your idea first.' : 'Please type what happened first.'; return; }
+    const tt = (idea ? '💡 SUGGESTION: ' : '') + t;
     $('repSend').disabled = true; $('repMsg').textContent = 'Sending…';
-    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: t.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: 'report', name: me.name || '', text: t.slice(0, 1500), info: info.slice(0, 600) }) }).catch(() => { }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
+    try { await push(ref(db, 'reports'), { u: me.uid, n: me.name || '', t: tt.slice(0, 1500), info: info.slice(0, 600), at: serverTimestamp() }); if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ type: idea ? 'suggestion' : 'report', name: me.name || '', text: tt.slice(0, 1500), info: info.slice(0, 600) }) }).catch(() => { }); $('repMsg').textContent = '✅ Sent. Thank you! DW will look at it.'; $('repText').value = ''; }
     catch (e) { $('repMsg').textContent = 'Could not send it.' + (contactMail ? ' Please email DW at ' + contactMail + ' instead.' : ' Please try again in a minute.'); }
-    finally { $('repSend').disabled = false; } }; };
+    finally { $('repSend').disabled = false; } }; }
 
 /* ---------- DW 2026-12-12: daily and weekly leaders (derby wins, total home runs) and the official derby (nightly since 2026-12-16) ----------
    results/<eid> = {at, name, official, N, champ:{u,n}, rows:{uid:{n, hr, p}}} written once by the host when an event finishes.
@@ -2497,7 +2550,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 216, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 217, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
