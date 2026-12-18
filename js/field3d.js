@@ -613,7 +613,7 @@ function setBoardCard(d){ if(d && d.bug){ const pv=window.__bugD; if(pv && !d.bu
       VB.pulseT=setInterval(()=>{ if(!VB.pulse || performance.now()-VB.pulse.t0>4000){ clearInterval(VB.pulseT); VB.pulse=null; } drawBug(); },60); }
     window.__bugD=d.bug; drawBug(d.bug); } if(!d){ drawBoardCard(null); return; } if(d.photo){ const im=new Image(); im.onload=()=>drawBoardCard(VB.cardData); im.src=d.photo; d.photoImg=im; } else if(VB.cardData && VB.cardData.photoImg && VB.cardData.name===d.name){ d.photoImg=VB.cardData.photoImg; d.real=VB.cardData.real; } drawBoardCard(d); }
 /* DW 2026-11-18: click a screen or an ad on the board to see it full size */
-function boardZoom(item){ if(item && item.kind==='ch'){ item=chZoomItem(item.id); if(!item) return; } let ov=window.document.getElementById('vbZoom');
+function boardZoom(item){ if(item && item.kind==='ch' && (window.__chLinks||{})[item.id]){ if(item.id!=='lambright' || chAdOn()) window.open(window.__chLinks[item.id],'_blank','noopener'); return; } if(item && item.kind==='ch'){ item=chZoomItem(item.id); if(!item) return; } let ov=window.document.getElementById('vbZoom');
   if(!ov){ ov=window.document.createElement('div'); ov.id='vbZoom'; ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px;box-sizing:border-box'; ov.onclick=()=>{ ov.style.display='none'; clearInterval(ov.tm); }; window.document.body.appendChild(ov);
     addEventListener('keydown',e=>{ if(e.key==='Escape' && ov.style.display!=='none'){ ov.style.display='none'; clearInterval(ov.tm); } }); }
   clearInterval(ov.tm); ov.innerHTML=''; ov.style.display='flex';
@@ -3096,7 +3096,9 @@ function chHeader(g,cx,yTop,w,h,p,emblem){   /* dark slate sign with a double wh
 /* champads 2026-12-18 (DW): Softball Center logo centred in the red part of both Champion banners and a smaller SW48 logo centred in the blue
    part (no white board behind them); SW48 replaces Hess on the sign above. The pictures are in media/champ-ads.js; chAdsReady() decodes them first. */
 const CHAD={};
-function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); })); }
+function chAdOn(){ const t=Date.now(); return t>=Date.UTC(2026,11,18,17) && t<Date.UTC(2026,11,19,5); }   /* noon to midnight ET, Dec 18 2026 */
+window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrightleatherco.com/'});   /* champads2: a Champions piece with a link opens it instead of zooming */
+function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); })); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
   g.fillStyle='#1f2e72'; g.beginPath(); g.moveTo(x+w,y+h*0.43); g.lineTo(x+w,y+h); g.lineTo(x+w*0.18,y+h*0.93); g.closePath(); g.fill();
@@ -3173,11 +3175,16 @@ function chBuildWall(){
     const fm=chFace(a0,a1,0,HT,c,{alpha:true}); for(const r of rects) chZadd(r.id,fm,r.u0,r.v0,r.u1,r.v1,r.draw,r.live); }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
   /* champads sticker (DW 2026-12-18): the inside-joke sticker, full height of the batter's eye, on its own panel in front of the pillars.
-     Shows ONLY from noon to 10 PM Eastern on Dec 18 2026 (17:00-03:00 UTC); outside that it is hidden. */
+     Shows ONLY from noon to midnight Eastern on Dec 18 2026 (17:00-05:00 UTC; DW moved the end from 10 PM to midnight); outside that it is hidden.
+     champads2 (DW 12-18): Lambright Leather gift card ad (stacked) on each side of the sticker, same hours; clicking it opens LambrightLeatherCo.com. */
   { const im=CHAD.chad_sticker; if(im){ const a0=chA(CH_PIL[4]), a1=chA(CH_PIL[8]), am=(a0+a1)/2, B=CH.back-2.5, h0=11.5, h1=46.5, sh=(h1-h0)*0.97, sw=sh*im.naturalWidth/im.naturalHeight, da=sw/(fenceR(am)+B)*180/Math.PI;
     const c=chCanvas(sw,sh,window.__phone?12:32); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const zm=(h0+h1)/2;
-    const m=chFace(am-da/2,am+da/2,zm-sh/2,zm+sh/2,c,{alpha:true,back:B}); const on=()=>{ const t=Date.now(); return t>=Date.UTC(2026,11,18,17) && t<Date.UTC(2026,11,19,3); };
+    const m=chFace(am-da/2,am+da/2,zm-sh/2,zm+sh/2,c,{alpha:true,back:B}); const on=chAdOn;
     m.visible=on(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ m.visible=on(); },30000); } }
+  { const im=CHAD.chad_lambright; if(im){ const a0=chA(CH_PIL[4]), a1=chA(CH_PIL[8]), am=(a0+a1)/2, B=CH.back-2.6, zm=(11.5+46.5)/2, sh=31, sw=sh*im.naturalWidth/im.naturalHeight, R=fenceR(am)+B;
+    const c=chCanvas(sw,sh,window.__phone?12:32); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const ms=[];
+    for(const o of [-30.5,30.5]){ const ac=am+o/R*180/Math.PI, da=sw/R*180/Math.PI, m=chFace(ac-da/2,ac+da/2,zm-sh/2,zm+sh/2,c,{back:B}); ms.push(m); chZadd('lambright',m,0,0,1,1,()=>c); }
+    let last=null; const upd=()=>{ const v=chAdOn(); for(const m of ms) m.visible=v; if(last!==null && last!==v) setTimeout(()=>{ try{ window.__bgRefresh&&window.__bgRefresh(); }catch(e){} },300); last=v; }; upd(); (window.__every||((f,ms2)=>setInterval(f,ms2)))(upd,30000); } }
   // the live light panel (scoreboard) and the video screen: self-lit, on their own meshes just in front of the wall
   const chFront=(a0,a1)=>{ let bay=0; for(let k=0;k<CH_PIL.length-1;k++){ const [b0,b1]=chBay(k); if(a0>=b0-1e-6 && a0<=b1) { bay=k; break; } } const [b0,b1]=chBay(bay), P=chP(b0,CH.back), Q=chP(b1,CH.back), ex=Q[0]-P[0], ey=Q[1]-P[1]; let m=CH.back; for(const a of [a0,a1]){ const t=a*Math.PI/180, dx=Math.sin(t), dy=Math.cos(t), den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) continue; const sR=(P[0]*ey-P[1]*ex)/den; m=Math.min(m, sR-fenceR(a)); } return m-0.35; };   /* DW 2026-12-02: in front of the wall panel at both ends */
   const lc=lbPanel(window.__LBD||null), lt=chTex(lc), led=chFace(CH.led.a0,CH.led.a1,CH.led.h0,CH.led.h1,lc,{basic:true,back:chFront(CH.led.a0,CH.led.a1),order:2}); led.material.map=lt;
