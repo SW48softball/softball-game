@@ -60,7 +60,7 @@ function rrBuild(uids) {
 export function cpStandings(cp) {
   const T = {}; for (const u of cp.seeds || []) if (u && u !== BYE) T[u] = { u, w: 0, l: 0, hr: 0, hd: 0, pts: 0, g: 0 };
   for (const m of cp.m) { if (m.w == null || m.bye) continue;
-    [m.A, m.B].forEach((u, k) => { const t = T[u]; if (!t) return; t.g++; if (m.w === k) t.w++; else t.l++; t.hr += (m.hr || [])[k] | 0; t.hd += (m.hd || [])[k] || 0; t.pts += (m.sc || [])[k] | 0; }); }
+    [m.A, m.B].forEach((u, k) => { const t = T[u]; if (!t) return; t.g++; if (m.w === k && m.ff !== 3) t.w++; else t.l++;   /* ff 3 = both left a round robin game: a loss for each */ t.hr += (m.hr || [])[k] | 0; t.hd += (m.hd || [])[k] || 0; t.pts += (m.sc || [])[k] | 0; }); }
   const avg = t => t.hr ? t.hd / t.hr : 0;
   return Object.values(T).sort((a, b) => b.w - a.w || a.l - b.l || b.hr - a.hr || avg(b) - avg(a) || (cp.seeds.indexOf(a.u) - cp.seeds.indexOf(b.u)));
 }
