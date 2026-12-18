@@ -1,7 +1,7 @@
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=626'.slice(2); window.__gameVer=V;
+(function(){ const V='v=627'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -201,7 +201,7 @@ try{
       set(v){ this.__wantV=+v; MEDIA.add(this); put(this); } });
     const _p=MP.play; MP.play=function(){ if(this.__wantV==null) this.__wantV=VD.get.call(this); MEDIA.add(this); put(this); return _p.apply(this,arguments); }; }
   /* ---- browser voice ---- */
-  if(window.speechSynthesis){ const ss=window.speechSynthesis, _s=ss.speak.bind(ss); ss.speak=function(u){ try{ if(u.__vol0==null) u.__vol0=u.volume==null?1:u.volume; u.volume=Math.max(0,Math.min(1,u.__vol0*F('ann'))); }catch(e){} return _s(u); }; }
+  if(window.speechSynthesis){ const ss=window.speechSynthesis, _s=ss.speak.bind(ss); ss.speak=function(u){ try{ if(u.__vol0==null) u.__vol0=u.volume==null?1:u.volume; u.volume=Math.max(0,Math.min(1,u.__vol0*F('ann')*2));   /* DW 12-18: the browser voice is quieter than Brodie's clips at the same setting; double it (capped) so both sound the same */ }catch(e){} return _s(u); }; }
   function refresh(){ CTXS.forEach(apply); MEDIA.forEach(put); }
   /* ---- menu sliders ---- */
   function wire(){ const box=document.getElementById('sndBox'); if(!box||box.__w) return; box.__w=1;
