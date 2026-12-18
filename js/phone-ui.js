@@ -18,8 +18,17 @@
    +'html.phoneUI #exitBtn{pointer-events:auto!important}'   /* phonefix 2026-12-15: the header is pointer-events none on phones; Close game must still take taps */
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
-   +'html.phoneUI #pauseBanner{cursor:pointer!important}';
+   +'html.phoneUI #pauseBanner{cursor:pointer!important}'
+   +'html.phoneUI button, html.phoneUI #keyOv{touch-action:manipulation}';   /* fastswing: no double-tap-zoom wait */
   document.head.appendChild(st);
+  /* fastswing 2026-12-18 (DW: on phones/iPads you had to press way early): the swing keypad used 'click', which a phone only sends
+     after the finger LIFTS (plus iOS waits to see if it's a double-tap). Now a finger press swings the instant it touches; the click that
+     follows is dropped so it can't swing twice. Mouse clicks (computers) are untouched. */
+  var fsAt=0, fsBt=null;
+  window.addEventListener('pointerdown',function(e){ try{ if(e.pointerType==='mouse') return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt||!bt.__src) return;
+      e.preventDefault(); e.stopPropagation(); fsAt=Date.now(); fsBt=bt; bt.__src.click(); try{ bt.blur(); }catch(_){} }catch(x){} },true);
+  window.addEventListener('click',function(e){ try{ if(!fsBt||Date.now()-fsAt>800) return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt) return;
+      e.preventDefault(); e.stopPropagation(); fsBt=null; }catch(x){} },true);
   /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
      After a drag, a turn of the phone or the address bar coming and going, any box that ends up partly off the screen is pulled back inside it. */
   var KEEP=['keyOv','pauseBanner','derbyHud','bpHud','ctBox','wuTag','phHud'];
