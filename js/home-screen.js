@@ -392,7 +392,7 @@ function dbNext(){ const d=DB.st; d.i++; if(d.i>=d.list.length){
       const ps=d.list.map(q=>dbPlayer(q.name)); TEAMS[0].lineup=ps; LINEUP.splice(0,LINEUP.length,...ps); S.order=0; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); dbHud();
       const rn=dbRoundName(d,d.round); try{ ANN.say(rn+'! '+d.list.map(q=>q.name).join(', ')+'.', true); }catch(e){} dbCard(rn.toUpperCase(), d.list.map(q=>q.name).join(' · '), 4500); return; }
     d.over=true; dbSave(); dbHud(); dbEnd(); return; }
-  S.order=d.i; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); setTimeout(dbHud,60); const p=d.list[d.i]; try{ ANN.say('Now up, '+p.name+'.', true); }catch(e){}
+  S.order=d.i; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); setTimeout(dbHud,60); const p=d.list[d.i]; try{ ANN.say('Now up, '+(window.__hitName?window.__hitName(p.name):p.name)+'.', true); }catch(e){}
   dbCard('NOW UP', p.name, 2600); }
 function dbCard(a,b,ms){ const c=document.createElement('div'); c.id='teamPick'; c.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:80;background:rgba(8,14,22,.9);border:2px solid #ff4d5a;border-radius:12px;padding:12px 30px;text-align:center;font-family:"Barlow Condensed",system-ui,sans-serif;color:#fff;pointer-events:none';
   c.innerHTML='<div style="font-size:18px;letter-spacing:.1em;color:#ff4d5a">'+a+'</div><div style="font-size:40px;font-weight:700">'+b+'</div>'; document.body.appendChild(c); DB.wait=performance.now()+ms; setTimeout(()=>c.remove(),ms); }
@@ -773,7 +773,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
 /* ---- what happens when everyone in the current list has hit ---- */
-dbNext=function(){ const d=DB.st; DB.lastTxt=''; d.i++; if(d.i<d.list.length){ S.order=d.i; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); setTimeout(dbHud,60); const p=d.list[d.i]; try{ ANN.say('Now up, '+p.name+'.', true); }catch(e){} dbCard(d.tb?(d.tb.level>1?'SUDDEN DEATH':'TIEBREAKER'):'NOW UP', p.name, 2600); return; }
+dbNext=function(){ const d=DB.st; DB.lastTxt=''; d.i++; if(d.i<d.list.length){ S.order=d.i; S.balls=1; S.strikes=1; setUpBatter(false); dbSave(); setTimeout(dbHud,60); const p=d.list[d.i]; try{ ANN.say('Now up, '+(window.__hitName?window.__hitName(p.name):p.name)+'.', true); }catch(e){} dbCard(d.tb?(d.tb.level>1?'SUDDEN DEATH':'TIEBREAKER'):'NOW UP', p.name, 2600); return; }
   if(d.tb) return tbDone(d);
   if(d.macRound){ d.past.push({label:'Macenko Challenge', list:d.list}); return resolve(d,[{cands:d.list.map(q=>q.name),k:1}],'mac'); }
   d.past.push({label:dbRoundName(d,d.round)||'Derby', list:d.list});
