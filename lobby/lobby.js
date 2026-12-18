@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-var macCountFail = {}; var SITE = null;   /* sitestats: siteConfig/stats {hr, done, reg} */
+var macCountFail = {}; var SITE = null; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=8';
 
@@ -745,21 +745,23 @@ let ehWriting = false;
    been gone 30 s (hit-offs: 15 s) and can't finish his pitches in the time left as forfeited (state/gf/<slot> = round tag). He counts as done with what
    he has; a tie against a gone player is decided at once (the one still here wins; both gone = higher seed), never a hit-off. */
 const goneAt = {};
-const gfTag = st => st ? String(st.round) + (st.tb ? 't' + st.tb.level : '') : '';
+const gfTag = st => st ? String(st.round) + (st.tb ? 't' + st.tb.level : '') + '~2' : '';   /* ~2 (12-18): the rules only accept forfeits from Lobby 223+, so older lobbies can't forfeit phone hitters */
 const gfIs = (st, u) => !!(st && st.gf && st.gf[u] === gfTag(st));
 /* gone = not on the event page (phones never are) AND no swing in this round/hit-off lately. A hit-off gets 45 s to load before 0 swings counts. */
 function goneFor(st, u, rk, t0) { const o = own(u); if (!cur || u === MACU || o === me.uid) return 0; const p = (lobbyPeople || {})[o];
   if (p && p.ev === cur.eid) { delete goneAt[u]; return 0; } goneAt[u] = goneAt[u] || Date.now();
-  const t1 = (typeof t0 === 'number' ? t0 : st.t) - srvOff, a = ACT[cur.eid + '/' + (rk || skOf(st)) + '/' + u], start = t1 + (goneAt[u] < t1 ? 0 : 45e3);   /* already gone when it started: no load time */   /* DW 12-18: leaving = forfeit right away; 45 s to load before the first swing, 15 s after his last swing */
-  return Date.now() - Math.max(goneAt[u], a ? a.last + 15e3 : 0, a ? 0 : start); }
-const outU = (st, u, ms, rk, t0) => gfIs(st, u) || goneFor(st, u, rk, t0) >= (ms || 15e3);
+  const t1 = (typeof t0 === 'number' ? t0 : st.t) - srvOff, a = ACT[cur.eid + '/' + (rk || skOf(st)) + '/' + u], start = t1 + 45e3;   /* already gone when it started: no load time */   /* DW 12-18: leaving = forfeit right away; 45 s to load before the first swing, 15 s after his last swing */
+  return Date.now() - Math.max(goneAt[u], a ? a.last : 0, a ? 0 : start); }
+const outU = (st, u, ms, rk, t0) => gfIs(st, u) || goneFor(st, u, rk, t0) >= (ms || 30e3);
 window.__lbGoneMs = null;   /* test hook */
 let gfWriting = false;
 async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' || st.mac || typeof st.t !== 'number') return;
   const rows = (d.scores || {})[skOf(st)] || {}, now = Date.now() + srvOff, up = {}, names = [], P = d.players || {};
-  const N = st.tb ? tbN(st) : (((d.config || {}).pitches) || 8), left = st.t + roundMaxOf(st) - now, lim = window.__lbGoneMs || 15e3;
+  const N = st.tb ? tbN(st) : (((d.config || {}).pitches) || 8), left = st.t + roundMaxOf(st) - now, lim = window.__lbGoneMs || (st.tb ? 15e3 : 30e3);
   for (const u of st.alive || []) { const x = rows[u] || {}; if (x.done || gfIs(st, u) || u === MACU) continue;
-    if (goneFor(st, u) < lim) continue;
+    const gf = goneFor(st, u); if (gf < lim) continue;
+    /* fix 12-18 (Lobby 219 forfeited phone players who were still hitting): a round forfeit needs 30 s gone and either no time left for his pitches or a full minute gone */
+    const need = Math.max(0, N - (x.sw | 0)) * 18750; if (!st.tb && need <= left && gf < (window.__lbGoneMs ? 2 * lim : 60e3)) continue;
     up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || '?'); }
   if (!names.length) return; gfWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
@@ -2165,6 +2167,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; });
   watch(ref(db, 'siteConfig/stats'), s => { SITE = s.val() || null; drawSite(); drawLobby(); });
+  watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
@@ -2358,12 +2361,26 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
 }
 /* the promo banner: the next official derby (every night 9 PM Eastern; DW 2026-12-16, was Wednesdays) */
 function nextOfficial() { const n = ET(Date.now()), t = new Date(n); t.setHours(21, 0, 0, 0); let add = n > t ? 1 : 0;   /* DW 2026-12-16: every night */ t.setDate(t.getDate() + add); return { t, ms: t - n }; }
-function promoDraw() { const el = $('offPromo'); if (!el) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+/* DW 2026-12-18: "make this editable to moderators ... just by clicking it": owner/mods click the gold banner and type; saved in siteConfig/promo for everyone. **text** = bold. */
+const PROMO_D1 = 'Official Home Run Derby every night at 9 PM Eastern', PROMO_D2 = 'Winners qualify for the **Championship, Wed February 10, 2027, 9 PM ET**.';
+const promoMd = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function promoEditOpen() { const el = $('offPromo'); if (!el || !amMod()) return; promoEdit = true;
+  const v1 = (PROMO && PROMO.t1) || PROMO_D1, v2 = (PROMO && PROMO.t2) || PROMO_D2, inp = 'style="width:100%;box-sizing:border-box;margin:3px 0;padding:5px;background:#0d1117;color:var(--ink);border:1px solid #ffd13a;border-radius:5px" maxlength="200" autocomplete="off"';
+  el.innerHTML = '<div style="font-weight:700">✏ Edit the banner (everyone sees it). Put ** around words for bold.</div><input id="prT1" ' + inp + '><input id="prT2" ' + inp + '>' +
+    '<div class="muted" style="font-size:12px">The "Next one" countdown line stays automatic.</div><div style="margin-top:4px;display:flex;gap:6px"><button class="go" id="prSave">Save</button><button id="prCancel">Cancel</button><button id="prDef" title="Put back the original wording">Original wording</button></div>';
+  $('prT1').value = v1; $('prT2').value = v2; $('prT1').focus();
+  const done = () => { promoEdit = false; promoDraw(); };
+  $('prCancel').onclick = e => { e.stopPropagation(); done(); };
+  $('prDef').onclick = e => { e.stopPropagation(); $('prT1').value = PROMO_D1; $('prT2').value = PROMO_D2; };
+  $('prSave').onclick = async e => { e.stopPropagation(); const t1 = $('prT1').value.trim().slice(0, 200), t2 = $('prT2').value.trim().slice(0, 200);
+    try { await set(ref(db, 'siteConfig/promo'), { t1: t1 || PROMO_D1, t2, by: me.name, at: serverTimestamp() }); done(); } catch (x) { $('prSave').textContent = 'Could not save (rules not published?)'; } }; }
+function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
   el.innerHTML = live ? '🏆 <b>Tonight\'s Official Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
-    '<div style="font-size:17px">🏆 <b>Official Home Run Derby every night at 9 PM Eastern</b></div><div style="margin-top:4px">Winners qualify for the <b>Championship, Wed February 10, 2027, 9 PM ET</b>.</div><div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
+    '<div style="font-size:17px">🏆 <b>' + promoMd((PROMO && PROMO.t1) || PROMO_D1) + '</b></div>' + ((PROMO ? PROMO.t2 : PROMO_D2) ? '<div style="margin-top:4px">' + promoMd(PROMO ? PROMO.t2 : PROMO_D2) + '</div>' : '') + '<div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
   const j = $('offJoin'); if (j) j.onclick = ev => { ev.preventDefault(); const id = Object.keys(lobbyEvents).find(k => lobbyEvents[k] === live); if (id) tryJoin(id); };
-  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); leadersOpen(); }; }
+  const l = $('offLead'); if (l) l.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); leadersOpen(); }; if (j) { const o = j.onclick; j.onclick = ev => { ev.stopPropagation(); o(ev); }; }
+  const mod = !live && amMod(); el.style.cursor = mod ? 'pointer' : ''; el.title = mod ? 'Moderators: click to edit this banner' : ''; el.onclick = mod ? () => promoEditOpen() : null; }
 setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 { const b = document.createElement('button'); b.id = 'leadBtn'; b.textContent = '🏅 Leaders'; b.title = 'Daily and weekly leaders (derby wins, home runs) and the official nightly derby winners'; b.onclick = () => leadersOpen(); const a = $('myLg'); if (a) a.before(b); }
@@ -2439,7 +2456,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '164';
+const PTV = '165';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
@@ -2566,7 +2583,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 220, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 223, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
