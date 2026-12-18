@@ -8,7 +8,7 @@ import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, Em
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
-var macCountFail = {}; var SITE = null; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
+var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=466';
 import * as CP from './compass.js?v=8';
 
@@ -322,6 +322,7 @@ function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].ma
 function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
 $('newEv').onclick = (clk) => {
+  if (clk && NOCREATE[me.uid]) { toast('A moderator has turned off event making for your account.'); return; }   /* DW 12-18 safeguard */
   if (clk && !amOwner) { const m = myLiveEvent(); if (m) { const [eid, e] = m;
     $('haveTxt').textContent = '"' + (e.name || 'Your event') + '" is still ' + (e.status === 'running' ? 'running' : 'open') + '. Finish or close it before making another one.';
     $('haveGo').onclick = () => { show('mHave', false); tryJoin(eid); };
@@ -372,7 +373,7 @@ $('cGo').onclick = async () => {
     else if (lgPick) { league = lgPick; leagueName = (myLeagues[lgPick] || {}).name || ''; }
     LS('sbLobbyLg', isPrac ? 'practice' : isOff ? 'official' : (league || ''));
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
-    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });
+    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
     show('mCreate', false);
@@ -528,7 +529,7 @@ function drawEvent0() {
     $('hStart').textContent = r < 0 ? 'Start round 1' : between && tiePend ? '⚔ Tied: start the hit-off' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Make the cut (top ' + ((plan[r + 1] | 0) || '?') + ' move on), start ' + roundName(plan, r + 1)) : 'Start';
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
     $('hStart').disabled = r < 0 ? (n < needN || (selfPick && Object.keys(players).some(u => !assign[u]))) : false;   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
-    show('hEnd', hitting && !allDone);
+    show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
     $('hostNote').textContent = r < 0 && n >= 2 && n < needN ? 'Waiting for ' + (needN - n) + ' more hitter' + (needN - n === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (n === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick ? 'Start the hitter draft, then start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
@@ -762,6 +763,7 @@ async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' 
     const gf = goneFor(st, u); if (gf < lim) continue;
     /* fix 12-18 (Lobby 219 forfeited phone players who were still hitting): a round forfeit needs 30 s gone and either no time left for his pitches or a full minute gone */
     const need = Math.max(0, N - (x.sw | 0)) * 18750; if (!st.tb && need <= left && gf < (window.__lbGoneMs ? 2 * lim : 60e3)) continue;
+    if (!st.tb && (x.sw | 0) > 0 && gf < (window.__lbGoneMs ? 3 * lim : 90e3)) continue;   /* 12-18 live: a phone hitter who already swung was forfeited mid-round; once he has swung, only 90 s with no swing counts as gone (the round clock covers the rest) */
     up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || '?'); }
   if (!names.length) return; gfWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
@@ -943,13 +945,16 @@ async function startMac(d, cfg, r, u, extra) {
 const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v && v['.sv']) ? v : v === undefined ? null : v));
 $('hEnd').onclick = () => endRound(true);
 async function endRound(byHand) {
+  if (byHand && !amMod()) { toast('Only moderators can end a round. It moves on by itself when everyone is done.'); return; }
   if (byHand) { const sh = stillHitting(); if (sh.length) { alert('You can\'t end the round yet: ' + sh.map(h => h.n + ' (' + h.sw + ' swings so far)').join(', ') + (sh.length === 1 ? ' is' : ' are') + ' still hitting. It moves on by itself when they finish.'); return; } }
   const st = cur.data.state || {}, sc = (cur.data.scores || {})[skOf(st)] || {}, u = {};
   /* DW 2026-12-16 live: the database only lets each player write his own score row (anti-cheat), so marking everyone's row done failed
      and the round never ended. Mark only my own rows; ending the round = the state says done, and the results count what everyone has. */
   for (const p of st.alive || []) if (!(sc[p] || {}).done && (p === me.uid || p.startsWith(me.uid + '~'))) u[skOf(st) + '/' + p + '/done'] = true;
   if (Object.keys(u).length) await update(ref(db, 'eventData/' + cur.eid + '/scores'), u).catch(() => { });
-  try { await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' }); }
+  try { await update(ref(db, 'eventData/' + cur.eid + '/state'), { status: 'done' });
+    if (byHand) { const P = cur.data.players || {}, left = (st.alive || []).filter(p => !(sc[p] || {}).done && !gfIs(st, p)).map(p => (P[own(p)] || {}).name || '?');   /* DW 12-18: a chat line every time a round is ended by hand */
+      push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: ('🛑 ' + me.name + ' ended ' + (st.tb ? 'the hit-off' : roundName(st.plan || [], st.round)) + ' by hand.' + (left.length ? ' Not finished: ' + left.join(', ') + '.' : '')).slice(0, 200), at: serverTimestamp() }).catch(() => { }); } }
   catch (e) { if (byHand) alert('Could not end the round: ' + (e && e.message || e)); else throw e; }
 }
 setInterval(() => { try { const st = cur && cur.ev && cur.ev.status; const v = amOwner || !st || st === 'open' || st === 'closed' ? '' : 'none'; if ($('hDelete').style.display !== v) $('hDelete').style.display = v; } catch (e) { } }, 500);
@@ -2167,6 +2172,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; });
   watch(ref(db, 'siteConfig/stats'), s => { SITE = s.val() || null; drawSite(); drawLobby(); });
+  watch(ref(db, 'noCreate'), s => { NOCREATE = s.val() || {}; try { $('newEv').style.display = NOCREATE[me.uid] ? 'none' : ''; } catch (e) { } });
   watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
@@ -2210,6 +2216,7 @@ document.addEventListener('click', e => {
   m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') +
     (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
+      (NOCREATE[u] ? B('crOn', '➕ Give back the Create button', 'He can make events again') : B('crOff', '🚫 Take away the Create button', 'He can still join and play, but cannot make events')) +
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
     (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
   document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
@@ -2222,6 +2229,8 @@ document.addEventListener('click', e => {
       if (a === 'moff') await remove(ref(db, 'mutes/' + u));
       if (a === 'ban') { if (!confirmBox('Ban ' + n + ' from the lobby?')) return; await set(ref(db, 'bans/' + u), { n, by: me.name, at: now }); await remove(ref(db, 'presence/' + u)).catch(() => { }); }
       if (a === 'unban') await remove(ref(db, 'bans/' + u));
+      if (a === 'crOff') await set(ref(db, 'noCreate/' + u), { n, by: me.name, at: now });
+      if (a === 'crOn') await remove(ref(db, 'noCreate/' + u));
       if (a === 'mod') await set(ref(db, 'mods/' + ukey(n)), true);
       if (a === 'unmod') await remove(ref(db, 'mods/' + ukey(n)));
       toast('Done: ' + ev.target.textContent.replace(/^\W+/, '') + ' · ' + n);
@@ -2583,7 +2592,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 224, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 225, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
