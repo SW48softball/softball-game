@@ -3594,9 +3594,9 @@ async function champBuild(){ window.__chCleared=chCleared; window.__CH_LAND=CH_L
    Right: low wall, the covered right field grandstand. Foul grandstands down both lines.
    Ball rules (DW): every green wall is wood (thud); a ball into the crowd disappears; it can leave the park over the wall in left
    and over the top of the bleachers / grandstand roof. Our own waving flag on the pole at the end of the big wall. */
-const F65={ a0:-7.9, aRoof:33, roofB:50, roofT:4, slope:0.42 };
-F65.dep=a=>a<24?95:a<32?95+(a-24)*15/8:110;                 // how deep the stands go behind the wall (ft)
-F65.hF=a=>Math.max(5,fenceH(Math.min(45,a)))+2;              // front rail of the stands, a little above the wall
+const F65={ a0:-7.9, aRoof:33, roofB:45, roofT:4, slope:0.33 };   /* DW 2026-12-18: lower, gentler stands like his pictures */
+F65.dep=a=>a<24?85:a<32?85+(a-24)*15/8:100;                 // how deep the stands go behind the wall (ft)
+F65.hF=a=>a<=11.1?Math.max(5,fenceH(Math.min(45,a)))+2:a>=17?7:19-12*(a-11.1)/5.9;   /* DW 2026-12-18: the stands step down smoothly where the 17 ft wall ends */              // front rail of the stands, a little above the wall
 F65.sH=(a,d)=>F65.hF(a)+F65.slope*d;                          // seat surface height d ft behind the wall
 F65.back=a=>F65.sH(a,F65.dep(a))+6;                           // top of the back wall
 F65.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
@@ -3618,20 +3618,27 @@ function f65Wood(){ if(R_.f65w) return R_.f65w; const c=rCanvas(512,512), g=c.ge
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x08160f}); m.userData.panelFt=16; return R_.f65w=m; }
 /* crowd: 1960s night crowd, mostly white shirts, rows of seats */
-function f65CrowdTex(empty,seed){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||7), rows=12, rh=512/rows;
-  g.fillStyle=empty?'#1f3a2e':'#141c18'; g.fillRect(0,0,1024,512);
+function f65CrowdTex(empty,seed){   /* DW 2026-12-18: real-size people (16 px per ft), rows on concrete steps, an aisle in every 64 ft */
+  const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||7), rows=12, rh=512/rows, AW=40;
+  g.fillStyle=empty?'#1b3328':'#232a26'; g.fillRect(0,0,1024,512);
   for(let j=0;j<rows;j++){ const y0=j*rh;
-    g.fillStyle=empty?'#2a4a3b':'#1d2a24'; g.fillRect(0,y0+rh*0.72,1024,rh*0.28);           // the seat row / step
-    if(empty){ for(let x=0;x<1024;x+=11){ g.fillStyle='rgba(60,100,80,.8)'; g.fillRect(x,y0+rh*0.35,8,rh*0.4); } continue; }
-    for(let x=r()*6;x<1024;x+=7+r()*5){ if(r()<0.06) continue;
-      const q=r(), sh=q<0.55?[232,230,222]:q<0.68?[178,200,225]:q<0.76?[215,200,150]:q<0.84?[60,64,70]:q<0.9?[190,70,60]:q<0.95?[110,140,90]:[240,215,120];
-      const k=0.75+r()*0.3; g.fillStyle=`rgb(${sh[0]*k|0},${sh[1]*k|0},${sh[2]*k|0})`; g.fillRect(x,y0+rh*0.38,7,rh*0.46);
-      const s=r(); g.fillStyle=s<0.15?'#2a2522':s<0.3?'#c9c4b6':`rgb(${200+r()*30|0},${150+r()*30|0},${120+r()*25|0})`; g.beginPath(); g.arc(x+3.5,y0+rh*0.3,3.2,0,Math.PI*2); g.fill(); } }
+    g.fillStyle=empty?'#2b4a3c':'#5d625c'; g.fillRect(0,y0+rh*0.8,1024,rh*0.2);                        // concrete step
+    g.fillStyle=empty?'#21402f':'#2a4a3b'; g.fillRect(AW,y0+rh*0.42,1024-AW,rh*0.36);                     // green seat backs
+    if(empty){ for(let x=AW;x<1024;x+=27){ g.fillStyle='#2f5a46'; g.fillRect(x+2,y0+rh*0.34,22,rh*0.44); g.fillStyle='#173024'; g.fillRect(x+2,y0+rh*0.74,22,3); } continue; }
+    for(let x=AW+2+r()*4;x<1024-14;){ const w=21+r()*8; if(r()<0.1){ x+=w; continue; }
+      const q=r(), sh=q<0.5?[236,234,226]:q<0.62?[176,198,226]:q<0.7?[222,206,156]:q<0.78?[62,66,74]:q<0.84?[196,72,62]:q<0.9?[112,146,96]:q<0.95?[150,120,90]:[242,216,118];
+      const k=0.8+r()*0.25, cx=x+w/2, top=y0+rh*0.36+r()*4;
+      g.fillStyle=`rgb(${Math.min(255,sh[0]*k)|0},${Math.min(255,sh[1]*k)|0},${Math.min(255,sh[2]*k)|0})`; g.beginPath(); g.moveTo(x+1,y0+rh*0.82); g.lineTo(x+2,top+5); g.quadraticCurveTo(cx,top-3,x+w-2,top+5); g.lineTo(x+w-1,y0+rh*0.82); g.fill();   // shoulders and shirt
+      g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x+1,y0+rh*0.7,w-2,rh*0.12);
+      const sk=r(), hat=r()<0.22; g.fillStyle=sk<0.12?'#5a3a28':sk<0.2?'#8a5e40':`rgb(${214+r()*25|0},${160+r()*30|0},${128+r()*25|0})`; g.beginPath(); g.ellipse(cx,top-4,6.5,7.5,0,0,Math.PI*2); g.fill();   // head
+      g.fillStyle=hat?(r()<0.5?'#2b2b30':'#c8c2b2'):(r()<0.6?'#2a211b':'#6b5036'); if(hat){ g.fillRect(cx-8,top-10,16,3); g.fillRect(cx-6,top-15,12,6); } else { g.beginPath(); g.ellipse(cx,top-8,6.5,4,0,Math.PI,0); g.fill(); }
+      x+=w+r()*3; } }
+  g.fillStyle='#6a706a'; g.fillRect(0,0,AW,512); g.fillStyle='#4d524d'; for(let y=0;y<512;y+=rh/2) g.fillRect(0,y,AW,3); g.fillStyle='#2c4a3c'; g.fillRect(AW-3,0,3,512); g.fillRect(0,0,3,512);   // aisle stairs + rails
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
 /* a sloped seating bank over angles a0..a1 (fair, behind the wall) */
-function f65Bank(a0,a1,mat,N){ const pos=[], uv=[], idx=[], M=6; let s=0, prev=null;
+function f65Bank(a0,a1,mat,N,dA,dB){ const pos=[], uv=[], idx=[], M=6; let s=0, prev=null;
   for(let i=0;i<=N;i++){ const a=a0+(a1-a0)*i/N, R=F65.R(a), dep=F65.dep(a), [x,y]=f65P(a,R+1); if(prev) s+=Math.hypot(x-prev[0],y-prev[1]); prev=[x,y];
-    for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M, [px,py]=f65P(a,R+d); pos.push(...W(px,py,F65.sH(a,d)).toArray()); uv.push(s/64, d*1.09/32); } }
+    const d0=dA?dA(a):1, d1=dB?dB(a):dep; for(let j=0;j<=M;j++){ const d=d0+(d1-d0)*j/M, [px,py]=f65P(a,R+d); pos.push(...W(px,py,F65.sH(a,d)).toArray()); uv.push(s/64, d*1.09/32); } }
   for(let i=0;i<N;i++) for(let j=0;j<M;j++){ const k=i*(M+1)+j, k2=k+M+1; idx.push(k,k2,k+1, k+1,k2,k2+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); scene.add(m); return m; }
@@ -3708,10 +3715,10 @@ async function f65Build(){ const glowTex=makeGlow(), r=mulberry(1965);
   // the street and lots behind the walls (cover the picture's ground out there)
   { const pos=[], idx=[], N=120; for(let i=0;i<=N;i++){ const a=-47+94*i/N, R=F65.R(a)+0.25, [x0,y0]=f65P(a,R), [x1,y1]=f65P(a,R+420); pos.push(...W(x0,y0,0.06).toArray(), ...W(x1,y1,0.06).toArray()); if(i<N){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x17181a})); m.renderOrder=0; scene.add(m); }
-  const crowd=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,11), color:0xe4e1d6}), crowd2=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,23), color:0xe4e1d6}), empty=new THREE.MeshLambertMaterial({map:f65CrowdTex(true,3), emissive:0x0b1611});
+  const crowd=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,11), color:0xf2efe6}), crowd2=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,23), color:0xf2efe6}), empty=new THREE.MeshLambertMaterial({map:f65CrowdTex(true,3), emissive:0x0b1611});
   const green=new THREE.MeshLambertMaterial({color:0x33604d, side:THREE.DoubleSide, emissive:0x07120d});
   // center field: the dark empty seats behind the 17 ft wall, then the bleachers and the grandstand round to the right field pole
-  f65Bank(F65.a0,2.6,empty,8); f65Bank(2.6,F65.aRoof,crowd,40); f65Bank(F65.aRoof,45.6,crowd2,16);
+  f65Bank(F65.a0,2.6,empty,8); f65Bank(2.6,F65.aRoof,crowd,40); f65Bank(F65.aRoof,45.6,crowd2,16,null,F65.roofD0); f65Bank(F65.aRoof,45.6,new THREE.MeshBasicMaterial({map:crowd2.map, color:0x77756e}),16,F65.roofD0,null);   /* under the roof: in its shade */
   for(let k=0;k<7;k++){ const a=4+k*4.2; f65Strip(a,a+0.35,b=>1+0*b,b=>F65.hF(b),b=>F65.hF(b)+0.6,green,1); }   // (aisle rails out front)
   f65Strip(F65.a0,45.6,a=>F65.dep(a)+0.5,()=>0,a=>F65.back(a),green,60);                                         // back wall of the stands
   f65Strip(F65.a0,45.6,()=>0.5,a=>fenceH(Math.min(45,a)),a=>F65.hF(a),green,60);                                  // front of the stands above the wall
