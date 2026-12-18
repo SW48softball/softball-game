@@ -664,6 +664,21 @@ function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.
     if (now - a.last < 45e3 || now - a.first < 60e3) out.push({ slot, n: x.name || '?', sw: x.sw | 0 }); }
   return out; }
 window.__lbStill = stillHitting;
+/* hostnudge 2026-12-17 (DW): "If the bracket is waiting on someone that left or isn't loading in ... and the other batter is done the announcer
+   could remind the event owner to move to the next round." Host only: someone is done, the rest have not swung for a while (not hitting now),
+   the round is 75 s+ old, and that holds for 30 s -> Brodie reminds him (every 90 s, 3 times a round) and End round now pulses. */
+let nudgeK = '', nudgeSince = 0, nudgeN = 0, nudgeAt = 0;
+setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || (cur.ev || {}).host !== me.uid) { if (hb) hb.classList.remove('pulseGo'); return; }
+  const st = cur.data.state || {}, rk = skOf(st), k = cur.eid + '/' + rk + '/' + (st.t || ''); if (st.status !== 'hitting' || st.mac) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
+  if (k !== nudgeK) { nudgeK = k; nudgeSince = 0; nudgeN = 0; nudgeAt = 0; }
+  const sc = (cur.data.scores || {})[rk] || {}, al = st.alive || [], done = al.filter(x => (sc[x] || {}).done), wait = al.filter(x => !(sc[x] || {}).done), act = stillHitting().map(o => o.slot);
+  const stuck = done.length > 0 && wait.length > 0 && wait.every(x => !act.includes(x)) && Date.now() + srvOff - (st.t || 0) > (window.__lbNudgeAge || 75e3);
+  if (!stuck) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
+  if (!nudgeSince) nudgeSince = Date.now(); if (Date.now() - nudgeSince < (window.__lbNudgeHold || 30e3)) return;
+  if (hb) hb.classList.add('pulseGo');
+  if (nudgeN < 3 && Date.now() - nudgeAt > 90e3) { nudgeN++; nudgeAt = Date.now(); window.__lbNudge = (window.__lbNudge | 0) + 1;
+    const a = new Audio('../sounds/announcer/brodie/host_moveon.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
+  } catch (e) { } }, 3000);
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
   if (stillHitting().length && Date.now() + srvOff < g.at + 10 * 60e3) return;   /* wait for him (at most 10 more minutes) */
@@ -2236,15 +2251,27 @@ setInterval(() => { if (!pcT) return; try {
 const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'hou', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'wvc', 'wvcReal']);
 const fPic = v => 'fields/' + v + '.webp?v=1';
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
-  m.innerHTML = '<div class="fbIn"><img src="' + fPic(v) + '" alt=""><div class="fbN">' + esc(name || v) + '</div><div class="muted" style="font-size:13px">Click anywhere to close</div></div>'; m.classList.add('on'); }
+  m.innerHTML = '<div class="fbIn"><img src="' + fPic(v) + '" alt=""><div class="fbN">' + esc(fName(name) || v) + '</div><div class="fhD">' + esc(fDims(name)) + '</div><div class="muted" style="font-size:13px">Click anywhere to close</div></div>'; m.classList.add('on'); }
+/* DW 2026-12-17: hover a field picture = big pop-out with the dimensions at the bottom; labels keep (Real)/(Transformed)/(day) so twins differ */
+const fName = t => String(t || '').replace(/\s*\((LF-[^)]*)\)\s*$/, '').replace(/\s*\(not ready\)\s*$/, '').trim();
+const fDims = t => { const m = /\((LF-[^)]*)\)/.exec(String(t || '')); return m ? m[1].split(/,\s*/).map(x => x.replace('-', ' ')).join(' · ') + ' ft' : ''; };
+let fHovT = 0;
+function fieldHover(d, v, t) { clearTimeout(fHovT); fHovT = setTimeout(() => { let m = $('fHov'); if (!m) { m = document.createElement('div'); m.id = 'fHov'; document.body.appendChild(m); }
+  m.innerHTML = '<img src="' + fPic(v) + '" alt=""><div class="fhN">' + esc(fName(t)) + '</div><div class="fhD">' + esc(fDims(t)) + '</div>';
+  const r = d.getBoundingClientRect(), W = Math.min(720, innerWidth - 24), H = W * 9 / 16 + 64; m.style.width = W + 'px';
+  let T = r.top - H - 10; if (T < 8) T = Math.min(innerHeight - H - 8, r.bottom + 10); let L = r.left + r.width / 2 - W / 2; L = Math.max(12, Math.min(innerWidth - W - 12, L));
+  m.style.left = L + 'px'; m.style.top = Math.max(8, T) + 'px'; m.style.display = 'block'; }, 250); }
+function fieldHoverOff() { clearTimeout(fHovT); const m = $('fHov'); if (m) m.style.display = 'none'; }
+document.addEventListener('mousedown', fieldHoverOff, true);
 function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(selId + 'Pics');
   if (!st) { st = document.createElement('div'); st.id = selId + 'Pics'; st.className = 'fStrip'; (sel.closest('.row') || sel.closest('div') || sel.parentElement).after(st);
     sel.addEventListener('change', () => mark(true)); sel.addEventListener('input', () => mark(true)); sel.addEventListener('keyup', () => mark(true)); }
   const opts = [...sel.options].filter(o => !o.disabled && FIELD_PICS.has(o.value));
-  st.innerHTML = opts.map(o => '<div class="fPic" data-v="' + esc(o.value) + '" title="' + esc(o.textContent) + ' (click to pick)"><img loading="lazy" src="' + fPic(o.value) + '" alt=""><span>' + esc(o.textContent.replace(/\s*\(.*$/, '')) + '</span><b class="fz" title="Open it big">⤢</b></div>').join('');
+  st.innerHTML = opts.map(o => '<div class="fPic" data-v="' + esc(o.value) + '" title="' + esc(o.textContent) + ' (click to pick)"><img loading="lazy" src="' + fPic(o.value) + '" alt=""><span>' + esc(fName(o.textContent)) + '</span><b class="fz" title="Open it big">⤢</b></div>').join('');
   st.querySelectorAll('.fPic').forEach(d => { const o = opts.find(x => x.value === d.dataset.v);
     d.onclick = e => { if (e.target.classList.contains('fz')) { fieldBig(d.dataset.v, o && o.textContent); return; } sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); mark(false); };
-    d.ondblclick = () => fieldBig(d.dataset.v, o && o.textContent); });
+    d.ondblclick = () => fieldBig(d.dataset.v, o && o.textContent); d.removeAttribute('title');
+    if (matchMedia('(hover: hover)').matches) { d.onmouseenter = () => fieldHover(d, d.dataset.v, o && o.textContent); d.onmouseleave = fieldHoverOff; } });
   function mark(scroll) { st.querySelectorAll('.fPic').forEach(d => { const on = d.dataset.v === sel.value; d.classList.toggle('on', on); if (on && scroll) d.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }); }
   mark(true); }
 
@@ -2279,7 +2306,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 208, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 209, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
