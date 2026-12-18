@@ -635,7 +635,7 @@ async function hbTick() { if (!me || !me.uid) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
   if (ev.status === 'open') closeHostGone(); else if (ev.status === 'running') takeHost(false);
 }
-setInterval(hbTick, 15000);
+setInterval(hbTick, 5000);   /* fix 12-18 (DW waited on a tie while the host was gone): check every 5 s, so a gone host is replaced 45-50 s after his last beat, not up to 60 s */
 /* DW 2026-12-16: "If creator disconnects then close the event and tell everyone why." (before it starts; a running event is taken over instead) */
 async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
   const why = hn + ' (who made this event) left before starting it, so the event was closed.';
@@ -709,7 +709,7 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
   if (!nudgeSince) nudgeSince = Date.now(); if (Date.now() - nudgeSince < (window.__lbNudgeHold || 30e3)) return;
   if (hb) hb.classList.add('pulseGo');
   if (nudgeN < 3 && Date.now() - nudgeAt > 90e3) { nudgeN++; nudgeAt = Date.now(); window.__lbNudge = (window.__lbNudge | 0) + 1;
-    const a = brAudio('../sounds/announcer/brodie/host_moveon.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
+    const a = brAudio('../sounds/announcer/brodie/host_moveon.mp3'); brGo(a, () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
   } catch (e) { } }, 3000);
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
@@ -817,7 +817,7 @@ function hoTop(d, st, ev) { const L = hoList(d, st), P = d.players || {}, A = d.
   /* the announcer, once per new hit-off, for everyone who is not hitting right now */
   if (key !== hoSaid) { const prev = new Set(hoSaid.split(',').filter(Boolean)), fresh = L.filter(o => !prev.has(o.id)); hoSaid = key;
     if (fresh.length && !playing && Date.now() - hoSayAt > 15e3) { hoSayAt = Date.now(); window.__lbHoSaid = (window.__lbHoSaid | 0) + 1;
-      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'); a.play().catch(() => { }); } catch (x) { } }
+      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'); brGo(a); } catch (x) { } }
     /* the host's page writes one chat line per new hit-off */
     if (fresh.length && ev.host === me.uid) { const sk = 'sbHoChat_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
       const say = fresh.filter(o => !done.includes(o.id)); if (say.length) { LS(sk, JSON.stringify(done.concat(say.map(o => o.id)).slice(-60)));
@@ -1008,7 +1008,7 @@ function maybePlay(force) {
    when the turn starts, and a hidden tab flashes its title until it is looked at. */
 let upSaid = '', upFlash = 0;
 function upCall(key) { try { if (SIM || upSaid === key) return; upSaid = key; window.__lbUp = (window.__lbUp | 0) + 1;
-  const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); const p = a.play(); if (p && p.catch) p.catch(() => { try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('You are up to bat!')); } catch (e) { } });
+  const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); brGo(a, () => { try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('You are up to bat!')); } catch (e) { } });
   if (document.hidden && !upFlash) { const t0 = document.title; let k = 0; upFlash = setInterval(() => { if (!document.hidden || ++k > 600) { clearInterval(upFlash); upFlash = 0; document.title = t0; return; } document.title = k % 2 ? '⚾ YOU ARE UP TO BAT!' : t0; }, 1000); }
   } catch (e) { } }
 /* upcall2 2026-12-17 (DW): "the up to bat is when they are in the lobby asleep at the wheel": a player who joined a running event but sits on the
@@ -1035,14 +1035,18 @@ setInterval(upLobbyCheck, 8000);
 let gate = null;
 function gateOn(key) { gateOff(); const b = document.createElement('button'); b.id = 'startGate'; b.className = 'go';
   b.innerHTML = '▶ Press here or hit Enter to start your round<small>(Space works too) Starts by itself in <b id="sgS">60</b> s</small>'; const pl0 = $('play'); (pl0 || document.body).appendChild(b);
-  const t0 = Date.now(), go = () => { gateOff(); try { const w = gameWin(), D = w && w.__DB; if (D) D.wait = w.performance.now() + 1500; } catch (e) { } focusGame(); };
+  /* DW 12-18: "the press here to start round long before the round had loaded in": the box stays hidden (pitcher still held) until the game is up and drawing smoothly (25 s at most) */
+  b.style.display = 'none'; const tL = Date.now(); let t0 = 0; window.__lbGateShownAt = 0;
+  const go = () => { if (!t0) return; gateOff(); try { const w = gameWin(), D = w && w.__DB; if (D) D.wait = w.performance.now() + 1500; } catch (e) { } focusGame(); };
   /* DW 12-18: "needs a keystroke listed also, can't just be mouse": Enter or Space, in the lobby or inside the game; the key never reaches the game (no swing) */
   const kd = e => { if (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter') return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
   const wins = [window]; try { const gw = gameWin(); if (gw && gw !== window) wins.push(gw); } catch (e) { }
   for (const w of wins) try { w.addEventListener('keydown', kd, true); } catch (e) { }
   b.__kd = () => { for (const w of wins) try { w.removeEventListener('keydown', kd, true); } catch (e) { } };
   b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
-  gate = { key, iv: setInterval(() => { try { if (!playing || playing.key !== key) return gateOff(); const left = 60 - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) return go();
+  gate = { key, iv: setInterval(() => { try { if (!playing || playing.key !== key) return gateOff();
+      if (!t0) { gateHold(); const w0 = gameWin(); let rdy = false; try { rdy = !!(w0 && w0.__gameReady && w0.__gameReady()); } catch (e) { } if (!rdy && Date.now() - tL < 25000) return; t0 = Date.now(); b.style.display = ''; window.__lbGateShownAt = t0; }
+      const left = 60 - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) return go();
       playing.t0 = 0; gateHold(); const w = gameWin(), D = w && w.__DB; try { if (w && !wins.includes(w)) { wins.push(w); w.addEventListener('keydown', kd, true); } } catch (e) { } if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }, 100) }; window.__lbGate = (window.__lbGate | 0) + 1; }
 /* DW 12-18: one round pitched with no start box: a game kept open from the last turn started pitching before the first 250 ms hold. Hold it at once. */
 function gateHold() { try { const w = $('game').contentWindow, D = w && w.__DB; if (w) w.__lbHold = true; if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }
@@ -1087,7 +1091,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, gate: gateIt ? 1 : 0, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt() }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, gate: gateIt ? 1 : 0, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
@@ -1228,19 +1232,22 @@ function drawSide() {
   if (!cur || !playing) return;
   const d = cur.data, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {}, players = d.players || {}, assign = d.assign || {};
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
+  /* fix 12-18 (DW: "the 3 pitch hitoff ... my opponent showed 7 points instead of zero. It kept his score from the first round"): during an early hit-off, that game's rows read the hit-off's own scores */
+  const ehK = /e/.test(String(playing.round)) ? String(playing.round) : null, ehId = ehK ? +ehK.split('e')[1].split('_')[0] : null, scE = ehK ? ((d.scores || {})[ehK] || {}) : null, scOf = id => id === ehId && scE ? scE : sc;
   /* DW 2026-12-09: the current matchup, swings left, home runs and points so far */
-  try { const ME = playing.slot, my = { ...(sc[ME] || {}), ...(playing.row || {}) }, N = playing.pitches | 0, line = (nm, hit, x) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b><div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + (x.pts ?? x.hr ?? 0) + '</b> pts<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR · ' + (x.done ? 'done' : Math.max(0, N - (x.sw | 0)) + ' swing' + (N - (x.sw | 0) === 1 ? '' : 's') + ' left') + '</div></div></div>';
-    let opp = null, head = '';
+  try { const ME = playing.slot; let my = { ...(sc[ME] || {}), ...(playing.row || {}) }; const N = playing.pitches | 0, line = (nm, hit, x) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b><div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + (x.pts ?? x.hr ?? 0) + '</b> pts<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR · ' + (x.done ? 'done' : Math.max(0, N - (x.sw | 0)) + ' swing' + (N - (x.sw | 0) === 1 ? '' : 's') + ' left') + '</div></div></div>';
+    let opp = null, head = '', scM = sc;
     if (st.cp && !st.mac) { const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), m = ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
-      if (m) { opp = m.A === ME ? m.B : m.A; head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb ? ' · hit-off' : ''); } }
-    $('sideMatch').innerHTML = (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], sc[opp] || {})) : '');
+      if (m) { opp = m.A === ME ? m.B : m.A; scM = scOf(m.id); head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb || scM !== sc ? ' · hit-off' : ''); } }
+    if (scM !== sc) my = { ...(scM[ME] || {}), ...(playing.row || {}) };
+    $('sideMatch').innerHTML = (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], scM[opp] || {})) : '');
   } catch (e) { }
   if (st.cp && !st.mac) {   /* DW 2026-12-09 22:03: the side board lists every matchup of this round, like mine */
-    const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, one = u => { const x = { ...(sc[u] || {}), ...(u === playing.slot ? playing.row || {} : {}) };
+    const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, one = (u, S = sc) => { const x = { ...(S[u] || {}), ...(u === playing.slot && (S === scE || !scE) ? playing.row || {} : {}) };
       return '<tr class="' + (own(u) === me.uid ? 'me' : '') + '"><td>' + esc((players[own(u)] || {}).name || '?') + '<div class="muted" style="font-size:11px">' + pl(assign[u]) + '</div></td><td class="n"><b>' + PTS(x) + '</b></td><td class="n muted">' + (x.done ? '✓' : (x.sw | 0) + '/' + N) + '</td></tr>'; };
     $('sideBoard').innerHTML = ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => {
-      const a = PTS(sc[m.A] || {}), b = PTS(sc[m.B] || {});
-      return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + '</td></tr>' + one(m.A) + one(m.B); }).join('');
+      const S = scOf(m.id);
+      return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (S !== sc ? ' · hit-off' : '') + '</td></tr>' + one(m.A, S) + one(m.B, S); }).join('');
     return; }
   /* DW 2026-12-16: a thick line under the last hitter who moves on if the round ended now, and how many move on */
   const cutN = st.mac ? 0 : (() => { const pl = st.plan || [], r = st.round | 0; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })(), cutA = advTxt();
@@ -2005,7 +2012,7 @@ function dTick() {
   const gone = Date.now() + srvOff - c.t0, left = Math.max(0, Math.ceil((DRAFT_MS - gone) / 1000));
   if (el) { el.textContent = '⏱ ' + left + ' s'; el.style.color = left <= 5 ? '#ff6b6b' : ''; }
   if (c.mine && gone >= DRAFT_WARN && dWarned !== c.key) { dWarned = c.key;
-    try { if (!SIM) { const a = brAudio('../sounds/announcer/brodie/pick_now.mp3'); a.play().catch(() => { }); } } catch (e) { } }
+    try { if (!SIM) { const a = brAudio('../sounds/announcer/brodie/pick_now.mp3'); brGo(a, null); } } catch (e) { } }
   if (dAutoed !== c.key && ((c.mine && gone >= DRAFT_MS) || (c.host && gone >= DRAFT_MS + 3000)) && c.left.length) { dAutoed = c.key;
     const h = c.left[Math.floor(Math.random() * c.left.length)];
     set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + c.turn), { pick: h, at: serverTimestamp(), auto: true }).catch(() => { dAutoed = ''; }); }
@@ -2480,12 +2487,13 @@ function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.c
 function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name, mo = matchOf(slot);
   let hn = hitter; try { if (w && w.__hitName && slot !== MACU) hn = w.__hitName(hitter); } catch (e) { }   /* DW 12-18: every 3rd load, his nickname */
   return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
-setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet) return; try { w.__lbSet = 1; w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(); } catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
+window.__lbKey = () => (playing && !playing.practice ? playing.key : null);
+setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
    knows one hitter, so the lobby hands it the line as window.__lbAdv (phones: ?adv=), same shape as the game's __dbAdv: {txt, say}. */
-function advTxt() { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
+function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
   if (st.cp) return { txt: 'Winner of each matchup moves on', say: 'In this derby, the winner of each matchup moves on.' };
-  const pl = st.plan || [], r = st.round | 0; if (!(r < pl.length - 1)) return null; const n = pl[r + 1] | 0; if (n < 1) return null;
+  const pl = st.plan || [], r = rr != null ? rr : st.round | 0; if (!(r < pl.length - 1)) return null;   /* fix 12-18: the turn's own round (a turn can open before the board moves to it) */ const n = pl[r + 1] | 0; if (n < 1) return null;
   const fin = r + 1 === pl.length - 1, W = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
   return { txt: 'Top ' + n + ' make ' + (fin ? 'the finals' : 'round ' + (r + 2)), say: (n === 1 ? 'The top hitter makes ' : 'The top ' + n + ' make ') + (fin ? 'the finals' : 'round ' + (W[r + 2] || (r + 2))) + '.' }; } catch (e) { return null; } }
 
@@ -2613,7 +2621,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 233, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 234, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2661,13 +2669,30 @@ setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000);
    Clips: sounds/announcer/lobby/<key>.mp3 (Runway TTS preset Brodie; text in /mnt/project-files/announcer/lobby_guide/lines.json). */
 const BRL = { q: [], cur: null, said: {}, tour: null };
 const brVolOf = () => { if (LS('sbBrodieMute') === '1') return 0; const v = parseInt(LS('sbBrodieVol') ?? '80', 10); return Math.max(0, Math.min(100, isNaN(v) ? 80 : v)) / 100; };
-function brAudio(src) { const a = new Audio(src); a.volume = brVolOf(); return a; }   /* every lobby Brodie call goes through this volume */
+/* DW 12-18: "Brodie was louder than the announcer that says words Brodie couldn't say. That volume level should be the same": clips play at 60% of the slider
+   (matches the game, where Brodie plays at the game's 50% volume), and the browser voice for words he has no clip for plays at full slider */
+const brClipV = () => brVolOf() * 0.6;
+try { if (window.speechSynthesis) { const ss = window.speechSynthesis, sp = ss.speak.bind(ss); ss.speak = u => { try { u.volume = Math.min(1, brVolOf() * 1.25); } catch (e) { } return sp(u); }; } } catch (e) { }
+function brAudio(src) { const a = new Audio(src); a.volume = brClipV(); const p0 = a.play; a.play = function () { a.__st = Date.now(); LBA.add(a); setTimeout(() => LBA.delete(a), 15000); return p0.apply(a, arguments); }; const del = () => LBA.delete(a); a.addEventListener('playing', () => LBA.add(a)); ['ended', 'pause', 'error', 'abort'].forEach(t => a.addEventListener(t, del)); return a; }   /* every lobby Brodie call goes through this volume */
+/* oneVoice 2026-12-18 (DW: "the announcers were talking all over each other as it loaded and when it got done loading"): the lobby's Brodie and the
+   game's announcer take turns. The game waits while window.__lbTalking() (js/derby-tools.js talking()); every lobby line waits for the game to be quiet. */
+const LBA = new Set();
+window.__lbTalking = () => { for (const a of LBA) if (!a.ended && !(a.paused && a.__st && Date.now() - a.__st > 1500)) return true; try { return !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) { return false; } };
+function gameTalk() { try { const w = gameWin(); if (!w || w === window) return false; const B = w.__BR, held = !!w.__lbHold;
+    if (B && B.busy && B.busy()) return true; if (w.speechSynthesis && (w.speechSynthesis.speaking || w.speechSynthesis.pending)) return true; if ((w.__annForce | 0) > 0) return true;
+    if (!held && (w.__pbTurn || (typeof w.__dbIntro === 'string' && w.__dbIntro.trim()))) return true;   /* Play ball / the intro are about to be said (not while the start box holds him) */
+    if (playing && !playing.practice && !held && w.__gameReady && !w.__gameReady()) return true;   /* still loading: its first lines come next */
+  } catch (e) { } return false; }
+window.__lbGameTalk = gameTalk;
+function brQuiet(cap = 15000) { const t0 = Date.now(); return new Promise(res => { (function f() { if ((!gameTalk() && !window.__lbTalking()) || Date.now() - t0 > cap) return res(); setTimeout(f, 150); })(); }); }
+function brGo(a, fb) { return brQuiet().then(() => { a.volume = brClipV(); const p = a.play(); if (p && p.catch) p.catch(() => { if (fb) try { fb(); } catch (e) { } }); }); }
 window.__brAudio = brAudio;
 const BR_TXT = { lg_welcome: "Welcome to the lobby! To join a derby, click an event in the Events list, then click Join. Or make your own with the gold Create button.", lg_practice: "Want to warm up? Click Hit Now to take some practice swings.", lg_official: "The Official DW Derby starts at 9 PM Eastern. Join it from the gold banner at the top.", lg_joined: "You're in! Waiting for the event creator to start the derby.", lg_too_late: "Sorry, this event has already started, so you can't join it. You can watch, or pick another event.", lg_host: "You made this event. When everyone is in, click Start.", lg_draft: "The draft is on. Pick your hitter when it's your turn.", lg_start: "The derby is starting. Get ready to hit!", lg_round_done: "Nice round! Waiting for the other hitters to finish.", lg_made_cut: "Congratulations, you made the next round!", lg_missed_cut: "Tough break, you didn't make the next round. Thanks for playing. Stick around and watch, or join another event.", lg_won_match: "You won your matchup! On to the next round.", lg_losers: "You lost this one, but you're not out. You drop to the losers bracket.", lg_out: "You've been knocked out. Thanks for playing!", lg_tied: "You're tied! Get ready for a hit-off.", lg_forfeit: "You were away from the event too long, so your round was forfeited.", lg_champ: "You won the derby! Congratulations, champ!", lg_over: "The derby is over. Check the final standings.", lg_mac: "Now the champion takes on Mike Macenko!", lg_mac_you: "You won the bracket! Now you take on Mike Macenko.", lg_chat_tip: "While you wait, say hi in the event chat.",
   t1: "Here's a quick tour of the lobby.", t2: "Hit Now lets you take practice swings with any hitter, any time. It doesn't count in any event.", t3: "Create makes your own derby. You pick the format, the field, the ball and how many pitches, and other players can join.", t4: "This is the Events list. Click an event to see what it's about, then click Join to get in.", t5: "The gold banner is the Official DW Derby, every night at 9 PM Eastern. Winners qualify for the Championship.", t6: "Leaders shows the top players: wins, home runs, ratings and longest home runs. Click a title to see the top 100.", t7: "This list shows who's in the lobby right now. Click a name to see that player's event history.", t8: "Use the lobby chat to talk to everyone, find opponents, or invite people to your event.", t9: "Join lobby voice to talk with your microphone. You can mute yourself any time.", t10: "How to explains the keys and how to swing.", t11: "What's new shows the newest fields and rules.", t12: "If something goes wrong, click Report a problem and tell us what happened. The moderators will see it.", t13: "Have an idea? Put it in the Suggestion box.", t14: "Account is where you change your username or sign out.", t15: "Use this slider to turn me up or down, or mute me. Enjoy the derby!",
   e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
 /* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
-function brPlay(key) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; BRL.cur = null; res(); };
+function brPlay(key) { return brQuiet().then(() => brPlay0(key)); }
+function brPlay0(key) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; BRL.cur = null; res(); };
   window.__brLog = (window.__brLog || []).concat(key).slice(-40);
   const v = brVolOf(); if (!v || SIM) { setTimeout(fin, SIM ? 300 : 50); return; }
   try { const a = brAudio('../sounds/announcer/lobby/' + key + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
@@ -2681,8 +2706,8 @@ const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return 
 function brCtl() { const w = document.createElement('span'); w.className = 'brCtl'; w.title = "Brodie the announcer: volume, mute, and a tour of the lobby";
   w.innerHTML = '<span style="font-weight:700">🔊 Brodie</span> <input type="range" min="0" max="100" step="5" class="brVol" aria-label="Brodie volume"> <button class="brMute" type="button"></button> <button class="brTourB" type="button">▶ Tour</button>';
   const sync = () => document.querySelectorAll('.brCtl').forEach(c => { c.querySelector('.brVol').value = String(Math.round((parseInt(LS('sbBrodieVol') ?? '80', 10) || 0))); c.querySelector('.brMute').textContent = LS('sbBrodieMute') === '1' ? '🔇 Unmute' : 'Mute'; c.classList.toggle('muted', LS('sbBrodieMute') === '1'); });
-  w.querySelector('.brVol').addEventListener('input', e => { LS('sbBrodieVol', e.target.value); if (+e.target.value > 0 && LS('sbBrodieMute') === '1') LS('sbBrodieMute', null); if (BRL.cur) BRL.cur.volume = brVolOf(); sync(); });
-  w.querySelector('.brMute').addEventListener('click', () => { LS('sbBrodieMute', LS('sbBrodieMute') === '1' ? null : '1'); if (BRL.cur) BRL.cur.volume = brVolOf(); sync(); });
+  w.querySelector('.brVol').addEventListener('input', e => { LS('sbBrodieVol', e.target.value); if (+e.target.value > 0 && LS('sbBrodieMute') === '1') LS('sbBrodieMute', null); if (BRL.cur) BRL.cur.volume = brClipV(); sync(); });
+  w.querySelector('.brMute').addEventListener('click', () => { LS('sbBrodieMute', LS('sbBrodieMute') === '1' ? null : '1'); if (BRL.cur) BRL.cur.volume = brClipV(); sync(); });
   w.querySelector('.brTourB').addEventListener('click', () => { if (cur) evTour(true); else brTour(true); });
   setTimeout(sync, 0); return w; }
 { const st = document.createElement('style'); st.textContent = '.brCtl{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,209,58,.45);border-radius:10px;padding:4px 10px;margin:0 8px;white-space:nowrap}.brCtl .brVol{width:90px;accent-color:#ffd13a}.brCtl button{padding:3px 9px;font-size:13px}.brCtl.muted .brVol{opacity:.4}'

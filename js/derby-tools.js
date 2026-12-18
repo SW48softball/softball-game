@@ -865,7 +865,10 @@ try{ (function(){
   var BRK=function(){ return window.__BR; };
   var slug=function(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
   var wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
-  function talking(){ var B=BRK(); try{ return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)); }catch(e){ return false; } }
+  function talking(){ var B=BRK(); try{ return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)) || lbTalk(); }catch(e){ return false; } }
+  /* oneVoice 2026-12-18 (DW: announcers talking over each other): wait for the lobby's Brodie too */
+  function lbTalk(){ try{ return window.parent!==window && !!(window.parent.__lbTalking && window.parent.__lbTalking()); }catch(e){ return false; } }
+  window.__lbTalk=lbTalk;
   function idle(cap){ var t0=Date.now(); return new Promise(function(res){ (function f(){ if(!talking() || Date.now()-t0>cap) return res(); setTimeout(f,120); })(); }); }
   function annOn(){ try{ return typeof ANN==='undefined' || ANN.on!==false; }catch(e){ return true; } }
   function useBr(){ var B=BRK(); try{ return !!(B && B.active && B.active()); }catch(e){ return false; } }
@@ -919,6 +922,7 @@ try{ (function(){
 try{ (function(){ var K='sbKey4Said',   /* key4cut 2026-12-17 (DW): new line, so everyone hears it again */ day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
+    if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
     clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say("Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
@@ -944,11 +948,14 @@ try{ (function(){
 (function(){ var seen={}, st=null, fr=[], last=0, pbAt=0, sawPause=false;
   function raf(t){ if(last) { fr.push(t-last); if(fr.length>20) fr.shift(); } last=t; requestAnimationFrame(raf); } requestAnimationFrame(raf);
   function done(k){ seen[k]=1; st=null; window.__pbTurn=false; sawPause=false; }
+  /* DW 12-18 ("press here to start round long before the round had loaded in"): the lobby shows its start box only once this says the game is up and drawing smoothly */
+  window.__gameReady=function(){ try{ return typeof PB!=='undefined' && !!PB.ok && !window.__paused && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar') && fr.length>=20 && Math.max.apply(null,fr)<80; }catch(e){ return false; } };
   function tick(){ try{ var now=performance.now(), pbOk=typeof PB!=='undefined' && PB.ok; if(pbOk && !pbAt) pbAt=now; if(window.__paused || document.hidden) sawPause=true;
     var D=window.__DB, d=D&&D.st; if(!window.__derbyOn || !d || d.over || !d.list){ if(st) done(st.k); return; } var p=d.list[d.i]; if(!p) return;
     var k=(window.__dbTurnN|0)+'|'+(d.round==null?'':d.round)+'|'+(d.tb==null?'':JSON.stringify(d.tb)); if(seen[k]) return;
     if(!st || st.k!==k){ if(!pbOk) return; if((now-pbAt<6000 && !sawPause) || (p.sw|0)>0 || (d.i|0)>0 && d.round==null){ seen[k]=1; return; } st={k:k, t0:now}; }
     window.__pbTurn=true; D.wait=Math.max(D.wait||0, now+1500);
+    if(window.__lbHold && !st.said) st.t0=now;   /* fix 12-18: the 20 s "say it anyway" clock starts after the start box, not while it is up */
     if(st.said){ if(now-st.said>9000) done(k); return; }
     var ok=!window.__paused && !window.__lbHold && !document.hidden && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar')
       && fr.length>=20 && Math.max.apply(null,fr)<50 && now-st.t0>1200;
