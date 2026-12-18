@@ -294,7 +294,8 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
     row.onmouseenter = async () => { evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; evTip.cache[eid] = cfg; } catch (e) { return; } }
       if (evTip.eid !== eid || playing || hrPrac || !row.isConnected || !row.matches(':hover')) return; const t = $('evTip'), r = row.getBoundingClientRect(), e = lobbyEvents[eid] || {};
       t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
-      t.style.display = 'block'; const w = t.offsetWidth, h = t.offsetHeight; let x = r.right + 10, y = r.top; if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10); if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; };
+      { const pk = ((cfg.setup || {}).park); if (pk && FIELD_PICS.has(pk)) t.insertAdjacentHTML('beforeend', '<img src="' + fPic(pk) + '" alt="" style="display:block;width:360px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--line)">'); }   /* DW 2026-12-18: the field picture right in the hover box (the box can't be hovered itself) */
+      t.style.display = 'block'; const w = t.offsetWidth, h = t.offsetHeight; let x = r.right + 10, y = r.top; if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10); if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; const im = t.querySelector('img'); if (im && !im.complete) im.onload = () => { if (t.style.display === 'none') return; const h2 = t.offsetHeight; if (y + h2 > innerHeight - 8) t.style.top = Math.max(8, innerHeight - h2 - 8) + 'px'; }; };
     row.onmouseleave = () => { evTip.eid = null; $('evTip').style.display = 'none'; }; });
   $('evList').querySelectorAll('button[data-live]').forEach(b => b.onclick = () => openWatch(b.dataset.live));
   drawWatch();
@@ -470,6 +471,7 @@ function drawEvent0() {
   const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {}, isHost = ev.host === me.uid;
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
   { const nP = Object.keys((cur.data || {}).players || {}).length; $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '') + (nP ? ' (' + nP + ')' : ''); $('evTitle').title = nP + ' players in this event'; }   /* DW 2026-12-17: how many are in it */
+  { let eb = $('ehBox'); const tb = $('board').closest('table'); if (!eb && tb) { eb = document.createElement('div'); eb.id = 'ehBox'; eb.style.cssText = 'margin:8px 0;color:#ffb4a8;font-weight:600'; tb.after(eb); } if (eb) { const h = ehLines(d, st); if (eb.innerHTML !== h) eb.innerHTML = h; } }   /* earlyhit */
   const r = st.round ?? -1;
   const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
@@ -507,9 +509,10 @@ function drawEvent0() {
   { let ot = $('ownerTake'); if (!ot) { ot = document.createElement('button'); ot.id = 'ownerTake'; ot.textContent = 'Take over hosting (moderator)'; ot.title = 'For a stuck event whose host left: you become the host and your lobby moves the event on. The Macenko Challenge is skipped; the final\'s winner is the champion.'; ot.style.margin = '12px 0 0 8px';
       ot.onclick = () => { if (confirm('Take over hosting "' + ((cur.ev || {}).name || 'this event') + '"?')) takeHost(true); }; $('ownerDel').after(ot); }
     show('ownerTake', amMod() && !isHost && (ev.status === 'running' || ev.status === 'open')); }   /* DW 2026-12-17: moderators too, waiting events too */
-  const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
+  const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done) && !ehOpen(st), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
   let topHost = '';
   if (isHost) {
+    ehTick(d, st);
     const n = Object.keys(players).length;
     const drOn = !!(d.draft && d.draft.order && !d.draft.done);
     const selfPick = cfg.hitPick === 'draft';   /* DW 2026-12-15: the event says how hitters are handed out */
@@ -669,9 +672,15 @@ const ACT = {};
 setInterval(() => { try { if (!cur || !cur.data) return; const st = cur.data.state || {}; if (st.status !== 'hitting') return; const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now();
   for (const [slot, x] of Object.entries(sc)) { if (!x) continue; const k = cur.eid + '/' + rk + '/' + slot, a = ACT[k]; if (!a) ACT[k] = { sw: x.sw | 0, first: now, last: now }; else if ((x.sw | 0) !== a.sw) { a.sw = x.sw | 0; a.last = now; } } } catch (e) { } }, 1000);
 function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
-  for (const slot of st.alive || Object.keys(sc)) { const x = sc[slot]; if (!x || x.done) continue; const a = ACT[cur.eid + '/' + rk + '/' + slot]; if (!a) continue;
-    const pr = (lobbyPeople || {})[own(slot)]; if (!pr || pr.ev !== cur.eid) continue;
-    if (now - a.last < 45e3 || now - a.first < 60e3) out.push({ slot, n: x.name || '?', sw: x.sw | 0 }); }
+  /* DW 2026-12-18 (Midnight DERB, phone host + phone hitters): End round went through while everyone was still loading or hitting on phones, because
+     phones leave the lobby page (no presence) and nobody had a score row yet. Now: anyone who swung in the last 45 s, on any device, is hitting,
+     and in the first 2 minutes of a round anyone without a finished row is still loading in. */
+  const age = typeof st.t === 'number' ? now + srvOff - st.t : 0;
+  for (const slot of st.alive || Object.keys(sc)) { const x = sc[slot]; if (x && x.done) continue; const a = ACT[cur.eid + '/' + rk + '/' + slot];
+    const pr = (lobbyPeople || {})[own(slot)], here = pr && pr.ev === cur.eid, nm = (x && x.name) || ((cur.data.players || {})[own(slot)] || {}).name || '?';
+    if ((x && a && now - a.last < 45e3) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, n: nm, sw: x ? x.sw | 0 : 0 }); }
+  if (!st.tb && st.eh && st.cp) for (const [id, e] of Object.entries(st.eh)) { if (!e || e.w != null) continue; const m = st.cp.m[id], k = st.round + 'e' + id + '_' + e.lv, sk = (cur.data.scores || {})[k] || {};
+    if (m) for (const slot of [m.A, m.B]) if (!(sk[slot] || {}).done && !out.some(o => o.slot === slot)) out.push({ slot, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: (sk[slot] || {}).sw | 0 }); }
   return out; }
 window.__lbStill = stillHitting;
 /* hostnudge 2026-12-17 (DW): "If the bracket is waiting on someone that left or isn't loading in ... and the other batter is done the announcer
@@ -709,6 +718,36 @@ $('hAssign').onclick = async () => {
 };
 $('hStart').onclick = () => hostAdvance();
 let advancing = false;
+/* earlyhit 2026-12-18 (DW): "People that tied and are done should go to hitoff, not wait for the rest of the people to finish the round".
+   In a bracket round, once both hitters of a game are done and tied, the host's page starts their hit-off right away: state/eh/<game id>
+   = {lv, t, big}; its scores live under scores/<round>e<id>_<lv>. When it is decided, eh/<id>.w holds the winner and the round's move-on uses it. */
+const ehOpen = st => !!(st && !st.tb && st.eh && Object.values(st.eh).some(e => e && e.w == null));
+function ehTurn(d, st) { try { if (st.status !== 'hitting' || st.tb || st.mac || !st.eh || !st.cp) return null; const mine = myEntries(d);
+  for (const [id, e] of Object.entries(st.eh)) { if (!e || e.w != null) continue; const m = st.cp.m[id]; if (!m) continue;
+    for (const slot of [m.A, m.B]) { if (!mine.includes(slot)) continue; const k = st.round + 'e' + id + '_' + e.lv;
+      if (!(((d.scores || {})[k] || {})[slot] || {}).done) return { slot, k, n: e.big ? BIG_SW : tbSw(e.lv), t: e.t }; } }
+} catch (x) { } return null; }
+let ehWriting = false;
+async function ehTick(d, st) { if (ehWriting || !cur || st.status !== 'hitting' || st.tb || st.mac || st.fmt !== 'compass' || !st.cp || window.__lbNoEh) return;
+  const cp = st.cp, r = st.round, sc = (d.scores || {})[r] || {}, now = Date.now() + srvOff, up = {}, alive = st.alive || [];
+  for (const id of (cp.waves || [])[r] || []) { const m = cp.m[id]; if (!m || m.w != null || !m.g || !m.A || !m.B || String(m.A).startsWith('~') || String(m.B).startsWith('~') || !alive.includes(m.A) || !alive.includes(m.B)) continue;
+    const e = (st.eh || {})[id], a = sc[m.A] || {}, b = sc[m.B] || {};
+    if (!e) { if (a.done && b.done && PTS(a) === PTS(b)) up['eh/' + id] = { lv: 1, t: serverTimestamp(), big: bigDE(cp) ? 1 : null }; continue; }
+    if (e.w != null || typeof e.t !== 'number') continue;
+    const k = r + 'e' + id + '_' + e.lv, sk = (d.scores || {})[k] || {}, x = sk[m.A] || {}, y = sk[m.B] || {};
+    const late = now - e.t > roundMaxOf({ tb: { level: e.lv, big: e.big } }) + 20e3;
+    if (!(x.done && y.done) && !late) continue;
+    const tbs = (e.tbs || []).concat([[PTS(x), PTS(y)]]); let w = null, ff = null;
+    if (PTS(x) !== PTS(y)) w = PTS(x) > PTS(y) ? 0 : 1;
+    else if (!(x.sw | 0) || !(y.sw | 0)) { w = (x.sw | 0) !== (y.sw | 0) ? ((x.sw | 0) > (y.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); ff = (x.sw | 0) !== (y.sw | 0) ? 1 : 2; }
+    else if (e.lv >= TB_MAX || e.big) w = (x.long | 0) !== (y.long | 0) ? ((x.long | 0) > (y.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
+    up['eh/' + id] = w != null ? { lv: e.lv, t: e.t, big: e.big || null, tbs, w, ff } : { lv: e.lv + 1, t: serverTimestamp(), big: e.big || null, tbs }; }
+  if (!Object.keys(up).length) return; ehWriting = true;
+  try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up); } catch (x) { console.warn('earlyhit', x); } finally { ehWriting = false; } }
+function ehLines(d, st) { if (st.tb || !st.eh || !st.cp) return ''; const P = d.players || {}, nm = u => esc((P[own(u)] || {}).name || '?');
+  return Object.entries(st.eh).map(([id, e]) => { const m = st.cp.m[id]; if (!m || !e) return ''; const k = st.round + 'e' + id + '_' + e.lv, sk = (d.scores || {})[k] || {}, x = sk[m.A] || {}, y = sk[m.B] || {};
+    if (e.w != null) { const t = (e.tbs || [])[(e.tbs || []).length - 1] || [0, 0]; return '<div>⚔ Game ' + m.g + ' hit-off: <b>' + nm(e.w ? m.B : m.A) + '</b> wins ' + t[e.w] + '-' + t[1 - e.w] + (e.ff ? ' (no swings)' : '') + '</div>'; }
+    return '<div>⚔ Game ' + m.g + ' tied, hit-off now' + (e.lv > 1 ? ' (#' + e.lv + ')' : '') + ': ' + nm(m.A) + ' ' + PTS(x) + (x.done ? ' ✓' : '') + ', ' + nm(m.B) + ' ' + PTS(y) + (y.done ? ' ✓' : '') + '</div>'; }).join(''); }
 async function hostAdvance() {
   if (advancing) return; advancing = true;
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
@@ -783,20 +822,20 @@ async function hostAdvance1() {
       const m = cp.m[id]; if (m.w != null || !m.g) continue;
       const a = sc[m.A] || {}, b = sc[m.B] || {};
       m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0]; m.hd = [a.hd || 0, b.hd || 0];
-      if (m.sc[0] === m.sc[1]) tied.push(id); else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
+      if (m.sc[0] === m.sc[1]) { const e = (st.eh || {})[id]; if (e && e.w != null) { m.w = e.w; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; m.tb = 'hitoff'; } else tied.push(id); } else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
     }
     if (tied.length) {   /* DW: ties go to a hit-off, 3 swings each, head to head, until somebody wins */
       const alive = tied.flatMap(id => [cp.m[id].A, cp.m[id].B]);
-      await update(ref(db, E + '/state'), clean({ cp, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied, big: bigDE(cp) ? 1 : null }, alive, status: 'hitting', t: serverTimestamp() })); return; }
+      await update(ref(db, E + '/state'), clean({ cp, eh: null, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied, big: bigDE(cp) ? 1 : null }, alive, status: 'hitting', t: serverTimestamp() })); return; }
     const R = CP.cpReady(cp);
     if (R.length) { const alive = R.flatMap(m => [m.A, m.B]), plan = (st.plan || []).slice();
       /* the wave that is really next (a double-elimination deciding game only exists if needed): keep waves, game numbers and the plan in step */
       let g = Math.max(0, ...cp.m.map(m => m.g || 0)); for (const m of R) if (!m.g) m.g = ++g; R.forEach(m => { m.wv = r + 1; });
       cp.waves = (cp.waves || []).slice(); cp.waves[r + 1] = R.map(m => m.id); plan[r + 1] = R.length * 2;
-      await update(ref(db, E + '/state'), clean({ cp, plan, tb: null, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
+      await update(ref(db, E + '/state'), clean({ cp, plan, tb: null, eh: null, round: r + 1, alive, ['hist/' + (r + 1)]: alive, status: 'hitting', t: serverTimestamp() })); return; }
     const cu = CP.cpChampion(cp);
-    if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp), tb: null });
-    await update(ref(db, E + '/state'), clean({ cp, tb: null, status: 'done', champ: cu ? champName(d, cu) : '' }));
+    if (cfg.mac && cu && (d.assign || {})[cu] !== MAC) return startMac(d, cfg, r, cu, { cp: clean(cp), tb: null, eh: null });
+    await update(ref(db, E + '/state'), clean({ cp, tb: null, eh: null, status: 'done', champ: cu ? champName(d, cu) : '' }));
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
     return;
   }
@@ -817,7 +856,7 @@ function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv 
   if (st.fmt !== 'compass' || !st.cp) return false; const cp = st.cp;
   if (st.tb && st.tb.big) return false;
   if (st.tb) return (st.tb.mids || []).some(id => { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {}; return PTS(a) === PTS(b) && (a.sw | 0) && (b.sw | 0) && lv < TB_MAX; });
-  return ((cp.waves || [])[st.round] || []).some(id => { const m = cp.m[id]; if (!m || m.w != null || !m.g || !m.A || !m.B || String(m.A).startsWith('~') || String(m.B).startsWith('~')) return false; return PTS(sc[m.A] || {}) === PTS(sc[m.B] || {}); });
+  return ((cp.waves || [])[st.round] || []).some(id => { const m = cp.m[id]; if (!m || m.w != null || !m.g || !m.A || !m.B || String(m.A).startsWith('~') || String(m.B).startsWith('~')) return false; if (((st.eh || {})[id] || {}).w != null) return false; return PTS(sc[m.A] || {}) === PTS(sc[m.B] || {}); });
 } catch (e) { return false; } }
 /* the Macenko Challenge: with "the host hits as Macenko" the champ hits first and then the host, one at a time, live for everyone */
 async function startMac(d, cfg, r, u, extra) {
@@ -872,6 +911,7 @@ function maybePlay(force) {
   const key = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + (st.t || '') + '/' + slot;
   const sc = ((d.scores || {})[skOf(st)] || {})[slot] || {};
   const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
+  { const eh = ehTurn(d, st); if (eh && !should) { const k2 = cur.eid + '/' + eh.k + '/eh/' + (eh.t || '') + '/' + eh.slot; if (playing && playing.key === k2) return; if (!force && dismissed === k2) return; if (rulesErr) return; startPlay(k2, (d.assign || {})[eh.slot], eh.n, eh.k, eh.slot); return; } }
   if (!should) { if (playing) finishPlay(!!(playing.slot && (sc0[playing.slot] || {}).done)); return; }   /* my turn is over (done): keep the game for the next turn */
   if (playing && playing.key === key) return;
   /* DW 2026-12-17 "flashes the batter screen then goes back to the load screen": the host's own state write fires twice (the local
@@ -924,10 +964,11 @@ function startPlay(key, hitter, pitches, round, slot) {
   step('ev');
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
-  const st0 = cur.data.state || {}, isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
+  let st0 = cur.data.state || {}; { const em = /e(\d+)_(\d+)$/.exec(String(round)); if (em) st0 = { ...st0, tb: { level: +em[2], big: ((st0.eh || {})[em[1]] || {}).big || null, mids: [+em[1]] } }; }   /* earlyhit: an early hit-off plays like a hit-off */
+  const isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
   const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0 } : null;
   const left = Math.max(1, pitches - (base ? base.sw : 0));
-  playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!((cur.data.state || {}).tb) };
+  playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
   { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
   if (!isMac && !window.__lbMob && document.hidden) upCall(key);
@@ -1025,10 +1066,10 @@ function postScore(row) {
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
-  const tie = Q.get('simtie') && !/t/.test(String(p.round));   /* tests: every hitter ties, so hit-offs happen */
+  const tie = Q.get('simtie') && !/[te]/.test(String(p.round)), slow = Q.get('simslow') && me.name === Q.get('simslow') ? 1600 : 400;   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
   const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ row.sw++; if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
-    row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, 400); };
+    row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
 $('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
@@ -1651,6 +1692,7 @@ function popResults(d, st, players, assign, cfg, ev) {
         if (PTS(a) !== PTS(b)) { m.w = PTS(a) > PTS(b) ? 0 : 1; m.tbs = prev; return gameLine(cp, m, players, assign); }
         return '<div><span class="muted">Game ' + m.g + ':</span> hit-off ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Still tied: another hit-off, ' + swTxt(st.tb.level + 1) + ' each.</b></div>'; }
       const a = sc[m.A] || {}, b = sc[m.B] || {};
+      { const e = (st.eh || {})[m.id]; if (!st.tb && PTS(a) === PTS(b) && e && e.w != null) { m.w = e.w; m.sc = [PTS(a), PTS(b)]; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; m.tb = 'hitoff'; return gameLine(cp, m, players, assign); } }
       if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + (bigDE(cp) ? BIG_SW + ' pitches with a moneyball each; still tied = the longest home run wins' : swTxt(1) + ' each') + '.</b></div>';
       if (st.tb) return '<div class="muted">Game ' + m.g + ': waiting for the hit-offs.</div>';
       m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
@@ -2197,7 +2239,7 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    The clock shows bottom centre. S in the derby pauses the game and shows the event page (scores, bracket or standings); S or Esc goes back.
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
-const turnMs = () => playing ? turnFor(playing.pitches) : TURN_MS;   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
+const turnMs = () => playing ? turnFor(Math.max(playing.pitches, playing.extra ? ((playing.row || {}).sw | 0) + 1 : 0)) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
 const turnLeft = () => playing && playing.t0 ? turnMs() - (Date.now() - playing.t0) : turnMs();
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
@@ -2242,7 +2284,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '162';
+const PTV = '163';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
@@ -2369,7 +2411,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 211, NOTE_ID = 'swings-2026-12-17f';
+const LOBBY_VER = 212, NOTE_ID = 'swings-2026-12-17f';
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

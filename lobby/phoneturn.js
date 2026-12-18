@@ -42,7 +42,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const TURN_MS = Math.max(60e3, Math.ceil(((T && T.pitches) || 8) * 18750 / 5000) * 5000), MAC = 'Mike Macenko';   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => Math.max(60e3, Math.ceil(Math.max((T && T.pitches) || 8, T && T.extra ? ((T.base ? T.base.sw | 0 : 0) + maxSwT + 1) : 0) * 18750 / 5000) * 5000);   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
   ready = (async () => {
@@ -53,6 +53,17 @@
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
     if (!auth.currentUser) throw new Error('not signed in');
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
+    /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
+       stop, save what he has and tell him */
+    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const st = snap.val(); if (!st || done) return;
+      const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
+      if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
+      else live = st.status === 'hitting' && String(st.tb ? st.round + 't' + st.tb.level : st.round) === String(T.round);
+      if (live) return; done = true;
+      try { const b = document.createElement('div'); b.textContent = 'The host ended this round. Your score so far counts. Back to the event...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
+      const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
+      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...r0, done: true, name: T.name }).catch(() => { }) : Promise.resolve();
+      save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); });
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); });
   function post(row) {
@@ -75,7 +86,7 @@
   setInterval(() => {
     if (done || !db) return;
     if (gateUp) return;
-    if (t0 && Date.now() - t0 >= TURN_MS && best && !T.mac) return finish({ ...best, done: true });
+    if (t0 && Date.now() - t0 >= TM() && best && !T.mac) return finish({ ...best, done: true });
     try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
     let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
     if (!s) return;
@@ -85,15 +96,15 @@
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
-    else if (row.sw >= maxSw) { maxSw = row.sw; best = row; }
-    if (!row.done && Date.now() - t0 >= TURN_MS) row = { ...row, done: true };
+    else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
+    if (!row.done && Date.now() - t0 >= TM()) row = { ...row, done: true };
     if (row.done) finish(row); else post(row);
   }, 500);
   /* the 5-minute clock, top centre, small */
   try { const el = document.createElement('div'); el.id = 'phClock';
     el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(2px + env(safe-area-inset-top));z-index:2147480000;background:#0d1a28;border:1px solid #2f4a85;color:#dfe8f5;border-radius:7px;padding:1px 9px;font:700 12px system-ui,sans-serif;pointer-events:none;display:none';
     document.body.appendChild(el);
-    setInterval(() => { if (!t0 || done) { el.style.display = 'none'; return; } const ms = Math.max(0, TURN_MS - (Date.now() - t0)), sec = Math.ceil(ms / 1000);
+    setInterval(() => { if (!t0 || done) { el.style.display = 'none'; return; } const ms = Math.max(0, TM() - (Date.now() - t0)), sec = Math.ceil(ms / 1000);
       el.style.display = ''; el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
       el.style.background = ms < 60e3 ? '#7a1420' : '#0d1a28'; }, 500); } catch (e) { }
 })();
