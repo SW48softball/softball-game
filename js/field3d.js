@@ -72,6 +72,8 @@ function builtPark(c){
 /* gvl 2026-12-17 (DW): Greenville Park, built in DW's field builder, now a field for everyone */
 PARKS.gvl=builtPark({"name":"Greenville Park","d":[335,345,355,365,375,385,395,400,400,400,400,400,395,385,375,365,355,345,335],"h":[25,25,25,15,15,15,15,15,15,15,15,15,15,15,15,15,25,25,25],"wall":"#37bb25","top":"#eeff00","turf":"solid","board":"lc","eye":"#245a11"});
    /* DW 2026-12-17: board side + batter's eye colour from the builder */
+/* osc 2026-12-18 (DW): Osceola County Stadium (Kissimmee FL), 330-390-410-390-330 (DW's numbers). Grass and dirt colours measured from his 3rd photo (natural grass, orange clay infield); DW 12-18: dark green fence about 9 ft with a yellow top, 75 ft bases, 50 ft rubber. Video board in right center, dark green batter's eye (his photos 1 and 4) */
+PARKS.osc=builtPark({"name":"Osceola County Stadium","d":[330,349,362,374,389,393,397,402,406,410,406,402,397,393,389,374,362,349,330],"h":Array(19).fill(9),"wall":"#24a03c","top":"#f5c518","turf":"osc","board":"rc","eye":"#1e3a2a"}); PARKS.osc.numCol='#f5c518';   /* DW 12-18: yellow distance numbers */
 const PARK_ID=(()=>{ let id=window.__PARK; try{ id=id||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark'); }catch(e){} return PARKS[id]?id:'night'; })();
 const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
@@ -2912,6 +2914,7 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   checker:{A:[106,130,58],B:[72,94,40],pat:'checker',dirt:[160,86,54]}, grey:{dirt:[112,114,118]}, green:{dirt:[62,94,44]}, black:{dirt:[46,46,50]}, blue:{A:[54,98,172],B:[34,70,138]},
   gclay:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, gbrown:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, gsand:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]},
   sclay:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, sbrown:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, ssand:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1}, dry:{nat:1,pat:'solid',A:[128,132,66],B:[104,112,56],dirt:[134,104,74],skin:1},
+  osc:{nat:1,pat:'solid',A:[88,127,42],B:[80,119,38],dirt:[161,96,66]},   /* osc 2026-12-18: Osceola County Stadium, grass + dirt from DW's 3rd photo */
   rclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, rbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, rsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]}, qclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, qbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, qsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1},   /* DW 2026-11-20: the same grass with light roller stripes from the mower */ };   /* DW 2026-11-20: dirt fields too. skin = the whole infield is dirt (no infield grass), like most softball parks */
 const TURF_LOOK=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v='std'; try{ v=(PARK_ID==='custom'&&window.__TURF)||localStorage.getItem(tp?'sbTurf':'sbTurf:'+PARK_ID)||PARK.turfDef||'std'; }catch(e){} return (tp ? (!PARK.grass && !PARK.groundPhoto && TURF_LOOKS[v]) : (!/Real$/.test(PARK_ID) && TURF_LOOKS[v]))||null; })();   /* turfall_2026-11-24: any regular field can take a turf or dirt look */
 if(TURF_LOOK && TURF_LOOK.dirt) PARK.dirt=TURF_LOOK.dirt;
@@ -3705,7 +3708,7 @@ async function build(){ await loadParkFile();
     const lumBg=bg?(0.3*bg[0]+0.59*bg[1]+0.11*bg[2])/255:0;
     if(bg){ x.fillStyle=`rgb(${bg[0]},${bg[1]},${bg[2]})`; x.fillRect(0,0,CW,256); for(let k=0;k<2500;k++){ const v=(Math.random()-0.5)*14; x.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/100})`; x.fillRect(Math.random()*CW,Math.random()*256,2,2); } }
     // painted-on look: slightly tall, condensed numerals in off-white, worn by weather
-    x.save(); x.translate(CW/2,128); x.scale(bg?0.62:0.8,bg?0.95:1.15); x.fillStyle=lumBg>0.55?'#24262a':'#dcd9cf'; x.font='bold 205px "Arial Narrow", Arial, Helvetica, sans-serif'; x.textAlign='center'; x.textBaseline='alphabetic';
+    x.save(); x.translate(CW/2,128); x.scale(bg?0.62:0.8,bg?0.95:1.15); x.fillStyle=PARK.numCol||(lumBg>0.55?'#24262a':'#dcd9cf'); x.font='bold 205px "Arial Narrow", Arial, Helvetica, sans-serif'; x.textAlign='center'; x.textBaseline='alphabetic';
     { const mt=x.measureText(txt), asc=mt.actualBoundingBoxAscent||150, dsc=mt.actualBoundingBoxDescent||0; x.fillText(txt,0,(asc-dsc)/2); } x.restore();   // DW: digits centered exactly
     x.globalCompositeOperation=bg?'source-atop':'destination-out';
     for(let k=0;k<(bg?0:1800);k++){ x.fillStyle=`rgba(0,0,0,${0.15+Math.random()*0.5})`; x.fillRect(Math.random()*512,Math.random()*256,1+Math.random()*3,1+Math.random()*2); }
@@ -3713,7 +3716,7 @@ async function build(){ await loadParkFile();
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const hd=(pw/2)/fenceR(a)*180/Math.PI, bend=Math.max(0,fenceR(a)-fenceR(a-hd),fenceR(a)-fenceR(a+hd));   // where the fence turns sharply, bring the patch forward so its ends stay in front of the wall
     const r=fenceR(a)-(bg?0.1+bend:1.0), th=a*Math.PI/180;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph), new THREE.MeshBasicMaterial({map:t,transparent:!bg,opacity:bg?1:0.95,color:bg?0xffffff:0xe4e3dc,depthWrite:!!bg,fog:!bg,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph), new THREE.MeshBasicMaterial({map:t,transparent:!bg,opacity:bg?1:0.95,color:(bg||PARK.numCol)?0xffffff:0xe4e3dc,depthWrite:!!bg,fog:!bg,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
     m.position.copy(W(r*Math.sin(th), r*Math.cos(th), bg?Math.min(fenceH(a)/2,9):fenceH(a)/2)); m.lookAt(W(0,0,fenceH(a)/2)); m.renderOrder=2; scene.add(m); }   // DW: exactly halfway up the fence
 
   // foul poles: ground to 45 ft, as thick as the fence topper, with a perforated yellow screen on the fair side from the fence top up
