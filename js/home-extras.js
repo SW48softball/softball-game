@@ -12,6 +12,7 @@ try{
     try{ const busy=document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
       if(!busy && window.__paused && window.__setPaused) window.__setPaused(false); }catch(e){} }
   function picked(el){ if(!el || !el.closest) return; const bar=el.closest('header .viewbar'); if(!bar) return; if(el.closest('summary')) return;
+    const bt=el.closest('button'); if(bt && (bt.classList.contains('fpBtn') || bt.classList.contains('turfbtn') || bt.id==='btnStadium')) return;   /* bpmenu 2026-12-18 (DW): a button that only OPENS a picker (Field, Turf, Build Field) keeps the game paused and the Menu open */
     const id=(el.closest('button')||el).id||''; if(NOCLOSE.test(id)){ keepHome=true; return; } keepHome=false; pickT=Date.now(); setTimeout(resume,120); }
   document.addEventListener('change',e=>{ const t=e.target; if(t && /SELECT|INPUT/.test(t.tagName) && t.type!=='text') picked(t); },true);
   document.addEventListener('click',e=>{ const b=e.target && e.target.closest && e.target.closest('button'); if(b) picked(b); },true);
@@ -36,7 +37,7 @@ try{
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
-  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc']);
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','gvl','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc']);
   const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
   const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
       for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }
