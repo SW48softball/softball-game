@@ -3801,12 +3801,12 @@ function f65Cleared(path){ if(!path||path.length<2) return null;
    Two lattice light towers, white foul poles, grandstands down both lines. Same ball rules as Fenway 1965:
    everything behind the wall is hittable, a ball into the crowd disappears, it can leave the park over the
    scoreboards / center wall and over the top of the bleachers. */
-const CT={ aS:15.6, aE:47, bL0:-15.2, bL1:-4.3, bR0:4.3, bR1:15.2, bTop:36, cTop:33, bOff:1.6, slope:0.45, foul:{slope:0.5, dep:100} };
+const CT={ aS:15.6, aE:47, bL0:-15.2, bL1:-4.3, bR0:4.3, bR1:15.2, bTop:36, cTop:33, bOff:1.6, slope:0.27, foul:{slope:0.36, dep:100} };
 CT.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
-CT.dep=a=>95;
+CT.dep=a=>88;
 CT.hF=a=>fenceH(Math.max(-45,Math.min(45,a)))+2;
 CT.sH=(a,d)=>CT.hF(a)+CT.slope*d;
-CT.back=a=>CT.sH(a,CT.dep(a))+5;
+CT.back=a=>CT.sH(a,CT.dep(a))+1.6;
 CT.top=a=>Math.abs(a)<CT.bR0?CT.cTop:CT.bTop;           // scoreboards a little taller than the navy wall between them
 function ctWood(){ if(R_.ctw) return R_.ctw; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(62);
   g.fillStyle='#2b4c45'; g.fillRect(0,0,512,512);
@@ -3832,12 +3832,12 @@ function ctStrip(a0,a1,off,h0,h1,mat,N){ const pos=[], uv=[], idx=[]; let s=0, p
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); scene.add(m); return m; }
 /* a stairway aisle up the bleachers at angle a */
-function ctAisle(a,mat){ const pos=[], idx=[], R=CT.R(a), dep=CT.dep(a), hw=1.6/R*180/Math.PI, M=8;
-  for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M; for(const s of [-1,1]){ const [x,y]=f65P(a+s*hw,R+d); pos.push(...W(x,y,CT.sH(a,d)+0.12).toArray()); } if(j<M){ const k=j*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
+function ctAisle(a,mat){ const pos=[], idx=[], R=CT.R(a), dep=CT.dep(a), hw=2.3/R*180/Math.PI, M=8;
+  for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M, ad=a+Math.sign(a)*3.2*(d/dep); for(const s of [-1,1]){ const [x,y]=f65P(ad+s*hw,CT.R(ad)+d); pos.push(...W(x,y,CT.sH(ad,d)+0.12).toArray()); }   /* the aisles lean out toward the poles, like the picture */ if(j<M){ const k=j*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,mat)); }
 /* side wall closing the bleachers next to the scoreboards */
 function ctEndWall(a,mat){ const R=CT.R(a), dep=CT.dep(a), ws=[], gi=[];
-  for(let j=0;j<=8;j++){ const d=dep*j/8, [x,y]=f65P(a,R+d); ws.push(W(x,y,0),W(x,y,Math.max(fenceH(a),CT.sH(a,d))+(j===8?5:0.5))); if(j<8){ const k=j*2; gi.push(k,k+2,k+1,k+1,k+2,k+3); } }
+  for(let j=0;j<=8;j++){ const d=dep*j/8, [x,y]=f65P(a,R+d); ws.push(W(x,y,0),W(x,y,Math.max(fenceH(a),CT.sH(a,d))+(j===8?1.6:0.6))); if(j<8){ const k=j*2; gi.push(k,k+2,k+1,k+1,k+2,k+3); } }
   const g=new THREE.BufferGeometry().setFromPoints(ws); g.setIndex(gi); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,mat)); }
 /* the billboards on the wall: one long picture per side, leaving the distance number's patch clear */
 function ctAdStrip(a0,a1,gapA,ads){ const L=ctArc(a0,a1,-0.35), PX=34, Wc=Math.min(4096,Math.round(L*PX)), p=Wc/L, Hh=8.6, Hc=Math.round(Hh*p), c=rCanvas(Wc,Hc), g=c.getContext('2d');
@@ -3942,22 +3942,33 @@ function ctFoulStand(s,crowd,concrete){ const P0=s<0?WALLS.left[WALLS.left.lengt
   for(let i=0;i<NA;i++) for(let j=0;j<M;j++){ const k=i*(M+1)+j, k2=k+M+1; idx.push(k,k2,k+1, k+1,k2,k2+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,crowd));
   const pt=(sa,d,h)=>W(P0[0]+u[0]*sa+n[0]*d,P0[1]+u[1]*sa+n[1]*d,h), quad=(A,B,C,D,m)=>{ const gg=new THREE.BufferGeometry().setFromPoints([A,B,C,A,C,D]); gg.computeVertexNormals(); scene.add(new THREE.Mesh(gg,m)); };
-  const top=4+F.slope*F.dep+5; quad(pt(0,F.dep+1,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top),pt(0,F.dep+1,top),concrete);   // back wall
-  for(let sa=30;sa<L-10;sa+=45){ const w=3; const a0=pt(sa-w/2,0.8,4.05), a1=pt(sa+w/2,0.8,4.05), b0=pt(sa-w/2,F.dep,4+F.slope*F.dep+0.05), b1=pt(sa+w/2,F.dep,4+F.slope*F.dep+0.05); quad(a0,a1,b1,b0,concrete); }   // aisles
+  const top=4+F.slope*F.dep+1.6; quad(pt(0,F.dep+1,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top),pt(0,F.dep+1,top),concrete);   // back wall
+  for(let sa=30;sa<L-10;sa+=45){ const w=3; const a0=pt(sa-w/2,0.8,4.05), a1=pt(sa+w/2,0.8,4.05), b0=pt(sa-w/2,F.dep,4+F.slope*F.dep+0.05), b1=pt(sa+w/2,F.dep,4+F.slope*F.dep+0.05); quad(a0,a1,b1,b0,CT.aisleM||concrete); }   // aisles
   return {P0,u,n,L}; }
+/* colt crowd (DW 2026-12-18 "look like the picture"): packed, colourful 1960s crowd on low bleacher rows */
+function ctCrowdTex(seed){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||5), rows=14, rh=512/rows;
+  g.fillStyle='#4a3a30'; g.fillRect(0,0,1024,512);
+  const shirts=[[236,234,226],[236,234,226],[228,226,214],[200,210,222],[170,190,215],[150,160,170],[205,190,160],[120,95,75],[90,70,60],[60,72,110],[190,70,60],[215,185,90],[110,140,95],[235,220,190],[180,175,200]];
+  for(let j=0;j<rows;j++){ const y0=j*rh; g.fillStyle='#5b4a3e'; g.fillRect(0,y0+rh*0.82,1024,rh*0.18);
+    for(let x=r()*4;x<1024;x+=8+r()*4){ if(r()<0.04) continue; const sh=shirts[Math.floor(r()*shirts.length)], k=0.82+r()*0.25, bw=8+r()*3;
+      g.fillStyle=`rgb(${Math.min(255,sh[0]*k)|0},${Math.min(255,sh[1]*k)|0},${Math.min(255,sh[2]*k)|0})`; g.fillRect(x,y0+rh*0.36,bw,rh*0.5);
+      g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x+bw-2,y0+rh*0.36,2,rh*0.5);
+      const sk=r(); g.fillStyle=sk<0.12?'#5a3e2e':sk<0.25?'#b98a66':`rgb(${215+r()*25|0},${168+r()*30|0},${135+r()*25|0})`; g.beginPath(); g.arc(x+bw/2,y0+rh*0.28,3.6,0,Math.PI*2); g.fill();
+      const hat=r(); if(hat<0.18){ g.fillStyle=hat<0.08?'#e8e4d8':hat<0.13?'#3a3430':'#7a1f22'; g.fillRect(x+bw/2-4.5,y0+rh*0.16,9,3); } } }
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
 async function ctBuild(){ const glowTex=makeGlow();
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x0b0c0d); }catch(e){}
   { const pos=[], idx=[], N=120; for(let i=0;i<=N;i++){ const a=-48+96*i/N, R=CT.R(a)+0.25, [x0,y0]=f65P(a,R), [x1,y1]=f65P(a,R+420); pos.push(...W(x0,y0,0.06).toArray(), ...W(x1,y1,0.06).toArray()); if(i<N){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x141517})); m.renderOrder=0; scene.add(m); }
-  const crowd=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,31), color:0xe8e4da}), crowd2=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,47), color:0xe8e4da});
-  const concrete=new THREE.MeshLambertMaterial({color:0x8d918c, side:THREE.DoubleSide, emissive:0x1a1c1a}), teal=new THREE.MeshLambertMaterial({color:0x2b4c45, side:THREE.DoubleSide, emissive:0x061210});
+  const crowd=new THREE.MeshBasicMaterial({map:ctCrowdTex(31), color:0xf2efe8}), crowd2=new THREE.MeshBasicMaterial({map:ctCrowdTex(47), color:0xf2efe8});
+  const concrete=new THREE.MeshLambertMaterial({color:0x3a3c3e, side:THREE.DoubleSide, emissive:0x0c0c0c}), aisle=new THREE.MeshLambertMaterial({color:0x8a5a40, side:THREE.DoubleSide, emissive:0x2a160c}), ledge=new THREE.MeshLambertMaterial({color:0x9a6a48, side:THREE.DoubleSide, emissive:0x2a1a10}), teal=new THREE.MeshLambertMaterial({color:0x2b4c45, side:THREE.DoubleSide, emissive:0x061210});
   for(const s of [-1,1]){ const a0=s<0?-CT.aE:CT.aS, a1=s<0?-CT.aS:CT.aE;
     ctBank(a0,a1,s<0?crowd:crowd2,40);
-    for(let a=CT.aS+3.6;a<CT.aE-1;a+=4.6) ctAisle(s*a,concrete);
-    ctStrip(a0,a1,()=>0.5,a=>fenceH(Math.max(-45,Math.min(45,a))),a=>CT.hF(a),teal,50);              // front of the bleachers above the wall
+    for(let a=CT.aS+3.4;a<CT.aE-1;a+=5.0) ctAisle(s*a,aisle);
+    ctStrip(a0,a1,()=>0.5,a=>fenceH(Math.max(-45,Math.min(45,a))),a=>CT.hF(a),ledge,50);              // front of the bleachers above the wall
     ctStrip(a0,a1,a=>CT.dep(a)+0.5,()=>0,a=>CT.back(a),concrete,50);                                    // back wall
     ctEndWall(s*CT.aS,concrete); }
-  CT.fs=[ctFoulStand(-1,crowd2,concrete), ctFoulStand(1,crowd,concrete)];
+  CT.aisleM=aisle; CT.fs=[ctFoulStand(-1,crowd2,concrete), ctFoulStand(1,crowd,concrete)];
   ctAdStrip(-41.6,-CT.aS,-22.5,CT_ADS_L); ctAdStrip(CT.aS,41.6,22.5,CT_ADS_R);
   ctBoard(CT.bL0,CT.bL1,CT.bTop,ctPhillips,'the Phillips 66 scoreboard','metal');
   ctBoard(CT.bL1,CT.bR0,CT.cTop,ctNavy,'the center field wall','wood');
