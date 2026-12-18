@@ -3072,7 +3072,22 @@ function chHeader(g,cx,yTop,w,h,p,emblem){   /* dark slate sign with a double wh
   const parts=[['WIDE WORLD ',1],['OF ',0.62],['SPORTS',1]]; let tw; do{ tw=0; for(const [t,k] of parts){ g.font=chSlab(fs*k); tw+=g.measureText(t).width; } if(tw>w*0.88) fs*=0.96; else break; }while(fs>4);
   let tx=cx-tw/2; for(const [t,k] of parts){ g.font=chSlab(fs*k); g.fillText(t,tx,ty+(k<1?fs*0.1:0)); tx+=g.measureText(t).width; }
   g.restore(); }
+/* champads 2026-12-18 (DW): Softball Center logo centred in the red part of both Champion banners and a smaller SW48 logo centred in the blue
+   part (no white board behind them); SW48 replaces Hess on the sign above. The pictures are in media/champ-ads.js; chAdsReady() decodes them first. */
+const CHAD={};
+function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); })); }
+function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
+  g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
+  g.fillStyle='#1f2e72'; g.beginPath(); g.moveTo(x+w,y+h*0.43); g.lineTo(x+w,y+h); g.lineTo(x+w*0.18,y+h*0.93); g.closePath(); g.fill();
+  g.fillStyle='#1d2130'; g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y+h*0.985); g.lineTo(x+w*0.18,y+h*0.93); g.lineTo(x+w,y+h); g.closePath(); g.fill();
+  /* red part: from the top down to the diagonal; centred left-right on the banner and up-down in the red at that spot */
+  const sw=w*0.9, sh=sw*S.naturalHeight/S.naturalWidth, rcx=x+w/2, redBot=y+h*(0.93-(0.5-0.18)/0.82*0.5); g.drawImage(S,rcx-sw/2,(y+redBot)/2-sh/2,sw,sh);
+  /* blue triangle: SW48 on its inscribed circle, smaller than the Softball Center logo */
+  const A=[x+w,y+h*0.43], Bv=[x+w,y+h], C=[x+w*0.18,y+h*0.93], L=(P,Q)=>Math.hypot(P[0]-Q[0],P[1]-Q[1]), a=L(Bv,C), b=L(A,C), c=L(A,Bv), per=a+b+c;
+  const ix=(a*A[0]+b*Bv[0]+c*C[0])/per, iy=(a*A[1]+b*Bv[1]+c*C[1])/per, area=Math.abs((Bv[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(Bv[1]-A[1]))/2, r=area/(per/2);
+  const d=Math.min(2*r*0.92, sw*0.8); g.drawImage(B,ix-d/2,iy-d/2,d,d); g.restore(); return true; }
 function chChampion(g,x,y,w,h,p){   /* the red and blue Champion banner */
+  if(chChampAds(g,x,y,w,h)) return;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
   g.fillStyle='#1f2e72'; g.beginPath(); g.moveTo(x+w,y+h*0.43); g.lineTo(x+w,y+h); g.lineTo(x+w*0.18,y+h*0.93); g.closePath(); g.fill();
   g.fillStyle='#1d2130'; g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y+h*0.985); g.lineTo(x+w*0.18,y+h*0.93); g.lineTo(x+w,y+h); g.closePath(); g.fill();
@@ -3088,7 +3103,7 @@ function chChampion(g,x,y,w,h,p){   /* the red and blue Champion banner */
   for(const [dx,dy] of [[0.86,0.24],[0.94,0.3],[0.9,0.4]]){ g.beginPath(); g.arc(x+w*dx,y+h*0.3*0+ly-y+fs*dy*0.6,0.18*p,0,Math.PI*2); g.fill(); }
   g.__bg='#1f2e72'; logo(x+w*0.72,y+h*0.8,w*0.16);
   g.restore(); }
-function chHess(g,x,y,w,h,p){ g.save(); g.fillStyle='#f5f6f2'; g.fillRect(x,y,w,h); g.strokeStyle='#cfd2cc'; g.lineWidth=0.15*p; g.strokeRect(x,y,w,h);
+function chHess(g,x,y,w,h,p){ { const I=CHAD.chad_sw48band; if(I){ g.save(); g.fillStyle='#14245c'; g.fillRect(x,y,w,h); const r=Math.min(w/I.naturalWidth,h/I.naturalHeight), dw=I.naturalWidth*r, dh=I.naturalHeight*r; g.drawImage(I,x+(w-dw)/2,y+(h-dh)/2,dw,dh); g.restore(); return; } } g.save(); g.fillStyle='#f5f6f2'; g.fillRect(x,y,w,h); g.strokeStyle='#cfd2cc'; g.lineWidth=0.15*p; g.strokeRect(x,y,w,h);
   const iw=w*0.5, ih=h*0.7, ix=x+(w-iw)/2, iy=y+(h-ih)/2; g.fillStyle='#1f6b4a'; g.fillRect(ix,iy,iw,ih); g.fillStyle='#f5f6f2'; g.fillRect(ix+0.35*p,iy+0.35*p,iw-0.7*p,ih-0.7*p);
   g.beginPath(); g.ellipse(x+w/2,y+h/2,iw*0.47,ih*0.42,0,0,Math.PI*2); g.strokeStyle='#1f6b4a'; g.lineWidth=0.16*p; g.stroke();
   g.fillStyle='#1f6b4a'; g.font=chCond(ih*0.55,700); g.textAlign='center'; g.textBaseline='middle'; g.fillText('HESS',x+w/2,y+h/2+ih*0.03); g.restore(); }
@@ -3136,6 +3151,12 @@ function chBuildWall(){
     chNoise(g,W_,H_,10,20+i,60,60);
     const fm=chFace(a0,a1,0,HT,c,{alpha:true}); for(const r of rects) chZadd(r.id,fm,r.u0,r.v0,r.u1,r.v1,r.draw,r.live); }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
+  /* champads sticker (DW 2026-12-18): the inside-joke sticker, full height of the batter's eye, on its own panel in front of the pillars.
+     Shows ONLY from noon to 10 PM Eastern on Dec 18 2026 (17:00-03:00 UTC); outside that it is hidden. */
+  { const im=CHAD.chad_sticker; if(im){ const a0=chA(CH_PIL[4]), a1=chA(CH_PIL[8]), am=(a0+a1)/2, B=CH.back-2.5, h0=11.5, h1=46.5, sh=(h1-h0)*0.97, sw=sh*im.naturalWidth/im.naturalHeight, da=sw/(fenceR(am)+B)*180/Math.PI;
+    const c=chCanvas(sw,sh,window.__phone?12:32); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const zm=(h0+h1)/2;
+    const m=chFace(am-da/2,am+da/2,zm-sh/2,zm+sh/2,c,{alpha:true,back:B}); const on=()=>{ const t=Date.now(); return t>=Date.UTC(2026,11,18,17) && t<Date.UTC(2026,11,19,3); };
+    m.visible=on(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ m.visible=on(); },30000); } }
   // the live light panel (scoreboard) and the video screen: self-lit, on their own meshes just in front of the wall
   const chFront=(a0,a1)=>{ let bay=0; for(let k=0;k<CH_PIL.length-1;k++){ const [b0,b1]=chBay(k); if(a0>=b0-1e-6 && a0<=b1) { bay=k; break; } } const [b0,b1]=chBay(bay), P=chP(b0,CH.back), Q=chP(b1,CH.back), ex=Q[0]-P[0], ey=Q[1]-P[1]; let m=CH.back; for(const a of [a0,a1]){ const t=a*Math.PI/180, dx=Math.sin(t), dy=Math.cos(t), den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) continue; const sR=(P[0]*ey-P[1]*ex)/den; m=Math.min(m, sR-fenceR(a)); } return m-0.35; };   /* DW 2026-12-02: in front of the wall panel at both ends */
   const lc=lbPanel(window.__LBD||null), lt=chTex(lc), led=chFace(CH.led.a0,CH.led.a1,CH.led.h0,CH.led.h1,lc,{basic:true,back:chFront(CH.led.a0,CH.led.a1),order:2}); led.material.map=lt;
@@ -3592,7 +3613,7 @@ async function llpBuild(){ try{ const G=window.__outerGround; if(G) G.material.c
 
 async function champBuild(){ window.__chCleared=chCleared; window.__chCFSpan=[chA(1075),chA(2510)];   /* chbonus5 2026-12-18 (DW): the center field wall = under the scoreboard, batter's eye and video board */ window.__CH_LAND=CH_LAND; window.__chHit=chHit; window.__chHitSound=chHitSound; window.__chGround=chGround; await chFonts(); chBuildSky(); chBuildSkyBand();
   try{ const G=window.__outerGround; if(G){ G.geometry.dispose(); G.geometry=new THREE.CircleGeometry(720,128); } }catch(e){}   /* DW 2026-11-23: the ground stops, the sky shows behind the wall */
-  chBuildWall(); chBuildHill(); chBuildHelmers(); chBuildBleachers(); chBuildTrees(); chBuildFarLights(); chFieldHi(); chBuildDW(); chBuildPop();
+  await chAdsReady(); chBuildWall(); chBuildHill(); chBuildHelmers(); chBuildBleachers(); chBuildTrees(); chBuildFarLights(); chFieldHi(); chBuildDW(); chBuildPop();
   chWallSign(-35,-25.5,2.2,6.0); chWallSign(26.5,35.5,2.6,7.0); }
 
 /* ==== fen65 2026-12-18 (DW): Fenway 1965 built in 3D from his 1960s night picture ====
