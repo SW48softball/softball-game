@@ -17,7 +17,7 @@
   function xlite(){ try { return localStorage.getItem('sbXLite') === '1'; } catch (e) { return false; } }
   /* xlite 2026-12-18 (DW approved Extra Light, game v628): Extra Light = sbXLite '1' and also Light; unticking Light turns Extra Light off too. The game reads sbXLite at load. */
   function setG(l, x){ try { localStorage.setItem('sbLite', l ? '1' : '0'); localStorage.setItem('sbXLite', x ? '1' : '0'); } catch (_) {}
-    document.querySelectorAll('.pcLiteBox').forEach(function (b) { b.checked = !!l; }); document.querySelectorAll('.pcXLiteBox').forEach(function (b) { b.checked = !!x; }); }
+    document.querySelectorAll('.pcLiteBox').forEach(function (b) { b.checked = !!l && !x; });   /* DW 12-18: "When I check extra light it checks them both": the boxes are a choice, one or the other (Extra Light still includes Light inside the game) */ document.querySelectorAll('.pcXLiteBox').forEach(function (b) { b.checked = !!x; }); }
   function info(){
     var c = document.createElement('canvas'), gl = null; try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
     var r = '', soft = false;
@@ -51,13 +51,13 @@
     if (!where || document.querySelector('.pcRow[data-for="' + (where.id || '') + '"]')) return;
     var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
     r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
-      '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() ? ' checked' : '') + '> Use Light Graphics</label>' +
+      '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() && !xlite() ? ' checked' : '') + '> Use Light Graphics</label>' +
       '<label class="pcLite" title="Even lighter than Light graphics, for computers that still stutter: the lightest batter screen and field drawing. Turns Light graphics on too."><input type="checkbox" class="pcXLiteBox"' + (xlite() ? ' checked' : '') + '> Extra Light</label>' +
       '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
     r.querySelector('.pcRun').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (window.__pcRunReal) return window.__pcRunReal(); show(); });   /* lobby 2026-12-16: a real in-game test */
-    r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); setG(e.target.checked, e.target.checked && xlite());
+    r.querySelector('.pcLiteBox').addEventListener('change', function (e) { e.stopPropagation(); setG(e.target.checked, false);
       if (window.__smoothCheck) location.reload(); });
-    r.querySelector('.pcXLiteBox').addEventListener('change', function (e) { e.stopPropagation(); setG(e.target.checked || lite(), e.target.checked);
+    r.querySelector('.pcXLiteBox').addEventListener('change', function (e) { e.stopPropagation(); setG(false, e.target.checked) || (e.target.checked && setG(true, true));   /* ticking = Extra Light (Light inside); unticking = full graphics */
       if (window.__smoothCheck) location.reload(); });   /* inside the game the graphics are set up at load */
     r.querySelector('.pcInfo').addEventListener('click', function (e) { e.stopPropagation(); show(); });
     if (how === 'append') where.appendChild(r); else where.after(r);
