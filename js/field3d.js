@@ -4095,7 +4095,7 @@ function aubBuilding(a,off,w,d,ht,seed,col,o){ o=o||{}; const [x,y]=f65P(a,AUB.R
   aubBox(x,y,0,w,d,ht,[sd,sd,top,top,side,side]);
   const cor=new THREE.MeshLambertMaterial({color:new THREE.Color(col).multiplyScalar(0.75)}); aubBox(x,y,ht,w+1.2,d+1.2,1.6,cor);   // cornice
   if(o.chim){ const [cx,cy]=f65P(a+o.chim,AUB.R(a)+off+d*0.2); aubBox(cx,cy,ht,3,3,9,new THREE.MeshLambertMaterial({color:0x6a3a2c})); }
-  aubOb(x,y,0,ht+1.6,w,d,'concrete',o.name||'a building'); }
+  aubOb(x,y,0,ht+1.6,w,d,'concrete',o.name||'a building',{win:{fl,cols:Math.max(3,Math.round(w/10)),store:!!o.store,ht}}); }
 /* frame house with a gable roof and a front porch */
 function aubHouse(a,off,w,d,h,col,roof,seed){ const [x,y]=f65P(a,AUB.R(a)+off), r=mulberry(seed);
   const c=rCanvas(256,256), g=c.getContext('2d'); g.fillStyle=col; g.fillRect(0,0,256,256);
@@ -4112,7 +4112,7 @@ function aubHouse(a,off,w,d,h,col,roof,seed){ const [x,y]=f65P(a,AUB.R(a)+off), 
   // porch: a floor, a roof and posts
   { const [px,py]=f65P(a,AUB.R(a)+off-d/2-4); const pm=new THREE.MeshLambertMaterial({color:0xece8de}); aubBox(px,py,0,w*0.9,8,1.5,pm); aubBox(px,py,9,w*0.95,9,0.8,new THREE.MeshLambertMaterial({color:roof}));
     for(const s of [-0.42,0,0.42]){ const [qx,qy]=f65P(a+Math.atan2(s*w,AUB.R(a)+off)*180/Math.PI,AUB.R(a)+off-d/2-7.6); aubBox(qx,qy,1.5,0.6,0.6,7.5,pm); } }
-  aubOb(x,y,0,h+rh,w+2,d+3,'wood','a house'); void r; }
+  aubOb(x,y,0,h+rh,w+2,d+3,'wood','a house',{win:{house:true,ht:h,w}}); void r; }
 /* the streetcar: cream and red, a row of windows, a trolley pole up to the wire */
 function aubStreetcar(a,off,tx){ const [x,y]=f65P(a,AUB.R(a)+off), L=46, Wd=8.6, H=11;
   const c=rCanvas(1024,256), g=c.getContext('2d'); g.fillStyle='#e8dcc0'; g.fillRect(0,0,1024,256); g.fillStyle='#b8452c'; g.fillRect(0,150,1024,106); g.fillStyle='#7a2d1e'; g.fillRect(0,146,1024,8); g.fillRect(0,236,1024,20);
@@ -4212,6 +4212,14 @@ async function aubBuild(){ const r=mulberry(1924); AUB.obs=[]; AUB.wire=[];
   window.__chCleared=aubCleared; }
 function aubFlagO(){ const a=6.2, R=AUB.R(a)+22, [x,y]=f65P(a,R); aubOb(x,y,0,55,1.2,1.2,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:55}; }
 function aubInRiver(x,y){ const P=AUB.river; if(!P) return false; let best=1e9, bi=0; for(let i=0;i<P.length;i++){ const d=Math.hypot(P[i][0]-x,P[i][1]-y); if(d<best){ best=d; bi=i; } } return best<=AUB.rw(bi/(P.length-1))/2; }
+/* DW 2026-12-18: did the ball hit a window on the face toward home plate? (same window grid as the building and house pictures) */
+function aubWindow(ob,x,y,h){ const W0=ob.win, L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, rx=x-ob.x, ry=y-ob.y, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux;
+  if(dr>-ob.d/2+2.5 || h>W0.ht || h<0) return false;   // only the front wall, below the roof line
+  const q=(W0.ht-h)/W0.ht;
+  if(W0.house){ const w=W0.w, inR=u=>[[40,40],[150,40],[40,150],[150,150]].some(([wx,wy])=>u*256>=wx-2 && u*256<=wx+58 && q*256>=wy-2 && q*256<=wy+76), u=(dt+w/2)/w; return inR(u)||inR(1-u); }
+  const u=(dt+(ob.w)/2)/ob.w; if(u<0||u>1) return false; const fu=u*W0.cols%1, ff=q*W0.fl, fq=ff%1, fl=Math.floor(ff);
+  if(W0.store && fl===W0.fl-1) return fu>=0.08 && fu<=0.92 && fq>=0.15 && fq<=0.84;
+  return fu>=0.26 && fu<=0.74 && fq>=0.2 && fq<=0.8; }
 /* where a batted ball hits something behind the fence, goes into the river or into the crowd */
 function aubGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), rB=Math.hypot(B.x,B.y);
@@ -4219,6 +4227,7 @@ function aubGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     if(!noObs && rB>150) for(const ob of AUB.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f;
         if(ob.along){ const rx=x-ob.x, ry=y-ob.y, al=rx*ob.along[0]+ry*ob.along[1], ac=rx*ob.along[1]-ry*ob.along[0]; if(!(Math.abs(al)<=ob.w/2+0.16 && Math.abs(ac)<=ob.d/2+0.16 && h>=ob.h0-0.16 && h<=ob.h1+0.16)) continue; }
         else if(!f65ObHit(ob,x,y,h)) continue;
+        if(ob.win && aubWindow(ob,x,y,h)) return Object.assign(lerp(f,'a window'),{ob,sound:'glass',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* DW 2026-12-18: a window = breaking glass */
         return Object.assign(lerp(f,ob.name),{ob,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     if(B.h<=1.0 && rB>AUB.R(Math.atan2(B.x,B.y)*180/Math.PI) && aubInRiver(B.x,B.y)) return Object.assign(lerp(1,'the river'),{splash:true});
     for(const fs of (AUB.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=AUB.foul;
