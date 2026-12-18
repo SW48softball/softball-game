@@ -1097,7 +1097,8 @@ function battedBall(res, dMs, batterValue){
   const evF=Math.round(Math.max(30, ev*evMul));
   /* DW: the stronger the hitter, the more his no-spin line drives and flies knuckle on the way out */
   const hcBat=window.ballP?ballP().bat:1, hcLine=hcBat>1 && evF>=90 && la>=5 && la<=20;   /* DW 2026-11-25: Hard Core ball: hard line drives dance most, more often and bigger */
-  const knB = (!spin && la>=4 && la<=45 && Math.random() < (0.08+0.5*skill*skill*Math.max(0.3,q))*hcBat*(hcLine?1.6:1)) ? (0.45+0.55*Math.random())*(hcLine?1.5:1) : 0;
+  const hcF=hcBat>1 ? Math.max(0,Math.min(1,(evF-70)/40)) : 0;   /* hcspeed 2026-12-18 (DW): Hard Core knuckles more the harder it's hit: 0 at 70 mph, full at 110+ (how often and how big) */
+  const knB = (!spin && la>=4 && la<=45 && Math.random() < (0.08+0.5*skill*skill*Math.max(0.3,q))*hcBat*(1+0.8*hcF)*(hcLine?1.15:1)) ? (0.45+0.55*Math.random())*(1+0.6*hcF)*(hcLine?1.1:1) : 0;
   return { ev:evF, la, spray, q, spin, cut, knuckle:knB, mishit, swing:SW.name };
 }
 function resolveContact(now){
