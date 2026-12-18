@@ -36,7 +36,7 @@ const PARKS={
   cen:{ name:'Central Park (Transformed)', LF:320, LC:360, CF:390, RC:360, RF:320, wallH:a=>a>15?20:12, grass:true, wallCol:[0.9, 0.92, 0.95] },   /* DW 2026-11-19 */
   cenReal:{ name:'Central Park (Real)', LF:320, LC:360, CF:390, RC:360, RF:320, wallH:a=>a>15?20:12, grass:true, wallCol:[0.9, 0.92, 0.95], photo:true, groundPhoto:true, dirt:[174,144,113] },   /* DW 2026-11-19: from his picture, its own grass and dirt (players and bases taken off) */
   colt:{ name:'Colt Stadium (Transformed)', LF:360, LC:395, CF:420, RC:395, RF:360, wallH:()=>10, grass:true, wallCol:[0.32, 0.42, 1.6], fieldY1:510 },   /* DW 2026-11-19 */
-  coltReal:{ name:'Colt Stadium (Real)', LF:360, LC:395, CF:420, RC:395, RF:360, wallH:()=>10, grass:true, fieldY1:510, groundPhoto:true, dirt:[169,117,79], ct:true, f65:false, topHex:0x23403a, poleHex:0xe6ecef },   /* colt3d 2026-12-18 (DW "Change colt stadium to 3d"): Colt Stadium built in 3D from his night picture; its grass and dirt */
+  coltReal:{ name:'Colt Stadium (Real)', LF:360, LC:395, CF:420, RC:395, RF:360, wallH:()=>10, grass:true, fieldY1:510, groundPhoto:true, dirt:[169,117,79], ct:true, f65:false, topHex:0x23403a, poleTop:72, poleScrW:4.5, poleGlow:true },   /* colt3d 2026-12-18 (DW "Change colt stadium to 3d"): Colt Stadium built in 3D from his night picture; its grass and dirt */
   com:{ name:'Comiskey Park (Transformed)', LF:352, LC:375, CF:415, RC:375, RF:352, wallH:()=>10, grass:true, wallCol:[0.55, 1.2, 0.75] },   /* DW 2026-11-19 */
   comReal:{ name:'Comiskey Park (Real)', LF:352, LC:375, CF:415, RC:375, RF:352, wallH:()=>10, grass:true, wallCol:[0.55, 1.2, 0.75], photo:true, groundPhoto:true, dirt:[118,97,71] },   /* DW 2026-11-19: from his picture, its own grass and dirt (players and bases taken off) */
   cms:{ name:'Connie Mack (Transformed)', LF:334, LC:387, CF:447, RC:390, RF:329, wallH:a=>a<1.5?12:34, grass:true, wallCol:[0.8, 0.85, 0.88], fieldY1:510 },   /* DW 2026-11-19 */
@@ -3801,7 +3801,7 @@ function f65Cleared(path){ if(!path||path.length<2) return null;
    Two lattice light towers, white foul poles, grandstands down both lines. Same ball rules as Fenway 1965:
    everything behind the wall is hittable, a ball into the crowd disappears, it can leave the park over the
    scoreboards / center wall and over the top of the bleachers. */
-const CT={ aS:15.6, aE:47, bL0:-15.2, bL1:-4.3, bR0:4.3, bR1:15.2, bTop:36, cTop:33, bOff:1.6, slope:0.27, foul:{slope:0.36, dep:100} };
+const CT={ aS:19.5, aW:15.6, lean:3.2, aE:47, bL0:-15.2, bL1:-4.3, bR0:4.3, bR1:15.2, bTop:36, cTop:33, bOff:1.6, slope:0.27, foul:{slope:0.36, dep:100} };
 CT.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 CT.dep=a=>88;
 CT.hF=a=>fenceH(Math.max(-45,Math.min(45,a)))+2;
@@ -3820,9 +3820,9 @@ function ctCurved(a0,a1,off,h0,h1,mat,N){ const pos=[], uv=[], idx=[]; N=N||40;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); scene.add(m); return m; }
 function ctArc(a0,a1,off){ let s=0, prev=null; for(let i=0;i<=60;i++){ const a=a0+(a1-a0)*i/60, [x,y]=f65P(a,CT.R(a)+off); if(prev) s+=Math.hypot(x-prev[0],y-prev[1]); prev=[x,y]; } return s; }
-function ctBank(a0,a1,mat,N){ const pos=[], uv=[], idx=[], M=6; let s=0, prev=null;
+function ctBank(a0,a1,mat,N){ const pos=[], uv=[], idx=[], M=6; let s=0, prev=null; const inL=a1<0;   /* the end nearest center field slants back toward the pole (DW 2026-12-18) */
   for(let i=0;i<=N;i++){ const a=a0+(a1-a0)*i/N, R=CT.R(a), dep=CT.dep(a), [x,y]=f65P(a,R+1); if(prev) s+=Math.hypot(x-prev[0],y-prev[1]); prev=[x,y];
-    for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M, [px,py]=f65P(a,R+d); pos.push(...W(px,py,CT.sH(a,d)).toArray()); uv.push(s/64, d*1.09/32); } }
+    for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M, w=inL?i/N:1-i/N, ad=a+(inL?-1:1)*CT.lean*(d/dep)*w, [px,py]=f65P(ad,CT.R(ad)+d); pos.push(...W(px,py,CT.sH(ad,d)).toArray()); uv.push(s/64, d*1.09/32); } }
   for(let i=0;i<N;i++) for(let j=0;j<M;j++){ const k=i*(M+1)+j, k2=k+M+1; idx.push(k,k2,k+1, k+1,k2,k2+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat); scene.add(m); return m; }
@@ -3836,15 +3836,16 @@ function ctAisle(a,mat){ const pos=[], idx=[], R=CT.R(a), dep=CT.dep(a), hw=2.3/
   for(let j=0;j<=M;j++){ const d=1+(dep-1)*j/M, ad=a+Math.sign(a)*3.2*(d/dep); for(const s of [-1,1]){ const [x,y]=f65P(ad+s*hw,CT.R(ad)+d); pos.push(...W(x,y,CT.sH(ad,d)+0.12).toArray()); }   /* the aisles lean out toward the poles, like the picture */ if(j<M){ const k=j*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,mat)); }
 /* side wall closing the bleachers next to the scoreboards */
-function ctEndWall(a,mat){ const R=CT.R(a), dep=CT.dep(a), ws=[], gi=[];
-  for(let j=0;j<=8;j++){ const d=dep*j/8, [x,y]=f65P(a,R+d); ws.push(W(x,y,0),W(x,y,Math.max(fenceH(a),CT.sH(a,d))+(j===8?1.6:0.6))); if(j<8){ const k=j*2; gi.push(k,k+2,k+1,k+1,k+2,k+3); } }
+function ctEndWall(a,mat){ const dep=CT.dep(a), ws=[], gi=[];
+  for(let j=0;j<=8;j++){ const d=dep*j/8, ad=a+Math.sign(a)*CT.lean*(d/dep), [x,y]=f65P(ad,CT.R(ad)+d); ws.push(W(x,y,0),W(x,y,Math.max(fenceH(ad),CT.sH(ad,d))+(j===8?1.6:0.6))); if(j<8){ const k=j*2; gi.push(k,k+2,k+1,k+1,k+2,k+3); } }
   const g=new THREE.BufferGeometry().setFromPoints(ws); g.setIndex(gi); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,mat)); }
 /* the billboards on the wall: one long picture per side, leaving the distance number's patch clear */
-function ctAdStrip(a0,a1,gapA,ads){ const L=ctArc(a0,a1,-0.35), PX=34, Wc=Math.min(4096,Math.round(L*PX)), p=Wc/L, Hh=8.6, Hc=Math.round(Hh*p), c=rCanvas(Wc,Hc), g=c.getContext('2d');
+function ctNum(g,txt,cx,cy,hpx,col){ g.save(); g.translate(cx,cy); g.scale(0.8,1.15); g.font=`bold ${hpx/1.15*1.32}px "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=col||'#f2f0e8'; g.fillText(txt,0,0); g.restore(); }
+function ctAdStrip(a0,a1,gapA,ads,num){ const L=ctArc(a0,a1,-0.35), PX=34, Wc=Math.min(4096,Math.round(L*PX)), p=Wc/L, Hh=8.6, Hc=Math.round(Hh*p), c=rCanvas(Wc,Hc), g=c.getContext('2d');
   g.fillStyle='#2b4c45'; g.fillRect(0,0,Wc,Hc);
   const sOf=a=>ctArc(a0,a,-0.35), gs=sOf(gapA-1.25), ge=sOf(gapA+1.25);
   const lay=(list,s0,s1)=>{ const tot=list.reduce((q,o)=>q+o.w,0), gap=0.9, k=(s1-s0-gap*(list.length+1))/tot; let s=s0+gap; for(const o of list){ const w=o.w*k; g.save(); g.translate(s*p,0.35*p); g.beginPath(); g.rect(0,0,w*p,Hc-0.7*p); g.clip(); o.draw(g,w*p,Hc-0.7*p); g.restore(); s+=w+gap; } };
-  const cut=ads.findIndex(o=>o.after); lay(ads.slice(0,cut),0,gs); lay(ads.slice(cut),ge,L);
+  const cut=ads.findIndex(o=>o.after); lay(ads.slice(0,cut),0,gs); lay(ads.slice(cut),ge,L); if(num) ctNum(g,num,sOf(gapA)*p,Hc*0.5,6.2*p);
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   ctCurved(a0,a1,-0.35,0.7,0.7+Hh,new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.22,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),60); }
 function ctTxt(g,s,x,y,font,col,al){ g.font=font; g.fillStyle=col; g.textAlign=al||'center'; g.textBaseline='middle'; g.fillText(s,x,y); }
@@ -3912,7 +3913,7 @@ function ctTexasMat(){ const W_=988, H_=520, c=rCanvas(W_,H_), x=c.getContext('2
   x.fillStyle='#f6f4ee'; x.beginPath(); const cx=W_/6, cy=H_/2, r=H_*0.19; for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?r*0.382:r; x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } x.closePath(); x.fill();
   x.fillStyle='#e9e6dc'; x.fillRect(0,0,14,H_); return new THREE.MeshPhongMaterial({map:rTex(c,{rep:false}), shininess:28, specular:0x262626, side:THREE.DoubleSide}); }
 CT.flagA=[-4.9,4.9]; CT.flagH=88;
-function ctFlagO(){ const out=CT.flagA.map(a=>{ const [x,y]=f65P(a,CT.R(a)+10); f65Ob(x,y,0,CT.flagH,1.3,1.3,'metal','the flag pole',{cyl:true}); return [x,y]; }); return {px:out[0][0], py:out[0][1], poleH:CT.flagH}; }
+function ctFlagO(){ const out=CT.flagA.map(a=>{ const [x,y]=f65P(a,CT.R(a)+10); f65Ob(x,y,0,CT.flagH,1.3,1.3,'metal','the flag pole',{cyl:true}); return [x,y]; }); return {px:out[0][0], py:out[0][1], poleH:CT.flagH, k:1.5}; }
 function ctTexasFlag(){ try{ if(!flag||!flag.mesh) return; const [ux,uy]=f65P(CT.flagA[0],CT.R(CT.flagA[0])+10), [tx,ty]=f65P(CT.flagA[1],CT.R(CT.flagA[1])+10);
   realFlagPole(tx,ty,CT.flagH); const m=new THREE.Mesh(flag.mesh.geometry,ctTexasMat()); m.frustumCulled=false; m.position.copy(W(tx,ty,0)).sub(W(ux,uy,0)); scene.add(m); }catch(e){ console.error('texas flag',e); } }
 /* downtown Houston beyond center field, city lights all round the horizon */
@@ -3969,14 +3970,14 @@ async function ctBuild(){ const glowTex=makeGlow();
     ctStrip(a0,a1,a=>CT.dep(a)+0.5,()=>0,a=>CT.back(a),concrete,50);                                    // back wall
     ctEndWall(s*CT.aS,concrete); }
   CT.aisleM=aisle; CT.fs=[ctFoulStand(-1,crowd2,concrete), ctFoulStand(1,crowd,concrete)];
-  ctAdStrip(-41.6,-CT.aS,-22.5,CT_ADS_L); ctAdStrip(CT.aS,41.6,22.5,CT_ADS_R);
+  ctAdStrip(-41.6,-CT.aW,-22.5,CT_ADS_L,String(PARK.LC)); ctAdStrip(CT.aW,41.6,22.5,CT_ADS_R,String(PARK.RC));
   ctBoard(CT.bL0,CT.bL1,CT.bTop,ctPhillips,'the Phillips 66 scoreboard','metal');
   ctBoard(CT.bL1,CT.bR0,CT.cTop,ctNavy,'the center field wall','wood');
   ctBoard(CT.bR0,CT.bR1,CT.bTop,ctHBT,'the Houston Bank & Trust scoreboard','metal');
-  for(const [a0,a1] of [[-CT.aS,CT.bL0],[CT.bR1,CT.aS]]) ctCurved(a0,a1,CT.bOff,0,CT.bTop,new THREE.MeshLambertMaterial({color:0x1a2552,side:THREE.DoubleSide}),4);   // fill to the bleachers
-  { const c=rCanvas(1024,128), g=c.getContext('2d'); g.fillStyle='#1a2552'; g.fillRect(0,0,1024,128); const t=rTex(c,{rep:false});
+  for(const [a0,a1] of [[-CT.aW,CT.bL0],[CT.bR1,CT.aW]]) ctCurved(a0,a1,CT.bOff,0,CT.bTop,new THREE.MeshLambertMaterial({color:0x1a2552,side:THREE.DoubleSide}),4);   // fill to the bleachers
+  { const L=ctArc(-CT.bR0,CT.bR0,-0.32), Wc=2048, Hc=Math.round(Wc*8.6/L), c=rCanvas(Wc,Hc), g=c.getContext('2d'), p=Wc/L; g.fillStyle='#1a2552'; g.fillRect(0,0,Wc,Hc); ctNum(g,String(PARK.CF),Wc/2,Hc*0.5,7.4*p,'#ffffff'); const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
     ctCurved(-CT.bR0,CT.bR0,-0.32,0.7,9.3,new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),20);
-    for(const [a0,a1] of [[CT.bL0,CT.bL1],[CT.bR0,CT.bR1],[-CT.aS,CT.bL0],[CT.bR1,CT.aS]]) ctCurved(a0,a1,-0.32,0.7,9.3,new THREE.MeshLambertMaterial({color:0x1a2552,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),12); }   // the center of the wall is navy like the boards above it
+    for(const [a0,a1] of [[CT.bL0,CT.bL1],[CT.bR0,CT.bR1],[-CT.aW,CT.bL0],[CT.bR1,CT.aW]]) ctCurved(a0,a1,-0.32,0.7,9.3,new THREE.MeshLambertMaterial({color:0x1a2552,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),12); }   // the center of the wall is navy like the boards above it
   f65Tower(-18.5,CT.R(-18.5)+CT.dep(-18.5)+18,150,glowTex); f65Tower(17.5,CT.R(17.5)+CT.dep(17.5)+18,150,glowTex);
   f65Tower(-62,520,130,glowTex); f65Tower(62,520,130,glowTex);
   ctSkyline();
@@ -3986,7 +3987,7 @@ function ctGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y), aA=Math.atan2(A.x,A.y)*180/Math.PI;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
-    if(Math.abs(a)>=CT.aS && Math.abs(a)<=CT.aE){ const R=CT.R(a), dB=rB-R, dA=rA-CT.R(aA), dep=CT.dep(a);
+    if(Math.abs(a)>=CT.aS+CT.lean*Math.max(0,Math.min(1,(rB-CT.R(a))/CT.dep(a))) && Math.abs(a)<=CT.aE){ const R=CT.R(a), dB=rB-R, dA=rA-CT.R(aA), dep=CT.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=CT.sH(a,dB)) return lerp(1,'the bleachers');
       if(dA<=dep+0.5 && dB>dep+0.5){ const f=(dep+0.5-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=CT.back(a)) return lerp(f,'the back wall'); } }
     for(const fs of (CT.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=CT.foul;
@@ -3997,8 +3998,8 @@ function ctGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[
 /* the live call: "He cleared ..." only when it leaves the park */
 function ctCleared(path){ if(!path||path.length<2) return null;
   for(let i=1;i<path.length;i++){ const [x0,y0,z0]=path[i-1], [x1,y1,z1]=path[i], a=Math.atan2(x1,y1)*180/Math.PI, r0=Math.hypot(x0,y0), r1=Math.hypot(x1,y1);
-    if(Math.abs(a)<CT.aS){ const R=CT.R(a)+CT.bOff+3; if(r0<R && r1>=R) return a<CT.bL1?'the Phillips 66 scoreboard':a<CT.bR0?'the center field wall':a<CT.bR1?'the Houston Bank & Trust scoreboard':'the scoreboard'; }
-    else if(Math.abs(a)<=CT.aE){ const R=CT.R(a)+CT.dep(a)+0.5; if(r0<R && r1>=R) return 'the bleachers'; } }
+    if(Math.abs(a)<CT.aW){ const R=CT.R(a)+CT.bOff+3; if(r0<R && r1>=R) return a<CT.bL1?'the Phillips 66 scoreboard':a<CT.bR0?'the center field wall':a<CT.bR1?'the Houston Bank & Trust scoreboard':'the scoreboard'; }
+    else if(Math.abs(a)>=CT.aS+CT.lean && Math.abs(a)<=CT.aE){ const R=CT.R(a)+CT.dep(a)+0.5; if(r0<R && r1>=R) return 'the bleachers'; } }
   return null; }
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
@@ -4115,7 +4116,8 @@ async function build(){ await loadParkFile();
       const med=v=>v.slice().sort((p,q)=>p-q)[v.length>>1]; const L=R.map((v,i)=>0.3*v+0.59*G[i]+0.11*B[i]), mL=L.reduce((p,q)=>p+q,0)/L.length, sd=Math.sqrt(L.reduce((p,q)=>p+(q-mL)*(q-mL),0)/L.length);
       return [med(R),med(G),med(B)]; }catch(e){ return null; } };
   for(const [a,txt] of [[-43,PARK.LF],[-22.5,PARK.LC],[0,PARK.CF],[22.5,PARK.RC],[43,PARK.RF]].map(([a,d])=>[(PARK.signAt&&PARK.signAt[a]!=null)?PARK.signAt[a]:a,String(d)])){   /* signAt moves a sign off a scoreboard (Fenway) */
-    if(PARK.photo||PARK.ssp) continue;   // Real parks: numbers are painted on the picture (paintWallNumbers)
+    if(PARK.photo||PARK.ssp) continue;
+    if(PARK.ct && Math.abs(a)<30) continue;   /* colt3d: 395 and 420 are painted on the wall's own picture (DW 2026-12-18: they were cut off) */   // Real parks: numbers are painted on the picture (paintWallNumbers)
     const bg=null;
     const ph=bg?Math.min(10,fenceH(a)):6.5, pw=bg?Math.max(14,Math.min(24,ph*2.4)):13;   /* Real: the patch covers the wall's full height there, wide enough to hide the picture's own number */
     const c=document.createElement('canvas'); c.width=Math.round(256*pw/ph); c.height=256; const x=c.getContext('2d'); const CW=c.width;
@@ -4134,17 +4136,17 @@ async function build(){ await loadParkFile();
     m.position.copy(W(r*Math.sin(th), r*Math.cos(th), bg?Math.min(fenceH(a)/2,9):fenceH(a)/2)); m.lookAt(W(0,0,fenceH(a)/2)); m.renderOrder=2; scene.add(m); }   // DW: exactly halfway up the fence
 
   // foul poles: ground to 45 ft, as thick as the fence topper, with a perforated yellow screen on the fair side from the fence top up
-  if(!PARK.photo){ const POLE_TOP=45, poleMat=new THREE.MeshLambertMaterial({color:PARK.poleHex!=null?PARK.poleHex:0xffd23f, emissive:PARK.poleHex!=null?0x3a3d40:0x5a4300});
+  if(!PARK.photo){ const POLE_TOP=PARK.poleTop||45, poleMat=new THREE.MeshLambertMaterial({color:PARK.poleHex!=null?PARK.poleHex:0xffd23f, emissive:PARK.poleHex!=null?0x7a8084:PARK.poleGlow?0x8a6c00:0x5a4300});
     const scr=document.createElement('canvas'); scr.width=64; scr.height=512; const g=scr.getContext('2d');
     g.fillStyle=PARK.poleHex!=null?'#'+PARK.poleHex.toString(16).padStart(6,'0'):'#ffd23f'; g.fillRect(0,0,64,512); g.globalCompositeOperation='destination-out';
     for(let y=6;y<512;y+=7) for(let x=(y/7)%2?5:8.5;x<60;x+=7){ g.beginPath(); g.arc(x,y,2.4,0,Math.PI*2); g.fill(); }
     g.globalCompositeOperation='source-over'; g.fillStyle=PARK.poleHex!=null?'#b9c0c5':'#ff4d5a';
     g.fillRect(0,0,64,5); g.fillRect(0,507,64,5); g.fillRect(59,0,5,512); g.fillRect(0,0,5,512); for(const y of [171,341]) g.fillRect(0,y-3,64,6);   // frame and two cross bars (three panels, like DW's photo)
     const scrT=new THREE.CanvasTexture(scr); scrT.colorSpace=THREE.SRGBColorSpace; scrT.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const scrMat=new THREE.MeshLambertMaterial({map:scrT, emissive:0x3a2c00, transparent:true, alphaTest:0.3, side:THREE.DoubleSide});
+    const scrMat=new THREE.MeshLambertMaterial({map:scrT, emissive:PARK.poleHex!=null?0x6c7074:PARK.poleGlow?0x7a5e00:0x3a2c00, transparent:true, alphaTest:0.3, side:THREE.DoubleSide});
     for(const s of [-1,1]){ const p=FENCE_LINE/Math.SQRT2, x=s*(p-0.6), y=p-0.6;          // just on the field side of the fence
       const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,POLE_TOP,16), poleMat); pole.position.copy(W(x,y,POLE_TOP/2)); scene.add(pole);
-      const FH=fenceH(s*45), GAP=1.5, w=2.6, h=POLE_TOP-FH-GAP, ux=-s, uy=0;   // DW: screen starts 1.5 ft above the fence topper                                      // screen runs from the pole toward fair ground, along the fence
+      const FH=fenceH(s*45), GAP=1.5, w=PARK.poleScrW||2.6, h=POLE_TOP-FH-GAP, ux=-s, uy=0;   // DW: screen starts 1.5 ft above the fence topper                                      // screen runs from the pole toward fair ground, along the fence
       const ang=Math.atan2(y,x), tx=-Math.sin(ang)*s, ty=Math.cos(ang)*s;          // tangent to the fence, pointing into fair territory
       const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), scrMat);
       const cx=x+tx*(w/2+0.5), cy=y+ty*(w/2+0.5);
@@ -4400,9 +4402,13 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     // DW: a home run that hits the batter's eye drops straight down behind the fence
     if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
     /* DW: a ball that hits a foul pole (on the fence line, 45 ft tall) rings it and is a home run */
-    if(!noFence && !poleHit && !foul && hf>FENCE_H*0.0 && hf<=45 && r>=150 && r<=440){   /* polesnd 2026-12-16: pole check at every park's line length (was 300-345 ft only, so Lasorda's 205 ft poles never rang) */ for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2;
+    if(!noFence && !poleHit && !foul && hf>FENCE_H*0.0 && hf<=(PARK.poleTop||45) && r>=150 && r<=440){   /* polesnd 2026-12-16: pole check at every park's line length (was 300-345 ft only, so Lasorda's 205 ft poles never rang) */ for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2;
         if(Math.hypot(xf-px,yf-py)<=0.6+0.16){ poleHit=true; if(!landed && hf>fenceH(sg*45)) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const nx=(xf-px), ny=(yf-py), nn=Math.hypot(nx,ny)||1, dot=(v[0]*nx+v[2]*ny)/nn, vh=Math.hypot(v[0],v[2])||1, edge=Math.abs(dot)/vh<0.5;   /* DW 2026-11-24 */
         { const ux=nx/nn, uy=ny/nn, vn=v[0]*ux+v[2]*uy, tx=v[0]-vn*ux, tz=v[2]-vn*uy, e=0.45+0.1*Math.random(), kt=0.8, j=(Math.random()-0.5)*0.15*Math.abs(vn); v=[tx*kt-vn*e*ux - j*uy, v[1]*0.7, tz*kt-vn*e*uy + j*ux]; void edge; }   /* DW 2026-11-30: natural ricochet off the pole */ q[0]=p[0]; q[2]=p[2]; } } }
+    /* colt3d 2026-12-18 (DW): the wide foul pole screen is hittable too: a home run that rings off it */
+    if(PARK.poleScrW && !noFence && !poleHit && !foul && r>=150 && r<=440) for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2, FHs=fenceH(sg*45); if(hf<FHs+1.5 || hf>(PARK.poleTop||45)) continue;
+      const ang=Math.atan2(py,px), tx=-Math.sin(ang)*sg, ty=Math.cos(ang)*sg, nx=Math.cos(ang), ny=Math.sin(ang), rx=xf-px, ry=yf-py, al=rx*tx+ry*ty, pe=rx*nx+ry*ny;
+      if(al>=0.4 && al<=0.6+PARK.poleScrW && Math.abs(pe)<=0.9){ poleHit=true; if(!landed) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const vn=v[0]*nx+v[2]*ny; v=[(v[0]-vn*nx)*0.6-vn*0.35*nx, v[1]*0.6, (v[2]-vn*ny)*0.6-vn*0.35*ny]; q[0]=p[0]; q[2]=p[2]; break; } }
     /* DW: and one that reaches the video board clangs off its face and drops */
     if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
       if(along>=VB.r-0.3 && Math.abs(lat-lat0)<=VB.W/2+1 && hf>=-1 && hf<=VB.bottom+VB.H+2.8+VB.W*0.115){ boardHit=true; impacts.push({t,kind:hf>=VB.bottom-1?'glass':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.15, Math.min(v[1],0)*0.3, v[2]*-0.08]; q[0]=p[0]; q[2]=p[2]; } }
