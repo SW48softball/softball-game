@@ -12,7 +12,7 @@ try{
     try{ const busy=document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
       if(!busy && window.__paused && window.__setPaused) window.__setPaused(false); }catch(e){} }
   function picked(el){ if(!el || !el.closest) return; const bar=el.closest('header .viewbar'); if(!bar) return; if(el.closest('summary')) return;
-    const bt=el.closest('button'); if(bt && (bt.classList.contains('fpBtn') || bt.classList.contains('turfbtn') || bt.id==='btnStadium')) return;   /* bpmenu 2026-12-18 (DW): a button that only OPENS a picker (Field, Turf, Build Field) keeps the game paused and the Menu open */
+    const bt=el.closest('button'); if(bt && (bt.classList.contains('fpBtn') || bt.classList.contains('turfbtn') || bt.id==='btnStadium' || bt.id==='btnParkEdit')) return;   /* bpmenu 2026-12-18 (DW): a button that only OPENS a picker (Field, Turf, Build Field) keeps the game paused and the Menu open */
     const id=(el.closest('button')||el).id||''; if(NOCLOSE.test(id)){ keepHome=true; return; } keepHome=false; pickT=Date.now(); setTimeout(resume,120); }
   document.addEventListener('change',e=>{ const t=e.target; if(t && /SELECT|INPUT/.test(t.tagName) && t.type!=='text') picked(t); },true);
   document.addEventListener('click',e=>{ const b=e.target && e.target.closest && e.target.closest('button'); if(b) picked(b); },true);

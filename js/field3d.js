@@ -76,6 +76,11 @@ PARKS.gvl=builtPark({"name":"Greenville Park","d":[335,345,355,365,375,385,395,4
 PARKS.osc=builtPark({"name":"Osceola County Stadium","d":[330,349,362,374,389,393,397,402,406,410,406,402,397,393,389,374,362,349,330],"h":Array(19).fill(9),"wall":"#24a03c","top":"#f5c518","turf":"osc","board":"rc","eye":"#1e3a2a"}); PARKS.osc.numCol='#f5c518';   /* DW 12-18: yellow distance numbers */
 const PARK_ID=(()=>{ let id=window.__PARK; try{ id=id||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark'); }catch(e){} return PARKS[id]?id:'night'; })();
 const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
+/* parkedit 2026-12-18 (DW): Transformed fields can take a turf/dirt look, a video board side and a flag spot.
+   PARK_EDITS = the published settings everyone gets; DW's own saved tries (localStorage sbParkEdit) and the editor's live preview (window.__PARKEDIT) go on top. */
+const PARK_EDITS={};
+const PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
+if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); }
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
 const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
@@ -2916,7 +2921,7 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   sclay:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, sbrown:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, ssand:{nat:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1}, dry:{nat:1,pat:'solid',A:[128,132,66],B:[104,112,56],dirt:[134,104,74],skin:1},
   osc:{nat:1,pat:'solid',A:[88,127,42],B:[80,119,38],dirt:[161,96,66]},   /* osc 2026-12-18: Osceola County Stadium, grass + dirt from DW's 3rd photo */
   rclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, rbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, rsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]}, qclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, qbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, qsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1},   /* DW 2026-11-20: the same grass with light roller stripes from the mower */ };   /* DW 2026-11-20: dirt fields too. skin = the whole infield is dirt (no infield grass), like most softball parks */
-const TURF_LOOK=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v='std'; try{ v=(PARK_ID==='custom'&&window.__TURF)||localStorage.getItem(tp?'sbTurf':'sbTurf:'+PARK_ID)||PARK.turfDef||'std'; }catch(e){} return (tp ? (!PARK.grass && !PARK.groundPhoto && TURF_LOOKS[v]) : ((!/Real$/.test(PARK_ID)||PARK.turfDef) && TURF_LOOKS[v]))||null; })();   /* turfall_2026-11-24: any regular field can take a turf or dirt look */
+const TURF_LOOK=(()=>{ const tp=['night','melDay','wvc','dea','deaReal','dea2Real','custom'].includes(PARK_ID); let v='std'; try{ v=(PARK_ID==='custom'&&window.__TURF)||PARK.turfEdit||localStorage.getItem(tp?'sbTurf':'sbTurf:'+PARK_ID)||PARK.turfDef||'std'; }catch(e){} return (tp ? (!PARK.grass && !PARK.groundPhoto && TURF_LOOKS[v]) : ((!/Real$/.test(PARK_ID)||PARK.turfDef) && TURF_LOOKS[v]))||null; })();   /* turfall_2026-11-24: any regular field can take a turf or dirt look */
 if(TURF_LOOK && TURF_LOOK.dirt) PARK.dirt=TURF_LOOK.dirt;
 const WALL_LOOK=PARK.wallRGB ? PARK.wallRGB.map(v=>0.15+v/255*1.6) : (()=>{ let v='park'; try{ v=localStorage.getItem('sbWall')||'park'; }catch(e){} return ({black:[1,1,1], green:[0.55,1.25,0.8], navy:[0.2,0.3,0.8], royal:[0.32,0.42,1.6], red:[1.7,0.28,0.26], grey:[2.6,2.65,2.7], tan:[1.9,1.4,0.85]})[v]||null; })();
 const SKIN_R=88;
@@ -3585,7 +3590,7 @@ async function llpBuild(){ try{ const G=window.__outerGround; if(G) G.material.c
   await llpTrees();
   const glow=makeGlow(); for(const a of [-31.6,-15.9,20.2,36.4]) sspLightPole(a,fenceR(a)+25,70,glow); }   /* the 4 poles in his picture */
 
-async function champBuild(){ window.__chCleared=chCleared; window.__CH_LAND=CH_LAND; window.__chHit=chHit; window.__chHitSound=chHitSound; window.__chGround=chGround; await chFonts(); chBuildSky(); chBuildSkyBand();
+async function champBuild(){ window.__chCleared=chCleared; window.__chCFSpan=[chA(1075),chA(2510)];   /* chbonus5 2026-12-18 (DW): the center field wall = under the scoreboard, batter's eye and video board */ window.__CH_LAND=CH_LAND; window.__chHit=chHit; window.__chHitSound=chHitSound; window.__chGround=chGround; await chFonts(); chBuildSky(); chBuildSkyBand();
   try{ const G=window.__outerGround; if(G){ G.geometry.dispose(); G.geometry=new THREE.CircleGeometry(720,128); } }catch(e){}   /* DW 2026-11-23: the ground stops, the sky shows behind the wall */
   chBuildWall(); chBuildHill(); chBuildHelmers(); chBuildBleachers(); chBuildTrees(); chBuildFarLights(); chFieldHi(); chBuildDW(); chBuildPop();
   chWallSign(-35,-25.5,2.2,6.0); chWallSign(26.5,35.5,2.6,7.0); }
@@ -4458,7 +4463,7 @@ function photoFlagSpot(){ const P=CLE_PHOTO_(), F=P.flag, LX=P.LX||235, RX=P.RX|
   return { px:r*Math.sin(th), py:r*Math.cos(th), poleH, noPole:true, k:Math.max(0.45,Math.min(1.1,poleH/70)) }; }
 function buildFlag(o){ o=o||{};
   const POLE_H=o.poleH||70;                                             // 2/3 of the 105 ft light towers
-  const FA=PARK.ssp?-9:PARK.boardLC?17:-17,   /* boardlc: flag swaps to right center when the board is in left center */ a=FA*Math.PI/180, R=fenceR(FA)+40;   /* DW 2026-11-23: Sandy Springs flag right of the LC light pole */   /* DW: between the left-center light tower (-24 deg) and the batter's eye (edge ~-10 deg) */ const px=o.px!=null?o.px:R*Math.sin(a), py=o.py!=null?o.py:R*Math.cos(a);
+  const FA=PARK.flagA!=null?PARK.flagA:PARK.ssp?-9:PARK.boardLC?17:-17,   /* boardlc: flag swaps to right center when the board is in left center */ a=FA*Math.PI/180, R=fenceR(FA)+(PARK.flagR!=null?PARK.flagR:40);   /* DW 2026-11-23: Sandy Springs flag right of the LC light pole */   /* DW: between the left-center light tower (-24 deg) and the batter's eye (edge ~-10 deg) */ const px=o.px!=null?o.px:R*Math.sin(a), py=o.py!=null?o.py:R*Math.cos(a);
   scene.add(new THREE.AmbientLight(0xffffff,PARK.day?1.05:0.75));
   const sun=new THREE.DirectionalLight(PARK.day?0xfff6e8:0xfff1dc,PARK.day?2.1:1.6); sun.position.copy(PARK.day?W(-260,-120,420):W(0,-200,140)); scene.add(sun);   // the park lights, from behind home
   if(!o.noPole) realFlagPole(px,py,POLE_H);   // realism pass: brushed aluminium, gold ball, halyard, concrete base
@@ -4644,7 +4649,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     // fence: only between the poles
     if(!noFence && !hr && !grd && !wall && Math.abs(a)<=45 && r>=fenceR(a)){
       if(hf>fenceH(a)){ if(landed) grd=true; else hr=true; }     // over on a bounce = ground-rule double
-      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0}; impacts.push({t,kind:(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
+      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0, a}; impacts.push({t,kind:(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
         /* DW 2026-11-18: caroms. The harder it hits, the more it kicks back; at the base of the wall it nearly always shoots away, often at an odd angle.
            A hard wall (Fenway's left field wall) gives more bounce than padding. */
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
