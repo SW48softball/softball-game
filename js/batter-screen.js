@@ -811,7 +811,7 @@ const SWINGS = {
   ppR:   {key:9, name:'Power to RF', la:28, sd:10, ev:1.04, win:0.80, spin:1.3, aim:'pp', side:1} };   /* dirkeys 2026-12-17 (DW): 7 = left field, 9 = right field for every hitter (righty 7 pull / 9 push, lefty 9 pull / 7 push) */   /* DW 2026-12-05 pullpow */
 if(!window.__derbyOn) SWINGS.pull.ev=0.96;
 /* bpkeys 2026-12-17 (DW): in batting practice and games the hit keys go for hits, not homers (the derby keeps them as they were).
-   Line drive = a hit, Pull/push for hit = paint the line, Gap and Go = the outfield gap (a homer is OK). Measured (Kyle Pearson, Champions, no wind):
+   Line drive = a hit, Pull/push for hit = paint the line, Gap and Go = the outfield gap (a homer is OK). Measured (Kyle Pearson, Champ Stadium, no wind):
    HR% line 36 -> 6, pull/push for hit 49 -> ~10 (DW: about 10%), gap 46 -> 24. */
 if(!window.__derbyOn){ Object.assign(SWINGS.line,{ev:0.90, la:8, sd:5}); Object.assign(SWINGS.pull,{ev:0.865, la:10.2}); Object.assign(SWINGS.gap,{ev:0.97, la:14}); SWINGS.gap.name='Gap and Go'; }
 __every(()=>{ try{ const t=window.__derbyOn?'Gap and Go Power':'Gap and Go';   /* bpkeys: the label says Power only in the derby */
