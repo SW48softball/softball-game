@@ -643,7 +643,7 @@ try{
     requestAnimationFrame(tick);
     /* a viewer only watches: no keys, no clicks on the game */
     for (const ty of ['keydown', 'keyup', 'keypress']) window.addEventListener(ty, e => { e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    const css = document.createElement('style'); css.textContent = 'html.rpWatch body{pointer-events:none!important}html.rpWatch #gpuPop,html.rpWatch #gpuWarn,html.rpWatch #teamPick.home:has(.dbChamp){display:none!important}';   /* the hitter's own end card is not the event's result */
+    const css = document.createElement('style'); css.textContent = 'html.rpWatch body{pointer-events:none!important}html.rpWatch #gpuPop,html.rpWatch #gpuWarn,html.rpWatch #teamPick.home:has(.dbChamp),html.rpWatch .playball,html.rpWatch #keyOv,html.rpWatch #padMap{display:none!important}';   /* the hitter's own end card is not the event's result */
     document.head.appendChild(css);
     window.__rpMute = function (on) { try { RP.muted = !!on; const au = window.__sbAudio; if (au && au.state) { if (on && au.state === 'running') au.suspend().catch(() => { }); if (!on && au.state === 'suspended') au.resume().catch(() => { }); }
         document.querySelectorAll('audio,video').forEach(m => { m.muted = !!on; }); if (on && window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } };
@@ -960,7 +960,7 @@ try{ (function(){
   function done(k){ seen[k]=1; st=null; window.__pbTurn=false; sawPause=false; }
   /* DW 12-18 ("press here to start round long before the round had loaded in"): the lobby shows its start box only once this says the game is up and drawing smoothly */
   window.__gameReady=function(){ try{ return typeof PB!=='undefined' && !!PB.ok && !window.__paused && !document.querySelector('.intro,.playball,#teamPick.home') && !document.getElementById('ldBar') && fr.length>=20 && Math.max.apply(null,fr)<80; }catch(e){ return false; } };
-  function tick(){ try{ var now=performance.now(), pbOk=typeof PB!=='undefined' && PB.ok; if(pbOk && !pbAt) pbAt=now; if(window.__paused || document.hidden) sawPause=true;
+  function tick(){ if(window.__rpWatch) return; /* DW 12-19 Watch flickered: a replay viewer never shows its own Play Ball (the hitter's game already did) */ try{ var now=performance.now(), pbOk=typeof PB!=='undefined' && PB.ok; if(pbOk && !pbAt) pbAt=now; if(window.__paused || document.hidden) sawPause=true;
     var D=window.__DB, d=D&&D.st; if(!window.__derbyOn || !d || d.over || !d.list){ if(st) done(st.k); return; } var p=d.list[d.i]; if(!p) return;
     var k=(window.__dbTurnN|0)+'|'+(d.round==null?'':d.round)+'|'+(d.tb==null?'':JSON.stringify(d.tb)); if(seen[k]) return;
     if(!st || st.k!==k){ if(!pbOk) return; if((now-pbAt<6000 && !sawPause) || (p.sw|0)>0 || (d.i|0)>0 && d.round==null){ seen[k]=1; return; } st={k:k, t0:now}; }
