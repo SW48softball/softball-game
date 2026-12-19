@@ -4339,7 +4339,7 @@ HOU.upH=(a,d)=>HOU.fasT(a)+0.38*(d-HOU.upD0);
 HOU.upT=a=>HOU.upH(a,HOU.upD1);
 HOU.glass=a=>a<HOU.lfA?52:Math.min(110,52+(a-HOU.lfA)*2.4);               // the glass wall's distance behind the fence
 HOU.glassH0=a=>a<HOU.lfA?HOU.lfTop:58;
-HOU.brd=[7,24.5]; HOU.brdH=[53,95]; HOU.est=[25.6,29.6];
+HOU.brd=[11,28]; HOU.brdH=[60,99]; HOU.est=[29.2,33.2];
 HOU.signs=[];   // hit zones {s:'lf'|'glass'|'cfrail'|'cfback'|'fas'|'board', a0,a1,h0,h1,name,snd}
 function houSign(s,a0,a1,h0,h1,name,snd){ HOU.signs.push({s,a0,a1,h0,h1,name,snd:snd||'metal'}); }
 function houSignAt(s,a,h){ for(const z of HOU.signs) if(z.s===s && a>=z.a0 && a<=z.a1 && h>=z.h0 && h<=z.h1) return z; return null; }
@@ -4498,6 +4498,8 @@ function houBoard(){ const [a0,a1]=HOU.brd, off=HOU.brdOff, [h0,h1]=HOU.brdH, L=
   ctCurved(a0,a1,off,h0,h1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}),30);
   ctCurved(a0-0.3,a1+0.3,off+2.5,h0-3,h1+2,new THREE.MeshLambertMaterial({color:0x1c2230,side:THREE.DoubleSide}),30);   // frame and back
   houSign('board',a0-0.3,a1+0.3,h0-3,h1+2,'the Daikin scoreboard');
+  { const steel=new THREE.MeshLambertMaterial({color:0x5c636b,emissive:0x101214}); for(let k=0;k<=5;k++){ const a=a0+0.4+(a1-a0-0.8)*k/5, [x,y]=f65P(a,HOU.R(a)+off+1.2), H=h0-3; const m=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.4,H,10),steel); m.position.copy(W(x,y,H/2)); scene.add(m); }
+    for(let k=0;k<=1;k++){ const [x,y]=f65P(HOU.est[k],HOU.R(HOU.est[k])+off+1.2); const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1.3,60,10),steel); m.position.copy(W(x,y,30)); scene.add(m); } }   /* DW 2026-12-19: the board stands up on steel poles, above the suites */
   HOU.board={c,g,t,p};
   try{ const hTop=c.height*(1-0.15-0.18)-p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/(c.width*0.57))); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('hou card',e); }   /* the batter card the other parks' video boards show */
   houBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) houBoardDraw(); }catch(e){} },500); }
@@ -4556,8 +4558,8 @@ async function houBuild(){ const glowTex=makeGlow(); HOU.signs=[];
   ctStrip(HOU.rfA,HOU.aE,()=>HOU.upBack,()=>0,a=>HOU.upT(a)+1.5,concrete,30);
   { const sw=(a)=>{ const pos=[], d0=HOU.rfFas, d1=HOU.upBack; const P=(d,h)=>{ const [x,y]=f65P(a,HOU.R(a)+d); return W(x,y,h); }; const pts=[P(d0,0),P(d1,0),P(d1,HOU.upT(a)+1.5),P(d0,HOU.fasT(a))]; const gg=new THREE.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[0],pts[2],pts[3]]); gg.computeVertexNormals(); scene.add(new THREE.Mesh(gg,concrete)); }; sw(HOU.rfA); sw(HOU.aE); }
   houBoard();
-  { const [a0,a1]=HOU.est; houFace(a0,a1,HOU.brdOff,54,90,(g,w,h)=>{ g.fillStyle='#f0c23a'; g.fillRect(0,0,w,h); g.fillStyle='#1d2f5a'; g.beginPath(); g.arc(w/2,h*0.45,w*0.36,0,Math.PI*2); g.fill(); g.fillStyle='#f0c23a'; g.beginPath(); for(let k=0;k<10;k++){ const an=-Math.PI/2+k*Math.PI/5, rr=k%2?w*0.08:w*0.2; g.lineTo(w/2+rr*Math.cos(an),h*0.45+rr*Math.sin(an)); } g.fill(); ctFit(g,'ESTRELLA',w/2,h*0.18,w*0.6,h*0.06,'bold','#fff'); ctFit(g,'JALISCO',w/2,h*0.72,w*0.6,h*0.06,'bold','#fff'); ctFit(g,'Estrella Jalisco',w/2,h*0.9,w*0.85,h*0.08,'bold italic','#1d2f5a'); },{px:10,emi:0.45});
-    houSign('board',a0,a1,54,90,'the Estrella Jalisco sign'); }
+  { const [a0,a1]=HOU.est; houFace(a0,a1,HOU.brdOff,62,94,(g,w,h)=>{ g.fillStyle='#f0c23a'; g.fillRect(0,0,w,h); g.fillStyle='#1d2f5a'; g.beginPath(); g.arc(w/2,h*0.45,w*0.36,0,Math.PI*2); g.fill(); g.fillStyle='#f0c23a'; g.beginPath(); for(let k=0;k<10;k++){ const an=-Math.PI/2+k*Math.PI/5, rr=k%2?w*0.08:w*0.2; g.lineTo(w/2+rr*Math.cos(an),h*0.45+rr*Math.sin(an)); } g.fill(); ctFit(g,'ESTRELLA',w/2,h*0.18,w*0.6,h*0.06,'bold','#fff'); ctFit(g,'JALISCO',w/2,h*0.72,w*0.6,h*0.06,'bold','#fff'); ctFit(g,'Estrella Jalisco',w/2,h*0.9,w*0.85,h*0.08,'bold italic','#1d2f5a'); },{px:10,emi:0.45});
+    houSign('board',a0,a1,62,94,'the Estrella Jalisco sign'); }
   ctStrip(HOU.brd[0]-0.5,75,a=>HOU.upBack+(a>45?(a-45)*2:0)+18,()=>HOU.upT(30)+4,()=>HOU.roofH,new THREE.MeshLambertMaterial({map:houRoofTex(),emissive:0x0a0c0a,side:THREE.DoubleSide}),40);   // back of the upper deck up to the roof
   /* foul-line stands */
   CT.aisleM=concrete; HOU.fs=[ctFoulStand(-1,crowd2,concrete), ctFoulStand(1,crowd,concrete)];
