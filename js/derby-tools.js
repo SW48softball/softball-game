@@ -26,7 +26,7 @@ try{
   if(!DB.on) return;
   var W={idle:0, ball:null, msg:'', msgT:0}, real=DB.cur, SNAP=null, sw=null, T0=null;
   function cur(){ var d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; }
-  function active(){ var d=DB.st, q=cur(); return !!(DB.on && q && !q.lim && !d.tb && (q.sw|0)===0 && (q.tkAll|0)===0 && (q.wu|0)<WN && !window.__wuOff); }
+  function active(){ var d=DB.st, q=cur(); return !!(DB.on && q && !q.lim && !d.tb && (q.sw|0)===0 && (q.tkAll|0)===0 && (q.wu|0)<WN && !window.__wuOff && !/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)); }   /* DW 12-19 (Smurfz, Android: "multiple hr hit and it reset back to zero"): solo Hit Now has no warm-up swings, every swing counts */
   window.__wuActive=active; window.__wuLive=function(){ return !!W.ball; };
   /* wugo 2026-12-15 (DW): "The next pitch starts the live round" after the 2nd warm-up: as a hit ball is about to land
      (0.7 s before), or as soon as the pitch ends when it is taken or missed */
