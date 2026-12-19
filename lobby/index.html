@@ -232,6 +232,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 #vLobby .lr{display:flex;gap:8px;padding:4px 0;border-top:1px solid #1a2636;font-size:14px}#vLobby .lr:first-child{border-top:0}
 #vLobby .lr i{font-style:normal;color:var(--dim);width:18px}#vLobby .lr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vLobby .lr b{color:var(--gold)}
 #vLobby #edgeNote{margin-top:6px!important}
+#vLobby .lbPcC .pcRow{display:grid!important;grid-template-columns:1fr;justify-items:start;gap:6px}
 #vLobby .lbMid #playRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#vLobby .lbMid #playRow .bigBtn{font-size:17px!important;padding:11px 16px!important;letter-spacing:.2px}
 @media (max-width:820px){#hrBan{display:none!important}}
 .fmtP{color:#ffd13a;animation:fmtPulse 1.6s ease-in-out infinite}@keyframes fmtPulse{0%,100%{opacity:1;text-shadow:0 0 0 transparent}50%{opacity:.75;text-shadow:0 0 8px #ffd13a}}
@@ -242,7 +243,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 @media (max-width:1024px) and (min-width:821px){#vLobby .lbCols{grid-template-columns:minmax(0,1fr) 300px}#vLobby .lbL{display:contents}
  #vLobby .lbL>.card+.card{margin-top:0}#vLobby .lbOffC{grid-column:1;grid-row:1}#vLobby .lbMid{grid-column:1;grid-row:2}#vLobby .lbR{grid-column:2;grid-row:1/span 5}
  #vLobby .lbStatC{grid-column:1;grid-row:3}#vLobby .lbLdC{grid-column:1;grid-row:4}#vLobby .lbPcC{grid-column:1;grid-row:5}}
-@media (max-width:820px){#vLobby.wrap{padding:10px 10px 24px}#vLobby .lbCols{display:flex;flex-direction:column;gap:12px;align-items:stretch}#vLobby .lbCols>*,#vLobby .lbL>.card{width:auto;max-width:none}#vLobby .lbL{display:contents}
+@media (max-width:820px){#vLobby.wrap{padding:10px 10px 24px}#vLobby #tabRow{flex-wrap:wrap!important;overflow:visible;gap:2px 4px}#vLobby #tabRow button{padding:6px 9px!important;font-size:14px}#vLobby #tabRow>*{margin-left:0!important}#vLobby .lbCols{display:flex;flex-direction:column;gap:12px;align-items:stretch}#vLobby .lbCols>*,#vLobby .lbL>.card{width:auto;max-width:none}#vLobby .lbL{display:contents}
  #vLobby #lChat{height:320px!important;min-height:0!important;flex:none!important}#vLobby .lbL>.card+.card{margin-top:0}#vLobby .lbOffC{order:-2}#vLobby .lbMid{order:-1}#vLobby .lbR{order:1}#vLobby .lbStatC{order:2}#vLobby .lbLdC{order:3}#vLobby .lbPcC{order:4}}
 </style>
 </head>
