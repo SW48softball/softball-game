@@ -28,7 +28,7 @@ input{font:15px Barlow,system-ui,sans-serif;background:#0b121b;color:var(--ink);
 .menu .sp{flex:1}
 .menu a.soft{color:var(--dim);font-weight:400;font-size:14px}
 /* idea 1: three columns */
-.cols{display:grid;grid-template-columns:300px minmax(0,1fr) 380px;gap:16px;align-items:start}
+.cols{display:grid;grid-template-columns:370px minmax(0,1fr) 480px;gap:16px;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .card+.card{margin-top:14px}
 .card h2{font-size:21px;margin-bottom:8px}
@@ -49,14 +49,14 @@ input{font:15px Barlow,system-ui,sans-serif;background:#0b121b;color:var(--ink);
 .ev{display:flex;align-items:center;gap:14px;padding:11px 12px;border-top:1px solid var(--line);border-radius:8px}
 .ev:first-of-type{border-top:0}
 .ev.hov{background:#13202f;outline:1px solid #3a4c66}
-.ev .nm{flex:1;min-width:0}
+.ev .nm{flex:0 0 280px;min-width:0}
 .ev .nm b{font-family:"Barlow Condensed";font-size:21px}
 .ev .sub{color:var(--dim);font-size:13px}
-.ev .tags{display:flex;gap:6px;flex-wrap:wrap;width:330px}
+.ev .tags{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#16243a;border:1px solid #2a3d5a;color:#c6d4e6;white-space:nowrap}
 .tag.w{border-color:#6b5a1a;color:#ffe27a}
 .st{width:120px;font-size:13px}.st.wait{color:var(--green)}.st.on{color:#ff9e7a}
-.ev button{width:84px}
+.ev button.jb{flex:0 0 118px;width:118px;padding:5px 6px;line-height:1.1;display:flex;flex-direction:column;align-items:center}.ev button.jb small{font:600 11px Barlow;opacity:.8;margin-top:2px}.ev button.jb.on small{color:#ff9e7a;opacity:1}
 .ev .del{color:#8a96a8;background:none;border:0;font-size:12px;width:auto;padding:4px}
 .people{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
 .pp{display:flex;gap:6px;align-items:baseline;font-size:14px;padding:3px 8px;background:#121d2b;border-radius:6px}
@@ -78,6 +78,9 @@ input{font:15px Barlow,system-ui,sans-serif;background:#0b121b;color:var(--ink);
 .note{position:fixed;right:8px;bottom:6px;font-size:11px;color:#56657a}
 .badge{position:absolute;background:#ff2d6f;color:#fff;font:700 13px Barlow;border-radius:99px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #070b11;z-index:9}
 body.nobadge .badge{display:none}
+@media (max-width:1600px){.cols{grid-template-columns:280px minmax(0,1fr) 340px}.ev .nm{flex-basis:220px}.ev .tag{font-size:11px;padding:1px 6px}}
+@media (max-width:1250px){.cols{grid-template-columns:250px minmax(0,1fr) 300px}.ev .tags{display:none}.ev .nm{flex:1}}
+@media (max-width:1024px) and (min-width:821px){.cols{grid-template-columns:minmax(0,1fr) 300px}.left{grid-column:1/-1;order:3;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.left .card+.card{margin-top:0}.mid{order:1}.right{order:2}.snd input{width:60px}.left .card:first-child{display:none}.left{grid-template-columns:1fr 1fr}.phOff{display:block!important;margin-bottom:10px}.top h1{font-size:28px}}
 /* phone */
 @media (max-width:820px){
  .wrap{padding:10px 10px 24px}
@@ -88,7 +91,7 @@ body.nobadge .badge{display:none}
  .left{order:2}.mid{order:1}.right{order:3}
  .play button{font-size:21px;padding:12px 6px}
  .ev{flex-wrap:wrap;gap:6px 10px}.ev .nm{flex:1 1 100%}.ev .tags{display:none}.st{width:auto;flex:1}
- .ev button{width:80px}.evh .muted,.note{display:none}
+ .ev button.jb{width:auto;flex:1}.evh .muted,.note{display:none}
  .top h1{font-size:24px;white-space:nowrap}.top>div:first-child{flex:1 1 100%}.top .exit{margin-left:auto}
  .left .card:first-child{display:none}.phOff{display:block!important;margin-bottom:10px}
  .badge,.tip,.amenu{display:none}
@@ -148,7 +151,7 @@ body.nobadge .badge{display:none}
     <div class="evh"><h2>Events</h2><span class="muted">7 open · hover a name for its rules</span></div>
     <div id="evs"></div>
    </div>
-   <div class="tip" id="tip" style="left:300px;top:250px">
+   <div class="tip" id="tip" style="left:250px;top:250px">
     <img src="../fields/cs3.webp" alt="">
     <div class="t">Connorbanagan03's Derby</div>
     • Champ Stadium · 335-380-400-380-324<br>
@@ -203,12 +206,13 @@ var E=[["BK's Derby Morning Madnesss","ThisisBK",8,"wait",["Single elim","Housto
 ["Yoder's Late Night","Yoder",6,"wait",["Single elim","Griffith","8 pitches","🔒"]],
 ["Ken's Practice Cup","Ken",3,"on",["Rounds","Champ Stadium","6 pitches"]]];
 var mod=location.hash.indexOf('nomod')<0;
-document.getElementById('evs').innerHTML=E.map(function(e,i){return '<div class="ev'+(i==2&&!location.hash.match(/phone/)?' hov':'')+'"><div class="nm"><b>'+e[0]+'</b><div class="sub">Host '+e[1]+' · '+e[2]+' here now</div></div><div class="tags">'+e[4].map(function(t,j){return '<span class="tag'+(j==1?' w':'')+'">'+t+'</span>'}).join('')+'</div><div class="st '+e[3]+'">'+(e[3]=='wait'?'● Waiting to start':'● Under way')+'</div><button class="'+(e[3]=='wait'?'go':'')+'">'+(e[3]=='wait'?'Join':'View')+'</button>'+(mod?'<button class="del" title="Moderators only">🗑</button>':'')+'</div>'}).join('');
+document.getElementById('evs').innerHTML=E.map(function(e,i){return '<div class="ev'+(i==2&&!location.hash.match(/phone/)?' hov':'')+'"><div class="nm"><b>'+e[0]+'</b><div class="sub">Host '+e[1]+' · '+e[2]+' here now</div></div><div class="tags">'+e[4].map(function(t,j){return '<span class="tag'+(j==1?' w':'')+'">'+t+'</span>'}).join('')+'</div><button class="jb '+(e[3]=='wait'?'go':'on')+'">'+(e[3]=='wait'?'Join<small>Waiting to start</small>':'View<small>Under way</small>')+'</button>'+(mod?'<button class="del" title="Moderators only">🗑</button>':'')+'</div>'}).join('');
 function bd(n,el,dx,dy){if(!el||!el.offsetParent)return;var r=el.getBoundingClientRect(),b=document.createElement('div');b.className='badge';b.textContent=n;b.style.left=(r.left+scrollX+(dx||-10))+'px';b.style.top=(r.top+scrollY+(dy||-10))+'px';document.body.appendChild(b)}
 function badges(){document.querySelectorAll('.badge').forEach(function(b){b.remove()});
 bd(1,document.querySelector('.mid .card'),-12,-12);bd(2,document.querySelector('.menu'),-14,-10);bd(3,document.querySelector('.off'),-12,-12);
 if(document.getElementById('amenu').style.display!='none'){bd(2,document.getElementById('amenu'),-12,-12);return}
 var t=document.getElementById('tip');if(t.style.display!='none')bd(4,t,-12,-12);bd(5,document.querySelector('.del'),18,-8);if(document.getElementById('amenu').style.display!='none')bd(2,document.getElementById('amenu'),-12,-12)}
+if(location.hash.indexOf('phone')>=0)document.getElementById('tip').style.display='none';
 if(location.hash.indexOf('acct')>=0){document.getElementById('amenu').style.display='';document.getElementById('tip').style.display='none'}
 if(location.hash.indexOf('clean')>=0)document.body.className='nobadge';
 window.addEventListener('load',function(){setTimeout(badges,300)});
