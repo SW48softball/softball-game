@@ -3852,7 +3852,8 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
     if(a>=F65.a0 && a<=45.6){ const R=F65.R(a), dB=rB-R, dA=rA-F65.R(Math.atan2(A.x,A.y)*180/Math.PI), dep=F65.dep(a);
-      if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)) return lerp(1,a<2.6?'the seats':'the crowd');
+      if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)){ if(a<2.6 && PARK.f65) return Object.assign(lerp(1,"the batter's eye"),{h:F65.sH(a,dB),eye:true,ob:true,sound:'wood',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* eyewood 2026-12-19 (DW): the green batter's eye in center is wood: the ball bounces off it, it never disappears */
+        return lerp(1,'the crowd'); }
       if(a>=F65.aRoof && dB>=F65.roofD0(a) && dB<=dep+0.5){ const top=F65.roofB+F65.roofT*(dB-F65.roofD0(a))/(dep+0.5-F65.roofD0(a)); if(B.h>=F65.roofB-2.5 && B.h<=top+0.3) return lerp(1,'the roof'); if(A.h>top && B.h<=top) return lerp(1,'the roof'); }
       if(dA<=dep+0.5 && dB>dep+0.5){ const f=(dep+0.5-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=F65.back(a)) return lerp(f,'the back wall'); } }
     for(const fs of (F65.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=F65.foul;
@@ -3864,14 +3865,31 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
   const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  if(g.eye){ f65Eye(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:PARK.hou3?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
-    const g2=GONE(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
+    const g2=GONE(keep.slice(g.i),true); if(g2 && !g2.eye){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
   fl.samples=keep; fl.goneT=g.t; fl.goneIn=g.what; if(fl.impacts) fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01); if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:g.t}); fl.hop2=null; }
+/* eyewood 2026-12-19 (DW "Its wood it should bounce off"): a ball into the green batter's eye (center, behind the 17 ft wall) bounces off the sloped wood
+   like a hard surface (45% back off the face, a little rub along it), may bounce again, and drops onto the eye or back onto the field */
+function f65Eye(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, s=F65.slope, nl=Math.hypot(s,1), E=0.45, RUB=0.75;
+  let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:'wood', v:Math.hypot(vx,vy,vz)}];
+  const bounce=()=>{ const r=Math.hypot(x,y)||1, ux=x/r, uy=y/r, vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, nr=-s/nl, nz=1/nl, vn=vr*nr+vz*nz; if(vn>=0) return;
+    let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
+  bounce(); let nB=1, onField=false, rest=false;
+  for(let k=0;k<600 && !rest;k++){ const st=0.02; t+=st; vz-=32.2*st; const px=x, py=y; x+=vx*st; y+=vy*st; h+=vz*st;
+    const a=Math.atan2(x,y)*180/Math.PI, R=F65.R(a), dB=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
+    if(!onField && dP>=0 && dB<0 && h<fenceH(a)){ x=px; y=py; const r=Math.hypot(x,y)||1, ux=x/r, uy=y/r, vr=vx*ux+vy*uy; vx-=1.4*vr*ux; vy-=1.4*vr*uy; imp.push({t,kind:'wood',v:Math.abs(vr)}); }   // dropped behind the wall: off its back side
+    else if(dB<0){ onField=true; if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<5){ vz=-vz*0.35; vx*=0.6; vy*=0.6; nB++; } else rest=true; } }
+    else if(dB>=0.5 && dB<=F65.dep(a) && h<=F65.sH(a,dB)){ h=F65.sH(a,dB); const sp=Math.hypot(vx,vy,vz); if(sp>8 && nB<4){ imp.push({t,kind:'wood',v:sp}); bounce(); nB++; } else rest=true; }
+    else if(h<=0){ h=0; rest=true; }
+    keep.push({x,y,h,t}); }
+  fl.samples=keep; fl.chStop="the batter's eye"; fl.eyeHit=true; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t-0.01).concat(imp).sort((a,b)=>a.t-b.t);
+  if(fl.landed) fl.landed=Object.assign({},fl.landed,{t}); fl.hop2=null; }
 /* the live call: "He cleared ..." only when it leaves the park */
 function f65Cleared(path){ if(!path||path.length<2) return null;
   for(let i=1;i<path.length;i++){ const [x0,y0,z0]=path[i-1], [x1,y1,z1]=path[i], a=Math.atan2(x1,y1)*180/Math.PI, r0=Math.hypot(x0,y0), r1=Math.hypot(x1,y1);
@@ -4211,8 +4229,23 @@ function aubPoles(){ const pm=new THREE.MeshLambertMaterial({color:0x5a4634}), t
   const P=[]; for(let i=1;i<tops.length;i++){ const A=tops[i-1], B=tops[i]; for(const [dz,ds] of [[0,-3.5],[0,3.5],[-1.6,0]]){ P.push(W(A[0],A[1],A[2]+dz),W(B[0],B[1],B[2]+dz)); void ds; } }
   for(let i=1;i<wire.length;i++) P.push(wire[i-1],wire[i]);
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineBasicMaterial({color:0x2a2a2a}))); }
+/* trees 2026-12-19 (DW: "get the real trees from the original griffith and auburn pics"): the trees are cut out of DW's own Griffith Stadium and
+   Auburn Park pictures (media/trees.js, loaded only for those two parks) and drawn as camera-facing picture cards, cheaper than the old ball-shaped
+   leaves. card: hgt = card height in tree sizes (x s ft), bot = card bottom above the ground (crown-only pictures get a trunk under them). */
+const TREES={ tex:{}, set:null, sets:{ aub:['a_big','a_top','a_b3l','a_b3r'], grif:['g_round','g_willow','g_round','g_round'] },
+  card:{ g_willow:{hgt:30,bot:0}, g_round:{hgt:22,bot:11}, a_big:{hgt:34,bot:12}, a_top:{hgt:27,bot:15}, a_b3l:{hgt:27,bot:15}, a_b3r:{hgt:25,bot:15} } };
+async function treesReady(set){ TREES.set=null; try{
+  if(!(window.__MEDIA||{}).tree_a_big) await new Promise(res=>window.__loadJS('media/trees.js'+window.__AV('media/trees.js'),res,res));
+  const M=window.__MEDIA||{}; for(const k of TREES.sets[set]){ if(!M['tree_'+k]) return; if(!TREES.tex[k]){ const t=await loadTex(M['tree_'+k]); t.generateMipmaps=true; TREES.tex[k]=t; } }
+  TREES.set=set; }catch(e){ console.error('trees',e); } }
+function treeCard(x,y,s,seed){ const r=mulberry(seed+77), L=TREES.sets[TREES.set], k=L[Math.floor(r()*L.length)%L.length], tex=TREES.tex[k], C=TREES.card[k];
+  const h=C.hgt*s*(0.92+r()*0.16), w=h*tex.image.width/tex.image.height, z0=C.bot*s;
+  if(z0>0){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.55*s,0.9*s,z0+h*0.35,6),AUB.trunkMat||(AUB.trunkMat=new THREE.MeshLambertMaterial({color:0x3b3026}))); tr.position.copy(W(x,y,(z0+h*0.35)/2)); scene.add(tr); }
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, alphaTest:0.45, transparent:false, toneMapped:false}));
+  sp.center.set(0.5,0); sp.scale.set(r()<0.5?-w:w,h,1); sp.position.copy(W(x,y,z0)); scene.add(sp);
+  aubOb(x,y,z0+h*0.25,z0+h,Math.max(12*s,w*0.8),Math.max(12*s,w*0.8),'leaves','a tree',{cyl:true}); }
 /* leafy summer tree */
-function aubTree(x,y,s,seed){ const r=mulberry(seed), trunk=new THREE.MeshLambertMaterial({color:0x4a3a2c}), H=14*s;
+function aubTree(x,y,s,seed){ if(TREES.set) return treeCard(x,y,s,seed); const r=mulberry(seed), trunk=new THREE.MeshLambertMaterial({color:0x4a3a2c}), H=14*s;
   const t=new THREE.Mesh(new THREE.CylinderGeometry(0.9*s,1.3*s,H,7),trunk); t.position.copy(W(x,y,H/2)); scene.add(t);
   const lv=AUB.leafMat||(AUB.leafMat=[0x3f6a2e,0x4f7a34,0x355e28,0x5a8a3c].map(c=>new THREE.MeshLambertMaterial({color:c, flatShading:true})));
   for(let k=0;k<6;k++){ const R=(7+r()*5)*s, m=new THREE.Mesh(new THREE.IcosahedronGeometry(R,1),lv[k%lv.length]); m.position.copy(W(x+(r()-0.5)*12*s,y+(r()-0.5)*12*s,H+R*0.55+r()*8*s)); m.rotation.set(r()*3,r()*3,r()*3); scene.add(m); }
@@ -4239,7 +4272,7 @@ function aubFoulStand(s,crowd){ const P0=s<0?WALLS.left[WALLS.left.length-1]:WAL
   const top=4+F.slope*F.dep; quad(pt(0,F.dep+1,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top+5),pt(0,F.dep+1,top+5),wood);   // back wall
   quad(pt(L,0.6,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top+5),pt(L,0.6,4),wood);                                         // end wall at the outfield end
   return {P0,u,n,L}; }
-async function aubBuild(){ const r=mulberry(1924); AUB.obs=[]; AUB.wire=[];
+async function aubBuild(){ const r=mulberry(1924); AUB.obs=[]; AUB.wire=[]; await treesReady('aub');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x55703f); }catch(e){}
   // grass everywhere behind the fence
   const grassC=aubNoiseCanvas(256,256,'#5f8545',0.22,3), grassT=rTex(grassC), grass=new THREE.MeshLambertMaterial({map:grassT});
@@ -4707,7 +4740,7 @@ function grCapitol(a,R){ const [x,y]=f65P(a,R), mt=new THREE.MeshLambertMaterial
   const dome=new THREE.Mesh(new THREE.SphereGeometry(50,32,16,0,Math.PI*2,0,Math.PI/2),mt); dome.scale.set(1,1.3,1); dome.position.copy(W(x,y,186)); scene.add(dome);
   const lan=new THREE.Mesh(new THREE.CylinderGeometry(8,9,26,16),mt); lan.position.copy(W(x,y,262)); scene.add(lan);
   const st=new THREE.Mesh(new THREE.ConeGeometry(4,16,10),new THREE.MeshLambertMaterial({color:0x6d6a62})); st.position.copy(W(x,y,283)); scene.add(st); }
-async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[];
+async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[]; await treesReady('grif');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x5a7444); }catch(e){}
   { const grass=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#5f8545',0.22,3))}); aubGround(-62,62,()=>0.3,()=>900,0.05,grass,124,30);   // grass and yards behind the walls
     const street=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(512,256,'#77746e',0.22,5))}); aubGround(-9,9,()=>66,()=>98,0.08,street,24,34); }   // the street behind the houses in the notch
@@ -4730,7 +4763,7 @@ async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[]
   for(const [a,off,s] of [[-7.6,22,1.9],[3.8,112,2.0],[-3.2,85,1.7],[9.5,60,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*17+off)); }
   // past right: frame houses, trees; brick rows further out
   [[24,60],[29,58],[34,60],[39,62],[44,64],[49,60],[54,64]].forEach(([a,off],i)=>aubHouse(a,off,26,32,32,hc[i%hc.length][0],hc[i%hc.length][1],90+i));
-  for(const [a,off,s] of [[20,40,1.7],[31.5,110,1.9],[42,105,2.1],[47.5,30,2.2],[52,95,1.8],[26.5,130,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*13+off)); }
+  for(const [a,off,s] of [[24.5,40,1.5],[31.5,110,1.9],[42,105,2.1],[47.5,30,2.2],[52,95,1.8],[26.5,130,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*13+off)); }
   for(let k=0;k<12;k++){ const a=-12+k*6.5+r()*3, off=a<-6?260+r()*80:170+r()*120; aubBuilding(a,off,50+r()*40,40,32+r()*26,200+k,['#8a3e2e','#a88d6c','#7c5a46','#b8a07c','#6e5f55','#9a4a36'][k%6]); }
   for(let k=0;k<10;k++){ const a=-40+k*9+r()*4, off=700+r()*300; aubBuilding(a,off,80+r()*60,60,50+r()*50,300+k,['#8c8a86','#a59a88','#76706a','#9a8e80'][k%4],{name:'a building'}); }
   for(let k=0;k<26;k++){ const a=-56+k*4.4+r()*2, off=300+r()*280, [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,1.3+r()*0.6,900+k); }
@@ -5543,6 +5576,10 @@ function frameBody(now){
     const a=S[i], b=S[Math.min(i+1,S.length-1)], u=b.t>a.t?Math.min(1,(t-a.t)/(b.t-a.t)):0;
     let x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u, h=a.h+(b.h-a.h)*u;
     if(t>S.at(-1).t){ const e=S.at(-1); x=e.x; y=e.y; h=e.h; }
+    if(window.__ldTick) try{ const fl=flight; if(fl.__ld===undefined){ fl.__ld=null; if(!fl.foul && fl.la>=10){ const PLc=FIELDERS.play; let te=S.at(-1).t; for(const c of [fl.landed&&fl.landed.t, fl.wallAt&&fl.wallAt.t, fl.goneT, (PLc&&!PLc.passive&&PLc.how==='caught'&&PLc.catch)?PLc.catch.t:null]) if(c!=null && c<te) te=c;
+        let j=0; while(j<S.length-1 && S[j+1].t<te) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(te-A.t)/(B.t-A.t))):0, de=Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q);
+        const fin=fl.hr?Math.round(projectedCarry(fl)):Math.round(de); fl.__ld={te, fin, k:(fl.hr&&de>1)?fin/de:1}; } }
+      window.__ldTick(fl.__ld && (t>=fl.__ld.te ? {d:fl.__ld.fin, done:true, hr:!!fl.hr} : {d:Math.round(Math.hypot(x,y)*fl.__ld.k), done:false})); }catch(e){}   /* livedist 2026-12-19 (DW, idea from Rhino2486): feet climb while the ball is in the air; a home run ends on its official distance */
     if(FIELDERS.play) FIELDERS.play.now=t; { const t0p=flight.lastT!=null?flight.lastT:t, n=Math.max(1,Math.min(60,Math.ceil((t-t0p)/0.05))); for(let k=1;k<=n;k++){ const tk=t0p+(t-t0p)*k/n; if(FIELDERS.play) FIELDERS.play.now=tk; stepPlay(tk, Math.max(0,(t-t0p)/n)); } } flight.lastT=t;   /* DW: fielders never fall behind (or catch up) when a frame is slow: the play is stepped in small slices */ /* play clock: runners and fielders keep real speed even if frames drop */ const pb=playBallPos(t);
     if(pb){ const PLb=FIELDERS.play; if(PLb.ballD==null) PLb.ballD=camera.position.distanceTo(W(x,y,Math.max(0.55,h))); [x,y,h]=pb; }
     { const PLb=FIELDERS.play, d=camera.position.distanceTo(W(x,y,Math.max(0.55,h))); ball.scale.setScalar(pb&&PLb&&PLb.ballD!=null ? ballVis(PLb.ballD)*0.7 : ballVis(d)); }   /* DW 2026-11-18: once fielded the ball keeps one real size (the size it had when he got it, a bit smaller), so a throw in from the outfield grows only because it comes closer, infield throws stay the same, a throw home grows a little */   /* DW: same size rule in the hand and on throws, so it shrinks/grows with distance like a real ball */   // DW: once caught the ball keeps the size it had just before
@@ -5566,7 +5603,7 @@ function frameBody(now){
       }catch(e){} }
     if(!derbyRep(flight,t,now) && (foulGo || (flight.bp && flight.bp.endAt!=null && t>=flight.bp.endAt) || (t>endT+RESULT_HOLD && (live || done || flight.hop2!=null)) || t>(PL&&(PL.hrLive||(PL.offBase&&t-PL.offBase<1)||(!PL.passive&&PL.runners&&PL.runners.some(r=>!r.out&&!r.scored&&Math.abs(r.s-Math.round(r.s))*75>6)))?32:16))){ window.__playLive=false; if(PL) PL.ended=true; try{ errList(); }catch(e){} try{ if(flight && ((flight.hr && !flight.foul) || window.__derbyOn)) leaveHrBall(flight); }catch(e){} const fin=flight; const fnote=PL&&!PL.passive?(PL.note+(PL.run&&PL.run.res?tagSay(ROSTER._batter.name,PL.run,PL):'')+(PL.runners?PL.runners.filter(r=>!r.batter).map(r=>r.out?tagSay(r.name,r,PL):(r.scored||r.s>=4)?' '+r.name+' scored.':Math.round(r.s)!==r.orig?' '+r.name+' to '+['home','1st','2nd','3rd'][Math.round(r.s)]+'.':'').join(''):'')+(PL.throws&&PL.throws.length?' '+PL.throws.map(k=>k==='cut'?(PL.cutNote||'Cut off'):k.startsWith('step')?'Stepped on '+BASES[k.slice(4)][2]+' himself':PL.tossedTo===k?'Tossed to '+NAME.P+' covering '+BASES[k][2]:'Thrown to '+BASES[k][2]+', '+NAME[(PL.cover[k]||PITCHER_SPOT).pos]+' covering').join(', then ')+'.':' He held the ball.')):''; setTimeout(()=>window.FIELD3D.onDone && window.FIELD3D.onDone(Object.assign(summary(fin),(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble)?{wall:false,wallBounce:false,hop:null}:{},{bp:(fin&&fin.bp)||null, def:defResult(PL), fielding:fnote, caught:!!(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble), outAt1st:!!(PL&&PL.run&&PL.run.res==='out at 1st'), runners:runnersResult(PL), safeAt1st:!!(PL&&PL.run&&PL.run.res==='safe at 1st'), caughtBy:PL&&PL.fielder?NAME[PL.fielder.pos]:'', robbed:!!(PL&&PL.robbed), endInn:!!(PL&&!PL.passive&&!PL.practice&&PL.thirdOutT), leap:!!(PL&&PL.leap)}, (PL&&!PL.passive&&PL.foulCatch&&PL.how==='caught'&&!PL.bobble)?{foul:false, foulCatch:true}:{})),0); try{ if(window.__drillOn && PL && !PL.passive){ const B=(PL.runners||[]).find(r=>r.batter); window.__drillInfo={pos:PL.fielder&&PL.fielder.pos, kind:PL.fielder&&PL.fielder.kind, how:PL.how, dove:!!(PL.diver&&PL.diver.f===PL.fielder), diveMiss:PL.diver&&PL.diver.f!==PL.fielder?PL.diver.f.pos:'', bob:PL.bobKind||'', wild:PL.wildKind||'', e:(defResult(PL)||{}).e||[], t1B:PL.t1B, b1T:PL.b1T, res:B?(B.out?'OUT':(B.s>=1?'SAFE':'')):'', throws:(PL.throws||[]).slice(), catchT:PL.catch&&PL.catch.t}; } }catch(e){}   /* DW 2026-11-25 */
     FIELDERS.play=null; setTimeout(()=>{ if(!FIELDERS.play) resetFielders(); }, EMBED?0:1500); flight=null; ball.visible=false; ballShadow.visible=false; trailPts=[]; trailPts=[]; trail.geometry.setDrawRange(0,0); }
-  } else resultShown=false;
+  } else { resultShown=false; if(window.__ldTick) try{ window.__ldTick(null); }catch(e){} }
   updateFlag(now,dt);
   updateFielders(dt); updatePeople();
   if(FEED2 && !ACTIVE){ const sig=FIELDERS.list.map(f=>f.grp.visible?(f.anim+f.fi+','+f.x.toFixed(2)+','+f.y.toFixed(2)+','+f.grp.scale.x+','+f.grp.rotation.y.toFixed(3)):'-').join('|');
