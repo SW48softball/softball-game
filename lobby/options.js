@@ -298,15 +298,15 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "balls": [
 [
 "stadium",
-"Dudley Thunder ZN Stadium (baseball fields)"
+"Thunder ZN Stadium (baseball fields)"
 ],
 [
 "hardcore",
-"Dudley Thunder ZN Hard Core (knuckles more off the bat)"
+"Thunder ZN Hard Core (knuckles more off the bat)"
 ],
 [
 "weak",
-"Dudley Classic-M (softball fields, about 40 ft less carry)"
+"Classic-M (softball fields, about 40 ft less carry)"
 ]
 ],
 "wind": [

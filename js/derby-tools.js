@@ -885,6 +885,7 @@ try{ (function(){
   /* split "DW2, you're hitting as Ryan Harvey, against Evie and Jeremy Fry." into text / name-clip pieces */
   function split(text){ var B=BRK(), out=[], buf='', w=String(text).split(/(\s+)/), i=0;
     if(!useBr()) return [{t:text}];
+    if(B && B.split) return B.split(text);   /* brall 2026-12-19 (DW): Brodie phrases + names + numbers; the computer voice only for usernames */
     while(i<w.length){ var hit=null;
       if(w[i].trim()) for(var n=4;n>=2&&!hit;n--){ var span=[], k=i, c=0; while(k<w.length && c<n){ span.push(w[k]); if(w[k].trim()) c++; k++; } if(c<n) continue;
           var raw=span.join(''), core=raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.]+$/g,'').replace(/\.$/,''), key='name_'+slug(core);
