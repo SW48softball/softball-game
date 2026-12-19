@@ -2646,7 +2646,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 258, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 259, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2666,6 +2666,7 @@ async function whatsNew(force) { if (playing) return;
     '<div class="wnF">' + [["houReal", "Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"], ["grif", "Griffith Stadium 1958 (LF-405, LC-391, CF-421, RC-373, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>Brodie\'s new home run calls:</b> big blasts can get "BOOMER!", "YAHTZEE!", "To the moon!", "Hey Siri, find ball!" and more. Over the Champ Stadium center field wall is a "3-pointer!" (a moneyball is a "4-pointer!"), and the first homer on your last two swings is "Nobody shuts us out!"</li>' +
+    '<li><b>Live distance</b> (thanks Rhino2486!): watch the feet climb while the ball is in the air, right up until it lands. Turn it on or off with the <b>Distance</b> box on the <b>Ball flight</b> button at the top of the game.</li>' +
     '<li><b>Field looks:</b> Houston (Transformed) has a new look, and fields can now get their own fence, fence top and batter\'s eye colors.</li>' +
     '<li><b>Leaders:</b> new <b>Win %</b> table (events won out of events played with 4+ players, 5 or more events).</li>' +
     '<li><b>Event details</b> now list every hitter by name.</li>' +

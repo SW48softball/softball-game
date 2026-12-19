@@ -835,8 +835,8 @@ try{ (function(){
     var b=l.querySelector('select'); b.value=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0));
     b.addEventListener('change',function(e){ e.stopPropagation(); b.blur(); if(window.__setGfxLevel) window.__setGfxLevel(+b.value); else { try{ if(typeof saveGame==='function') saveGame(); localStorage.setItem('sbLite',b.value!=='0'?'1':'0'); }catch(_){} location.reload(); } });
     ['keydown','pointerdown','mousedown','click'].forEach(function(t){ l.addEventListener(t,function(e){ e.stopPropagation(); }); });
-    fb.after(l);
-    __every(function(){ try{ var c=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0)); if(b.value!==c && document.activeElement!==b) b.value=c; var f=document.getElementById('btnFlight'); if(f && l.previousElementSibling!==f) f.after(l); l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
+    (document.getElementById('flightGrp')||fb).after(l);
+    __every(function(){ try{ var c=String(window.__gfxLevel?window.__gfxLevel():(lite()?1:0)); if(b.value!==c && document.activeElement!==b) b.value=c; var f=document.getElementById('btnFlight'), fa=document.getElementById('flightGrp')||f; if(fa && l.previousElementSibling!==fa) fa.after(l);   /* livedist 2026-12-19: after the Ball flight group */ l.style.display=(f && getComputedStyle(f).display==='none')?'none':''; }catch(_){} },1000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add); else add();
 })(); }catch(e){ console.error('litetop',e); }
 
