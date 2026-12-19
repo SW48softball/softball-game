@@ -51,7 +51,7 @@
     const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); db = D.getDatabase(app); M = D;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
-    if (!auth.currentUser) throw new Error('not signed in');
+    if (!auth.currentUser) throw new Error('not signed in'); window.__ptUid = auth.currentUser.uid;
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
     /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
        stop, save what he has and tell him */
@@ -72,6 +72,8 @@
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
     const B = T.base; if (B) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
+    try { if (!T.hitnow) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
+      if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
     return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...row, name: T.slot === 'MACENKO' ? MAC : T.name })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1'); } });
   }
