@@ -83,9 +83,11 @@ const PARK_EDITS={   /* fields DW edited for everyone (Edit a field > Copy setti
   arl:{turf:"rbrown",pat:"wave",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
   cle:{turf:"std",pat:"wave",dirt:"clay",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
   wvc:{turf:"olive",pat:"bands",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
-};
+  hou:{turf:"lime",pat:"cross",dirt:"clay",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-19 */
+}; window.__PARK_EDITS=PARK_EDITS;   /* pecol 2026-12-19: the editor starts from what everyone already has */
 const PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
-if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); if(PARK_EDIT.dirt) PARK.dirtEdit=String(PARK_EDIT.dirt); }
+if(PARK_EDIT && !PARK.custom && !PARK.photo){ if(PARK_EDIT.board) PARK.boardLC=PARK_EDIT.board==='lc'; if(PARK_EDIT.flagA!=null && isFinite(PARK_EDIT.flagA)) PARK.flagA=Math.max(-44,Math.min(44,+PARK_EDIT.flagA)); if(PARK_EDIT.flagR!=null && isFinite(PARK_EDIT.flagR)) PARK.flagR=Math.max(10,Math.min(120,+PARK_EDIT.flagR)); if(PARK_EDIT.turf) PARK.turfEdit=String(PARK_EDIT.turf); if(PARK_EDIT.pat) PARK.turfPatEdit=String(PARK_EDIT.pat); if(PARK_EDIT.dirt) PARK.dirtEdit=String(PARK_EDIT.dirt); const hx=v=>{ const m=/^#?([0-9a-f]{6})$/i.exec(v||''); return m?parseInt(m[1],16):null; }, wv=hx(PARK_EDIT.wall), tv=hx(PARK_EDIT.top), ev=hx(PARK_EDIT.eye);   /* pecol 2026-12-19 (DW): fence, fence topper and batter's eye colours */
+  if(wv!=null) PARK.wallRGB=[(wv>>16)&255,(wv>>8)&255,wv&255]; if(tv!=null) PARK.topHex=tv; if(ev!=null) PARK.eyeHex=ev; }
 /* DW 2026-11-19: each park's pictures live in parks/<id>.js (loaded when the page opens) so the game file stays small */
 const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
@@ -4355,7 +4357,7 @@ async function build(){ await loadParkFile();
     const fp=a=>{ const r=fenceR(a), th=a*Math.PI/180; return [r*Math.sin(th), r*Math.cos(th)]; };
     for(const sg of segs) scene.add(ribbonUV(sg.a.map(fp), 0, sg.h, blackMat, PANEL));
     for(let k=1;k<segs.length;k++){ const h=Math.max(segs[k].h,segs[k-1].h), lo=Math.min(segs[k].h,segs[k-1].h), [x,y]=fp(segs[k].a[0]);   // yellow edge down the step
-      const m=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,h-lo,12), new THREE.MeshPhongMaterial({color:0xf5c518, shininess:70, emissive:0x2a2000})); m.position.copy(W(x,y,(h+lo)/2)); scene.add(m); }
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,h-lo,12), new THREE.MeshPhongMaterial({color:PARK.topHex!=null?PARK.topHex:0xf5c518, shininess:70, emissive:0x2a2000})); m.position.copy(W(x,y,(h+lo)/2)); scene.add(m); }   /* pecol: the step edge takes the topper colour too */
     const yel=new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide});
     // rounded yellow pad on top so the line stays smooth at a distance
     for(const run of segs){ const cp=run.a.map(a=>{ const r=fenceR(a)-0.2, th=a*Math.PI/180; return W(r*Math.sin(th), r*Math.cos(th), run.h); });
