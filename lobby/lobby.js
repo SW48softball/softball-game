@@ -2720,7 +2720,7 @@ function brPlay0(key) { return new Promise(res => { let done = false; const fin 
   try { const a = brAudio('../sounds/announcer/lobby/' + (BR_FILE[key] || key) + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
-let brBusy = false; const BR_KEEP = ['lg_made_cut', 'lg_won_match', 'lg_losers', 'lg_tied', 'lg_mac_you'];   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
+let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
 async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; await brPlay(BRL.q.shift()); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
@@ -2783,6 +2783,10 @@ setInterval(() => { try {
   /* my round is done, others still going */
   const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && once('rd' + skOf(st))) brSay('lg_round_done');
   if (st.cp) { const cp = st.cp;
+    /* DW 12-19: say "you won" as soon as both hitters in his game are done and the scores differ (before the round ends) */
+    if (!st.mac && !st.tb && cp.kind !== 'compass') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || m.bye || !m.A || !m.B) continue; const me1 = mine.find(e => m.A === e || m.B === e); if (!me1) continue;
+      const a = sc[m.A], b = sc[m.B]; if (!a || !b || !a.done || !b.done || PTS(a) === PTS(b) || (st.gf && (st.gf[m.A] || st.gf[m.B]))) continue; const k = 'm' + m.id; if (brEv.m[k] || (PTS(a) > PTS(b) ? m.A : m.B) !== me1) continue; brEv.m[k] = 1;   /* a loss is still said when the bracket moves (losers bracket or out) */
+      if (!playing) brSay('lg_won_match'); }
     for (const m of cp.m || []) { const me1 = mine.find(e => m.A === e || m.B === e); if (!me1 || m.w == null) continue; const k = 'm' + m.id; if (brEv.m[k]) continue; brEv.m[k] = 1; if (Date.now() - brEv.at < 3000) continue;   /* only results that happen while he is here */
       const won = (m.w === 0 ? m.A : m.B) === me1, eid0 = eid;
       setTimeout(() => { try { if (!cur || cur.eid !== eid0) return; const st2 = (cur.data || {}).state || {}; if (cur.ev.status === 'done' || st2.champ || st2.mac) return;   /* the final: champ / derby over is said instead */
