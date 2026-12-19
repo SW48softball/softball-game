@@ -4327,7 +4327,7 @@ function aubCleared(path){ if(!path||path.length<2) return null;
    the lower deck, the Chevy / Silverado fascia with the yellow ribbon board, the upper deck and the Daikin scoreboard (shows our game).
    A closed roof over it all. Ball rules like Colt Stadium: every sign is hittable and the announcer names it; a ball into the seats disappears;
    "Into the upper deck!" (right) and "Into the Crawford Boxes!" (left). */
-const HOU={ lfA:-11.6, cfA:-2, rfA:11.5, aE:47, lfD:30, lfFac:31.5, lfTop:64, cfD:40, cfBack:41, rfD:40, rfFas:40.5, upD0:42, upD1:96, upBack:97, brdOff:99, roofH:205 };
+const HOU={ lfA:-11.6, eyA:-4.5, cfA:4.5, rfA:11.5, aE:47, lfD:30, lfFac:31.5, lfTop:64, cfD:40, cfBack:41, rfD:40, rfFas:40.5, upD0:42, upD1:96, upBack:97, brdOff:99, roofH:205 };
 HOU.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 HOU.lfH=(a,d)=>fenceH(Math.max(-45,Math.min(45,a)))+1+0.38*d;              // Crawford Boxes rows
 HOU.lfBT=a=>HOU.lfH(a,HOU.lfD);
@@ -4525,24 +4525,32 @@ async function houBuild(){ const glowTex=makeGlow(); HOU.signs=[];
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,glassM)); }
   f65Tower(-36,HOU.R(-36)+HOU.lfFac+12,150,glowTex); f65Tower(-21,HOU.R(-21)+HOU.lfFac+12,150,glowTex);
   /* center: batter's eye, the deck, signs on the glass */
-  ctCurved(HOU.lfA,HOU.cfA,1.5,0,46,houFaceMat(()=>{ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(9); g.fillStyle='#2f3a36'; g.fillRect(0,0,1024,512); for(let k=0;k<9000;k++){ g.fillStyle=`rgba(${r()<0.5?0:120},${r()<0.5?20:140},${r()<0.5?10:120},${r()*0.12})`; g.fillRect(r()*1024,r()*512,2,2); }
-    g.strokeStyle='rgba(20,26,24,.85)'; g.lineWidth=14; g.beginPath(); for(let k=0;k<10;k++){ const an=-Math.PI/2+k*Math.PI/5, rr=k%2?60:150; g.lineTo(512+rr*Math.cos(an),250+rr*Math.sin(an)); } g.closePath(); g.stroke(); return c; }),12);
-  ctCurved(HOU.lfA,HOU.cfA,3.5,0,46,dark,12); ctStrip(HOU.lfA,HOU.cfA,()=>1.5,()=>46,()=>46.4,dark,8);
-  for(let a=HOU.lfA;a<HOU.cfA-0.01;a+=1){ const b=Math.min(HOU.cfA,a+1), m=(a+b)/2, [x,y]=f65P(m,HOU.R(m)+2.5); f65Ob(x,y,0,46,(b-a)*Math.PI/180*HOU.R(m)+0.6,2.4,'wood',"the batter's eye"); }
+  /* left-center: the two-level bullpen block (as in DW's photo) */
+  houFace(HOU.lfA,HOU.eyA,1.5,0,34,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#2c4a40'; g.fillRect(0,0,Wc,Hc); const hOf=h=>Hc-h*p;
+    for(let x=sOf(HOU.lfA)+p*2;x<Wc-p*4;x+=p*7){ g.fillStyle='#10161a'; g.fillRect(x,hOf(12),p*5,p*7); g.fillRect(x,hOf(24),p*5,p*7); g.fillStyle='rgba(230,120,40,.35)'; g.fillRect(x+p,hOf(7),p*1.2,p*2); g.fillRect(x+p*3,hOf(19),p*1.2,p*2); }
+    g.fillStyle='#16191c'; g.fillRect(0,0,Wc,hOf(28)); const L=[['Bank of America','#012169','#fff'],['POINTFIVE','#f3f3f3','#1a7f5a'],['EMCOR','#1f3d7a','#fff']], n=L.length;
+    for(let k=0;k<n;k++){ const x0=Wc*k/n+p, w=Wc/n-p*2; houBox(g,x0,p*0.8,w,hOf(28)-p*1.6,L[k][1],'#fff',p*0.2); ctFit(g,L[k][0],x0+w/2,hOf(31),w*0.85,p*3.4,'bold',L[k][2]); } },{px:20,emi:0.3});
+  ctCurved(HOU.lfA,HOU.eyA,3.5,0,34,dark,8); ctStrip(HOU.lfA,HOU.eyA,()=>1.5,()=>34,()=>34.4,dark,6);
+  /* dead center: the batter's eye, star straight behind the pitcher */
+  ctCurved(HOU.eyA,HOU.cfA,1.5,0,46,houFaceMat(()=>{ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(9), sx=1024*(0-HOU.eyA)/(HOU.cfA-HOU.eyA); g.fillStyle='#2f3a36'; g.fillRect(0,0,1024,512); for(let k=0;k<9000;k++){ g.fillStyle=`rgba(${r()<0.5?0:120},${r()<0.5?20:140},${r()<0.5?10:120},${r()*0.12})`; g.fillRect(r()*1024,r()*512,2,2); }
+    g.strokeStyle='rgba(20,26,24,.85)'; g.lineWidth=14; g.beginPath(); for(let k=0;k<10;k++){ const an=-Math.PI/2+k*Math.PI/5, rr=k%2?60:150; g.lineTo(sx+rr*Math.cos(an),250+rr*Math.sin(an)); } g.closePath(); g.stroke(); return c; }),12);
+  ctCurved(HOU.eyA,HOU.cfA,3.5,0,46,dark,12); ctStrip(HOU.eyA,HOU.cfA,()=>1.5,()=>46,()=>46.4,dark,8);
+  houSide(HOU.eyA,1.5,3.5,a=>34,a=>46,dark);
+  for(let a=HOU.eyA;a<HOU.cfA-0.01;a+=1){ const b=Math.min(HOU.cfA,a+1), m=(a+b)/2, [x,y]=f65P(m,HOU.R(m)+2.5); f65Ob(x,y,0,46,(b-a)*Math.PI/180*HOU.R(m)+0.6,2.4,'wood',"the batter's eye"); }
   houBank(HOU.cfA,HOU.rfA,3,HOU.cfD,(a,d)=>HOU.cfH(d),crowd2,16);
   ctStrip(HOU.cfA,HOU.rfA,()=>2.6,a=>fenceH(a),()=>HOU.cfH(3),dark,12);
-  houFace(-1,9,14,HOU.cfH(14)+1,HOU.cfH(14)+6.5,(g,Wc,Hc,p)=>{ g.fillStyle='#c8102e'; g.fillRect(0,0,Wc,Hc); for(let k=0;k<3;k++) ctFit(g,'Budweiser',Wc*(k+0.5)/3,Hc*0.55,Wc/3*0.7,Hc*0.7,'bold italic','#ffffff'); },{emi:0.4,px:20});
-  houSign('cfrail',-1,9,HOU.cfH(14)+1,HOU.cfH(14)+6.5,'the Budweiser sign');
+  houFace(4.8,11.2,14,HOU.cfH(14)+1,HOU.cfH(14)+6.5,(g,Wc,Hc,p)=>{ g.fillStyle='#c8102e'; g.fillRect(0,0,Wc,Hc); for(let k=0;k<3;k++) ctFit(g,'Budweiser',Wc*(k+0.5)/3,Hc*0.55,Wc/3*0.8,Hc*0.7,'bold italic','#ffffff'); },{emi:0.4,px:20});
+  houSign('cfrail',4.8,11.2,HOU.cfH(14)+1,HOU.cfH(14)+6.5,'the Budweiser sign');
   houFace(HOU.cfA,HOU.rfA,HOU.cfBack,HOU.cfH(HOU.cfD),62,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#5a4a40'; g.fillRect(0,0,Wc,Hc); const r=mulberry(3); for(let x=0;x<Wc;x+=p*8){ g.fillStyle='#14181c'; g.fillRect(x+p*0.5,Hc*0.55,p*7,Hc*0.3); for(let q=0;q<3;q++){ g.fillStyle=['#e66f24','#1d2846','#dcdcd6'][(q+Math.floor(r()*3))%3]; g.fillRect(x+p*(1+q*2.2),Hc*0.72,p*1.2,Hc*0.13); } }
-    const hOf=h=>Hc-(h-HOU.cfH(HOU.cfD))*p, x0=sOf(0), x1=sOf(4), x2=sOf(5), x3=sOf(9.5); houBox(g,x0,hOf(56),x1-x0,6*p,'#d91f26','#fff',p*0.2); ctFit(g,'Coca-Cola',(x0+x1)/2,hOf(53),(x1-x0)*0.8,p*4,'bold italic','#fff');
+    const hOf=h=>Hc-(h-HOU.cfH(HOU.cfD))*p, x0=sOf(5), x1=sOf(8), x2=sOf(8.4), x3=sOf(11.3); houBox(g,x0,hOf(56),x1-x0,6*p,'#d91f26','#fff',p*0.2); ctFit(g,'Coca-Cola',(x0+x1)/2,hOf(53),(x1-x0)*0.8,p*4,'bold italic','#fff');
     houBox(g,x2,hOf(57),x3-x2,7*p,'#1d3f8a','#fff',p*0.2); ctFit(g,'Methodist',(x2+x3)/2,hOf(53.5),(x3-x2)*0.8,p*4.4,'bold italic','#fff'); },{px:16,emi:0.32});
-  houSign('cfback',0,4,50,56,'the Coca-Cola sign'); houSign('cfback',5,9.5,50,57,'the Methodist sign');
+  houSign('cfback',5,8,50,56,'the Coca-Cola sign'); houSign('cfback',8.4,11.3,50,57,'the Methodist sign');
   houBank(HOU.cfA,HOU.rfA,HOU.cfBack,HOU.glass(HOU.rfA),()=>62,concrete,12);
   const glassSign=(a0,a1,h0,h1,draw,name)=>{ const off=a=>HOU.glass(a)-0.6, L=ctArc(a0,a1,off((a0+a1)/2)), p=Math.min(14,2048/L), c=rCanvas(Math.round(L*p),Math.round((h1-h0)*p)); draw(c.getContext('2d'),c.width,c.height,p);
     const t=rTex(c,{rep:false}); houCurvedV(a0,a1,off,h0,h1,new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.5,side:THREE.DoubleSide}),10); houSign('glass',a0,a1,h0,h1,name); };
   glassSign(-8.6,-5.4,64,98,(g,w,h)=>{ g.fillStyle='#f6f6f6'; g.fillRect(0,0,w,h); g.strokeStyle='#5a3f9a'; g.lineWidth=w*0.06; g.beginPath(); g.ellipse(w/2,h*0.5,w*0.36,h*0.3,0,0,Math.PI*2); g.stroke(); g.strokeStyle='#e33b2f'; g.lineWidth=w*0.03; g.beginPath(); g.ellipse(w/2,h*0.5,w*0.26,h*0.2,0,Math.PI*1.1,Math.PI*1.9); g.stroke(); ctFit(g,'OXY',w/2,h*0.5,w*0.5,h*0.16,'bold','#d0202a'); },'the Oxy sign');
   glassSign(-4.4,-2.6,64,73,(g,w,h)=>{ g.fillStyle='#1d2a4a'; g.fillRect(0,0,w,h); ctFit(g,'Gallagher',w/2,h*0.6,w*0.85,h*0.35,'bold','#fff'); g.fillStyle='#fff'; g.beginPath(); g.arc(w/2,h*0.25,h*0.13,0,Math.PI*2); g.fill(); },'the Gallagher sign');
-  glassSign(-1.2,5.2,66,88,(g,w,h)=>{ g.fillStyle='#f4f4f4'; g.fillRect(0,0,w,h); g.fillStyle='#ef6a1f'; g.beginPath(); g.arc(w*0.2,h/2,h*0.3,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.moveTo(w*0.16,h*0.32); g.lineTo(w*0.26,h*0.5); g.lineTo(w*0.16,h*0.68); g.fill(); ctFit(g,'PNC',w*0.6,h*0.55,w*0.5,h*0.6,'bold','#3a3a3a'); },'the PNC sign');
+  glassSign(1.2,7.4,66,88,(g,w,h)=>{ g.fillStyle='#f4f4f4'; g.fillRect(0,0,w,h); g.fillStyle='#ef6a1f'; g.beginPath(); g.arc(w*0.2,h/2,h*0.3,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.moveTo(w*0.16,h*0.32); g.lineTo(w*0.26,h*0.5); g.lineTo(w*0.16,h*0.68); g.fill(); ctFit(g,'PNC',w*0.6,h*0.55,w*0.5,h*0.6,'bold','#3a3a3a'); },'the PNC sign');
   /* right: lower deck, Chevy fascia + ribbon board, upper deck, Daikin board */
   houBank(HOU.rfA,HOU.aE,0.5,HOU.rfD,HOU.lowH,crowd,40);
   ctStrip(HOU.rfA,HOU.aE,()=>0.5,a=>fenceH(Math.min(45,a)),a=>HOU.lowH(a,0.5),dark,40);
@@ -4586,6 +4594,7 @@ function houGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       if(aB<HOU.lfA){ if(dB>=0.5 && dB<=HOU.lfD && B.h<=HOU.lfH(aB,dB)) return lerp(1,'the Crawford Boxes');
         const f=cross(HOU.lfFac); if(f>=0 && hAt(f)<=HOU.lfTop){ const r=sign('lf',f,'the concourse'); if(r) return r; }
         if(dB>HOU.lfFac && dB<HOU.glass(aB) && B.h<=HOU.lfTop) return lerp(1,'the concourse'); }
+      else if(aB<HOU.eyA){ if(dB>=0.5 && dB<=4 && B.h<=34) return lerp(1,'the bullpen'); }
       else if(aB<HOU.cfA){ /* batter's eye: an obstacle */ }
       else if(aB<HOU.rfA){ if(dB>=3 && dB<=HOU.cfD && B.h<=HOU.cfH(dB)) return lerp(1,'the seats');
         let f=cross(14); if(f>=0){ const r=sign('cfrail',f,null,'metal'); if(r) return r; }
