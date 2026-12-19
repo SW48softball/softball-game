@@ -573,13 +573,15 @@ function drawEvent0() {
     (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
   { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
   $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
+    (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
   if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
     const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
-  const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
+  const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; phNote = ''; LS('sbPhLoop', null); maybePlay(true); };
+  const prt = $('phRetry'); if (prt) prt.onclick = () => { dismissed = null; phNote = ''; LS('sbPhLoop', null); maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
   /* DW 2026-12-18: "make the winner before the Macenko Challenge the winner and count it as a completed tournament. The Macenko Challenge part is just extra."
      Ratings and results are saved as soon as the bracket ends (Macenko stage starts), not when the challenge ends. Needs the rules clause (state/mac); without it they still save at the end. */
@@ -2520,15 +2522,37 @@ setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
 
 /* DW 2026-12-14: phones and iPads. The lobby plus the game frame were too much memory for one iPhone tab ("a problem repeatedly occurred"),
    so on phones the game takes over the whole tab for a turn; lobby/phoneturn.js (loaded by the game when mpTop=1) posts the scores and comes back. */
+/* DW 12-19 (Chris Howe, iPhone: "keeps switching between loading into a game and back to the lobby", closing the app brought it right back):
+   whatever sends a phone back from its turn, the lobby used to open the same turn again at once, forever. Count automatic launches of the
+   same turn; the 3rd one within 5 minutes with no new swing stops and waits for his tap on "Back to my round". The reason the game came
+   back is saved on his account (users/<uid>/timing/phLoop) so DW can see it. */
+var phNote = '';   /* var: drawEvent may read it before this line runs */
+const phWhyTxt = w => ({ perm: 'the database would not take your score', auth: 'your phone was not signed in inside the game', notLive: 'the game thought your turn was already over', bounced: 'the game page closed before your turn started', noT: 'the game lost the turn details' })[w] || '';
+function phLoopTrip(k, why, L) { const w = (why && why.why) || '?';
+  phNote = 'Your turn kept going back to the lobby' + (phWhyTxt(w) ? ' (' + phWhyTxt(w) + ')' : '') + '. Tap Try again.';
+  try { let ls = 0; for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); ls += kk.length + (localStorage.getItem(kk) || '').length; }
+    if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/phLoop'), { k: String(k).slice(0, 200), n: L.n | 0, why: w, gt: String(LS('sbGameType') || ''), ls, ua: String(navigator.userAgent || '').slice(0, 200), at: serverTimestamp() }).catch(() => { }); } catch (e) { }
+  setTimeout(() => { try { if (playing && playing.key === k) finishPlay(false); dismissed = k; drawEvent(); } catch (e) { } }, 0); }
 function phoneGo(turn, n, evname) {
+  if (turn && turn.key && !turn.hitnow) { let L = null; try { L = JSON.parse(LS('sbPhLoop') || 'null'); } catch (e) { }
+    const sw = turn.base ? turn.base.sw | 0 : 0;
+    if (!L || L.k !== turn.key || Date.now() - (+L.at || 0) > 300000 || sw > (L.sw | 0)) L = { k: turn.key, n: 0, sw };
+    L.n++; L.at = Date.now(); LS('sbPhLoop', JSON.stringify(L));
+    if (L.n >= 3) { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { } return phLoopTrip(turn.key, why, L); }
+    /* a full phone storage: the game page needs sbGameType=derby or it sends him straight back (index.html homeapp guard) */
+    if (LS('sbGameType') !== 'derby') { try { ['sbGameSave1', 'sbBpSave1', 'sbDerbySave1', 'sbDerbyState'].forEach(x => localStorage.removeItem(x)); Object.keys(localStorage).forEach(x => { if (/^sbHrC_|^sbWuPrev_|^sbGfSaid_|^sbRepRe_/.test(x)) localStorage.removeItem(x); }); } catch (e) { } LS('sbGameType', 'derby'); } }
   try { sessionStorage.setItem('sbPhTurn', JSON.stringify(turn)); } catch (e) { }
   try { voiceLeave(); } catch (e) { }
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '168';
+const PTV = '169';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
-if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
+/* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
+{ let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
+  try { const b = sessionStorage.getItem('sbPhTurn'); if (b) { sessionStorage.removeItem('sbPhTurn'); const t = JSON.parse(b); if (t && t.key && !t.hitnow) { why = { why: 'bounced', k: t.key, at: Date.now() }; LS('sbPhWhy', JSON.stringify(why)); } } } catch (e) { }
+  /* the database refused his score (was: rulesErr 3 s later, but the lobby had often sent him back into the same turn before then = endless loop) */
+  if (Q.get('phErr') && why && why.k) { dismissed = why.k; phNote = 'Your phone could not save your score for that turn. Tap Try again.'; } }
 
 /* DW 2026-12-14: the announcer says who you are and who you're facing before the first pitch,
    and "X beat Y, 42 points to 30" when the matchup is decided (before the game closes, if it is still open). */
@@ -2716,7 +2740,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 275, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 277, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
