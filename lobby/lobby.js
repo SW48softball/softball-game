@@ -216,6 +216,9 @@ $('rename').onclick = () => ACCT ? acShow('ren') : showName();
 /* ---------- presence ---------- */
 let presH = '';   /* DW 2026-12-16: what each user is doing: 't' = hitting his turn, 'p' = Hit Now, '' = sitting */
 setInterval(() => { if (!presRef || !me) return; const h = playing ? 't' : hrPrac ? 'p' : ''; if (h !== presH) { presH = h; update(presRef, { h: h || null }).catch(() => { }); } }, 1000);
+/* DW 12-18 (jodi850 forfeited while chatting in the event): after a network blip Firebase's onDisconnect removes presence/<uid>, and nothing put it back,
+   so hosts saw him as gone. Put it back whenever it is missing (also covers a phone tab closing and removing the same node). */
+setInterval(() => { try { if (presRef && me && me.uid && lobbyPeople && !lobbyPeople[me.uid] && !window.__phOn) setPresence(presEv).catch(() => { }); } catch (e) { } }, 10000);
 function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e ? (e.name || 'an event') : 'an event';
   return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 function setPresence(ev) {
@@ -760,7 +763,9 @@ const gfTag = st => st ? String(st.round) + (st.tb ? 't' + st.tb.level : '') + '
 const gfIs = (st, u) => !!(st && st.gf && st.gf[u] === gfTag(st));
 /* gone = not on the event page (phones never are) AND no swing in this round/hit-off lately. A hit-off gets 45 s to load before 0 swings counts. */
 function goneFor(st, u, rk, t0) { const o = own(u); if (!cur || u === MACU || o === me.uid) return 0; const p = (lobbyPeople || {})[o];
-  if (p && p.ev === cur.eid) { delete goneAt[u]; return 0; } goneAt[u] = goneAt[u] || Date.now();
+  if (p && p.ev === cur.eid) { delete goneAt[u]; return 0; }
+  { let lc = 0; for (const m of Object.values((cur.data && cur.data.chat) || {})) if (m && m.u === o && Number(m.at) > lc) lc = Number(m.at); if (lc && Date.now() + srvOff - lc < 90e3) { delete goneAt[u]; return 0; } }   /* chatting in the event = here */
+  goneAt[u] = goneAt[u] || Date.now();
   const t1 = (typeof t0 === 'number' ? t0 : st.t) - srvOff, a = ACT[cur.eid + '/' + (rk || skOf(st)) + '/' + u], start = t1 + 45e3;   /* already gone when it started: no load time */   /* DW 12-18: leaving = forfeit right away; 45 s to load before the first swing, 15 s after his last swing */
   return Date.now() - Math.max(goneAt[u], a ? a.last : 0, a ? 0 : start); }
 const outU = (st, u, ms, rk, t0) => gfIs(st, u) || goneFor(st, u, rk, t0) >= (ms || 30e3);
@@ -777,6 +782,7 @@ async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' 
     up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || '?'); }
   if (!names.length) return; gfWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
+    const ck = 'sbGfSaid_' + cur.eid + '_' + gfTag(st) + '_' + Object.keys(up).sort().join(','); if (LS(ck)) return; LS(ck, '1');   /* DW 12-18: the same forfeit line showed 3 times */
     await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + names.join(', ') + (names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
   } catch (x) { console.warn('goneff', x); } finally { gfWriting = false; } }
 /* who wins a tie when someone left: 0 = A, 1 = B, null = nobody left (normal hit-off) */
@@ -1102,7 +1108,8 @@ function startPlay(key, hitter, pitches, round, slot) {
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, gate: gateIt ? 1 : 0, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
-  else { gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
+  else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
+    gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
@@ -1114,6 +1121,7 @@ setInterval(() => {
   /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
   if (playing.t0 && turnLeft() <= 0 && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
   try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; } catch (e) { }   /* DW 2026-12-13: a warm-up ball is live; its home run sits in the hitter's count until the next pitch */
+  try { if ($('game').contentWindow.__lbStaleTurn) return; } catch (e) { }
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
   const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
@@ -2633,7 +2641,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 243, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 244, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
