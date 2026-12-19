@@ -19,7 +19,8 @@
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
    +'html.phoneUI #pauseBanner{cursor:pointer!important}'
-   +'html.phoneUI button, html.phoneUI #keyOv{touch-action:manipulation}';   /* fastswing: no double-tap-zoom wait */
+   +'html.phoneUI button{touch-action:manipulation}'
+   +'html.phoneUI #keyOv, html.phoneUI #keyOv button{touch-action:none}';   /* paddrag 2026-12-19: manipulation on #keyOv let the phone take a drag as a page pan (pointercancel), so the pad only inched; none = drag follows the finger, taps still instant */   /* fastswing: no double-tap-zoom wait */
   document.head.appendChild(st);
   /* fastswing 2026-12-18 (DW: on phones/iPads you had to press way early): the swing keypad used 'click', which a phone only sends
      after the finger LIFTS (plus iOS waits to see if it's a double-tap). Now a finger press swings the instant it touches; the click that
