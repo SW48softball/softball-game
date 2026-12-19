@@ -1153,23 +1153,32 @@ let __c450Buf=null, __c450Loading=false;
 function loadC450(){ if(__c450Buf||__c450Loading) return; __c450Loading=true; try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   const bin=Uint8Array.from(atob(C450_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer; __audioCtx.decodeAudioData(bin,b=>{ __c450Buf=b; },()=>{ __c450Loading=false; }); }catch(e){ __c450Loading=false; } }
 addEventListener('pointerdown',loadC450); addEventListener('keydown',loadC450);
+/* phonecrack 2026-12-19 (Yoder report, Android): phone and tablet speakers can't play the low part of the crack and it is only a tenth of a second long, so under the crowd and announcer it sounded quiet. On touch devices: lift the 2-4 kHz "crack" part, play it louder through a limiter (no clipping), and dip the crowd/music for a moment like a wall hit does. Computers are unchanged. */
+const __crackTouch=(()=>{ try{ return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches; }catch(e){ return false; } })();
+function crackOut(a){ if(!__crackTouch) return a.destination;
+  try{ window.__impDuck&&window.__impDuck(); }catch(e){}
+  const pk=a.createBiquadFilter(); pk.type='peaking'; pk.frequency.value=3000; pk.Q.value=0.9; pk.gain.value=6;
+  const hp=a.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=250; hp.Q.value=0.7;
+  const g=a.createGain(); g.gain.value=2.2;
+  const c=a.createDynamicsCompressor(); c.threshold.value=-8; c.knee.value=4; c.ratio.value=12; c.attack.value=0.002; c.release.value=0.12;
+  hp.connect(pk).connect(g).connect(c).connect(a.destination); return hp; }
 function playCrackHit(bb){ let carry=0;
   try{ const F=window.FIELD3D; if(F && F.simulate){ const o={spin:bb.spin||0,cut:bb.cut||0}, gc=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,o), c=gc&&gc.landed?gc.landed.dist:0;
-      if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(a.destination); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
+      if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
   try{ const F=window.FIELD3D; if(F && F.simulate){ const g=F.simulate(bb.ev,bb.la,bb.spray,true); carry=g&&g.landed?g.landed.dist:0; } }catch(e){}
   window.__lastCarry=carry;
-  if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(a.destination); src.start(); return; }catch(e){} } }
+  if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
 function playCrack(q){
   if(__crackBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume();
       const src=a.createBufferSource(); src.buffer=__crackBuf; const nbf=!!(window.ballP&&ballP().dull); src.playbackRate.value=(0.86+0.16*q)*(nbf?0.78:1);   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
       const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=nbf?(900+2600*q*q):(1800+12000*q*q); lp.Q.value=0.5;
-      const g=a.createGain(); g.gain.value=0.35+0.65*q; src.connect(lp).connect(g).connect(a.destination); src.start(); return; }catch(e){} }
+      const g=a.createGain(); g.gain.value=0.35+0.65*q; src.connect(lp).connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} }
   try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     const a=__audioCtx, t=a.currentTime, n=a.sampleRate*0.12, buf=a.createBuffer(1,n,a.sampleRate), dd=buf.getChannelData(0);
     for(let i=0;i<n;i++) dd[i]=(Math.random()*2-1)*Math.exp(-i/(n*0.12));
     const src=a.createBufferSource(); src.buffer=buf; const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1800+1400*q; bp.Q.value=0.9;
-    const g=a.createGain(); g.gain.value=0.6+0.4*q; src.connect(bp).connect(g).connect(a.destination); src.start(t);
+    const g=a.createGain(); g.gain.value=0.6+0.4*q; src.connect(bp).connect(g).connect(crackOut(a)); src.start(t);
   }catch(e){}
 }
 /* 3D view: the night park, loaded once into the iframe; it plays the flight and reports back */
