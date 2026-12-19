@@ -4892,7 +4892,7 @@ function tgFind(S,T0){ for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(M
       if(t.A){ const px=Math.max(0,Math.min(t.cw-1,Math.round((u/t.w+0.5)*t.cw))), py=Math.max(0,Math.min(t.ch-1,Math.round((1-v/t.h)*t.ch))); let ok=false; for(let dy=-6;dy<=6&&!ok;dy+=3) for(let dx=-6;dx<=6&&!ok;dx+=3){ const qx=Math.max(0,Math.min(t.cw-1,px+dx)), qy=Math.max(0,Math.min(t.ch-1,py+dy)); if(t.A[(qy*t.cw+qx)*4+3]>90) ok=true; } if(!ok) continue; }
       return {t,i,P,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
-function tgStop(fl){ fl.tg=null; if(!fl || fl.foul || !fl.hr || !fl.samples || fl.samples.length<3 || !TG.list.length) return; const T0=fl.start||performance.now(), g=tgFind(fl.samples,T0); if(!g) return;
+function tgStop(fl){ fl.tg=null; if(!fl || fl.foul || !fl.hr || !fl.samples || fl.samples.length<3 || !TG.list.length) return; const T0=fl.start||performance.now(), g=tgFind(fl.samples,T0); if(!g) return; tgWatch();
   const t=g.t; t.hit=true; t.hitAt=T0+g.P.t*1000; t.hitP=g.P; let pts=t.pts, what=t.name;
   if(t.key==='@box'){ const bag=[10,25,25,50,50,75,100,150,250]; pts=bag[Math.floor(Math.random()*bag.length)]; t.boxPts=pts; }
   const statics=TG.list.filter(q=>!q.mv), clear=!t.mv && statics.every(q=>q.hit); if(clear){ pts+=100; TG.resetAt=t.hitAt+3200; }
@@ -4923,7 +4923,9 @@ function tgRaise(all){ for(const t of TG.list){ if(!all && !t.gone) continue; t.
 window.__tgReset=()=>{ try{ TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
 window.__tgOn=!!PARK.tgt; window.__TG=TG; window.__tgFind=(S)=>tgFind(S,performance.now());   /* tests */
 window.__tgLeft=()=>TG.list.filter(q=>!q.mv && !q.hit).length;
-function tgFrame(now){ let busy=false;
+function tgPending(){ return TG.dirty || TG.resetAt || TG.fx.length || TG.list.some(t=>t.riseAt || (t.hit && !t.gone)); }
+function tgWatch(){ if(TG.watch) return; TG.watch=setInterval(()=>{ try{ const now=performance.now(); if(!tgPending()){ clearInterval(TG.watch); TG.watch=null; return; } if(now-(TG.lastF||0)>250) tgFrame(now); }catch(e){ clearInterval(TG.watch); TG.watch=null; } },120); }   /* tsmash 2026-12-19: the 3D loop stops once the batter view is back, so finish the fall, new set and batter-view redraw here */
+function tgFrame(now){ let busy=false; TG.lastF=now;
   for(const t of TG.list){ if(t.gone) continue; if(t.mv && (!t.hit || now<t.hitAt)) tgPlace(t,now);
     if(t.riseAt){ const u=Math.min(1,(now-t.riseAt)/700); t.grp.position.y=-(1-u)*(t.lift+t.h+4); if(u>=1) t.riseAt=0; busy=true; }
     if(!t.hit || now<t.hitAt) continue; busy=true; const e=(now-t.hitAt)/1000;
