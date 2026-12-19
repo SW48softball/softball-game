@@ -867,9 +867,9 @@ window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) 
   if(DB.landFor===fl) return; DB.landFor=fl; p.lev=fl.ev|0; p.lla=Math.round(fl.la);
   const dist=b&&b.dist?b.dist:(fl.landed?Math.round(fl.landed.dist):0);
   if(fl.foul){ DB.lastTxt='Foul'; dbHud(); try{ dbSay(['Foul.','Foul ball.','That one hooked foul.'][Math.floor(Math.random()*3)]); }catch(e){} return; }   /* dbwindfoul */
-  if(fl.hr && window.__tgOn){ const T=fl.tg, g=T?T.pts:0; p.pts=(p.pts|0)+g; DB.liveDone=true; DB.noPtsFl=fl; DB.noPtsT=performance.now();   /* tsmash 2026-12-19 (DW): Target Smash scores only the targets it knocks down */
-    const nm=T?T.what.replace(/^the /,''):'', big=['Smash!','Boom!','Got it!','Down goes'], cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
-    dbSay(T?((T.key==='@box'?'The mystery box! ':(function(w){ return w==='Down goes'?w+' '+T.what+'! ':w+' '+cap(T.what)+'! '; })(pickOne2(big)))+g+' points!'+(T.clear?' All the targets are down! A new set is coming up!':'')):'Home run, but no target.');
+  if(fl.hr && window.__tgOn){ const T=fl.tg, g=T?T.pts:0; p.pts=(p.pts|0)+g; DB.liveDone=true; DB.noPtsFl=fl; DB.noPtsT=performance.now();   /* tsmash 2026-12-19 (DW): Target Smash scores only the targets it knocks down; every word is a Brodie clip (js/brphrases.js tg_*) */
+    const nm=T?T.what.replace(/^the /,''):'';
+    dbSay(T?((T.key==='@box'?'The mystery box!':'Down goes '+T.what+'!')+' '+(T.base!=null?T.base:g)+' points!'+(T.clear?' All the targets are down! Plus one hundred!':'')):'Home run, but no target.');
     DB.lastTxt=T?('SMASH! '+nm+' +'+g):'Home run · no target'; dbHud(); return; }
   if(fl.hr){ const bo=window.__dbChBonus(fl), g=(DB.moneyNow?2:1)+(bo?bo.pts:0); p.pts=(p.pts|0)+g; if(bo) p.bon=(p.bon|0)+bo.pts; DB.liveDone=true;
     const ob=fl.chStop||(fl.boardHit?'the video board':fl.eyeHit?"the batter's eye":null); DB.noPtsFl=(ob||bo)?fl:null; DB.noPtsT=performance.now();   /* nopts 2026-12-14 (DW): off/over something = no points line */ const deck=(!ob && /^(the upper deck|the Crawford Boxes)$/.test(fl.goneIn||''))?fl.goneIn:null;   /* hou3 2026-12-19 (DW): "Into the upper deck!" */ const parts=[pickHR()+(ob?' Off '+ob+'!':deck?' Into '+deck+'!':'')+(dist?(ob?' Projected ':' ')+dist+' feet.':'')]; if(bo && !(ob && bo.what==='off '+ob)) parts.push(bo.what.charAt(0).toUpperCase()+bo.what.slice(1)+'!');   /* onecall 2026-12-18 (DW): never "off the clock tower" twice; onecall2: and "Bonus point!" only once (bonuscall below says it) */ else if((function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()){ parts.push("Over Helmer's Wall!"); DB.noPtsFl=fl; DB.noPtsT=performance.now(); }   /* helmcall 2026-12-10 */   /* moneyquiet 2026-12-07: no moneyball / points shout */ if(bo) parts.push(bo.pts===2?(DB.moneyNow?'Four-pointer!':'Three-pointer!'):bo.pts>1?(['','','Two','Three','Four'][bo.pts]||bo.pts)+' bonus points!':'Bonus point!');   /* hrcalls 2026-12-19 (DW): over the Champ wall = 3-pointer, moneyball over it = 4-pointer */   /* bonuscall 2026-12-07 */
@@ -877,7 +877,6 @@ window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) 
   else { const w=fl.wall?'Off the wall':(fl.la<10?'Ground ball':fl.la>=45?'High fly':'Fly ball'); DB.lastTxt=w+(dist?' '+dist+' ft':'');
     const bw=fl.wall?window.__dbChBonus(fl):null; if(bw){ p.pts=(p.pts|0)+bw.pts; p.bon=(p.bon|0)+bw.pts; DB.liveDone=true; DB.lastTxt='Off the center field wall · +1'; dbSay('Bonus point!'); } }   /* chbonus5 2026-12-18 (DW): +1 off the center field wall */
   dbHud(); }catch(e){ console.error('dbLand',e); } };
-const pickOne2=a=>a[Math.floor(Math.random()*a.length)];
 const pickHR=()=>{ const a=['Home run!','Gone!','Goodbye!','That ball is gone!']; return a[Math.floor(Math.random()*a.length)]; };
 function dbSay(t){ DB.saidAt=performance.now(); try{ (ANN.__raw||ANN.say).call(ANN,t,true); }catch(e){} }
 

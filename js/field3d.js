@@ -4895,7 +4895,7 @@ function tgStop(fl){ fl.tg=null; if(!fl || fl.foul || !fl.hr || !fl.samples || f
   const t=g.t; t.hit=true; t.hitAt=T0+g.P.t*1000; t.hitP=g.P; let pts=t.pts, what=t.name;
   if(t.key==='@box'){ const bag=[10,25,25,50,50,75,100,150,250]; pts=bag[Math.floor(Math.random()*bag.length)]; t.boxPts=pts; }
   const statics=TG.list.filter(q=>!q.mv), clear=!t.mv && statics.every(q=>q.hit); if(clear){ pts+=100; TG.resetAt=t.hitAt+3200; }
-  fl.tg={pts, what, key:t.key, clear, mv:!!t.mv, t:g.P.t}; t.ptsShown=pts;
+  fl.tg={pts, base:clear?pts-100:pts, what, key:t.key, clear, mv:!!t.mv, t:g.P.t}; t.ptsShown=pts;
   const S=fl.samples, [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],g.P)]);   /* it stops on the board and drops */
   let x=g.P.x, y=g.P.y, h=g.P.h, tt=g.P.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*5/0.6, vy=-dy/dl*5/0.6;
   for(let k=0;k<300;k++){ const st=0.04; tt+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t:tt}); break; } keep.push({x,y,h,t:tt}); }
@@ -4934,7 +4934,7 @@ function tgFrame(now){ let busy=false;
   for(let k=TG.fx.length-1;k>=0;k--){ const f=TG.fx[k], e=(now-f.t0)/1000, P=f.pts.geometry.attributes.position, dtf=1/60; busy=true;
     for(let j=0;j<f.vel.length;j++){ const v=f.vel[j]; v[1]-=20*dtf; P.array[j*3]+=v[0]*dtf; P.array[j*3+1]=Math.max(0.2,P.array[j*3+1]+v[1]*dtf); P.array[j*3+2]+=v[2]*dtf; } P.needsUpdate=true; f.pts.material.opacity=Math.max(0,1-e/2.6);
     if(e>2.6){ scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); TG.fx.splice(k,1); } }
-  if(TG.resetAt && now>=TG.resetAt){ TG.resetAt=0; TG.waveN=(TG.waveN|0)+1; for(const t of TG.list) if(!t.mv) tgSetWave(t,TG.waveN); tgRaise(false); busy=true; }
+  if(TG.resetAt && now>=TG.resetAt){ TG.resetAt=0; TG.waveN=(TG.waveN|0)+1; for(const t of TG.list) if(!t.mv) tgSetWave(t,TG.waveN); tgRaise(false); busy=true; try{ liveCall('@Q:Here comes a new set of targets!'); }catch(e){} }
   if(TG.dirty && !busy && !flight && !TG.resetAt){ TG.dirty=false; TG.refreshN=(TG.refreshN|0)+1; try{ if(window.__bgRefresh) for(const ms of [50,1500,4000]) setTimeout(()=>{ if(!flight) window.__bgRefresh(); },ms); }catch(e){} } }   /* the batter's picture of the park is redrawn without the fallen targets */
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
