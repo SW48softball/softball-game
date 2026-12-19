@@ -1823,7 +1823,7 @@ function popResults(d, st, players, assign, cfg, ev) {
   }
   const macNext = !st.mac && cfg.mac && r >= plan.length - 1 && ev.status !== 'done';
   $('mResT').innerHTML = title; $('mResB').innerHTML = body;
-  $('mResN').textContent = ev.status === 'done' ? '' : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : 'Next round starts in a few seconds';
+  $('mResN').textContent = ev.status === 'done' ? '' : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : (r >= plan.length - 1 && !st.tb) ? 'That was the last game: the champion is crowned next' : 'Next round starts in a few seconds';   /* DW 12-19: it said next round with the Crown button up */
   show('mRes');
 }
 $('mResX').onclick = () => show('mRes', false);
