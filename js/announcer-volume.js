@@ -147,7 +147,7 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
       const lim=window.__dbLim?window.__dbLim(d,p):(p.lim||d.N||10)+(p.ext|0), left=lim-(p.sw|0);
       if(n===0 && lim>3 && left<=2 && left>=1) return ['hc_shutout','Nobody shuts us out!'];
       /* squirrel 2026-12-19 (DW): a 420+ ft line drive homer that hits a tree (Griffith, Auburn): "Squirrel killer!" 1 in 5. Line drive = launch angle under 25 deg */
-      if(fl && fl.chStop==='a tree' && carry>=420 && (fl.la||99)<25 && R()<0.2) return ['hc_squirrel','Squirrel killer!'];
+      if(fl && fl.chStop==='a tree' && carry>=420 && (fl.la||99)<25 && R()<0.2) return ['hc_squirrel','SQUIRREL KILLER!'];
       if(/^everett williams$/i.test(String(p.name).trim()) && carry>=420 && R()<0.2) return ['hc_passemout',"Pass 'em out!"];
       if(carry>=450){ const r=R(); if(r<0.15) return HC450[Math.min(2,Math.floor(r/0.05))]; }
       let st=null; try{ st=(typeof swingType!=='undefined')?swingType:null; }catch(e){}
