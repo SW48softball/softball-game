@@ -2277,7 +2277,8 @@ async function ownerPanel() {
   $('mModsX').onclick = () => show('mMods', false);
   $('repMailGo').onclick = () => { const v = $('repMailIn').value.trim(); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('modErr').textContent = 'That email does not look right.'; return; } set(ref(db, 'siteConfig/contactEmail'), v || null).then(() => { contactMail = v; $('modErr').textContent = 'Saved.'; }, err); };
   get(query(ref(db, 'reports'), orderByChild('at'), limitToLast(50))).then(sn => { const r = []; sn.forEach(x => { r.push([x.key, x.val()]); }); r.reverse();
-    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0"><b>' + esc(x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div><div class="muted" style="font-size:11px">' + esc(x.info) + '</div></div>').join('') : 'No reports.';
+    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0"><b>' + esc(x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><button data-reply="' + esc(k) + '" data-u="' + esc(x.u || '') + '" style="float:right;padding:2px 8px;margin-right:6px" title="Email your answer to this player">✉ Reply</button><div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div><div class="muted" style="font-size:11px">' + esc(x.info) + '</div>' + (LS('sbRepRe_' + k) ? '<div class="repRe" style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ You replied: ' + esc(LS('sbRepRe_' + k)) + '</div>' : '') + '<div class="repBox"></div></div>').join('') : 'No reports.';
+    $('repList').querySelectorAll('[data-reply]').forEach(b => b.onclick = () => repReplyBox(b));
     $('repList').querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => remove(ref(db, 'reports/' + b.dataset.repdel)).then(ownerPanel, err)); }, () => { $('repList').textContent = 'Reports show here once the new rules are published.'; });
   $('sheetAll').onclick = async () => { const n = $('sheetAllN'); if (!SHEET_URL) { n.textContent = 'The sheet link is not connected yet.'; return; } $('sheetAll').disabled = true; n.textContent = 'Working…'; let k = 0, tot = 0;   /* DW 2026-12-15 */
     try { const us = (await get(ref(db, 'users'))).val() || {}; for (const [u, v] of Object.entries(us)) { if (!v || !v.name) continue; tot++; let pv = null; try { pv = (await get(ref(db, 'usersPrivate/' + u))).val(); } catch (e) { }
@@ -2626,7 +2627,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 240, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 241, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2852,3 +2853,16 @@ document.addEventListener('contextmenu', e => { const line = e.target.closest &&
   document.body.appendChild(m); });
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#chatDelMenu')) chatMenuOff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chatMenuOff(); });
+
+/* DW 2026-12-18: "I should be able to respond to errors and suggestions and it sends them an email." The owner's ✉ Reply sends the answer to the
+   sign-up sheet's Apps Script (SHEET_URL), which checks his Firebase sign-in is the owner and emails the player who sent that report. */
+function repReplyBox(b) { const box = b.parentElement.querySelector('.repBox'); if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = '<textarea class="repTxt" rows="3" maxlength="3000" style="width:100%;margin-top:6px" placeholder="Your answer. It is emailed to this player."></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><button type="button" class="repSend">✉ Send email</button><button type="button" class="repCancel">Cancel</button><span class="repNote muted" style="font-size:13px"></span></div>';
+  const ta = box.querySelector('.repTxt'), note = box.querySelector('.repNote'), go = box.querySelector('.repSend'); ta.focus();
+  box.querySelector('.repCancel').onclick = () => { box.innerHTML = ''; };
+  go.onclick = async () => { const text = ta.value.trim(); if (!text) { note.textContent = 'Type your answer first.'; return; } if (!SHEET_URL) { note.textContent = 'The sheet link is not connected.'; return; }
+    go.disabled = true; note.textContent = 'Sending…'; let r = '';
+    try { const tok = await auth.currentUser.getIdToken(); const res = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'reply', tok, u: b.dataset.u, rid: b.dataset.reply, text }) }); r = (await res.text()).trim(); } catch (e) { r = 'net'; }
+    const M = { ok: '', noemail: 'This player has no email on file, so it could not be sent.', notowner: 'Only the owner account can reply.', noreport: 'That report is gone.', auth: 'Sign-in check failed. Reload and try again.', bad: 'Not sent: the Apps Script update is not in the sheet yet (or the answer is empty).', net: 'Could not reach the sheet. Try again.' };
+    if (r === 'ok') { LS('sbRepRe_' + b.dataset.reply, text.slice(0, 600)); box.innerHTML = '<div style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ Emailed: ' + esc(text) + '</div>'; window.__repSent = (window.__repSent || 0) + 1; }
+    else { go.disabled = false; note.textContent = M[r] || ('Not sent (' + r.slice(0, 60) + ').'); } }; }
