@@ -133,7 +133,7 @@ try{
   __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(typeof S!=='undefined' && S.pitchInFlight && typeof ball!=='undefined' && ball && !ball.done && performance.now()-M.t<4000) return;   /* wait until the missed pitch is over */
       missT=M.t; pend=null; show({d:M.d, lbl:'Swing and miss', wu:M.wu}); return; }   /* ctmiss 2026-12-17 */
     var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')); if(!pend) return;
-    if(up){ if(!seenField){ seenField=true; show(pend); } else { clearTimeout(hideT); if(el.style.display!=='block'){ el.style.display='block'; } el.style.opacity='1'; } return; }   /* ctfield 2026-12-11: shown on the field screen too */ if(!seenField && (performance.now()-pend.t<1500 || (typeof S!=='undefined' && S.playing))) return;   /* wait until the field screen has come and gone (no field screen: when the play ends) */
+    if(up){ if(!seenField){ seenField=true; show(pend); } else { clearTimeout(hideT); if(el.style.display!=='block'){ el.style.display='block'; } el.style.opacity='1'; } return; }   /* ctfield 2026-12-11: shown on the field screen too */ if(!seenField && (performance.now()-pend.t<1500 || (typeof S!=='undefined' && S.playing))) return;   if(seenField && typeof PHONE_LITE!=='undefined' && PHONE_LITE){ pend=null; return; }   /* phfield 2026-12-19 (DW): on phones only the keypad comes back on the batter screen, not the ms box */   /* wait until the field screen has come and gone (no field screen: when the play ends) */
     if(document.querySelector('#teamPick.home')){ pend=null; return; }
     var p=pend; pend=null; show(p); }catch(e){} },100);
  }
