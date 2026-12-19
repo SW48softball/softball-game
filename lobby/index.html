@@ -296,7 +296,7 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
       <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
       <h2 class="cond" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted" id="evOnCount"></span></h2>
       <div class="people" id="evOnList"></div>
-      <button id="evInvite" style="margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
+      <button id="evInvite" style="display:none;margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
       <h2 class="cond" style="font-size:22px">Voice</h2>
       <div class="voice" id="voiceBox">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -479,8 +479,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 259</div>
-<script type="module" src="lobby.js?v=259"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 260</div>
+<script type="module" src="lobby.js?v=260"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
