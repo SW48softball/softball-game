@@ -2970,6 +2970,8 @@ function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia
 /* DW 2026-12-19: "Whoever hits the 100,000th home run post their username and what they did in the chat every half hour for the rest of the day".
    siteConfig/hrLive counts every event home run as it is hit (+1 each, transaction). The hitter whose +1 makes it 100,000 writes siteConfig/hr100k. */
 const HR_GOAL = 100000; let HR_LIVE = null, HR100K = null; const hrWatch = setInterval(() => { if (!me || !me.uid) return; clearInterval(hrWatch); try { onValue(ref(db, 'siteConfig/hrLive'), s => { HR_LIVE = s.val(); }); onValue(ref(db, 'siteConfig/hr100k'), s => { HR100K = s.val(); try { drawLChat(); } catch (e) { } }); } catch (e) { } }, 1000);   /* after sign-in (siteConfig needs it) */   /* keeps the counter cached so a transaction's first guess is right */
+/* DW 12-19: 100,000th HR banner, top middle, computer users only, today (ET) until it is hit */
+setInterval(() => { const b = $('hrBan'); if (!b) return; const on = !window.__lbMob && !HR100K && Date.now() < Date.UTC(2026, 11, 20, 5, 0) && !/[?&]nohrban=1/.test(location.search); b.style.display = on ? 'block' : 'none'; }, 3000);
 function hrCount(eid, r, slot, hr, info) {
   const k = 'sbHrC_' + eid + '_' + r + '_' + slot, had = Number(LS(k) || 0); if (!(hr > had) || HR_LIVE == null) return; LS(k, String(hr));
   for (let i = had; i < hr; i++) runTransaction(ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => {
