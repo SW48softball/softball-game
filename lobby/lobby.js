@@ -2188,6 +2188,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'siteConfig/stats'), s => { SITE = s.val() || null; drawSite(); drawLobby(); });
   watch(ref(db, 'noCreate'), s => { NOCREATE = s.val() || {}; try { $('newEv').style.display = NOCREATE[me.uid] ? 'none' : ''; } catch (e) { } });
   watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
+  watch(query(ref(db, 'bcast'), limitToLast(2)), bcSnap);   /* DW talks to everyone */
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
@@ -2625,7 +2626,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 238, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 239, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2776,3 +2777,64 @@ setInterval(() => { try {
   if (st.mac && once('mac')) brSay(champMe ? 'lg_mac_you' : 'lg_mac');
   if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over');
 } catch (e) { } }, 1000);
+
+/* ---------- DW 2026-12-18: "For the official 9 pm eastern tournaments that I host can you make it so I can talk to everyone in the lobby?" + "just me".
+   Walkie-talkie: only the owner gets the 📣 button. Click, talk (up to 30 s), click Send: the clip goes to bcast/<key> (rules: owners only) and
+   plays for everyone in the lobby or on an event page. Someone hitting an event turn hears it when the turn ends (kept 3 min). Brodie waits while DW talks. */
+const BC = { rec: null, t0: 0, timer: null, seen: {}, q: [], first: true, busy: false, sending: false, cur: null, cancel: false };
+const BC_MAX = 30;
+function bcDraw() { document.querySelectorAll('.bcCtl').forEach(w => { const b = w.querySelector('.bcGo'), x = w.querySelector('.bcX');
+    if (BC.rec) { const t = Math.floor((Date.now() - BC.t0) / 1000); b.textContent = '■ Send to everyone (' + t + ' / ' + BC_MAX + ' s)'; b.className = 'bcGo red'; x.style.display = ''; }
+    else { b.textContent = BC.sending ? 'Sending…' : '📣 Talk to everyone'; b.className = 'bcGo'; x.style.display = 'none'; } }); }
+function bcCtl() { const w = document.createElement('span'); w.className = 'bcCtl'; w.title = 'DW only: talk to everyone in the lobby. Click, talk, then click Send.';
+  w.innerHTML = '<button type="button" class="bcGo"></button> <button type="button" class="bcX" style="display:none" title="Throw this one away">✕</button>';
+  w.querySelector('.bcGo').onclick = () => { if (BC.rec) bcStop(false); else if (!BC.sending) bcStart(); };
+  w.querySelector('.bcX').onclick = () => bcStop(true); return w; }
+async function bcStart() { if (BC.rec) return; let s;
+  if (!navigator.mediaDevices || !window.MediaRecorder) { alert('This browser cannot record. Use Chrome or Edge.'); return; }
+  try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { alert('Allow the microphone (the icon at the right of the address bar) to talk to everyone.'); return; }
+  const mt = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const r = new MediaRecorder(s, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 }), chunks = [];
+  r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  r.onstop = () => { s.getTracks().forEach(t => t.stop()); if (BC.cancel) { BC.cancel = false; return; } bcSend(new Blob(chunks, { type: r.mimeType || mt || 'audio/webm' })); };
+  r.start(250); BC.rec = r; BC.t0 = Date.now(); clearInterval(BC.timer); BC.timer = setInterval(() => { if (BC.rec && Date.now() - BC.t0 >= BC_MAX * 1000) bcStop(false); bcDraw(); }, 250); bcDraw(); }
+function bcStop(cancel) { if (!BC.rec) return; BC.cancel = !!cancel; clearInterval(BC.timer); const r = BC.rec; BC.rec = null; try { r.stop(); } catch (e) { } bcDraw(); }
+async function bcSend(b) { if (!b || b.size < 600) return; BC.sending = true; bcDraw();
+  try { const d = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); });
+    if (d.length > 400000) throw new Error('too long');
+    const k = push(ref(db, 'bcast')).key; BC.seen[k] = 1;
+    await set(ref(db, 'bcast/' + k), { a: d, u: me.uid, by: me.name, at: serverTimestamp() });
+    let ks = []; try { ks = JSON.parse(LS('sbBcKeys') || '[]'); } catch (e) { } ks.push(k); while (ks.length > 3) remove(ref(db, 'bcast/' + ks.shift())).catch(() => { }); LS('sbBcKeys', JSON.stringify(ks));
+    bcToast('📣 Sent. Everyone in the lobby hears it now.');
+  } catch (e) { bcToast(String(e && e.message).includes('too long') ? 'Too long to send. Keep it under 30 seconds.' : 'Could not send (the new Firebase rules are not published yet).'); }
+  BC.sending = false; bcDraw(); }
+function bcToast(t) { let c = $('bcToast'); if (!c) { c = document.createElement('div'); c.id = 'bcToast'; document.body.appendChild(c); } c.textContent = t; c.style.display = ''; clearTimeout(c.__t); c.__t = setTimeout(() => { c.style.display = 'none'; }, 4000); }
+function bcSnap(s) { const v = s.val() || {}, E = Object.entries(v);
+  if (BC.first) E.slice(0, -1).forEach(([k]) => { BC.seen[k] = 1; });   /* on arrival: only the newest */
+  for (const [k, m] of E) { if (BC.seen[k]) continue; BC.seen[k] = 1;
+    if (!m || typeof m.a !== 'string' || m.u === (me && me.uid)) continue;
+    if (BC.first && !(typeof m.at === 'number' && Math.abs(Date.now() - m.at) < 45000)) continue;   /* on arrival: only a clip from the last 45 s */
+    BC.q.push({ k, a: m.a, by: m.by || 'DW', t: Date.now() }); }
+  BC.first = false; bcPump(); }
+window.__bcSnap = bcSnap;
+async function bcPump() { if (BC.busy) return; BC.busy = true;
+  try { while (BC.q.length) { BC.q = BC.q.filter(c => Date.now() - c.t < 180000); if (!BC.q.length) break;
+      if (playing && !playing.practice) { await new Promise(r => setTimeout(r, 1500)); continue; }   /* hitting: after the turn */
+      const c = BC.q.shift(); await brQuiet(8000); await bcPlay(c); } } finally { BC.busy = false; } }
+function bcPlay(c) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; bcCap(null); BC.cur = null; res(); };
+    try { const a = brAudio(c.a); a.volume = 1; BC.cur = a; window.__bcLog = (window.__bcLog || []).concat(c.k).slice(-20);
+      a.addEventListener('ended', fin); a.addEventListener('error', () => { bcCap('📣 ' + c.by + ' talked to everyone, but this browser could not play it.'); setTimeout(fin, 5000); });
+      bcCap('📣 <b>' + esc(c.by) + '</b> is talking to everyone…', fin);
+      const p = a.play(); if (p && p.catch) p.catch(() => { bcCap('📣 <b>' + esc(c.by) + '</b> talked to everyone. <button type="button" id="bcPlayB">▶ Play</button>', fin); const pb = $('bcPlayB'); if (pb) pb.onclick = () => { a.play().catch(() => { }); bcCap('📣 <b>' + esc(c.by) + '</b> is talking to everyone…', fin); }; });
+      setTimeout(fin, (BC_MAX + 15) * 1000);
+    } catch (e) { fin(); } }); }
+function bcCap(html, stop) { let c = $('bcCap'); if (!html) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.id = 'bcCap'; document.body.appendChild(c); }
+  c.innerHTML = '<div style="flex:1">' + html + '</div>' + (stop ? '<button type="button" id="bcStopB" title="Stop">✕</button>' : '');
+  const sb = $('bcStopB'); if (sb) sb.onclick = () => { try { BC.cur && BC.cur.pause(); } catch (e) { } stop(); }; }
+{ const st = document.createElement('style'); st.textContent = '.bcCtl{display:inline-flex;gap:4px;margin:0 6px}.bcCtl .bcGo{font-weight:700;background:#1d6b3a;border-color:#3fbf6a}.bcCtl .bcGo.red{background:#b3261e;border-color:#ff6b5e;animation:brGl 1s ease-in-out infinite}'
+    + '#bcCap{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9001;max-width:min(640px,92vw);background:#0f1722;border:2px solid #3fbf6a;border-radius:12px;padding:8px 12px 8px 16px;color:#fff;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}#bcCap b{color:#7dffa8}'
+    + '#bcToast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9002;background:#1d6b3a;color:#fff;border-radius:10px;padding:8px 14px;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}';
+  document.head.appendChild(st); }
+setInterval(() => { const show = amOwner && !SIM;
+  document.querySelectorAll('.brCtl').forEach(c => { const has = c.previousElementSibling && c.previousElementSibling.classList.contains('bcCtl');
+    if (show && !has) { c.before(bcCtl()); bcDraw(); } else if (!show && has) c.previousElementSibling.remove(); }); }, 1000);
