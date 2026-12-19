@@ -2641,7 +2641,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 250, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 251, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2888,3 +2888,12 @@ function repReplyBox(b) { const box = b.parentElement.querySelector('.repBox'); 
     const M = { ok: '', noemail: 'This player has no email on file, so it could not be sent.', notowner: 'Only the owner account can reply.', noreport: 'That report is gone.', auth: 'Sign-in check failed. Reload and try again.', bad: 'Not sent: the Apps Script update is not in the sheet yet (or the answer is empty).', net: 'Could not reach the sheet. Try again.' };
     if (r === 'ok') { LS('sbRepRe_' + b.dataset.reply, text.slice(0, 600)); box.innerHTML = '<div style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ Emailed: ' + esc(text) + '</div>'; window.__repSent = (window.__repSent || 0) + 1; }
     else { go.disabled = false; note.textContent = M[r] || ('Not sent (' + r.slice(0, 60) + ').'); } }; }
+
+/* DW 2026-12-19: "On griffith when someone picks it for a derby say 'Remember Griffith is built for lefties'": Brodie + a note under the field box (Create event, Hit Now) */
+BR_TXT.lg_grif = "Remember, Griffith is built for lefties!";
+function grifWatch(id) { const sel = $(id); if (!sel || sel.__grif) return; sel.__grif = 1;
+  const note = document.createElement('div'); note.className = 'grifNote'; note.style.cssText = 'display:none;margin:4px 0;color:#ffd13a;font-weight:700'; note.textContent = '⚾ Remember: Griffith is built for lefties!'; sel.after(note);
+  const upd = said => { const on = sel.value === 'grif'; note.style.display = on ? '' : 'none'; if (on && said && sel.__grifLast !== 'grif') brSay('lg_grif'); sel.__grifLast = sel.value; };
+  sel.__grifUpd = upd; setInterval(() => upd(false), 1000); }
+document.addEventListener('change', ev => { const t = ev.target; if (!t || (t.id !== 'cPark' && t.id !== 'prPark')) return; grifWatch(t.id); if (t.__grifUpd) t.__grifUpd(true); }, true);
+setInterval(() => { try { grifWatch('cPark'); grifWatch('prPark'); } catch (e) { } }, 1000);
