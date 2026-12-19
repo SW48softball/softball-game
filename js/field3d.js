@@ -3852,7 +3852,8 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
     if(a>=F65.a0 && a<=45.6){ const R=F65.R(a), dB=rB-R, dA=rA-F65.R(Math.atan2(A.x,A.y)*180/Math.PI), dep=F65.dep(a);
-      if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)) return lerp(1,a<2.6?'the seats':'the crowd');
+      if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)){ if(a<2.6 && PARK.f65) return Object.assign(lerp(1,"the batter's eye"),{h:F65.sH(a,dB),eye:true,ob:true,sound:'wood',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* eyewood 2026-12-19 (DW): the green batter's eye in center is wood: the ball bounces off it, it never disappears */
+        return lerp(1,'the crowd'); }
       if(a>=F65.aRoof && dB>=F65.roofD0(a) && dB<=dep+0.5){ const top=F65.roofB+F65.roofT*(dB-F65.roofD0(a))/(dep+0.5-F65.roofD0(a)); if(B.h>=F65.roofB-2.5 && B.h<=top+0.3) return lerp(1,'the roof'); if(A.h>top && B.h<=top) return lerp(1,'the roof'); }
       if(dA<=dep+0.5 && dB>dep+0.5){ const f=(dep+0.5-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=F65.back(a)) return lerp(f,'the back wall'); } }
     for(const fs of (F65.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=F65.foul;
@@ -3864,14 +3865,31 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
   const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  if(g.eye){ f65Eye(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:PARK.hou3?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
-    const g2=GONE(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
+    const g2=GONE(keep.slice(g.i),true); if(g2 && !g2.eye){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
   fl.samples=keep; fl.goneT=g.t; fl.goneIn=g.what; if(fl.impacts) fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01); if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:g.t}); fl.hop2=null; }
+/* eyewood 2026-12-19 (DW "Its wood it should bounce off"): a ball into the green batter's eye (center, behind the 17 ft wall) bounces off the sloped wood
+   like a hard surface (45% back off the face, a little rub along it), may bounce again, and drops onto the eye or back onto the field */
+function f65Eye(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, s=F65.slope, nl=Math.hypot(s,1), E=0.45, RUB=0.75;
+  let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:'wood', v:Math.hypot(vx,vy,vz)}];
+  const bounce=()=>{ const r=Math.hypot(x,y)||1, ux=x/r, uy=y/r, vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, nr=-s/nl, nz=1/nl, vn=vr*nr+vz*nz; if(vn>=0) return;
+    let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
+  bounce(); let nB=1, onField=false, rest=false;
+  for(let k=0;k<600 && !rest;k++){ const st=0.02; t+=st; vz-=32.2*st; const px=x, py=y; x+=vx*st; y+=vy*st; h+=vz*st;
+    const a=Math.atan2(x,y)*180/Math.PI, R=F65.R(a), dB=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
+    if(!onField && dP>=0 && dB<0 && h<fenceH(a)){ x=px; y=py; const r=Math.hypot(x,y)||1, ux=x/r, uy=y/r, vr=vx*ux+vy*uy; vx-=1.4*vr*ux; vy-=1.4*vr*uy; imp.push({t,kind:'wood',v:Math.abs(vr)}); }   // dropped behind the wall: off its back side
+    else if(dB<0){ onField=true; if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<5){ vz=-vz*0.35; vx*=0.6; vy*=0.6; nB++; } else rest=true; } }
+    else if(dB>=0.5 && dB<=F65.dep(a) && h<=F65.sH(a,dB)){ h=F65.sH(a,dB); const sp=Math.hypot(vx,vy,vz); if(sp>8 && nB<4){ imp.push({t,kind:'wood',v:sp}); bounce(); nB++; } else rest=true; }
+    else if(h<=0){ h=0; rest=true; }
+    keep.push({x,y,h,t}); }
+  fl.samples=keep; fl.chStop="the batter's eye"; fl.eyeHit=true; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t-0.01).concat(imp).sort((a,b)=>a.t-b.t);
+  if(fl.landed) fl.landed=Object.assign({},fl.landed,{t}); fl.hop2=null; }
 /* the live call: "He cleared ..." only when it leaves the park */
 function f65Cleared(path){ if(!path||path.length<2) return null;
   for(let i=1;i<path.length;i++){ const [x0,y0,z0]=path[i-1], [x1,y1,z1]=path[i], a=Math.atan2(x1,y1)*180/Math.PI, r0=Math.hypot(x0,y0), r1=Math.hypot(x1,y1);
