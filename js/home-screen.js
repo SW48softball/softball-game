@@ -131,7 +131,8 @@ window.__derbySetup=function(){ if(!DB.on || DB.setup) return; DB.setup=true; le
   TEAMS[0].lineup=ps; LINEUP.splice(0,LINEUP.length,...ps); S.half=0; S.order=DB.st.i; S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; HR_LIMIT=0;
   window.__intro={done:true}; M.mode='cpuhit'; M.cpuSide=true; dbSave(); setTimeout(()=>{ try{ setUpBatter(false); dbHud(); if(DB.st.over){ window.__dbQuiet=performance.now()+4500; dbEnd(); } }catch(e){} },50); };   /* endquiet 2026-12-10: a finished derby reopened is not announced again */
 /* fold1 2026-12-14: one announcer gate instead of 8 stacked ANN.say wrappers. Same checks, same order (outermost first). */
-{ const core=ANN.say, dbFilter=function(t){ if(typeof t==='string' && /last pitch|full count|ball three|ball three|strike two|strike two|strike one|\b[0-3]-[0-2]\b|count|walk|strikes? out|swing and a miss/i.test(t)) return; if(typeof t==='string' && DB.saidAt && performance.now()-DB.saidAt<6000 && /home run|gone|goodbye|over the fence|cleared|point|feet/i.test(t) && !/now up|champion|round|final|tiebreak|sudden/i.test(t)) return; if(typeof t==='string' && !/home run|gone|goodbye|over the fence|cleared|moneyball|bonus|now up|tiebreak|sudden death|champion|round|final|wins|tied|keeps hitting|keeps swinging|derby|chance|point|pitch/i.test(t)) return; return true; };
+window.__dbCallRe=/^(Knuckleball|Spinner|Ball|High|Low|Inside|Outside|Heavy|Short|Too fast|Called strike|Strike|Deep strike|Swing and a miss|He swings and misses|Swung on|He came up empty)/i;   /* realpitch: the game's pitch calls */
+{ const core=ANN.say, dbFilter=function(t){ if(window.__dbReal && typeof t==='string' && window.__dbCallRe && window.__dbCallRe.test(t)) return true; if(typeof t==='string' && /last pitch|full count|ball three|ball three|strike two|strike two|strike one|\b[0-3]-[0-2]\b|count|walk|strikes? out|swing and a miss/i.test(t)) return; if(typeof t==='string' && DB.saidAt && performance.now()-DB.saidAt<6000 && /home run|gone|goodbye|over the fence|cleared|point|feet/i.test(t) && !/now up|champion|round|final|tiebreak|sudden/i.test(t)) return; if(typeof t==='string' && !/home run|gone|goodbye|over the fence|cleared|moneyball|bonus|now up|tiebreak|sudden death|champion|round|final|wins|tied|keeps hitting|keeps swinging|derby|chance|point|pitch/i.test(t)) return; return true; };
   const muted=()=>{ try{ return !!(ANN.__wuMute && ANN.__wuMute()); }catch(e){ return false; } };   /* derby warm-up swing (derby-tools) */
   const raw=function(t){ if(muted()) return;
     try{ if(DRILL.on) return; }catch(e){}   /* defense drill: silent */
@@ -204,20 +205,24 @@ window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7
   try{ window.__heftyOn=(typeof rpName==='function' && typeof fldTeam==='function' && rpName(fldTeam())==='Josh Miron');
     if(window.__heftyOn){ let im=window.__heftyImg; if(!im && window.__MEDIA && __MEDIA.chad_hefty){ im=window.__heftyImg=new Image(); im.src=__MEDIA.chad_hefty; }
       if(im && im.complete && im.naturalWidth){ const d=3.0, a=P(3.5-d/2,0.25), b=P(3.5+d/2,0.25+d); g.drawImage(im,Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y)); } } }catch(e){} };   /* the page's own call may have run before this script loaded */
-if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return DB.on?0:_kr.apply(this,arguments); };   /* a tumbler every time */
-  const _ap=autoPick; autoPick=function(){ const z=_ap.apply(this,arguments); if(!DB.on) return z; try{ const _m=(typeof windSelect!=='undefined'&&windSelect.value!=='calm'&&typeof F3D!=='undefined'&&F3D.mph)?F3D.mph:0; if(_m<1e9) return 2; if(window.__strikeT){ let best=2, bp=window.__strikeT(2,S.control); for(let k=1;k<=9;k++){ const p=window.__strikeT(k,S.control); if(p>bp+1e-9){ bp=p; best=k; } } return best; } }catch(e){} return 2; };   /* derbypit 2026-12-06: down the middle unless strong wind (15+ mph, DW), then the best strike % */    /* down the middle; his normal misses still happen */
+/* realpitch 2026-12-19 (DW, idea from Hanaenae): Hit Now practice can have Real pitching: the picked pitcher works the hitter like in a game
+   (his own ratings, his knuckleballs, balls and strikes, walks and strikeouts), and a Pitcher fakes box. The lobby sets sbPracReal / sbPracFakes. */
+window.__dbReal=!!(DB.on && /[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search) && LS('sbPracReal')==='1');
+window.__dbFakes=!!(DB.on && /[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search) && LS('sbPracFakes')==='1');
+if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return (DB.on&&!window.__dbReal)?0:_kr.apply(this,arguments); };   /* a tumbler every time */
+  const _ap=autoPick; autoPick=function(){ const z=_ap.apply(this,arguments); if(!DB.on||window.__dbReal) return z; try{ const _m=(typeof windSelect!=='undefined'&&windSelect.value!=='calm'&&typeof F3D!=='undefined'&&F3D.mph)?F3D.mph:0; if(_m<1e9) return 2; if(window.__strikeT){ let best=2, bp=window.__strikeT(2,S.control); for(let k=1;k<=9;k++){ const p=window.__strikeT(k,S.control); if(p>bp+1e-9){ bp=p; best=k; } } return best; } }catch(e){} return 2; };   /* derbypit 2026-12-06: down the middle unless strong wind (15+ mph, DW), then the best strike % */    /* down the middle; his normal misses still happen */
   /* dbmix 2026-12-17 (DW): derby pitches are all kinds of strikes (middle, inside, outside, high, low), not the same pitch every time.
      Ball/strike odds stay those of a pitch down the middle; Hit Now practice throws only strikes. window.__dbMixOff = old behaviour. */
-  const _ap3=autoPick; autoPick=function(){ const z=_ap3.apply(this,arguments); if(!DB.on||window.__dbMixOff) return z;
+  const _ap3=autoPick; autoPick=function(){ const z=_ap3.apply(this,arguments); if(!DB.on||window.__dbMixOff||window.__dbReal) return z;
     const r=Math.random(); return r<0.22?2 : r<0.42?1 : r<0.62?3 : r<0.70?5 : r<0.78?8 : [4,6,7,9][Math.floor(Math.random()*4)]; };
   window.__dbHitNow=/[?&]evname=Hit(%20|\+)Now/.test(location.search);
   window.__dbOnLoad=f=>{ if(document.readyState==='complete') setTimeout(f,60); else addEventListener('load',()=>setTimeout(f,60)); };
   __dbOnLoad(()=>{ const T=window.__strikeT; if(!T||T.__mix) return;
-    window.__strikeT=function(z,c){ if(DB.on && !window.__dbMixOff && z>=1 && z<=9) return window.__dbHitNow ? 1 : T(2,c); return T(z,c); }; window.__strikeT.__mix=1; });
+    window.__strikeT=function(z,c){ if(DB.on && !window.__dbMixOff && !window.__dbReal && z>=1 && z<=9) return window.__dbHitNow ? 1 : T(2,c); return T(z,c); }; window.__strikeT.__mix=1; });
   /* dbmix: a top derby pitcher used to put every strike on the same 9 spots (same depth, same height per row). In the derby a strike now
      lands anywhere in the strike area, at any legal height for its row; balls keep their natural misses. */
   __dbOnLoad(()=>{ const R=resolvePitch; if(R.__mix) return;
-    resolvePitch=function(t){ const r=R.apply(this,arguments); try{ if(!DB.on||window.__dbMixOff||!(t>=1&&t<=9)||!r||!r.isStrike||r.touch) return r;
+    resolvePitch=function(t){ const r=R.apply(this,arguments); try{ if(!DB.on||window.__dbMixOff||window.__dbReal||!(t>=1&&t<=9)||!r||!r.isStrike||r.touch) return r;
       const row=ZONE_ROW[t], lo=row==='low'?7.1:row==='high'?9.2:8.0, hi=row==='low'?8.1:row==='high'?9.9:9.3, sideAim=r.offsetIn;
       for(let i=0;i<40;i++){ const off=Math.max(-11,Math.min(11, sideAim + (Math.random()-0.5)*9)), back=PLATE_BACK_IN+ZONE_DEEP_IN, re=rearEdgeIn(off);
         const dep=re+1.5+Math.random()*Math.max(1,back-re-3), pk=lo+Math.random()*(hi-lo);
@@ -231,6 +236,8 @@ if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return DB.on?0:_kr.app
   /* derby swing mark: see fold2 swing key */
   /* the batter stays in the box: no outs, no runners, no next hitter until his pitches are used */
   const _nbt=newBatter; newBatter=function(){ if(!DB.on) return _nbt.apply(this,arguments); S.paText=null; S.balls=1; S.strikes=1; S.outs=0; S.bases=[null,null,null,null]; S.paPitches=0; S.lastResult=null; try{ renderCount(); }catch(e){} setTimeout(()=>{ try{ const lg=$('log'); if(lg && /New batter up/.test(lg.innerHTML)) lg.innerHTML=lg.innerHTML.replace(/\s*New batter up\.?/g,''); }catch(e){} },0); };
+  if(window.__dbReal){ const _wbR=walkBatter; walkBatter=function(){ try{ const q=DB.st&&DB.st.list[DB.st.i]; if(q) q.bbR=(q.bbR|0)+1; }catch(e){} return _wbR.apply(this,arguments); };
+    const _ksR=strikeoutStat; strikeoutStat=function(){ try{ const q=DB.st&&DB.st.list[DB.st.i]; if(q) q.kR=(q.kR|0)+1; }catch(e){} return _ksR.apply(this,arguments); }; }   /* realpitch */
   __every(()=>{ try{ dbTick(); }catch(e){ console.error('derby',e); } },150); }
 /* ---------- Batting Practice (DW 2026-11-23) ----------
    "Pick any player from any team and then pick a defense to play against and you just hit." Real pitching (he works you like a game) or BP pitching
@@ -425,8 +432,8 @@ function dbTick(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if(!DB.idle){ DB.idle=performance.now(); return; } if(performance.now()-DB.idle<1200) return; DB.idle=0;   /* the pitch (and any hit) has really finished */
   const p=d.list[d.i], swung=DB.swung===DB.cur, hitIt=DB.contact===DB.cur; DB.cur=null; DB.swung=null;
   if(swung || hitIt){ p.sws=(p.sws|0)+1; if(DB.strike) p.sws_k=(p.sws_k|0)+1; } DB.strike=null; DB.contact=null;   /* DW 2026-11-23: strikes swung at / all swings */
-  if(swung || hitIt) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
-  S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
+  if(swung || hitIt || window.__dbReal) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
+  S.outs=0; S.bases=[null,null,null,null]; if(!window.__dbReal){ S.balls=1; S.strikes=1; } S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); if((p.sw|0)>=DBN){ dbCard(p.name, (p.hr|0)+' HOME RUN'+((p.hr|0)===1?'':'S'), 2800); setTimeout(dbNext,2900); DB.wait=performance.now()+6000; } }
 
 /* ---------- home screen ---------- */
@@ -760,12 +767,12 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if(!DB.idle){ DB.idle=performance.now(); return; } if(performance.now()-DB.idle<150) return;   /* DW 2026-11-24: keep moving */ DB.idle=0;
   const p=d.list[d.i], swung=DB.swung===DB.cur, hitIt=DB.contact===DB.cur; DB.cur=null; DB.swung=null; if(!p) return;
   if(swung || hitIt){ p.sws=(p.sws|0)+1; if(DB.strike) p.sws_k=(p.sws_k|0)+1; } DB.strike=null; DB.contact=null;
-  if(swung || hitIt) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }   /* a take on a bonus pitch costs nothing */
+  if(swung || hitIt || window.__dbReal) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }   /* a take on a bonus pitch costs nothing */
   const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; const live=!!DB.liveDone; DB.liveDone=false;
   if(DB.hrNow && !live){ g+=DB.moneyNow?2:1; /* moneyquiet 2026-12-07 */ }
   if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push(b.wall?'Bonus point!':(b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); }   /* chbonus5: a wall hit (not a home run) scores here if the landing call didn't */ else if(hrWas&&!live&&(function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) said.push("Over Helmer's Wall!"); }   /* helmcall 2026-12-10 */
   DB.hrNow=false; DB.moneyNow=false; p.pts=(p.pts|0)+g; if(said.length) setTimeout(()=>{ try{ ANN.say(said.join(' '), false); }catch(e){} },900);   /* hrfinish: queued, never cuts the call */
-  S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
+  S.outs=0; S.bases=[null,null,null,null]; if(!window.__dbReal){ S.balls=1; S.strikes=1; } S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
   const noPts=!!(DB.noPtsFl && performance.now()-(DB.noPtsT||0)<20000) || said.length>0; DB.noPtsFl=null;   /* nopts 2026-12-14 */
   if(hrWas && !noPts && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
@@ -880,7 +887,7 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
     +(hn?'<div class="ln">Home runs: '+y((p.hr|0)+' of '+(p.sw|0)+' pitches')+' <span class="sub">('+((p.sw|0)?Math.round(100*(p.hr|0)/(p.sw|0)):0)+'%)</span></div>':'')
     +(DB.lastTxt?'<div class="ln lastr">'+DB.lastTxt+(p.lev?' <span class="sub">'+p.lev+' mph · '+p.lla+'°</span>':'')+'</div>':'')
     +'<div class="ln">Pitches: '+y(N>=999?(p.sw|0):(p.sw|0)+' of '+N)+(p.lim?' swings':'')+(N<999&&!p.lim?' <span class="sub">·</span> '+y(left+' left'):'')+'</div>'   /* pleft 2026-12-15 (DW): always the total and what's left; only endless Hit Now (999) shows just the count */
-    +'<div class="ln">Takes: '+y(Math.min(2,p.tk|0)+' of 2')+'</div>'
+    +(window.__dbReal?'<div class="ln">Count: '+y(CB()+'-'+CS())+' <span class="sub">· Walks '+(p.bbR|0)+' · Strikeouts '+(p.kR|0)+'</span></div>':'<div class="ln">Takes: '+y(Math.min(2,p.tk|0)+' of 2')+'</div>')
     +'<div class="ln">Strikes hit: '+y(seen?Math.round(100*(p.sws_k|0)/seen)+'%':'-')+' <span class="sub">('+(p.sws_k|0)+' of '+seen+' swings)</span></div>'
     +'<div class="ln">Avg HR distance: '+y(dbAvg(p)?dbAvg(p)+' ft':'-')+'</div>'
     +(moneyNext?'<div class="dbMoney">MONEYBALL NEXT: a home run is worth 2</div>':'')

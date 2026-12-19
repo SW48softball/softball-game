@@ -54,7 +54,7 @@ const FMT_NOTE = { compass: 'Head to head. Winners move on, losers drop to the p
   drop: 'Head to head. Everyone starts in the Championship bracket; whoever loses his first game drops to the Consolation bracket.',
   rr: 'Everyone hits head to head against everyone once (up to 16 hitters). Best record wins; ties go to total home runs, then average home run distance.',
   mvy: 'One on one: 2 hitters, one game.', rounds: 'Everyone hits each round; the top scores make the next round.' };
-const capOf = cfg => cfg.fmt === 'mvy' ? 2 : cfg.fmt === 'rr' ? 16 : cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 256;   /* entries (hitters) the event takes */
+const capOf = cfg => { const c = cfg.fmt === 'mvy' ? 2 : cfg.fmt === 'rr' ? 16 : cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 256, a = (cfg.autoN | 0) * Math.max(1, cfg.per | 0 || 1); return a > 0 ? Math.min(c, a) : c; };   /* DW 12-19: auto start at N = the event takes N players */   /* entries (hitters) the event takes */
 const skOf = st => st.tb ? st.round + 't' + st.tb.level : st.round;   /* scores/<key>: a hit-off keeps its own scores */
 function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
@@ -347,7 +347,7 @@ $('newEv').onclick = (clk) => {
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
-  $('cSize').value = LS('sbLobbySize') || '8';
+  $('cSize').value = LS('sbLobbySize') || '8'; $('cAuto').value = '0';
   $('cFmt').onchange = () => { const f = $('cFmt').value; show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = LS('sbLobbyHitPick') === 'draft' ? 'draft' : 'random'; $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; } { let cs = null; try { cs = JSON.parse(LS('sbLobbyCuts') || 'null'); } catch (e) { } if (!Array.isArray(cs)) { const c2 = parseInt(LS('sbLobbyCut2')) || 4, cf = parseInt(LS('sbLobbyCutF')) || 2; cs = [c2, cf]; } $('cRounds').value = String(Math.min(6, Math.max(2, cs.length + 1))); cutsDraw(cs); }
   $('cFmt').onchange(); $('cMac').onchange();
@@ -382,7 +382,7 @@ $('cGo').onclick = async () => {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -473,7 +473,7 @@ function rulesHtml(cfg, ev) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + '): ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + '): ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -1170,6 +1170,7 @@ function postScore(row) {
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
   if (!cur || !cur.data) return; const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
+  try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
   set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), { ...row, name: playing.slot === MACU ? MAC : me.name }).catch(e => { if (playing) playing.last = '';
     if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
   if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => setTimeout(() => { if (playing === me0) finishPlay(true); }, 5000)); }, 3500); }   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
@@ -1698,7 +1699,7 @@ function bkLines() { try { document.querySelectorAll('.bk .cols').forEach(cols =
     if (p) cols.insertAdjacentHTML('afterbegin', '<svg class="bkSvg" width="' + W + '" height="' + H + '">' + p + '</svg>'); }); } catch (e) { } }
 addEventListener('resize', () => requestAnimationFrame(bkLines));
 function bracketView(cp, players, assign, curWave, hitting) {
-  cp = JSON.parse(JSON.stringify(cp)); CP.cpResolve(cp);   /* DW 2026-12-11: semifinal winners/losers show by name in the next games as soon as they are decided */
+  cp = JSON.parse(JSON.stringify(cp)); try { provWins(cp, curWave, hitting); } catch (e) { } CP.cpResolve(cp);   /* DW 2026-12-11: semifinal winners/losers show by name in the next games as soon as they are decided */
   if (cp.kind === 'rr') { return rrView(cp, players, assign, curWave, hitting); }
   const offE = !!(cur && cur.ev && cur.ev.official), rOf = u => { if (!u || u === MACU || u === CP.BYE) return ''; const p = boardR(own(u)); return p ? ' <span class="bkR" title="' + (offE ? 'Official' : 'Unofficial') + ' rating">(' + Math.round(offE ? (p.ro != null ? p.ro : ELO0) : (p.rd != null ? p.rd : ELO0)) + ')</span>' : ''; };
   const nameOf = u => who(players, assign, u).replace(/<\/span> <span class="muted"/, '</span>' + rOf(u) + ' <span class="muted"'), fin = CP.cpFinal(cp), K = cp.kind;   /* DW 2026-12-17: rating in ( ) */
@@ -1892,10 +1893,12 @@ function openWatch() { } function drawWatch() { } function wBox() { return false
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
-function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); if (k + '|' + slot === lChatKey) return; lChatKey = k + '|' + slot;
+function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => !m.at || m.at >= cut), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); const hkK = (typeof HR100K !== 'undefined' && HR100K && HR100K.at) || 0; if (k + '|' + slot + '|' + hkK === lChatKey) return; lChatKey = k + '|' + slot + '|' + hkK;
   /* DW 2026-12-18: "Periodically put in the chat the reminder about the 9 PM eastern OFFICIAL DW Derby every day": a reminder line after every 15 messages or 30 minutes of chat, and at the bottom when the last one is 30+ minutes old */
-  let html = '', n = 0, lastAt = 0; for (const m of c) { const at = m.at || Date.now(); if (n >= 15 || (lastAt && at - lastAt >= 1800e3)) { html += offRemLine(); n = 0; lastAt = at; } if (!lastAt) lastAt = at; html += chatLine(m); n++; }
+  const hk = hr100kLine(), hkAt = hk ? Number(HR100K.at) : 0; let hkSlot = -1; const hkHtml = () => '<div class="offRem">' + esc(hk) + '</div>';   /* DW 12-19: the 100,000th home run, once every half hour for the rest of the day */
+  let html = '', n = 0, lastAt = 0; for (const m of c) { const at = m.at || Date.now(); if (hk && at >= hkAt && Math.floor(at / 1800e3) > hkSlot) { html += hkHtml(); hkSlot = Math.floor(at / 1800e3); } if (n >= 15 || (lastAt && at - lastAt >= 1800e3)) { html += offRemLine(); n = 0; lastAt = at; } if (!lastAt) lastAt = at; html += chatLine(m); n++; }
   if (!c.length || Date.now() - lastAt >= 1800e3 || n >= 15) html += offRemLine();
+  if (hk && Math.floor(Date.now() / 1800e3) > hkSlot) html += hkHtml();
   $('lChat').innerHTML = html; $('lChat').scrollTop = 1e6; }
 function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   return '<div class="offRem">🏆 <b>Reminder:</b> the OFFICIAL DW Derby is every night at <b>9 PM Eastern</b>. ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
@@ -1911,7 +1914,7 @@ function openEdit() {
   $('cName').value = ev.name || '';
   document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
-  put('cFmt', cfg.fmt); put('cSize', cfg.size || 8); $('cFmt').onchange(); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
+  put('cFmt', cfg.fmt); put('cSize', cfg.size || 8); put('cAuto', String(cfg.autoN | 0)); $('cFmt').onchange(); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
   if ($('cCut2').tagName === 'SELECT') put('cCut2', cfg.cut2); else $('cCut2').value = cfg.cut2 || 0;
   if ($('cCutF').tagName === 'SELECT') put('cCutF', cfg.cutF); else $('cCutF').value = cfg.cutF || 0; { const cs = cutsOf(cfg); $('cRounds').value = String(Math.min(6, Math.max(2, cs.length + 1))); cutsDraw(cs); }
   $('cPlay').checked = !!cfg.hostPlays; $('cHitPick').value = cfg.hitPick === 'draft' ? 'draft' : 'random'; $('cMac').checked = !!cfg.mac; $('cFmt').onchange(); $('cMac').onchange();
@@ -1934,7 +1937,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
     await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
     const old = d.config || {}, os = old.setup || {}, ns = setup || {};
-    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), cut2, cutF, mac: $('cMac').checked, macBy: $('cMacBy').value, setup: { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd }, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: cutsVal(), cut2, cutF, mac: $('cMac').checked, macBy: $('cMacBy').value, setup: { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd }, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value });
     LS('sbLobbyHitters', JSON.stringify(hitters));
     show('mCreate', false); editEid = null;
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
@@ -1952,12 +1955,12 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
     $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(n) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
     $('prClear').onclick = e => { e.preventDefault(); document.querySelectorAll('.prH').forEach(x => x.checked = false); };
-    $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); };
+    $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); show('prRealRow', one); };   /* realpitch 2026-12-19: Pitching + fakes for one-hitter practice */
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champ Stadium and the Stadium ball to start; then whatever he picked last */
   const pick = (id, v) => { if (v != null && [...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); };
   pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3'); try { fieldStrip('prPark'); } catch (e) { }
-  pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', LS('sbPracPit') || ''); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8');
+  pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', LS('sbPracPit') || ''); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
   $('prType').onchange(); $('prWind').onchange();
@@ -1967,7 +1970,7 @@ $('prGo').onclick = () => { if (playing) return; step('hn'); const ty = $('prTyp
   if (solo && !h) { $('prErr').textContent = 'Pick a hitter.'; return; }
   if (!solo && many.length < 2) { $('prErr').textContent = 'Tick at least 2 hitters for a derby.'; return; }
   const wd = $('prWind').value, mph = +$('prMph').value || 10;
-  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', wd); LS('sbPracMph', String(mph)); LS('sbPracBall', $('prBall').value); LS('sbPracPit', $('prPit').value); LS('sbPracType', ty); LS('sbPracN', $('prN').value); if (!solo) LS('sbPracHitters', JSON.stringify(many));
+  LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', wd); LS('sbPracMph', String(mph)); LS('sbPracBall', $('prBall').value); LS('sbPracPit', $('prPit').value); LS('sbPracType', ty); LS('sbPracN', $('prN').value); LS('sbPracReal', solo && $('prPitch').value === 'real' ? '1' : '0'); LS('sbPracFakes', solo && $('prFakes').checked ? '1' : '0'); if (!solo) LS('sbPracHitters', JSON.stringify(many));
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   const rnd = wd === 'random', keys = Object.keys(WDIRS);
   applySetup({ park: $('prPark').value, ball: $('prBall').value, pitcher: $('prPit').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : wd, mph: rnd ? rndMph() : wd === 'calm' ? 0 : mph, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
@@ -2348,6 +2351,7 @@ async function resSave(d, st, cfg, ev) {
 const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
 function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+const WP_MIN = 5, WP_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, 5 or more events.</div>';
 const AVG_MIN = 10, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Average home run distance, 10 or more home runs.</div>';
 async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial leaders, each with top 10 wins, home runs and rating */
   let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
@@ -2358,7 +2362,7 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
   show('mLead'); $('mLeadX').onclick = () => show('mLead', false); $('ldOff').onclick = () => leadersOpen('off'); $('ldOpen').onclick = () => leadersOpen('derby');
   let R = {}; try { R = (await get(K === 'off' ? query(ref(db, 'results'), orderByChild('official'), equalTo(true)) : ref(db, 'results'))).val() || {}; } catch (e) { $('mLeadB').textContent = 'Leaders start once the new database rules are published.'; return; }
   const RR = Object.entries(R).filter(([, r]) => r && (K === 'off' ? r.official : !r.official));
-  const tally = () => { const T = {}; for (const [, r] of RR) { for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0 }; t.ev++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u] && (r.N | 0) >= 4) T[r.champ.u].w++;   /* DW 2026-12-17: a win counts only in events with 4+ players */ } return Object.entries(T); };
+  const tally = () => { const T = {}; for (const [, r] of RR) { for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0, e4: 0 }; t.ev++; if ((r.N | 0) >= 4) t.e4++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u] && (r.N | 0) >= 4) T[r.champ.u].w++;   /* DW 2026-12-17: a win counts only in events with 4+ players */ } return Object.entries(T); };
   const all = tally();
   /* DW 2026-12-16: Average distance = total home run feet / home runs. Older results have no hd, so read them once from the event's scores (cached). */
   const LD = leadersOpen.hd = leadersOpen.hd || {};
@@ -2376,19 +2380,20 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
   const LONG = {}; for (const [, r] of RR) for (const [u, x] of Object.entries(r.rows || {})) { if (!(x.lg > 0)) continue; if (!LONG[u] || x.lg > LONG[u].lg) LONG[u] = { lg: x.lg, n: x.n, h: x.lh || '', w: x.lw || '', pk: r.pk || '', ev: r.name || '' }; }
   const lgTable = N => { const top = Object.entries(LONG).sort((a, b) => b[1].lg - a[1].lg).slice(0, N);
     return '<h3 class="cond ldT" data-k="lg" title="Click for the top 100" style="margin:14px 0 4px;cursor:pointer">Longest home run <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><thead><tr><th></th><th class="n">Distance</th><th>Player</th><th>Hitter used</th><th>Wind</th><th>Field</th></tr></thead><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td class="n"><b>' + t.lg + ' ft</b></td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n || '?') + '</span></td><td>' + esc(t.h || '–') + '</td><td>' + esc(t.w || '–') + '</td><td class="muted" title="' + esc(t.ev) + '">' + esc(t.pk || '–') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+  for (const [, t] of all) t.wp = t.e4 >= WP_MIN ? Math.round(t.w / t.e4 * 1000) / 10 : 0;   /* DW 12-19: win % = wins / events with 4+ players */
   for (const [u, t] of all) { const q = T2[u]; t.ad = q && q.hr >= AVG_MIN ? Math.round(q.hd / q.hr) : 0; t.adn = q ? q.hr : 0; }
   const table = (rows, key, lab, N = 10) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, N);
-    return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n) + '</span></td><td class="n"><b>' + t[key] + (key === 'ad' ? ' ft' : '') + '</b></td><td class="n muted">' + (key === 'ad' ? t.adn + ' HR' : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+    return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n) + '</span></td><td class="n"><b>' + t[key] + (key === 'ad' ? ' ft' : key === 'wp' ? '%' : '') + '</b></td><td class="n muted">' + (key === 'ad' ? t.adn + ' HR' : key === 'wp' ? t.w + ' of ' + t.e4 + ' won' : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   const rateHtml = async N => { let rate = '<div class="muted">Nobody yet.</div>';
   try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(N))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo[K] && v.elo[K].r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo[K].r, e: v.elo[K].n | 0 }); });
     rows.sort((a, b) => b.r - a.r); if (rows.length) rate = '<table><tbody>' + rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n muted">' + x.e + ' event' + (x.e === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>'; } catch (e) { }
   return rate; };
   const rate = await rateHtml(10);
-  const LAB = { w: 'Most wins (events with 4+ players)', hr: 'Most home runs', ad: 'Average distance', r: 'Top rating' };
+  const LAB = { wp: 'Win %', w: 'Most wins (events with 4+ players)', hr: 'Most home runs', ad: 'Average distance', r: 'Top rating' };
   const hook = () => document.querySelectorAll('#mLead .ldT').forEach(h => h.onclick = async () => { const k = h.dataset.k, box = h.closest('.ldGrid');   /* DW 2026-12-16: click a title for its top 100 */
     const body = k === 'r' ? '<h3 class="cond" style="margin:10px 0 4px">Top rating</h3>' + await rateHtml(100) : k === 'lg' ? lgTable(100) : table(all, k, LAB[k], 100);
-    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
-  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
+    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
+  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
   if (K === 'derby') { $('mLeadB').outerHTML = '<h2 class="cond" style="color:var(--gold)">Unofficial leaders (HR Derby events, all season)</h2>' + grid +
       '<div class="muted" style="font-size:12px;margin-top:6px">HR Derby events with 2 or more players. Practice events don\'t count. Everyone\'s rating starts at 1,500.</div>'; hook(); return; }
   const off = RR.filter(([, r]) => r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -2495,7 +2500,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '167';
+const PTV = '168';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 if (Q.get('phErr')) setTimeout(() => { rulesErr = true; try { drawEvent(); } catch (e) { } }, 3000);
 
@@ -2648,7 +2653,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 251, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 259, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2663,7 +2668,21 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%)">' +
-    '<h2 style="margin:0 0 6px">🆕 New fields and rules (Dec 17-18)</h2>' +
+    '<h2 style="margin:0 0 6px">🆕 New today (Dec 19)</h2>' +
+    '<div><b>New fields:</b> Houston (Real) is now fully 3D (upper deck in right, the Crawford Boxes, the bullpen in center and a Daikin scoreboard that shows the derby), and Griffith Stadium 1958 (405-391-421-373-320, with a working scoreboard). Remember, Griffith is built for lefties! Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["houReal", "Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"], ["grif", "Griffith Stadium 1958 (LF-405, LC-391, CF-421, RC-373, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Brodie\'s new home run calls:</b> big blasts can get "BOOMER!", "YAHTZEE!", "To the moon!", "Hey Siri, find ball!" and more. Over the Champ Stadium center field wall is a "3-pointer!" (a moneyball is a "4-pointer!"), and the first homer on your last two swings is "Nobody shuts us out!"</li>' +
+    '<li><b>Live distance</b> (thanks Rhino2486!): watch the feet climb while the ball is in the air, right up until it lands. Turn it on or off with the <b>Distance</b> box on the <b>Ball flight</b> button at the top of the game.</li>' +
+    '<li><b>Field looks:</b> Houston (Transformed) has a new look, and fields can now get their own fence, fence top and batter\'s eye colors.</li>' +
+    '<li><b>Leaders:</b> new <b>Win %</b> table (events won out of events played with 4+ players, 5 or more events).</li>' +
+    '<li><b>Event details</b> now list every hitter by name.</li>' +
+    '<li><b>Round-by-round ties:</b> points first, then home runs, then the longest home run <b>in that round</b>, then average home run distance.</li>' +
+    '<li><b>Leaving:</b> chatting in the event counts as being there, so you won\'t be forfeited while you chat. Official events never close by themselves.</li>' +
+    '<li><b>Hit Now</b> on your own has no warm-up swings: every home run counts.</li>' +
+    '<li><b>On a phone?</b> Type play.dwslowpitch.com in your browser (not a Facebook link) and add it to your home screen to play full screen.</li>' +
+    '<li>🎉 <b>Who will hit the 100,000th home run?</b> Whoever does gets their name in the lobby chat all day.</li></ul>' +
+    '<h2 style="margin:16px 0 6px">New fields and rules (Dec 17-18)</h2>' +
     '<div><b>New fields:</b> Osceola County Stadium (330-390-410-390-330), Colt Stadium Real and Transformed (360-395-420-395-360), Fenway 1965 Real (310-379-390-380-302), Auburn Park Real (330-365-400-365-330; hit a window and the glass breaks) and Greenville Park (335-378-400-378-335). Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["osc", "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"], ["coltReal", "Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["colt", "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["fen65Real", "Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"], ["aubReal", "Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)"], ["gvl", "Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<div style="margin-top:6px"><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself. New Softball Center and SW48 banners. 14 new turf colours in Build Field.</div>' +
@@ -2714,7 +2733,7 @@ window.__lbGameTalk = gameTalk;
 function brQuiet(cap = 15000) { const t0 = Date.now(); return new Promise(res => { (function f() { if ((!gameTalk() && !window.__lbTalking()) || Date.now() - t0 > cap) return res(); setTimeout(f, 150); })(); }); }
 function brGo(a, fb) { return brQuiet().then(() => { a.volume = brClipV(); const p = a.play(); if (p && p.catch) p.catch(() => { if (fb) try { fb(); } catch (e) { } }); }); }
 window.__brAudio = brAudio;
-const BR_TXT = { lg_welcome: "Welcome to the lobby! To join a derby, click an event in the Events list, then click Join. Or make your own with the gold Create button.", lg_practice: "Want to warm up? Click Hit Now to take some practice swings.", lg_official: "The Official DW Derby starts at 9 PM Eastern. Find it in the Events list and click Join.", lg_joined: "You're in! Waiting for the event creator to start the derby.", lg_too_late: "Sorry, this event has already started, so you can't join it. You can watch, or pick another event.", lg_host: "You made this event. When everyone is in, click Start.", lg_draft: "The draft is on. Pick your hitter when it's your turn.", lg_start: "The derby is starting. Get ready to hit!", lg_round_done: "Nice round! Waiting for the other hitters to finish.", lg_made_cut: "Congratulations, you made the next round!", lg_missed_cut: "Tough break, you didn't make the next round. Thanks for playing. Stick around and watch, or join another event.", lg_won_match: "You won your matchup! On to the next round.", lg_losers: "You lost this one, but you're not out. You drop to the losers bracket.", lg_out: "You've been knocked out. Thanks for playing!", lg_tied: "You're tied! Get ready for a hit-off.", lg_forfeit: "You were away from the event too long, so your round was forfeited.", lg_champ: "You won the derby! Congratulations, champ!", lg_over: "The derby is over. Check the final standings.", lg_mac: "Now the champion takes on Mike Macenko!", lg_mac_you: "You won the bracket! Now you take on Mike Macenko.", lg_chat_tip: "While you wait, say hi in the event chat.",
+const BR_TXT = { lg_welcome: "Welcome to the lobby! To join a derby, click an event in the Events list, then click Join. Or make your own with the gold Create button.", lg_practice: "Want to warm up? Click Hit Now to take some practice swings.", lg_official: "The Official DW Derby starts at 9 PM Eastern. Find it in the Events list and click Join.", lg_bye: "You got a bye in the bracket! You'll hit in the next round.", lg_joined: "You're in! Waiting for the event creator to start the derby.", lg_too_late: "Sorry, this event has already started, so you can't join it. You can watch, or pick another event.", lg_host: "You made this event. When everyone is in, click Start.", lg_draft: "The draft is on. Pick your hitter when it's your turn.", lg_start: "The derby is starting. Get ready to hit!", lg_round_done: "Nice round! Waiting for the other hitters to finish.", lg_made_cut: "Congratulations, you made the next round!", lg_missed_cut: "Tough break, you didn't make the next round. Thanks for playing. Stick around and watch, or join another event.", lg_won_match: "You won your matchup! On to the next round.", lg_losers: "You lost this one, but you're not out. You drop to the losers bracket.", lg_out: "You've been knocked out. Thanks for playing!", lg_tied: "You're tied! Get ready for a hit-off.", lg_forfeit: "You were away from the event too long, so your round was forfeited.", lg_champ: "You won the derby! Congratulations, champ!", lg_over: "The derby is over. Check the final standings.", lg_mac: "Now the champion takes on Mike Macenko!", lg_mac_you: "You won the bracket! Now you take on Mike Macenko.", lg_chat_tip: "While you wait, say hi in the event chat.",
   t1: "Here's a quick tour of the lobby.", t2: "Hit Now lets you take practice swings with any hitter, any time. It doesn't count in any event.", t3: "Create makes your own derby. You pick the format, the field, the ball and how many pitches, and other players can join.", t4: "This is the Events list. Click an event to see what it's about, then click Join to get in.", t5: "The gold banner is the Official DW Derby, every night at 9 PM Eastern. Winners qualify for the Championship.", t6: "Leaders shows the top players: wins, home runs, ratings and longest home runs. Click a title to see the top 100.", t7: "This list shows who's in the lobby right now. Click a name to see that player's event history.", t8: "Use the lobby chat to talk to everyone, find opponents, or invite people to your event.", t9: "Join lobby voice to talk with your microphone. You can mute yourself any time.", t10: "How to explains the keys and how to swing.", t11: "What's new shows the newest fields and rules.", t12: "If something goes wrong, click Report a problem and tell us what happened. The moderators will see it.", t13: "Have an idea? Put it in the Suggestion box.", t14: "Account is where you change your username or sign out.", t15: "Use this slider to turn me up or down, or mute me. Enjoy the derby!",
   e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
 /* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
@@ -2728,7 +2747,7 @@ function brPlay0(key) { return new Promise(res => { let done = false; const fin 
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
 let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
-async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; await brPlay(BRL.q.shift()); } } finally { brBusy = false; } }
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; const k = BRL.q.shift(); if (k === 'lg_round_done' && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
 /* volume slider + mute + tour button (lobby top bar and event top bar) */
@@ -2767,6 +2786,7 @@ setInterval(() => { try {
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
     if (!LS('sbTourDone')) { brTour(); return; }
     if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
+    if (brIsPhone() && brOnceDay('phone')) brSay('lg_phone', 'phone');   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
     BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
     try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
     return; }
@@ -2784,20 +2804,22 @@ setInterval(() => { try {
   if (!S.first) { S.first = 1; if (!inEv && ev.status === 'running') brSay('lg_too_late'); }
   if (!inEv || !mine.length) return;
   const r = st.round ?? -1;
-  if (ev.status === 'running' && r === 0 && once('start') && Date.now() - brEv.at < 60000) brSay('lg_start');
+  if (ev.status === 'running' && r === 0 && once('start') && Date.now() - brEv.at < 60000) brSay(st.cp && ((st.cp.waves || [])[0] || []).length && !((st.cp.waves || [])[0] || []).some(id => { const m = st.cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); }) ? (BRL.byeAt = Date.now(), 'lg_bye') : 'lg_start');   /* DW 12-19: a bye says so instead of 'the derby is starting' */
   /* forfeit */
   if (st.gf && mine.some(e => st.gf[e]) && once('gf' + skOf(st))) brSay('lg_forfeit');
   /* my round is done, others still going */
-  const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && once('rd' + skOf(st))) brSay('lg_round_done');
+  const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && st.status === 'hitting' && (st.alive || []).some(u => !mine.includes(u) && !(sc[u] || {}).done && !gfIs(st, u)) && once('rd' + skOf(st))) brSay('lg_round_done');   /* DW 12-19: it said 'waiting for the others' when he was the last one and the champion was already up */
   if (st.cp) { const cp = st.cp;
     /* DW 12-19: say "you won" as soon as both hitters in his game are done and the scores differ (before the round ends) */
     if (!st.mac && !st.tb && cp.kind !== 'compass') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || m.bye || !m.A || !m.B) continue; const me1 = mine.find(e => m.A === e || m.B === e); if (!me1) continue;
-      const a = sc[m.A], b = sc[m.B]; if (!a || !b || !a.done || !b.done || PTS(a) === PTS(b) || (st.gf && (st.gf[m.A] || st.gf[m.B]))) continue; const k = 'm' + m.id; if (brEv.m[k] || (PTS(a) > PTS(b) ? m.A : m.B) !== me1) continue; brEv.m[k] = 1;   /* a loss is still said when the bracket moves (losers bracket or out) */
-      if (!playing) brSay('lg_won_match'); }
+      const a = sc[m.A], b = sc[m.B]; if (!a || !b || !a.done || !b.done || PTS(a) === PTS(b) || (st.gf && (st.gf[m.A] || st.gf[m.B]))) continue; const k = 'm' + m.id; if (brEv.m[k] || playing) continue; brEv.m[k] = 1;   /* said once he is back at the bracket */
+      if ((PTS(a) > PTS(b) ? m.A : m.B) === me1) { brSay('lg_won_match'); continue; }
+      /* DW 12-19: a loss is said right away too: dropped to the losers bracket, or out */
+      if (cp.kind === 'rr') continue; try { const c2 = JSON.parse(JSON.stringify(cp)); c2.m[m.id].w = PTS(a) > PTS(b) ? 0 : 1; CP.cpResolve(c2); brSay(outIn(c2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }
     for (const m of cp.m || []) { const me1 = mine.find(e => m.A === e || m.B === e); if (!me1 || m.w == null) continue; const k = 'm' + m.id; if (brEv.m[k]) continue; brEv.m[k] = 1; if (Date.now() - brEv.at < 3000) continue;   /* only results that happen while he is here */
       const won = (m.w === 0 ? m.A : m.B) === me1, eid0 = eid;
       setTimeout(() => { try { if (!cur || cur.eid !== eid0) return; const st2 = (cur.data || {}).state || {}; if (cur.ev.status === 'done' || st2.champ || st2.mac) return;   /* the final: champ / derby over is said instead */
-        const cp2 = st2.cp || cp; if (won) { if (cp2.kind !== 'compass') brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
+        const cp2 = st2.cp || cp; if (m.bye) { if (!m.reset && Date.now() - (BRL.byeAt || 0) > 120000) { BRL.byeAt = Date.now(); brSay('lg_bye'); } return; } if (won) { if (cp2.kind !== 'compass') brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
     const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
     if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
   } else if (r !== brEv.r) { const was = brEv.r, wasIn = brEv.al !== false, alive = st.alive || [], nowIn = mine.some(e => alive.includes(e)); brEv.r = r; brEv.al = nowIn;
@@ -2904,3 +2926,53 @@ function grifWatch(id) { const sel = $(id); if (!sel || sel.__grif) return; sel.
   sel.__grifUpd = upd; setInterval(() => upd(false), 1000); }
 document.addEventListener('change', ev => { const t = ev.target; if (!t || (t.id !== 'cPark' && t.id !== 'prPark')) return; grifWatch(t.id); if (t.__grifUpd) t.__grifUpd(true); }, true);
 setInterval(() => { try { grifWatch('cPark'); grifWatch('prPark'); } catch (e) { } }, 1000);
+
+/* DW 12-19: drop a queued 'waiting for the others' line once the round or event is over */
+function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) || {}, ev = (cur && cur.ev) || {}; if (ev.status === 'done' || st.status !== 'hitting' || st.champ) return false; const sc = (d.scores || {})[skOf(st)] || {}; return (st.alive || []).some(u => !(sc[u] || {}).done && !gfIs(st, u)); } catch (e) { return true; } }
+
+BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";
+function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; return !standalone && (!!window.__lbMob || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)); } catch (e) { return false; } }
+
+/* DW 2026-12-19: "Whoever hits the 100,000th home run post their username and what they did in the chat every half hour for the rest of the day".
+   siteConfig/hrLive counts every event home run as it is hit (+1 each, transaction). The hitter whose +1 makes it 100,000 writes siteConfig/hr100k. */
+const HR_GOAL = 100000; let HR_LIVE = null, HR100K = null; const hrWatch = setInterval(() => { if (!me || !me.uid) return; clearInterval(hrWatch); try { onValue(ref(db, 'siteConfig/hrLive'), s => { HR_LIVE = s.val(); }); onValue(ref(db, 'siteConfig/hr100k'), s => { HR100K = s.val(); try { drawLChat(); } catch (e) { } }); } catch (e) { } }, 1000);   /* after sign-in (siteConfig needs it) */   /* keeps the counter cached so a transaction's first guess is right */
+function hrCount(eid, r, slot, hr, info) {
+  const k = 'sbHrC_' + eid + '_' + r + '_' + slot, had = Number(LS(k) || 0); if (!(hr > had) || HR_LIVE == null) return; LS(k, String(hr));
+  for (let i = had; i < hr; i++) runTransaction(ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => {
+    if (!res.committed || res.snapshot.val() !== HR_GOAL) return;
+    set(ref(db, 'siteConfig/hr100k'), { u: me.uid, n: me.name, h: info.h || '', ev: info.ev || '', eid, at: serverTimestamp() }).catch(() => { });
+  }).catch(() => { });
+}
+/* moderators' lobbies start the live count once (results total + home runs already on the boards of running events) */
+async function hrLiveInit() { try { if (!amMod() || SIM) return; const cur0 = (await get(ref(db, 'siteConfig/hrLive'))).val(); if (cur0 != null && cur0 >= 0) return;
+  const rs = (await get(ref(db, 'results'))).val() || {}; let hr = 0; for (const r of Object.values(rs)) for (const x of Object.values((r && r.rows) || {})) hr += (x && x.hr) | 0;
+  const evs = (await get(ref(db, 'events'))).val() || {}; for (const [eid, e] of Object.entries(evs)) { if (!e || e.status !== 'running') continue; const sc = (await get(ref(db, 'eventData/' + eid + '/scores'))).val() || {}; for (const [rk, rr] of Object.entries(sc)) { if (rk === 'draft') continue; for (const x of Object.values(rr || {})) hr += (x && x.hr) | 0; } }
+  await runTransaction(ref(db, 'siteConfig/hrLive'), v => v == null || v < 0 ? hr : undefined); } catch (e) { console.warn('hrLive', e && e.code); } }
+setTimeout(() => { hrLiveInit(); setInterval(hrLiveInit, 600000); }, 20000);
+/* chat line every half hour for the rest of that day (Eastern), shown locally to everyone in the lobby chat */
+function hr100kLine() { const x = HR100K; if (!x || !x.at) return null;
+  const day = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  if (day(Date.now()) !== day(x.at)) return null;
+  return '🎉 ' + x.n + ' hit the 100,000th home run in DW\'s Slowpitch 27' + (x.h ? ' with ' + x.h : '') + (x.ev ? ' in ' + x.ev : '') + '!'; }
+
+/* DW 2026-12-19: "I won my match it should show me advancing or if I lost dropping to the losers bracket when I am done": in the bracket picture a game counts as decided
+   as soon as both hitters are done and the points differ (no forfeit, no hit-off), before the rest of the round finishes. The real result is still written when the round ends. */
+function provWins(cp, curWave, hitting) { if (!hitting || curWave == null || curWave < 0 || cp.kind === 'compass' || cp.kind === 'rr') return;
+  const d = (cur && cur.data) || {}, st = d.state || {}; if (st.tb || st.mac) return; const sc = (d.scores || {})[skOf(st)] || {};
+  for (const id of (cp.waves || [])[curWave] || []) { const m = cp.m[id]; if (!m || m.w != null || !m.A || !m.B) continue;
+    const a = sc[m.A], b = sc[m.B]; if (!a || !b || !a.done || !b.done || PTS(a) === PTS(b)) continue;
+    if (st.gf && (st.gf[m.A] || st.gf[m.B])) continue; if (st.eh && st.eh[id]) continue;
+    m.w = PTS(a) > PTS(b) ? 0 : 1; m.prov = true; } }
+
+/* DW 2026-12-19: "auto start when you get to x amount of hitters ... but make sure nobody left": the host's lobby starts the event once N players are in and here.
+   Players who left the event page are taken out first (dropGone), so a gone player never holds a spot. */
+let autoStartBusy = false, autoStartSaid = '', autoReadyAt = 0, autoReadyKey = '';
+setInterval(async () => { try { if (autoStartBusy || !cur || !cur.ev || !cur.data || cur.ev.status !== 'open' || cur.ev.host !== me.uid) return;
+  const d = cur.data, cfg = d.config || {}, N = cfg.autoN | 0, st = d.state || {}; if (N <= 0 || (st.round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) return;
+  const us = Object.keys(d.players || {}); if (us.length < N) { autoReadyAt = 0; return; }
+  autoStartBusy = true;
+  if (us.some(u => goneU(u))) { autoReadyAt = 0; await dropGone(); autoStartBusy = false; return; }   /* someone left: free the spot, wait for the next player */
+  const key = us.sort().join(','); if (autoReadyKey !== key) { autoReadyKey = key; autoReadyAt = Date.now(); } if (Date.now() - autoReadyAt < 8000) { autoStartBusy = false; return; }   /* the same N players, all here, for 8 seconds */
+  const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && x.offsetParent && !x.disabled);
+  if (b) { if (autoStartSaid !== cur.eid) try { autoStartSaid = cur.eid; await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '🚀 ' + N + ' players are in: the event starts now.', at: serverTimestamp() }); } catch (e) { } b.click(); }
+  setTimeout(() => { autoStartBusy = false; }, 8000); } catch (e) { autoStartBusy = false; } }, 2000);
