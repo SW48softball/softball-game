@@ -572,7 +572,8 @@ function drawEvent0() {
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
     : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
-  if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB; }   /* DW 2026-12-16 */
+  if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
+    const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
@@ -653,7 +654,9 @@ async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cu
 const closeTried = {};
 setInterval(() => { try { if (me && me.name && amMod() && !playing && !cur && !$('vLobby').classList.contains('hide')) drawLobby(); } catch (e) { } }, window.__lbModTick || 30000);   /* re-check empty events even when nothing changes */
 async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTried[eid] < 120e3) return; closeTried[eid] = Date.now();
-  try { if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; if (Date.now() + srvOff - t < (window.__lbRunIdle || 420e3)) return; }
+  try { if (e.official) return;   /* DW 2026-12-18: his Official event (60 joined) was closed while they waited in the lobby: never auto-close an Official */
+    if (e.status === 'open') { const n = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}).length; if (n >= 2) return; }   /* people joined and are waiting in the lobby: not empty */
+    if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; if (Date.now() + srvOff - t < (window.__lbRunIdle || 420e3)) return; }
     if (e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
     await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Everyone left' });
     console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
@@ -2630,7 +2633,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 242, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 243, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
