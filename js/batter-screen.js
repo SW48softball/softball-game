@@ -614,7 +614,7 @@ let pitcherFrame = 0, pitcherAnim = null;          // {start, timeline}
 /* Fakes: the pitcher starts his motion and pulls back. 0-3 per pitch, fewer when behind in the count. */
 const FAKE_WEIGHTS = { ahead:[0.20,0.35,0.30,0.15], behind1:[0.45,0.35,0.20,0], behind2:[0.70,0.30,0,0] };
 function rollFakes(){
-  if(!FAKES_ON || window.__derbyOn || window.__bpOn) return 0;   /* DW 2026-12-02: derby pitchers just pitch */
+  if(!window.__dbFakes && (!FAKES_ON || window.__derbyOn || window.__bpOn)) return 0;   /* realpitch 2026-12-19: Hit Now's Pitcher fakes box */   /* DW 2026-12-02: derby pitchers just pitch */
   const diff = S.balls - S.strikes; // >0 means the pitcher is behind
   const w = diff>=2 ? FAKE_WEIGHTS.behind2 : diff===1 ? FAKE_WEIGHTS.behind1 : FAKE_WEIGHTS.ahead;
   let r=Math.random(); for(let i=0;i<4;i++){ r-=w[i]; if(r<0) return i; } return 0;
