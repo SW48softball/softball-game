@@ -708,7 +708,10 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
   const st = cur.data.state || {}, rk = skOf(st), k = cur.eid + '/' + rk + '/' + (st.t || ''); if (st.status !== 'hitting' || st.mac) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
   if (k !== nudgeK) { nudgeK = k; nudgeSince = 0; nudgeN = 0; nudgeAt = 0; }
   const sc = (cur.data.scores || {})[rk] || {}, al = st.alive || [], done = al.filter(x => (sc[x] || {}).done), wait = al.filter(x => !(sc[x] || {}).done), act = stillHitting().map(o => o.slot);
-  const stuck = done.length > 0 && wait.length > 0 && wait.every(x => !act.includes(x)) && Date.now() + srvOff - (st.t || 0) > (window.__lbNudgeAge || 75e3);
+  /* DW 2026-12-18: "It said as host I could move on ... But there was one guy still hitting" (Dingerkid123 at 10/12): anyone who has started the
+     round and isn't done counts as hitting unless his last swing was 2+ minutes ago, so only players who never started or stopped long ago trigger it */
+  const midRound = x => { const r = sc[x] || {}; if (!(r.sw > 0)) return false; const a = ACT[cur.eid + '/' + rk + '/' + x]; return !(a && Date.now() - a.last > 120e3); };
+  const stuck = done.length > 0 && wait.length > 0 && wait.every(x => !act.includes(x) && !midRound(x)) && Date.now() + srvOff - (st.t || 0) > (window.__lbNudgeAge || 75e3);
   if (!stuck) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
   if (!nudgeSince) nudgeSince = Date.now(); if (Date.now() - nudgeSince < (window.__lbNudgeHold || 30e3)) return;
   if (hb) hb.classList.add('pulseGo');
@@ -2627,7 +2630,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 241, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 242, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2748,7 +2751,7 @@ setInterval(() => { try {
     try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
     return; }
   BRL.lobbyAt = 0; if (!cur || !cur.ev || !cur.data) return; const eid = cur.eid, ev = cur.ev, d = cur.data, st = d.state || {}, pl = d.players || {};
-  if (!brEv || brEv.eid !== eid) brEv = { eid, at: Date.now(), r: st.round ?? -1, m: {}, s: {} };
+  if (!brEv || brEv.eid !== eid) brEv = { eid, at: Date.now(), r: st.round ?? -1, m: {}, s: {}, al: st.alive && (st.round | 0) > 0 ? myEntries(d).some(e => st.alive.includes(e)) : undefined };   /* already out when he arrives: no missed-cut call later */
   const S = brEv.s, once = k => { if (S[k]) return false; S[k] = 1; return true; };
   if (Date.now() - brEv.at < 1500 || modPeek === eid) return;
   const inEv = !!pl[me.uid] || myEntries(d).length > 0, isHost = ev.host === me.uid, mine = myEntries(d);
@@ -2773,7 +2776,9 @@ setInterval(() => { try {
         const cp2 = st2.cp || cp; if (won) { if (cp2.kind !== 'compass') brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
     const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
     if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
-  } else if (r !== brEv.r) { const was = brEv.r; brEv.r = r; if (was >= 0 && r > was && !st.mac) { const alive = st.alive || []; if (mine.some(e => alive.includes(e))) brSay('lg_made_cut'); else brSay('lg_missed_cut'); } }
+  } else if (r !== brEv.r) { const was = brEv.r, wasIn = brEv.al !== false, alive = st.alive || [], nowIn = mine.some(e => alive.includes(e)); brEv.r = r; brEv.al = nowIn;
+    /* DW 2026-12-18: "It should only do that the first time you get knocked out": missed-cut only when he was still in the round before */
+    if (was >= 0 && r > was && !st.mac && wasIn) { brSay(nowIn ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(nowIn ? 'made' : 'missed'); } }
   let champMe = !!(st.champU && own(st.champU) === me.uid); try { if (!champMe && ev.status === 'done') { const pl1 = finalPlaces(d, st); champMe = mine.some(e => pl1[e] === 1); } } catch (e) { }
   if (st.mac && once('mac')) brSay(champMe ? 'lg_mac_you' : 'lg_mac');
   if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over');
