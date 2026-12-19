@@ -2517,6 +2517,13 @@ function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.conf
   const fin = r + 1 === pl.length - 1, W = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
   return { txt: 'Top ' + n + ' make ' + (fin ? 'the finals' : 'round ' + (r + 2)), say: (n === 1 ? 'The top hitter makes ' : 'The top ' + n + ' make ') + (fin ? 'the finals' : 'round ' + (W[r + 2] || (r + 2))) + '.' }; } catch (e) { return null; } }
 
+/* brall 2026-12-19 (DW: "I don't want to hear the computer voice announcer unless he is saying someone's username. Every other word should be Brodie."):
+   a line the lobby says itself is cut into Brodie clips (phrases, numbers, distances; js/brphrases.js); only the usernames are said in the computer voice, in their turn. */
+const LB_HAS = (() => { const s = new Set(window.__BR_PH_KEYS || []); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 490; n++) s.add('ft_c_' + n); return s; })();
+function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
+  annBusy = brQuiet().then(async () => { for (const sg of segs) {
+    if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3'); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
+    else if (window.speechSynthesis) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const u = new SpeechSynthesisUtterance(sg.t); u.onend = f; u.onerror = f; speechSynthesis.speak(u); } catch (e) { f(); } setTimeout(f, sg.t.length * 95 + 2500); }); } }).catch(() => { }); }
 let annBusy = null; const saidRes = {}, ptsW = n => n + (n === 1 ? ' point' : ' points');
 function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur.data, st = d.state || {}; if (!st.cp || st.mac) return;
   const ME = (playing && playing.slot) || me.uid, mo = matchOf(ME); if (!mo) return;
@@ -2525,7 +2532,7 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const k = cur.eid + '|' + skOf(st) + '|' + mo.m.g; if (saidRes[k]) return; saidRes[k] = 1;
   const myN = ME === MACU ? MAC : me.name, txt = (pa > pb ? myN + ' beat ' + mo.name + ', ' + ptsW(pa) + ' to ' + pb : mo.name + ' beat ' + myN + ', ' + ptsW(pb) + ' to ' + pa) + '.';
   const w = gameWin(); if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
-  if (window.speechSynthesis && !window.__phOn) { const u = new SpeechSynthesisUtterance(txt); speechSynthesis.speak(u); } } catch (e) { } }
+  lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
 setInterval(resultSay, 500);
 /* DW 12-18: "in the tiebreaker we tied and it advanced me automatically ... the announcer should announce that": a hit-off that ends tied and is
    settled on the longest home run (11th hit-off, the big double-elim hit-off, round robin) gets its own call to both players. */
@@ -2538,10 +2545,10 @@ function longSay() { try { if (!cur || !cur.data) return; const d = cur.data, st
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa !== pb) return;
   const k = cur.eid + '|' + sk + '|' + id + '|long'; if (saidRes[k]) return; saidRes[k] = 1;
   const myN = ME === MACU ? MAC : me.name, la = a.long | 0, lb = b.long | 0, iWin = la !== lb ? la > lb : cp.seeds.indexOf(ME) < cp.seeds.indexOf(mo.o), wn = iWin ? myN : mo.name;
-  const txt = 'Still tied, ' + ptsW(pa) + ' each. ' + (la !== lb ? 'The longest home run breaks the tie. ' + wn + ' wins with a ' + Math.max(la, lb) + ' foot home run.' : 'The longest home runs are tied too, so ' + wn + ' moves on as the higher seed.');
+  const txt = 'Still tied, ' + ptsW(pa) + ' each. ' + (la !== lb ? 'The longest home run breaks the tie. ' + wn + ' wins with the longest home run, ' + Math.max(la, lb) + ' feet.' : 'The longest home runs are tied too, so ' + wn + ' moves on as the higher seed.');
   window.__lbLongSaid = txt; if (SIM) return;
   const w = gameWin(); if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
-  if (window.speechSynthesis && !window.__phOn) { const u = new SpeechSynthesisUtterance(txt); speechSynthesis.speak(u); } } catch (e) { } }
+  lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
 setInterval(longSay, 500);
 
 /* DW 2026-12-16: "Check my computer" runs a real test: it opens Hit Now (a practice hitter), waits for the pitches to start,

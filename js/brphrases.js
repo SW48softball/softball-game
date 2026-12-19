@@ -1,0 +1,45 @@
+/* brall 2026-12-19 (DW): "I don't want to hear the computer voice announcer unless he is saying someone's username. Every other word should be Brodie."
+   Shared by the game and the lobby: Brodie phrase clips and a splitter that turns any line into Brodie clips plus the words he has no clip
+   for (usernames), which the caller says in the computer voice in their turn.
+   window.__brSplit(text, has, extra) -> [{k:clipKey, t:text} | {t:text}]
+     has(key)  : true if that clip exists
+     extra     : optional array of [matchText, key] tried as well (whole sentences the caller knows) */
+(function(){
+  /* [what the line says, clip] (the clip may say it slightly differently, e.g. "first base" for "1st base") */
+  var PH=[
+    ["you're hitting as","ph_youre_hitting_as"],["and","ph_and"],["against","against"],
+    ["You get two warm-up swings before we start pitching.","ph_warmups"],
+    ["beat","ph_beat"],["points to","ph_points_to"],["point to","ph_point_to"],
+    ["Still tied,","ph_still_tied"],["points each.","ph_points_each"],["point each.","ph_point_each"],
+    ["The longest home run breaks the tie.","ph_longest_breaks"],["wins with the longest home run,","ph_wins_longest"],
+    ["The longest home runs are tied too, so","ph_longest_tied"],["moves on as the higher seed.","ph_higher_seed"],
+    ["The wind is blowing","ph_wind_blowing"],["miles per hour","ph_mph"],
+    ["out to center.","ph_w_out_to_center"],["out to right center.","ph_w_out_to_right_center"],["out to left center.","ph_w_out_to_left_center"],
+    ["out to right.","ph_w_out_to_right"],["out to left.","ph_w_out_to_left"],
+    ["across from left to right.","ph_w_across_from_left_to_right"],["across from right to left.","ph_w_across_from_right_to_left"],
+    ["in from left, toward the 1st base dugout.","ph_w_in_from_left_toward_the_first_base_dugout"],["in from right, toward the 3rd base dugout.","ph_w_in_from_right_toward_the_third_base_dugout"],
+    ["in from left.","ph_w_in_from_left"],["in from right.","ph_w_in_from_right"],["in from left center.","ph_w_in_from_left_center"],
+    ["in from right center.","ph_w_in_from_right_center"],["in from center.","ph_w_in_from_center"]
+  ];
+  window.__BR_PH=PH;
+  window.__BR_PH_KEYS=PH.map(function(x){ return x[1]; });
+  var slug=function(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
+  var norm=function(s){ return String(s).toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim(); };
+  var IDX=null, MAXN=1, XC=null, XI=null;
+  function index(extra){ var m={}; PH.concat(extra||[]).forEach(function(x){ var n=norm(x[0]); if(!n) return; if(!m[n]) m[n]=x[1]; MAXN=Math.max(MAXN,n.split(' ').length); }); return m; }
+  window.__brSplit=function(text, has, extra){ var out=[], buf='';
+    var ix=extra?(XC===extra?XI:(XI=index(extra),XC=extra,XI)):(IDX||(IDX=index()));
+    var w=String(text||'').split(/(\s+)/), toks=[]; for(var i=0;i<w.length;i++){ if(w[i].trim()) toks.push({raw:w[i], sp:(w[i+1]&&!w[i+1].trim())?w[i+1]:''}); }
+    var flush=function(){ if(buf.replace(/[\s.,!?;:'"-]+/g,'')) out.push({t:buf.trim()}); buf=''; };
+    var i=0; while(i<toks.length){ var hit=null, n, j, s, k;
+      for(n=Math.min(MAXN,toks.length-i); n>=1 && !hit; n--){ s=toks.slice(i,i+n).map(function(t){ return t.raw; }).join(' '); k=ix[norm(s)]; if(k && has(k)) hit={k:k,t:s,n:n}; }
+      if(!hit) for(n=Math.min(4,toks.length-i); n>=1 && !hit; n--){ s=toks.slice(i,i+n).map(function(t){ return t.raw; }).join(' '); var core=s.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
+          if(!core) continue; k='name_'+slug(core); if(has(k)) { hit={k:k,t:s,n:n}; break; } }
+      if(!hit){ var r=toks[i].raw, mm=/^(\d+)([.,!?]*)$/.exec(r), nx=toks[i+1]&&toks[i+1].raw;
+        if(mm && nx && /^feet[.!]?$/i.test(nx) && has('ft_c_'+mm[1])) hit={k:'ft_c_'+mm[1],t:r+' '+nx,n:2};
+        else if(mm && nx && /^points?[.!]$/i.test(nx) && has('pts_'+mm[1])) hit={k:'pts_'+mm[1],t:r+' '+nx,n:2};
+        else if(mm && has('num_'+(+mm[1]))) hit={k:'num_'+(+mm[1]),t:r,n:1}; }
+      if(hit){ flush(); out.push({k:hit.k,t:hit.t}); i+=hit.n; }
+      else { buf+=toks[i].raw+' '; i++; } }
+    flush(); return out; };
+})();
