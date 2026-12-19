@@ -102,7 +102,7 @@ function loadParkFile(){ if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PA
   window.__loadJS=window.__loadJS||function(path,ok,bad,n){ n=n||0; const d=window.document, sc=d.createElement('script'); sc.src=(window.__PARKS_BASE||'')+path+(n?('?r='+n+'_'+Date.now()):''); sc.onload=ok; sc.onerror=()=>{ sc.remove(); if(n<2){ setTimeout(()=>window.__loadJS(path,ok,bad,n+1), n?2000:800); } else bad(); }; d.head.appendChild(sc); };   /* DW 2026-11-23: retry before giving up */
   return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+(pp.indexOf('phone/')===0?window.__AV(pp):'?v=337'),   /* phonever: smaller park pictures on phones */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
 const FIELD_X0=-(PARK.fieldXW||300), FIELD_X1=PARK.fieldXW||300, FIELD_Y0=-60, FIELD_Y1=PARK.fieldY1||420;   // texture covers these feet (x right, y toward center field)
-const EYE_Y=PARK.CF+10, EYE_HALF_W=PARK_ID.startsWith('dea')?60:70,   /* DW 2026-11-19: Deaconess eye 10 ft shorter on each side */ EYE_H=48;   // batter's eye: 10 ft behind the 385 ft fence (DW)
+const EYE_Y=PARK.CF+10, EYE_HALF_W=PARK_ID.startsWith('dea')?60:/^tgt/.test(PARK_ID)?40:70,   /* DW 2026-11-19: Deaconess eye 10 ft shorter on each side */ EYE_H=48;   // batter's eye: 10 ft behind the 385 ft fence (DW)
 const FENCE_LINE=PARK.LF, FENCE_H=15;
 const POLE_D=s=>PARK.poleEach?(s<0?PARK.LF:PARK.RF):FENCE_LINE;   /* grif 2026-12-19 (DW): Griffith's right field pole stands at 320, not at the left field's 405 */   /* FENCE_H: the night park's wall, also the panel texture's height; fenceH(a) is the real wall at angle a */
 const fenceH = a => PARK.wallH(a);   // DW: 325 down the lines, 365 to the gaps, 385 to center
@@ -4836,11 +4836,11 @@ function grGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[
    through fl.tg (home-screen __dbLand); just for fun, no ratings. window.__tgReset() = fresh set (each new hitter), window.__tgLeft() = standing count. */
 const TG={ list:[], fx:[], dirty:false, resetAt:0, kids:!!PARK.tgKids, hud:null };
 const TG_TIER=[null,{r:300,s:46,lift:6,pts:10},{r:325,s:46,lift:4,pts:25},{r:350,s:44,lift:2,pts:50},{r:380,s:42,lift:0,pts:100}];   /* giant cut-outs: derby home runs here cross 300 ft 40-110 ft up and land 330-440 ft */
-const TG_SLOTS=[[-40,1],[-32,2],[-24,3],[-16,2],[-8,4],[0,3],[8,4],[16,2],[24,3],[32,2],[40,1]];
-const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['kraken','the kraken'],['@67','the six seven sign'],['@box','the mystery box'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster'],['ninja','the ninja']];
-const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['ninja','the ninja'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['slime','the slime monster'],['trex','the T-rex'],['shark','the shark'],['truck','the monster truck']];   /* the next wave after every target is down */
-const TG_MOVERS=PARK.tgKids?[{img:'ufo',name:'the UFO',r:288,hc:48,s:26,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:283,hc:54,s:28,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
-  :[{img:'@gold',name:'the golden bullseye',r:285,hc:46,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
+const TG_SLOTS=[[-43,1],[-36,2],[-28,3],[-20,2],[-12,4],[12,4],[20,2],[28,3],[36,2],[43,1]];   /* DW 2026-12-19: keep center clear for the batter's eye (80 ft wide) */
+const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['@67','the six seven sign'],['@box','the mystery box'],['kraken','the kraken'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster']];
+const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['ninja','the ninja'],['truck','the monster truck'],['trex','the T-rex'],['shark','the shark']];   /* the next wave after every target is down */
+const TG_MOVERS=PARK.tgKids?[{img:'ufo',name:'the UFO',r:288,hc:80,s:26,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:283,hc:92,s:28,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
+  :[{img:'@gold',name:'the golden bullseye',r:285,hc:78,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
 function tgLoadImg(n){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); const p='parks/tsmash/'+n+'.webp'; im.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); }); }
 function tgBadge(g,cx,cy,R,txt,fill){ g.save(); g.beginPath(); for(let k=0;k<20;k++){ const a=-Math.PI/2+k*Math.PI/10, rr=k%2?R*0.72:R; g.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } g.closePath();
   g.fillStyle=fill||'#ffd400'; g.fill(); g.lineWidth=R*0.12; g.strokeStyle='#111'; g.stroke(); g.fillStyle='#111'; g.textAlign='center'; g.textBaseline='middle';
@@ -5106,7 +5106,7 @@ async function build(){ await loadParkFile();
   function board(tex,x,y,w,h,base=BASE){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cutMat(tex)); m.position.copy(W(x,y,base+h/2)); m.lookAt(W(0,0,base+h/2)); scene.add(m); return m; }
   // batter's eye, center field: solid black, twice the old size
-  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.grf && !PARK.tgt){ const m=realBattersEye(); m.position.copy(W(0,EYE_Y,0)); m.lookAt(W(0,0,0)); scene.add(m); }
+  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.grf){ const m=realBattersEye(); m.position.copy(W(0,EYE_Y,0)); m.lookAt(W(0,0,0)); scene.add(m); }
   if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.grf && !PARK.tgt) scene.add(buildVideoBoard());
   try{ if(!VB.cardData && ROSTER._lineup){ const L=ROSTER._lineup, b=L[0], c=b.conf||{}, n=k=>Number(c[k])||0, f=v=>v>=1?v.toFixed(3):v.toFixed(3).slice(1), AB=n('AB'), PA=n('PA');   /* standalone page: leadoff man's card until the sandbox sends the live one */
       const obp=PA?(n('H')+n('BB'))/PA:0, slg=AB?(n('1B')+2*n('2B')+3*n('3B')+4*n('HR'))/AB:0;
@@ -5342,7 +5342,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
         v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; q[0]=p[0]; q[2]=p[2]; }
     }
     // DW: a home run that hits the batter's eye drops straight down behind the fence
-    if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.grf && !PARK.tgt && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
+    if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.grf && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
     /* DW: a ball that hits a foul pole (on the fence line, 45 ft tall) rings it and is a home run */
     if(!noFence && !poleHit && !foul && hf>FENCE_H*0.0 && hf<=(PARK.poleTop||45) && r>=150 && r<=440){   /* polesnd 2026-12-16: pole check at every park's line length (was 300-345 ft only, so Lasorda's 205 ft poles never rang) */ for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2;
         if(Math.hypot(xf-px,yf-py)<=0.6+0.16){ poleHit=true; if(!landed && hf>fenceH(sg*45)) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const nx=(xf-px), ny=(yf-py), nn=Math.hypot(nx,ny)||1, dot=(v[0]*nx+v[2]*ny)/nn, vh=Math.hypot(v[0],v[2])||1, edge=Math.abs(dot)/vh<0.5;   /* DW 2026-11-24 */
