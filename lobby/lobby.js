@@ -6,7 +6,7 @@
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
-         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo } from './fb/firebase-database.js';
+         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=470';
@@ -1177,7 +1177,7 @@ function postScore(row) {
   if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => setTimeout(() => { if (playing === me0) finishPlay(true); }, 5000)); }, 3500); }   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
-  const p = playing, row = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };
+  const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
   const tie = Q.get('simtie') && (!/[te]/.test(String(p.round)) || Q.get('simtieall')), slow = Q.get('simslow') && Q.get('simslow').split(',').includes(me.name) ? 1600 : 400;   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
   const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
@@ -2525,6 +2525,7 @@ setInterval(() => { if (!playing || playing.practice || playing.mac || playing.i
   const g0 = window.__lbGateShownAt || playing.t0 || 0, since = Math.max(playing.swAt || 0, g0); if (!since) return;
   if (Date.now() - since < (window.__lbSwFfMs || 45e3)) return;
   const k = playing.key + '|' + (playing.maxSw | 0); if (playing.ffWarned === k) return; playing.ffWarned = k; brSay('lg_swing_ff'); }, 1000);
+window.__lbDbg = () => ({ dismissed, rulesErr, playing: !!playing });
 window.__lbKey = () => (playing && !playing.practice ? playing.key : null);
 setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
@@ -2666,7 +2667,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 262, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 263, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2963,6 +2964,17 @@ async function hrLiveInit() { try { if (!amMod() || SIM) return; const cur0 = (a
   const evs = (await get(ref(db, 'events'))).val() || {}; for (const [eid, e] of Object.entries(evs)) { if (!e || e.status !== 'running') continue; const sc = (await get(ref(db, 'eventData/' + eid + '/scores'))).val() || {}; for (const [rk, rr] of Object.entries(sc)) { if (rk === 'draft') continue; for (const x of Object.values(rr || {})) hr += (x && x.hr) | 0; } }
   await runTransaction(ref(db, 'siteConfig/hrLive'), v => v == null || v < 0 ? hr : undefined); } catch (e) { console.warn('hrLive', e && e.code); } }
 setTimeout(() => { hrLiveInit(); setInterval(hrLiveInit, 600000); }, 20000);
+/* oldclean 2026-12-19 (DW yes: "build and test the cleanup idea"): the owner's lobby deletes the play-by-play of events created more than 30 days
+   ago (events/<eid>, eventData/<eid>, eventSecrets/<eid>, rp/<eid>). results/, Leaders, ratings (users, eloGot) and player stats are never touched.
+   Once a day, up to 300 events a run, one at a time. Never an event that is still running and was active in the last 6 hours. */
+async function oldClean() { try { if (!amOwner || (SIM && !Q.get('cleantest'))) return; const day = new Date().toISOString().slice(0, 10); if (LS('sbOldClean') === day && !Q.get('cleantest')) return;
+  const cut = Date.now() + srvOff - (window.__lbCleanDays != null ? window.__lbCleanDays : 30) * 864e5;
+  const s = await get(query(ref(db, 'events'), orderByChild('created'), endAt(cut), limitToFirst(300))); const ids = []; s.forEach(x => { const e = x.val() || {}; if (typeof e.created === 'number' && e.created <= cut) ids.push([x.key, e]); });
+  let n = 0; for (const [eid, e] of ids) { if (e.status === 'running') { let hb = 0; try { hb = Number((await get(ref(db, 'eventData/' + eid + '/hb'))).val()) || 0; } catch (x) { } if (Date.now() + srvOff - hb < 6 * 3600e3) continue; }
+    try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); n++; } catch (x) { console.warn('oldclean', eid, x && x.message); }
+    await new Promise(r => setTimeout(r, 150)); }
+  window.__lbCleaned = n; LS('sbOldClean', day); } catch (e) { console.warn('oldclean', e); } }
+setTimeout(() => { oldClean(); setInterval(oldClean, 3600e3); }, Q.get('cleantest') ? 8000 : 90000);
 /* chat line every half hour for the rest of that day (Eastern), shown locally to everyone in the lobby chat */
 function hr100kLine() { const x = HR100K; if (!x || !x.at) return null;
   const day = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
