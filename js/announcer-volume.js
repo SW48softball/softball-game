@@ -37,7 +37,7 @@ window.__BR_KEYS=["key4_note","key8_note","take_one","take_none","wu_go","wu_liv
   const ctx=()=>{ try{ return window.__sbAudio?window.__sbAudio():null; }catch(e){ return null; } };
   BR.has=k=>KEYS.has(k);
   BR.load=k=>{ if(BR.buf[k]) return Promise.resolve(BR.buf[k]); if(BR.prom[k]) return BR.prom[k]; const a=ctx(); if(!a||!KEYS.has(k)) return Promise.resolve(null);
-    BR.prom[k]=fetch((window.__PARKS_BASE||'')+BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab?new Promise(res=>a.decodeAudioData(ab,b=>res(b),()=>res(null))):null).then(b=>{ if(b) BR.buf[k]=b; else delete BR.prom[k]; return b; }).catch(()=>{ delete BR.prom[k]; return null; });
+    BR.prom[k]=fetch((window.__PARKS_BASE||'')+BASE+k+'.mp3?r=1219')   /* brall 2026-12-19: re-recorded clips (Dirby, nicknames), so no browser keeps an old copy */.then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab?new Promise(res=>a.decodeAudioData(ab,b=>res(b),()=>res(null))):null).then(b=>{ if(b) BR.buf[k]=b; else delete BR.prom[k]; return b; }).catch(()=>{ delete BR.prom[k]; return null; });
     return BR.prom[k]; };
   BR.preload=ks=>{ ks.forEach(k=>{ if(KEYS.has(k)) BR.load(k); }); };
 

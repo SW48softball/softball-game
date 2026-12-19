@@ -2719,7 +2719,7 @@ const BR_TXT = { lg_welcome: "Welcome to the lobby! To join a derby, click an ev
   e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
 /* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
 /* DW 12-19: Brodie's clip said "join it from the gold banner at the top" (the banner is under Hit Now); new clip under a new name so no browser plays a cached old one */
-const BR_FILE = { lg_official: 'lg_official2' };
+const BR_FILE = { lg_official: 'lg_official_d', lg_welcome: 'lg_welcome_d', lg_joined: 'lg_joined_d', lg_start: 'lg_start_d', lg_champ: 'lg_champ_d', lg_over: 'lg_over_d', t3: 't3_d', t5: 't5_d', t15: 't15_d' };   /* DW 12-19: Derby said DUR-bee ("Dirby" for Brodie): re-recorded under new names */
 function brPlay(key) { return brQuiet().then(() => brPlay0(key)); }
 function brPlay0(key) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; BRL.cur = null; res(); };
   window.__brLog = (window.__brLog || []).concat(key).slice(-40);
