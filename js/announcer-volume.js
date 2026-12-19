@@ -1,7 +1,7 @@
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=648'.slice(2); window.__gameVer=V;
+(function(){ const V='v=649'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -131,7 +131,7 @@ window.__BR_KEYS=["key4_note","key8_note","take_one","take_none","wu_go","wu_liv
      - 450 ft or more: "Fore... just playing through!", "We'll get that one on the way out!", "Hey Siri, find ball!", 1 in 20 each
      - Gap and Go Power key (5) homer: "Gap or gone!", 1 in 5
      - 420 ft or more: one of ten (Aaay, Boomer, Boowoop, Buzini, FDC, Shapoopie, To the moon, Watch it land, Yahtzee, Bang bang), 1 in 10 */
-  const HC420=[['hc_ay','Aaaaaaayyyyyyyy!'],['hc_boomer','BOOMERRRRR!'],['hc_boowoop','Boo-woop!'],['hc_buzini','Buuuuuzini!'],['hc_fdc','F! D! C!'],['hc_shapoopie','Shapoopie!'],['hc_moon','To the moon!'],['hc_watch','Watch it land!'],['hc_yahtzee','YAHTZEE!'],['hc_bangbang','BANG! BANG!']];
+  const HC420=[['hc_ay','Iyee!'],['hc_boomer','BOOMERRRRR!'],['hc_boowoop','Boo-woop!'],['hc_buzini','Bewzini!'],['hc_fdc','FDC!'],['hc_shapoopie','Shapoopie!'],['hc_moon','To the moon!'],['hc_watch','Watch it land!'],['hc_yahtzee','YAHTZEE!'],['hc_bangbang','BANG! BANG!']];
   const HC450=[['hc_fore','Fore! ... Just playing through!'],['hc_wayout',"We'll get that one on the way out!"],['hc_siri','Hey Siri, find ball!']];
   const HRN=new WeakMap();
   BR.special=function(D,carry){ try{ const d=D.st, p=d&&d.list&&d.list[d.i]; if(!p) return null; const R=Math.random;
