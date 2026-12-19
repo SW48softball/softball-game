@@ -4834,11 +4834,12 @@ function grGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[
    original cartoon cut-outs (parks/tsmash/<name>.webp: monster truck, T-rex, shark, robot, UFO, ninja, dragon...). Points go to the derby box
    through fl.tg (home-screen __dbLand); just for fun, no ratings. window.__tgReset() = fresh set (each new hitter), window.__tgLeft() = standing count. */
 const TG={ list:[], fx:[], dirty:false, resetAt:0, kids:!!PARK.tgKids, hud:null };
-const TG_TIER=[null,{r:295,s:38,lift:10,pts:10},{r:315,s:36,lift:7,pts:25},{r:335,s:34,lift:4,pts:50},{r:356,s:30,lift:2,pts:100}];   /* in this game most home runs land 320-370 ft and the very best ~415, so 356 ft is deep */
-const TG_SLOTS=[[-42,1],[-36,2],[-30,1],[-24,3],[-18,2],[-12,4],[-6,3],[0,4],[6,3],[12,4],[18,2],[24,3],[30,1],[36,2],[42,1]];
-const TG_KIDS=[['truck','the monster truck'],['slime','the slime monster'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['kraken','the kraken'],['ninja','the ninja'],['@box','the mystery box'],['@67','the six seven sign'],['rocket','the rocket'],['controller','the game controller'],['volcano','the volcano'],['pizza','the pizza'],['yeti','the yeti'],['zombie','the zombie']];
-const TG_MOVERS=PARK.tgKids?[{img:'ufo',name:'the UFO',r:330,hc:44,s:30,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:305,hc:56,s:34,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
-  :[{img:'@gold',name:'the golden bullseye',r:325,hc:40,s:22,a0:0,amp:24,per:9,bob:0,pts:150}];
+const TG_TIER=[null,{r:300,s:46,lift:6,pts:10},{r:325,s:46,lift:4,pts:25},{r:350,s:44,lift:2,pts:50},{r:380,s:42,lift:0,pts:100}];   /* giant cut-outs: derby home runs here cross 300 ft 40-110 ft up and land 330-440 ft */
+const TG_SLOTS=[[-40,1],[-32,2],[-24,3],[-16,2],[-8,4],[0,3],[8,4],[16,2],[24,3],[32,2],[40,1]];
+const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['kraken','the kraken'],['@67','the six seven sign'],['@box','the mystery box'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster'],['ninja','the ninja']];
+const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['ninja','the ninja'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['slime','the slime monster'],['trex','the T-rex'],['shark','the shark'],['truck','the monster truck']];   /* the next wave after every target is down */
+const TG_MOVERS=PARK.tgKids?[{img:'ufo',name:'the UFO',r:288,hc:48,s:26,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:283,hc:54,s:28,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
+  :[{img:'@gold',name:'the golden bullseye',r:285,hc:46,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
 function tgLoadImg(n){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); const p='parks/tsmash/'+n+'.webp'; im.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); }); }
 function tgBadge(g,cx,cy,R,txt,fill){ g.save(); g.beginPath(); for(let k=0;k<20;k++){ const a=-Math.PI/2+k*Math.PI/10, rr=k%2?R*0.72:R; g.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } g.closePath();
   g.fillStyle=fill||'#ffd400'; g.fill(); g.lineWidth=R*0.12; g.strokeStyle='#111'; g.stroke(); g.fillStyle='#111'; g.textAlign='center'; g.textBaseline='middle';
@@ -4866,17 +4867,22 @@ function tgCanvas(im,pts,kids,special){ let c;
 function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o), asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
   const tex=new THREE.CanvasTexture(t.cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
   const mat=new THREE.MeshBasicMaterial({map:tex, transparent:true, alphaTest:0.35, side:THREE.DoubleSide, fog:false});
-  const grp=new THREE.Group(), piv=new THREE.Group(), board=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),mat); board.position.y=t.h/2; piv.add(board); grp.add(piv);
+  const grp=new THREE.Group(), piv=new THREE.Group(), board=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),mat); board.position.y=t.h/2; piv.add(board); t.board=board; grp.add(piv);
   if(!t.mv){ const pm=new THREE.MeshLambertMaterial({color:0x5a3d1e}); for(const s of [-1,1]){ const ph=t.lift+t.h*0.45, p=new THREE.Mesh(new THREE.BoxGeometry(0.8,ph,0.8),pm); p.position.set(s*t.w*0.22,ph/2,-0.9); grp.add(p); } }
   piv.position.y=t.lift; t.grp=grp; t.piv=piv; t.mat=mat; scene.add(grp); tgPlace(t,performance.now()); return t; }
 function tgPos(t,T){ if(!t.mv) return {a:t.a, b:t.lift}; const s=T/1000*2*Math.PI/t.per+(t.ph||0); return {a:t.a0+t.amp*Math.sin(s), b:t.hc-t.h/2+t.bob*Math.sin(s*2.3)}; }
 function tgPlace(t,T){ const p=tgPos(t,T), ar=p.a*Math.PI/180, x=t.r*Math.sin(ar), y=t.r*Math.cos(ar); t.grp.position.copy(W(x,y,0)); t.grp.lookAt(W(0,0,0)); if(t.mv) t.piv.position.y=p.b; t.x=x; t.y=y; t.b=p.b; }
+async function tgWave(i,list,kids){ const [a,tier]=TG_SLOTS[i], T=TG_TIER[tier]; let im=null, sp=null, name='the '+T.pts+' point target', key='bull';
+  if(kids && list){ const [k,nm]=list[i]; name=nm; key=k; if(k[0]==='@') sp=k; else im=await tgLoadImg(k); }
+  const pts=sp==='@67'?67:T.pts, cv=tgCanvas(im,pts,kids && (im||sp),sp); return {pts,name,key,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height}; }
 async function tgBuild(){ const kids=TG.kids, add=[];
-  for(let i=0;i<TG_SLOTS.length;i++){ const [a,tier]=TG_SLOTS[i], T=TG_TIER[tier]; let im=null, sp=null, name='the '+T.pts+' point target', key='bull';
-    if(kids){ const [k,nm]=TG_KIDS[i]; name=nm; key=k; if(k[0]==='@') sp=k; else im=await tgLoadImg(k); if(!im && !sp){ sp=null; } }
-    const pts=sp==='@67'?67:T.pts, cv=tgCanvas(im,pts,kids && (im||sp),sp); add.push({a,tier,r:T.r,s:T.s*(sp==='@67'?1.05:1),lift:T.lift,pts,name,key,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height}); }
+  for(let i=0;i<TG_SLOTS.length;i++){ const [a,tier]=TG_SLOTS[i], T=TG_TIER[tier], w0=await tgWave(i,TG_KIDS,kids), waves=[w0]; if(kids) waves.push(await tgWave(i,TG_KIDS2,kids));
+    add.push(Object.assign({a,tier,r:T.r,s:T.s,lift:T.lift,waves,wave:0},w0)); }
   for(const m of TG_MOVERS){ let im=null; const sp=m.img[0]==='@'?m.img:null; if(!sp) im=await tgLoadImg(m.img); const cv=tgCanvas(im,m.pts,kids,sp); add.push(Object.assign({mv:true,key:m.img,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height,lift:0},m)); }
   TG.list=add.map(tgMake); tgHud(); }
+/* kids: after a clear the next set of characters rises */
+function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
+  const b=t.board; b.geometry.dispose(); b.geometry=new THREE.PlaneGeometry(t.w,t.h); b.position.y=t.h/2; t.mat.map.image=t.cv; t.mat.map.needsUpdate=true; }
 /* the first target the ball meets on its way out (its board, not the see-through parts of a cut-out); moving ones where they are at that moment */
 function tgFind(S,T0){ for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(Math.hypot(B.x,B.y)<240) continue;
     for(const t of TG.list){ if(t.hit) continue; const p=tgPos(t,T0+B.t*1000), ar=p.a*Math.PI/180, nx=Math.sin(ar), ny=Math.cos(ar), cx=t.r*nx, cy=t.r*ny;
@@ -4908,12 +4914,12 @@ function tgHud(){ try{ if(!window.document.getElementById('tgStyle')){ const s=d
   '.tgPop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:9000;pointer-events:none;text-align:center;font-family:Impact,"Arial Black",sans-serif;animation:tgPop 2.6s ease-out forwards;text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6)}'+
   '.tgPop b{display:block;font-size:110px;line-height:1;color:#ffd400;-webkit-text-stroke:4px #111}.tgPop span{display:block;font-size:44px;color:#fff;-webkit-text-stroke:2px #111;letter-spacing:1px}.tgPop i{display:block;font-style:normal;font-size:40px;color:#2bf0ff;-webkit-text-stroke:2px #111;margin-top:6px}'+
   '@keyframes tgPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}'+
-  '#tgHud{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:8000;pointer-events:none;background:rgba(10,14,22,.85);border:2px solid #ffd400;border-radius:12px;padding:3px 14px;font:800 15px Inter,system-ui,sans-serif;color:#fff;white-space:nowrap}#tgHud em{font-style:normal;color:#ffd400}';
+  '#tgHud{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:8000;pointer-events:none;background:rgba(10,14,22,.85);border:2px solid #ffd400;border-radius:12px;padding:1px 12px;font:800 13px Inter,system-ui,sans-serif;color:#fff;white-space:nowrap}#tgHud em{font-style:normal;color:#ffd400}';
   window.document.head.appendChild(s); }
   let h=window.document.getElementById('tgHud'); if(!h){ h=document.createElement('div'); h.id='tgHud'; window.document.body.appendChild(h); }
   const st=TG.list.filter(q=>!q.mv), up=st.filter(q=>!q.hit).length; h.innerHTML='🎯 '+(TG.kids?'TARGET SMASH KIDS':'TARGET SMASH')+' · <em>'+up+'</em> of '+st.length+' targets standing'; }catch(e){} }
 function tgRaise(all){ for(const t of TG.list){ if(!all && !t.gone) continue; t.hit=false; t.gone=false; t.hitAt=0; t.fell=false; t.popped=false; t.grp.visible=true; t.piv.rotation.set(0,0,0); t.mat.opacity=1; t.grp.position.y=0; t.riseAt=performance.now(); if(!t.mv) t.piv.position.y=t.lift; } TG.dirty=true; tgHud(); }
-window.__tgReset=()=>{ try{ TG.resetAt=0; tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
+window.__tgReset=()=>{ try{ TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
 window.__tgOn=!!PARK.tgt; window.__TG=TG; window.__tgFind=(S)=>tgFind(S,performance.now());   /* tests */
 window.__tgLeft=()=>TG.list.filter(q=>!q.mv && !q.hit).length;
 function tgFrame(now){ let busy=false;
@@ -4928,7 +4934,7 @@ function tgFrame(now){ let busy=false;
   for(let k=TG.fx.length-1;k>=0;k--){ const f=TG.fx[k], e=(now-f.t0)/1000, P=f.pts.geometry.attributes.position, dtf=1/60; busy=true;
     for(let j=0;j<f.vel.length;j++){ const v=f.vel[j]; v[1]-=20*dtf; P.array[j*3]+=v[0]*dtf; P.array[j*3+1]=Math.max(0.2,P.array[j*3+1]+v[1]*dtf); P.array[j*3+2]+=v[2]*dtf; } P.needsUpdate=true; f.pts.material.opacity=Math.max(0,1-e/2.6);
     if(e>2.6){ scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); TG.fx.splice(k,1); } }
-  if(TG.resetAt && now>=TG.resetAt){ TG.resetAt=0; tgRaise(false); busy=true; }
+  if(TG.resetAt && now>=TG.resetAt){ TG.resetAt=0; TG.waveN=(TG.waveN|0)+1; for(const t of TG.list) if(!t.mv) tgSetWave(t,TG.waveN); tgRaise(false); busy=true; }
   if(TG.dirty && !busy && !flight && !TG.resetAt){ TG.dirty=false; TG.refreshN=(TG.refreshN|0)+1; try{ if(window.__bgRefresh) for(const ms of [50,1500,4000]) setTimeout(()=>{ if(!flight) window.__bgRefresh(); },ms); }catch(e){} } }   /* the batter's picture of the park is redrawn without the fallen targets */
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
