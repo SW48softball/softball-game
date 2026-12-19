@@ -473,7 +473,7 @@ function rulesHtml(cfg, ev) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    'Host: ' + esc(ev.hostName), 'Hitter list: ' + (cfg.hitters || []).length + ' names'].filter(Boolean).join('<br>'); 
+    'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + '): ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
