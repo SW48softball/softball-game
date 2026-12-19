@@ -4211,8 +4211,23 @@ function aubPoles(){ const pm=new THREE.MeshLambertMaterial({color:0x5a4634}), t
   const P=[]; for(let i=1;i<tops.length;i++){ const A=tops[i-1], B=tops[i]; for(const [dz,ds] of [[0,-3.5],[0,3.5],[-1.6,0]]){ P.push(W(A[0],A[1],A[2]+dz),W(B[0],B[1],B[2]+dz)); void ds; } }
   for(let i=1;i<wire.length;i++) P.push(wire[i-1],wire[i]);
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineBasicMaterial({color:0x2a2a2a}))); }
+/* trees 2026-12-19 (DW: "get the real trees from the original griffith and auburn pics"): the trees are cut out of DW's own Griffith Stadium and
+   Auburn Park pictures (media/trees.js, loaded only for those two parks) and drawn as camera-facing picture cards, cheaper than the old ball-shaped
+   leaves. card: hgt = card height in tree sizes (x s ft), bot = card bottom above the ground (crown-only pictures get a trunk under them). */
+const TREES={ tex:{}, set:null, sets:{ aub:['a_big','a_top','a_b3l','a_b3r'], grif:['g_round','g_willow','g_round','g_round'] },
+  card:{ g_willow:{hgt:30,bot:0}, g_round:{hgt:22,bot:11}, a_big:{hgt:34,bot:12}, a_top:{hgt:27,bot:15}, a_b3l:{hgt:27,bot:15}, a_b3r:{hgt:25,bot:15} } };
+async function treesReady(set){ TREES.set=null; try{
+  if(!(window.__MEDIA||{}).tree_a_big) await new Promise(res=>window.__loadJS('media/trees.js'+window.__AV('media/trees.js'),res,res));
+  const M=window.__MEDIA||{}; for(const k of TREES.sets[set]){ if(!M['tree_'+k]) return; if(!TREES.tex[k]){ const t=await loadTex(M['tree_'+k]); t.generateMipmaps=true; TREES.tex[k]=t; } }
+  TREES.set=set; }catch(e){ console.error('trees',e); } }
+function treeCard(x,y,s,seed){ const r=mulberry(seed+77), L=TREES.sets[TREES.set], k=L[Math.floor(r()*L.length)%L.length], tex=TREES.tex[k], C=TREES.card[k];
+  const h=C.hgt*s*(0.92+r()*0.16), w=h*tex.image.width/tex.image.height, z0=C.bot*s;
+  if(z0>0){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.55*s,0.9*s,z0+h*0.35,6),AUB.trunkMat||(AUB.trunkMat=new THREE.MeshLambertMaterial({color:0x3b3026}))); tr.position.copy(W(x,y,(z0+h*0.35)/2)); scene.add(tr); }
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, alphaTest:0.45, transparent:false, toneMapped:false}));
+  sp.center.set(0.5,0); sp.scale.set(r()<0.5?-w:w,h,1); sp.position.copy(W(x,y,z0)); scene.add(sp);
+  aubOb(x,y,z0+h*0.25,z0+h,Math.max(12*s,w*0.8),Math.max(12*s,w*0.8),'leaves','a tree',{cyl:true}); }
 /* leafy summer tree */
-function aubTree(x,y,s,seed){ const r=mulberry(seed), trunk=new THREE.MeshLambertMaterial({color:0x4a3a2c}), H=14*s;
+function aubTree(x,y,s,seed){ if(TREES.set) return treeCard(x,y,s,seed); const r=mulberry(seed), trunk=new THREE.MeshLambertMaterial({color:0x4a3a2c}), H=14*s;
   const t=new THREE.Mesh(new THREE.CylinderGeometry(0.9*s,1.3*s,H,7),trunk); t.position.copy(W(x,y,H/2)); scene.add(t);
   const lv=AUB.leafMat||(AUB.leafMat=[0x3f6a2e,0x4f7a34,0x355e28,0x5a8a3c].map(c=>new THREE.MeshLambertMaterial({color:c, flatShading:true})));
   for(let k=0;k<6;k++){ const R=(7+r()*5)*s, m=new THREE.Mesh(new THREE.IcosahedronGeometry(R,1),lv[k%lv.length]); m.position.copy(W(x+(r()-0.5)*12*s,y+(r()-0.5)*12*s,H+R*0.55+r()*8*s)); m.rotation.set(r()*3,r()*3,r()*3); scene.add(m); }
@@ -4239,7 +4254,7 @@ function aubFoulStand(s,crowd){ const P0=s<0?WALLS.left[WALLS.left.length-1]:WAL
   const top=4+F.slope*F.dep; quad(pt(0,F.dep+1,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top+5),pt(0,F.dep+1,top+5),wood);   // back wall
   quad(pt(L,0.6,0),pt(L,F.dep+1,0),pt(L,F.dep+1,top+5),pt(L,0.6,4),wood);                                         // end wall at the outfield end
   return {P0,u,n,L}; }
-async function aubBuild(){ const r=mulberry(1924); AUB.obs=[]; AUB.wire=[];
+async function aubBuild(){ const r=mulberry(1924); AUB.obs=[]; AUB.wire=[]; await treesReady('aub');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x55703f); }catch(e){}
   // grass everywhere behind the fence
   const grassC=aubNoiseCanvas(256,256,'#5f8545',0.22,3), grassT=rTex(grassC), grass=new THREE.MeshLambertMaterial({map:grassT});
@@ -4707,7 +4722,7 @@ function grCapitol(a,R){ const [x,y]=f65P(a,R), mt=new THREE.MeshLambertMaterial
   const dome=new THREE.Mesh(new THREE.SphereGeometry(50,32,16,0,Math.PI*2,0,Math.PI/2),mt); dome.scale.set(1,1.3,1); dome.position.copy(W(x,y,186)); scene.add(dome);
   const lan=new THREE.Mesh(new THREE.CylinderGeometry(8,9,26,16),mt); lan.position.copy(W(x,y,262)); scene.add(lan);
   const st=new THREE.Mesh(new THREE.ConeGeometry(4,16,10),new THREE.MeshLambertMaterial({color:0x6d6a62})); st.position.copy(W(x,y,283)); scene.add(st); }
-async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[];
+async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[]; await treesReady('grif');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x5a7444); }catch(e){}
   { const grass=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#5f8545',0.22,3))}); aubGround(-62,62,()=>0.3,()=>900,0.05,grass,124,30);   // grass and yards behind the walls
     const street=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(512,256,'#77746e',0.22,5))}); aubGround(-9,9,()=>66,()=>98,0.08,street,24,34); }   // the street behind the houses in the notch
@@ -4730,7 +4745,7 @@ async function grBuild(){ const glowTex=makeGlow(), r=mulberry(1911); AUB.obs=[]
   for(const [a,off,s] of [[-7.6,22,1.9],[3.8,112,2.0],[-3.2,85,1.7],[9.5,60,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*17+off)); }
   // past right: frame houses, trees; brick rows further out
   [[24,60],[29,58],[34,60],[39,62],[44,64],[49,60],[54,64]].forEach(([a,off],i)=>aubHouse(a,off,26,32,32,hc[i%hc.length][0],hc[i%hc.length][1],90+i));
-  for(const [a,off,s] of [[20,40,1.7],[31.5,110,1.9],[42,105,2.1],[47.5,30,2.2],[52,95,1.8],[26.5,130,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*13+off)); }
+  for(const [a,off,s] of [[24.5,40,1.5],[31.5,110,1.9],[42,105,2.1],[47.5,30,2.2],[52,95,1.8],[26.5,130,1.6]]){ const [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,s,Math.round(a*13+off)); }
   for(let k=0;k<12;k++){ const a=-12+k*6.5+r()*3, off=a<-6?260+r()*80:170+r()*120; aubBuilding(a,off,50+r()*40,40,32+r()*26,200+k,['#8a3e2e','#a88d6c','#7c5a46','#b8a07c','#6e5f55','#9a4a36'][k%6]); }
   for(let k=0;k<10;k++){ const a=-40+k*9+r()*4, off=700+r()*300; aubBuilding(a,off,80+r()*60,60,50+r()*50,300+k,['#8c8a86','#a59a88','#76706a','#9a8e80'][k%4],{name:'a building'}); }
   for(let k=0;k<26;k++){ const a=-56+k*4.4+r()*2, off=300+r()*280, [x,y]=f65P(a,GR.R(a)+off); aubTree(x,y,1.3+r()*0.6,900+k); }

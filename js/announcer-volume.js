@@ -1,7 +1,7 @@
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=650'.slice(2); window.__gameVer=V;
+(function(){ const V='v=655'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -161,6 +161,7 @@ window.__BR_KEYS=["key4_note","key8_note","take_one","take_none","wu_go","wu_liv
     it.forEach(x=>BR.q.push({keys:x.keys,text:x.text})); if(!BR.cur){ BR.cur={pending:1}; playNext(); } return true; };
   if(SS){
     SS.speak=function(u){ try{ if(!derby() && u && !u.__br && BR.active() && BR.gplay(u)) return; }catch(e){ console.error('brodie game',e); }
+      try{ if(derby() && window.__dbReal && u && !u.__br && BR.active() && window.__dbCallRe && window.__dbCallRe.test(String(u.__orig||u.text||''))){ const it=BR.gmap(u.__orig||u.text).filter(x=>x.keys.length); if(it.length){ BR.mood=false; it.forEach(x=>BR.q.push({keys:x.keys,text:x.text})); if(!BR.cur){ BR.cur={pending:1}; playNext(); } } return; } }catch(e){ console.error('brodie real',e); }   /* realpitch 2026-12-19: Hit Now real pitching uses his game pitch calls; a sentence with no Brodie clip is skipped, never the browser voice (DW rule 12-19) */
       try{ if(derby() && u && !u.__br){ let text=String(u.__orig||u.text||'').replace(/(Projected )?(\d+) feet\.\s*/g,(m0,p0,n0)=>+n0<300?'':m0).trim(); const fl=window.__lastFl;   /* DW: never a distance under 300 ft */
           const landing=HRW.test(text) && fl && fl.__brLive && !fl.__brLanded && /feet|Moneyball|points|Off the|Over|Into the/.test(text);
           if(landing){ fl.__brLanded=true; BR.mood=!!fl.__brX; if(fl.__brSaid) text=text.replace(HRW,''); if(fl.__brStk>=2) text=(text+' '+STK_T[Math.min(7,fl.__brStk)]).trim(); if(fl.__brLead) text=(text+' And he takes the lead!').trim(); }
