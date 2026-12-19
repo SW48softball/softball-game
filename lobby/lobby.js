@@ -2581,13 +2581,37 @@ function longSay() { try { if (!cur || !cur.data) return; const d = cur.data, st
   if (!(lv >= TB_MAX || big || cp.kind === 'rr')) return;
   const sc = (d.scores || {})[sk] || {}, a = sc[ME], b = sc[mo.o]; if (!a || !b || !a.done || !b.done) return;
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa !== pb) return;
-  const k = cur.eid + '|' + sk + '|' + id + '|long'; if (saidRes[k]) return; saidRes[k] = 1;
+  const k = cur.eid + '|' + sk + '|' + id + '|long'; if (saidRes[k]) return; saidRes[k] = 1; LS('sbLostLong_' + cur.eid + '_' + id, '1');   /* lostlong: said here, not again in the main lobby */
   const myN = ME === MACU ? MAC : me.name, la = a.long | 0, lb = b.long | 0, iWin = la !== lb ? la > lb : cp.seeds.indexOf(ME) < cp.seeds.indexOf(mo.o), wn = iWin ? myN : mo.name;
   const txt = 'Still tied, ' + ptsW(pa) + ' each. ' + (la !== lb ? 'The longest home run breaks the tie. ' + wn + ' wins with the longest home run, ' + Math.max(la, lb) + ' feet.' : 'The longest home runs are tied too, so ' + wn + ' moves on as the higher seed.');
   window.__lbLongSaid = txt; if (SIM) return;
   const w = gameWin(); if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
 setInterval(longSay, 500);
+/* lostlong 2026-12-19 (DW): "when a person loses a tie breaker by longest brodie needs to tell them why they lost even if they went to the lobby".
+   In the main lobby, every 6 s: events he is in; a game of his that was tied, went to a hit-off that ended tied and was settled on the longest home run
+   (or the higher seed), and he lost -> Brodie tells him. Said once per game (LS). On the event page longSay already says it to both. */
+function lostLongTxt(d, st, m, mySlot) { try { const cp = st.cp, opp = m.A === mySlot ? m.B : m.A, last = (m.tbs || [])[m.tbs.length - 1]; if (!last || last[0] !== last[1] || m.ff) return null;
+  const myW = (m.w === 0 ? m.A : m.B) === mySlot; if (myW) return null;
+  /* the last hit-off's scores: the newest score key where both are done with these points */
+  /* hit-off score keys: <round>t<level> or <round>e<game id>_<level>; take the highest level where both are done with these points */
+  let la = 0, lb = 0, n = 0, best = -1; for (const [rk, rr] of Object.entries(d.scores || {})) { if (!rr) continue; const mt = /^\d+t(\d+)$/.exec(rk) || new RegExp('^\\d+e' + m.id + '_(\\d+)$').exec(rk); if (!mt) continue;
+    const a = rr[mySlot], b = rr[opp]; if (!a || !b || !a.done || !b.done || PTS(a) !== last[0] || PTS(b) !== last[0]) continue; const lv = +mt[1]; n = 1; if (lv > best) { best = lv; la = a.long | 0; lb = b.long | 0; } }
+  const myN = mySlot === MACU ? MAC : me.name, oN = ((d.players || {})[opp] || {}).name || 'your opponent';
+  if (n === 1 && la !== lb) return myN + ', ' + 'you lost the tie on the longest home run. ' + oN + ' wins with the longest home run, ' + lb + ' feet.' + (la >= 300 ? ' Yours went ' + la + ' feet.' : '');
+  if (n === 1 && la === lb) return myN + ', you lost the tie. The longest home runs are tied too, so ' + oN + ' moves on as the higher seed.';
+  return myN + ', you lost the tie on the longest home run.'; } catch (e) { return null; } }
+window.__lbLostLongTxt = lostLongTxt;
+async function lostLongCheck() { try { if (!me || !me.uid || cur || playing || window.__phOn || (SIM && !Q.get('lltest'))) return;
+  const evs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && (e.status === 'running' || e.status === 'done')).slice(0, 15);
+  for (const [eid, e] of evs) { let inIt = null; try { inIt = (await get(ref(db, 'eventData/' + eid + '/players/' + me.uid))).val(); } catch (x) { } if (!inIt) continue;
+    const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}, cp = st.cp; if (!cp || st.mac) continue;
+    const ms = (Array.isArray(cp.m) ? cp.m : Object.values(cp.m || {})).filter(m => m && m.w != null && m.tb === 'hitoff' && !m.ff && (own(m.A) === me.uid || own(m.B) === me.uid));
+    for (const m of ms) { const mySlot = own(m.A) === me.uid ? m.A : m.B, k = 'sbLostLong_' + eid + '_' + m.id; if (LS(k)) continue;
+      const last = (m.tbs || [])[m.tbs.length - 1]; if (!last || last[0] !== last[1] || (m.w === 0 ? m.A : m.B) === mySlot) { LS(k, '1'); continue; }
+      const d = { players: (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, scores: (await get(ref(db, 'eventData/' + eid + '/scores'))).val() || {} };
+      const txt = lostLongTxt(d, st, m, mySlot); LS(k, '1'); if (!txt) continue; window.__lbLostLongSaid = txt; if (!SIM || Q.get('lltest')) lbBrodieSay(txt); return; } } } catch (e) { } }
+setInterval(lostLongCheck, 6000);
 
 /* DW 2026-12-16: "Check my computer" runs a real test: it opens Hit Now (a practice hitter), waits for the pitches to start,
    runs the game's own 6-second smoothness check, closes the game and shows the result here, with Light graphics to tick.

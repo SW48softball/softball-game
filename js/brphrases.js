@@ -11,7 +11,7 @@
     ["You get two warm-up swings before we start pitching.","ph_warmups"],
     ["beat","ph_beat"],["points to","ph_points_to"],["point to","ph_point_to"],
     ["Still tied,","ph_still_tied"],["points each.","ph_points_each"],["point each.","ph_point_each"],
-    ["The longest home run breaks the tie.","ph_longest_breaks"],["wins with the longest home run,","ph_wins_longest"],
+    ["The longest home run breaks the tie.","ph_longest_breaks"],["you lost the tie on the longest home run.","ph_lost_tie_longest"],["you lost the tie.","ph_lost_tie"],["Yours went","ph_yours_went"],["wins with the longest home run,","ph_wins_longest"],
     ["The longest home runs are tied too, so","ph_longest_tied"],["moves on as the higher seed.","ph_higher_seed"],
     ["The wind is blowing","ph_wind_blowing"],["miles per hour","ph_mph"],
     ["out to center.","ph_w_out_to_center"],["out to right center.","ph_w_out_to_right_center"],["out to left center.","ph_w_out_to_left_center"],
