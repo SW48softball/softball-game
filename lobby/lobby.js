@@ -2217,7 +2217,7 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
    usernames = registered) and saves siteConfig/stats; everyone else just reads that one small record. Needs the rules clause siteConfig/stats. */
-let lbLdK = 'today';
+let lbLdK = 'week';   /* DW 12-19: default this week */
 function lbLdDraw() { const box = $('lbLdRows'); if (!box) return; const L = (SITE && SITE.ld) || null, rows = (L && L[lbLdK]) || [];
   const h = !L ? 'Loading…' : !rows.length ? (lbLdK === 'today' ? 'No home runs yet today.' : 'Nothing yet this week.') : rows.map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + esc(r[0]) + '</span><b>' + (r[1] | 0) + (lbLdK === 'wins' ? (r[1] === 1 ? ' win' : ' wins') : ' HR') + '</b></div>').join('');
   if (box.innerHTML !== h) box.innerHTML = h; box.classList.toggle('muted', !rows.length);
