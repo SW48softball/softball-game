@@ -240,7 +240,7 @@ function enterLobby() {
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
   modWatch();
-  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { c.push(x.val()); }); lChatAll = c; drawLChat(); });
+  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { const v = x.val(); if (v) c.push({ ...v, _p: 'lobbyChat/' + x.key }); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
@@ -979,7 +979,7 @@ $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur
   push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
-function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.values((cur && cur.data.chat) || {}).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
+function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
   const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); $('chat').scrollTop = 1e6; }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
@@ -2215,7 +2215,7 @@ $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameTy
   show('mBp', false); window.open('../index.html?home=0&bp=1&v=' + Date.now().toString(36), '_blank'); };
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
-function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
@@ -2626,7 +2626,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 239, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 240, NOTE_ID = 'fields-2026-12-18', NOTE_AT = Date.UTC(2026, 11, 18, 15, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2803,22 +2803,23 @@ async function bcSend(b) { if (!b || b.size < 600) return; BC.sending = true; bc
   try { const d = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); });
     if (d.length > 400000) throw new Error('too long');
     const k = push(ref(db, 'bcast')).key; BC.seen[k] = 1;
-    await set(ref(db, 'bcast/' + k), { a: d, u: me.uid, by: me.name, at: serverTimestamp() });
+    const e = bcEid(); if (!e) throw new Error('not official');
+    await set(ref(db, 'bcast/' + k), { a: d, u: me.uid, by: me.name, e, at: serverTimestamp() });
     let ks = []; try { ks = JSON.parse(LS('sbBcKeys') || '[]'); } catch (e) { } ks.push(k); while (ks.length > 3) remove(ref(db, 'bcast/' + ks.shift())).catch(() => { }); LS('sbBcKeys', JSON.stringify(ks));
-    bcToast('📣 Sent. Everyone in the lobby hears it now.');
-  } catch (e) { bcToast(String(e && e.message).includes('too long') ? 'Too long to send. Keep it under 30 seconds.' : 'Could not send (the new Firebase rules are not published yet).'); }
+    bcToast('📣 Sent. Everyone in this event hears it now.');
+  } catch (e) { bcToast(String(e && e.message).includes('not official') ? 'Only works inside your Official event.' : String(e && e.message).includes('too long') ? 'Too long to send. Keep it under 30 seconds.' : 'Could not send (the new Firebase rules are not published yet).'); }
   BC.sending = false; bcDraw(); }
 function bcToast(t) { let c = $('bcToast'); if (!c) { c = document.createElement('div'); c.id = 'bcToast'; document.body.appendChild(c); } c.textContent = t; c.style.display = ''; clearTimeout(c.__t); c.__t = setTimeout(() => { c.style.display = 'none'; }, 4000); }
 function bcSnap(s) { const v = s.val() || {}, E = Object.entries(v);
   if (BC.first) E.slice(0, -1).forEach(([k]) => { BC.seen[k] = 1; });   /* on arrival: only the newest */
   for (const [k, m] of E) { if (BC.seen[k]) continue; BC.seen[k] = 1;
-    if (!m || typeof m.a !== 'string' || m.u === (me && me.uid)) continue;
+    if (!m || typeof m.a !== 'string' || m.u === (me && me.uid) || !m.e || !cur || cur.eid !== m.e) continue;   /* DW: only inside his Official event */
     if (BC.first && !(typeof m.at === 'number' && Math.abs(Date.now() - m.at) < 45000)) continue;   /* on arrival: only a clip from the last 45 s */
-    BC.q.push({ k, a: m.a, by: m.by || 'DW', t: Date.now() }); }
+    BC.q.push({ k, a: m.a, by: m.by || 'DW', e: m.e, t: Date.now() }); }
   BC.first = false; bcPump(); }
 window.__bcSnap = bcSnap;
 async function bcPump() { if (BC.busy) return; BC.busy = true;
-  try { while (BC.q.length) { BC.q = BC.q.filter(c => Date.now() - c.t < 180000); if (!BC.q.length) break;
+  try { while (BC.q.length) { BC.q = BC.q.filter(c => Date.now() - c.t < 180000 && cur && cur.eid === c.e); if (!BC.q.length) break;
       if (playing && !playing.practice) { await new Promise(r => setTimeout(r, 1500)); continue; }   /* hitting: after the turn */
       const c = BC.q.shift(); await brQuiet(8000); await bcPlay(c); } } finally { BC.busy = false; } }
 function bcPlay(c) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; bcCap(null); BC.cur = null; res(); };
@@ -2835,6 +2836,19 @@ function bcCap(html, stop) { let c = $('bcCap'); if (!html) { if (c) c.remove();
     + '#bcCap{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9001;max-width:min(640px,92vw);background:#0f1722;border:2px solid #3fbf6a;border-radius:12px;padding:8px 12px 8px 16px;color:#fff;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}#bcCap b{color:#7dffa8}'
     + '#bcToast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9002;background:#1d6b3a;color:#fff;border-radius:10px;padding:8px 14px;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}';
   document.head.appendChild(st); }
-setInterval(() => { const show = amOwner && !SIM;
-  document.querySelectorAll('.brCtl').forEach(c => { const has = c.previousElementSibling && c.previousElementSibling.classList.contains('bcCtl');
+/* DW 2026-12-18: "I only want it inside the OFFICIAL Events that I create": the button shows only on the event page of an Official event he made */
+function bcEid() { const ev = cur && cur.ev; return amOwner && ev && ev.official && (ev.by || ev.host) === me.uid ? cur.eid : null; }
+setInterval(() => { const show = !!bcEid() && !SIM;
+  document.querySelectorAll('#vEvent .brCtl').forEach(c => { const has = c.previousElementSibling && c.previousElementSibling.classList.contains('bcCtl');
     if (show && !has) { c.before(bcCtl()); bcDraw(); } else if (!show && has) c.previousElementSibling.remove(); }); }, 1000);
+
+/* DW 2026-12-18: "Allow moderators to delete chat comments by right clicking and selecting delete" (lobby chat and event chat; rules already let owner/mods delete) */
+function chatMenuOff() { const m = $('chatDelMenu'); if (m) m.remove(); }
+document.addEventListener('contextmenu', e => { const line = e.target.closest && e.target.closest('#lChat [data-cp], #chat [data-cp]'); if (!line || !amMod()) return;
+  e.preventDefault(); chatMenuOff(); const p = line.dataset.cp, m = document.createElement('div'); m.id = 'chatDelMenu';
+  m.style.cssText = 'position:fixed;z-index:9500;background:#0f1722;border:1px solid #ff6b5e;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.6);left:' + Math.min(e.clientX, innerWidth - 190) + 'px;top:' + Math.min(e.clientY, innerHeight - 50) + 'px';
+  m.innerHTML = '<button type="button" class="red" style="padding:6px 12px;font-size:14px">🗑 Delete message</button>';
+  m.querySelector('button').onclick = () => { chatMenuOff(); line.style.opacity = '.35'; remove(ref(db, p)).then(() => { window.__chatDel = (window.__chatDel || 0) + 1; }).catch(() => { line.style.opacity = ''; toast('Could not delete that message.'); }); };
+  document.body.appendChild(m); });
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#chatDelMenu')) chatMenuOff(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') chatMenuOff(); });
