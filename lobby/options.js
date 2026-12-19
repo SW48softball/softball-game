@@ -239,6 +239,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"
 ],
 [
+"grif",
+"Griffith Stadium 1958 (LF-405, LC-391, CF-421, RC-373, RF-320)"
+],
+[
 "houReal",
 "Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"
 ],
