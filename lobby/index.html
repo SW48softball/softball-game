@@ -215,6 +215,34 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 .offRem{margin:6px 0;padding:5px 8px;border:1px solid #ffd13a;border-radius:6px;background:rgba(255,209,58,.12);color:#ffe27a;font-size:13px}
 .wnF{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wnF .fLink{width:150px;font-size:11px;line-height:1.25;cursor:zoom-in;text-decoration:none}.wnF img{width:150px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ffd13a;display:block;margin-bottom:2px}
 </style>
+<style>/* lbnew 2026-12-19 (DW "Build it now"): full-width lobby, 3 columns on big screens, fewer on laptop/iPad, one on phones */
+#vLobby.wrap{max-width:none;padding:14px 22px 30px}
+#vLobby #tabRow{margin:10px 0 14px;padding:4px 6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto;flex-wrap:nowrap}
+#vLobby #tabRow button{white-space:nowrap;text-decoration:none!important;border-radius:7px!important;padding:7px 12px!important}
+#vLobby #tabRow button:hover{background:var(--panel2)!important}
+#vLobby #tabRow .linkBtn{color:var(--dim)!important;font-weight:400;font-size:14px}
+#vLobby .lbCols{display:grid;grid-template-columns:340px minmax(0,720px) minmax(0,1fr);gap:16px;align-items:start}
+#vLobby .lbL>.card{padding:12px}#vLobby .lbL>.card+.card{margin-top:14px}
+#vLobby .lbL #offPromo{margin:0!important}
+#vLobby #lbStatC:empty{display:none}
+#vLobby #lbStatC #siteStats{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;background:none;border:0}
+#vLobby #lbStatC #siteStats span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}
+#vLobby #lbStatC #siteStats b{color:var(--gold);font-size:22px;font-family:"Barlow Condensed",system-ui,sans-serif}
+#vLobby .ldr{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}#vLobby .ldr button{font-size:12px;padding:3px 9px}#vLobby .ldr button.on{border-color:var(--gold);color:var(--gold)}
+#vLobby .lr{display:flex;gap:8px;padding:4px 0;border-top:1px solid #1a2636;font-size:14px}#vLobby .lr:first-child{border-top:0}
+#vLobby .lr i{font-style:normal;color:var(--dim);width:18px}#vLobby .lr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vLobby .lr b{color:var(--gold)}
+#vLobby #edgeNote{margin-top:6px!important}
+.fmtP{color:#ffd13a;animation:fmtPulse 1.6s ease-in-out infinite}@keyframes fmtPulse{0%,100%{opacity:1;text-shadow:0 0 0 transparent}50%{opacity:.75;text-shadow:0 0 8px #ffd13a}}
+#vLobby .evAct{display:inline-flex;flex-direction:column;align-items:center;gap:2px}#vLobby .evAct small{font-size:11px;color:var(--dim);white-space:nowrap}
+#vLobby .lbR .people{max-height:240px;overflow:auto}
+@media (max-width:1600px){#vLobby .lbCols{grid-template-columns:280px minmax(0,580px) minmax(0,1fr)}}
+@media (max-width:1250px){#vLobby .lbCols{grid-template-columns:250px minmax(0,500px) minmax(300px,1fr)}}
+@media (max-width:1024px) and (min-width:821px){#vLobby .lbCols{grid-template-columns:minmax(0,1fr) 300px}#vLobby .lbL{display:contents}
+ #vLobby .lbL>.card+.card{margin-top:0}#vLobby .lbOffC{grid-column:1;grid-row:1}#vLobby .lbMid{grid-column:1;grid-row:2}#vLobby .lbR{grid-column:2;grid-row:1/span 5}
+ #vLobby .lbStatC{grid-column:1;grid-row:3}#vLobby .lbLdC{grid-column:1;grid-row:4}#vLobby .lbPcC{grid-column:1;grid-row:5}}
+@media (max-width:820px){#vLobby.wrap{padding:10px 10px 24px}#vLobby .lbCols{display:flex;flex-direction:column;gap:12px;align-items:stretch}#vLobby .lbCols>*,#vLobby .lbL>.card{width:auto;max-width:none}#vLobby .lbL{display:contents}
+ #vLobby #lChat{height:320px!important;min-height:0!important;flex:none!important}#vLobby .lbL>.card+.card{margin-top:0}#vLobby .lbOffC{order:-2}#vLobby .lbMid{order:-1}#vLobby .lbR{order:1}#vLobby .lbStatC{order:2}#vLobby .lbLdC{order:3}#vLobby .lbPcC{order:4}}
+</style>
 </head>
 <body>
 <div id="loading">Connecting to the lobby…</div>
@@ -243,17 +271,21 @@ a.pcard{color:inherit;text-decoration:underline dotted rgba(255,255,255,.35);tex
 <!-- 2. lobby -->
 <div id="vLobby" class="wrap hide">
   <div class="top"><div class="ttl" style="flex:1"><h1 style="line-height:1.05">DW's Slowpitch 27</h1><div class="cond" style="font-size:22px;color:#e9eef5;letter-spacing:.5px;margin-top:2px">Home Run Derby Lobby</div></div><span class="pill" id="meName"></span><span id="acctWrap" style="position:relative"><button id="acctBtn" title="Your account and computer settings">⚙ Account ▾</button><div id="acctMenu" class="hide"></div></span><button id="rename" title="Pick a different username (your old one is freed for others)">Change username</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
-  <div class="grid">
-    <div class="card">
+  <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="linkBtn" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion box</button></div>
+  <div class="grid lbCols">
+    <div class="lbL">
+      <div class="card lbOffC"><div id="offPromo" title="The official derby: every night at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:15px"></div></div>
+      <div class="card lbStatC" id="lbStatC"></div>
+      <div class="card lbLdC" id="lbLdC"><h2 class="cond" style="font-size:21px;margin-bottom:6px">🥇 Leaders</h2><div class="ldr" id="lbLdTabs"><button data-k="today" class="on">Today</button><button data-k="week">This week</button><button data-k="wins">Derby wins</button></div><div id="lbLdRows" class="muted" style="font-size:13px">Loading…</div><div style="margin-top:6px;font-size:13px"><a href="#" id="lbLdAll" style="color:var(--gold)">Full leaders ›</a></div></div>
+      <div class="card lbPcC" id="lbPcC"><div id="edgeNote" title="The game draws most smoothly in Microsoft Edge on most computers" style="margin-top:10px;padding:6px 12px;border-radius:8px;background:#10304a;border:1px solid #2f7fb8;color:#cfe8ff;font-size:15px;text-align:center">💡 Works best in <b>Microsoft Edge</b> browser.</div></div>
+    </div>
+    <div class="card lbMid">
       <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button></div>
-      <div id="edgeNote" title="The game draws most smoothly in Microsoft Edge on most computers" style="margin-top:10px;padding:6px 12px;border-radius:8px;background:#10304a;border:1px solid #2f7fb8;color:#cfe8ff;font-size:15px;text-align:center">💡 Works best in <b>Microsoft Edge</b> browser.</div>
-      <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><span id="tabSp" style="flex:1"></span><button id="report" class="linkBtn" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="linkBtn" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion box</button></div>
-      <div id="offPromo" title="The official derby: every night at 9 PM Eastern" style="background:linear-gradient(90deg,#3a2a00,#0f1722);border:1px solid #ffd13a;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:15px"></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
       
     </div>
-    <div class="card">
+    <div class="card lbR">
       <h2 class="cond" style="font-size:22px">Users in the Lobby <span class="muted" id="onCount"></span></h2>
       <div class="people" id="onList"></div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby voice</h2>
@@ -479,8 +511,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 265</div>
-<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=265"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 268</div>
+<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=268"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
