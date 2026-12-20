@@ -2365,9 +2365,9 @@ async function eloCatchUp() {
     try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
 }
 
-/* ---------- DW 2026-12-12: chat filter, mute / kick for hosts and moderators, ban for moderators ----------
+/* ---------- DW 2026-12-12: chat filter, mute for hosts and moderators, kick for moderators only (DW 12-20), ban for moderators ----------
    mods/<username key> = true (DW sets them; DW the owner always counts), bans/<uid> = {n, by, at}, mutes/<uid> = {until, by} (lobby and every event),
-   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (host or moderator; he cannot join again).
+   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (moderators only since 12-20; he cannot join again).
    nameInvite/<key> = email: DW lets that email take a reserved name (EW, DW2). The rules check all of it. */
 let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
 function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch(): these stay on when the lobby re-enters (unwatchAll) */
@@ -2447,7 +2447,7 @@ document.addEventListener('click', e => {
   const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
   const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
   m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') +
-    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') +
+    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + (mod ? B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') : '')   /* DW 12-20: "Hosts should not be able to kick anyone out." Moderators only. */ +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
       (NOCREATE[u] ? B('crOn', '➕ Give back the Create button', 'He can make events again') : B('crOff', '🚫 Take away the Create button', 'He can still join and play, but cannot make events')) +
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
