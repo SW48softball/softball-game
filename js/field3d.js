@@ -48,7 +48,7 @@ const PARKS={
   hou:{ name:'Houston (Transformed)', LF:315, LC:362, CF:409, RC:373, RF:326, wallH:a=>a<-22?19:a<-11?22:a<20?10:7, hardWall:a=>a<-11, grass:true, wallCol:[0.5,1.1,0.8], dome:true },   /* DW 2026-11-20: our own built park with the Houston MLB park's distances and wall heights */
   grif:{ name:'Griffith Stadium 1958', LF:405, LC:391, CF:421, RC:373, RF:320, fr:a=>grFr(a), noWarp:true, wallH:a=>a< -6.5?12:a<6?31:30, hardWall:()=>true, grass:true, fieldY1:510, turfDef:'grif', day:true, grf:true, poleEach:true, poleTop:60, nums:[[-42,405],[-22.5,391],[0.8,408],[42,320]], numLow:true },   /* grif 2026-12-19 (DW "Make a 3d field of this"): Griffith Stadium 1958 in 3D from Gary Grigsby's painting; DW's fence numbers, painted at the foot of the wall */
   houReal:{ name:'Houston (Real)', LF:315, LC:362, CF:409, RC:373, RF:326, wallH:a=>a<-22?19:a<-11.6?22:a<20?10:7, hardWall:a=>a<-11.6, grass:true, turfDef:'hou', hou3:true, dome:true },   /* hou3 2026-12-19 (DW "Houston real field lets make it 3d"): Daikin Park built in 3D from his picture; its grass colour, mowing stripes and dirt */
-  tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0x0d1f44, dome:true },   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
+  tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0xf4f4f4, dome:true },   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
   cs:{ name:'Champ Stadium (Transformed)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, wallCol:[0.22,0.8,0.75] },   /* DW 2026-11-22: ESPN Wide World of Sports Champions Stadium, our own built park: grass, teal wall, 8 ft (measured against a player at the wall in his left-field photo) */
   csReal:{ name:'Champ Stadium (Real photo)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, noNumCover:true, grass:true, photo:true, groundPhoto:true, dirt:[182,118,78] },   /* DW 2026-11-22 (grass and clay recoloured from his game-day photos): walls, scoreboards, lights and pennants from his night panorama; grass and dirt from his drone photo (USSSA sign, logos, players and bases taken off; softball pitching circle at 50 ft like his photos) */
   cs3:{ name:'Champ Stadium', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, groundPhoto:true, dirt:[182,118,78], champ:true, wallCol:[1.5,3.6,4.0], topHex:0x285a63 },   /* DW 2026-11-22: Champions with the fence and everything behind it built in 3D (champ.js) */
@@ -4782,14 +4782,14 @@ function torBoards(){ const steel=new THREE.MeshLambertMaterial({color:0x4a5260,
 async function torBuild(){ const glowTex=makeGlow(); TOR.signs=[];
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x12151c); }catch(e){}
   const crowd=new THREE.MeshBasicMaterial({map:torCrowdTex(23), color:0xe6e8ee}), crowd2=new THREE.MeshBasicMaterial({map:torCrowdTex(57), color:0xdfe2ea}), crowd3=new THREE.MeshBasicMaterial({map:torCrowdTex(81), color:0xd0d4de});
-  const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a});
+  const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a}), torTop=new THREE.MeshLambertMaterial({color:0xf2f2f2, side:THREE.DoubleSide, emissive:0x3a3a3a});
   /* the wall: one picture per height run */
   const RUNS=[[-45,-37.5,[[-43,PARK.LF]]],[-37.5,-25,[[-30,PARK.LC]]],[-25,-10,[[-20,381]]],[-10,10,[[0,PARK.CF]]],[10,25,[[20,372]]],[25,37.5,[[30,PARK.RC]]],[37.5,45,[[43,PARK.RF]]]];
   RUNS.forEach(([a0,a1,nums],k)=>houFace(a0,a1,-0.35,0.6,TOR.fH((a0+a1)/2)-0.35,torWallFace(nums,11+k*7,a0===-10),{po:true,emi:0.3}));
   /* corners: lower bowl, fascia, second deck, suites, upper deck */
   for(const s of [-1,1]){ const A0=s<0?-TOR.aE:TOR.dA, A1=s<0?-TOR.dA:TOR.aE;
     houBank(A0,A1,0.5,TOR.lowD,TOR.lowH,crowd,40);
-    ctStrip(A0,A1,()=>0.5,a=>TOR.fH(a),a=>TOR.lowH(a,0.5),dark,40);
+    ctStrip(A0,A1,()=>0.5,a=>TOR.fH(a),a=>TOR.lowH(a,0.5),torTop,40);   /* DW 12-20: white fence topper, not the black band */
     houFace(A0,A1,TOR.fas1,TOR.lowT(30)-0.2,TOR.fasT(30),torFascia(A0,A1,s<0?0:5),{px:18,emi:0.42,N:50});
     ctStrip(A0,A1,()=>TOR.fas1+0.5,a=>TOR.fasT(a),a=>TOR.fasT(a)+0.8,concrete,30);
     houBank(A0,A1,TOR.midD0,TOR.midD1,TOR.midH,crowd2,40);
