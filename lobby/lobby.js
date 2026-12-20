@@ -1141,6 +1141,14 @@ setInterval(() => {
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
   if (!s || !s.list || !s.list[0]) return;
   const p = s.list.find(q => q.name === playing.hitter) || s.list[0]; if (p.name && p.name !== playing.hitter) return;
+  /* DW 12-20 (WW, Cookaustin22's Derby: "took his score from the round instead of sending him to a hitoff"): the old game, still wrapping up his round,
+     saved its finished round after the lobby cleared it, and the new hit-off game loaded that save (12 swings, done) and posted it as the hit-off.
+     A turn's first look at the game must be a fresh, unfinished turn; a finished one from before is thrown away and the game loads again clean. */
+  if (!playing.fresh) { const b0 = (playing.base && playing.base.sw) | 0;
+    if (!s.over && (p.sw | 0) <= b0) playing.fresh = true;
+    else { if (!playing.reAt || Date.now() - playing.reAt > 10000) { playing.reAt = Date.now(); playing.reN = (playing.reN | 0) + 1; LS('sbDerbyState', null); LS('sbDerbySave1', null);
+        try { const f = $('game'); f.contentWindow.__lbStaleTurn = 1; f.src = String(f.src).replace(/&v=[^&]*/, '') + '&v=' + Date.now().toString(36); } catch (e) { } }
+      return; } }
   if (s.over && !(p.sw | 0) && !playing.mac && turnLeft() > 0) return;   /* DW 12-19 (DW2): a turn never ends at 0 pitches before its clock runs out (a done row can't be changed later) */
   if (!playing.t0) { playing.t0 = Date.now(); tipSoon(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
