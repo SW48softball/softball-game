@@ -243,7 +243,7 @@ function enterLobby() {
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawLobby(); try { drawSite(); } catch (e) { } });
   modWatch();
-  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { const v = x.val(); if (v) c.push({ ...v, _p: 'lobbyChat/' + x.key }); }); lChatAll = c; drawLChat(); });
+  watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(400)), s => { const c = []; s.forEach(x => { const v = x.val(); if (v) c.push({ ...v, _p: 'lobbyChat/' + x.key }); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
@@ -1931,7 +1931,8 @@ function rpMute() { const w = RW; if (!w) return; const b = $('wSnd'); if (b) b.
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.wBtn'); if (!b || !cur) return; e.preventDefault(); e.stopPropagation(); if (!canWatch()) return; rpWatch(cur.eid, b.dataset.w, b.dataset.n || 'hitter'); }, true);
 function openWatch() { } function drawWatch() { } function wBox() { return false; }
 /* DW 2026-12-09: the chats clear every day at 2 AM Eastern (older lines are no longer shown) */
-function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
+function chatCut() { return Math.floor(Date.now() / 60000) * 60000 - 864e5;   /* DW 12-20: "keep a day of chats scrollable" = the last 24 hours (was: cleared at 2 AM Eastern) */ }
+function chatCut2AM() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
 function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => (!m.at || m.at >= cut) && !/^📣 Come join my event/.test(m.t || '')), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); const hkK = (typeof HR100K !== 'undefined' && HR100K && HR100K.at) || 0; const hrN = hrNotices(cut); if (k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join() === lChatKey) return; lChatKey = k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join();
@@ -1941,7 +1942,7 @@ function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lCh
   if (Math.floor(Date.now() / 7200e3) > remSlot) html += offRemLine();
   while (hrN.length) html += hrN.shift().html;
   if (hk && Math.floor(Date.now() / 1800e3) > hkSlot) html += hkHtml();
-  $('lChat').innerHTML = html; $('lChat').scrollTop = 1e6; }
+  const lc = $('lChat'), atEnd = !lc.dataset.drawn || lc.scrollHeight - lc.scrollTop - lc.clientHeight < 80; lc.innerHTML = html; lc.dataset.drawn = '1'; if (atEnd) lc.scrollTop = 1e6; }   /* a day of chat: someone scrolled up reading older lines is not pulled back down */
 /* DW 12-20: "Make a post at 10 til that the hourly is an OFFICIAL. Not a qualifier but an OFFICIAL for official rating." A line in the lobby chat
    10 minutes before each hourly derby (worked out in every lobby, like the 9 PM reminder; nothing is written to the database). */
 function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T = Math.ceil((Math.max(cut, now - 3 * 3600e3) + 600e3) / 3600e3) * 3600e3; T - 600e3 <= now; T += 3600e3) { const p = hrPlanFor(T); if (!p) continue;
