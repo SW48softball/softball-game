@@ -418,7 +418,7 @@ addEventListener('message', e=>{ const d=e.data; if(!d || !d.f3d) return;
   else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
   else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
   else if(d.f3d==='done' && F3D.onDone){ const f=F3D.onDone; F3D.onDone=null; f(d.res); } });
-function applyWind(){ $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
+function applyWind(){ if(window.__dome) domeLock(); $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
   windRange.disabled=(windSelect.value==='random'||windSelect.value==='calm'||windSelect.value==='city'); wxSync();
   if(windSelect.value==='city'){ const w=cityWind(); $('windVal').textContent=Math.round(w.mph); if(F3D.ready) F3D.call('setWind','city',w.mph,w.dir,w.mean); return; }
   if(F3D.ready) F3D.call('setWind', windSelect.value, Number(windRange.value)); }
@@ -456,7 +456,7 @@ function cityWind(){ const C=wxCity(), m=wxMonth(), key=C.city+'|'+m; if(CITY_DR
   return (CITY_DRAW={key, mph, dir, mean}); }
 /* DW 2026-11-20: 'We don't have a compass': the wind is told the ballpark way. a = where it blows TO, 0 = straight out to center, + = toward right */
 function windWords(a){ a=((a%360)+540)%360-180; const x=Math.abs(a), R=a>0; if(x<=11) return 'out to center'; if(x<=34) return 'out to '+(R?'RC':'LC'); if(x<=65) return 'out to '+(R?'right':'left'); if(x<105) return 'across from '+(R?'left to right':'right to left'); if(x<=130) return 'in from '+(R?'left':'right')+', toward the '+(R?'1st':'3rd')+' base dugout';   /* windwords2 2026-12-07 */   /* windwords 2026-12-07 */ if(x<=146) return 'in from '+(R?'left':'right'); if(x<=169) return 'in from '+(R?'LC':'RC'); return 'in from center'; }
-function wxSync(){ try{ const city=windSelect.value==='city'; if(!city) localStorage.setItem('sbWindPick',windSelect.value); localStorage.setItem('sbWind',windSelect.value); $('selWindMode').value=city?'city':'pick'; try{ wpSync(); }catch(_){} $('wxDate').parentNode.style.display=city?'':'none';
+function wxSync(){ try{ const city=windSelect.value==='city'; if(!window.__dome){ if(!city) localStorage.setItem('sbWindPick',windSelect.value); localStorage.setItem('sbWind',windSelect.value); }   /* dome: the locked calm is not saved as the player's wind */ $('selWindMode').value=city?'city':'pick'; try{ wpSync(); }catch(_){} $('wxDate').parentNode.style.display=city?'':'none';
     const C=wxCity(), m=wxMonth(), MN=['January','February','March','April','May','June','July','August','September','October','November','December'], CP=['N','NE','E','SE','S','SW','W','NW'];
     $('wxCityNote').textContent=!city?'':C.roof?C.city+': no wind':`${C.city}, ${MN[m]}: about ${Math.round(C.mph[m])} mph, usually ${windWords(C.from[m]+180-C.brg)}`; }catch(e){} }
 windSelect.onchange=applyWind; windRange.oninput=applyWind;
@@ -471,8 +471,14 @@ function wpSync(){ const bx=$('wxPickBox'); if(!bx) return; const city=windSelec
 setTimeout(()=>{ try{ wpSync(); }catch(_){} },0);
 $('selWindMode').onchange=e=>{ let p='calm'; try{ p=localStorage.getItem('sbWindPick')||'calm'; }catch(_){} windSelect.value=e.target.value==='city'?'city':(p==='city'?'calm':p); CITY_DRAW=null; applyWind(); e.target.blur(); };
 wxSync();
+/* dome 2026-12-20 (DW): "in the domes the weather cannot be changed and no wind allowed" (games and the HR Derby). Houston and Toronto: no wind, 72 F, 50%, every weather control locked. */
+window.__dome=(()=>{ try{ return !!wxCity().roof; }catch(e){ return false; } })();
+function domeLock(){ if(!window.__dome) return; try{ windSelect.value='calm'; windRange.value='0'; $('wxTemp').value='72'; $('wxHum').value='50'; $('wxChange').value='0';
+  for(const id of ['windSelect','windRange','wxChange','wxTemp','wxHum','selWindMode','wpDir','wpMph','wpChg','wxDate']){ const el=$(id); if(el){ el.disabled=true; el.title='Roof closed: no wind, 72\u00b0F, 50% humidity'; } }
+  const n=$('wxCityNote'); if(n) n.textContent=wxCity().city+': no wind, 72\u00b0F, 50% humidity (roof closed)'; }catch(e){} }
+domeLock(); setTimeout(domeLock,0);
 /* DW: weather. Heat, humidity and daylight take life out of the ball; Wind change % = the chance the wind shifts each time it's checked (every 8-22 s) */
-function applyWeather(){ const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
+function applyWeather(){ if(window.__dome) domeLock(); const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
   $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; $('wxChangeVal').textContent=c+'%';
   if(F3D.ready) F3D.call('setWeather', {temp:t, hum:h, change:c, day:wxIsDay()}); }
 for(const id of ['wxTemp','wxHum','wxChange']) $(id).oninput=applyWeather;
