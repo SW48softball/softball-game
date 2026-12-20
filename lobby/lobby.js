@@ -2757,7 +2757,12 @@ async function histOpen(u, n) {
     if (histOpen.tok !== tok) return;
     const el = (us && us.val()) || {}, rt = k => el[k] && el[k].r != null ? Math.round(el[k].r) : 1500, gm = k => (el[k] && el[k].n) | 0;
     $('mHistTop').innerHTML = 'Rating now: <b>' + rt('off') + '</b> official (' + gm('off') + ' event' + (gm('off') === 1 ? '' : 's') + ') · <b>' + rt('derby') + '</b> unofficial (' + gm('derby') + ' event' + (gm('derby') === 1 ? '' : 's') + ')';
-    const evs = []; rs.forEach(c => { const v = c.val() || {}, r = (v.rows || {})[u]; if (r) evs.push({ eid: c.key, at: v.at || 0, name: v.name || '', off: !!v.official, N: v.N | 0, p: r.p, hr: r.hr | 0, hd: r.hd | 0 }); });
+    /* DW 12-20 (Allgas2 showed 13 of his 43 events): the latest 600 events site-wide miss older ones, so every event in his ratings' list is read too */
+    const RS = {}; rs.forEach(c => { RS[c.key] = c.val(); });
+    { const el0 = (us && us.val()) || {}, miss = [...new Set(Object.values(el0).flatMap(k => Object.keys((k && k.seen) || {})))].filter(k => !(k in RS));
+      for (let i = 0; i < miss.length; i += 25) { const part = miss.slice(i, i + 25), got = await Promise.all(part.map(k => get(ref(db, 'results/' + k)).then(x => x.val()).catch(() => null))); part.forEach((k, j) => { if (got[j]) RS[k] = got[j]; }); }
+      if (histOpen.tok !== tok) return; }
+    const evs = []; Object.entries(RS).forEach(([key, v0]) => { const v = v0 || {}, r = (v.rows || {})[u]; if (r) evs.push({ eid: key, at: v.at || 0, name: v.name || '', off: !!v.official, N: v.N | 0, p: r.p, hr: r.hr | 0, hd: r.hd | 0 }); });
     evs.sort((a, b) => b.at - a.at);
     if (!evs.length) { $('mHistB').innerHTML = '<div class="muted">No finished events yet (events with 2 or more players).</div>'; return; }
     const ers = await Promise.all(evs.map(e => get(ref(db, 'eventData/' + e.eid + '/elo/rows')).then(x => x.val()).catch(() => null)));
