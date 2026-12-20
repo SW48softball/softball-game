@@ -2766,7 +2766,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 283, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 284, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3123,12 +3123,12 @@ function hrHash(k) { let h = 2166136261; for (const c of String(k)) { h ^= c.cha
 function hrFits(s, et) { if (s.days === 'wkd' && !et.wkd) return false; if (s.days === 'wke' && et.wkd) return false;
   const f = s.from == null || s.from < 0 ? -1 : s.from | 0, to = s.to == null || s.to < 0 ? -1 : s.to | 0; if (f < 0 || to < 0) return true;
   return f <= to ? et.h >= f && et.h <= to : et.h >= f || et.h <= to; }
-/* which slot runs at the hour that starts at t (same answer in every lobby) */
-function hrPlanFor(t, force) { const c = hrCfg(); if (!c.on && !force) return null; const et = hrET(t); if (et.h === 21 || !(c.hours || [])[et.h]) return null;
-  const sl = hrSlots().filter(s => hrFits(s, et)); if (!sl.length) return null;
-  let pool = sl; if (c.mode === 'random') { const m = sl.filter(s => s.pool); if (m.length) pool = m; }
-  const s = c.mode === 'random' ? pool[hrHash(et.key) % pool.length] : pool[Math.floor(t / 3600e3) % pool.length];
-  return { t, key: et.key, eid: 'H' + et.key, slot: s, name: ('OFFICIAL: ' + (s.name || 'Top of the Hour')).slice(0, 40), et }; }
+/* DW 12-20 redesign: one row per hour of the day (hourly/hrs/h0..h23), each with its own name and rules. Older setups (rotation slots) are turned into rows. */
+function hrRows() { const v = HR.v || {}; if (v.hrs) return Array.from({ length: 24 }, (_, h) => v.hrs['h' + h] || null);
+  const sl = hrSlots(), c = hrCfg(), defs = hrDefSlots(); return Array.from({ length: 24 }, (_, h) => { const b = JSON.parse(JSON.stringify(sl.length ? sl[h % sl.length] : defs[h % defs.length])); delete b.days; delete b.from; delete b.to; delete b.pool; b.on = h !== 21 && !!(c.hours || [])[h]; return b; }); }
+function hrPlanFor(t, force) { const c = hrCfg(); if (!c.on && !force) return null; const et = hrET(t); if (et.h === 21) return null;
+  const s = hrRows()[et.h]; if (!s || !s.on) return null;
+  return { t, key: et.key, eid: 'H' + et.key, slot: s, name: ('OFFICIAL: ' + (s.name || HR_NAMES[et.h % HR_NAMES.length])).slice(0, 40), et }; }
 const hrNextTop = () => (Math.floor(hrNow() / 3600e3) + 1) * 3600e3;
 function hrClock(t) { try { return new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' Eastern'; } catch (e) { return ''; } }
 function hrLeft(t) { const ms = Math.max(0, t - hrNow()), m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return m + ':' + String(s).padStart(2, '0'); }
@@ -3176,7 +3176,7 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
         if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
         continue; }
       /* host gone before the start: the first joined player who is online takes over */
-      if (now < (e.created || 0) + 60e3) continue; const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && now - hb < 60e3) continue;
+      const rn = Date.now() + (typeof srvOff === 'number' ? srvOff : 0); if (rn < (e.created || 0) + 60e3) continue; const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && rn - hb < 60e3) continue;
       const pl = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}; if (!pl[me.uid]) continue;
       const on = Object.keys(pl).filter(u => u === me.uid || (lobbyPeople || {})[u]).sort(); if (on[0] !== me.uid) continue;
       await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
@@ -3188,8 +3188,9 @@ __lbEvery(() => { const m = $('mMods'); if (m && !m.classList.contains('hide')) 
 /* moderators without the 🛡 Moderators button get a tab button */
 __lbEvery(() => { if ($('hrTab') && $('ownMods')) $('hrTab').remove(); if (!me || !me.name || amOwner || !amMod() || $('hrTab') || $('ownMods')) return; const b = document.createElement('button'); b.id = 'hrTab'; b.textContent = '⏰ Hourly Derbies'; b.title = 'Moderators: set up the automatic hourly OFFICIAL derbies'; b.onclick = hrPage; const a = $('myLg'); if (a) a.before(b); }, 2000);
 /* ---- the setup page ---- */
-async function hrSave(v) { HR.v = v; try { await set(ref(db, 'hourly'), v); if ($('hrMsg')) $('hrMsg').textContent = 'Saved ✓'; } catch (e) { if ($('hrMsg')) $('hrMsg').textContent = 'Could not save: ' + e.message + (/permission/i.test(String(e)) ? ' (publish the new database rules first)' : ''); } }
-function hrWork() { return { cfg: hrCfg(), slots: JSON.parse(JSON.stringify(hrSlots())) }; }
+async function hrSave(W) { const v = hrPack(W); HR.v = v; try { await set(ref(db, 'hourly'), v); if ($('hrMsg')) $('hrMsg').textContent = 'Saved ✓'; } catch (e) { if ($('hrMsg')) $('hrMsg').textContent = 'Could not save: ' + e.message + (/permission/i.test(String(e)) ? ' (publish the new database rules first)' : ''); } }
+function hrWork() { return { cfg: hrCfg(), rows: JSON.parse(JSON.stringify(hrRows())) }; }
+function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 2 }, hrs }; }
 function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   if (!Array.isArray(hs) || !hs.length) hs = TEAMS.flatMap(([, ns]) => ns).filter(n => !PRAC_ONLY.has(n));
   const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: 72, hum: 50, date: '2026-06-15', ...(x || {}) });
@@ -3197,50 +3198,57 @@ function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters'
   return [B('Top of the Hour', 'cs3', 'single'), B('Hourly Heat', 'cs3', 'rounds', {}, { wind: 'rand' }), B('On the Hour Derby', 'night', 'compass'), B('Clock Tower Classic', 'cs3', 'double'),
     B('Short Porch Hour', 'deaReal', 'single'), B('Wind Out Hour', 'cs3', 'rounds', {}, { dir: 'outC', mph: 15 })]; }
 function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = document.createElement('div'); m.id = 'mHourly'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mHourly', false); }; }
-  show('mHourly'); const W = hrWork(), c = W.cfg; if (!W.slots.length) W.slots = hrDefSlots();
-  const hrs = Array.from({ length: 24 }, (_, h) => '<label style="display:inline-flex;gap:4px;align-items:center;width:86px;font-size:13px;color:var(--ink)' + (h === 21 ? ';opacity:.45" title="9 PM is the nightly Official (DW hosts it)' : '') + '"><input type="checkbox" class="hrH" data-h="' + h + '" style="width:auto"' + (h !== 21 && c.hours[h] ? ' checked' : '') + (h === 21 ? ' disabled' : '') + '> ' + hrHourTxt(h) + '</label>').join('');
-  const hOpt = (v) => '<option value="-1">any</option>' + Array.from({ length: 24 }, (_, h) => '<option value="' + h + '"' + (v === h ? ' selected' : '') + '>' + hrHourTxt(h) + '</option>').join('');
-  const rows = W.slots.map((s, i) => '<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;gap:6px;align-items:center"><b style="flex:1;color:var(--gold)">' + (i + 1) + '. OFFICIAL: ' + esc(s.name || '') + '</b>' +
-    '<button data-up="' + i + '" title="Move up"' + (i ? '' : ' disabled') + '>▲</button><button data-dn="' + i + '" title="Move down"' + (i < W.slots.length - 1 ? '' : ' disabled') + '>▼</button><button data-ed="' + i + '" title="Change the field, ball, wind, format, pitches and hitters">Edit</button><button class="red" data-rm="' + i + '">Delete</button></div>' +
-    '<div class="muted" style="font-size:13px;margin:2px 0 4px">' + esc(hrSummary(s)) + '</div>' +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px">Days <select data-days="' + i + '" style="width:auto"><option value="all">Every day</option><option value="wkd"' + (s.days === 'wkd' ? ' selected' : '') + '>Weekdays</option><option value="wke"' + (s.days === 'wke' ? ' selected' : '') + '>Weekends</option></select>' +
-    ' Only from <select data-from="' + i + '" style="width:auto">' + hOpt(s.from == null ? -1 : s.from) + '</select> to <select data-to="' + i + '" style="width:auto">' + hOpt(s.to == null ? -1 : s.to) + '</select>' +
-    '<label style="display:inline-flex;gap:4px;align-items:center;color:var(--ink)' + (c.mode === 'random' ? '' : ';opacity:.5') + '" title="When Pick is At random, only slots with this ticked are picked"><input type="checkbox" data-pool="' + i + '" style="width:auto"' + (s.pool ? ' checked' : '') + '> 🎲 in the random pick</label></div></div>').join('');
-  const prev = []; for (let i = 0, t0 = hrNextTop(); i < 12; i++) { const t = t0 + i * 3600e3, p = hrPlanFor(t, true), h = hrET(t).h; prev.push('<div style="font-size:13px"><b style="display:inline-block;width:70px">' + hrHourTxt(h) + '</b>' + (h === 21 ? '<span class="muted">DW\'s nightly Official</span>' : p ? esc(p.name) + ' <span class="muted">· ' + esc(parkName(p.slot.setup)) + '</span>' : '<span class="muted">off</span>') + '</div>'); }
-  m.innerHTML = '<div class="card" style="max-width:760px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
-    '<div class="muted" style="margin:4px 0 8px;font-size:13px">Every hour you tick, the lobby runs one of the slots below. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.</div>' +
+  show('mHourly'); const W = hrWork(), c = W.cfg, defs = hrDefSlots();
+  W.rows = W.rows.map((r, h) => r || Object.assign(JSON.parse(JSON.stringify(defs[h % defs.length])), { on: false }));
+  const O = (list, v) => list.map(([k, t]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
+  const balls = OPTS.balls.map(([v, t]) => [v, BSHORT(t)]);
+  const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
+  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy').map(o => [o.value, o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
+  const pits = [4, 5, 8, 10, 12, 15, 20].map(v => [v, v + ' pitches']), mphs = [5, 10, 15, 20].map(v => [v, v + ' mph']);
+  const wOf = st => st.wind === 'rand' ? 'rand' : (!st.dir || st.dir === 'calm' || !st.mph) ? 'calm' : st.dir;
+  const sel = (k, h, list, v, w, tip) => '<select data-k="' + k + '" data-h="' + h + '" style="width:' + w + 'px;padding:4px 6px;font-size:13px" title="' + tip + '">' + O(list, v) + '</select>';
+  const rows = W.rows.map((r, h) => { const st = r.setup || {}, w = wOf(st), nine = h === 21;
+    return '<tr' + (nine ? ' style="opacity:.45"' : r.on ? '' : ' style="opacity:.6"') + '><td style="white-space:nowrap"><label style="display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="on" data-h="' + h + '" style="width:auto"' + (r.on && !nine ? ' checked' : '') + (nine ? ' disabled' : '') + '> <b>' + hrHourTxt(h) + '</b></label></td>' +
+      (nine ? '<td colspan="8" class="muted">Your nightly Official (you host it)</td></tr>' :
+      '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:170px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
+      '<td>' + sel('park', h, parks, st.park || 'cs3', 150, 'Field') + '</td><td>' + sel('ball', h, balls, st.ball || BDEF(st.park), 140, 'Ball') + '</td>' +
+      '<td>' + sel('wind', h, winds, w, 120, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed')) + '</td>' +
+      '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 150, 'Format') + '</td><td>' + sel('pitches', h, pits, r.pitches || 8, 98, 'Pitches per hitter') + '</td>' +
+      '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
+  m.innerHTML = '<div class="card" style="max-width:1240px;width:min(1240px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
+    '<div class="muted" style="margin:4px 0 8px;font-size:13px">One line for each hour (Eastern). Tick the hours that run, type the name and pick the rules. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.</div>' +
     '<div class="row" style="flex-wrap:wrap"><div><label>Hourly derbies</label><select id="hrOn"><option value="0">Off</option><option value="1"' + (c.on ? ' selected' : '') + '>On</option></select></div>' +
     '<div><label>Counts toward</label><select id="hrOff"><option value="1">Official rating</option><option value="0"' + (c.off ? '' : ' selected') + '>Unofficial rating</option></select></div>' +
-    '<div><label>Pick the slot</label><select id="hrMode"><option value="order">In list order</option><option value="random"' + (c.mode === 'random' ? ' selected' : '') + '>At random (🎲 slots)</option></select></div>' +
     '<div><label>Sign-ups open</label><select id="hrOpen">' + [10, 15, 20, 30, 45].map(v => '<option value="' + v + '"' + ((c.open | 0) === v ? ' selected' : '') + '>' + v + ' min before</option>').join('') + '</select></div>' +
-    '<div><label>Skip if fewer than</label><select id="hrMin">' + [2, 3, 4, 5, 6, 8].map(v => '<option value="' + v + '"' + ((c.minN | 0) === v ? ' selected' : '') + '>' + v + ' players</option>').join('') + '</select></div></div>' +
-    '<h3 class="cond" style="margin:10px 0 4px">Hours (Eastern) <button id="hrAll" style="padding:2px 8px;font-size:12px">all</button> <button id="hrNone" style="padding:2px 8px;font-size:12px">none</button></h3><div>' + hrs + '</div>' +
-    '<h3 class="cond" style="margin:12px 0 2px">Slots</h3>' + rows + '<div style="margin-top:8px"><button class="go" id="hrAdd">＋ Add a slot</button></div>' +
-    '<h3 class="cond" style="margin:14px 0 4px">Next 12 hours</h3>' + prev.join('') + (c.on ? '' : '<div class="muted" style="font-size:12px">(shown as it would run; hourly derbies are Off)</div>') + '</div>';
-  const save = () => { hrSave(W); };
+    '<div><label>Skip if fewer than</label><select id="hrMin">' + [2, 3, 4, 5, 6, 8].map(v => '<option value="' + v + '"' + ((c.minN | 0) === v ? ' selected' : '') + '>' + v + ' players</option>').join('') + '</select></div>' +
+    '<div style="align-self:end"><button id="hrAll" style="padding:6px 10px">Tick all hours</button> <button id="hrNone" style="padding:6px 10px">Untick all</button></div></div>' +
+    '<div style="overflow-x:auto"><table class="hrTbl" style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr style="text-align:left;color:#8fa3bf"><th>Hour</th><th>Name</th><th>Field</th><th>Ball</th><th>Wind</th><th>Format</th><th>Pitches</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  if (!document.getElementById('hrTblCss')) { const cs = document.createElement('style'); cs.id = 'hrTblCss'; cs.textContent = '.hrTbl td,.hrTbl th{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle}'; document.head.appendChild(cs); }
+  const save = () => hrSave(W), redraw = () => { save(); };
   $('hrX').onclick = () => show('mHourly', false);
   $('hrOn').onchange = () => { W.cfg.on = $('hrOn').value === '1'; save(); }; $('hrOff').onchange = () => { W.cfg.off = $('hrOff').value === '1'; save(); };
-  $('hrMode').onchange = () => { W.cfg.mode = $('hrMode').value; save(); }; $('hrOpen').onchange = () => { W.cfg.open = +$('hrOpen').value; save(); }; $('hrMin').onchange = () => { W.cfg.minN = +$('hrMin').value; save(); };
-  m.querySelectorAll('.hrH').forEach(x => x.onchange = () => { W.cfg.hours[+x.dataset.h] = x.checked; save(); });
-  $('hrAll').onclick = () => { W.cfg.hours = W.cfg.hours.map((_, h) => h !== 21); save(); }; $('hrNone').onclick = () => { W.cfg.hours = W.cfg.hours.map(() => false); save(); };
-  m.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [W.slots[i - 1], W.slots[i]] = [W.slots[i], W.slots[i - 1]]; save(); });
-  m.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [W.slots[i + 1], W.slots[i]] = [W.slots[i], W.slots[i + 1]]; save(); });
-  m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (!confirm('Delete the slot "' + (W.slots[+b.dataset.rm].name || '') + '"?')) return; W.slots.splice(+b.dataset.rm, 1); save(); });
-  m.querySelectorAll('[data-days]').forEach(x => x.onchange = () => { W.slots[+x.dataset.days].days = x.value; save(); });
-  m.querySelectorAll('[data-from]').forEach(x => x.onchange = () => { W.slots[+x.dataset.from].from = +x.value; save(); });
-  m.querySelectorAll('[data-to]').forEach(x => x.onchange = () => { W.slots[+x.dataset.to].to = +x.value; save(); });
-  m.querySelectorAll('[data-pool]').forEach(x => x.onchange = () => { W.slots[+x.dataset.pool].pool = x.checked; save(); });
+  $('hrOpen').onchange = () => { W.cfg.open = +$('hrOpen').value; save(); }; $('hrMin').onchange = () => { W.cfg.minN = +$('hrMin').value; save(); };
+  $('hrAll').onclick = () => { W.rows.forEach((r, h) => { r.on = h !== 21; }); save(); }; $('hrNone').onclick = () => { W.rows.forEach(r => { r.on = false; }); save(); };
+  m.querySelectorAll('[data-k]').forEach(x => x.onchange = () => { const r = W.rows[+x.dataset.h], st = r.setup = r.setup || {}, k = x.dataset.k;
+    if (k === 'on') r.on = x.checked; else if (k === 'name') r.name = x.value.trim().replace(/^official:\s*/i, '').slice(0, 30);
+    else if (k === 'park') { st.park = x.value; st.ball = BDEF(x.value); st.bonus = /^cs/.test(x.value) && st.bonus !== false; }
+    else if (k === 'ball') st.ball = x.value;
+    else if (k === 'wind') { if (x.value === 'rand') { st.wind = 'rand'; } else if (x.value === 'calm') { st.wind = 'pick'; st.dir = 'calm'; st.mph = 0; st.chg = 0; } else { st.wind = 'pick'; st.dir = x.value; if (!st.mph) st.mph = 10; } }
+    else if (k === 'mph') st.mph = +x.value;
+    else if (k === 'fmt') { r.fmt = x.value; if (x.value === 'compass' && !r.size) r.size = 8; if (x.value === 'rounds' && !(r.cuts || []).length) r.cuts = [4, 2]; }
+    else if (k === 'pitches') r.pitches = +x.value;
+    redraw(); });
   m.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => hrSlotEdit(W, +b.dataset.ed));
-  $('hrAdd').onclick = () => { const used = new Set(W.slots.map(s => s.name)), nm = HR_NAMES.find(n => !used.has(n)) || 'New Hour'; const s = hrDefSlots()[0]; s.name = nm; W.slots.push(s); hrSlotEdit(W, W.slots.length - 1); };
 }
 /* a slot is edited in the normal Create-an-event window (same fields), saved into the hourly list instead of making an event */
 let hrSlotId = null, hrSlotW = null;
 const HR_HIDE = ['cLgRow', 'cPwOn', 'cAuto', 'cPlay', 'cMac'];
 function hrSlotUI(on) { HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
   if ($('cMacRow')) $('cMacRow').classList.add('hide'); if (!on) { hrSlotId = null; $('cName').maxLength = 40; } }
-function hrSlotEdit(W, i) { const s = W.slots[i]; HR.editing = true; show('mHourly', false);
+function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourly', false);
   $('newEv').onclick(); hrSlotUI(true); hrSlotId = i; hrSlotW = W; $('cName').maxLength = 30;
-  $('cTitle').textContent = 'Hourly derby slot'; $('cGo').textContent = 'Save slot'; $('cGoTop').textContent = 'Save slot';
+  $('cTitle').textContent = 'Hourly derby: ' + hrHourTxt(i) + ' Eastern'; $('cGo').textContent = 'Save slot'; $('cGoTop').textContent = 'Save slot';
   $('cName').value = s.name || ''; $('cMac').checked = false; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none';
   document.querySelectorAll('.cH').forEach(x => x.checked = (s.hitters || []).includes(x.value)); poSync();
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
@@ -3251,7 +3259,7 @@ function hrSlotEdit(W, i) { const s = W.slots[i]; HR.editing = true; show('mHour
 async function hrSlotSave(name, hitters, pitches, setup) {
   if (!name) { $('cErr').textContent = 'Give the slot a name.'; return; } if (badWords(name)) { $('cErr').textContent = 'Please keep rude words out of the name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
-  const W = hrSlotW, i = hrSlotId, old = W.slots[i] || {};
-  W.slots[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
+  const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {};
+  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
   hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
 ['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
