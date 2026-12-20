@@ -1501,6 +1501,17 @@ const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John R
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
 const OFFP = v => (OPTS.off || []).includes(v);   /* greyed-out fields in the game: never load them */
 const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+/* DW 12-20 (wxfloor, game v680): each field starts at its city's March-October average temperature and humidity, and can't go under its floors
+   (temp = average - 15, humidity = driest month). Same table and park->city map as the game (js/batter-screen.js WXC / PARK_CITY). Houston's roof = 72 F / 50%. */
+const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 74, 62, 73], arlington: [77, 63, 62, 58], anaheim: [70, 65, 55, 62], saratoga: [65, 62, 50, 60], atlanta: [70, 69, 55, 62],
+  maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
+  cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
+const PCITY = { night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
+const PWX = pk => { pk = String(pk || ''); if (/^hou/.test(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
+const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
+function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $('cHum'); if (!T || !H) return; T.min = String(c[4] ? 50 : c[2]); H.min = String(c[4] ? 10 : c[3]);
+  if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
+  $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
 const BDEF = pk => /^ssp/.test(pk || '') ? 'hardcore' : /^dea/.test(pk || '') ? 'weak' : 'stadium';   /* same as the game's ballDefault */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
@@ -1520,11 +1531,11 @@ function fillSetup() {
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   $('cMoney').checked = !!sv.money; $('cStrikes').checked = !!sv.strikes; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', LS('sbLobbyPitches') || '8');   /* DW 2026-12-10: 8 by default, his own pick remembered */
   $('cSame').checked = sv.same !== false; put('cAnn', sv.ann || 'brodie'); put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
-  $('cPark').onchange = () => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
+  $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
   put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
-  $('cMph').oninput(); $('cChg').oninput(); $('cTemp').oninput(); $('cHum').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { }
+  $('cMph').oninput(); $('cChg').oninput(); $('cTemp').oninput(); $('cHum').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { } try { wxPark(sv.temp == null); } catch (e) { }
 }
 function parkName(st) { try { return ((OPTS.parks.find(x => x[0] === (st || {}).park) || [])[1] || (st || {}).park || '').replace(/\s*\(LF.*$/, ''); } catch (e) { return ''; } }
 function windShort(st) { st = st || {}; if (st.wind === 'city') return 'real weather'; if (st.dir === 'calm' || !st.mph) return 'no wind'; return st.mph + ' mph ' + String((OPTS.wind.find(x => x[0] === st.dir) || [])[1] || st.dir).toLowerCase(); }
@@ -1535,7 +1546,7 @@ function setupText(st, fmtL, tiesL) {
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
   const pFull = nm(OPTS.parks, st.park), pD = fDims(pFull);   /* DW 2026-12-17: dimensions on the Field line; hover the name = field picture */
   const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + esc(ball), 'Pitcher: ' + esc(st.pitcher || 'game pitcher'), 'Wind: ' + esc(wind)]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Ball: ')) + 1, 0, esc(tiesL));   /* DW 12-19: type of tournament 2nd, pulsing */
-  if (st.wind !== 'city' && st.temp != null) L.push('Weather: ' + (st.temp | 0) + '°F, ' + (st.hum | 0) + '% humidity');   /* DW 2026-12-09: one piece of information per line */
+  if (st.wind !== 'city' && st.temp != null) { const w = wxShow(st); L.push('Weather: ' + w[0] + '°F, ' + w[1] + '% humidity'); }   /* DW 12-20: as the game plays it (raised to the field's floors) */   /* DW 2026-12-09: one piece of information per line */
   if (st.strikes) L.push('Strikes only'); if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champ Stadium bonus points');
   return L.join('<br>') + '<br>';
 }
@@ -3264,7 +3275,7 @@ function hrWork() { return { cfg: hrCfg(), rows: JSON.parse(JSON.stringify(hrRow
 function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 3 }, hrs }; }
 function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   if (!Array.isArray(hs) || !hs.length) hs = TEAMS.flatMap(([, ns]) => ns).filter(n => !PRAC_ONLY.has(n));
-  const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: 72, hum: 50, date: '2026-06-15', ...(x || {}) });
+  const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: PWX(park)[0], hum: PWX(park)[1], date: '2026-06-15', ...(x || {}) });   /* DW 12-20: each field's average weather */
   const B = (name, park, fmt, x, sx) => ({ name, setup: S(park, sx), hitters: hs, pitches: 8, fmt, size: 8, cuts: [4, 2], hitPick: 'random', days: 'all', from: -1, to: -1, pool: true, ...(x || {}) });
   return [B('Top of the Hour', 'cs3', 'single'), B('Hourly Heat', 'cs3', 'rounds', {}, { wind: 'rand' }), B('On the Hour Derby', 'night', 'compass'), B('Clock Tower Classic', 'cs3', 'double'),
     B('Short Porch Hour', 'deaReal', 'single'), B('Wind Out Hour', 'cs3', 'rounds', {}, { dir: 'outC', mph: 15 })]; }
