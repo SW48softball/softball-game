@@ -346,9 +346,9 @@ function lbPanel(d){   /* the board's light panel as a picture: 582 x 182 photo 
   const lab=(t,x,y,sz)=>{ q.fillStyle='#e9ecef'; q.font=`700 ${sz*k}px "Arial Narrow", Arial, sans-serif`; q.textAlign='center'; q.textBaseline='middle'; q.fillText(t,x*k,y*k); };
   const led=(t,x,y,sz,al)=>{ if(t==null||t==='') return; lbLed(q,String(t).toUpperCase(),x*k,y*k,sz*k,al||'center'); };
   if(d && d.dby){ const b=d.dby;   /* DW 2026-11-24: the derby on the Champions board */
-    lab('HOME RUN DERBY',150,13,14); lab(b.L,508,13,14); lab('PITCHES LEFT',150,88,13);
+    lab('HOME RUN DERBY',150,13,14); lab(b.L,508,13,14); lab(b.lab||'PITCHES LEFT',150,88,13);
     const nm=String(b.n||'').toUpperCase().slice(0,16), wN=lbLedW(nm,26*k), fit=Math.min(1,((b.L==='PTS'?380:440)*k)/Math.max(1,wN)); q.save(); q.translate(14*k,48*k); q.scale(fit,1); led(nm,0,0,26,'left'); q.restore();
-    led(String(b.pts|0),508,50,40); if(b.L==='PTS'){ lab('HR',440,13,14); led(String(b.hr|0),440,50,40); } if(!b.over) led(b.left+' OF '+b.tot,360,88,26);
+    led(String(b.pts|0),508,50,40); if(b.L==='PTS'){ lab('HR',440,13,14); led(String(b.hr|0),440,50,40); } if(!b.over) led(b.tot?b.left+' OF '+b.tot:String(b.left),360,88,26);
     lab('EXIT MPH',90,122,13); lab('LAUNCH',250,122,13); lab('LONGEST',420,122,13);
     if(b.ev) led(b.ev,90,152,30); if(b.la!=='' && b.la!=null) led(String(b.la),250,152,30); if(b.long) led(b.long,420,152,30);
     q.fillStyle='rgba(255,255,255,0.75)'; q.fillRect(0,0,PW,2*k); q.fillRect(0,PH-2*k,PW,2*k); q.fillRect(0,0,2*k,PH); q.fillRect(PW-2*k,0,2*k,PH); return pc; }
@@ -5024,7 +5024,7 @@ function grScoreDraw(d){ const B=GRB.cv; if(!B) return; const g=B.g, Wc=B.c.widt
   g.fillStyle='#3a414a'; g.fillRect(p*0.8,mid0+p*5.2,Wc-p*1.6,p*0.2);
   const IX=k=>p*15.5+k*p*3.05, RX=[p*48.5,p*54,p*59.5], yH=mid0+p*6.8, yR=[mid0+p*10.4,mid0+p*14.6];
   for(let k=0;k<10;k++) lab(String(k+1),IX(k),yH,p*2); lab('RUNS',RX[0],yH,p*1.8); lab('HITS',RX[1],yH,p*1.8); lab('HR',RX[2],yH,p*1.8);
-  const rows=dby?[{name:String(dby.n||'HITTER'),inn:[],r:dby.pts|0,h:'',hr:dby.hr|0},{name:'PITCHES LEFT',inn:[],r:'',h:'',hr:dby.over?'':String(dby.left|0)}]
+  const rows=dby?[{name:String(dby.n||'HITTER'),inn:[],r:dby.pts|0,h:'',hr:dby.hr|0},{name:dby.lab||'PITCHES LEFT',inn:[],r:'',h:'',hr:dby.over?'':String(dby.tot?dby.left|0:dby.left)}]
     :[0,1].map(i=>{ const t=ls[i]||{}; return {name:t.name||(i?'HOME':'VISITOR'),inn:t.inn||[],r:t.r|0,h:((d&&d.hits)||[])[i]|0,hr:t.hr|0}; });
   rows.forEach((t,i)=>{ const y=yR[i]; g.fillStyle='#2c3440'; g.fillRect(p*1.4,y-p*1.7,p*12,p*3.4); ctFit(g,String(t.name).toUpperCase(),p*7.4,y,p*11,p*2.2,'bold','#eef1f4');
     for(let k=0;k<10;k++){ box(IX(k),y,p*2.5,p*3.4); const v=t.inn[k]; if(v!=null && v!=='') grLed(g,String(v).slice(-2),IX(k),y+p*0.1,p*2.9); }
@@ -5113,7 +5113,7 @@ function sweBoardDraw(){ const B=SWE.board; if(!B) return; const g=B.g, Wc=B.c.w
   const sc=(v,cx,cy,w,h)=>{ g.fillStyle='#f5c518'; g.fillRect(cx-w/2-p*0.45,cy-h/2-p*0.45,w+p*0.9,h+p*0.9); g.fillStyle='#0a0606'; g.fillRect(cx-w/2,cy-h/2,w,h); sweLed(g,String(v),cx,cy+h*0.04,h*0.9,null,'#fff6cf'); };
   if(dby){ lab('HOME RUN DERBY',Wc*0.158,p*2.2,p*2); { const nm=String(dby.n||'').toUpperCase(); ctFit(g,nm,Wc*0.158,p*5.2,Wc*0.28,p*2.6,'bold','#ffd9a0'); }
     lab(dby.L==='PTS'?'POINTS':'HOME RUNS',Wc*0.158,p*8,p*1.7); dg(dby.pts|0,Wc*0.158,p*10,p*6,p*3.2);
-    lab('PITCHES LEFT',Wc*0.5,p*2.2,p*2); dg(dby.over?'':(dby.left|0),Wc*0.5,p*6.6,p*9,p*6.4);
+    lab(dby.lab||'PITCHES LEFT',Wc*0.5,p*2.2,p*2); dg(dby.over?'':(dby.tot?dby.left|0:dby.left),Wc*0.5,p*6.6,p*9,p*6.4);
     lab('HOME RUNS',Wc*0.842,p*2.2,p*2); dg(dby.hr|0,Wc*0.842,p*6.6,p*7,p*6.4); }
   else { const tl=(t,x)=>ctFit(g,t,x,p*2.3,Wc*0.19,p*2.4,'bold','#f4f0ea'); tl(tm(0),Wc*0.105); tl(tm(1),Wc*0.895);
     sc((ls[0]&&ls[0].r)|0,Wc*0.105,p*7.6,p*6.8,p*6.4); lab('INN',Wc*0.258,p*5.2,p*1.5,null,Wc*0.09); dg(inn,Wc*0.258,p*8.4,p*3.2,p*4.2);
@@ -5824,6 +5824,12 @@ function defTags(on){ try{ if(on==='flash'){ return; /* DW 2026-11-30: don't pul
 window.__fldR=p=>{ const f=FIELDERS.list.find(g=>g.pos===p && !g.isRun && g.kind!=='R' && g.kind!=='BR'); if(!f) return null; if(!f.r) f.r={}; return f.r; };
 window.__alignSpot=p=>{ try{ return alignSpot(p); }catch(e){ return null; } }; window.__dTapply=o=>{ ACCEL=17*(o?o.accel:1); REACH=3.5*(o?o.reach:1); };   /* DW 2026-11-25: infield drill */
 window.FIELD3D = { clearHrBalls, defTags, setPractice, practiceOn:()=>DEF.on, setDefense, hit, setBatter, setRunners, setBoardFeed, setBoardCard, simulate, onDone:null, wind:WIND, setWind, setCamHeight, setCam, setCamMode:m=>{ camMode=(m==='follow'||m==='home'||m==='zoom')?m:'fixed'; }, CAM, setFlagSpeed:v=>{ FLAG_SPEED.v=Number(v); }, setFlagFeed, setActive, setTrail, setShadows, setWeather, setFielders, FIELDERS, setAlign, setFielderFeed, WEATHER, _flag:()=>flag, THREE, setLiveBoard:lbSet };   // the pitching module calls FIELD3D.hit(exitVelo, launchAngle, direction); onDone(result) fires when the play is over
+/* formats 2026-12-20 (DW, Timed rounds): the same flight as hit() (fences, walls, screens, hills), worked out at once with nothing drawn */
+window.FIELD3D.quick=function(ev,la,spray,opts={}){ opts=Object.assign({},opts); if(PARK.dome){ opts.wMph=0; }
+  const fl=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); fl.bspin=+(opts&&opts.spin)||0;
+  try{ chStop(fl); }catch(e){} try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe) f65Stop(fl); }catch(e){} try{ if(PARK.aub3) aubStop(fl); }catch(e){}
+  try{ lScreen(!!window.__derbyOn); lsStop(fl); }catch(e){} try{ hillBounce(fl); }catch(e){} try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(fl); }catch(e){}
+  window.__lastFl=fl; return Object.assign(summary(fl),{fl}); };
 if(EMBED){ document.querySelector('.hud').style.display='none'; document.getElementById('stats').style.display='none'; }
 
 /* ============ Camera ============ */

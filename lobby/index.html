@@ -154,6 +154,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #vLobby .top h1{font-size:38px}
 #playRow{display:flex;gap:14px;flex-wrap:wrap}
 .bigBtn{font-size:20px!important;font-weight:800!important;padding:14px 26px!important;border-radius:12px!important;letter-spacing:.5px}
+#dcBtn.bigBtn{background:#2a3c66;color:#fff;border-color:#6cb6ff;font-weight:800}#dcBtn.dcDone{opacity:.75}#dcBtn.dcPulse{animation:dcPulse 1.4s ease-in-out infinite;border-color:#ffd13a}@keyframes dcPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,58,.0)}50%{box-shadow:0 0 16px 5px rgba(255,209,58,.8)}}html.lcPlay #dcBtn{animation:none!important}
 #hrPrac.bigBtn{background:#1f9a48!important;border-color:#4fe08a!important}
 #evList{margin-top:8px}#evList .ev{margin-bottom:10px}
 #offPromo{margin-top:18px!important}
@@ -308,7 +309,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     </div>
     <div class="card lbMid">
       <div id="lbCards" style="display:none;margin-bottom:12px"><div id="lbCardRot"></div><div id="lbCardAd" style="display:none;margin-top:8px"></div></div>   <!-- DW 12-20: banner spot (Lobby cards from the Moderators panel) -->
-      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button></div>
+      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
       
@@ -396,9 +397,10 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div id="cPwRow" style="display:none"><label for="cPw">Event/League Password</label><input id="cPw" maxlength="40" type="text" autocomplete="off" placeholder="Players type this to join"></div>
   </div>
   <div class="row dOnly">
-    <div><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
+    <div><label for="cTurn" title="How long each hitter's turn lasts">Each turn</label><select id="cTurn"><option value="p" selected>Pitches (the number of pitches at right)</option><option value="o10">10 Outs (any swing that isn't a homer is an out)</option><option value="t120">Timed: 2-minute clock</option><option value="t180">Timed: 3-minute clock</option><option value="t240">Timed: 4-minute clock</option><option value="t300">Timed: 5-minute clock</option></select></div>
+    <div id="cPitchesBox"><label for="cPitches">Pitches per hitter</label><select id="cPitches"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     <div><label for="cPer">Hitters per player</label><select id="cPer"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
-    <div><label for="cFmt">Event type</label><select id="cFmt"><option value="compass">Compass bracket (everyone hits for a place)</option><option value="single">Single elimination bracket</option><option value="double">Double elimination bracket</option><option value="drop">Drop Down bracket (first-game losers drop to Consolation)</option><option value="rr">Round robin (everyone hits against everyone)</option><option value="mvy">Me vs You (one on one)</option><option value="rounds" selected>Round by Round Knockout (top scores move on)</option></select></div>
+    <div><label for="cFmt">Event type</label><select id="cFmt"><option value="rounds" selected>Round by Round Knockout (top scores move on)</option><option value="single">Single elimination bracket</option><option value="double">Double elimination bracket</option><option value="drop">Drop Down bracket (first-game losers drop to Consolation)</option><option value="compass">Compass bracket (everyone hits for a place)</option><option value="rr">Round robin (everyone hits against everyone)</option><option value="o10">10 Outs (Round by Round; any swing that isn't a homer is an out)</option><option value="timed">Timed (Round by Round with a 2 to 5 minute clock)</option><option value="cls">Class divisions (Round by Round; Major, AA or A hitters only)</option><option value="mvy">Me vs You (one on one)</option></select></div>
     <div id="cSizeRow"><label for="cSize">Hitters in the bracket</label><select id="cSize"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></div>
     <div><label for="cAuto" title="The event starts by itself when this many players are in (players who left are taken out first)">Auto start at</label><select id="cAuto"><option value="0" selected>Off (I click Start)</option><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option><option value="7">7 players</option><option value="8">8 players</option><option value="10">10 players</option><option value="12">12 players</option><option value="16">16 players</option><option value="20">20 players</option><option value="24">24 players</option><option value="32">32 players</option><option value="48">48 players</option><option value="64">64 players</option><option value="100">100 players</option><option value="128">128 players</option></select></div>
   </div>
@@ -448,6 +450,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div class="row dOnly"><div><label for="cHitPick">How players get hitters</label><select id="cHitPick" title="Pick Random Hitters: you (the host) click one button and everyone gets a random hitter from the list. Each player picks: a random order is drawn and each player picks his own hitter from the list, no two the same."><option value="random">Pick Random Hitters (the host clicks one button)</option><option value="draft">Each player picks his own hitter (random order, no two the same)</option></select></div></div>
   <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
   <label class="dOnly" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Hitter list (players get a random one from the ticked names) <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button><button id="cPickAll" style="padding:3px 10px;font-size:13px" title="Tick every hitter">Pick all</button><button id="cPickNoLeg" style="padding:3px 10px;font-size:13px" title="Tick every hitter except the Legends (Tucker, Macenko, Helmer)">Pick all but Legends</button><button id="cPickLeg" style="padding:3px 10px;font-size:13px" title="Tick only the Legends">Only Legends</button></span></label>
+  <div class="dOnly" style="display:flex;gap:10px;align-items:center;margin:4px 0 6px"><label for="cCls" style="margin:0" title="Only hitters of this class can be picked at random or drafted">Class division</label><select id="cCls" style="width:auto"><option value="">All classes</option><option value="Major">Major hitters only</option><option value="AA">AA hitters only</option><option value="A">A hitters only</option></select><span class="muted" id="cClsN" style="font-size:13px"></span></div>
   <div class="teams dOnly" id="cTeams"></div>
   <div class="err" id="cErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="cCancel">Cancel</button><button class="go" id="cGo">Create</button></div>
@@ -525,7 +528,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script src="pccheck.js?v=5"></script><script src="tips.js?v=4"></script>
+<script src="pccheck.js?v=5"></script><script src="tips.js?v=5"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -541,8 +544,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 317</div>
-<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=317"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 320</div>
+<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=320"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
