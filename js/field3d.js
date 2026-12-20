@@ -3478,6 +3478,7 @@ function chHitSound(kind,vol){ if(kind==='glass' && window.__impactSound){ windo
   if(kind==='metal'){ noise(0.05,3200,0.8,1.2); [[612,0.9,0.35],[1471,0.7,0.25],[2287,0.5,0.18],[3390,0.35,0.12],[4810,0.25,0.08]].forEach(([f,d,g])=>tone(f,d,g)); }        // a clang: hard click plus inharmonic ringing
   else if(kind==='concrete'){ noise(0.09,700,0.7,2.2); noise(0.04,2400,1.2,0.5); tone(95,0.12,0.6); }                                                                          // a dull, short thud
   else if(kind==='splash'){ noise(0.5,900,0.6,2.4); noise(0.25,2600,0.9,0.9); const o=AC.createOscillator(); o.frequency.setValueAtTime(420,now); o.frequency.exponentialRampToValueAtTime(110,now+0.18); const g=AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(0.5,now+0.01); g.gain.exponentialRampToValueAtTime(0.0001,now+0.25); o.connect(g); g.connect(out); o.start(now); o.stop(now+0.3); }   // aub 2026-12-18: a plunk and a splash (the river)
+  else if(kind==='net'){ noise(0.22,320,0.7,1.5); noise(0.3,1900,0.6,0.3); tone(68,0.14,0.22); }   // swenet 2026-12-20 DW: 'a tennis ball hitting a net', a soft thwump and a rustle
   else if(kind==='leaves'){ noise(0.45,3400,0.5,1.1); noise(0.3,1500,0.8,0.6); noise(0.08,600,1,0.8); }                                                                       // aub 2026-12-18: crashing through leaves and twigs
   else if(kind==='gong'){ noise(0.06,900,1,0.6); [[98,4.5,0.42],[147.6,3.8,0.3],[211,3.2,0.22],[296,2.6,0.16],[418,2.0,0.1],[99.3,4.5,0.3]].forEach(([f,d,g])=>tone(f,d,g)); }  // a big gong with a slow beat
   }catch(e){} }
@@ -3898,6 +3899,7 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
   const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?torGone:PARK.swe?sweGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
   if(g.eye){ f65Eye(fl,g); return; }
+  if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
@@ -5166,6 +5168,22 @@ async function sweBuild(){ const r=mulberry(2027), glowTex=PARK.day?null:makeGlo
   F65.obs.push(...AUB.obs.splice(0)); }
 function sweFlagO(){ const a=11, [x,y]=f65P(a,SWE.R(a)+8); f65Ob(x,y,0,60,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:60}; }
 /* a ball over the fence: the scoreboard, poles, trees and the warehouse stop it (they are in F65.obs); the net catches it */
+/* swenet 2026-12-20 DW: "when you hit a ball into the net at softball world it should make a tennis ball hitting a net soft sound then kind of fall or slightly
+   bounce back onto the field. If it hits one of the poles holding up the net it should clang and ricochet back onto the field." Still a home run (decided at the fence).
+   Net: soaks up the speed and pushes the ball back at 14-22 ft/s, so hits high in the net drop back over the 9 ft fence onto the track and low ones fall behind it.
+   Pole: clang, ~42% back with a sideways kick, so it carries back onto the field. One soft bounce on the ground, then it stops. */
+function sweNetBounce(fl,g){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, S=fl.samples, pole=!!g.ob, A=P(S[Math.max(0,g.i-1)]), B=P(S[g.i]);
+  const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), d=g.dir||[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t], T=Math.max(0.005,d[3]||0.03);
+  const vx0=d[0]/T, vy0=d[1]/T, vz0=d[2]/T, sp=Math.max(1,Math.hypot(vx0,vy0)), ux=-vx0/sp, uy=-vy0/sp, side=(Math.random()*2-1)*(pole?0.35:0.08), K=pole?0.42:0.26;
+  const vb=pole?sp*K:Math.min(sp*0.5,14+Math.random()*8); let vx=(ux-uy*side)*vb, vy=(uy+ux*side)*vb, vz=pole?Math.max(3,-vz0*0.3+5):5+Math.random()*3, x=g.x, y=g.y, h=g.h, t=g.t, outside=true, hops=0;
+  const imp=[{t, kind:pole?'metal':'net', v:40}], WH=(typeof PARK.wallH==='function'?PARK.wallH():9)||9;
+  for(let k=0;k<500;k++){ const st=0.03; t+=st; vz-=32.2*st; let nx=x+vx*st, ny=y+vy*st, nh=h+vz*st;
+    if(outside){ const a=Math.atan2(nx,ny)*180/Math.PI; if(Math.hypot(nx,ny)<=SWE.R(a)){ if(nh<WH+0.15){ vx*=-0.2; vy*=-0.2; nx=x; ny=y; imp.push({t, kind:'fence', v:12}); } else outside=false; } }
+    if(nh<=0){ nh=0; if(hops<1 && vz<-9){ hops++; vz=-vz*0.32; vx*=0.6; vy*=0.6; imp.push({t, kind:'grass', v:Math.abs(vz)}); } else { keep.push({x:nx,y:ny,h:0,t}); break; } }
+    x=nx; y=ny; h=nh; keep.push({x,y,h,t}); }
+  fl.samples=keep; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t+0.01).concat(imp).sort((a,b)=>a.t-b.t); delete fl.goneT; delete fl.goneIn;
+  if(pole) fl.chStop='a net pole'; else fl.netHit=true;
+  const L=keep[keep.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; }
 function sweGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, N=SWE.net;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
@@ -5491,7 +5509,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind==='gong'||kind==='splash'||kind==='leaves'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
