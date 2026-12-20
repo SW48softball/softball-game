@@ -312,7 +312,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
-    '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
+    '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
     ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : nDone ? '' : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')
     + (nDone ? '<div class="ev"><button id="evDoneTg" style="width:100%">' + (showDone ? '▲ Hide the finished events' : '✓ ' + nDone + ' finished event' + (nDone > 1 ? 's' : '') + ': tap to see results') + '</button></div>' : '');
@@ -572,7 +572,7 @@ function drawEvent0() {
     const n = Object.keys(players).length;
     const drOn = !!(d.draft && d.draft.order && !d.draft.done);
     const selfPick = cfg.hitPick === 'draft';   /* DW 2026-12-15: the event says how hitters are handed out */
-    show('hAssign', r < 0 && !drOn && (!selfPick || Object.keys(assign).length > 0)); $('hAssign').disabled = !n; show('hDraft', r < 0 && !drOn && selfPick && !Object.keys(assign).length); $('hDraft').disabled = !n; show('hEdit', r < 0 && !drOn);
+    show('hAssign', r < 0 && !drOn && (!selfPick || Object.keys(assign).length > 0)); $('hAssign').disabled = n * Math.max(1, cfg.per | 0) < 2;   /* DW 12-20 (Tikebilly): a host alone picking hitters locked everyone else out */ show('hDraft', r < 0 && !drOn && selfPick && !Object.keys(assign).length); $('hDraft').disabled = !n; show('hEdit', r < 0 && !drOn);
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
@@ -637,7 +637,7 @@ function drawEvent0() {
       : '<div class="macR">⚾ Reminder: you made a Macenko Challenge. When the bracket ends, <b>YOU hit as Mike Macenko</b> against the winner. The bracket winner is the champion either way.</div>';
     if (mr.innerHTML !== h) mr.innerHTML = h; }   /* DW 2026-12-12: daily/weekly leaders + official winners */   /* DW 2026-12-12: chess-style ratings */
   if (d.elo) eloApply(cur.eid, d.elo);
-  drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync();
+  drawDraft(d, isHost, d.realPlayers || players); drawSide(); voiceSync(); stayCheck(); preCpSync(); pickedSync();
 }
 /* DW 2026-12-09: once the event starts, a player stays on the game screen until his part of the event is over.
    Between his turns the game is unloaded and the event page (bracket, scores, results, the host's buttons, chat) shows in its place. */
@@ -907,6 +907,13 @@ function makeCp(us, kind) { let cp = null, bad = 1e9;
    Once every hitter is handed out, the host's page draws the bracket and saves it (state/preCp); Start uses that same bracket. */
 const entryKey = us => us.slice().sort().join(',');
 function preCpOk(d) { const st = d.state || {}, us = Object.keys(d.players || {}), pc = st.preCp; return !!(pc && pc.seeds && (pc.kind || 'compass') === (isBr((d.config || {}).fmt) ? (d.config || {}).fmt : 'compass') && entryKey(pc.seeds.filter(x => x && x !== CP.BYE)) === entryKey(us) && us.every(u => (d.assign || {})[u])); }
+/* DW 12-20 (Tikebilly's Derby said Join, then "the hitters are already picked"): once hitters are handed out nobody new can join,
+   so the host's page marks events/<eid>/picked and the lobby list shows View + "Hitters picked, full" instead of Join. */
+let pickedBusy = false;
+function pickedSync() { if (!cur || pickedBusy) return; const ev = cur.ev || {}, d = cur.data || {};
+  if (ev.host !== me.uid || ev.status !== 'open' || ev.hourly) return;
+  const want = Object.keys(d.assign || {}).length > 0; if (!!ev.picked === want) return;
+  pickedBusy = true; (want ? update(ref(db, 'events/' + cur.eid), { picked: true }) : remove(ref(db, 'events/' + cur.eid + '/picked'))).catch(() => { }).finally(() => { pickedBusy = false; }); }
 let preCpBusy = false;
 function preCpSync() {
   if (!cur || preCpBusy) return; const ev = cur.ev || {}, d = cur.data || {}, cfg = d.config || {}, st = d.state || {};
@@ -2915,7 +2922,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 323, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 327, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
