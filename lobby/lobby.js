@@ -1119,7 +1119,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup, round); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
-  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.level > 1 ? ' (sudden death)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
