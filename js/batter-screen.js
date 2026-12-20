@@ -486,8 +486,17 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
 (function wxRoll(){ try{ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''), day=wxIsDay(), mp=new URLSearchParams(location.search).get('mp')==='1';
   const g=()=>{ let u=0; for(let i=0;i<6;i++) u+=Math.random(); return (u-3)/0.707; }, cl=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
   let t, h; const lT=mp?localStorage.getItem('sbLbTemp'):null, lH=mp?localStorage.getItem('sbLbHum'):null;   /* lbwx 2026-12-17 DW: the lobby event's own temperature and humidity */
-  if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else if(/^hou/.test(id)){ t=72; h=50; } else if(mp){ t=day?86:72; h=day?60:50; }
-  else if(day){ t=cl(86+7*g(),68,102); h=cl(62+13*g(),30,95); } else { t=cl(74+6*g(),58,90); h=cl(55+12*g(),25,90); }
+  /* wxfloor 2026-12-20 DW: 'I want the average temp and humidity for each field to be the default.' 'Keep the lowest humidity as the floor for that field, don't let it go under.
+     Temperature: take the avg temp and allow 15 degrees below.' Per city, March-October normals ("Field Weather" tab of the player sheet):
+     [avg temp, avg humidity, temp floor = avg - 15, humidity floor = lowest month]. Every game starts at the average; a lobby event's own values and the sliders can't go under the floors.
+     Houston's roof stays 72 F / 50%. (Replaces the wxday random rolls.) */
+  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
+    maryville:[68,70,53,62], evansville:[68,70,53,64], washington:[68,63,53,56], philadelphia:[66,66,51,60], cincinnati:[65,69,50,62], chicago:[62,67,48,64], yaphank:[61,71,46,66],
+    cleveland:[61,70,46,67], detroit:[61,69,46,65], boston:[61,67,46,63]};
+  if(/^hou/.test(id)){ t=72; h=50; }
+  else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
+    if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
+    t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }
   $('wxTemp').value=t; $('wxHum').value=h; $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; }catch(e){} })();
 $('hitterSelect').onchange=()=>{ HITTER=HITTERS[$('hitterSelect').value]||HITTERS.b2L; batterMode='stance'; batterT0=performance.now(); renderCount(); $('hitterSelect').blur(); };
 function applyPV(){ const h=Number($('pvH').value), b=Number($('pvB').value); $('pvHVal').textContent=h.toFixed(1)+' ft'; $('pvBVal').textContent=b.toFixed(1)+' ft'; setPlateView(h,b); }

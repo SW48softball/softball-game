@@ -2364,7 +2364,12 @@ setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
 function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
 setInterval(ownerPanelBtn, 2000);
+/* DW 12-20: "have moderators button pulse if there is a new error report or suggestion": owners (only they can read reports) watch the newest report;
+   newer than the last time this owner opened the panel = the 🛡 Moderators button pulses until he opens it */
+let repNewest = 0, repWatchOn = false; const repPulse = () => { const b = $('ownMods'); if (b) b.classList.toggle('repNew', amOwner && repNewest > Number(LS('sbRepSeen') || 0)); };
+setInterval(() => { try { if (!amOwner || !me || !me.uid) return; if (!repWatchOn) { repWatchOn = true; onValue(query(ref(db, 'reports'), orderByChild('at'), limitToLast(1)), s => { repNewest = 0; s.forEach(x => { repNewest = Math.max(repNewest, Number((x.val() || {}).at) || 0); }); repPulse(); }, () => { }); } repPulse(); } catch (e) { } }, 2000);
 async function ownerPanel() {
+  try { if (amOwner) { LS('sbRepSeen', String(Math.max(repNewest, Date.now()))); repPulse(); } } catch (e) { }
   let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
   show('mMods'); if (!amOwner) return modPanel(m); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
   m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
@@ -2817,7 +2822,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 305, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 306, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
