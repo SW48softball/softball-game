@@ -71,10 +71,11 @@
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   function post(row) {
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base; if (B) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
+    const B = T.base, tl = row.tl; if (B) { row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (tl != null) row.tl = tl; }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
-    try { if (!T.hitnow) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
+    try { if (!T.hitnow && !T.daily) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
+    if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
     return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...row, name: T.slot === 'MACENKO' ? MAC : T.name })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
@@ -100,6 +101,7 @@
     if (!t0) t0 = Date.now();
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
