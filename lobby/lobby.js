@@ -2808,7 +2808,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 299, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 300, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3323,3 +3323,23 @@ function hrAutoHost() { try { return !!(cur && cur.ev && cur.ev.hourly && cur.ev
 __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
   if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
 }, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
+
+/* DW 12-20 (the 11 PM hourly never crowned a champion): "make sure the hourly's are moderated at all times and close out".
+   A running hourly derby is moved along by its host's lobby. If that host's heartbeat is over a minute old, one lobby that is online takes over
+   and opens the event page, so the rounds, hit-offs and the crowning (and the results / ratings save) still happen. Who: a moderator first,
+   then a player in that event, then anyone in the lobby who isn't hitting; lowest id in that group, so only one lobby does it.
+   (Database rule: anyone signed in may take over a RUNNING hourly event whose heartbeat is 45+ s old.) */
+const HRK = { t: {}, busy: false };
+__lbEvery(async () => { if (HRK.busy || !me || !me.uid || !me.name || playing || hrPrac) return;
+  const rn = Date.now() + (typeof srvOff === 'number' ? srvOff : 0);
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'running' || e.host === me.uid || rn - (e.created || 0) > 6 * 3600e3) continue;
+    if (HRK.t[eid] && Date.now() - HRK.t[eid] < 10e3) continue; HRK.t[eid] = Date.now(); HRK.busy = true;
+    try { const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && rn - hb < 60e3) continue;
+      const rp = (await get(ref(db, 'eventData/' + eid + '/realPlayers')).catch(() => null))?.val() || (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {};
+      const ppl = Object.entries(lobbyPeople || {}).filter(([u, p]) => p && !p.h && u !== e.host), rank = ([u, p]) => MODS[ukey(p.name || '')] || /^dw$/i.test(p.name || '') ? 0 : rp[u] ? 1 : 2;
+      ppl.sort((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1)); if (!ppl.length || ppl[0][0] !== me.uid) continue;
+      await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
+      await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 The hourly derby\'s host left, so ' + me.name + '\'s lobby is keeping it moving to the champion.', at: serverTimestamp() }).catch(() => { });
+      console.log('hourly keeper: took over', eid);
+      if (!cur || cur.eid !== eid) { toast('⏰ You are keeping "' + (e.name || 'the hourly derby') + '" moving: stay on this page until the champion is crowned (a minute or two).'); await openEvent(eid); }
+    } catch (x) { console.warn('hourly keeper', eid, x && x.message); } finally { HRK.busy = false; } } }, 5000);
