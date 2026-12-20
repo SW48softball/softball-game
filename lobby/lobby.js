@@ -2311,11 +2311,11 @@ function confirmBox(t) { return window.confirm(t); }
 /* kicked from the event I am in: back to the lobby */
 setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me.uid]) { const n = (cur.ev && cur.ev.name) || 'the event'; try { if (playing) { playing = null; LS('sbLobbyRound', null); stopPlay(); } } catch (e) { } LS('sbLobbyEv', null); enterLobby(); toast('The host or a moderator removed you from ' + n + '.'); } }, 1500);
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
-function ownerPanelBtn() { if (!amOwner || $('ownMods')) return; const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = 'Owner only: moderators, reserved names (EW, DW2) and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
+function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
 setInterval(ownerPanelBtn, 2000);
 async function ownerPanel() {
   let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
-  show('mMods'); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
+  show('mMods'); if (!amOwner) return modPanel(m); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
   m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
     '<div class="muted" style="margin:4px 0 8px">Moderators can mute, kick and ban by clicking a name in a chat, the online list or an event board. You (DW) always count as one.</div>' +
     '<div>' + (Object.keys(MODS).length ? Object.keys(MODS).map(k => '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><b style="flex:1">' + esc(k) + '</b><button data-unmod="' + esc(k) + '" title="No longer a moderator">Remove</button></div>').join('') : '<div class="muted">No moderators yet.</div>') + '</div>' +
@@ -2347,6 +2347,15 @@ async function ownerPanel() {
   m.querySelectorAll('[data-uninv]').forEach(b => b.onclick = () => remove(ref(db, 'nameInvite/' + b.dataset.uninv)).then(ownerPanel, err));
   m.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => remove(ref(db, 'bans/' + b.dataset.unban)).then(ownerPanel, err));
 }
+function modPanel(m) {   /* DW 12-19: moderators' view of the panel: the moderator list and bans (adding moderators, reserved names, emails, sign-ups and reports stay with DW) */
+  m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
+    '<div class="muted" style="margin:4px 0 8px">You are a moderator. Mute, kick or ban by clicking a name in a chat, the online list or an event board. Right-click a chat message to delete it.</div>' +
+    '<div>' + (Object.keys(MODS).length ? Object.keys(MODS).map(k => '<div style="margin:3px 0"><b>' + esc(k) + '</b></div>').join('') : '') + '</div>' +
+    '<h3 class="cond" style="margin:14px 0 4px">Banned</h3>' + (Object.keys(BANS).length ? Object.entries(BANS).map(([u, b]) => '<div style="display:flex;gap:8px;margin:3px 0"><b style="flex:1">' + esc((b && b.n) || u) + '</b><span class="muted">by ' + esc((b && b.by) || '') + '</span><button data-unban="' + esc(u) + '">Unban</button></div>').join('') : '<div class="muted">Nobody is banned.</div>') +
+    '<div id="modExtra"></div><div class="err" id="modErr"></div></div>';
+  $('mModsX').onclick = () => show('mMods', false);
+  m.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => remove(ref(db, 'bans/' + b.dataset.unban)).then(() => ownerPanel(), x => { $('modErr').textContent = 'Could not save: ' + ((x && x.message) || x); }));
+  try { if (window.__modExtra) window.__modExtra($('modExtra')); } catch (e) { } }
 /* DW 2026-12-12: Report a problem: text or email DW (the contact he asked to show; kept in one place, REPORT below) */
 /* DW 2026-12-12 23:10: only his email, plus a box to type the issue. Sent reports go to reports/<id> (only the owner reads them, in 🛡 Moderators).
    The email shown comes from siteConfig/contactEmail, which DW types himself in the 🛡 Moderators panel. */
