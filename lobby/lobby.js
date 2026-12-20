@@ -10,7 +10,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=474';
-import * as CP from './compass.js?v=9';
+import * as CP from './compass.js?v=10';
 import { BATS } from './bats.js?v=2';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
@@ -2832,13 +2832,17 @@ function fieldGrid(selId) { const sel = $(selId); if (!sel) return; let m = $('f
   m.querySelectorAll('.fgC').forEach(d => d.onclick = () => { sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); m.classList.remove('on'); });
   m.classList.add('on'); m.scrollTop = 0; }
 function fieldGridHook(selId) { const sel = $(selId); if (!sel || sel.__fg) return; sel.__fg = 1;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'fgBtn'; b.textContent = '🏟 See all fields'; b.onclick = () => fieldGrid(selId); sel.after(b);
+  
   /* on a computer, clicking the Field box opens the full screen picker instead of the long list (keyboard arrows still work) */
   sel.addEventListener('mousedown', e => { if (matchMedia('(hover: hover) and (pointer: fine)').matches && !window.__lbMob) { e.preventDefault(); sel.focus(); fieldGrid(selId); } }); }
 function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(selId + 'Pics');
   try { fieldGridHook(selId); } catch (e) { }
   if (!st) { st = document.createElement('div'); st.id = selId + 'Pics'; st.className = 'fStrip'; (sel.closest('.row') || sel.closest('div') || sel.parentElement).after(st);
     sel.addEventListener('change', () => mark(true)); sel.addEventListener('input', () => mark(true)); sel.addEventListener('keyup', () => mark(true)); }
+  /* DW 12-20 "I thought we put the field selection popout in?": no sideways strip any more. One picture of the picked field + a big button; both open the full screen picker */
+  { const cur0 = () => [...sel.options].find(o => o.value === sel.value);
+    const paint = () => { const o = cur0(); st.className = 'fSelBox'; st.innerHTML = (o && FIELD_PICS.has(o.value) ? '<img src="' + fPic(o.value) + '" alt="">' : '') + '<div><b>' + esc(fName(o ? o.textContent : '')) + '</b><div class="muted" style="font-size:12px">' + esc(fDims(o ? o.textContent : '')) + '</div><button type="button" class="go fSelGo">🏟 Pick a field</button></div>'; st.onclick = () => fieldGrid(selId); };
+    if (!sel.__fsel) { sel.__fsel = 1; sel.addEventListener('change', paint); } paint(); return; }
   const opts = [...sel.options].filter(o => !o.disabled && FIELD_PICS.has(o.value));
   st.innerHTML = opts.map(o => '<div class="fPic" data-v="' + esc(o.value) + '" title="' + esc(o.textContent) + ' (click to pick)"><img loading="lazy" src="' + fPic(o.value) + '" alt=""><span>' + esc(fName(o.textContent)) + '</span><b class="fz" title="Open it big">⤢</b></div>').join('');
   st.querySelectorAll('.fPic').forEach(d => { const o = opts.find(x => x.value === d.dataset.v);
@@ -2885,7 +2889,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 315, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 318, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3524,3 +3528,8 @@ setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = 
 { const _d = lbLdDraw; lbLdDraw = function () { if (lbLdK !== 'daily') return _d.apply(this, arguments); const box = $('lbLdRows'); if (!box) return; const h = dcHtml(); if (box.innerHTML !== h) box.innerHTML = h; box.classList.remove('muted');
     document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; }; }
 __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visibilityState === 'visible') { dcLoad(false); lbLdDraw(); } }, 5000);
+/* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
+   Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel' }; let downOn = null;
+  document.addEventListener('mousedown', e => { downOn = e.target; }, true);
+  document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();

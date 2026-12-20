@@ -85,6 +85,10 @@ tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
 #fGrid .fgC i{display:block;font-style:normal;font-size:11px;color:#9fb0c4;padding:2px 8px 7px}
 @media (max-width:760px){#lbAdBar{display:none!important}}
 html.lcPlay #lbCards,html.lcPlay #lbAdBar{display:none!important}
+.fSelBox{grid-column:1/-1;display:flex;gap:12px;align-items:center;margin:4px 0 8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#0b1520;cursor:pointer}
+.fSelBox:hover{border-color:#8fb3ff}
+.fSelBox img{width:200px;height:112px;object-fit:cover;border-radius:6px;display:block}
+.fSelBox .fSelGo{margin-top:6px}
 .fgBtn{margin-top:4px;padding:3px 10px;font-size:12px}
 .fPic .fz{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:5px;padding:0 6px;font-size:15px;line-height:20px}
 .fPic .fz:hover{background:var(--gold);color:#111}
@@ -539,8 +543,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 315</div>
-<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=315"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 318</div>
+<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=318"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
