@@ -70,6 +70,20 @@ tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
 .fPic img{display:block;width:150px;height:84px;object-fit:cover}
 .fPic span{display:block;font-size:11px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fPic.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
+/* DW 12-20: full-screen field picker, Baseball and Softball sections */
+#fGrid{position:fixed;inset:0;z-index:9000;background:#050c15;overflow-y:auto;display:none;padding:14px 22px 30px}
+#fGrid.on{display:block}
+#fGrid .fgTop{position:sticky;top:-14px;z-index:2;background:#07111c;display:flex;align-items:center;gap:12px;padding:10px 0;margin:-14px 0 6px;border-bottom:1px solid var(--line)}
+#fGrid .fgTop h2{flex:1;margin:0}
+#fGrid h3{margin:16px 0 8px;color:var(--gold)}
+#fGrid .fgL{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+#fGrid .fgC{cursor:pointer;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#0b1520}
+#fGrid .fgC:hover{border-color:#8fb3ff}
+#fGrid .fgC.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,210,63,.35)}
+#fGrid .fgC img,#fGrid .fgC .fgNo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#13263a}
+#fGrid .fgC b{display:block;font-size:14px;padding:6px 8px 0}
+#fGrid .fgC i{display:block;font-style:normal;font-size:11px;color:#9fb0c4;padding:2px 8px 7px}
+.fgBtn{margin-top:4px;padding:3px 10px;font-size:12px}
 .fPic .fz{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:5px;padding:0 6px;font-size:15px;line-height:20px}
 .fPic .fz:hover{background:var(--gold);color:#111}
 #fBig{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;cursor:zoom-out}

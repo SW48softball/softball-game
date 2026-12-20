@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=472';
+import { OPTS } from './options.js?v=473';
 import * as CP from './compass.js?v=9';
 import { BATS } from './bats.js?v=1';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
@@ -368,6 +368,7 @@ $('cGo').onclick = async () => {
   const name = $('cName').value.trim(), pw = $('cPwOn').value === '1' ? $('cPw').value : '', hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value).filter(n => $('cLg').value === 'practice' || !PRAC_ONLY.has(n));
   const pitches = parseInt($('cPitches').value) || 8;
   const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value, temp: +$('cTemp').value, hum: +$('cHum').value };   /* DW 2026-12-17: temperature + humidity for the event */
+  if (DOME(setup.park)) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 });   /* DW 12-20: domes */
   if (hrSlotId != null) return hrSlotSave(name, hitters, pitches, setup);   /* DW 12-20: hourly derby slot, not an event */
   windRandom(setup);
   LS('sbLobbySetup2', JSON.stringify(setup));
@@ -1495,7 +1496,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tor', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -1507,9 +1508,14 @@ const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
 const PCITY = { swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
-const PWX = pk => { pk = String(pk || ''); if (/^hou/.test(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
+const DOME = pk => /^(hou|tor)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
+const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
 const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
-function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $('cHum'); if (!T || !H) return; T.min = String(c[4] ? 50 : c[2]); H.min = String(c[4] ? 10 : c[3]);
+function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $('cHum'); if (!T || !H) return; const dm = DOME($('cPark').value);
+  ['cWind', 'cDir', 'cMph', 'cChg', 'cTemp', 'cHum'].forEach(id => { const x = $(id); if (x) x.disabled = dm; });
+  let dn = $('cDomeNote'); if (!dn) { dn = document.createElement('div'); dn.id = 'cDomeNote'; dn.style.cssText = 'grid-column:1/-1;color:#ffd13a;font-weight:700;margin:2px 0 4px'; dn.textContent = '🏟 Dome: no wind, always 72°F and 50% humidity'; const w = $('cWind'); (w.closest('div') || w).before(dn); }
+  dn.style.display = dm ? '' : 'none';
+  if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '50'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; return; } T.min = String(c[4] ? 50 : c[2]); H.min = String(c[4] ? 10 : c[3]);
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
 const BDEF = pk => /^ssp/.test(pk || '') ? 'hardcore' : /^dea/.test(pk || '') ? 'weak' : 'stadium';   /* same as the game's ballDefault */
@@ -2773,7 +2779,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'wvc', 'wvcReal']);
+const FIELD_PICS = new Set(['ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tor', 'wvc', 'wvcReal']);
 const FPV = { ana: 2, arl: 2, cle: 2, wvc: 2, hou: 2, houReal: 2 };   /* fieldpics 2026-12-18: re-shot pictures get a new number */
 const fPic = v => 'fields/' + v + '.webp?v=' + (FPV[v] || 1);
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
@@ -2790,7 +2796,25 @@ function fieldHover(d, v, t) { clearTimeout(fHovT); fHovT = setTimeout(() => { l
 function fieldHoverOff() { clearTimeout(fHovT); const m = $('fHov'); if (m) m.style.display = 'none'; }
 document.addEventListener('mousedown', fieldHoverOff, true);
 document.addEventListener('mouseover', e => { const f = e.target.closest && e.target.closest('.fLink'); if (f) { fieldHover(f, f.dataset.fv, f.dataset.ft); f.addEventListener('mouseleave', fieldHoverOff, { once: true }); } });
+/* DW 12-20: "in the field picker at least on a computer make that popout with a screen full of fields to pick from. Put all the baseball fields in one section and softball fields in the other. Sandy springs, deaconess, and softball world are the softball fields." */
+const SOFTF = v => /^(ssp|dea|swe)/.test(v);
+function fieldGrid(selId) { const sel = $(selId); if (!sel) return; let m = $('fGrid');
+  if (!m) { m = document.createElement('div'); m.id = 'fGrid'; document.body.appendChild(m);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')) m.classList.remove('on'); }); }
+  const opts = [...sel.options].filter(o => !o.disabled), card = o => '<div class="fgC' + (o.value === sel.value ? ' on' : '') + '" data-v="' + esc(o.value) + '">' + (FIELD_PICS.has(o.value) ? '<img loading="lazy" src="' + fPic(o.value) + '" alt="">' : '<div class="fgNo"></div>') + '<b>' + esc(fName(o.textContent)) + '</b><i>' + esc(fDims(o.textContent)) + '</i></div>';
+  const base = opts.filter(o => !SOFTF(o.value)), soft = opts.filter(o => SOFTF(o.value));
+  m.innerHTML = '<div class="fgTop"><h2>🏟 Pick a field</h2><span class="muted">Click a field to pick it</span><button id="fGridX">✕ Close</button></div>'
+    + '<h3>⚾ Baseball fields (' + base.length + ')</h3><div class="fgL">' + base.map(card).join('') + '</div>'
+    + '<h3>🥎 Softball fields (' + soft.length + ')</h3><div class="fgL">' + soft.map(card).join('') + '</div>';
+  $('fGridX').onclick = () => m.classList.remove('on');
+  m.querySelectorAll('.fgC').forEach(d => d.onclick = () => { sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); m.classList.remove('on'); });
+  m.classList.add('on'); m.scrollTop = 0; }
+function fieldGridHook(selId) { const sel = $(selId); if (!sel || sel.__fg) return; sel.__fg = 1;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fgBtn'; b.textContent = '🏟 See all fields'; b.onclick = () => fieldGrid(selId); sel.after(b);
+  /* on a computer, clicking the Field box opens the full screen picker instead of the long list (keyboard arrows still work) */
+  sel.addEventListener('mousedown', e => { if (matchMedia('(hover: hover) and (pointer: fine)').matches && !window.__lbMob) { e.preventDefault(); sel.focus(); fieldGrid(selId); } }); }
 function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(selId + 'Pics');
+  try { fieldGridHook(selId); } catch (e) { }
   if (!st) { st = document.createElement('div'); st.id = selId + 'Pics'; st.className = 'fStrip'; (sel.closest('.row') || sel.closest('div') || sel.parentElement).after(st);
     sel.addEventListener('change', () => mark(true)); sel.addEventListener('input', () => mark(true)); sel.addEventListener('keyup', () => mark(true)); }
   const opts = [...sel.options].filter(o => !o.disabled && FIELD_PICS.has(o.value));
@@ -3332,7 +3356,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
       (nine ? '<td colspan="8" class="muted">Your nightly Official (you host it)</td></tr>' :
       '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:210px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
       '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls, st.ball || BDEF(st.park), 190, 'Ball') + '</td>' +
-      '<td>' + sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed')) + '</td>' +
+      '<td>' + (DOME(st.park) ? '<span class="muted" title="Dome: no wind, 72°F / 50%">🏟 Dome, no wind</span>' : sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed'))) + '</td>' +
       '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, r.pitches || 8, 98, 'Pitches per hitter') + '</td>' +
       '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
   m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
@@ -3351,7 +3375,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   $('hrAll').onclick = () => { W.rows.forEach((r, h) => { r.on = h !== 21; }); save(); }; $('hrNone').onclick = () => { W.rows.forEach(r => { r.on = false; }); save(); };
   m.querySelectorAll('[data-k]').forEach(x => x.onchange = () => { const r = W.rows[+x.dataset.h], st = r.setup = r.setup || {}, k = x.dataset.k;
     if (k === 'on') r.on = x.checked; else if (k === 'name') r.name = x.value.trim().replace(/^official:\s*/i, '').slice(0, 30);
-    else if (k === 'park') { st.park = x.value; st.ball = BDEF(x.value); st.bonus = /^cs/.test(x.value) && st.bonus !== false; }
+    else if (k === 'park') { st.park = x.value; st.ball = BDEF(x.value); st.bonus = /^cs/.test(x.value) && st.bonus !== false; if (DOME(x.value)) Object.assign(st, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 }); }
     else if (k === 'ball') st.ball = x.value;
     else if (k === 'wind') { if (x.value === 'rand') { st.wind = 'rand'; } else if (x.value === 'calm') { st.wind = 'pick'; st.dir = 'calm'; st.mph = 0; st.chg = 0; } else { st.wind = 'pick'; st.dir = x.value; if (!st.mph) st.mph = 10; } }
     else if (k === 'mph') st.mph = +x.value;

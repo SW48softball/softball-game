@@ -295,6 +295,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
 ],
 [
+"tor",
+"Toronto (LF-328, LC-368, CF-400, RC-359, RF-328)"
+],
+[
 "wvcReal",
 "West Valley College (Real) (LF-310, LC-365, CF-385, RC-365, RF-325)"
 ],
