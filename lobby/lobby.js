@@ -1060,7 +1060,7 @@ setInterval(upLobbyCheck, 8000);
    The pitcher waits (the game's derby hold) and the turn clock does not run until it is pressed; after 60 s it starts by itself so a round never stalls. */
 let gate = null;
 function gateOn(key) { gateOff(); const b = document.createElement('button'); b.id = 'startGate'; b.className = 'go';
-  b.innerHTML = '▶ Press here or hit Enter to start your round<small>(Space works too) Starts by itself in <b id="sgS">60</b> s</small>'; const pl0 = $('play'); (pl0 || document.body).appendChild(b);
+  b.innerHTML = '▶ Click here or press Enter to start your round<small>Starts by itself in <b id="sgS">60</b> s</small>';   /* DW 12-20: Space didn't always work, so only Click and Enter are offered */ const pl0 = $('play'); (pl0 || document.body).appendChild(b);
   /* DW 12-18: "the press here to start round long before the round had loaded in": the box stays hidden (pitcher still held) until the game is up and drawing smoothly (25 s at most) */
   b.style.display = 'none'; const tL = Date.now(); let t0 = 0; window.__lbGateShownAt = 0;
   const go = () => { if (!t0) return; gateOff(); try { const w = gameWin(), D = w && w.__DB; if (D) D.wait = w.performance.now() + 1500; } catch (e) { } focusGame(); };
@@ -2794,7 +2794,9 @@ async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_V
   const tried = +(LS('sbUpdTry') || 0), at = +(LS('sbUpdAt') || 0); if (tried >= v && Date.now() - at < 600000) return;
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px';
     b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
-  b.style.display = playing ? 'none' : ''; } catch (e) { } }
+  b.style.display = updShow() ? '' : 'none'; } catch (e) { } }
+const updShow = () => !playing && !cur;   /* DW 12-20: the update button shows only in the main lobby (not on an event page or during a turn) */
+setInterval(() => { const b = $('updBtn'); if (b) { const d = updShow() ? '' : 'none'; if (b.style.display !== d) b.style.display = d; } }, 1000);
 setInterval(updCheck, 60000);
 /* DW 12-17: shown ONCE per person, ever (any version counts): local flag + users/<uid>/timing/wnSeen on the account. The What's new link opens it any time. */
 async function whatsNew(force) { if (playing) return;
