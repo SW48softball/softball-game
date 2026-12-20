@@ -1116,6 +1116,8 @@ function startPlay(key, hitter, pitches, round, slot) {
   const gateNow = () => { if (gateIt && !window.__lbMob) { if (!(gate && gate.key === key)) gateOn(key); gateHold(); } };   /* DW 12-17: not for players already looking at the game screen */
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
+  /* finalround 2026-12-20 (DW): the final round (last round of the plan, or the bracket's championship game, hit-offs included) gets the gold look, Brodie's welcome and the bunting (js/final-round.js) */
+  LS('sbFinal', !isMac && !onAir && isFinalSt(st0, slot) ? JSON.stringify({ k: key, e: cur.eid + '/' + slot }) : null);
   /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
   const bigTb = !!(st0.tb && st0.tb.big);
   /* DW 12-19 (DW2's hit-off at Sandy Springs saved 0 pitches, done, 1.5 s after it started): he was the last of his game to finish, so the hit-off
@@ -1198,6 +1200,32 @@ function oneLine(d, st, u) { const sc = (d.scores || {})[skOf(st)] || {}, N = st
   return ((d.players || {})[own(u)] || {}).name + ' (' + ((d.assign || {})[u] || '') + ') ' + PTS(x) + ' pts' + (x.done ? ', done' : ' · ' + (x.sw | 0) + '/' + N); }
 function champLine(d, st, m) { return oneLine(d, st, m.A) + '  vs  ' + oneLine(d, st, m.B); }
 function drawChampWatch() { }   /* watching removed 2026-12-13 */
+/* finalround 2026-12-20 (DW idea 7): when the champion is crowned, a short burst of fireworks over center field. Shown on the lobby (nobody is
+   batting by then), on the event's own field picture, about 8 s; a click closes it. The fireworks run only while it shows. */
+function champFireworks(d, st) { if (window.__phOn || $('frFw') || lcBusy()) return;
+  let nm = '', hit = ''; try { const pl = finalPlaces(d, st), e = Object.keys(pl).find(k => pl[k] === 1); if (e) { nm = ((d.players || {})[own(e)] || {}).name || ''; hit = (d.assign || {})[e] || ''; } } catch (e) { }
+  const pk = (((d.config || {}).setup) || {}).park, bg = pk && FIELD_PICS.has(pk) ? "url('" + fPic(pk) + "')" : 'linear-gradient(#0b1630,#1d3a2a)';
+  const box = document.createElement('div'); box.id = 'frFw'; box.title = 'Click to close';
+  box.style.cssText = 'position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);cursor:pointer';
+  box.innerHTML = '<div style="position:relative;width:min(860px,94vw);aspect-ratio:16/9;border:3px solid #f2c230;border-radius:12px;overflow:hidden;box-shadow:0 0 40px rgba(242,194,48,.45);background:' + bg + ' center/cover">'
+    + '<div style="position:absolute;inset:0;background:linear-gradient(rgba(0,0,20,.55),rgba(0,0,20,.1) 55%,rgba(0,0,0,.55))"></div><canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
+    + '<div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;font:800 clamp(22px,4.2vw,40px)/1.1 Oswald,\'Barlow Condensed\',system-ui,sans-serif;letter-spacing:.05em;color:#ffd23f;text-shadow:0 2px 10px #000">🏆 CHAMPION 🏆<div style="font-size:.72em;color:#fff;margin-top:6px">' + esc(nm) + (hit ? ' <span style="color:#ffd23f">· ' + esc(hit) + '</span>' : '') + '</div></div></div>';
+  document.body.appendChild(box); const cvs = box.querySelector('canvas'), g = cvs.getContext('2d'); let W = 0, H = 0, P = [], R = [], t0 = performance.now(), nextAt = 0, raf = 0, ac = null;
+  const size = () => { const r = cvs.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); W = cvs.width = Math.round(r.width * k); H = cvs.height = Math.round(r.height * k); }; size();
+  const COL = ['#ffd23f', '#ff4d5a', '#ffffff', '#5aa9ff', '#ffe9a0', '#ff8a3d'];
+  const pop = (big) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const n = Math.floor(ac.sampleRate * 0.5), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, big ? 5 : 8); const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = big ? 900 : 1600; const gn = ac.createGain(); gn.gain.value = 0.3; s.connect(f).connect(gn).connect(ac.destination); s.start(); } catch (e) { } };
+  const rocket = () => R.push({ x: W * (0.32 + Math.random() * 0.36), y: H, vy: -H * (0.95 + Math.random() * 0.25), ty: H * (0.05 + Math.random() * 0.15), c: COL[Math.floor(Math.random() * COL.length)] });
+  const burst = (x, y, c) => { const n = 70 + Math.floor(Math.random() * 40), sp = H * (0.28 + Math.random() * 0.12); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.35 + Math.random() * 0.65); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Math.random() < 0.2 ? '#fff' : c, life: 1.3 + Math.random() * 0.6, age: 0 }); } pop(n > 95); };
+  let last = performance.now();
+  const step = now => { const dt = Math.min(0.05, (now - last) / 1000), el = now - t0; last = now; if (!box.isConnected) return;
+    if (el < 6000 && now >= nextAt) { rocket(); if (Math.random() < 0.35) rocket(); nextAt = now + 380 + Math.random() * 420; }
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    R = R.filter(r => { r.y += r.vy * dt; r.vy *= 0.985; g.fillStyle = '#ffe9b0'; g.fillRect(r.x - 2, r.y - 6, 3, 10); if (r.y <= r.ty) { burst(r.x, r.y, r.c); return false; } return true; });
+    P = P.filter(p => { p.age += dt; if (p.age > p.life) return false; p.vx *= 0.975; p.vy = p.vy * 0.975 + H * 0.22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = Math.max(0, 1 - p.age / p.life); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, Math.max(1.6, H * 0.0055), 0, 7); g.fill(); return true; }); g.globalAlpha = 1;
+    if (el > 8500 && !P.length && !R.length) { close(); return; } raf = requestAnimationFrame(step); };
+  const close = () => { cancelAnimationFrame(raf); box.remove(); try { if (ac) ac.close(); } catch (e) { } };
+  box.addEventListener('click', close); raf = requestAnimationFrame(step); }
+function isFinalSt(st, slot) { try { if (!st || st.mac) return false; if (st.cp) return isChampGame(st, slot); const n = (st.plan || []).length; return n >= 2 && (st.round | 0) >= n - 1; } catch (e) { return false; } }
 function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
 /* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
 function myMatch(d, st, ME) { if (!st.cp || st.mac) return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
@@ -1948,7 +1976,8 @@ function rpGame(w, r, v) { w.k = v.k; w.q = []; w.ready = false;
   if (!names.length) { w.k = null; $('wMsg').textContent = ' · waiting for the next pitch…'; return; }
   Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
   $('wMsg').textContent = ' · loading the game…';
-  w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
+  let frW = false; try { frW = !!(cur && cur.eid === w.eid && isFinalSt((cur.data || {}).state, w.slot)); } catch (e) { }   /* finalround: watching the final shows its look too */
+  w.ifr.src = '../index.html?home=0&mp=1&watch=1' + (frW ? '&final=1' : '') + '&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
 function rpUnwatch() { const w = RW; RW = null; const m = $('hwWatch'); if (m) m.style.display = 'none'; if (!w) return;
   clearInterval(w.iv); try { w.unsub && w.unsub(); } catch (e) { } try { removeEventListener('resize', w.fit); } catch (e) { }
   try { w.ifr.contentWindow.__rpMute && w.ifr.contentWindow.__rpMute(true); } catch (e) { } w.ifr.src = 'about:blank'; }
@@ -3095,7 +3124,7 @@ setInterval(() => { try {
     if (was >= 0 && r > was && !st.mac && wasIn) { brSay(nowIn ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(nowIn ? 'made' : 'missed'); } }
   let champMe = !!(st.champU && own(st.champU) === me.uid); try { if (!champMe && ev.status === 'done') { const pl1 = finalPlaces(d, st); champMe = mine.some(e => pl1[e] === 1); } } catch (e) { }
   if (st.mac && once('mac')) brSay(champMe ? 'lg_mac_you' : 'lg_mac');
-  if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over');
+  if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) { brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over'); try { champFireworks(d, st); } catch (e) { } }
 } catch (e) { } }, 1000);
 
 /* ---------- DW 2026-12-18: "For the official 9 pm eastern tournaments that I host can you make it so I can talk to everyone in the lobby?" + "just me".

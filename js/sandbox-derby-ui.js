@@ -69,15 +69,16 @@ try{
 /* DW 2026-12-02: derby crowd */
 (function(){ if(!window.__derbyOn && !window.__bpOn) return; const B=(window.__PARKS_BASE||'')+'sounds/crowd/'   /* bpcheer 2026-12-17 (DW): batting practice gets the home run cheer too (no crowd loop) */, pick=a=>a[Math.floor(Math.random()*a.length)];
   const MED=['cheer_med_1','cheer_med_2'], BIG=['cheer_big_1','cheer_big_2','cheer_big_3'], DER=['derby_cheer_1','derby_cheer_2','derby_cheer_3','derby_cheer_4','derby_cheer_5','derby_cheer_6'];
-  const loop=new Audio(B+'crowd_loop.mp3?v=340'); loop.loop=true; loop.volume=0.32; loop.preload='auto'; let on=false;
+  const loop=new Audio(B+'crowd_loop.mp3?v=340'); loop.loop=true; const LV=()=>window.__frOn?0.5:0.32;   /* finalround 2026-12-20 (DW): a louder crowd in the final round */ loop.volume=LV(); window.__dbCrowdLoop=loop; window.__dbCrowdLV=LV; loop.preload='auto'; let on=false;
   window.__dbLive=window.__dbLive||(()=>!document.querySelector('#teamPick.home')&&!document.getElementById('capWrap')&&!document.getElementById('capTour')&&!document.getElementById('capStart'));
   const go=()=>{ if(on||!window.__derbyOn||!window.__dbLive()) return; on=true; loop.play().catch(()=>{ on=false; }); }; __every(go,700);
   ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,go,{capture:true}));
   setTimeout(go,500);   /* the Play Ball press usually lets it start at once */
   __every(()=>{ try{ const hush=document.hidden || window.__paused; if(hush && !loop.paused) loop.pause(); else if(!hush && on && loop.paused) loop.play().catch(()=>{}); }catch(e){} },500);
   let lastFly=0; window.__dbCheerFly=(d,ms)=>{ if(performance.now()-lastFly<4000) return; lastFly=performance.now(); setTimeout(()=>cheer(d),ms); };
-  const cheer=d=>{ try{ const n='crowd_cheer',   /* DW 2026-12-02: for now the crowd cheer for every home run */ a=new Audio(B+n+'.mp3'); a.volume=d<400?0.75:0.95; a.play().catch(()=>{});
-      loop.volume=0.2; setTimeout(()=>{ loop.volume=0.32; },4000); }catch(e){} };
+  const cheer=d=>{ try{ const n='crowd_cheer',   /* DW 2026-12-02: for now the crowd cheer for every home run */ a=new Audio(B+n+'.mp3'); a.volume=window.__frOn?1:(d<400?0.75:0.95); a.play().catch(()=>{});
+      if(window.__frOn) try{ const a2=new Audio(B+'cheer_big_1.mp3'); a2.volume=0.8; setTimeout(()=>a2.play().catch(()=>{}),250); }catch(e){}   /* finalround: a second cheer on top */
+      loop.volume=0.2; setTimeout(()=>{ loop.volume=LV(); },4000); }catch(e){} };
   window.__dbCheer=cheer;
   const _ar=applyRunners; applyRunners=function(res){ try{ if((window.__derbyOn||window.__bpOn) && res && res.hr && !res.foul && !(window.__lastFl && window.__lastFl.__cheer) && performance.now()-lastFly>8000){ lastFly=performance.now(); cheer(res.dist|0); } }catch(e){} return _ar.apply(this,arguments); };
 })();
