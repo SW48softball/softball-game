@@ -1893,7 +1893,10 @@ function rpWatch(eid, slot, name) { rpUnwatch(); let m = $('hwWatch');
   rpMute(); }
 function rpGame(w, r, v) { w.k = v.k; w.q = []; w.ready = false;
   let ls = {}; try { ls = JSON.parse(v.ls || '{}') || {}; } catch (e) { }
-  const names = ((r.st && r.st.list) || []).map(q => q.name).filter(Boolean), n = (r.st && r.st.N) || 10;
+  let names = ((r.st && r.st.list) || []).map(q => q.name).filter(Boolean); const n = (r.st && r.st.N) || 10;
+  /* DW 12-19 (Keithmurrayla): a record without the derby list made the watch box start the regular Dan Smith vs Resmondo game. Use the slot's hitter; with none, wait for the next pitch */
+  if (!names.length) { const h = (((cur && cur.data) || {}).assign || {})[w.slot] || (((cur && cur.data) || {}).assign || {})[own(w.slot)]; if (h) names = [h]; }
+  if (!names.length) { w.k = null; $('wMsg').textContent = ' · waiting for the next pitch…'; return; }
   Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
   $('wMsg').textContent = ' · loading the game…';
   w.ifr.src = '../index.html?home=0&mp=1&watch=1&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
