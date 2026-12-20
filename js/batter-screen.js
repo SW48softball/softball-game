@@ -5,7 +5,7 @@ const NIGHT = true;   // night build: the 3D night park rendered from the same s
 /* Night lights: shadow offset per foot of height (ft on the ground), and how dark. Two towers behind home plus the two outfield towers you can see. */
 const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:-4.2, a:.06}, {sx:1.87, sz:-4.2, a:.06} ];   // two towers behind home (shadows fall away from you), two in the outfield
 /* DW 2026-11-18: Field drop-down (night build). The park id is shared with the 3D park through window.__PARK */
-const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'swe', 'swe2', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
+const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'swe', 'swe2', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tor'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
 window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
@@ -418,7 +418,7 @@ addEventListener('message', e=>{ const d=e.data; if(!d || !d.f3d) return;
   else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
   else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
   else if(d.f3d==='done' && F3D.onDone){ const f=F3D.onDone; F3D.onDone=null; f(d.res); } });
-function applyWind(){ $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
+function applyWind(){ if(window.__dome) domeLock(); $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
   windRange.disabled=(windSelect.value==='random'||windSelect.value==='calm'||windSelect.value==='city'); wxSync();
   if(windSelect.value==='city'){ const w=cityWind(); $('windVal').textContent=Math.round(w.mph); if(F3D.ready) F3D.call('setWind','city',w.mph,w.dir,w.mean); return; }
   if(F3D.ready) F3D.call('setWind', windSelect.value, Number(windRange.value)); }
@@ -433,17 +433,19 @@ const CITY_WX={
   evansville:{city:'Evansville, IN', brg:45, mph:[9.5,9.5,10.5,10,8,7,6,5.5,6.5,7.5,9,9.5], from:[220,220,200,200,190,200,210,200,180,190,200,220]},
   anaheim:{city:'Anaheim, CA', brg:45, mph:[5,5.5,6,6.5,6.5,6.5,6.5,6,5.5,5,5,5], from:[60,230,230,230,230,230,230,230,230,230,60,60]},
   arlington:{city:'Arlington, TX', brg:45, mph:[11,12,12.5,12.5,11.5,11,10,9,9.5,10,11,11], from:[180,180,170,170,170,170,170,170,160,170,180,180]},
+  euless:{city:'Euless, TX', brg:45, mph:[11,12,12.5,12.5,11.5,11,10,9,9.5,10,11,11], from:[180,180,170,170,170,170,170,170,160,170,180,180]},   /* DW 2026-12-20: Softball World is Euless for weather; DFW Airport (next to Euless) normals */
   chicago:{city:'Chicago, IL', brg:45, mph:[11.5,11.5,12,12,10.5,9.5,8.5,8,9,10,11,11], from:[270,270,270,60,220,220,230,220,200,210,240,270]},
   philadelphia:{city:'Philadelphia, PA', brg:45, mph:[10.5,11,11.5,11,9.5,9,8,8,8.5,9,9.5,10], from:[300,300,300,290,240,230,230,230,230,290,290,300]},
   detroit:{city:'Detroit, MI', brg:45, mph:[12,11.5,11.5,11,10,9,8.5,8,9,10,11,11.5], from:[250,250,250,240,230,230,230,230,220,230,240,250]},
   cincinnati:{city:'Cincinnati, OH', brg:45, mph:[10.5,10.5,11,10.5,8.5,8,7,6.5,7.5,8,10,10.5], from:[230,230,220,210,210,210,210,200,190,200,210,230]},
   houston:{city:'Houston, TX', brg:45, mph:[8.5,9,9.5,9.5,8.5,7.5,6.5,6,6.5,7,8,8], from:[350,150,150,150,150,160,170,160,90,100,150,350]},
   houstonRoof:{city:'Houston, TX (roof closed)', roof:true},
+  torontoRoof:{city:'Toronto, ON (roof closed)', roof:true},   /* tor3 2026-12-20 */
   maryville:{city:'Maryville, TN', brg:10, mph:[7.6,7.9,8.2,8,6.6,5.9,5.6,5.2,5.4,5.7,6.7,7.4], from:[230,230,230,230,230,230,230,220,45,45,230,230]},
   yaphank:{city:'Yaphank, NY', brg:315, mph:[10.5,10.8,11.2,10.8,9.6,8.8,8.2,8,8.4,9.2,9.9,10.3], from:[300,300,300,250,210,210,210,210,220,290,300,300]},
   orlando:{city:'Lake Buena Vista, FL', brg:45, mph:[8.5,9,9.3,9,8.3,7.4,6.8,6.6,7.4,8.4,8.3,8.2], from:[350,0,110,110,100,150,170,160,80,50,20,350]},
   saratoga:{city:'Saratoga, CA', brg:45, mph:[5,6,7,8,9,9.5,9,8.5,7.5,6,5,5], from:[320,320,320,320,320,320,320,320,320,320,320,320]} };
-const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'arlington'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
+const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
 function wxCity(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:'night').replace(/Real$/,'').replace(/\d+$/,''); return CITY_WX[PARK_CITY[id]||'viera']; }
 function wxMonth(){ const v=($('wxDate')&&$('wxDate').value)||'2026-06-15', m=parseInt(v.split('-')[1],10); return (m>=1&&m<=12?m:6)-1; }
 let CITY_DRAW=null;
@@ -455,7 +457,7 @@ function cityWind(){ const C=wxCity(), m=wxMonth(), key=C.city+'|'+m; if(CITY_DR
   return (CITY_DRAW={key, mph, dir, mean}); }
 /* DW 2026-11-20: 'We don't have a compass': the wind is told the ballpark way. a = where it blows TO, 0 = straight out to center, + = toward right */
 function windWords(a){ a=((a%360)+540)%360-180; const x=Math.abs(a), R=a>0; if(x<=11) return 'out to center'; if(x<=34) return 'out to '+(R?'RC':'LC'); if(x<=65) return 'out to '+(R?'right':'left'); if(x<105) return 'across from '+(R?'left to right':'right to left'); if(x<=130) return 'in from '+(R?'left':'right')+', toward the '+(R?'1st':'3rd')+' base dugout';   /* windwords2 2026-12-07 */   /* windwords 2026-12-07 */ if(x<=146) return 'in from '+(R?'left':'right'); if(x<=169) return 'in from '+(R?'LC':'RC'); return 'in from center'; }
-function wxSync(){ try{ const city=windSelect.value==='city'; if(!city) localStorage.setItem('sbWindPick',windSelect.value); localStorage.setItem('sbWind',windSelect.value); $('selWindMode').value=city?'city':'pick'; try{ wpSync(); }catch(_){} $('wxDate').parentNode.style.display=city?'':'none';
+function wxSync(){ try{ const city=windSelect.value==='city'; if(!window.__dome){ if(!city) localStorage.setItem('sbWindPick',windSelect.value); localStorage.setItem('sbWind',windSelect.value); }   /* dome: the locked calm is not saved as the player's wind */ $('selWindMode').value=city?'city':'pick'; try{ wpSync(); }catch(_){} $('wxDate').parentNode.style.display=city?'':'none';
     const C=wxCity(), m=wxMonth(), MN=['January','February','March','April','May','June','July','August','September','October','November','December'], CP=['N','NE','E','SE','S','SW','W','NW'];
     $('wxCityNote').textContent=!city?'':C.roof?C.city+': no wind':`${C.city}, ${MN[m]}: about ${Math.round(C.mph[m])} mph, usually ${windWords(C.from[m]+180-C.brg)}`; }catch(e){} }
 windSelect.onchange=applyWind; windRange.oninput=applyWind;
@@ -470,8 +472,14 @@ function wpSync(){ const bx=$('wxPickBox'); if(!bx) return; const city=windSelec
 setTimeout(()=>{ try{ wpSync(); }catch(_){} },0);
 $('selWindMode').onchange=e=>{ let p='calm'; try{ p=localStorage.getItem('sbWindPick')||'calm'; }catch(_){} windSelect.value=e.target.value==='city'?'city':(p==='city'?'calm':p); CITY_DRAW=null; applyWind(); e.target.blur(); };
 wxSync();
+/* dome 2026-12-20 (DW): "in the domes the weather cannot be changed and no wind allowed" (games and the HR Derby). Houston and Toronto: no wind, 72 F, 50%, every weather control locked. */
+window.__dome=(()=>{ try{ return !!wxCity().roof; }catch(e){ return false; } })();
+function domeLock(){ if(!window.__dome) return; try{ windSelect.value='calm'; windRange.value='0'; $('wxTemp').value='72'; $('wxHum').value='50'; $('wxChange').value='0';
+  for(const id of ['windSelect','windRange','wxChange','wxTemp','wxHum','selWindMode','wpDir','wpMph','wpChg','wxDate']){ const el=$(id); if(el){ el.disabled=true; el.title='Roof closed: no wind, 72\u00b0F, 50% humidity'; } }
+  const n=$('wxCityNote'); if(n) n.textContent=wxCity().city+': no wind, 72\u00b0F, 50% humidity (roof closed)'; }catch(e){} }
+domeLock(); setTimeout(domeLock,0);
 /* DW: weather. Heat, humidity and daylight take life out of the ball; Wind change % = the chance the wind shifts each time it's checked (every 8-22 s) */
-function applyWeather(){ const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
+function applyWeather(){ if(window.__dome) domeLock(); const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
   $('wxTempVal').textContent=t+'°F'; $('wxHumVal').textContent=h+'%'; $('wxChangeVal').textContent=c+'%';
   if(F3D.ready) F3D.call('setWeather', {temp:t, hum:h, change:c, day:wxIsDay()}); }
 for(const id of ['wxTemp','wxHum','wxChange']) $(id).oninput=applyWeather;
@@ -490,10 +498,10 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
      Temperature: take the avg temp and allow 15 degrees below.' Per city, March-October normals ("Field Weather" tab of the player sheet):
      [avg temp, avg humidity, temp floor = avg - 15, humidity floor = lowest month]. Every game starts at the average; a lobby event's own values and the sliders can't go under the floors.
      Houston's roof stays 72 F / 50%. (Replaces the wxday random rolls.) */
-  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
+  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], euless:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
     maryville:[68,70,53,62], evansville:[68,70,53,64], washington:[68,63,53,56], philadelphia:[66,66,51,60], cincinnati:[65,69,50,62], chicago:[62,67,48,64], yaphank:[61,71,46,66],
     cleveland:[61,70,46,67], detroit:[61,69,46,65], boston:[61,67,46,63]};
-  if(/^hou/.test(id)){ t=72; h=50; }
+  if(/^(hou|tor)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
     t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }
@@ -5357,6 +5365,7 @@ function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
   const tot=(i,k)=>TEAMS[i].lineup.reduce((a,p)=>a+((S.box[p.name]||{})[k]|0),0), b=curBatter(), L=line(b.conf||{});
   const d={ls:boardLS(), hits:[tot(0,'H'),tot(1,'H')], err:[tot(0,'E'),tot(1,'E')], b:S.balls|0, s:S.strikes|0, o:Math.min(3,S.outs|0), mph:window.__lastEv||'', avg:(L.AVG&&L.AVG!=='—')?L.AVG:'', ab:(S.order%LINEUP.length)+1, dby:window.__dbBoard?window.__dbBoard():null};
+  if(PARK_ID==='tor'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
   const j=JSON.stringify(d)+'|'+(window.__LBcardN|0); if(j===__lbLast) return; __lbLast=j; window.__lbData=d; F3D.call('setLiveBoard', d);
   /* boardovl 2026-12-14: no full-size re-bake here any more (lbOverlay draws the board each frame) */
   }catch(e){} }, 400);
