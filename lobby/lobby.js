@@ -241,7 +241,7 @@ function enterLobby() {
   if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
-  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); try { drawSite(); } catch (e) { } });
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawLobby(); try { drawSite(); } catch (e) { } });
   modWatch();
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { const v = x.val(); if (v) c.push({ ...v, _p: 'lobbyChat/' + x.key }); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
@@ -430,7 +430,7 @@ async function openEvent(eid, isNew) {
   if (modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
   watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
-  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
   setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
   /* DW 12-20 (MSGASports: "practice is very smooth but live is very choppy"): in a busy event every hitter's score lands here twice a second, and
@@ -743,8 +743,15 @@ setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone
 const AUTO_MS = Q.get('auto') ? +Q.get('auto') : 8000;   /* DW 2026-12-16: next round within 10 s at most */
 /* ---------- host actions ---------- */
 /* DW 2026-12-16: players greyed out (not on the event page) when the hitters are handed out or the event starts are left out */
+/* DW 12-20 (Launchem_boiiii, hourly): a joined player is only taken out at the start if he left the SITE: online anywhere in the lobby,
+   seen online in the last 45 s (a reload or the update button), or chatting in the event in the last 2 min = still here. */
+var seenAt = {}; function seenMark() { const t = Date.now(); for (const o of Object.keys(lobbyPeople || {})) seenAt[o] = t; }
+function hereSoft(u) { const o = own(u); if ((lobbyPeople || {})[o]) return true; if (Date.now() - (seenAt[o] || 0) < 45e3) return true;
+  for (const m of Object.values((cur && cur.data && cur.data.chat) || {})) if (m && m.u === o && Date.now() + srvOff - Number(m.at) < 120e3) return true;
+  return false; }
+function leftSite(u) { return goneU(u) && !hereSoft(u); }
 async function dropGone() { if (!cur || !cur.data) return 0; const d = cur.data, ev = cur.ev || {}, E = 'eventData/' + cur.eid; let n = 0;
-  for (const u of Object.keys(d.players || {})) { if (u === ev.host || !goneU(u)) continue;
+  for (const u of Object.keys(d.players || {})) { if (u === ev.host || !leftSite(u)) continue;
     try { await remove(ref(db, E + '/players/' + u)); n++; for (const e of Object.keys(d.assign || {})) if (own(e) === u) await remove(ref(db, E + '/assign/' + e)).catch(() => { }); } catch (e) { } }
   if (n) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: '(' + n + ' player' + (n === 1 ? '' : 's') + ' who left before the start ' + (n === 1 ? 'was' : 'were') + ' taken out of the event)', at: serverTimestamp() }); } catch (e) { } }
   return n; }
@@ -3087,7 +3094,7 @@ function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia
 
 /* DW 2026-12-19: "Whoever hits the 100,000th home run post their username and what they did in the chat every half hour for the rest of the day".
    siteConfig/hrLive counts every event home run as it is hit (+1 each, transaction). The hitter whose +1 makes it 100,000 writes siteConfig/hr100k. */
-const HR_GOAL = 100000; let HR_LIVE = null, HR100K = null; const hrWatch = setInterval(() => { if (!me || !me.uid) return; clearInterval(hrWatch); try { onValue(ref(db, 'siteConfig/hrLive'), s => { HR_LIVE = s.val(); }); onValue(ref(db, 'siteConfig/hr100k'), s => { HR100K = s.val(); try { drawLChat(); } catch (e) { } }); } catch (e) { } }, 1000);   /* after sign-in (siteConfig needs it) */   /* keeps the counter cached so a transaction's first guess is right */
+const HR_GOAL = 100000; let HR_LIVE = null, HR100K = null; const hrWatch = setInterval(() => { if (!me || !me.uid) return; clearInterval(hrWatch); try { onValue(ref(db, 'siteConfig/hrLive'), s => { HR_LIVE = s.val(); }); onValue(ref(db, 'siteConfig/hr100k'), s => { HR100K = s.val(); try { drawLChat(); } catch (e) { } if (s.exists()) isOwner().then(ok => { if (ok) remove(ref(db, 'siteConfig/hr100k')).catch(() => { }); }); });   /* DW 12-20 "don't chat about the 100,000 home run anymore": an owner's lobby deletes the record, so lobbies still running old code stop showing the line too */ } catch (e) { } }, 1000);   /* after sign-in (siteConfig needs it) */   /* keeps the counter cached so a transaction's first guess is right */
 function hrCount(eid, r, slot, hr, info) {
   return;   /* DW 12-20: 100,000th home run is over; stop counting */
   const k = 'sbHrC_' + eid + '_' + r + '_' + slot, had = Number(LS(k) || 0); if (!(hr > had) || HR_LIVE == null) return; LS(k, String(hr));
@@ -3136,7 +3143,7 @@ setInterval(async () => { try { if (autoStartBusy || !cur || !cur.ev || !cur.dat
   const d = cur.data, cfg = d.config || {}, N = cfg.autoN | 0, st = d.state || {}; if (N <= 0 || (st.round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) return;
   const us = Object.keys(d.players || {}); if (us.length < N) { autoReadyAt = 0; return; }
   autoStartBusy = true;
-  if (us.some(u => goneU(u))) { autoReadyAt = 0; await dropGone(); autoStartBusy = false; return; }   /* someone left: free the spot, wait for the next player */
+  if (us.some(u => goneU(u) && !(lobbyPeople || {})[own(u)])) { autoReadyAt = 0; await dropGone(); autoStartBusy = false; return; }   /* someone is offline: wait; dropGone frees the spot once he is gone 45 s (DW 12-20: a reload is not leaving) */
   const key = us.sort().join(','); if (autoReadyKey !== key) { autoReadyKey = key; autoReadyAt = Date.now(); } if (Date.now() - autoReadyAt < 8000) { autoStartBusy = false; return; }   /* the same N players, all here, for 8 seconds */
   const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && x.offsetParent && !x.disabled);
   if (b) { if (autoStartSaid !== cur.eid) try { autoStartSaid = cur.eid; await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '🚀 ' + N + ' players are in: the event starts now.', at: serverTimestamp() }); } catch (e) { } b.click(); }
