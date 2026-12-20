@@ -423,7 +423,7 @@ function dbEnd(){ const d=DB.st, rk=dbRank(d.list), top=rk[0], champs=rk.filter(
    +'<table style="width:100%;font:500 14px Inter,system-ui,sans-serif;border-collapse:collapse;margin-top:6px"><tr style="color:#9fc3e8;font-size:12.5px"><td>Hitter</td><td style="text-align:right">Derbies</td><td style="text-align:right">Titles</td><td style="text-align:right">HR</td><td style="text-align:right">Pitches</td><td style="text-align:right">Strikes hit</td><td style="text-align:right">Takes</td><td style="text-align:right">Avg HR</td><td style="text-align:right">Longest</td></tr>'
    +car.map(c=>'<tr style="border-top:1px solid #24364a"><td style="padding:4px 0">'+c.name+'</td><td style="text-align:right">'+c.derbies+'</td><td style="text-align:right">'+c.wins+'</td><td style="text-align:right">'+c.hr+'</td><td style="text-align:right">'+c.pitches+'</td><td style="text-align:right">'+dbPct(c.sws_k|0,c.sws|0)+'</td><td style="text-align:right">'+c.tkAll+'</td><td style="text-align:right">'+(c.hr?Math.round(c.hd/c.hr)+' ft':'-')+'</td><td style="text-align:right">'+(c.long?c.long+' ft':'-')+'</td></tr>').join('')+'</table></details>'
    +'<div class="hsGo"><button type="button" id="dbAgain">New derby</button><button type="button" class="sec" id="dbGame">Play a game</button></div></div>';
-  document.body.appendChild(w); w.querySelector('#dbAgain').onclick=()=>showHome('new'); w.querySelector('#dbGame').onclick=()=>{ LS('sbGameType','game'); showHome('new'); };
+  document.body.appendChild(w); if(/[?&]mp=1/.test(location.search)){ const g=w.querySelector('.hsGo'); if(g) g.style.display='none'; } w.querySelector('#dbAgain').onclick=()=>showHome('new'); w.querySelector('#dbGame').onclick=()=>{ LS('sbGameType','game'); showHome('new'); };
   try{ window.__redrawBug && window.__redrawBug(); }catch(e){} try{ ANN.say(title+'!', true); }catch(e){} }
 function dbTick(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; AUTOPITCH=performance.now()>DB.wait && !window.__lbHold && !window.__pbTurn;
   if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; }
@@ -444,7 +444,8 @@ function savedSummary(){ let g=null; try{ g=JSON.parse(LS('sbGameSave1')||'null'
   const md=MODES[LS('sbMode')]||'';
   return TEAMS[0].name+' '+vr+', '+TEAMS[1].name+' '+hr+' · '+(h?'Bottom':'Top')+' of the '+innLabel(g.inning||1).toLowerCase()+', '+(g.outs|0)+' out'+(park?' · '+park:'')+(md?' · '+md:''); }
 function derbySummary(){ try{ const d=JSON.parse(LS('sbDerbyState')||'null'); if(d && !d.over && d.list && !(window.__lobbyDerby(d) && !/[?&]mp=1/.test(location.search))){ const p=d.list[d.i]||{}, rn=dbRoundName(d,d.round); return (rn?rn+' · ':'')+(p.name||'')+' up, '+Math.max(0,DBN-(p.sw|0))+' pitches left · leader '+derbyLeader(d); } }catch(e){} return null; }
-function showHome(start){ let w=$('teamPick'); if(w) w.remove(); const D=document, esc=t=>String(t==null?'':t).replace(/[<&>"]/g,'');
+function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 12-19 (WW): in a lobby turn the new-game screen (pick the pitcher...) never opens */
+  let w=$('teamPick'); if(w) w.remove(); const D=document, esc=t=>String(t==null?'':t).replace(/[<&>"]/g,'');
   const sum=savedSummary(), dsum=derbySummary(), onD=!!window.__derbyOn&&!!dsum, bsum=bpSummary(), onB=!!window.__bpOn&&!!bsum, names=TEAMS.map(t=>t.name).sort();
   const parks=[...$('selPark').options].map(o=>'<option value="'+esc(o.value)+'">'+esc(o.textContent)+'</option>').join('');
   const dirs=[...windSelect.options].filter(o=>!/city|random/.test(o.value)).map(o=>'<option value="'+o.value+'">'+esc(o.textContent)+'</option>').join('');

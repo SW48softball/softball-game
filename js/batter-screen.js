@@ -797,6 +797,7 @@ function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) ret
   return idx<16 ? {img:IMG.batterA, r:META.batterA[idx], idx} : {img:IMG.batterB, r:META.batterB[idx-16], idx}; }
 const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15;
 let swingAt=null;
+const SWING_LAG_MS = 8;   /* exacttime 2026-12-20: the old frame-based contact came on average ~8 ms after the key; keep that average so nobody's timing moves, only the frame jitter goes */
 /* DW 2026-11-16: the 7 swings from the original game, same keys (top row or keypad).
    la/sd = launch angle center and spread; ev = exit speed factor; win = timing window factor (smaller = harder);
    aim = where it tries to go (gap / line / hole / center); spin = backspin chance factor. Timing still steers it. */
@@ -861,7 +862,7 @@ function swingKey(type){
     if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done) swingAt=performance.now();
+  if(ball && !ball.done){ const ev=window.event, pn=performance.now(); swingAt=(ev && ev.timeStamp>0 && ev.timeStamp<=pn+1 && pn-ev.timeStamp<250) ? Math.min(pn,ev.timeStamp) : pn; }   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
 }
 
 
@@ -1065,6 +1066,7 @@ function battedBall(res, dMs, batterValue){
   if(la<8 && Math.abs(spray)<44 && Math.random()<(SW.aim==='hole'?TUNE.gbHoleAim:TUNE.gbHole)){ try{ const L=(window.FIELD3D&&FIELD3D.FIELDERS&&FIELD3D.FIELDERS.list||[]).filter(f=>f.kind==='IF').map(f=>Math.atan2(f.x,f.y)*180/Math.PI).sort((a,b)=>a-b);
       if(L.length>=2){ const H=[]; for(let i=0;i+1<L.length;i++) H.push((L[i]+L[i+1])/2); let best=H[0]; for(const h of H) if(Math.abs(h-spray)<Math.abs(best-spray)) best=h; spray=best+gauss()*2.5; } }catch(e){} }   /* DW 2026-11-23: seeing-eye grounders through the holes */
   if(bad){ if(Math.random()<0.45) spray=raw; spray += gauss()*12; la += gauss()*10; la=Math.round(Math.max(-8,Math.min(70,la))); }   /* off the plate: often can't hit it where he wants */
+  if(!bad && Math.abs(dT)<=15) spray=Math.max(-(window.__fairCap??43), Math.min(window.__fairCap??43, spray));   /* fairtime 2026-12-20 (DW): right on time never drifts foul; fouls only come from a missed execution roll below */
   /* DW 2026-11-18: the swing is what he is TRYING to do. Whether he pulls it off depends on how good he is, how good the pitch was
      (location, timing, knuckler), and he can still top it, pop it up, hit a lazy fly, bloop it or foul it off. */
   let skill0=batterValue/99; if(bfOK){ const av=Number(BF.H)/Number(BF.AB); skill0=(1-TUNE.bfW)*skill0 + TUNE.bfW*Math.max(0.2,Math.min(1,(av-0.40)/0.36)); }
@@ -1076,7 +1078,7 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='popup'){ la=54+Math.random()*18; evMul=0.6+0.2*Math.random(); spray=spray*0.5+gauss()*14; }
     else if(mishit==='weakfly'){ la=30+Math.random()*16; evMul=0.68+0.16*Math.random(); }
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
-    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
+    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime: the CONTACT box says why */
     la=Math.round(Math.max(-8,Math.min(75,la))); }
   /* timecurve4 2026-12-17 (DW: +5 -> 75/65/50/40/30/25/15; sim tops out ~70 at perfect, ~42% on tonight's timing). timecurve3 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
   if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,1],[45,.77],[60,.62],[75,.47],[90,.4],[120,.28],[150,.5],[400,.5]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
@@ -1089,6 +1091,7 @@ function battedBall(res, dMs, batterValue){
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
+  if(Math.abs(spray)>45 && mishit){ try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime 2026-12-20: any missed swing that goes foul says so in the CONTACT box */
   // DW: top hitters can put extra backspin on it (~+20 ft) and cut it through a wind blowing in
   const skill=batterValue/99;
   const spin = (q>0.6 && Math.random() < Math.min(0.95,0.45*skill*skill*(SW.spin||1))) ? 0.6+0.4*Math.random() : 0;
@@ -1388,7 +1391,7 @@ function frame(){
   if(F3D.shownAt && performance.now()-F3D.shownAt>450){ meterFrame(performance.now()); requestAnimationFrame(frame); return; }   // DW (smoothness): the 3D view covers this screen, so give it the whole frame
   if(window.__XLITE){ const n0=performance.now(); if(n0-(frame.__xl||0)<29){   /* xlite 2026-12-18: draw 30 times a second, but the pitch landing and swing contact are still checked every frame (same timing as full graphics) */
       try{ if(ball && !ball.hit && !ball.done && ball.holdT==null && (n0-ball.t0)/1000>=ball.flight.T){ ball.done=true; onLanded(); } }catch(e){}
-      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS) resolveContact(n0);
+      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
       requestAnimationFrame(frame); return; }
     frame.__xl=n0; }
   perfTick(performance.now());
@@ -1473,7 +1476,7 @@ function frame(){
   if(ballPos && ballBehindBatter) (window.__steerP=1, drawBall((now-ball.t0)/1000, ballPos.X,liftY(ballPos.Y,ballPos.u),ballPos.Z, ball.flight.knuckle), window.__steerP=0);
 
   // ---- swing reaches the hitting zone: decide contact
-  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS) resolveContact(now);
+  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);   /* exacttime: contact at the exact key time (+ the old average frame wait), not whenever the next frame happened to come */
   // ---- batted ball leaving the bat (before the 3D view takes over)
   if(S.batted){ const bt=(now-S.batted.t0)/1000, B=S.batted;
     if(bt<0.45){ const X=B.X+B.vx*bt, Y=B.Y+B.vy*bt-16*bt*bt, Z=B.Z+B.vz*bt; drawBallShadow(X,Y,Z); S.battedPos={X,Y,Z}; } else S.battedPos=null; }
