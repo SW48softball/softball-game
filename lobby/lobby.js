@@ -2811,13 +2811,17 @@ function fieldGrid(selId) { const sel = $(selId); if (!sel) return; let m = $('f
   m.querySelectorAll('.fgC').forEach(d => d.onclick = () => { sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); m.classList.remove('on'); });
   m.classList.add('on'); m.scrollTop = 0; }
 function fieldGridHook(selId) { const sel = $(selId); if (!sel || sel.__fg) return; sel.__fg = 1;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'fgBtn'; b.textContent = '🏟 See all fields'; b.onclick = () => fieldGrid(selId); sel.after(b);
+  
   /* on a computer, clicking the Field box opens the full screen picker instead of the long list (keyboard arrows still work) */
   sel.addEventListener('mousedown', e => { if (matchMedia('(hover: hover) and (pointer: fine)').matches && !window.__lbMob) { e.preventDefault(); sel.focus(); fieldGrid(selId); } }); }
 function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(selId + 'Pics');
   try { fieldGridHook(selId); } catch (e) { }
   if (!st) { st = document.createElement('div'); st.id = selId + 'Pics'; st.className = 'fStrip'; (sel.closest('.row') || sel.closest('div') || sel.parentElement).after(st);
     sel.addEventListener('change', () => mark(true)); sel.addEventListener('input', () => mark(true)); sel.addEventListener('keyup', () => mark(true)); }
+  /* DW 12-20 "I thought we put the field selection popout in?": no sideways strip any more. One picture of the picked field + a big button; both open the full screen picker */
+  { const cur0 = () => [...sel.options].find(o => o.value === sel.value);
+    const paint = () => { const o = cur0(); st.className = 'fSelBox'; st.innerHTML = (o && FIELD_PICS.has(o.value) ? '<img src="' + fPic(o.value) + '" alt="">' : '') + '<div><b>' + esc(fName(o ? o.textContent : '')) + '</b><div class="muted" style="font-size:12px">' + esc(fDims(o ? o.textContent : '')) + '</div><button type="button" class="go fSelGo">🏟 Pick a field</button></div>'; st.onclick = () => fieldGrid(selId); };
+    if (!sel.__fsel) { sel.__fsel = 1; sel.addEventListener('change', paint); } paint(); return; }
   const opts = [...sel.options].filter(o => !o.disabled && FIELD_PICS.has(o.value));
   st.innerHTML = opts.map(o => '<div class="fPic" data-v="' + esc(o.value) + '" title="' + esc(o.textContent) + ' (click to pick)"><img loading="lazy" src="' + fPic(o.value) + '" alt=""><span>' + esc(fName(o.textContent)) + '</span><b class="fz" title="Open it big">⤢</b></div>').join('');
   st.querySelectorAll('.fPic').forEach(d => { const o = opts.find(x => x.value === d.dataset.v);
