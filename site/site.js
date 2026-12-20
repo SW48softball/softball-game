@@ -21,10 +21,14 @@ $('trailerBtn').addEventListener('click', e => { e.preventDefault(); pickVid(VID
 
 /* ---------- fields ---------- */
 const FIELDS = JSON.parse($('fieldData').textContent);
-$('fieldList').innerHTML = FIELDS.map(([id, n, d]) => '<figure class="fc"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>').join('');
-const fl = $('fieldList');
-$('fPrev').addEventListener('click', () => fl.scrollBy({ left: -fl.clientWidth * .9, behavior: 'smooth' }));
-$('fNext').addEventListener('click', () => fl.scrollBy({ left: fl.clientWidth * .9, behavior: 'smooth' }));
+const SOFTF = id => /^(ssp|dea|swe)/.test(id);   /* same split as the lobby's field picker */
+const fcard = ([id, n, d]) => '<figure class="fc" tabindex="0"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>';
+const SOFT = FIELDS.filter(f => SOFTF(f[0])), BASE = FIELDS.filter(f => !SOFTF(f[0]));
+$('fieldSoft').innerHTML = SOFT.map(fcard).join(''); $('fieldBase').innerHTML = BASE.map(fcard).join('');
+/* pop out toward the middle of the screen so an edge card never runs off it */
+document.querySelectorAll('.fgrid').forEach(g => g.addEventListener('pointerover', e => { const f = e.target.closest('.fc'); if (!f) return; const r = f.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  f.style.transformOrigin = (r.left < W * .25 ? 'left' : r.right > W * .75 ? 'right' : 'center') + ' ' + (r.top < H * .3 ? 'top' : r.bottom > H * .7 ? 'bottom' : 'center'); }));
+$('fhSoft').textContent = 'Softball fields (' + SOFT.length + ')'; $('fhBase').textContent = 'Baseball fields (' + BASE.length + ')';
 
 /* ---------- clocks (all in Eastern time) ---------- */
 const etOff = d => new Date(d.toLocaleString('en-US', { timeZone: TZ })) - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }));
