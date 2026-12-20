@@ -797,6 +797,7 @@ function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) ret
   return idx<16 ? {img:IMG.batterA, r:META.batterA[idx], idx} : {img:IMG.batterB, r:META.batterB[idx-16], idx}; }
 const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15;
 let swingAt=null;
+const SWING_LAG_MS = 8;   /* exacttime 2026-12-20: the old frame-based contact came on average ~8 ms after the key; keep that average so nobody's timing moves, only the frame jitter goes */
 /* DW 2026-11-16: the 7 swings from the original game, same keys (top row or keypad).
    la/sd = launch angle center and spread; ev = exit speed factor; win = timing window factor (smaller = harder);
    aim = where it tries to go (gap / line / hole / center); spin = backspin chance factor. Timing still steers it. */
@@ -861,7 +862,7 @@ function swingKey(type){
     if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done) swingAt=performance.now();
+  if(ball && !ball.done){ const ev=window.event, pn=performance.now(); swingAt=(ev && ev.timeStamp>0 && ev.timeStamp<=pn+1 && pn-ev.timeStamp<250) ? Math.min(pn,ev.timeStamp) : pn; }   /* exacttime 2026-12-20 (DW: Perfect = 3 ms): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the old ms jumped in 17 ms steps) */
 }
 
 
@@ -1021,7 +1022,7 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
-  window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
+  window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(Math.round(dT))<=3?'perfect timing':Math.abs(dT)<=15?'very good timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
   const qt = Math.max(0, 1-Math.max(0,Math.abs(dT)-FREEq)/(HIT.goodTimingMs*(SWINGS[swingType]||SWINGS.line).win));   /* DW 2026-11-23 whole field: free window each way */                  // timing quality
   const dd = (res.depthIn-(PLATE_BACK_IN+ZONE_DEEP_IN/2))/12;                 // ft deeper (+) or shorter (-) than the middle of the zone
   const ql = Math.max(0, 1 - (Math.abs(res.offsetIn)/HIT.sideIn*0.2 + Math.abs(dd)*0.15 + Math.max(0,res.peakHeight-10)*0.2));
@@ -1388,7 +1389,7 @@ function frame(){
   if(F3D.shownAt && performance.now()-F3D.shownAt>450){ meterFrame(performance.now()); requestAnimationFrame(frame); return; }   // DW (smoothness): the 3D view covers this screen, so give it the whole frame
   if(window.__XLITE){ const n0=performance.now(); if(n0-(frame.__xl||0)<29){   /* xlite 2026-12-18: draw 30 times a second, but the pitch landing and swing contact are still checked every frame (same timing as full graphics) */
       try{ if(ball && !ball.hit && !ball.done && ball.holdT==null && (n0-ball.t0)/1000>=ball.flight.T){ ball.done=true; onLanded(); } }catch(e){}
-      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS) resolveContact(n0);
+      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
       requestAnimationFrame(frame); return; }
     frame.__xl=n0; }
   perfTick(performance.now());
@@ -1473,7 +1474,7 @@ function frame(){
   if(ballPos && ballBehindBatter) (window.__steerP=1, drawBall((now-ball.t0)/1000, ballPos.X,liftY(ballPos.Y,ballPos.u),ballPos.Z, ball.flight.knuckle), window.__steerP=0);
 
   // ---- swing reaches the hitting zone: decide contact
-  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS) resolveContact(now);
+  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);   /* exacttime: contact at the exact key time (+ the old average frame wait), not whenever the next frame happened to come */
   // ---- batted ball leaving the bat (before the 3D view takes over)
   if(S.batted){ const bt=(now-S.batted.t0)/1000, B=S.batted;
     if(bt<0.45){ const X=B.X+B.vx*bt, Y=B.Y+B.vy*bt-16*bt*bt, Z=B.Z+B.vz*bt; drawBallShadow(X,Y,Z); S.battedPos={X,Y,Z}; } else S.battedPos=null; }

@@ -51,7 +51,7 @@ try{
   if(typeof battedBall==='function'){ var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ if(ball && ball.__wu) T0=window.__lastTiming; }catch(e){} return r; }; }
   function fin(){ var d=DB.st, now=performance.now(); W.idle=0;
     var q=d.list[d.i], n=W.ball.__wu, swung=sw===W.ball, T=T0; W.ball=null; sw=null; T0=null;
-    var how=!swung?'Took it':!T?'Swing and a miss':(Math.abs(T.d)<=15?'Right on time':Math.abs(T.d)<=45?'Good timing, a hair '+(T.d<0?'early':'late'):(T.d<0?'Early':'Late')+' by '+(Math.abs(T.d)/1000).toFixed(2)+' s');
+    var how=!swung?'Took it':!T?'Swing and a miss':(Math.abs(Math.round(T.d))<=3?'Perfect!':Math.abs(T.d)<=15?'Very good timing, '+Math.abs(Math.round(T.d))+' ms '+(T.d<0?'early':'late'):Math.abs(T.d)<=45?'Good timing, a hair '+(T.d<0?'early':'late'):(T.d<0?'Early':'Late')+' by '+(Math.abs(T.d)/1000).toFixed(2)+' s');
     if(q){ q.wu=n; q.pn=0; if(SNAP){ for(var k in SNAP){ if(SNAP[k]==null) delete q[k]; else q[k]=SNAP[k]; } } } SNAP=null; DB.hrNow=false; DB.liveDone=false;
     W.msg='Warm-up swing '+n+': '+how; W.msgT=now+2600;
     S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; try{ renderCount(); }catch(e){}
@@ -125,8 +125,8 @@ try{
   function seen(){ try{ if(vis()) return; var sg=document.getElementById('stage'); if(el.parentElement!==sg && sg){ sg.appendChild(el); el.style.position=''; }
       el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,(sg?sg.getBoundingClientRect().width:innerWidth)*0.025))+'px'; el.style.bottom='250px'; if(vis()) return;
       el.style.bottom='auto'; el.style.top='70px'; el.style.zIndex='9050'; }catch(e){} }
-  function show(p){ if(!window.__derbyOn && !window.__bpOn && !(window.__DB&&window.__DB.on)) return; place(); var a=Math.abs(Math.round(p.d)), on=a<=15, c=on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';
-    el.innerHTML='<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
+  function show(p){ if(!window.__derbyOn && !window.__bpOn && !(window.__DB&&window.__DB.on)) return; place(); var a=Math.abs(Math.round(p.d)), on=a<=15, pf=a<=3, c=pf?'#6ff3ff':on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';   /* tmperfect 2026-12-20 (DW): Perfect = within 3 ms, Very good = 4-15 ms */
+    el.innerHTML='<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(pf?'Perfect! '+a+' ms':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
     el.style.display='block'; requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); clearTimeout(hideT);
     hideT=setTimeout(function(){ el.style.opacity='0'; setTimeout(function(){ if(el.style.opacity==='0') el.style.display='none'; },350); },3000); }
   var missT=0;
@@ -682,14 +682,14 @@ try{
 /* ==== v518 script 135: pulltime 2026-12-12 ==== */
 try{
 /* pulltime 2026-12-12 */(function(){
-  /* buckets vs what THIS pitch needed (same as the CONTACT box): O = right on time (15 ms), e/l = a hair early/late (16-45 ms, still good timing), E/L = early/late, x = missed for location (not timing) */
+  /* buckets vs what THIS pitch needed (same as the CONTACT box): P = perfect (3 ms, DW 2026-12-20), O = very good (4-15 ms; before 12-20 O also held the perfect ones), e/l = a hair early/late (16-45 ms, still good timing), E/L = early/late, x = missed for location (not timing) */
   window.__tmQ=window.__tmQ||[];
   window.__tmB=window.__tmB||[];
   function tmFin(){ var p=window.__tmP; if(!p) return; window.__tmP=null; clearTimeout(p.to); window.__tmB.push({d:p.d, h:p.h|0, x:p.x|0, s:p.s}); if(window.__tmB.length>500) window.__tmB.shift(); }
   window.__tmOut=function(hr){ var p=window.__tmP; if(p){ p.h=hr?1:0; tmFin(); } };
   window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
     try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; if(window.__keyPerfect) dT-=window.__keyPerfect(dT); }catch(e){}   /* keyperfect 2026-12-17 (DW): measured from each swing key's own perfect */
-    var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
+    var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(Math.round(dT))<=3 ? 'P' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
     var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
     /* DW 2026-12-17 "give me real numbers": each swing's ms + whether it went out, finished when the ball's result is known (next swing or 15 s = no HR) */
     try{ tmFin(); var P=window.__tmP={d:r.d, x:k==='x'?1:0, h:0, s:(typeof swingType!=='undefined'?swingType:'')}; if(reason) tmFin(); else P.to=setTimeout(tmFin,15000); }catch(e){}
