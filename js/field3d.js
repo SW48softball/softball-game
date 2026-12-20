@@ -4815,9 +4815,13 @@ async function torBuild(){ const glowTex=makeGlow(); TOR.signs=[];
       const A=L.length; for(let k=0;k<A;k++){ const a0=A0+(A1-A0)*k/A, a1=A0+(A1-A0)*(k+1)/A; torSign('pen',Math.min(a0,a1),Math.max(a0,a1),TOR.penH,TOR.penH+4,L[k][3]); } },{px:20,emi:0.32});
     ctCurved(A0,A1,4,0,TOR.penH,dark,8); }
   ctStrip(-TOR.dA,TOR.dA,()=>1.5,()=>TOR.penH+4,()=>TOR.penH+4.4,dark,20);
-  houBank(-TOR.dA,TOR.dA,2,TOR.cfBack,(a,d)=>TOR.deckH(d)+0.3,crowd2,24);
+  /* DW 12-20: the batter's eye runs black all the way up to the bottom of the video board (better to see a high pitch): no crowd or lit windows in its width */
+  const eyeBlk=new THREE.MeshLambertMaterial({color:0x0c0e12, side:THREE.DoubleSide, emissive:0x030405});
+  houBank(-TOR.dA,-TOR.eyA,2,TOR.cfBack,(a,d)=>TOR.deckH(d)+0.3,crowd2,12); houBank(TOR.eyA,TOR.dA,2,TOR.cfBack,(a,d)=>TOR.deckH(d)+0.3,crowd2,12);
+  houBank(-TOR.eyA,TOR.eyA,2,TOR.cfBack,(a,d)=>TOR.deckH(d)+0.3,eyeBlk,6);
   houFace(-TOR.dA,TOR.dA,TOR.cfBack,TOR.deckH(TOR.cfBack),TOR.hotelTop,(g,Wc,Hc,p)=>{ g.fillStyle='#232a36'; g.fillRect(0,0,Wc,Hc); const r=mulberry(77);
-    for(let y=p*0.8;y<Hc-p*2;y+=p*4.4) for(let x=p*0.8;x<Wc-p*2;x+=p*4.6){ const lit=r(); const gr=g.createLinearGradient(0,y,0,y+p*3.4); gr.addColorStop(0,lit<0.6?'#46566e':'#2a3442'); gr.addColorStop(1,lit<0.6?'#e2cf9e':'#4a5466'); g.fillStyle=gr; g.fillRect(x,y,p*3.8,p*3.4); } },{px:16,emi:0.4});
+    for(let y=p*0.8;y<Hc-p*2;y+=p*4.4) for(let x=p*0.8;x<Wc-p*2;x+=p*4.6){ const lit=r(); const gr=g.createLinearGradient(0,y,0,y+p*3.4); gr.addColorStop(0,lit<0.6?'#46566e':'#2a3442'); gr.addColorStop(1,lit<0.6?'#e2cf9e':'#4a5466'); g.fillStyle=gr; g.fillRect(x,y,p*3.8,p*3.4); }
+    const e0=Wc*(0.5-TOR.eyA/(2*TOR.dA)), e1=Wc*(0.5+TOR.eyA/(2*TOR.dA)); g.fillStyle='#0c0e12'; g.fillRect(e0,0,e1-e0,Hc); },{px:16,emi:0.4});
   torSign('hotel',-TOR.dA,TOR.dA,0,TOR.hotelTop,'the hotel windows','glass');
   ctStrip(-TOR.dA,TOR.dA,()=>TOR.cfBack,()=>TOR.hotelTop,()=>TOR.hotelTop+0.6,dark,20);
   houBank(-TOR.dA,TOR.dA,TOR.cfBack,TOR.brdOff+4,()=>TOR.hotelTop,concrete,20);   // the hotel roof
