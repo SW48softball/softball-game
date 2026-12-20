@@ -2779,7 +2779,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 288, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 289, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3124,13 +3124,13 @@ setInterval(async () => { try { if (autoStartBusy || !cur || !cur.ev || !cur.dat
    (id H<yyyymmddhh Eastern>, so only one can exist) and is its host. On the hour the host's lobby starts it, or closes it if fewer than minN
    joined. If the host leaves before the start, the first joined player who is online takes over (database rule for hourly events). */
 const HR = { v: null, sub: false, busy: {}, said: {} };
-const HR_DEF_CFG = { on: false, off: true, mode: 'order', open: 15, minN: 4, hours: Array.from({ length: 24 }, (_, h) => h !== 21) };
+const HR_DEF_CFG = { on: false, off: true, mode: 'order', open: 5, minN: 4, hours: Array.from({ length: 24 }, (_, h) => h !== 21) };
 const HR_NAMES = ['Top of the Hour', 'Hourly Heat', 'On the Hour Derby', 'Clock Tower Classic', 'Short Porch Hour', 'Wind Out Hour'];
 function hrET(t) { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date(t)).forEach(x => { p[x.type] = x.value; });
   const h = (+p.hour) % 24; return { key: p.year + p.month + p.day + String(h).padStart(2, '0'), h, wkd: !/Sat|Sun/.test(p.weekday) }; }
 const hrHourTxt = h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM');
 const hrNow = () => Date.now() + (typeof srvOff === 'number' ? srvOff : 0) + (window.__hrShift || 0);   /* __hrShift: tests only */
-function hrCfg() { return Object.assign({}, HR_DEF_CFG, (HR.v && HR.v.cfg) || {}); }
+function hrCfg() { const c = Object.assign({}, HR_DEF_CFG, (HR.v && HR.v.cfg) || {}); if ((c.v | 0) < 3) c.open = 5; return c; }   /* DW 12-20: sign-ups open 5 minutes before */
 function hrSlots() { const s = (HR.v && HR.v.slots) || []; return (Array.isArray(s) ? s : Object.values(s)).filter(Boolean); }
 function hrHash(k) { let h = 2166136261; for (const c of String(k)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function hrFits(s, et) { if (s.days === 'wkd' && !et.wkd) return false; if (s.days === 'wke' && et.wkd) return false;
@@ -3148,7 +3148,7 @@ function hrLeft(t) { const ms = Math.max(0, t - hrNow()), m = Math.floor(ms / 60
 function hrSub(e) { return 'Starts ' + hrClock(e.startAt) + ' (in <b data-hrt="' + (e.startAt | 0) + '">' + hrLeft(e.startAt) + '</b>) · needs ' + hrCfg().minN + ' players'; }
 function hrFmtTxt(s) { const o = [...($('cFmt') || { options: [] }).options].find(x => x.value === s.fmt); return o ? o.textContent.replace(/\s*\(.*$/, '') : s.fmt || ''; }
 function hrWindTxt(st) { st = st || {}; if (st.wind === 'rand') return 'random wind'; if (st.wind === 'city') return 'real weather'; return windShort(st); }
-function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === (st.ball || BDEF(st.park))) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? ' (' + ((s.cuts || []).length + 1) + ' rounds)' : ''), (s.pitches || 8) + ' pitches', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
+function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === (st.ball || BDEF(st.park))) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? (s.hourly !== false ? ' (half the hitters cut each round, final 4)' : ' (' + ((s.cuts || []).length + 1) + ' rounds)') : ''), (s.pitches || 8) + ' pitches', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
 /* subscribe once signed in */
 setInterval(() => { if (HR.sub || !me || !me.uid) return; HR.sub = true;
   onValue(ref(db, 'hourly'), s => { HR.v = s.val() || null; try { if (!cur) drawLobby(); } catch (e) { } if ($('mHourly') && !$('mHourly').classList.contains('hide') && !HR.editing) hrPage(); }, () => { HR.sub = false; }); }, 1500);
@@ -3157,14 +3157,14 @@ __lbEvery(() => { document.querySelectorAll('[data-hrt]').forEach(el => { const 
 function __lbEvery(fn, ms) { return setInterval(() => { try { fn(); } catch (e) { } }, ms); }
 /* the Events list: the hourly derby whose sign-ups are open but nobody has joined yet (the event is made by the first Join) */
 function hrListRow() { const el = $('evList'); if (!el || !me) return; const t = hrNextTop(), p = hrPlanFor(t); el.querySelectorAll('.hrRow').forEach(x => x.remove()); if (!p) return;
-  const c = hrCfg(), openAt = t - (c.open | 0 || 15) * 60e3, ex = lobbyEvents[p.eid];
+  const c = hrCfg(), openAt = t - (c.open | 0 || 5) * 60e3, ex = lobbyEvents[p.eid];
   if (ex) return;   /* the real event shows in the list */
   let h;
   if (hrNow() >= openAt) h = '<div class="ev hrRow" style="border-color:#ffd13a"><div class="nm"><b>⏰ ' + esc(p.name) + '</b><div class="sub">Sign-ups open · starts ' + hrClock(t) + ' (in <b data-hrt="' + t + '">' + hrLeft(t) + '</b>) · needs ' + c.minN + ' players<br>' + esc(hrSummary(p.slot)) + '</div></div><span class="evAct"><button class="go" id="hrJoin">Join</button><small>Sign-ups open</small></span></div>';
-  else h = '<div class="ev hrRow muted" style="font-size:13px;padding:6px 10px">⏰ Next hourly derby: <b style="color:var(--gold)">' + esc(p.name) + '</b> at ' + hrClock(t) + '. Sign-ups open ' + (c.open | 0 || 15) + ' minutes before.</div>';
+  else h = '<div class="ev hrRow muted" style="font-size:13px;padding:6px 10px">⏰ Next hourly derby: <b style="color:var(--gold)">' + esc(p.name) + '</b> at ' + hrClock(t) + '. Sign-ups open ' + (c.open | 0 || 5) + ' minutes before.</div>';
   el.insertAdjacentHTML('afterbegin', h); el.querySelectorAll(':scope > .muted').forEach(x => { if (/^No events yet/.test(x.textContent)) x.remove(); });
   if ($('hrJoin')) $('hrJoin').onclick = () => hrJoin(p); }
-__lbEvery(() => { const p = hrPlanFor(hrNextTop()); if (!p || cur) return; const has = !!document.querySelector('#evList .hrRow'), want = hrNow() >= p.t - (hrCfg().open | 0 || 15) * 60e3 && !lobbyEvents[p.eid], isJoin = !!$('hrJoin');
+__lbEvery(() => { const p = hrPlanFor(hrNextTop()); if (!p || cur) return; const has = !!document.querySelector('#evList .hrRow'), want = hrNow() >= p.t - (hrCfg().open | 0 || 5) * 60e3 && !lobbyEvents[p.eid], isJoin = !!$('hrJoin');
   if (!has || want !== isJoin) { try { drawLobby(); } catch (e) { } } }, 5000);   /* flip from "next" line to Join at sign-up time */
 async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if (b) b.disabled = true;
   try { if (!lobbyEvents[p.eid] && !(await get(ref(db, 'events/' + p.eid))).exists()) await hrCreate(p); } catch (e) { console.warn('hourly create', e && e.message); }
@@ -3175,6 +3175,7 @@ async function hrCreate(p) { const s = p.slot, c = hrCfg(), setup = JSON.parse(J
   await set(ref(db, 'events/' + p.eid), { name: p.name, host: me.uid, by: me.uid, hostName: me.name, hasPw: false, created: serverTimestamp(), status: 'open', kind: 'derby', hourly: true, startAt: p.t, ...(c.off ? { official: true } : {}) });
   await set(ref(db, 'eventData/' + p.eid + '/config'), { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: s.hitPick === 'draft' ? 'draft' : 'random', hourly: true });
   await set(ref(db, 'eventData/' + p.eid + '/hb'), serverTimestamp()).catch(() => { }); }
+function hrHalves(n) { if (n <= 4) return [2]; const c = []; let k = Math.ceil(n / 2); while (k >= 8) { c.push(k); k = Math.ceil(k / 2); } c.push(4); return c; }   /* 74 -> 37, 19, 10, final 4; 20 -> 10, final 4; 5-15 -> final 4; 4 or fewer -> final 2 */
 /* the host's lobby (from any screen): on the hour start it, or close it when too few joined. Players take over a gone host before the start. */
 __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrCfg();
   for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'open' || HR.busy[eid]) continue; HR.busy[eid] = 1;
@@ -3185,6 +3186,9 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
           await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 Only ' + n + ' joined (' + (c.minN | 0 || 4) + ' needed), so this hourly derby was skipped. See you at the top of the next hour!', at: serverTimestamp() }).catch(() => { }); continue; }
         if (!cur || cur.eid !== eid) { if (playing && !playing.practice) continue; if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
         const d = cur.data || {}; if (((d.state || {}).round ?? -1) >= 0) continue;
+        /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 */
+        if ((d.config || {}).fmt === 'rounds' && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
+          await update(ref(db, 'eventData/' + eid + '/config'), { cuts, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0 }); continue; }
         const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && x.offsetParent && !x.disabled);
         if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
         continue; }
@@ -3203,7 +3207,7 @@ __lbEvery(() => { if ($('hrTab') && $('ownMods')) $('hrTab').remove(); if (!me |
 /* ---- the setup page ---- */
 async function hrSave(W) { const v = hrPack(W); HR.v = v; try { await set(ref(db, 'hourly'), v); if ($('hrMsg')) $('hrMsg').textContent = 'Saved ✓'; } catch (e) { if ($('hrMsg')) $('hrMsg').textContent = 'Could not save: ' + e.message + (/permission/i.test(String(e)) ? ' (publish the new database rules first)' : ''); } }
 function hrWork() { return { cfg: hrCfg(), rows: JSON.parse(JSON.stringify(hrRows())) }; }
-function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 2 }, hrs }; }
+function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 3 }, hrs }; }
 function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   if (!Array.isArray(hs) || !hs.length) hs = TEAMS.flatMap(([, ns]) => ns).filter(n => !PRAC_ONLY.has(n));
   const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: 72, hum: 50, date: '2026-06-15', ...(x || {}) });
@@ -3217,27 +3221,27 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
   const balls = OPTS.balls.map(([v, t]) => [v, BSHORT(t)]);
   const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
-  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy').map(o => [o.value, o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
+  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy').map(o => [o.value, o.value === 'rounds' ? 'Rounds (half cut, final 4)' : o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
   const pits = [4, 5, 8, 10, 12, 15, 20].map(v => [v, v + ' pitches']), mphs = [5, 10, 15, 20].map(v => [v, v + ' mph']);
   const wOf = st => st.wind === 'rand' ? 'rand' : (!st.dir || st.dir === 'calm' || !st.mph) ? 'calm' : st.dir;
   const sel = (k, h, list, v, w, tip) => '<select data-k="' + k + '" data-h="' + h + '" style="width:' + w + 'px;padding:4px 6px;font-size:13px" title="' + tip + '">' + O(list, v) + '</select>';
   const rows = W.rows.map((r, h) => { const st = r.setup || {}, w = wOf(st), nine = h === 21;
     return '<tr' + (nine ? ' style="opacity:.45"' : r.on ? '' : ' style="opacity:.6"') + '><td style="white-space:nowrap"><label style="display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="on" data-h="' + h + '" style="width:auto"' + (r.on && !nine ? ' checked' : '') + (nine ? ' disabled' : '') + '> <b>' + hrHourTxt(h) + '</b></label></td>' +
       (nine ? '<td colspan="8" class="muted">Your nightly Official (you host it)</td></tr>' :
-      '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:170px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
-      '<td>' + sel('park', h, parks, st.park || 'cs3', 150, 'Field') + '</td><td>' + sel('ball', h, balls, st.ball || BDEF(st.park), 140, 'Ball') + '</td>' +
-      '<td>' + sel('wind', h, winds, w, 120, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed')) + '</td>' +
-      '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 150, 'Format') + '</td><td>' + sel('pitches', h, pits, r.pitches || 8, 98, 'Pitches per hitter') + '</td>' +
+      '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:210px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
+      '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls, st.ball || BDEF(st.park), 190, 'Ball') + '</td>' +
+      '<td>' + sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed')) + '</td>' +
+      '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, r.pitches || 8, 98, 'Pitches per hitter') + '</td>' +
       '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
-  m.innerHTML = '<div class="card" style="max-width:1240px;width:min(1240px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
+  m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
     '<div class="muted" style="margin:4px 0 8px;font-size:13px">One line for each hour (Eastern). Tick the hours that run, type the name and pick the rules. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.</div>' +
     '<div class="row" style="flex-wrap:wrap"><div><label>Hourly derbies</label><select id="hrOn"><option value="0">Off</option><option value="1"' + (c.on ? ' selected' : '') + '>On</option></select></div>' +
     '<div><label>Counts toward</label><select id="hrOff"><option value="1">Official rating</option><option value="0"' + (c.off ? '' : ' selected') + '>Unofficial rating</option></select></div>' +
-    '<div><label>Sign-ups open</label><select id="hrOpen">' + [10, 15, 20, 30, 45].map(v => '<option value="' + v + '"' + ((c.open | 0) === v ? ' selected' : '') + '>' + v + ' min before</option>').join('') + '</select></div>' +
+    '<div><label>Sign-ups open</label><select id="hrOpen">' + [5, 10, 15, 20, 30, 45].map(v => '<option value="' + v + '"' + ((c.open | 0) === v ? ' selected' : '') + '>' + v + ' min before</option>').join('') + '</select></div>' +
     '<div><label>Skip if fewer than</label><select id="hrMin">' + [2, 3, 4, 5, 6, 8].map(v => '<option value="' + v + '"' + ((c.minN | 0) === v ? ' selected' : '') + '>' + v + ' players</option>').join('') + '</select></div>' +
     '<div style="align-self:end"><button id="hrAll" style="padding:6px 10px">Tick all hours</button> <button id="hrNone" style="padding:6px 10px">Untick all</button></div></div>' +
     '<div style="overflow-x:auto"><table class="hrTbl" style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr style="text-align:left;color:#8fa3bf"><th>Hour</th><th>Name</th><th>Field</th><th>Ball</th><th>Wind</th><th>Format</th><th>Pitches</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
-  if (!document.getElementById('hrTblCss')) { const cs = document.createElement('style'); cs.id = 'hrTblCss'; cs.textContent = '.hrTbl td,.hrTbl th{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle}'; document.head.appendChild(cs); }
+  if (!document.getElementById('hrTblCss')) { const cs = document.createElement('style'); cs.id = 'hrTblCss'; cs.textContent = '.hrTbl td,.hrTbl th{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}'; document.head.appendChild(cs); }
   const save = () => hrSave(W), redraw = () => { save(); };
   $('hrX').onclick = () => show('mHourly', false);
   $('hrOn').onchange = () => { W.cfg.on = $('hrOn').value === '1'; save(); }; $('hrOff').onchange = () => { W.cfg.off = $('hrOff').value === '1'; save(); };
