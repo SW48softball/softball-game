@@ -78,7 +78,7 @@ function GL2D(cv, phone){
     gl.uniform1i(U.tex,0); gl.viewport(0,0,cv.width,cv.height); W=cv.width; H=cv.height; gl.uniform2f(U.vp,W,H); gl.uniform1f(U.vh,H);
     gl.clearColor(0,0,0,0); gl.clearStencil(0); }
   init();
-  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; reg.clear(); bytes=0; maps=new WeakMap(); });
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
   cv.addEventListener('webglcontextrestored',()=>{ try{ init(); lost=false; }catch(e){ console.warn('gpudraw restore',e); } });
 
   /* ---------- state ---------- */
@@ -107,11 +107,11 @@ function GL2D(cv, phone){
   function evict(){ if(bytes<=BUDGET) return; const L=[...reg].filter(e=>e.used<frameId).sort((a,b)=>a.used-b.used);
     for(const e of L){ if(bytes<=BUDGET*0.85) break; drop(e); } }
   function drop(e){ if(e.tex) gl.deleteTexture(e.tex); e.tex=null; bytes-=e.bytes; e.bytes=0; reg.delete(e); if(e.map) e.map.delete(e.key); }
-  function freeAll(){ for(const e of [...reg]) drop(e); }
+  function freeAll(){ for(const e of [...reg]) drop(e); try{ rcTrim(true); }catch(e){} }
   function region(im, x, y, w, h, dyn, iw, ih){   /* a texture holding (x,y,w,h) of the picture */
     let M=maps.get(im); if(!M){ M=new Map(); maps.set(im,M); }
     const key=x+','+y+','+w+','+h; let e=M.get(key);
-    const ver=dyn?'f'+frameId:(im.__v|0)+':'+iw+'x'+ih;
+    const ver=dyn?(im.__fv!=null?'g'+im.__fv+':'+iw+'x'+ih:'f'+frameId):(im.__v|0)+':'+iw+'x'+ih;   /* smooth 2026-12-20: the 3D fielders layer bumps __fv when it is redrawn (every 2nd frame), so it is not re-sent on the frames in between */
     if(e && e.tex && e.ver===ver){ e.used=frameId; return e; }
     if(!e){ e={key, map:M, tex:null, bytes:0, ver:null, ups:0, w, h}; M.set(key,e); }
     const t0=performance.now();
@@ -158,15 +158,27 @@ function GL2D(cv, phone){
 
   /* ---------- the rare things (lines, text, blur, clipping) are drawn by a small Canvas 2D helper, then sent up as one picture ---------- */
   const SC=document.createElement('canvas'); SC.width=256; SC.height=256; const sg=SC.getContext('2d');
-  function raster(bb, fn){ if(lost) return; let X0=Math.max(0,Math.floor(bb[0])), Y0=Math.max(0,Math.floor(bb[1])), X1=Math.min(W,Math.ceil(bb[2])), Y1=Math.min(H,Math.ceil(bb[3]));
+  /* smooth 2026-12-20 (DW jitter): the same lines, text and clipped pictures come back frame after frame (the L-screen net, the strike zone outline, the
+     leaderboard card strips, board text). Each one used to be drawn on the helper canvas and sent to the graphics card again every frame (~20 uploads a frame).
+     Now a piece that is exactly the same as one already sent (same shape, same place, same style, same picture version) reuses that texture. Same pixels. */
+  const RC=new Map(), RSEEN=new Map(); let rcBytes=0; const RC_MAX=96*1048576;
+  let imgN=0; const imgIds=new WeakMap(); const imgId=im=>{ let n=imgIds.get(im); if(!n){ n=++imgN; imgIds.set(im,n); } return n; };
+  const paintSig=p=>p instanceof Grad?'G'+p.t+p.a.join(',')+'/'+p.stops.map(x=>x[0]+':'+x[1]).join(';'):String(p);
+  const pathSig=P=>{ let o=''; for(const sp of P){ o+=(sp.c?'c':'o')+sp.p.join(','); } return o; };
+  function stSig(){ return dev().join(',')+'|'+st.lw+'|'+st.dash.join(',')+'|'+st.dashOff+'|'+st.lj+st.lc+st.ml+'|'+st.font+'|'+st.tb+st.ta+'|'+st.smooth+st.sq+'|'+st.filter+'|'+paintSig(st.fill)+'|'+paintSig(st.stroke)+'|'+st.sb+st.sc+st.sx+','+st.sy+'|'+(st.clip?pathSig(st.clip):''); }
+  function rcTrim(all){ for(const [k,e] of RC){ if(all || e.used<frameId-30){ gl.deleteTexture(e.tex); rcBytes-=e.bytes; RC.delete(k); } } if(RSEEN.size>4000) RSEEN.clear(); else for(const [k,f] of RSEEN) if(f<frameId-30) RSEEN.delete(k); }
+  function raster(bb, fn, sig){ if(lost) return; let X0=Math.max(0,Math.floor(bb[0])), Y0=Math.max(0,Math.floor(bb[1])), X1=Math.min(W,Math.ceil(bb[2])), Y1=Math.min(H,Math.ceil(bb[3]));
     if(X1<=X0 || Y1<=Y0) return; const w=X1-X0, h=Y1-Y0;
+    let key=null, keep=false; if(sig){ key=sig+'@'+X0+','+Y0+','+w+','+h; const e=RC.get(key); if(e){ e.used=frameId; stats.rcHit=(stats.rcHit|0)+1; quadTex(e.tex, smpNear, [w,0,0,h,X0,Y0], 0,0,1,1, [0,0,1,1]); return; }
+      keep=RSEEN.has(key) && rcBytes+w*h*4<=RC_MAX; RSEEN.set(key,frameId); }   /* kept from its second showing on (one-off pieces stay on the scratch texture) */
     if(SC.width<w || SC.height<h){ SC.width=Math.max(SC.width,Math.ceil(w/256)*256); SC.height=Math.max(SC.height,Math.ceil(h/256)*256); }
     sg.setTransform(1,0,0,1,0,0); sg.globalAlpha=1; sg.globalCompositeOperation='source-over'; sg.filter='none'; sg.clearRect(0,0,w,h);
     sg.save(); sg.translate(-X0,-Y0);
     if(st.clip){ sg.beginPath(); for(const sp of st.clip){ const p=sp.p; for(let i=0;i<p.length;i+=2) i?sg.lineTo(p[i],p[i+1]):sg.moveTo(p[i],p[i+1]); if(sp.c) sg.closePath(); } sg.clip(); }
     try{ fn(sg); }catch(e){} sg.restore();
-    gl.bindTexture(gl.TEXTURE_2D,scratchTex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,SC);
-    stats.raster++; quadTex(scratchTex, smpNear, [w,0,0,h,X0,Y0], 0,0,1,1, [0,0,1,1]); }
+    let tex=scratchTex; if(keep){ tex=gl.createTexture(); RC.set(key,{tex, used:frameId, bytes:w*h*4}); rcBytes+=w*h*4; }
+    gl.bindTexture(gl.TEXTURE_2D,tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,SC);
+    stats.raster++; quadTex(tex, smpNear, [w,0,0,h,X0,Y0], 0,0,1,1, [0,0,1,1]); }
   function scaleFilter(f){ return String(f).replace(/blur\(\s*([\d.]+)px\s*\)/g,(m,n)=>'blur('+(+n*S).toFixed(2)+'px)'); }
   function prep(g){ const d=dev(); g.transform(d[0],d[1],d[2],d[3],d[4],d[5]); g.lineWidth=st.lw; g.setLineDash(st.dash); g.lineDashOffset=st.dashOff; g.lineJoin=st.lj; g.lineCap=st.lc; g.miterLimit=st.ml;
     g.font=st.font; g.textBaseline=st.tb; g.textAlign=st.ta; g.imageSmoothingEnabled=st.smooth; g.imageSmoothingQuality=st.sq; if(st.filter && st.filter!=='none') g.filter=scaleFilter(st.filter);
@@ -222,9 +234,9 @@ function GL2D(cv, phone){
     ellipse(x,y,rx,ry,rot,a0,a1,ccw){ arcPts(x,y,rx,ry,rot,a0,a1,!!ccw); },
     quadraticCurveTo(cx,cy,x,y){ if(!cur) return addPt(x,y); const iv=inv6(dev()), l=tp(iv,cur.p[cur.p.length-2],cur.p[cur.p.length-1]); for(let i=1;i<=16;i++){ const t=i/16, u=1-t; addPt(u*u*l[0]+2*u*t*cx+t*t*x, u*u*l[1]+2*u*t*cy+t*t*y); } },
     bezierCurveTo(c1x,c1y,c2x,c2y,x,y){ if(!cur) return addPt(x,y); const iv=inv6(dev()), l=tp(iv,cur.p[cur.p.length-2],cur.p[cur.p.length-1]); for(let i=1;i<=24;i++){ const t=i/24, u=1-t; addPt(u*u*u*l[0]+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*x, u*u*u*l[1]+3*u*u*t*c1y+3*u*t*t*c2y+t*t*t*y); } },
-    fill(){ if(lost) return; if(simple() && !st.sb) return fillNative(st.fill); raster(pathBox(blurPad()+2),g=>{ const d=prep(g); if(replay(g,d)) g.fill(); }); },
+    fill(){ if(lost) return; if(simple() && !st.sb) return fillNative(st.fill); raster(pathBox(blurPad()+2),g=>{ const d=prep(g); if(replay(g,d)) g.fill(); }, 'F'+stSig()+'#'+pathSig(path)); },
     stroke(){ if(lost) return; const pad=st.lw*scl()*(st.lj==='miter'?st.ml:1)/2+blurPad()+2, bb=pathBox(pad);
-      raster(bb,g=>{ const d=prep(g); if(replay(g,d)) g.stroke(); }); },
+      raster(bb,g=>{ const d=prep(g); if(replay(g,d)) g.stroke(); }, 'S'+stSig()+'#'+pathSig(path)); },
     clip(){ st.clip=path.filter(sp=>sp.p.length>=6).map(sp=>({p:sp.p.slice(),c:true})); },   /* nested clips keep only the newest shape (the game never nests them) */
     fillRect(x,y,w,h){ const P=path, C=cur; path=[]; cur=null; ctx.rect(x,y,w,h); ctx.fill(); path=P; cur=C; },
     strokeRect(x,y,w,h){ const P=path, C=cur; path=[]; cur=null; ctx.rect(x,y,w,h); ctx.stroke(); path=P; cur=C; },
@@ -242,7 +254,7 @@ function GL2D(cv, phone){
     const w=(mw&&m.width>mw)?mw:m.width, al=st.ta, lx=al==='center'?x-w/2:(al==='right'||al==='end')?x-w:x;
     const pad=fs*1.4+(strk?st.lw:0)+blurPad(), d=dev(); const cs=[[lx-pad,y-pad],[lx+w+pad,y-pad],[lx-pad,y+pad],[lx+w+pad,y+pad]].map(q=>tp(d,q[0],q[1]));
     const bb=[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1])),Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))];
-    raster(bb,g=>{ prep(g); if(strk) g.strokeText(t,x,y,mw); else g.fillText(t,x,y,mw); }); }
+    raster(bb,g=>{ prep(g); if(strk) g.strokeText(t,x,y,mw); else g.fillText(t,x,y,mw); }, 'T'+(strk?1:0)+'|'+t+'|'+x+','+y+','+mw+'|'+stSig()); }
   function drawImg(im, a){ let [iw,ih]=srcSize(im); if(!iw || !ih) return; if(im instanceof HTMLImageElement && !im.complete) return;
     let sx=0,sy=0,sw=iw,sh=ih,dx,dy,dw,dh;
     if(a.length>=8){ [sx,sy,sw,sh,dx,dy,dw,dh]=a; if(im.__s){ const k=im.__s; sx*=k; sy*=k; sw*=k; sh*=k; } }
@@ -255,7 +267,7 @@ function GL2D(cv, phone){
     const d=dev();
     if(!simple() || st.sb){ const pad=blurPad(), cs=[[dx,dy],[dx+dw,dy],[dx,dy+dh],[dx+dw,dy+dh]].map(q=>tp(d,q[0],q[1]));
       const bb=[Math.min(...cs.map(c=>c[0]))-pad,Math.min(...cs.map(c=>c[1]))-pad,Math.max(...cs.map(c=>c[0]))+pad,Math.max(...cs.map(c=>c[1]))+pad];
-      raster(bb,g=>{ prep(g); g.drawImage(im, ...a); }); return; }
+      raster(bb,g=>{ prep(g); g.drawImage(im, ...a); }, isDyn(im)||(im instanceof HTMLImageElement && !im.complete)?null:'I'+imgId(im)+':'+(im.__v|0)+':'+(im.__fv|0)+'|'+a.join(',')+'|'+stSig()); return; }
     /* off screen? skip */ { const cs=[[dx,dy],[dx+dw,dy],[dx,dy+dh],[dx+dw,dy+dh]].map(q=>tp(d,q[0],q[1])); if(Math.max(...cs.map(c=>c[0]))<0 || Math.min(...cs.map(c=>c[0]))>W || Math.max(...cs.map(c=>c[1]))<0 || Math.min(...cs.map(c=>c[1]))>H) return; }
     const dyn=isDyn(im);
     /* which part of the picture goes to the graphics card: the whole thing, or just this cell of a big sprite sheet */
@@ -271,7 +283,7 @@ function GL2D(cv, phone){
       const u0=(qx0-px)/pw, v0=(qy0-py)/ph, u1=(qx1-px)/pw, v1=(qy1-py)/ph;
       const smp=!st.smooth?smpNear:e.mip?smpMip:smpLin;
       quadTex(e, smp, m, u0,v0,u1,v1, [0.5/pw,0.5/ph,1-0.5/pw,1-0.5/ph]); } }
-  function newFrame(){ frameId++; if(frameId%30===0) evict(); stats.tex=bytes; }
+  function newFrame(){ frameId++; if(frameId%30===0){ evict(); rcTrim(false); } stats.tex=bytes; stats.rcBytes=rcBytes; }
 
   /* ---------- size: the screen's real pixels ---------- */
   function fit(){ const w=cv.clientWidth; if(!w) return; let k=w*(window.devicePixelRatio||1)/1920; const lite=(function(){ try{ return localStorage.getItem('sbLite')==='1'; }catch(e){ return false; } })(); k=Math.max(0.5,Math.min(lite?0.75:(phone?1:2),lite?k*0.7:k)); if(window.__XLITE) k=Math.max(0.4,Math.min(0.5,k*0.5));   /* xlite 2026-12-18 */   /* litefix 2026-12-16 (DW jitter, Iris Xe laptop): Light graphics only capped at 1440 px wide, so in a laptop-sized window it drew the same pixels as full graphics. Now it also draws 30% smaller than the window. */   /* phonemem2 2026-12-13: phones max 1920x1080 */   /* smooth 2026-12-10: Light graphics */

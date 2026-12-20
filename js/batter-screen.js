@@ -1408,7 +1408,7 @@ function drawBallShadow(X,Y,Z){
   ctx.beginPath(); ctx.arc(0,0,r*1.05,0,Math.PI*2); ctx.fillStyle=`rgba(0,0,0,${fade})`; ctx.fill(); ctx.restore();
 }
 
-function frame(){
+function frame(ts){
   if(window.__pzSkip && window.__pzSkip('bat')){ requestAnimationFrame(frame); return; }   /* cleanup1 2026-12-14 */
   if(F3D.shownAt && performance.now()-F3D.shownAt>450){ meterFrame(performance.now()); requestAnimationFrame(frame); return; }   // DW (smoothness): the 3D view covers this screen, so give it the whole frame
   if(window.__XLITE){ const n0=performance.now(); if(n0-(frame.__xl||0)<29){   /* xlite 2026-12-18: draw 30 times a second, but the pitch landing and swing contact are still checked every frame (same timing as full graphics) */
@@ -1416,8 +1416,8 @@ function frame(){
       if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
       requestAnimationFrame(frame); return; }
     frame.__xl=n0; }
-  perfTick(performance.now());
-  const now=performance.now();
+  const now=(typeof ts==='number' && isFinite(ts))?ts:performance.now();   /* smooth 2026-12-20: the screen's frame time (even steps), see the pause script in index.html */
+  perfTick(now);
   // ease the camera crop toward the chosen view
   const v=VIEWS[VIEW]; for(const k of ['x','y','w','h']) viewCur[k]=lerp(viewCur[k],v[k],.18);
   const sc=1920/viewCur.w;
@@ -3526,7 +3526,8 @@ const WARM={done:new WeakMap(), q:[], busy:false};
 function warmCells(img, cells){ if(!img || !cells || WARM.done.get(img)===cells.length) return; WARM.done.set(img,cells.length); for(const r of cells) if(r && r[2]>0 && r[3]>0) WARM.q.push([img,r]); }
 function warmQueue(){ try{ const R=window.__RW&&window.__RW[HITTER.sheet]; if(R&&R.img) warmCells(R.img,R.meta); const t=fldTeam(), n=rpName(t); if(n) for(const c of window.__RP[n]) if(RPX.img[c.id]) warmCells(RPX.img[c.id],c.fr); }catch(e){} }
 function warmStep(){ warmQueue(); if(!WARM.q.length) return; if(PB.ok && (S.playing||S.pitchInFlight)) return;   /* never during a pitch */
-  const t0=performance.now(); while(WARM.q.length && performance.now()-t0<6){ const [img,r]=WARM.q.shift(); try{ ctx.drawImage(img,r[0],r[1],r[2],r[3],0,0,1,1); silhouette(img,r); }catch(e){} } }
+  const t0=performance.now(); ctx.save(); try{ ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1;   /* smooth 2026-12-20 (DW jitter): warm with a plain transform. The frame leaves the park zoom/level on ctx, which put this 1x1 spot off screen, so GPU drawing skipped it and every new swing frame (and its blurred shadow) went to the graphics card in the middle of the swing */
+    while(WARM.q.length && performance.now()-t0<6){ const [img,r]=WARM.q.shift(); try{ ctx.drawImage(img,r[0],r[1],r[2],r[3],0,0,1,1); if(NIGHT){ const sb=softSil(silhouette(img,r)); ctx.drawImage(sb,0,0,1,1); } else silhouette(img,r); }catch(e){} } } finally{ ctx.restore(); } }
 setInterval(warmStep,40);
 function warmReady(){ try{ rpWarm(); const t=fldTeam(), n=rpName(t); if(n && !window.__RP[n].every(c=>RPX.img[c.id])) return false;
     const R=window.__RW&&window.__RW[HITTER.sheet]; if(R && !R.img){ rwLoad(HITTER.sheet); return false; } warmQueue(); return WARM.q.length===0; }catch(e){ return true; } }
