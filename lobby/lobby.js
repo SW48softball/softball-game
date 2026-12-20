@@ -10,7 +10,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=474';
-import * as CP from './compass.js?v=10';
+import * as CP from './compass.js?v=11';
 import { BATS } from './bats.js?v=2';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
@@ -61,7 +61,7 @@ const tbN = st => st && st.tb ? (st.tb.big ? BIG_SW : tbSw(st.tb.level)) : 0, tb
 /* DW 2026-12-10 event types. Every head-to-head type runs on the bracket engine (state fmt 'compass' + cp.kind); 'rounds' = Round by Round Knockout */
 const isBr = f => !!f && f !== 'rounds';
 /* DW 12-20: 10 Outs, Timed, Class divisions and Daily Challenge are in the Event type list too. The first three are Round by Round Knockout
-   with that rule (they set the Each turn / Class division boxes); King of the Hill left the list (DW). Daily Challenge is its own lobby button (#dcBtn), pulsing until today's shot is taken. */
+   with that rule (they set the Each turn / Class division boxes); Daily Challenge is its own lobby button (#dcBtn), pulsing until today's shot is taken. */
 const FMT_ALIAS = { o10: 'rounds', timed: 'rounds', cls: 'rounds' };
 const fmtV = () => { const v = $('cFmt').value; return FMT_ALIAS[v] || v; };
 const FMT_NOTE = { o10: 'Round by Round Knockout where each turn lasts 10 outs: any swing that isn\'t a homer is an out.', timed: 'Round by Round Knockout on the clock. Pick the clock (2 to 5 minutes) in the Each turn box.', cls: 'Round by Round Knockout for one class. Pick Major, AA or A in the Class division box above the hitters.', compass: 'Head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place. The first hitters to join fill the bracket; you can start once it is full.',
@@ -70,7 +70,7 @@ const FMT_NOTE = { o10: 'Round by Round Knockout where each turn lasts 10 outs: 
   drop: 'Head to head. Everyone starts in the Championship bracket; whoever loses his first game drops to the Consolation bracket.',
   rr: 'Everyone hits head to head against everyone once (up to 16 hitters). Best record wins; ties go to total home runs, then average home run distance.',
   mvy: 'One on one: 2 hitters, one game.',
-  koth: 'Head to head. The first hitter drawn is the King; each challenger in turn hits against him and has to beat his total to take the crown. The King (old or new) stays up for the next challenge. Whoever holds the crown at the end wins.', rounds: 'Everyone hits each round; the top scores make the next round.' };
+  rounds: 'Everyone hits each round; the top scores make the next round.' };
 const capOf = cfg => { const c = cfg.fmt === 'mvy' ? 2 : cfg.fmt === 'rr' ? 16 : cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 256, a = (cfg.autoN | 0) * Math.max(1, cfg.per | 0 || 1); return a > 0 ? Math.min(c, a) : c; };   /* DW 12-19: auto start at N = the event takes N players */   /* entries (hitters) the event takes */
 /* formats 2026-12-20 (DW): how a turn lasts, from the event's setup: 10 Outs (setup.outs) or Timed (setup.timed, seconds); otherwise cfg.pitches */
 const turnOf = su => { su = su || {}; return su.timed ? { t: su.timed | 0 } : su.outs ? { o: su.outs | 0 } : null; };
@@ -2642,7 +2642,7 @@ setInterval(promoDraw, 30000); setTimeout(promoDraw, 1500);
 
 /* DW 2026-12-13 layout: big HIT NOW + CREATE EVENT, events, official banner, then a row of tabs: How to, My leagues, Leaders, Moderators.
    Account menu (⚙) holds Change username, Sign out, Check my computer and Light graphics. */
-function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) { const sp = $('tabSp'); sp && sp.parentElement === t ? t.insertBefore(el, sp) : t.appendChild(el); } }   /* moves a button only when it is out of place (it used to re-append every 1.5 s) */
+function evOrder() { const t = $('tabRow'); if (!t) return; for (const id of ['howTo', 'myLg', 'leadBtn', 'ownMods']) { const el = $(id); if (el && el.parentElement !== t) { const sp = $('modBp') || $('tabSp'); sp && sp.parentElement === t ? t.insertBefore(el, sp) : t.appendChild(el); } }   /* moves a button only when it is out of place (it used to re-append every 1.5 s) */
   const m = $('acctMenu'); if (m) { for (const id of ['rename', 'acOut']) { const el = $(id); if (el && el.parentElement !== m) m.appendChild(el); }
     const pc = document.querySelector('#vLobby .pcRow'), pr = $('playRow'), pcC = $('lbPcC'); if (pc && pcC) { if (pc.parentElement !== pcC) pcC.prepend(pc); } else if (pc && pr && pc.previousElementSibling !== pr) pr.after(pc); } }   /* lbnew 12-19: left column    /* DW 2026-12-16: Check my computer + Light graphics on the lobby screen, under HIT NOW */
 setInterval(evOrder, 1500); setTimeout(evOrder, 300); setTimeout(evOrder, 1200);
@@ -2953,7 +2953,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 331, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 333, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
