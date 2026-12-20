@@ -2103,7 +2103,7 @@ import { SK } from './stance_keys.js?v=8';
   document.addEventListener('click', hide, true); }
 
 /* ---------- DW 2026-12-12: each player's swing timing and chess-style (Elo) ratings ----------
-   users/<uid>/timing/<derby|prac|game> = counts: P perfect (within 3 ms of what that pitch needed, since 2026-12-20), O very good (4-15 ms; before 12-20 O held all 0-15 ms), e/l a hair early/late (16-45 ms, still good timing),
+   users/<uid>/timing/<derby|prac|game> = counts: O right on time (within 15 ms of what that pitch needed), e/l a hair early/late (16-45 ms, still good timing),
      E/L early/late (more than 45 ms), x missed for location, m misses, n swings. The game queues every swing in window.__tmQ (v494 pulltime patch).
    users/<uid>/elo/<derby|game> = {r rating, n rated events, hi best, seen:{eid:1}}. Start 1500.
    Rating change for one event: K x sum over every other real player of (score - expected) / sqrt(players - 1).
@@ -2148,8 +2148,8 @@ async function myStatsLoad() {
   eloCatchUp();
 }
 const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
-function tmLine(t) { t = t || {}; const n = (t.P | 0) + (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0);   /* DW 2026-12-20: P perfect (3 ms) split out of O (now 4-15 ms very good) */
-  return n ? 'On time ' + pct((t.P | 0) + (t.O | 0) + (t.e | 0) + (t.l | 0), n) + ' (perfect ' + pct(t.P | 0, n) + ', very good ' + pct(t.O | 0, n) + ', a hair early ' + pct(t.e | 0, n) + ', a hair late ' + pct(t.l | 0, n) + ') · early ' + pct(t.E | 0, n) + ' · late ' + pct(t.L | 0, n) + ' · ' + n + ' timed swings' : 'No swings yet'; }
+function tmLine(t) { t = t || {}; const n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0);
+  return n ? 'On time ' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + ' (right on ' + pct(t.O | 0, n) + ', a hair early ' + pct(t.e | 0, n) + ', a hair late ' + pct(t.l | 0, n) + ') · early ' + pct(t.E | 0, n) + ' · late ' + pct(t.L | 0, n) + ' · ' + n + ' timed swings' : 'No swings yet'; }
 function rLine(x) { return x && x.r != null ? Math.round(x.r) + (x.n < 5 ? ' (new: ' + (x.n | 0) + ' of 5 events)' : '') : ELO0 + ' (no events yet)'; }
 function myStatsDraw() {
   let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; el.title = 'Your ratings and swing timing, and the top-rated players'; pill.after(el); el.onclick = ratingsOpen; }
@@ -2165,7 +2165,7 @@ async function ratingsOpen() {
     '<div>Full game rating: <b>' + rLine(myR.game) + '</b> <span class="muted">(starts once full games are played online)</span></div>' +
     '<div style="margin-top:8px"><b>Swing timing</b> <span class="muted">(against what each pitch needed; warm-ups not counted)</span></div>' +
     '<div>Open derby events: ' + tmLine(T.derby) + '</div><div>Official derbies: ' + tmLine(T.off) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
-    '<div class="muted" style="font-size:12px;margin-top:4px">Perfect = within 0.003 s (3 ms). Very good = 0.004 to 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
+    '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Open events (not official)">Open events</button><button id="rtOff" class="rtTab" title="Official Wednesday derbies only">Official derbies</button></h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
     '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. After each finished event you gain for every player you finished ahead of and lose for every player who finished ahead of you; beating higher-rated players counts more. New players move faster for their first 10 events.</div>';
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
@@ -2176,7 +2176,7 @@ async function rateTop(K) {
   try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(50))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo[K] && v.elo[K].r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo[K].r, e: v.elo[K].n | 0, t: (v.timing || {})[K] }); });
     if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">No official derbies played yet. The next one is tonight at 9 PM Eastern.</div>'; return; }
     rows.sort((a, b) => b.r - a.r);
-    $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th><th class="n">On time</th></tr></thead><tbody>' + rows.map((x, i) => { const t = x.t || {}, n = (t.P | 0) + (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0); return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td><td class="n">' + pct((t.P | 0) + (t.O | 0) + (t.e | 0) + (t.l | 0), n) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
+    $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th><th class="n">On time</th></tr></thead><tbody>' + rows.map((x, i) => { const t = x.t || {}, n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0); return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td><td class="n">' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
     if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
     const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
@@ -2752,7 +2752,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 280, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 279, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

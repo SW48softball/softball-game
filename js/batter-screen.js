@@ -862,7 +862,7 @@ function swingKey(type){
     if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done){ const ev=window.event, pn=performance.now(); swingAt=(ev && ev.timeStamp>0 && ev.timeStamp<=pn+1 && pn-ev.timeStamp<250) ? Math.min(pn,ev.timeStamp) : pn; }   /* exacttime 2026-12-20 (DW: Perfect = 3 ms): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the old ms jumped in 17 ms steps) */
+  if(ball && !ball.done){ const ev=window.event, pn=performance.now(); swingAt=(ev && ev.timeStamp>0 && ev.timeStamp<=pn+1 && pn-ev.timeStamp<250) ? Math.min(pn,ev.timeStamp) : pn; }   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
 }
 
 
@@ -1022,7 +1022,7 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
-  window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(Math.round(dT))<=3?'perfect timing':Math.abs(dT)<=15?'very good timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
+  window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
   const qt = Math.max(0, 1-Math.max(0,Math.abs(dT)-FREEq)/(HIT.goodTimingMs*(SWINGS[swingType]||SWINGS.line).win));   /* DW 2026-11-23 whole field: free window each way */                  // timing quality
   const dd = (res.depthIn-(PLATE_BACK_IN+ZONE_DEEP_IN/2))/12;                 // ft deeper (+) or shorter (-) than the middle of the zone
   const ql = Math.max(0, 1 - (Math.abs(res.offsetIn)/HIT.sideIn*0.2 + Math.abs(dd)*0.15 + Math.max(0,res.peakHeight-10)*0.2));
