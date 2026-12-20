@@ -41,7 +41,7 @@ const MAC = 'Mike Macenko', MACU = 'MACENKO';
 const own = e => String(e || '').split('~')[0];
 const myEntries = d => { const a = (d && d.assign) || {}, me0 = me && me.uid; return Object.keys(a).filter(e => own(e) === me0).sort(); };
 function expand(d) { const real = d.players || {}, ps = { ...real }; for (const e of Object.keys(d.assign || {})) if (e.includes('~') && real[own(e)]) ps[e] = { ...real[own(e)] }; d.realPlayers = real; d.players = ps; return d; }
-const TB_SWINGS = 3, TB_MAX = 11;   /* hit-offs (DW): 3 swings each first, then 1-swing hit-offs while still tied; after 11 the longest home run */
+const TB_SWINGS = 3, TB_MAX = 2;   /* hit-offs (DW 12-19): at most 2: 3 swings each, then 1 swing; still tied = the longest home run on that swing */
 const tbSw = lv => lv > 1 ? 1 : TB_SWINGS, swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
 /* bigde 2026-12-17 (DW): double elimination with more than 16 players: a tie is ONE 5-pitch hit-off with a moneyball; still tied = the longest home run wins (no second hit-off) */
 const BIG_SW = 5, bigDE = cp => !!(cp && cp.kind === 'double' && (cp.seeds || []).filter(u => u && u !== CP.BYE).length > 16);
@@ -241,7 +241,7 @@ function enterLobby() {
   if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
-  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); });
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; drawLobby(); try { drawSite(); } catch (e) { } });
   modWatch();
   watch(query(ref(db, 'lobbyChat'), orderByChild('at'), limitToLast(60)), s => { const c = []; s.forEach(x => { const v = x.val(); if (v) c.push({ ...v, _p: 'lobbyChat/' + x.key }); }); lChatAll = c; drawLChat(); });
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
@@ -471,7 +471,7 @@ function rulesHtml(cfg, ev, sos) {
   return setupText(cfg.setup, fmtL) + [(cfg.pitches || 12) + ' pitches a hitter',
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
-    cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a hit-off (then the longest home run)' : 'Ties: the longest home run',
+    cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run',
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
@@ -1192,7 +1192,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
   const tie = Q.get('simtie') && (!/[te]/.test(String(p.round)) || Q.get('simtieall')), slow = Q.get('simslow') && Q.get('simslow').split(',').includes(me.name) ? 1600 : 400;   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
-  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? row.sw % 2 === 0 : Math.random() < .45) { const ft = tie ? 350 + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
+  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? (row.sw % 2 === 0 || p.pitches === 1) : Math.random() < .45) { const ft = tie ? 350 + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
@@ -2245,7 +2245,7 @@ document.querySelectorAll('#lbLdTabs button').forEach(b => b.onclick = () => { l
 function drawSite() { lbLdDraw(); let b = $('siteStats'); if (!b) { b = document.createElement('div'); b.id = 'siteStats'; const sc = $('lbStatC'); if (sc) sc.appendChild(b); else { const pr = $('playRow'); if (!pr) return; (($('newHint') || pr)).before(b); } }
   const f = n => Number(n || 0).toLocaleString('en-US');
   b.style.display = SITE ? '' : 'none'; if (!SITE) return;
-  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span>' : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
+  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span><span title="People in the lobby right now">👥 In the lobby now <b>' + f(Object.keys(lobbyPeople || {}).length) + '</b></span><span title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
   if (b.innerHTML !== h) b.innerHTML = h; }
 async function statsRefresh() { try { if (!amMod() || window.__lbNoStats) return;
   const rs = (await get(ref(db, 'results'))).val() || {}; let hr = 0, done = 0;
@@ -2752,7 +2752,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 279, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 280, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
