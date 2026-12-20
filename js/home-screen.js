@@ -117,7 +117,7 @@ function dbDrag(h){ let dr=null; h.addEventListener('pointerdown',e=>{ if(e.targ
 window.__derbyBug=function(c,bf){ const g=c.getContext('2d'), W=c.width, H=c.height, d=DB.st; g.fillStyle='#05070a'; g.fillRect(0,0,W,H); g.textBaseline='middle';
   const p=d&&d.list[d.i], rn=d?dbRoundName(d,d.round):''; g.fillStyle='#ff4d5a'; g.textAlign='left'; g.font=bf(Math.round(H*0.42),800); g.fillText('HR DERBY'+(rn?' · '+rn.toUpperCase():''),H*0.25,H*0.52);
   if(!d) return; const lead=dbRank(d.list)[0]; g.textAlign='center'; g.fillStyle='#fff'; g.font=bf(Math.round(H*0.42),800);
-  g.fillText(d.over?('CHAMPION: '+(lead?lead.name.toUpperCase():'')):(p?p.name.toUpperCase():''),W*0.56,H*0.52);
+  g.fillText(d.over?((window.__dcMode?'FINAL: ':'CHAMPION: ')+(lead?lead.name.toUpperCase():'')):(p?p.name.toUpperCase():''),W*0.56,H*0.52);
   if(!d.over && p){ g.textAlign='right'; g.fillStyle='#ff4d5a'; g.font=bf(Math.round(H*0.62),800); g.fillText(String(p.hr|0),W-H*0.95,H*0.54); g.fillStyle='#fff'; g.font=bf(Math.round(H*0.3),700); g.fillText('HR',W-H*0.3,H*0.56); } };
 function dbPlayer(n){ for(const t of TEAMS){ const p=(t.lineup0||[]).find(x=>x.name===n)||t.lineup.find(x=>x.name===n); if(p) return p; } return (window.__GUESTS||[]).find(x=>x.name===n)||null; }
 window.__derbySetup=function(){ if(!DB.on || DB.setup) return; DB.setup=true; let names=[]; try{ names=JSON.parse(LS('sbDerbyPlayers')||'[]'); }catch(e){} const ps=names.map(dbPlayer).filter(Boolean);
@@ -644,6 +644,7 @@ TEAMS.forEach((t,ti)=>{ const names=[]; const add=v=>{ if(v && v.name && !ALLP[v
 const _dp=dbPlayer; dbPlayer=function(n){ return ALLP[n]||_dp(n); };
 const N0=()=>{ const m=/[?&]dbn=(\d+)/.exec(location.search); return m?+m[1]:(+LSg('sbDbN')||8); };
 /* formats 2026-12-20 (DW): 10 Outs (sbDbOuts = outs left; any swing that isn't a homer is an out) and Timed (sbDbTimed = seconds on the clock). Set by the lobby for each turn; hit-offs never use them. */
+window.__dcMode=/[?&]evname=Daily(%20|\+| )Challenge/.test(location.search);
 const DBX={ outs:()=>DB.on?(+LSg('sbDbOuts')||0):0, timed:()=>DB.on?(+LSg('sbDbTimed')||0):0 }; window.__DBX=DBX;
 const dbOutsOf=q=>Math.max(0,(q.sw|0)-(q.hr|0));
 function dbLim(d,q){ if(!q.lim){ const o=DBX.outs(); if(o) return (q.hr|0)+o+(q.ext|0); if(DBX.timed()) return q.tOver?(q.sw|0):9999; } return (q.lim||d.N||N0())+(q.ext|0); } window.__dbLim=dbLim;   /* hrcalls 2026-12-19 */   /* ext: bonus pitches earned by a home run on the last ball (DW 2026-11-24) */
@@ -903,7 +904,11 @@ const _end=dbEnd; dbEnd=function(){ const d=DB.st; if(!d.champ){ return _end.app
         c[c.length-1].after(td); });
       const last=TB[TB.length-1], sub=w.querySelector('.hsSub');
       if(sub && last && !d.champTeam){ const L=[...last.list].sort((a,b)=>P(b)-P(a)); if(L[0] && L[0].name===champ) sub.textContent+=' · won the hit-off '+L.map(q=>P(q)).join(' to '); } } }catch(e){}
-  try{ ANN.say(d.champTeam?(champ+' wins the team Home Run Derby!'):('The Home Run Derby Champion is '+champ+'!'), true); }catch(e){}
+  /* DW 12-20: the Daily Challenge never names a "Home Run Derby Champion": the card shows his score, and the lobby's Brodie says his place */
+  const DCM=/[?&]evname=Daily(%20|\+| )Challenge/.test(location.search);
+  if(DCM){ try{ const w=document.querySelector('#teamPick.home')||$('teamPick'); const ch=w&&w.querySelector('.dbChamp'), h1=w&&w.querySelector('h1'); if(h1) h1.textContent='Daily Challenge';
+      if(ch) ch.textContent='Your shot: '+P(cq||d.list[0]||{})+' '+(ptsL(d)==='PTS'?'points':'home runs')+'. Your place shows in the lobby.'; }catch(e){} }
+  else try{ ANN.say(d.champTeam?(champ+' wins the team Home Run Derby!'):('The Home Run Derby Champion is '+champ+'!'), true); }catch(e){}
   try{ const M=d.macRes; if(M) setTimeout(()=>{ try{ ANN.say(M.win==='Mike Macenko'?'And in the Macenko Challenge, Mike Macenko wins it!':'And '+M.win+' beats the great Mike Macenko!', true); }catch(e){} },3500); }catch(e){} };
 
 /* DW 2026-11-24: the call and the points as the ball lands (not after the play), the same result the scoring uses */
@@ -957,13 +962,13 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
 window.__derbyBug=function(c,bf){ const g=c.getContext('2d'), W=c.width, H=c.height, d=DB.st; g.fillStyle='#05070a'; g.fillRect(0,0,W,H); g.textBaseline='middle';
   const p=d&&d.list[d.i], rn=d?dbRoundName(d,d.round):''; g.fillStyle='#ff4d5a'; g.textAlign='left'; g.font=bf(Math.round(H*0.42),800); g.fillText('HR DERBY'+(rn?' · '+rn.toUpperCase():''),H*0.25,H*0.52);
   if(!d) return; g.textAlign='center'; g.fillStyle='#fff'; g.font=bf(Math.round(H*0.42),800);
-  g.fillText(d.over?('CHAMPION: '+String(d.champ?d.champ[0]:(dbRank(d.list)[0]||{}).name||'').toUpperCase()):(p?p.name.toUpperCase()+'  ·  '+(!p.lim&&DBX.outs()?Math.max(0,DBX.outs()-dbOutsOf(p))+' OUTS LEFT':!p.lim&&DBX.timed()?(window.__tmTxt?window.__tmTxt():''):Math.max(0,dbLim(d,p)-(p.sw|0))+' OF '+dbLim(d,p)+' LEFT'):''),W*0.56,H*0.52);
+  g.fillText(d.over?((window.__dcMode?'FINAL: ':'CHAMPION: ')+String(d.champ?d.champ[0]:(dbRank(d.list)[0]||{}).name||'').toUpperCase()):(p?p.name.toUpperCase()+'  ·  '+(!p.lim&&DBX.outs()?Math.max(0,DBX.outs()-dbOutsOf(p))+' OUTS LEFT':!p.lim&&DBX.timed()?(window.__tmTxt?window.__tmTxt():''):Math.max(0,dbLim(d,p)-(p.sw|0))+' OF '+dbLim(d,p)+' LEFT'):''),W*0.56,H*0.52);
   if(!d.over && p){ g.textAlign='right'; g.fillStyle='#ff4d5a'; g.font=bf(Math.round(H*0.62),800); g.fillText(String(P(p)),W-H*1.25,H*0.54); g.fillStyle='#fff'; g.font=bf(Math.round(H*0.3),700); g.fillText(ptsL(d),W-H*0.3,H*0.56); if(ptsL(d)==='PTS'){ g.fillStyle='#ff4d5a'; g.font=bf(Math.round(H*0.62),800); g.fillText(String(p.hr|0),W-H*3.1,H*0.54); g.fillStyle='#fff'; g.font=bf(Math.round(H*0.3),700); g.fillText('HR',W-H*2.3,H*0.56); } } };
 
 /* ---- the Champions scoreboard: hitter, pitches left of the total, points, exit speed, launch angle, longest ---- */
 window.__dbBoard=function(){ const d=DB.st; if(!DB.on||!d) return null; const p=d.list[d.i]||{}; const N=dbLim(d,p);
   const xo=!p.lim&&DBX.outs(), xt=!p.lim&&DBX.timed();   /* formats 2026-12-20 */
-  return {n:d.over?('CHAMP '+String(d.champ?d.champ[0]:'')):String(p.name||''), lab:xo?'OUTS LEFT':xt?'CLOCK':'', left:xo?Math.max(0,xo-dbOutsOf(p)):xt?(window.__tmTxt?window.__tmTxt():''):Math.max(0,N-(p.sw|0)), tot:xo?xo:xt?0:N, pts:P(p), hr:p.hr|0, ev:p.lev||'', la:p.lev?p.lla:'', long:p.long||'', L:ptsL(d), over:!!d.over}; };
+  return {n:d.over?((window.__dcMode?'FINAL ':'CHAMP ')+String(d.champ?d.champ[0]:'')):String(p.name||''), lab:xo?'OUTS LEFT':xt?'CLOCK':'', left:xo?Math.max(0,xo-dbOutsOf(p)):xt?(window.__tmTxt?window.__tmTxt():''):Math.max(0,N-(p.sw|0)), tot:xo?xo:xt?0:N, pts:P(p), hr:p.hr|0, ev:p.lev||'', la:p.lev?p.lla:'', long:p.long||'', L:ptsL(d), over:!!d.over}; };
 
 /* DW 2026-12-02: same pitcher or pick another, at each new derby batter */
 (function(){ if(!DB.on) return;
