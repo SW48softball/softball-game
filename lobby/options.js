@@ -287,6 +287,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Sandy Springs Park #3 (Real, night) (LF-315, LC-330, CF-355, RC-335, RF-315)"
 ],
 [
+"swe",
+"Softball World (Euless) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
+"swe2",
+"Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
 "wvcReal",
 "West Valley College (Real) (LF-310, LC-365, CF-385, RC-365, RF-325)"
 ],
