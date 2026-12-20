@@ -3777,11 +3777,34 @@ function f65Scoreboard(a0,a1,h0,h1){ const N=24, pos=[], uv=[], idx=[]; let w=0,
 function f65Door(a,w,h){ const c=rCanvas(256,240), g=c.getContext('2d'); g.fillStyle='#2f5948'; g.fillRect(0,0,256,240); g.fillStyle='#24463a'; for(let y=8;y<240;y+=18) g.fillRect(0,y,256,3); g.strokeStyle='#1a3329'; g.lineWidth=10; g.strokeRect(5,5,246,230);
   const t=rTex(c,{rep:false}), m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   const [x,y]=f65P(a,F65.R(a)-0.3); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); }
-function f65Clock(a){ const r=F65.R(a)+F65.dep(a)-6, base=F65.back(a)-6, [x,y]=f65P(a,r), green=new THREE.MeshLambertMaterial({color:0x33594a});
-  f65Box(x,y,0,34,10,base+22,green); f65Ob(x,y,base,base+22,34,10,'concrete','the clock tower'); { const [cx,cy]=f65P(a,r-5.2); f65Ob(cx,cy,base+6.5,base+19.5,13,1.2,'gong','the clock',{disk:[base+13,6.5]}); } const c=rCanvas(256,256), g=c.getContext('2d'); g.fillStyle='#f3f1e8'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.strokeStyle='#222'; g.lineWidth=8; g.stroke();
-  g.fillStyle='#111'; for(let k=0;k<12;k++){ const t=k*Math.PI/6; g.fillRect(128+Math.sin(t)*104-4,128-Math.cos(t)*104-8,8,16); }
-  g.lineCap='round'; g.lineWidth=10; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(4.4)*60,128-Math.cos(4.4)*60); g.stroke(); g.lineWidth=6; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(0.5)*96,128-Math.cos(0.5)*96); g.stroke();
-  const [cx,cy]=f65P(a,r-5.2); const m=new THREE.Mesh(new THREE.CircleGeometry(6.5,48),new THREE.MeshBasicMaterial({map:rTex(c,{rep:false})})); m.position.copy(W(cx,cy,base+13)); m.lookAt(W(0,0,base+13)); scene.add(m); }
+function f65Clock(a){ const r=F65.R(a)+F65.dep(a)-6, base=F65.back(a)-6, [x,y]=f65P(a,r), H=base+22;
+  /* clockreal 2026-12-20 (DW "match the realistic picture"): like his 1965 picture, a green board with white lettering and lit orange numbers, braced at the sides, with a small lit time display on top (shows the player's real time) */
+  const wt=f65Wood().map.clone(); wt.needsUpdate=true; wt.repeat.set(34/16,H/16); const green=new THREE.MeshLambertMaterial({map:wt,color:0xb4c8bc,emissive:0x07130d});
+  const trim=new THREE.MeshLambertMaterial({color:0x223f33,emissive:0x050c09}), dark=new THREE.MeshLambertMaterial({color:0x1b1d1c,emissive:0x050505});
+  f65Box(x,y,0,34,10,H,green); f65Box(x,y,H,35,11,0.8,trim); f65Box(x,y,base+3.4,35,11,0.6,trim);   // board, cap, bottom trim
+  f65Ob(x,y,base,H,34,10,'concrete','the clock tower');
+  { const grp=new THREE.Group(); grp.position.copy(W(x,y,base+6)); grp.lookAt(W(0,0,base+6)); scene.add(grp);
+    for(const s of [-1,1]){ const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(s*5.5,0); sh.lineTo(0,7.5); sh.closePath(); const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1.2,bevelEnabled:false}),trim); m.position.set(s*17,0,-0.6); grp.add(m); } }   // side braces, like the picture
+  const S=1024, c=rCanvas(S,S*20/34|0), g=c.getContext('2d'), gl=rCanvas(c.width,c.height), q=gl.getContext('2d'), CW=c.width, CH=c.height, rr=mulberry(1965);
+  g.fillStyle='#2e5a49'; g.fillRect(0,0,CW,CH); for(let k=0;k<4000;k++){ const v=rr()-0.5; g.fillStyle=`rgba(${v>0?220:0},${v>0?235:0},${v>0?225:0},${Math.abs(v)*0.1})`; g.fillRect(rr()*CW,rr()*CH,1+rr()*2,3+rr()*12); }   // weathered green paint
+  g.strokeStyle='rgba(235,235,220,.75)'; g.lineWidth=5; g.strokeRect(18,18,CW-36,CH-36);
+  q.fillStyle='#000'; q.fillRect(0,0,CW,CH);
+  const txt=(s,x0,y0,px,al)=>{ for(const [ctx,col] of [[g,'#ecebe0'],[q,'#3a3a36']]){ ctx.font=`bold ${px}px "Arial Narrow", Arial, Helvetica`; ctx.textAlign=al||'center'; ctx.textBaseline='middle'; ctx.fillStyle=col; ctx.fillText(s,x0,y0); } };
+  txt('FENWAY PARK  \u2022  HOME OF THE RED SOX',CW/2,74,42); g.fillStyle='rgba(235,235,220,.6)'; g.fillRect(40,112,CW-80,4);
+  txt('TEMPERATURE',80,250,64,'left'); txt('TIME',80,410,64,'left');
+  const lit=(s,x0,y0)=>{ for(const [ctx,col,glow] of [[g,'#ffb347',0],[q,'#ff9a30',28]]){ ctx.font='bold 92px "Courier New", monospace'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.shadowColor='#ff8a20'; ctx.shadowBlur=glow; ctx.fillStyle=col; ctx.fillText(s,x0,y0); ctx.shadowBlur=0; } };
+  g.fillStyle='#141614'; g.fillRect(610,196,300,108); g.fillRect(610,356,300,108); lit('68\u00b0',650,252);   // lamp boxes
+  const ft=rTex(c,{rep:false}), fe=rTex(gl,{rep:false}); ft.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(34,20),new THREE.MeshLambertMaterial({map:ft,emissive:0xffffff,emissiveMap:fe,emissiveIntensity:1}));
+  const [px,py]=f65P(a,r-5.06); panel.position.copy(W(px,py,base+13)); panel.lookAt(W(0,0,base+13)); scene.add(panel);
+  // the small lit time display on top
+  const [tx,ty]=f65P(a,r); f65Box(tx,ty,H+0.8,11,3,4.6,dark); f65Ob(tx,ty,H+0.8,H+5.4,11,3,'glass','the clock');
+  const tc=rCanvas(512,200), tg=tc.getContext('2d'), tt=rTex(tc,{rep:false});
+  const tm=new THREE.Mesh(new THREE.PlaneGeometry(10,4),new THREE.MeshBasicMaterial({map:tt})); const [mx,my]=f65P(a,r-1.52); tm.position.copy(W(mx,my,H+3.1)); tm.lookAt(W(0,0,H+3.1)); scene.add(tm);
+  const draw=()=>{ const d=new Date(), h=(d.getHours()%12)||12, s=h+':'+String(d.getMinutes()).padStart(2,'0');
+    for(const [ctx,col,glow] of [[tg,0,0]]){ ctx.fillStyle='#120c08'; ctx.fillRect(0,0,512,200); ctx.font='bold 150px "Courier New", monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(255,140,40,.08)'; ctx.fillText('88:88',256,108); ctx.shadowColor='#ff7a18'; ctx.shadowBlur=26; ctx.fillStyle='#ffa040'; ctx.fillText(s,256,108); ctx.shadowBlur=0; }
+    for(const [ctx] of [[g]]){ ctx.fillStyle='#141614'; ctx.fillRect(610,356,300,108); } for(const ctx of [q]){ ctx.fillStyle='#000'; ctx.fillRect(600,346,320,128); } lit(s.padStart(5,' '),640,412); tt.needsUpdate=ft.needsUpdate=fe.needsUpdate=true; };
+  draw(); (window.__every||((f,ms)=>setInterval(f,ms)))(draw,20000); }
 /* foul-line grandstands: along the low walls, both sides, with a roof over the back */
 function f65FoulStand(s,crowd){ const P0=s<0?WALLS.left[WALLS.left.length-1]:WALLS.right[0], P1=s<0?WALLS.left[0]:WALLS.right[WALLS.right.length-1], L=Math.hypot(P1[0]-P0[0],P1[1]-P0[1])+60;
   const u=[(P1[0]-P0[0])/(L-60),(P1[1]-P0[1])/(L-60)], n=[s*u[1],-s*u[0]], F=F65.foul, pos=[], uv=[], idx=[], NA=24, M=6;   // n points away from the field
