@@ -931,7 +931,7 @@ const fmtLast=q=>q.lev?(q.lev+' mph · '+q.lla+'°'):'-';
 dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); h.id='derbyHud'; document.body.appendChild(h); dbDrag(h); } const d=DB.st; if(!d) return; const p=d.list[d.i]||{};
   h.classList.toggle('lefty', dbLefty()); dbPlace(h); const rn=dbRoundName(d,d.round), y=v=>'<b>'+v+'</b>', L=ptsL(d), N=dbLim(d,p), left=Math.max(0,N-(p.sw|0));
   const moneyNext=!d.over && p.name && isMoney(d,p,pitchesTo(d,p));
-  let html='<h3>HOME RUN DERBY'+(rn?' · '+rn.toUpperCase():'')+'</h3>';
+  let html=window.__frOn?'<h3>HOME RUN DERBY · <span class="frGold">FINAL ROUND</span></h3>':'<h3>HOME RUN DERBY'+(rn?' · '+rn.toUpperCase():'')+'</h3>';   /* finalround 2026-12-20 */
   if(d.over) html+='<div class="now">Final'+(d.champ?': '+d.champ[0]:'')+'</div>';
   else { const seen=(p.sws|0)   /* strpct 2026-12-05: swings only */, tm=dbTeamOf(p.name);
     const hn=N>=999||(function(){ try{ return /^hit now$/i.test(new URLSearchParams(location.search).get('evname')||''); }catch(e){ return false; } })();   /* hitnowbox 2026-12-13 */

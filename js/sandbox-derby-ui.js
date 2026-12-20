@@ -69,15 +69,16 @@ try{
 /* DW 2026-12-02: derby crowd */
 (function(){ if(!window.__derbyOn && !window.__bpOn) return; const B=(window.__PARKS_BASE||'')+'sounds/crowd/'   /* bpcheer 2026-12-17 (DW): batting practice gets the home run cheer too (no crowd loop) */, pick=a=>a[Math.floor(Math.random()*a.length)];
   const MED=['cheer_med_1','cheer_med_2'], BIG=['cheer_big_1','cheer_big_2','cheer_big_3'], DER=['derby_cheer_1','derby_cheer_2','derby_cheer_3','derby_cheer_4','derby_cheer_5','derby_cheer_6'];
-  const loop=new Audio(B+'crowd_loop.mp3?v=340'); loop.loop=true; loop.volume=0.32; loop.preload='auto'; let on=false;
+  const loop=new Audio(B+'crowd_loop.mp3?v=340'); loop.loop=true; const LV=()=>window.__frOn?0.5:0.32;   /* finalround 2026-12-20 (DW): a louder crowd in the final round */ loop.volume=LV(); window.__dbCrowdLoop=loop; window.__dbCrowdLV=LV; loop.preload='auto'; let on=false;
   window.__dbLive=window.__dbLive||(()=>!document.querySelector('#teamPick.home')&&!document.getElementById('capWrap')&&!document.getElementById('capTour')&&!document.getElementById('capStart'));
   const go=()=>{ if(on||!window.__derbyOn||!window.__dbLive()) return; on=true; loop.play().catch(()=>{ on=false; }); }; __every(go,700);
   ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,go,{capture:true}));
   setTimeout(go,500);   /* the Play Ball press usually lets it start at once */
   __every(()=>{ try{ const hush=document.hidden || window.__paused; if(hush && !loop.paused) loop.pause(); else if(!hush && on && loop.paused) loop.play().catch(()=>{}); }catch(e){} },500);
   let lastFly=0; window.__dbCheerFly=(d,ms)=>{ if(performance.now()-lastFly<4000) return; lastFly=performance.now(); setTimeout(()=>cheer(d),ms); };
-  const cheer=d=>{ try{ const n='crowd_cheer',   /* DW 2026-12-02: for now the crowd cheer for every home run */ a=new Audio(B+n+'.mp3'); a.volume=d<400?0.75:0.95; a.play().catch(()=>{});
-      loop.volume=0.2; setTimeout(()=>{ loop.volume=0.32; },4000); }catch(e){} };
+  const cheer=d=>{ try{ const n='crowd_cheer',   /* DW 2026-12-02: for now the crowd cheer for every home run */ a=new Audio(B+n+'.mp3'); a.volume=window.__frOn?1:(d<400?0.75:0.95); a.play().catch(()=>{});
+      if(window.__frOn) try{ const a2=new Audio(B+'cheer_big_1.mp3'); a2.volume=0.8; setTimeout(()=>a2.play().catch(()=>{}),250); }catch(e){}   /* finalround: a second cheer on top */
+      loop.volume=0.2; setTimeout(()=>{ loop.volume=LV(); },4000); }catch(e){} };
   window.__dbCheer=cheer;
   const _ar=applyRunners; applyRunners=function(res){ try{ if((window.__derbyOn||window.__bpOn) && res && res.hr && !res.foul && !(window.__lastFl && window.__lastFl.__cheer) && performance.now()-lastFly>8000){ lastFly=performance.now(); cheer(res.dist|0); } }catch(e){} return _ar.apply(this,arguments); };
 })();
@@ -291,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=694'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=695'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
