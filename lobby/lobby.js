@@ -1176,6 +1176,7 @@ setInterval(() => {
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { if (row.sw > playing.maxSw || !playing.swAt) playing.swAt = Date.now(); playing.maxSw = row.sw; playing.best = row; }
+  { const act = (p.sw | 0) + (p.tkAll | 0); if (act > (playing.actN | 0)) { playing.actN = act; playing.swAt = Date.now(); } }   /* DW 12-20: a take is activity too (no 'swing or forfeit' while he takes pitches) */
   playing.isDone = !!row.done;
   /* DW 12-17: Longest HR leaders show the wind at the moment of the hitter's longest home run */
   if (row.long > ((playing.lw && playing.lw.ft) || 0)) { try { const w = $('game').contentWindow, W = w.FIELD3D && w.FIELD3D.wind; if (W) { const m = Math.round(W.mph || 0); playing.lw = { ft: row.long, w: m < 3 ? 'no wind' : m + ' mph ' + (w.windWords ? w.windWords(W.dir || 0) : '') }; } } catch (e) { } }
@@ -2669,9 +2670,11 @@ function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name, m
 const SWF = window.__swf = {}; function swffNote(k, sw) { const kk = k + '|' + (sw | 0); if (!SWF[kk]) SWF[kk] = Date.now(); if (Date.now() - SWF[kk] >= (window.__lbSwFfMs || 45e3) && !SWF[kk + '!']) { SWF[kk + '!'] = 1; brSay('lg_swing_ff'); } }
 setInterval(() => { try { if (playing || !cur || !me || (SIM && !Q.get('swfftest'))) return; const d = cur.data || {}, st = d.state || {}; if (st.status !== 'hitting' || st.mac) return;
   const sc = (d.scores || {})[skOf(st)] || {}, mine = myEntries(d).filter(e => (st.alive || []).includes(e) && !(sc[e] || {}).done && !gfIs(st, e)); if (!mine.length) return;
-  swffNote(cur.eid + '/' + skOf(st) + '/' + (st.t || ''), mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0), 0)); } catch (e) { } }, 2000);
+  swffNote(cur.eid + '/' + skOf(st) + '/' + (st.t || ''), mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0) + ((sc[k] || {}).tk | 0), 0)); } catch (e) { } }, 2000);
 setInterval(() => { if (!playing || playing.practice || playing.mac || playing.isDone || SIM && !Q.get('swfftest')) return;
-  const g0 = window.__lbGateShownAt || playing.t0 || 0, since = Math.max(playing.swAt || 0, g0); if (!since) return;
+  try { const w = gameWin(); if (w && !w.__lbActHook) { w.__lbActHook = 1; const mk = () => { if (playing) playing.actAt = Date.now(); }; w.addEventListener('keydown', mk, true); w.addEventListener('pointerdown', mk, true); } } catch (e) { }   /* DW 12-20: any key or tap in the game counts as being here */
+  try { if (gameTalk() || (window.__lbTalking && window.__lbTalking())) playing.actAt = Date.now(); } catch (e) { }   /* DW 12-20: time while the game or Brodie is talking (the pitcher waits) never counts */
+  const g0 = window.__lbGateShownAt || playing.t0 || 0, since = Math.max(playing.swAt || 0, playing.actAt || 0, g0); if (!since) return;
   if (Date.now() - since < (window.__lbSwFfMs || 45e3)) return;
   const k = playing.key + '|' + (playing.maxSw | 0); if (playing.ffWarned === k) return; playing.ffWarned = k; brSay('lg_swing_ff'); }, 1000);
 window.__lbDbg = () => ({ dismissed, rulesErr, playing: !!playing });
