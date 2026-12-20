@@ -238,6 +238,9 @@ tr.me td{background:rgba(255,210,63,.07)}
 #startGate{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;animation:gatePulse 1.2s ease-in-out infinite;font-size:28px;font-weight:800;padding:22px 34px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:manipulation}#startGate small{font-size:14px;font-weight:600;opacity:.85}
 .offRem{margin:6px 0;padding:5px 8px;border:1px solid #ffd13a;border-radius:6px;background:rgba(255,209,58,.12);color:#ffe27a;font-size:13px}
 .wnF{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wnF .fLink{width:150px;font-size:11px;line-height:1.25;cursor:zoom-in;text-decoration:none}.wnF img{width:150px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ffd13a;display:block;margin-bottom:2px}
+/* mbcol 2026-12-20 (DW): moneyball $ column */
+#boardT.noMb .mbC{display:none}
+.mbD{color:#3ddc6b;font-weight:800;letter-spacing:1px}
 </style>
 <style>/* lbnew 2026-12-19 (DW "Build it now"): full-width lobby, 3 columns on big screens, fewer on laptop/iPad, one on phones */
 #vLobby.wrap{max-width:none;padding:14px 22px 30px}
@@ -343,7 +346,7 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div id="liveBox" class="hide"></div>
       <div id="champBox"></div>
       <div id="bdHead" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="cond" style="font-size:22px" id="boardTitle">Hitters</h2><span id="rndTop" class="hide" style="font-size:18px;font-weight:800;color:#f5c84b;background:#2a2410;border:2px solid #f5c84b;border-radius:8px;padding:3px 10px;margin-left:auto" title="The round ends by itself when this reaches 0:00"></span></div>   <!-- DW 12-20: round timer by the scores, next to the round title and SOF -->
-      <table><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">Long</th><th class="n">Pitches</th></tr></thead><tbody id="board"></tbody></table>
+      <table id="boardT"><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n" title="Home runs">HR</th><th class="n mbC" title="Moneyball home run (worth 2)">$</th><th class="n">Long</th><th class="n">Pitches</th></tr></thead><tbody id="board"></tbody></table>
       <div id="hostBar" class="hide" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <button id="hAssign">Pick random hitters</button><button id="hDraft" title="A random draft order; each player picks his hitter(s) from your list">Draft hitters</button><button id="hEdit" title="Change the event before it starts: format, rounds, cut-offs, hitters, name, password">Edit event / format</button>
         <button class="go" id="hStart">Start round 1</button>
@@ -545,8 +548,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 335</div>
-<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=335"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 336</div>
+<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=336"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
