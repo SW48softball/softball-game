@@ -2364,7 +2364,12 @@ setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
 function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
 setInterval(ownerPanelBtn, 2000);
+/* DW 12-20: "have moderators button pulse if there is a new error report or suggestion": owners (only they can read reports) watch the newest report;
+   newer than the last time this owner opened the panel = the 🛡 Moderators button pulses until he opens it */
+let repNewest = 0, repWatchOn = false; const repPulse = () => { const b = $('ownMods'); if (b) b.classList.toggle('repNew', amOwner && repNewest > Number(LS('sbRepSeen') || 0)); };
+setInterval(() => { try { if (!amOwner || !me || !me.uid) return; if (!repWatchOn) { repWatchOn = true; onValue(query(ref(db, 'reports'), orderByChild('at'), limitToLast(1)), s => { repNewest = 0; s.forEach(x => { repNewest = Math.max(repNewest, Number((x.val() || {}).at) || 0); }); repPulse(); }, () => { }); } repPulse(); } catch (e) { } }, 2000);
 async function ownerPanel() {
+  try { if (amOwner) { LS('sbRepSeen', String(Math.max(repNewest, Date.now()))); repPulse(); } } catch (e) { }
   let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
   show('mMods'); if (!amOwner) return modPanel(m); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
   m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
