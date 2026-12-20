@@ -1066,6 +1066,7 @@ function battedBall(res, dMs, batterValue){
   if(la<8 && Math.abs(spray)<44 && Math.random()<(SW.aim==='hole'?TUNE.gbHoleAim:TUNE.gbHole)){ try{ const L=(window.FIELD3D&&FIELD3D.FIELDERS&&FIELD3D.FIELDERS.list||[]).filter(f=>f.kind==='IF').map(f=>Math.atan2(f.x,f.y)*180/Math.PI).sort((a,b)=>a-b);
       if(L.length>=2){ const H=[]; for(let i=0;i+1<L.length;i++) H.push((L[i]+L[i+1])/2); let best=H[0]; for(const h of H) if(Math.abs(h-spray)<Math.abs(best-spray)) best=h; spray=best+gauss()*2.5; } }catch(e){} }   /* DW 2026-11-23: seeing-eye grounders through the holes */
   if(bad){ if(Math.random()<0.45) spray=raw; spray += gauss()*12; la += gauss()*10; la=Math.round(Math.max(-8,Math.min(70,la))); }   /* off the plate: often can't hit it where he wants */
+  if(!bad && Math.abs(dT)<=15) spray=Math.max(-(window.__fairCap??43), Math.min(window.__fairCap??43, spray));   /* fairtime 2026-12-20 (DW): right on time never drifts foul; fouls only come from a missed execution roll below */
   /* DW 2026-11-18: the swing is what he is TRYING to do. Whether he pulls it off depends on how good he is, how good the pitch was
      (location, timing, knuckler), and he can still top it, pop it up, hit a lazy fly, bloop it or foul it off. */
   let skill0=batterValue/99; if(bfOK){ const av=Number(BF.H)/Number(BF.AB); skill0=(1-TUNE.bfW)*skill0 + TUNE.bfW*Math.max(0.2,Math.min(1,(av-0.40)/0.36)); }
@@ -1077,7 +1078,7 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='popup'){ la=54+Math.random()*18; evMul=0.6+0.2*Math.random(); spray=spray*0.5+gauss()*14; }
     else if(mishit==='weakfly'){ la=30+Math.random()*16; evMul=0.68+0.16*Math.random(); }
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
-    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); }
+    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime: the CONTACT box says why */
     la=Math.round(Math.max(-8,Math.min(75,la))); }
   /* timecurve4 2026-12-17 (DW: +5 -> 75/65/50/40/30/25/15; sim tops out ~70 at perfect, ~42% on tonight's timing). timecurve3 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
   if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,1],[45,.77],[60,.62],[75,.47],[90,.4],[120,.28],[150,.5],[400,.5]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
@@ -1090,6 +1091,7 @@ function battedBall(res, dMs, batterValue){
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
+  if(Math.abs(spray)>45 && mishit){ try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime 2026-12-20: any missed swing that goes foul says so in the CONTACT box */
   // DW: top hitters can put extra backspin on it (~+20 ft) and cut it through a wind blowing in
   const skill=batterValue/99;
   const spin = (q>0.6 && Math.random() < Math.min(0.95,0.45*skill*skill*(SW.spin||1))) ? 0.6+0.4*Math.random() : 0;
