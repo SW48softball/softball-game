@@ -826,18 +826,19 @@ const outU = (st, u, ms, rk, t0) => gfIs(st, u) || goneFor(st, u, rk, t0) >= (ms
 window.__lbGoneMs = null;   /* test hook */
 let gfWriting = false;
 async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' || st.mac || typeof st.t !== 'number') return;
-  const rows = (d.scores || {})[skOf(st)] || {}, now = Date.now() + srvOff, up = {}, names = [], P = d.players || {};
+  const rows = (d.scores || {})[skOf(st)] || {}, now = Date.now() + srvOff, up = {}, names = [], P = d.players || {}; let kickedN = 0;
   const N = st.tb ? tbN(st) : cfgN(d.config), left = st.t + roundMaxOf(st) - now, lim = window.__lbGoneMs || (st.tb ? 15e3 : 30e3);
   for (const u of st.alive || []) { const x = rows[u] || {}; if (x.done || gfIs(st, u) || u === MACU) continue;
     const gf = goneFor(st, u); if (gf < lim) continue;
     /* fix 12-18 (Lobby 219 forfeited phone players who were still hitting): a round forfeit needs 30 s gone and either no time left for his pitches or a full minute gone */
     const need = Math.max(0, N - (x.sw | 0)) * 18750; if (!st.tb && need <= left && gf < (window.__lbGoneMs ? 2 * lim : 60e3)) continue;
     if (!st.tb && (x.sw | 0) > 0 && gf < (window.__lbGoneMs ? 3 * lim : 90e3)) continue;   /* 12-18 live: a phone hitter who already swung was forfeited mid-round; once he has swung, only 90 s with no swing counts as gone (the round clock covers the rest) */
-    up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || '?'); }
+    const kk = (d.kicked || {})[own(u)];   /* DW 12-20 (GeauxTee): a kicked player is no longer in players, so his name showed as "?" */
+    up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || (kk && kk.n) || '?'); if (kk) kickedN++; }
   if (!names.length) return; gfWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
     const ck = 'sbGfSaid_' + cur.eid + '_' + gfTag(st) + '_' + Object.keys(up).sort().join(','); if (LS(ck)) return; LS(ck, '1');   /* DW 12-18: the same forfeit line showed 3 times */
-    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + names.join(', ') + (names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
+    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
   } catch (x) { console.warn('goneff', x); } finally { gfWriting = false; } }
 /* who wins a tie when someone left: 0 = A, 1 = B, null = nobody left (normal hit-off) */
 function goneWin(st, cp, m, ms, rk, t0) { const ga = outU(st, m.A, ms, rk, t0), gb = outU(st, m.B, ms, rk, t0); if (!ga && !gb) return null;
@@ -2364,9 +2365,9 @@ async function eloCatchUp() {
     try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
 }
 
-/* ---------- DW 2026-12-12: chat filter, mute / kick for hosts and moderators, ban for moderators ----------
+/* ---------- DW 2026-12-12: chat filter, mute for hosts and moderators, kick for moderators only (DW 12-20), ban for moderators ----------
    mods/<username key> = true (DW sets them; DW the owner always counts), bans/<uid> = {n, by, at}, mutes/<uid> = {until, by} (lobby and every event),
-   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (host or moderator; he cannot join again).
+   eventData/<eid>/mutes/<uid> = {until} (host or moderator), eventData/<eid>/kicked/<uid> = {n, by} (moderators only since 12-20; he cannot join again).
    nameInvite/<key> = email: DW lets that email take a reserved name (EW, DW2). The rules check all of it. */
 let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
 function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch(): these stay on when the lobby re-enters (unwatchAll) */
@@ -2446,7 +2447,7 @@ document.addEventListener('click', e => {
   const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
   const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
   m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') +
-    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') +
+    (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + (mod ? B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') : '')   /* DW 12-20: "Hosts should not be able to kick anyone out." Moderators only. */ +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
       (NOCREATE[u] ? B('crOn', '➕ Give back the Create button', 'He can make events again') : B('crOff', '🚫 Take away the Create button', 'He can still join and play, but cannot make events')) +
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
@@ -2470,7 +2471,13 @@ document.addEventListener('click', e => {
 });
 function confirmBox(t) { return window.confirm(t); }
 /* kicked from the event I am in: back to the lobby */
-setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me.uid]) { const n = (cur.ev && cur.ev.name) || 'the event'; try { if (playing) { playing = null; LS('sbLobbyRound', null); stopPlay(); } } catch (e) { } LS('sbLobbyEv', null); enterLobby(); toast('The host or a moderator removed you from ' + n + '.'); } }, 1500);
+setInterval(() => { if (cur && cur.data && cur.data.kicked && cur.data.kicked[me.uid]) { const n = (cur.ev && cur.ev.name) || 'the event', kk = cur.data.kicked[me.uid]; try { if (playing) { playing = null; LS('sbLobbyRound', null); stopPlay(); } } catch (e) { } LS('sbLobbyEv', null); enterLobby(); kickBox(n, kk); } }, 1500);
+/* DW 12-20 (GeauxTee, iPhone: "in the middle of hitting in derby and screen changed to lobby"): the host had kicked him mid-turn, and a toast
+   was all he saw. Say plainly who removed him, and keep it up until he taps OK. */
+function kickBox(evn, k) { try { const old = $('kickBox'); if (old) old.remove(); const by = (k && k.by) || 'The host or a moderator';
+  const b = document.createElement('div'); b.id = 'kickBox'; b.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:2147483000;background:#0f1722;border:2px solid #ff5a5a;border-radius:14px;color:#fff;padding:18px 22px;max-width:min(460px,92vw);font:16px Barlow,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.7);text-align:center';
+  b.innerHTML = '<div style="font-size:20px;font-weight:800;color:#ff6b6b;margin-bottom:6px">You were removed from ' + esc(evn) + '</div><div>' + esc(by) + ' removed you from this event, so your turn ended. You cannot join this event again, but you can join or create any other event.</div><button style="margin-top:12px;padding:8px 26px;font-weight:800">OK</button>';
+  b.querySelector('button').onclick = () => b.remove(); document.body.appendChild(b); } catch (e) { toast('The host or a moderator removed you from ' + evn + '.'); } }
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
 function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
 setInterval(ownerPanelBtn, 2000);
@@ -2506,7 +2513,7 @@ async function ownerPanel() {
   try { lcEditor(); } catch (e) { }
   $('repMailGo').onclick = () => { const v = $('repMailIn').value.trim(); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('modErr').textContent = 'That email does not look right.'; return; } set(ref(db, 'siteConfig/contactEmail'), v || null).then(() => { contactMail = v; $('modErr').textContent = 'Saved.'; }, err); };
   get(query(ref(db, 'reports'), orderByChild('at'), limitToLast(50))).then(sn => { const r = []; sn.forEach(x => { r.push([x.key, x.val()]); }); r.reverse();
-    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0"><b>' + cuN(x.u, x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><button data-reply="' + esc(k) + '" data-u="' + esc(x.u || '') + '" style="float:right;padding:2px 8px;margin-right:6px" title="Email your answer to this player">✉ Reply</button><div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div><div class="muted" style="font-size:11px">' + esc(x.info) + '</div>' + (LS('sbRepRe_' + k) ? '<div class="repRe" style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ You replied: ' + esc(LS('sbRepRe_' + k)) + '</div>' : '') + '<div class="repBox"></div></div>').join('') : 'No reports.';
+    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0' + (/^💡 SUGGESTION:/.test(x.t || '') ? '' : ';border-left:4px solid #ff5a5a;padding-left:8px;background:rgba(255,60,60,.07)') + '"><b>' + cuN(x.u, x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><button data-reply="' + esc(k) + '" data-u="' + esc(x.u || '') + '" style="float:right;padding:2px 8px;margin-right:6px" title="Email your answer to this player">✉ Reply</button>' + (/^💡 SUGGESTION:/.test(x.t || '') ? '<div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div>' : '<div style="color:#ff5a5a;white-space:pre-wrap"><b>🆘 PROBLEM:</b> ' + esc(x.t) + '</div>') + '<div class="muted" style="font-size:11px">' + esc(x.info) + '</div>' + (LS('sbRepRe_' + k) ? '<div class="repRe" style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ You replied: ' + esc(LS('sbRepRe_' + k)) + '</div>' : '') + '<div class="repBox"></div></div>').join('') : 'No reports.';
     $('repList').querySelectorAll('[data-reply]').forEach(b => b.onclick = () => repReplyBox(b));
     $('repList').querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => remove(ref(db, 'reports/' + b.dataset.repdel)).then(ownerPanel, err)); }, () => { $('repList').textContent = 'Reports show here once the new rules are published.'; });
   $('sheetAll').onclick = async () => { const n = $('sheetAllN'); if (!SHEET_URL) { n.textContent = 'The sheet link is not connected yet.'; return; } $('sheetAll').disabled = true; n.textContent = 'Working…'; let k = 0, tot = 0;   /* DW 2026-12-15 */
@@ -2963,7 +2970,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 337, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 339, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3293,6 +3300,7 @@ document.addEventListener('contextmenu', e => { const line = e.target.closest &&
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#chatDelMenu')) chatMenuOff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chatMenuOff(); });
 
+/* DW 12-20: "In the moderators screen when its a problem put it in red so I distinguish it from a suggestions": problem reports (anything not starting "💡 SUGGESTION:") get red text, a red left bar and a "🆘 PROBLEM:" tag in Problem reports. */
 /* DW 2026-12-18: "I should be able to respond to errors and suggestions and it sends them an email." The owner's ✉ Reply sends the answer to the
    sign-up sheet's Apps Script (SHEET_URL), which checks his Firebase sign-in is the owner and emails the player who sent that report. */
 function repReplyBox(b) { const box = b.parentElement.querySelector('.repBox'); if (box.innerHTML) { box.innerHTML = ''; return; }
