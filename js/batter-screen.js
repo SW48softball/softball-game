@@ -1088,6 +1088,11 @@ function battedBall(res, dMs, batterValue){
     if(tMiss && swingType==='cut' && Math.random()<(window.__cutPGL??0.65)){ const r3=Math.random(); if(r3<1/3){ mishit='popup'; la=52+Math.random()*18; evMul=0.6+0.2*Math.random(); } else if(r3<2/3){ mishit='topped'; la=-6+Math.random()*12; evMul=0.72+0.22*Math.random(); } else { mishit='liner'; la=8+Math.random()*10; evMul=0.85+0.1*Math.random(); } la=Math.round(la); }   /* backspin missed: MORE OFTEN a pop-up, grounder or line drive (DW 12-17: not every one; ~2 in 3, the rest are normal misses) */
     else if(tMiss){ if(dT<0 && Math.random()<0.6){ mishit='topped'; la=-7+Math.random()*14; evMul=0.72+0.22*Math.random(); } else if(Math.random()<0.5){ mishit='weakfly'; la=26+Math.random()*20; evMul=0.66+0.14*Math.random(); } else { mishit='popup'; la=50+Math.random()*20; evMul=0.6+0.2*Math.random(); spray=spray*0.6+gauss()*10; }
       la=Math.round(la); } }
+  /* wayoff 2026-12-20 (DW: "how did a 249 ms go over cf?"): more than 150 ms off can't be a home run. The ball goes where the timing sends it
+     (no key bends it back fair) and the contact is weak: foul, topped, pop-up or a lazy fly. */
+  if(Math.abs(dT)>(window.__wayOffMs??150)){ const r4=Math.random();
+    if(mishit!=='foul'){ spray=raw+gauss()*6; if(r4<0.3){ mishit='topped'; la=-7+Math.random()*12; evMul=0.6+0.2*Math.random(); } else if(r4<0.55){ mishit='popup'; la=55+Math.random()*15; evMul=0.5+0.15*Math.random(); } else if(r4<0.8){ mishit='weakfly'; la=28+Math.random()*16; evMul=0.45+0.12*Math.random(); } else { mishit='foul'; const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.6+0.2*Math.random(); } }
+    la=Math.round(Math.max(-8,Math.min(75,la))); }
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
