@@ -2102,12 +2102,16 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
 }
 $('hEdit').onclick = () => openEdit();
 /* tsmash 2026-12-19 (DW): Target Smash: big targets behind a short fence, points by how deep the target stands. Plays as Hit Now on one of these fields. */
-$('hrPrac').addEventListener('click', () => { try { $('mPrac').querySelector('h2').textContent = '⚾ Hit Now'; } catch (e) { } });   /* a real Hit Now click puts the title back after Target Smash */
+$('hrPrac').addEventListener('click', () => { try { $('mPrac').querySelector('h2').textContent = '⚾ Hit Now'; tgMode(false); } catch (e) { } });   /* a real Hit Now click puts the title back after Target Smash */
 const TG_PARKS = [['tgtk', '🎯 Target Smash (Kids) (LF-300, LC-305, CF-310, RC-305, RF-300)']];
 const isTg = v => /^tgt/.test(v || '');
 function tgLock() { const tg = isTg($('prPark').value); if (tg) { $('prType').value = 'prac'; $('prType').onchange && $('prType').onchange(); $('prBall').value = 'prom'; } $('prType').disabled = tg; $('prBall').disabled = tg; }   /* DW 12-20: Target Smash (Kids) is always a one-hitter practice with the Pro-M ball */
-$('tgPlay').onclick = () => { if (playing) return; $('hrPrac').onclick(); if (!$('mPrac') || $('mPrac').classList.contains('hide')) return;
-  try { $('mPrac').querySelector('h2').textContent = '🎯 Target Smash'; } catch (e) { } $('prPark').value = 'tgtk'; $('prType').value = 'prac'; $('prType').onchange(); $('prPark').dispatchEvent(new Event('change', { bubbles: true })); };
+function tgMode(on) { const M = $('mPrac'); if (!M) return; const rowOf = id => { let e = $(id); while (e && e.parentElement && !e.parentElement.classList.contains('card')) e = e.parentElement; return e; };
+  ['prType', 'prPark', 'prParkPics', 'prBall', 'prWind'].forEach(id => { const r = rowOf(id); if (r) r.style.display = on ? 'none' : ''; });
+  const intro = M.querySelector('.card > .muted'); if (intro) { if (intro.__t == null) intro.__t = intro.innerHTML; intro.innerHTML = on ? 'Pick a hitter and a pitcher and knock down the giant targets behind the fence on the Target Smash (Kids) field. <b>Practice mode only:</b> the points never count in any derby, stats or ratings. Click <b>✕ Close game</b> (or Exit) when you are done.' : intro.__t; }
+  if (on) { $('prWind').value = 'calm'; try { $('prWind').onchange && $('prWind').onchange(); } catch (e) { } } }   /* DW 12-20: the Target Smash button picks only a hitter and a pitcher; the field is always Target Smash (Kids) */
+$('tgPlay').onclick = () => { if (playing) return; $('hrPrac').onclick(); if (!$('mPrac') || $('mPrac').classList.contains('hide')) return; tgMode(true);
+  try { $('mPrac').querySelector('h2').textContent = '🎯 Target Smash (Kids)'; } catch (e) { } $('prPark').value = 'tgtk'; $('prType').value = 'prac'; $('prType').onchange(); $('prPark').dispatchEvent(new Event('change', { bubbles: true })); };
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
 $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
@@ -2970,7 +2974,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 339, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 340, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
