@@ -1176,6 +1176,22 @@ window.__dbBallSay=function(){ try{ const B=window.ballP&&window.ballP(); if(!B|
     const pb=document.querySelector('.playball'), busy=window.__paused || document.querySelector('#teamPick.home') || (pb && pb.offsetParent!==null) || (window.__lbTalk && window.__lbTalk()) || (window.speechSynthesis && speechSynthesis.speaking) || (window.__BR && window.__BR.busy && window.__BR.busy()) || window.__lbHold || lbStale();   /* oneVoice 12-18: wait for the lobby's Brodie; fix 12-18: in a lobby turn wait until the lobby has handed over THIS turn's cut line */
     if(busy){ seen=0; return; } if(++seen<3) return; d.annAdv=1; try{ dbSave(); }catch(e){}
     const a=window.__dbAdv(d), t=[window.__dbBallSay(), a?a.say:''].filter(Boolean).join(' '); if(t) ANN.say(t,false); }catch(e){ console.error('advline',e); } },500); }   /* said once when a new derby starts */
+/* daypow 2026-12-20 (DW): show the hitter's daily power roll under his name in the derby box (HR Derby only) */
+try{ (function(){
+  function info(name){ if(!name || !window.__dayPow) return null; const D=window.__dayPow(name); let eff=D.add;
+    try{ const b=curBatter(); if(b && b.name===name){ const base=derbyBasePw(b, TIER_VALUE[TIERS[tierOf(b.bat)]]), cap=window.__DAYPOW_CAP; eff=Math.min(cap, base+D.add)-base; D.atCap = D.add>0 && eff<D.add; } }catch(e){}
+    D.eff=Math.round(eff*10)/10; return D; }
+  window.__dayPowInfo=info;
+  const _hDay=dbHud; dbHud=function(){ const r=_hDay.apply(this,arguments); try{ const h=document.getElementById('derbyHud'), d=DB.st; if(!h || !d) return r;
+      let el=h.querySelector('.dbDay'); const p=d.list && d.list[d.i], D=(!d.over && p) ? info(p.name) : null;
+      if(!D){ if(el) el.remove(); return r; }
+      if(!el){ el=document.createElement('div'); el.className='dbDay'; const n=h.querySelector('.now'); if(n) n.after(el); else h.prepend(el); }
+      const sg=v=>v>0?'+'+v:v<0?'\u2212'+Math.abs(v):'0';
+      el.style.cssText='margin:1px 0 2px;font:700 13px Inter,system-ui,sans-serif;color:'+(D.add>0?'#7dff9a':D.add<0?'#ff8a8a':'#cfd8e3');
+      el.textContent=D.label+(D.add?' '+sg(D.add)+' power':'')+(D.atCap?(D.eff>0?' (capped at '+sg(D.eff)+')':' (already at max power)'):'');
+      el.title="Today's power roll: "+D.roll+" of 100. Every hitter gets a new roll each day at 12:01 AM ET (HR Derby only): 1-5 \u22126, 6-20 \u22123, 21-40 \u22121, 41-60 no change, 61-80 +1, 81-95 +3, 96-100 +6. Nobody goes over Kyle Pearson's normal power.";
+    }catch(e){ console.error('daypow hud',e); } return r; };
+})(); }catch(e){ console.error('daypow',e); }
 if(window.__homeHold) showHome('load');
 })();
 

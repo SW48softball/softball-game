@@ -1020,6 +1020,27 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   if(swingType==='power') return A0*(a<=3?1:Math.max(-1,1-(a-3)/4));   /* DW 2026-12-17: Middle power: +6 right down the middle (within 3 in), 0 at 7 in, -6 at the edge (11 in) */
   if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
+function derbyBasePw(b, batterValue){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
+  let pw = (b&&b.power!=null) ? TUNE.powW*b.power+(1-TUNE.powW)*batterValue : batterValue;
+  const BF=parkLine(b), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */
+  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }
+  pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */
+  return pw; }
+window.__DAYPOW_CAP = 98.2;   /* daypow 2026-12-20 (DW): Kyle Pearson's derby power before the daily roll; nobody may go over it */
+window.__dayPowTable = [[5,-6,'Cold day'],[20,-3,'Off day'],[40,-1,'Slightly off'],[60,0,'Normal day'],[80,1,'Slightly up'],[95,3,'Good day'],[100,6,'Hot day']];   /* DW 2026-12-20: roll 1-5 -6, 6-20 -3, 21-40 -1, 41-60 0, 61-80 +1, 81-95 +3, 96-100 +6 */
+window.__dayKey = function(t){ const d=new Date((t==null?Date.now():t)-60000);   /* the day turns over at 12:01 AM ET */
+  try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(e){ return d.toISOString().slice(0,10); } };
+window.__dayRoll = function(name, key){   /* same roll on every computer: a hash of the ET day + hitter's name, 1-100 */
+  let h=2166136261>>>0; const s=String(key||window.__dayKey())+'|'+String(name||'');
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16;
+  return 1+((h>>>0)%100); };
+{ const _dk=new WeakMap();
+  window.__dayPow = function(name){   /* the day is locked when a derby starts, so an event that runs past midnight keeps one roll */
+    let key=null; try{ const st=(typeof DB!=='undefined'&&DB&&DB.st)||null; if(st){ key=_dk.get(st); if(!key){ key=window.__dayKey(); _dk.set(st,key); } } }catch(e){}
+    if(!key) key=window.__dayKey();
+    const roll=window.__dayRoll(name,key), row=window.__dayPowTable.find(r=>roll<=r[0]);
+    return {roll, add:row[1], label:row[2], key}; }; }
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
@@ -1031,9 +1052,9 @@ function battedBall(res, dMs, batterValue){
   const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.16,e:0.27,cap:0.14,gb:0.2}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
   const PERF = Math.abs(dT)<=PBK.w && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
   const q = Math.min(1, Math.max(0, (PERF?PBK.q:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
-  let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
-  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
+  let pw = derbyBasePw(curBatter(), batterValue);   /* daypow 2026-12-20: the power math is unchanged, just moved into derbyBasePw (below) so the derby box can use it too */
+  if(window.__derbyOn && window.__dayPow){ const DP=window.__dayPow(curBatter()&&curBatter().name); pw=Math.min(window.__DAYPOW_CAP, pw+DP.add); window.__lastDayPow=DP; }   /* daypow 2026-12-20 (DW): HR Derby only. Daily 1-100 roll at 12:01 AM ET gives -6..+6 power; nobody goes over Kyle Pearson's 98.2 */   /* DW 2026-11-18: exit speed follows the Power rating */
   const evMax = TUNE.ev0 + TUNE.evK*pw/99, evMin = evMax*TUNE.evMinF;                  // DW: pros hit 90-118 mph; Rec tops out about 84
   const SW = SWINGS[swingType] || SWINGS.line;
   let ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
