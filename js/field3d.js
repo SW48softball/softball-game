@@ -6034,7 +6034,7 @@ addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'){ if(EMBED) return; 
 $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3]; $('btnCam').textContent='Camera: '+CAM_LABEL[camMode]; };
 
 /* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
-window.__F3X={THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }};
+window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }};
 build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames

@@ -61,6 +61,8 @@
     /* 6. bunting: half fans hung on the wall face, under the gold trim */
     { const bt=keep(tex(buntingCanvas())), mat=keep(new T.MeshBasicMaterial({map:bt, transparent:true, alphaTest:0.05, side:T.DoubleSide, fog:false, color:X.PARK.day?0xffffff:0xd8d8d8, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}));
       let a=-43; while(a<=43){ const hT=X.fenceH(a), k=Math.max(0.42,Math.min(1,(hT-1.4)/6.2)), w=10*k, h=w*300/512, r=X.fenceR(a)-0.42, ar=a*Math.PI/180;
+        const bx=r*Math.sin(ar), clear=Math.max(70,X.EYE_HALF_W||70)+10;   /* DW 12-20: nothing under the batter's eye, the hitter has to see the pitch */
+        if(Math.abs(bx)-w/2 < clear){ a+=(w+9)/r*180/Math.PI; continue; }
         const geo=keep(new T.PlaneGeometry(w,h)), m=new T.Mesh(geo,mat), y0=hT-1.15-h/2; m.position.copy(X.W(r*Math.sin(ar), r*Math.cos(ar), y0)); m.lookAt(0,m.position.y,0); m.renderOrder=4; grp.add(m);
         a+=(w+9)/r*180/Math.PI; } }
     /* 4. phone lights (night parks) and camera flashes in the stands */
