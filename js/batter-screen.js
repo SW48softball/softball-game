@@ -433,6 +433,7 @@ const CITY_WX={
   evansville:{city:'Evansville, IN', brg:45, mph:[9.5,9.5,10.5,10,8,7,6,5.5,6.5,7.5,9,9.5], from:[220,220,200,200,190,200,210,200,180,190,200,220]},
   anaheim:{city:'Anaheim, CA', brg:45, mph:[5,5.5,6,6.5,6.5,6.5,6.5,6,5.5,5,5,5], from:[60,230,230,230,230,230,230,230,230,230,60,60]},
   arlington:{city:'Arlington, TX', brg:45, mph:[11,12,12.5,12.5,11.5,11,10,9,9.5,10,11,11], from:[180,180,170,170,170,170,170,170,160,170,180,180]},
+  euless:{city:'Euless, TX', brg:45, mph:[11,12,12.5,12.5,11.5,11,10,9,9.5,10,11,11], from:[180,180,170,170,170,170,170,170,160,170,180,180]},   /* DW 2026-12-20: Softball World is Euless for weather; DFW Airport (next to Euless) normals */
   chicago:{city:'Chicago, IL', brg:45, mph:[11.5,11.5,12,12,10.5,9.5,8.5,8,9,10,11,11], from:[270,270,270,60,220,220,230,220,200,210,240,270]},
   philadelphia:{city:'Philadelphia, PA', brg:45, mph:[10.5,11,11.5,11,9.5,9,8,8,8.5,9,9.5,10], from:[300,300,300,290,240,230,230,230,230,290,290,300]},
   detroit:{city:'Detroit, MI', brg:45, mph:[12,11.5,11.5,11,10,9,8.5,8,9,10,11,11.5], from:[250,250,250,240,230,230,230,230,220,230,240,250]},
@@ -443,7 +444,7 @@ const CITY_WX={
   yaphank:{city:'Yaphank, NY', brg:315, mph:[10.5,10.8,11.2,10.8,9.6,8.8,8.2,8,8.4,9.2,9.9,10.3], from:[300,300,300,250,210,210,210,210,220,290,300,300]},
   orlando:{city:'Lake Buena Vista, FL', brg:45, mph:[8.5,9,9.3,9,8.3,7.4,6.8,6.6,7.4,8.4,8.3,8.2], from:[350,0,110,110,100,150,170,160,80,50,20,350]},
   saratoga:{city:'Saratoga, CA', brg:45, mph:[5,6,7,8,9,9.5,9,8.5,7.5,6,5,5], from:[320,320,320,320,320,320,320,320,320,320,320,320]} };
-const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'arlington'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
+const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless'}   /* swe 2026-12-20: Softball World, Euless TX (DW: Euless for weather) */;
 function wxCity(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:'night').replace(/Real$/,'').replace(/\d+$/,''); return CITY_WX[PARK_CITY[id]||'viera']; }
 function wxMonth(){ const v=($('wxDate')&&$('wxDate').value)||'2026-06-15', m=parseInt(v.split('-')[1],10); return (m>=1&&m<=12?m:6)-1; }
 let CITY_DRAW=null;
@@ -490,7 +491,7 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
      Temperature: take the avg temp and allow 15 degrees below.' Per city, March-October normals ("Field Weather" tab of the player sheet):
      [avg temp, avg humidity, temp floor = avg - 15, humidity floor = lowest month]. Every game starts at the average; a lobby event's own values and the sliders can't go under the floors.
      Houston's roof stays 72 F / 50%. (Replaces the wxday random rolls.) */
-  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
+  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], euless:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
     maryville:[68,70,53,62], evansville:[68,70,53,64], washington:[68,63,53,56], philadelphia:[66,66,51,60], cincinnati:[65,69,50,62], chicago:[62,67,48,64], yaphank:[61,71,46,66],
     cleveland:[61,70,46,67], detroit:[61,69,46,65], boston:[61,67,46,63]};
   if(/^hou/.test(id)){ t=72; h=50; }
