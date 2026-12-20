@@ -575,7 +575,7 @@ window.BALLS={stadium:{name:'Thunder ZN Stadium (baseball fields)',carry:1,knuck
   prom:{name:'Thunder ZN Pro-M (about 20 ft less carry)',carry:0.9525,knuck:1,wob:1,bat:1,dull:false,cor:'.44',comp:375,skin:'prom'},
   weak:{name:'Classic-M (softball fields, about 40 ft less carry)',carry:0.905,knuck:1,wob:1,bat:1,dull:true,cor:'.40',comp:325,skin:'classicm'}};   /* ballspec 2026-12-20 (DW): COR + compression for every ball, new Pro-M (20 ft better than Classic-M), Classic-M and Pro-M stampings */
 window.ballSpec=function(B){ return B&&B.cor?B.cor+' COR / '+B.comp+' compression':''; };
-window.ballDefault=function(pid){ pid=String(pid||''); return /^ssp/.test(pid)?'hardcore':/^dea/.test(pid)?'weak':'stadium'; };
+window.ballDefault=function(pid){ pid=String(pid||''); return /^ssp/.test(pid)?'hardcore':(/^dea/.test(pid)||/^swe/.test(pid))?'weak':'stadium'; };
 window.ballPark=function(){ try{ return window.__PARK||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){ return 'cs3'; } };
 window.ballKind=function(){ let v=''; try{ v=localStorage.getItem('sbBall')||''; }catch(e){} return BALLS[v]?v:ballDefault(ballPark()); };
 window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
