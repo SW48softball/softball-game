@@ -9,7 +9,7 @@ export const BYE = '~BYE';
    compass, single (single elimination), mvy (Me vs You, one game), double (double elimination: winners + losers bracket, championship + "if needed" game),
    drop (Drop Down: everyone starts in the Championship bracket, first-game losers drop to the Consolation bracket), rr (round robin: everyone plays everyone).
    A bracket made before 2026-12-10 has no kind and is a compass. */
-export const KINDS = { compass: 'Compass bracket', single: 'Single elimination', double: 'Double elimination', drop: 'Drop Down bracket', rr: 'Round robin', mvy: 'Me vs You', koth: 'King of the Hill' };
+export const KINDS = { compass: 'Compass bracket', single: 'Single elimination', double: 'Double elimination', drop: 'Drop Down bracket', rr: 'Round robin', mvy: 'Me vs You' };
 const kindOf = cp => cp.kind || 'compass';
 const KIDS = { E: ['W', 'N', 'NE'], W: ['S', 'NW'], N: ['SE'], S: ['SW'] };
 const PLACE = ['E', 'NE', 'N', 'SE', 'W', 'NW', 'S', 'SW'];
@@ -19,7 +19,6 @@ function seedOrder(n) { let a = [1]; while (a.length < n) { const m = a.length *
 /* uids in seed order (already shuffled by the host) -> plain object safe to store in Firebase */
 export function cpBuild(uids, kind = 'compass') {
   if (kind === 'rr') return rrBuild(uids);
-  if (kind === 'koth') return kothBuild(uids);
   let size = kind === 'mvy' ? 2 : 4; while (size < uids.length && size < 256) size *= 2;
   const cp = { size, seeds: uids.slice(0, size), m: [] }; if (kind !== 'compass') cp.kind = kind;
   const kids = kind === 'compass' ? KIDS : kind === 'drop' ? { E: ['C'] } : {};
@@ -60,17 +59,6 @@ export function cpBuild(uids, kind = 'compass') {
   for (let R = cpReady(sim); R.length; R = cpReady(sim)) { cp.waves.push(R.map(m => m.id)); for (const m of R) { cp.m[m.id].g = ++g; cp.m[m.id].wv = cp.waves.length - 1; m.w = 0; } }
   cp.places = {}; let p = 1; for (const br of (kind === 'compass' ? PLACE : ['E', 'C'])) if (cp.m.some(m => m.br === br)) { cp.places[br] = p; p += 2; }
   if (kind === 'double') cp.places = { G: 1, L: 3 };
-  return JSON.parse(JSON.stringify(cp));
-}
-/* formats 2026-12-20 (DW): King of the Hill. The first seed is the king; each challenger in turn hits against him and has to beat his total to take the crown.
-   The king (old or new) stays up for the next challenge; whoever holds the crown after the last challenge is the champion. */
-function kothBuild(uids) {
-  const cp = { kind: 'koth', size: uids.length, seeds: uids.slice(), m: [], places: { K: 1 } };
-  for (let k = 1; k < uids.length; k++) cp.m.push({ id: k - 1, br: 'K', rd: k, a: k === 1 ? { e: 0 } : { m: k - 2, t: 'W' }, b: { e: k } });
-  if (cp.m.length) cp.m[cp.m.length - 1].ch = 1;
-  cp.one = 2; const sim = JSON.parse(JSON.stringify(cp)); sim.seeds = sim.seeds.map((x, i) => 's' + i);
-  let g = 0; cp.waves = [];
-  for (let R = cpReady(sim); R.length; R = cpReady(sim)) { cp.waves.push(R.map(m => m.id)); for (const m of R) { cp.m[m.id].g = ++g; cp.m[m.id].wv = cp.waves.length - 1; m.w = 0; } }
   return JSON.parse(JSON.stringify(cp));
 }
 /* round robin: everyone hits against everyone once (circle method), one game each per round; an odd count gets a bye each round */
@@ -131,7 +119,7 @@ export function cpRange(cp, br) {
   const lo = p => { let x = cp.places[p] + 1; for (const k of KIDS[p] || []) if (cp.places[k] != null) x = Math.max(x, lo(k)); return x; };
   return [cp.places[br], lo(br)];
 }
-const BRN = { E: 'Championship', C: 'Consolation', L: 'Losers bracket', G: 'Championship', R: 'Round robin', K: 'King of the Hill' };
+const BRN = { E: 'Championship', C: 'Consolation', L: 'Losers bracket', G: 'Championship', R: 'Round robin' };
 export function cpBracketName(cp, br) {
   if (kindOf(cp) !== 'compass') return kindOf(cp) === 'double' && br === 'E' ? 'Winners bracket' : BRN[br] || br;
   const [a] = cpRange(cp, br);
@@ -142,7 +130,6 @@ export function cpGameName(cp, m) {
   const K = kindOf(cp);
   if (K === 'rr') return 'Round robin, round ' + m.rd;
   if (K === 'mvy') return 'Me vs You';
-  if (K === 'koth') return m.rd === cpLastRd(cp, m.br) ? 'King of the Hill, last challenge' : 'King of the Hill, challenge ' + m.rd;
   if (K !== 'compass') { const last = cpLastRd(cp, m.br), left = last - m.rd, what = left === 1 ? 'Semifinal' : left === 2 ? 'Quarterfinal' : 'Round ' + m.rd;
     if (m.br === 'G') return m.rd === 1 ? 'Championship' : 'Championship, deciding game';
     if (m.br === 'L') return 'Losers bracket ' + (left === 0 ? 'final' : 'round ' + m.rd);
@@ -158,7 +145,6 @@ export function cpGameName(cp, m) {
 export function cpLoserGoes(cp, m) {
   const K = kindOf(cp);
   if (K === 'rr') return 'takes a loss';
-  if (K === 'koth') return m.w === 1 ? 'loses the crown' : 'is out';
   if (K !== 'compass') { const nx = cp.m.find(x => (x.a.m === m.id && x.a.t === 'L') || (x.b.m === m.id && x.b.t === 'L'));
     if (m.br === 'G') return m.rd === 1 && nx && m.w === 1 ? 'gets a deciding game' : 'takes 2nd place';
     if (nx) return nx.br === 'C' ? 'drops to the Consolation bracket' : nx.br === 'L' ? 'drops to the losers bracket' : 'moves on';
@@ -172,7 +158,6 @@ export function cpLoserGoes(cp, m) {
 export function cpWinnerGoes(cp, m) {
   const K = kindOf(cp);
   if (K === 'rr') return 'gets the win';
-  if (K === 'koth') return m.ch ? (m.w === 0 ? 'keeps the crown and wins it all' : 'takes the crown and wins it all') : m.w === 0 ? 'keeps the crown' : 'takes the crown';
   if (m.ch && (m.br !== 'G' || m.rd === 2 || m.w === 0)) return 'wins the championship';
   if (K !== 'compass') { const last = cpLastRd(cp, m.br); if (m.rd === last && m.br === 'C') return 'takes 3rd place'; if (m.br === 'L' && m.rd === last) return 'moves on to the championship'; return 'moves on'; }
   const last = cpLastRd(cp, m.br);
