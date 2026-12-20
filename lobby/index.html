@@ -77,6 +77,7 @@ tr[data-cut] td{border-bottom:4px solid #ffd23f !important}
 #fBig .fbIn{max-width:92vw;text-align:center}
 #fBig img{max-width:92vw;max-height:80vh;border-radius:10px;border:2px solid var(--gold)}
 #fBig .fbN{font:700 22px 'Barlow Condensed',system-ui,sans-serif;color:var(--gold);margin-top:6px}
+#ownMods.repNew{animation:repPulse 1.2s ease-in-out infinite;border-color:#ffd13a;color:#ffd13a}@keyframes repPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,58,.0)}50%{box-shadow:0 0 14px 4px rgba(255,209,58,.85)}}   /* DW 12-20: new problem report or suggestion */
 @keyframes dFl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.03)}}
 .pulseGo{animation:hitPulse 1.2s ease-in-out infinite}
 @keyframes wnPulse{0%,100%{box-shadow:0 0 0 0 rgba(108,182,255,.0);background:rgba(108,182,255,.06)}50%{box-shadow:0 0 14px 3px rgba(108,182,255,.75);background:rgba(108,182,255,.22)}}.wnPulse{animation:wnPulse 1.4s ease-in-out infinite}   /* DW 2026-12-16: host move-on buttons stand out */
@@ -516,8 +517,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 305</div>
-<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=305"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 307</div>
+<script src="../js/brphrases.js?v=2"></script><script type="module" src="lobby.js?v=307"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
