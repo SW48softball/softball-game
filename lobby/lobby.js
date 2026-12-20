@@ -288,7 +288,7 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : 'Host ' + esc(e.hostName) + ' · ') +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
@@ -479,7 +479,7 @@ function rulesHtml(cfg, ev, sos) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -1923,13 +1923,19 @@ function openWatch() { } function drawWatch() { } function wBox() { return false
 function chatCut() { const now = Date.now(), P = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now)).forEach(x => P[x.type] = +x.value);
   const off = Date.UTC(P.year, P.month - 1, P.day, P.hour, P.minute, P.second) - Math.floor(now / 1000) * 1000; let c = Date.UTC(P.year, P.month - 1, P.day, 2) - off; if (P.hour < 2) c -= 864e5; return c; }
 let lChatAll = [], lChatKey = '';
-function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => (!m.at || m.at >= cut) && !/^📣 Come join my event/.test(m.t || '')), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); const hkK = (typeof HR100K !== 'undefined' && HR100K && HR100K.at) || 0; if (k + '|' + slot + '|' + hkK === lChatKey) return; lChatKey = k + '|' + slot + '|' + hkK;
+function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => (!m.at || m.at >= cut) && !/^📣 Come join my event/.test(m.t || '')), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); const hkK = (typeof HR100K !== 'undefined' && HR100K && HR100K.at) || 0; const hrN = hrNotices(cut); if (k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join() === lChatKey) return; lChatKey = k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join();
   /* DW 2026-12-18: "Periodically put in the chat the reminder about the 9 PM eastern OFFICIAL DW Derby every day": a reminder line after every 15 messages or 30 minutes of chat, and at the bottom when the last one is 30+ minutes old */
   const hk = hr100kLine(), hkAt = hk ? Number(HR100K.at) : 0; let hkSlot = -1; const hkHtml = () => '<div class="offRem">' + esc(hk) + '</div>';   /* DW 12-19: the 100,000th home run, once every half hour for the rest of the day */
-  let html = '', n = 0, lastAt = 0, remSlot = -1; for (const m of c) { const at = m.at || Date.now(); if (hk && at >= hkAt && Math.floor(at / 1800e3) > hkSlot) { html += hkHtml(); hkSlot = Math.floor(at / 1800e3); } if (Math.floor(at / 7200e3) > remSlot) { html += offRemLine(); remSlot = Math.floor(at / 7200e3); } html += chatLine(m); n++; }   /* DW 12-19: the 9 PM Official reminder once every 2 hours */
+  let html = '', n = 0, lastAt = 0, remSlot = -1; for (const m of c) { const at = m.at || Date.now(); while (hrN.length && hrN[0].at <= at) html += hrN.shift().html; if (hk && at >= hkAt && Math.floor(at / 1800e3) > hkSlot) { html += hkHtml(); hkSlot = Math.floor(at / 1800e3); } if (Math.floor(at / 7200e3) > remSlot) { html += offRemLine(); remSlot = Math.floor(at / 7200e3); } html += chatLine(m); n++; }   /* DW 12-19: the 9 PM Official reminder once every 2 hours */
   if (Math.floor(Date.now() / 7200e3) > remSlot) html += offRemLine();
+  while (hrN.length) html += hrN.shift().html;
   if (hk && Math.floor(Date.now() / 1800e3) > hkSlot) html += hkHtml();
   $('lChat').innerHTML = html; $('lChat').scrollTop = 1e6; }
+/* DW 12-20: "Make a post at 10 til that the hourly is an OFFICIAL. Not a qualifier but an OFFICIAL for official rating." A line in the lobby chat
+   10 minutes before each hourly derby (worked out in every lobby, like the 9 PM reminder; nothing is written to the database). */
+function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T = Math.ceil((Math.max(cut, now - 3 * 3600e3) + 600e3) / 3600e3) * 3600e3; T - 600e3 <= now; T += 3600e3) { const p = hrPlanFor(T); if (!p) continue;
+    const off = hrCfg().off, so = (hrCfg().open | 0) || 5, tt = hrClock(T), st = hrClock(T - so * 60e3).replace(' Eastern', '');
+    out.push({ at: T - 600e3, name: p.name, html: '<div class="offRem">⏰ <b>' + esc(p.name) + '</b> starts at <b>' + tt + '</b> (sign-ups open at ' + st + ' under Events). ' + (off ? 'It is an <b>OFFICIAL</b> derby: it counts for your <b>Official rating</b>. It is <b>not</b> a Championship qualifier (only the 9 PM nightly Official qualifies).' : 'It counts for your unofficial rating.') + '</div>' }); } } catch (e) { } return out; }
 function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   return '<div class="offRem">🏆 <b>Reminder:</b> the OFFICIAL DW Derby is every night at <b>9 PM Eastern</b>. ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
@@ -2282,7 +2288,7 @@ $('modBp').onclick = () => { if (!amMod()) return; const sel = $('bpHit');
 $('bpX').onclick = () => show('mBp', false);
 $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);
   show('mBp', false); window.open('../index.html?home=0&bp=1&v=' + Date.now().toString(36), '_blank'); };
-const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid);
+const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid) && !hrAutoHost();   /* DW 12-20: a player hosting an hourly derby has no host powers */
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
 function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
@@ -2922,7 +2928,7 @@ setInterval(() => { try {
   if (Date.now() - brEv.at < 1500 || modPeek === eid) return;
   const inEv = !!pl[me.uid] || myEntries(d).length > 0, isHost = ev.host === me.uid, mine = myEntries(d);
   if (ev.status === 'open') {
-    if (!S.first) { S.first = 1; if (isHost) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
+    if (!S.first) { S.first = 1; if (isHost && !ev.hourly) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
     if (d.draft && inEv && once('draft')) brSay('lg_draft');
     if (inEv && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
     if (inEv && Date.now() - brEv.at > 25000 && once('chat') && brOnceDay('chattip')) brSay('lg_chat_tip');
@@ -3189,7 +3195,7 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
         /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 */
         if ((d.config || {}).fmt === 'rounds' && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
           await update(ref(db, 'eventData/' + eid + '/config'), { cuts, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0 }); continue; }
-        const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && x.offsetParent && !x.disabled);
+        const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled);
         if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
         continue; }
       /* host gone before the start: the first joined player who is online takes over */
@@ -3261,7 +3267,9 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
 /* a slot is edited in the normal Create-an-event window (same fields), saved into the hourly list instead of making an event */
 let hrSlotId = null, hrSlotW = null;
 const HR_HIDE = ['cLgRow', 'cPwOn', 'cAuto', 'cPlay', 'cMac'];
-function hrSlotUI(on) { HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
+function hrSlotUI(on) { $('mCreate').classList.toggle('hrSlot', !!on);   /* DW 12-20: the round count and cut boxes are not used by hourly derbies (they halve to a final 4), so hide them */
+  if (!document.getElementById('hrSlotCss')) { const cs = document.createElement('style'); cs.id = 'hrSlotCss'; cs.textContent = '#mCreate.hrSlot #cCutRow{display:none!important}#mCreate:not(.hrSlot) #hrCutNote{display:none}'; document.head.appendChild(cs); }
+  if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.textContent = 'Round by Round (hourly): cuts the hitters in half each round down to a final of 4, set by how many join. No round or cut numbers to pick.'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
   if ($('cMacRow')) $('cMacRow').classList.add('hide'); if (!on) { hrSlotId = null; $('cName').maxLength = 40; } }
 function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourly', false);
   $('newEv').onclick(); hrSlotUI(true); hrSlotId = i; hrSlotW = W; $('cName').maxLength = 30;
@@ -3280,3 +3288,12 @@ async function hrSlotSave(name, hitters, pitches, setup) {
   W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
   hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
 ['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
+
+/* DW 12-20: "just run it automatically if a mod doesn't click takeover. We don't want a random person running it."
+   Without a server, the browser of one player in the event still moves the hourly derby along in the background (start, rounds, hit-offs),
+   but that player gets no host buttons (start, end round, edit, delete, kick/mute) and the event shows "Host: Automatic".
+   The owner and moderators use "Take over hosting (moderator)" and then run it with the normal host buttons. */
+function hrAutoHost() { try { return !!(cur && cur.ev && cur.ev.hourly && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
+__lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
+  if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
+}, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
