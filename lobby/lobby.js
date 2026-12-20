@@ -2779,7 +2779,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 289, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 291, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -2807,7 +2807,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Leaving:</b> chatting in the event counts as being there, so you won\'t be forfeited while you chat. Official events never close by themselves.</li>' +
     '<li><b>Hit Now</b> on your own has no warm-up swings: every home run counts.</li>' +
     '<li><b>On a phone?</b> Type play.dwslowpitch.com in your browser (not a Facebook link) and add it to your home screen to play full screen.</li>' +
-    '<li>🎉 <b>Who will hit the 100,000th home run?</b> Whoever does gets their name in the lobby chat all day.</li></ul>' +
+    '</ul>' +
     '<h2 style="margin:16px 0 6px">New fields and rules (Dec 17-18)</h2>' +
     '<div><b>New fields:</b> Osceola County Stadium (330-390-410-390-330), Colt Stadium Real and Transformed (360-395-420-395-360), Fenway 1965 Real (310-379-390-380-302), Auburn Park Real (330-365-400-365-330; hit a window and the glass breaks) and Greenville Park (335-378-400-378-335). Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["osc", "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"], ["coltReal", "Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["colt", "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["fen65Real", "Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"], ["aubReal", "Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)"], ["gvl", "Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
@@ -3063,9 +3063,8 @@ function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia
 /* DW 2026-12-19: "Whoever hits the 100,000th home run post their username and what they did in the chat every half hour for the rest of the day".
    siteConfig/hrLive counts every event home run as it is hit (+1 each, transaction). The hitter whose +1 makes it 100,000 writes siteConfig/hr100k. */
 const HR_GOAL = 100000; let HR_LIVE = null, HR100K = null; const hrWatch = setInterval(() => { if (!me || !me.uid) return; clearInterval(hrWatch); try { onValue(ref(db, 'siteConfig/hrLive'), s => { HR_LIVE = s.val(); }); onValue(ref(db, 'siteConfig/hr100k'), s => { HR100K = s.val(); try { drawLChat(); } catch (e) { } }); } catch (e) { } }, 1000);   /* after sign-in (siteConfig needs it) */   /* keeps the counter cached so a transaction's first guess is right */
-/* DW 12-19: 100,000th HR banner, top middle, computer users only, today (ET) until it is hit */
-setInterval(() => { const b = $('hrBan'); if (!b) return; const on = !window.__lbMob && !HR100K && Date.now() < Date.UTC(2026, 11, 20, 5, 0) && !/[?&]nohrban=1/.test(location.search); b.style.display = on ? 'block' : 'none'; }, 3000);
 function hrCount(eid, r, slot, hr, info) {
+  return;   /* DW 12-20: 100,000th home run is over; stop counting */
   const k = 'sbHrC_' + eid + '_' + r + '_' + slot, had = Number(LS(k) || 0); if (!(hr > had) || HR_LIVE == null) return; LS(k, String(hr));
   for (let i = had; i < hr; i++) runTransaction(ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => {
     if (!res.committed || res.snapshot.val() !== HR_GOAL) return;
@@ -3090,7 +3089,8 @@ async function oldClean() { try { if (!amOwner || (SIM && !Q.get('cleantest'))) 
   window.__lbCleaned = n; LS('sbOldClean', day); } catch (e) { console.warn('oldclean', e); } }
 setTimeout(() => { oldClean(); setInterval(oldClean, 3600e3); }, Q.get('cleantest') ? 8000 : 90000);
 /* chat line every half hour for the rest of that day (Eastern), shown locally to everyone in the lobby chat */
-function hr100kLine() { const x = HR100K; if (!x || !x.at) return null;
+function hr100kLine() { return null;   /* DW 12-20: "don't post about the 100,000 anymore" (banner, What's New line and chat line all off) */
+  const x = HR100K; if (!x || !x.at) return null;
   const day = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
   if (day(Date.now()) !== day(x.at)) return null;
   return '🎉 ' + x.n + ' hit the 100,000th home run in DW\'s Slowpitch 27' + (x.h ? ' with ' + x.h : '') + (x.ev ? ' in ' + x.ev : '') + '!'; }
