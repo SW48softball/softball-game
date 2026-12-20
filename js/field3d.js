@@ -4863,14 +4863,14 @@ function sweWarehouse(){ const c=rCanvas(1024,256), g=c.getContext('2d'), r=mulb
   for(let k=0;k<6;k++){ const x=90+k*160; g.fillStyle='#5d6266'; g.fillRect(x,150,70,106); g.fillStyle='rgba(255,255,255,.08)'; for(let y=152;y<256;y+=9) g.fillRect(x,y,70,2); }   // dock doors
   const t=rTex(c,{rep:false}), face=new THREE.MeshLambertMaterial({map:t}), side=new THREE.MeshLambertMaterial({color:0x9c9e9a}), top=new THREE.MeshLambertMaterial({color:0x77797a});
   const blk=(a,off,w,d,h,tex)=>{ const [x,y]=f65P(a,SWE.R(a)+off), m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,top,top,tex||face,side]); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); f65Ob(x,y,0,h,w,d,'concrete','the warehouse'); return [x,y]; };
-  blk(15,190,230,160,40); blk(31,175,200,160,40); blk(45,160,190,160,40); blk(58,150,160,140,38);
+  blk(18,98,150,120,42); blk(29,98,150,120,42); blk(40,98,150,120,42); blk(53,100,150,120,40);   /* DW 2026-12-20: closer behind right center, shows more and long homers can hit it (concrete thud) */
   // the canopy: four square columns and a flat roof, standing up over the middle of the building
-  { const a=27, R=SWE.R(a)+120, mt=new THREE.MeshLambertMaterial({color:0x9a9c98}), dk=new THREE.MeshLambertMaterial({color:0x6f7270});
+  { const a=29, R=SWE.R(a)+95, mt=new THREE.MeshLambertMaterial({color:0x9a9c98}), dk=new THREE.MeshLambertMaterial({color:0x6f7270});
     const [x,y]=f65P(a,R); const th=Math.atan2(x,y); const ux=Math.cos(th), uy=-Math.sin(th);
     for(const s of [-1,1]) for(const q of [-1,1]){ const px=x+ux*s*14+Math.sin(th)*q*10, py=y+uy*s*14+Math.cos(th)*q*10, m=new THREE.Mesh(new THREE.BoxGeometry(4,58,4),mt); m.position.copy(W(px,py,29)); scene.add(m); }
     const roof=new THREE.Mesh(new THREE.BoxGeometry(46,3,36),dk); roof.position.copy(W(x,y,59.5)); roof.rotation.y=th; scene.add(roof);
     const core=new THREE.Mesh(new THREE.BoxGeometry(22,48,18),new THREE.MeshLambertMaterial({color:0x7c7f7c})); core.position.copy(W(x-ux*20,y-uy*20,24)); core.rotation.y=th; scene.add(core);
-    const r2=new THREE.Mesh(new THREE.BoxGeometry(30,2.4,24),dk); const [x2,y2]=f65P(56,SWE.R(56)+110); r2.position.copy(W(x2,y2,52)); scene.add(r2);
+    const r2=new THREE.Mesh(new THREE.BoxGeometry(30,2.4,24),dk); const [x2,y2]=f65P(52,SWE.R(52)+100); r2.position.copy(W(x2,y2,52)); scene.add(r2);
     for(const s of [-1,1]){ const m=new THREE.Mesh(new THREE.BoxGeometry(3,52,3),mt); m.position.copy(W(x2+s*11,y2,26)); scene.add(m); } } }
 /* ---- the scoreboard: the red Visitor/Home board, the green park sign, the batter's picture on the lower left screen, SW48 on YouTube lower right ---- */
 function sweLed(g,txt,x,y,h,al,col){ g.save(); g.font=`bold ${h}px "DS-Digital","Courier New",monospace`; g.textAlign=al||'center'; g.textBaseline='middle'; g.shadowColor=col||'#ffa21a'; g.shadowBlur=h*0.22; g.fillStyle=col||'#ffb22e'; g.fillText(txt,x,y); g.shadowBlur=0; g.globalAlpha=0.35; g.fillStyle='#fff2c8'; g.fillText(txt,x,y); g.restore(); }
@@ -4885,15 +4885,17 @@ function sweBoardDraw(){ const B=SWE.board; if(!B) return; const g=B.g, Wc=B.c.w
   const lab=(t,x,y,sz,al,mw)=>{ ctFit(g,t,x,y,mw||Wc*0.27,sz,'bold','#f4f0ea',al||'center'); };
   const ls=(d&&d.ls)||[], dby=d&&d.dby, inn=Math.max(1,...ls.map(t=>{ const a=(t&&t.inn)||[]; let n=0; a.forEach((v,i)=>{ if(v!=null && v!=='') n=i+1; }); return n; })), tm=i=>String((ls[i]&&ls[i].name)||(i?'HOME':'VISITOR')).toUpperCase();
   const dg=(v,cx,cy,w,h)=>{ sweCell(g,cx-w/2,cy-h/2,w,h,p); if(v!=null && v!=='') sweLed(g,String(v),cx,cy+h*0.04,h*0.86); };
+  /* DW 2026-12-20 "differentiate the score": the runs are bigger, framed in gold, in bright white-yellow; inning, outs and count stay small and amber */
+  const sc=(v,cx,cy,w,h)=>{ g.fillStyle='#f5c518'; g.fillRect(cx-w/2-p*0.45,cy-h/2-p*0.45,w+p*0.9,h+p*0.9); g.fillStyle='#0a0606'; g.fillRect(cx-w/2,cy-h/2,w,h); sweLed(g,String(v),cx,cy+h*0.04,h*0.9,null,'#fff6cf'); };
   if(dby){ lab('HOME RUN DERBY',Wc*0.158,p*2.2,p*2); { const nm=String(dby.n||'').toUpperCase(); ctFit(g,nm,Wc*0.158,p*5.2,Wc*0.28,p*2.6,'bold','#ffd9a0'); }
     lab(dby.L==='PTS'?'POINTS':'HOME RUNS',Wc*0.158,p*8,p*1.7); dg(dby.pts|0,Wc*0.158,p*10,p*6,p*3.2);
     lab('PITCHES LEFT',Wc*0.5,p*2.2,p*2); dg(dby.over?'':(dby.left|0),Wc*0.5,p*6.6,p*9,p*6.4);
     lab('HOME RUNS',Wc*0.842,p*2.2,p*2); dg(dby.hr|0,Wc*0.842,p*6.6,p*7,p*6.4); }
   else { const tl=(t,x)=>ctFit(g,t,x,p*2.3,Wc*0.19,p*2.4,'bold','#f4f0ea'); tl(tm(0),Wc*0.105); tl(tm(1),Wc*0.895);
-    dg((ls[0]&&ls[0].r)|0,Wc*0.105,p*7.2,p*7.4,p*5.6); lab('INN',Wc*0.258,p*2.3,p*1.6,null,Wc*0.09); dg(inn,Wc*0.258,p*7.2,p*3.8,p*5.6);
-    dg((ls[1]&&ls[1].r)|0,Wc*0.895,p*7.2,p*7.4,p*5.6); lab('OUTS',Wc*0.742,p*2.3,p*1.6,null,Wc*0.09); dg(d?d.o|0:0,Wc*0.742,p*7.2,p*3.8,p*5.6);
-    lab('BALL',Wc*0.415,p*2.3,p*1.6,null,Wc*0.13); lab('STRIKE',Wc*0.585,p*2.3,p*1.6,null,Wc*0.13); dg(d?d.b|0:0,Wc*0.415,p*6.8,p*5.2,p*6.6); dg(d?d.s|0:0,Wc*0.585,p*6.8,p*5.2,p*6.6);
-    g.fillStyle='#ffb22e'; for(const yy of [p*5.6,p*8]){ g.beginPath(); g.arc(Wc*0.5,yy,p*0.35,0,Math.PI*2); g.fill(); } }
+    sc((ls[0]&&ls[0].r)|0,Wc*0.105,p*7.6,p*6.8,p*6.4); lab('INN',Wc*0.258,p*5.2,p*1.5,null,Wc*0.09); dg(inn,Wc*0.258,p*8.4,p*3.2,p*4.2);
+    sc((ls[1]&&ls[1].r)|0,Wc*0.895,p*7.6,p*6.8,p*6.4); lab('OUTS',Wc*0.742,p*5.2,p*1.5,null,Wc*0.09); dg(d?d.o|0:0,Wc*0.742,p*8.4,p*3.2,p*4.2);
+    lab('BALL',Wc*0.415,p*5.2,p*1.5,null,Wc*0.13); lab('STRIKE',Wc*0.585,p*5.2,p*1.5,null,Wc*0.13); dg(d?d.b|0:0,Wc*0.415,p*8.4,p*3.2,p*4.2); dg(d?d.s|0:0,Wc*0.585,p*8.4,p*3.2,p*4.2);
+    g.fillStyle='#ffb22e'; for(const yy of [p*7.5,p*9.3]){ g.beginPath(); g.arc(Wc*0.5,yy,p*0.35,0,Math.PI*2); g.fill(); } }
   /* middle: the green park sign (9 ft) */
   g.restore();
   const sY=0, sH=9*p; g.fillStyle='#1d6a3a'; g.fillRect(0,sY,Wc,sH); g.strokeStyle='#e8e2dc'; g.lineWidth=p*0.3; g.strokeRect(p*0.2,sY+p*0.2,Wc-p*0.4,sH-p*0.4);
@@ -4926,10 +4928,9 @@ async function sweBuild(){ const r=mulberry(2027), glowTex=PARK.day?null:makeGlo
   { const grass=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#6a8a48',0.2,7))}); aubGround(-62,62,()=>0.3,()=>1200,0.05,grass,124,30); }   // the grass beyond the fence
   sweNet(); sweBoard(); sweWarehouse();
   for(const [a,off] of [[-27,38],[-4.5,44],[21,34],[39,30]]) sweLightPole(a,off,84,glowTex);
-  // live oaks behind left and center (behind the net), a few in front of the warehouse in right center
+  // live oaks behind left and center (behind the net)
   for(let k=0;k<30;k++){ const a=-50+k*2.3+r()*1.6; if(a>-15 && a<-10.5) continue; const off=24+r()*40+(k%3)*18, [x,y]=f65P(a,SWE.R(Math.max(-45,a))+off); aubTree(x,y,1.25+r()*0.45,500+k); }
-  for(let k=0;k<12;k++){ const a=-6+k*2.6+r()*1.4, off=26+r()*30, [x,y]=f65P(a,SWE.R(a)+off); aubTree(x,y,1.2+r()*0.4,600+k); }
-  for(let k=0;k<6;k++){ const a=24+k*5+r()*2, off=30+r()*30, [x,y]=f65P(a,SWE.R(a)+off); aubTree(x,y,1.1+r()*0.3,700+k); }
+  for(let k=0;k<5;k++){ const a=-6+k*2.6+r()*1.4, off=26+r()*30, [x,y]=f65P(a,SWE.R(a)+off); aubTree(x,y,1.2+r()*0.4,600+k); }
   for(let k=0;k<26;k++){ const a=-58+k*4.6+r()*2, off=320+r()*260, [x,y]=f65P(a,SWE.R(Math.max(-45,Math.min(45,a)))+off); aubTree(x,y,1.4+r()*0.6,800+k); }   // the tree line far off
   F65.obs.push(...AUB.obs.splice(0)); }
 function sweFlagO(){ const a=11, [x,y]=f65P(a,SWE.R(a)+8); f65Ob(x,y,0,60,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:60}; }
