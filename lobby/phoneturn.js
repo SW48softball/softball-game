@@ -10,7 +10,8 @@
   try { const st = document.createElement('style'); st.textContent = '#exitBtn{pointer-events:auto!important}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
   let T = null; try { T = JSON.parse(sessionStorage.getItem('sbPhTurn') || 'null'); } catch (e) { }
   const Q = new URLSearchParams(location.search), emu = Q.get('emu');
-  const back = (extra) => { try { sessionStorage.removeItem('sbPhTurn'); } catch (e) { }
+  /* DW 12-19 (Chris Howe's loop): leave the reason for the lobby, which stops re-opening a turn that keeps coming back */
+  const back = (extra, why) => { try { localStorage.setItem('sbPhWhy', JSON.stringify({ why: why || 'done', k: (T && T.key) || '', at: Date.now() })); } catch (e) { } try { sessionStorage.removeItem('sbPhTurn'); } catch (e) { }
     let u = 'lobby/?phone=1' + (T && T.eid ? '&event=' + encodeURIComponent(T.eid) : '') + (emu ? '&emu=' + encodeURIComponent(emu) : '') + (extra || '');
     location.replace(u); };
   /* Close game / Exit: we own the way back (capture phase, before the game's own handler) */
@@ -18,12 +19,12 @@
   const onClose = e => { e.preventDefault(); e.stopImmediatePropagation(); if (closing) return; closing = true;
     if (T && T.key && !T.hitnow) { try { sessionStorage.setItem('sbPhDismiss', T.key); } catch (e2) { } }
     try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
-    flush().finally(() => back()); };
+    flush().finally(() => back('', 'close')); };
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
   /* on phones the game's touch code cancels the click after a tap, so a finger lifting on Close game also counts */
   addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
   addEventListener('message', e => { if (e.data && e.data.sbCloseGame) onClose({ preventDefault() { }, stopImmediatePropagation() { } }); });
-  if (!T) { back(); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
+  if (!T) { back('', 'noT'); return; }   /* no turn handed over (stale link or Home Screen icon): back to the lobby */
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
@@ -63,19 +64,21 @@
       try { const b = document.createElement('div'); b.textContent = 'The host ended this round. Your score so far counts. Back to the event...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
       const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
       const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...r0, done: true, name: T.name }).catch(() => { }) : Promise.resolve();
-      save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 3500); }); });
+      save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back('', 'notLive'), 3500); }); });
     /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
     if (T && T.eid && !T.mac) { try { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid); M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(n => { if (!n.val()) return; M.onDisconnect(pr).remove(); return M.set(pr, { name: n.val(), t: M.serverTimestamp(), ev: T.eid, h: 't' }); }).catch(e => console.warn('phpres', e)); } catch (e) { } }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
-  })().catch(e => { console.warn('phoneturn', e); });
+  })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   function post(row) {
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base; if (B) row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done };
+    const B = T.base, tl = row.tl; if (B) { row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (tl != null) row.tl = tl; }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
-    try { if (!T.hitnow) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
+    try { if (!T.hitnow && !T.daily) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
+    if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
+    if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
     return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...row, name: T.slot === 'MACENKO' ? MAC : T.name })
-      .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1'); } });
+      .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 8500); }); }   /* let the game show "N HOME RUNS" first */
@@ -89,7 +92,7 @@
     const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); const left = 60 - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
       t0 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
-    if (done || !db) return;
+    if (done || !db || !window.__ptUid) return;   /* DW 12-19: never post before the phone is signed in (an early post was refused and sent him back) */
     if (gateUp) return;
     if (t0 && Date.now() - t0 >= TM() && best && !T.mac) return finish({ ...best, done: true });
     try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
@@ -99,6 +102,7 @@
     if (!t0) t0 = Date.now();
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;

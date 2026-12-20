@@ -93,7 +93,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Misael Tavarez",
 "Cole Campbell",
 "Cody Anthony",
-"Sarah Davis"
+"Sarah Davis",
+"Drew Henderson"
 ]
 ]
 ],
@@ -287,6 +288,18 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Sandy Springs Park #3 (Real, night) (LF-315, LC-330, CF-355, RC-335, RF-315)"
 ],
 [
+"swe",
+"Softball World (Euless) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
+"swe2",
+"Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
+"tor",
+"Toronto (LF-328, LC-368, CF-400, RC-359, RF-328)"
+],
+[
 "wvcReal",
 "West Valley College (Real) (LF-310, LC-365, CF-385, RC-365, RF-325)"
 ],
@@ -298,15 +311,19 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "balls": [
 [
 "stadium",
-"Thunder ZN Stadium (baseball fields)"
+"Thunder ZN Stadium (.47 COR / 450 compression)"
 ],
 [
 "hardcore",
-"Thunder ZN Hard Core (knuckles more off the bat)"
+"Thunder ZN Hard Core (.44 COR / 375 compression)"
+],
+[
+"prom",
+"Thunder ZN Pro-M (.44 COR / 375 compression)"
 ],
 [
 "weak",
-"Classic-M (softball fields, about 40 ft less carry)"
+"Classic-M (.40 COR / 325 compression)"
 ]
 ],
 "wind": [

@@ -10,7 +10,7 @@
    +'html.phoneUI.derbyOn #derbyHud{display:none!important}'
    +'html.phoneUI.derbyOn #touch{display:none!important}'
    +'html.phoneUI #windChip{transform:scale(.85);transform-origin:top right}'
-   +'#phHud{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:8px;align-items:center;font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;pointer-events:none}'
+   +'#phHud{position:fixed;z-index:60;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:8px;align-items:center;font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;pointer-events:none}'
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
    +'#phPause{pointer-events:auto;all:unset;cursor:pointer;background:rgba(8,14,24,.72);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.05em;pointer-events:auto}'
@@ -45,23 +45,61 @@
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button>';
     document.body.appendChild(hud);
+    /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
-    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'); if(v){ hud.style.right='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
+    /* hudspot 2026-12-20 (TacticalChicken0 on iPhone: Points/pitches hidden top left behind Menu/Close game): a TAP on the box (no drag) saved
+       [null,null], which reopened it at 0,0 under the buttons. Only a real drag saves now, and a saved spot must be two numbers 0..1. */
+    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'), okv=v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(v&&!okv){ localStorage.removeItem('sbXY_phHud'); v=null; } if(v){ hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
     hud.style.pointerEvents='auto'; hud.style.touchAction='none'; var dr=null;
     hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
-    hud.addEventListener('pointermove',function(e){ if(!dr) return; hud.style.right='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
-    var end=function(){ if(!dr) return; dr=null; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([parseFloat(hud.style.left)/innerWidth,parseFloat(hud.style.top)/innerHeight])); }catch(e){} };
+    hud.addEventListener('pointermove',function(e){ if(!dr) return; dr.mv=true; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
+    var end=function(){ if(!dr) return; var mv=dr.mv; dr=null; var fx=parseFloat(hud.style.left)/innerWidth, fy=parseFloat(hud.style.top)/innerHeight; if(!mv||!isFinite(fx)||!isFinite(fy)) return; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([fx,fy])); }catch(e){} };
     hud.addEventListener('pointerup',end); hud.addEventListener('pointercancel',end);
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
-      var left='-'; if(d){ var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); left=d.over?'0':String(Math.max(0,N-(p.sw|0))); }
-      var pz=!!window.__paused, k=pts+'|'+left+'|'+pz+'|'+(d&&d.over?1:0);
+      /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
+         10 Outs = outs used, endless Hit Now = pitches so far, everything else = pitches left */
+      var lab='PITCHES LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
+        if(d.over){ lab='FINAL'; left=''; }
+        else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
+        else if(ous && !p.lim){ lab='OUTS'; left=Math.min(ous,Math.max(0,(p.sw|0)-(p.hr|0)))+' of '+ous; }
+        else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(p.sw|0); } else left=String(Math.max(0,N-(p.sw|0))); } }
+      var pz=!!window.__paused, k=pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;
-      hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=(d&&d.over?'FINAL':'PITCHES LEFT')+'<i>'+(d&&d.over?'':left)+'</i>';
+      hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074; PAUSE'; }catch(e){} }
-  function tick(){ upd(); unclash(); keepIn(); pzText(); }
-  function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every) window.__every(tick,250); else setInterval(tick,250); }
+  /* phfield 2026-12-19 (DW): while the field screen shows a hit, phones hide the SWING keypad, put the ms box in the bottom left and
+     the live feet counter right under it. Back on the batter screen only the keypad returns (derby-tools skips the ms box re-show on phones). */
+  var fOn=false, fSave={};
+  function fixAt(el,x,y){ el.style.setProperty('position','fixed','important'); el.style.setProperty('right','auto','important'); el.style.setProperty('bottom','auto','important'); el.style.setProperty('transform','none','important');
+    el.style.setProperty('left',x+'px','important'); el.style.setProperty('top',y+'px','important');
+    var r=el.getBoundingClientRect(), dx=r.left-x, dy=r.top-y; if(Math.abs(dx)>0.5) el.style.setProperty('left',(x-dx)+'px','important'); if(Math.abs(dy)>0.5) el.style.setProperty('top',(y-dy)+'px','important'); }   /* a transformed stage moves fixed boxes: correct by what the screen shows */
+  function ldEl(){ var f=document.getElementById('field3d'), R=f&&f.shadowRoot; return (R&&R.getElementById('liveDist'))||document.getElementById('liveDist'); }
+  function field(){ try{ var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')&&R.classList.contains('derbyOn'));
+      if(up!==fOn){ fOn=up; R.classList.toggle('phField',up);
+        ['ctBox','liveDist'].forEach(function(id){ var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
+          if(up) fSave[id]=el.style.cssText; else if(fSave[id]!=null){ el.style.cssText=fSave[id]; delete fSave[id]; } });
+        if(!up){ var c=document.getElementById('ctBox'); if(c){ c.style.opacity='0'; c.style.display='none'; } } }
+      if(!up) return;
+      var sg=document.getElementById('stage'), Q=sg?sg.getBoundingClientRect():{left:0,bottom:innerHeight}, padL=Math.round(Math.max(0,Q.left)+10), gap=6, y=Math.round(Math.min(innerHeight,Q.bottom)-10);   /* bottom left of the field picture */
+      var ld=ldEl(), ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
+      if(ld && !('liveDist' in fSave)) fSave.liveDist=ld.style.cssText;
+      if(ldShown){ ld.style.setProperty('transform','none','important'); fixAt(ld,padL,Math.round(y-ldH)); y-=ldH+gap; }
+      var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var ch=c.getBoundingClientRect().height; fixAt(c,padL,Math.round(y-ch)); }
+    }catch(e){} }
+  if(!document.getElementById('phFieldCss')){ var fc=document.createElement('style'); fc.id='phFieldCss'; fc.textContent='html.phoneUI.phField #keyOv{display:none!important}'; document.head.appendChild(fc); }
+  /* hudspot 2026-12-20: nothing may sit under the Menu / Close game buttons. If the Points box ends up there anyway (old saved spot, a turn of
+     the phone), it goes back to its bottom-right home; the small pitch chip in the top left of the picture drops just below the buttons. */
+  function rx(a,b){ return a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top; }
+  var chipDy=0;
+  function clearTop(){ try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
+      if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; try{ localStorage.removeItem('sbXY_phHud'); }catch(e){} }
+      var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
+      var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
+      if(need!==chipDy){ chipDy=need; ch.style.marginTop=need?need+'px':''; } }catch(e){} }
+  function tick(){ upd(); unclash(); keepIn(); clearTop(); pzText(); }
+  function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every){ window.__every(tick,250); window.__every(field,50); } else { setInterval(tick,250); setInterval(field,50); } }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();
