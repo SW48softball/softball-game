@@ -9,9 +9,9 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=473';
+import { OPTS } from './options.js?v=474';
 import * as CP from './compass.js?v=9';
-import { BATS } from './bats.js?v=1';
+import { BATS } from './bats.js?v=2';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -479,7 +479,7 @@ function markMe() { try { const v = $('vEvent'); if (!v || !me || !me.uid) retur
   v.querySelectorAll('#board tr.me td:nth-child(2)').forEach(td => { const s0 = td.querySelector('.cu,[data-gu]') || td; s0.classList.add('meP'); }); } catch (e) { } }
 function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); const pre = (((cur.data || {}).state || {}).round ?? -1) < 0 && (cur.ev || {}).status === 'open';   /* DW 2026-12-16: before the start, players who left aren't listed at all (grey is for leaving after it starts) */
   document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
-    const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; el.classList.toggle('hostN', !!hu && own(hu) === (cur.ev || {}).host); if (own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
+    const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; const hrA = !!(cur.ev || {}).hourly; el.classList.toggle('hostN', !hrA && !!hu && own(hu) === (cur.ev || {}).host); if (!hrA && own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; else if (hrA && el.title === 'Made this event') el.title = '';   /* DW 12-20: hourly derbies are automatic, nobody 'made' them */ el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
 function rulesHtml(cfg, ev, sos) {
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
@@ -594,7 +594,7 @@ function drawEvent0() {
     (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
-    : players[me.uid] ? '<div class="muted">You are in. Waiting for the host to pick hitters.</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
+    : players[me.uid] ? '<div class="muted">You are in. ' + (cur.ev && cur.ev.hourly ? 'It starts by itself' + (cur.ev.startAt ? ' at ' + new Date(cur.ev.startAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'Waiting for the host to pick hitters.') + '</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
   if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
     const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
@@ -1668,7 +1668,7 @@ function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
   if (isBr(cfg.fmt) || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); requestAnimationFrame(bkLines); return; }
-  if (r < 0) { const n = Object.keys(players).length; const p = planFor(cfg, n);
+  if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds') ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
@@ -2144,7 +2144,7 @@ function drawDraft(d, isHost, players) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
-import { SK } from './stance_keys.js?v=8';
+import { SK } from './stance_keys.js?v=9';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
@@ -2864,7 +2864,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 313, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 315, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
