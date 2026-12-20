@@ -2774,7 +2774,7 @@ RUN3D.feed=function(o,cam){ this.fo={o,cam}; if(!this.ready) return; const T=THR
   const c=cam.clone(); c.layers.set(3); c.setViewOffset(o.w,o.h,x0,y0,x1-x0,y1-y0); c.updateProjectionMatrix(); scene.traverse(l=>{ if(l.isLight) l.layers.enable(3); });
   this.fr=r; this.fc=c; this.fn=0; ff.gl={canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0}; };
 RUN3D.feedDraw=function(){ if(!this.fr || ACTIVE || !window.__fielderFeed) return; if(!window.__fielderFeed.gl){ if(this.fo) this.feed(this.fo.o,this.fo.cam); return; }
-  if((this.fn=(this.fn+1)%2)!==0) return; const bg=scene.background; scene.background=null; const fL=this.fL||(this.fL=(()=>{ const a=[]; scene.traverse(l=>{ if(l.isLight) a.push(l); }); return a; })()), fg=this.FEED_GAIN||1.5; for(const l of fL) l.intensity*=fg; try{ this.fr.render(scene,this.fc); }catch(e){} for(const l of fL) l.intensity/=fg; scene.background=bg; };
+  if((this.fn=(this.fn+1)%2)!==0) return; const bg=scene.background; scene.background=null; const fL=this.fL||(this.fL=(()=>{ const a=[]; scene.traverse(l=>{ if(l.isLight) a.push(l); }); return a; })()), fg=this.FEED_GAIN||1.5; for(const l of fL) l.intensity*=fg; try{ this.fr.render(scene,this.fc); const dc=this.fr.domElement; dc.__fv=(dc.__fv|0)+1; }catch(e){} for(const l of fL) l.intensity/=fg; scene.background=bg; };
 RUN3D.GLOVE_COL={tan:[1,1,1], brown:[0.62,0.42,0.30], dark:[0.38,0.25,0.19], black:[0.17,0.17,0.18], red:[0.85,0.20,0.20], blue:[0.25,0.42,0.95], grey:[0.62,0.62,0.64]};
 RUN3D.GFIT={size:2.4, up:-0.35, out:0.25, side:0.0, tilt:0, flip:1};   /* in palm lengths (wrist to middle knuckle) */
 RUN3D.loadGlove=function(){ if(this.gTried) return; this.gTried=true; const sc=window.document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/glove_mizuno.js';
@@ -4536,6 +4536,9 @@ function houLampBank(a,R,h,glowTex){ const [x,y]=f65P(a,R), c=rCanvas(512,160), 
 /* ---- the Daikin scoreboard: our game on it ---- */
 function houBoardDraw(){ const B=HOU.board; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=B.p;
   let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){}
+  try{ const st=PW.__DB&&PW.__DB.st, fl=window.__lastFl, w=window.__WIND||(typeof WIND!=='undefined'?WIND:null);   /* smooth 2026-12-20 (DW jitter): only redraw (and re-send to the graphics card) when something on it changed */
+    const k=JSON.stringify([window.__LBD||null, window.__LBcardN|0, !!PW.__derbyOn, st?[st.i,st.round,(st.list||[]).map(q=>[q.name,q.hr,q.pts,q.sw,q.sws])]:0, fl?[fl.ev,fl.la,fl.landed&&fl.landed.dist,fl.foul,fl.hr,fl.wall]:0, w&&w.mph?Math.round(w.mph):0, document.fonts?document.fonts.status+document.fonts.size:'']);
+    if(k===B.key0) return; B.key0=k; }catch(e){}
   g.fillStyle='#0b0f18'; g.fillRect(0,0,Wc,Hc);
   const hd=Hc*0.15, rib=Hc*0.18, xL=0, wL=Wc*0.2, xC=Wc*0.215, wC=Wc*0.57, xR=Wc*0.8, wR=Wc*0.2, hTop=Hc-hd-rib-p*0.6;
   { g.fillStyle='#0a1020'; g.fillRect(0,0,Wc,hd); const cx=Wc*0.5; g.fillStyle='#2a76e0'; g.beginPath(); g.moveTo(cx-Wc*0.13,hd*0.86); g.lineTo(cx-Wc*0.105,hd*0.14); g.lineTo(cx-Wc*0.08,hd*0.86); g.closePath(); g.fill();
@@ -4762,6 +4765,7 @@ function torSuites(g,Wc,Hc,p){ g.fillStyle='#1a1f28'; g.fillRect(0,0,Wc,Hc); con
 /* ---- the boards: our video board in the middle, box scores left (visitors) and right (home) ---- */
 function torBoardDraw(){ const B=TOR.board; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=B.p;
   let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){}
+  { const k=JSON.stringify(window.__LBD||null)+'|'+(window.__LBcardN|0)+'|'+!!(PW.__derbyOn&&PW.__DB&&PW.__DB.st&&PW.__DB.st.list)+'|'+(document.fonts?document.fonts.status+document.fonts.size:''); if(k===B.key0) return; B.key0=k; }   /* smooth 2026-12-20 (DW jitter): redrawn (and its big picture re-sent to the graphics card) only when what it shows changed, not every half second, which hitched the ball flight in Toronto */
   g.fillStyle='#05080f'; g.fillRect(0,0,Wc,Hc);
   const hd=Hc*0.12, rib=Hc*0.2, hTop=Hc-hd-rib-p*0.6;
   g.fillStyle='#0a2a66'; g.fillRect(0,0,Wc,hd); g.fillStyle='#1d6fe0'; g.fillRect(0,hd-p*0.35,Wc,p*0.35);
@@ -5100,6 +5104,7 @@ function sweLed(g,txt,x,y,h,al,col){ g.save(); g.font=`bold ${h}px "DS-Digital",
 function sweCell(g,x,y,w,h,p){ g.fillStyle='#120c0c'; g.fillRect(x,y,w,h); g.strokeStyle='#4a1a1a'; g.lineWidth=p*0.15; g.strokeRect(x,y,w,h); }
 function sweBoardDraw(){ const B=SWE.board; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=B.p, d=window.__LBD||null;
   let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){}
+  { const k=JSON.stringify(d)+'|'+(document.fonts?document.fonts.status+document.fonts.size:''); if(k===B.key0) return; B.key0=k; }   /* smooth 2026-12-20: only when the score changed (Softball World ball flights hitched every half second) */
   g.clearRect(0,0,Wc,Hc);
   /* top: the red board (12 ft) */
   const rH=12*p; g.save(); g.translate(0,10*p);   /* DW 2026-12-20: the Euless sign goes on top, the score board under it */
@@ -5632,6 +5637,11 @@ function warmUp(){ // compile every shader (ball, shadow and trail included) bef
   try{ const vis=[ball.visible,ballShadow.visible]; ball.visible=ballShadow.visible=true; renderer.compile(scene,camera); renderer.render(scene,camera); ball.visible=vis[0]; ballShadow.visible=vis[1]; }catch(e){}
   try{ if(VB.left && !VB.trk){ VB.trk=new THREE.WebGLRenderTarget(400,Math.round(VB.ch*400/640),{samples:0}); VB.trkCam=new THREE.PerspectiveCamera(44,VB.asp,2,4000); VB.trkLook=new THREE.Vector3(0,0,-160); }
     if(VB.trk){ const m=VB.left.material, old=m.map; m.map=VB.trk.texture; m.needsUpdate=true; renderer.compile(scene,camera); const o=renderer.getRenderTarget(); renderer.setRenderTarget(VB.trk); renderer.render(scene,camera); renderer.setRenderTarget(o); renderer.render(scene,camera); m.map=old; m.needsUpdate=true; renderer.compile(scene,camera); } }catch(e){} }   // DW 2026-11-19: the board's ball-camera look is built before the first hit too
+/* smooth 2026-12-20 (DW jitter): 3D players, gloves and park extras that load after warmUp() had their shaders built in the middle of the first hit's flight
+   (2 shader builds ~0.9 s after contact, measured). Anything added to the scene marks it; when no ball is in the air the new shaders are built in the background. */
+{ const OP=THREE.Object3D.prototype; if(!OP.__wAdd){ const add0=OP.add; OP.add=function(){ window.__f3dDirty=true; return add0.apply(this,arguments); }; OP.__wAdd=1; } }
+(window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(!window.__f3dDirty || ACTIVE || flight) return; window.__f3dDirty=false;
+  try{ const p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),null); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }, 1500);
 function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let SHADOWS_ALL=false;   /* DW: one ball shadow by default; option for one per light bank */
 function setShadows(all){ SHADOWS_ALL=!!all; if(ballShadow) for(const o of ballShadow.userData.lights) o.m.visible=SHADOWS_ALL; }
