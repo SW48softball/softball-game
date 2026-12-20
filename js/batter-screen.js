@@ -415,8 +415,8 @@ addEventListener('message', e=>{ const d=e.data; if(!d || !d.f3d) return;
   else if(d.f3d==='call'){ if(typeof d.text==='string'){ if(d.text.startsWith('@FOUL:')){ const st=/stands/.test(d.text); ANN.say((st?'Souvenir! ':'')+(S.strikes>=2?'Foul and out!':ANN.pick(['Foul.','Foul ball.','Foul. He gets another chance, 2 strikes.'])), true); } else if(d.text.startsWith('@Q:')) ANN.say(d.text.slice(3,200), false); else ANN.say(d.text.slice(0,200)+(/gone|Home run/.test(d.text)?' '+hrScoreCall():''), true); } }   // DW: live calls from the booth (bobbles, wall caroms)
   else if(d.f3d==='run'){ S.liveAdd=d.n|0; try{ hudLine(); }catch(e){} }
   else if(d.f3d==='wind'){ F3D.mph=d.mph; if(d.dir!=null) F3D.dir=d.dir; }
-  else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
-  else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
+  else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__frBg=d.fr||null; window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
+  else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__frLive=d.fr||null; window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
   else if(d.f3d==='done' && F3D.onDone){ const f=F3D.onDone; F3D.onDone=null; f(d.res); } });
 function applyWind(){ if(window.__dome) domeLock(); $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
   windRange.disabled=(windSelect.value==='random'||windSelect.value==='calm'||windSelect.value==='city'); wxSync();
@@ -1427,6 +1427,7 @@ function frame(ts){
   ctx.drawImage(bgLeveled((PV.moved && IMG_BG_LIVE) || IMG.field),0,0,1920,1080);   // DW (smoothness): the rotated park picture is made once, not every frame
   ctx.translate(960,540); ctx.rotate(-LEVEL_RAD); ctx.scale(LEVEL_ZOOM,LEVEL_ZOOM); ctx.translate(-960,-540);
   lbOverlay();   /* boardovl 2026-12-14 */
+  if(window.__frOn) frOverlay();   /* finalround 2026-12-20 */
   placeBoard();   // video board screens
   placeFielders();   // live fielders from the 3D park, under the pitcher and batter
   placeFlag();   // live waving flag: its own small 3D canvas laid over this one (no GPU read-back, so no stutter)
@@ -5361,6 +5362,10 @@ function lbOverlay(){ try{ const live=!!(PV.moved && IMG_BG_LIVE), im=live?windo
         g.transform((b[0]-a[0])/sw,(b[1]-a[1])/sw,(d[0]-a[0])/(sh/N),(d[1]-a[1])/(sh/N),a[0],a[1]); g.drawImage(src,0,sh*t0,sw,sh/N+1,0,0,sw,sh/N+1); g.restore(); } }
     g.restore(); }catch(e){} }
 
+/* finalround 2026-12-20 (DW): in a final round the stands twinkle on the batter screen too: phone lights swaying and a camera flash now and then.
+   Spots come with the park picture (js/final-round.js __frProj); a few small dots a frame, nothing in the middle of the screen. */
+function frOverlay(){ try{ const live=!!(PV.moved && IMG_BG_LIVE), im=live?window.__bgLiveClean:window.__bgClean, P=live?window.__frLive:window.__frBg; if(!im||!P||!window.__frDot) return;
+    if((live?IMG_BG_LIVE:IMG.field)!==im) return; const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height; if(!iw||!ih) return; window.__frDot(ctx,P,1920/iw,1080/ih); }catch(e){} }
 function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
   const c=document.createElement('canvas'); c.width=im.naturalWidth||im.width; c.height=im.naturalHeight||im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); lbPut(g,lbPanel(window.__lbData),Q); const cc=window.__LBcardN&&window.__LBcard; if(V&&cc) lbPutQ(g,cc,V); return c; }
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;

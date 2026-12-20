@@ -523,12 +523,12 @@ window.__vbCard=()=>VB.card;
 function boardFont(px,w){ return `${w||800} ${px}px "Oswald","Barlow Condensed","Arial Narrow",Impact,sans-serif`; }
 function dbBoardData(d){ try{ let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){} const DBx=PW.__DB, st=DBx&&DBx.st; if(!PW.__derbyOn || !st || !d) return d; const DBN=PW.__DBN; const p=st.list[st.i]||{}, pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', avg=(p.hr|0)?Math.round((p.hd|0)/(p.hr|0)):0;
     let lim=0; try{ lim=(p.lim||st.N||(typeof DBN!=='undefined'?DBN:0))+(p.ext|0); }catch(e){} const left=lim?Math.max(0,lim-(p.sw|0)):'-';
-    let rn=''; try{ const n=st.plan&&st.plan.length; rn=n>1?(st.round===n-1?'FINALS':'ROUND '+((st.round|0)+1)):''; }catch(e){}
+    let rn=''; try{ const n=st.plan&&st.plan.length; rn=n>1?(st.round===n-1?'FINALS':'ROUND '+((st.round|0)+1)):''; }catch(e){} const frOn=!!(PW.__frOn||window.__frOn); if(frOn) rn='FINAL ROUND';
     const o=Object.assign({},d); o.b1L='THIS ROUND'; o.b1=[['HR',p.hr|0],['HR %',pc(p.hr|0,p.sws|0)],['LONG',p.long?p.long+"'":'-']];
     o.b2L='DERBY'; o.b2=[['STRIKE %',pc(p.sws_k|0,p.sws|0)],['AVG HR',avg?avg+"'":'-'],['LEFT',left]];
     o.paTxt=(p.sws|0)?((p.hr|0)+' HOME RUN'+((p.hr|0)===1?'':'S')+' ON '+(p.sws|0)+' SWING'+((p.sws|0)===1?'':'S')):'FIRST SWING COMING UP';
-    o.lhdr='HR'; o.team='DERBY'; o.lineup=(st.list||[]).map((q,i)=>({name:q.name, line:String(q.hr|0), up:i===st.i})); o.ls=null; o.dbStrip='HOME RUN DERBY'+(rn?'  ·  '+rn:''); o.pos=''; return o; }catch(e){ return d; } }   /* dbboard 2026-12-04 */
-let __dbbSig=''; __every(()=>{ try{ let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){} const st=PW.__DB&&PW.__DB.st; if(!PW.__derbyOn||!st||!VB.cardData) return; const sg=st.i+'|'+st.round+'|'+(st.list||[]).map(q=>(q.hr|0)+','+(q.sws|0)+','+(q.sw|0)).join(';'); if(sg!==__dbbSig){ __dbbSig=sg; drawBoardCard(VB.cardData); } }catch(e){} },500);
+    o.lhdr='HR'; o.team='DERBY'; o.lineup=(st.list||[]).map((q,i)=>({name:q.name, line:String(q.hr|0), up:i===st.i})); o.ls=null; o.dbStrip='HOME RUN DERBY'+(rn?'  ·  '+rn:''); o.frGold=frOn; o.pos=''; return o; }catch(e){ return d; } }   /* dbboard 2026-12-04 */
+let __dbbSig=''; __every(()=>{ try{ let PW=window; try{ if(!PW.__DB && window.parent && window.parent.__DB) PW=window.parent; }catch(e){} const st=PW.__DB&&PW.__DB.st; if(!PW.__derbyOn||!st||!VB.cardData) return; const sg=(PW.__frOn?'F':'')+st.i+'|'+st.round+'|'+(st.list||[]).map(q=>(q.hr|0)+','+(q.sws|0)+','+(q.sw|0)).join(';'); if(sg!==__dbbSig){ __dbbSig=sg; drawBoardCard(VB.cardData); } }catch(e){} },500);
 function drawBoardCard(d){ d=dbBoardData(d); const c=VB.card||lbCardCanvas(); if(!c) return; const g=c.getContext('2d'), Wc=c.width, Hc=c.height;
   const TS=UNI_COLORS[UNI.batShirt]||[252,18,62], TP=UNI_COLORS[UNI.batPants]||[26,54,146], hx=(c,f)=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,'0')).join(''), dk=f=>hx(TP.map(v=>v+14),f);
   VB.cardData=d;
@@ -571,7 +571,8 @@ function drawBoardCard(d){ d=dbBoardData(d); const c=VB.card||lbCardCanvas(); if
   g.textAlign='left'; g.fillStyle=WH; g.font=boardFont(Math.round(lsH*0.36),700); g.fillText(d.team||'DAN SMITH',16,ly+lsH*0.8); g.textAlign='center';
   for(let i=0;i<n;i++){ const v=inn[i]; g.fillText(v==null?'':String(v),x0+cw*(i+0.5),ly+lsH*0.8); }
   g.fillStyle=O; g.fillText(String(d.runs||0),mainW-190,ly+lsH*0.8); g.fillStyle=WH; g.fillText(String(d.hits||0),mainW-125,ly+lsH*0.8); g.fillText(String(d.outs||0),mainW-48,ly+lsH*0.8);
-  if(d.dbStrip){ g.fillStyle=dk(0.09); g.fillRect(0,mainH,mainW,lsH); g.fillStyle=O; g.fillRect(0,mainH,mainW,4); g.fillStyle=WH; g.textAlign='center'; g.textBaseline='alphabetic'; g.font=boardFont(Math.round(lsH*0.5),800); g.fillText(d.dbStrip,mainW/2,mainH+lsH*0.68); }
+  if(d.dbStrip && d.frGold){ const gg=g.createLinearGradient(0,mainH,0,Hc); gg.addColorStop(0,'#fff1a8'); gg.addColorStop(0.45,'#f2c230'); gg.addColorStop(1,'#a87412'); g.fillStyle=gg; g.fillRect(0,mainH,mainW,lsH); g.fillStyle='#5a3b00'; g.fillRect(0,mainH,mainW,4); g.fillStyle='#2a1a00'; g.textAlign='center'; g.textBaseline='alphabetic'; g.font=boardFont(Math.round(lsH*0.56),800); g.fillText('\u2605 '+d.dbStrip+' \u2605',mainW/2,mainH+lsH*0.7); g.strokeStyle='#f2c230'; g.lineWidth=10; g.strokeRect(5,5,Wc-10,Hc-10); }   /* finalround 2026-12-20 (DW): gold FINAL ROUND strip + gold frame */
+  else if(d.dbStrip){ g.fillStyle=dk(0.09); g.fillRect(0,mainH,mainW,lsH); g.fillStyle=O; g.fillRect(0,mainH,mainW,4); g.fillStyle=WH; g.textAlign='center'; g.textBaseline='alphabetic'; g.font=boardFont(Math.round(lsH*0.5),800); g.fillText(d.dbStrip,mainW/2,mainH+lsH*0.68); }
   if(d.ls){ g.fillStyle=dk(0.09); g.fillRect(0,mainH,mainW,lsH); g.fillStyle=O; g.fillRect(0,mainH,mainW,4); drawLS(g,d.ls,10,mainH+8,mainW-20,lsH-12,O,WH,null); }
   { const im=d.photoImg; window.__vbCard=c;
     if(d.real && im && im.complete && im.width && im.width/im.height>1.2 && window.__vbWide!==false){ const st=(Wc/Hc)/(VB.aspR||(Wc/Hc)), k=Math.max(mainW/(im.width*st), Hc/im.height), w=im.width*st*k, h=im.height*k;   /* st: the card picture is stretched sideways on the board, so the photo is drawn to come out true */
@@ -5974,6 +5975,7 @@ function frameBody(now){
     if(sig!==FEED2.sig){ FEED2.sig=sig; try{ fielderSprites(); }catch(e){} } }   // DW (smoothness): only rework the fielder list when one of them actually changes
   updateCamera(dt);
   updateVideoBoard(); if(!EMBED || ACTIVE) renderBoardRight();
+  if(window.__frTick && (!EMBED || ACTIVE)) try{ window.__frTick(now,dt); }catch(e){}   /* finalround 2026-12-20: flashes, phone lights, gold trail (only in a final round) */
   if(!EMBED || ACTIVE) renderer.render(scene,camera);
   try{ slideRec(); }catch(e){}
   if(EMBED && ACTIVE) copyBoardRight();   // DW (smoothness): inside the sandbox the park only draws while a hit is on screen
@@ -6041,7 +6043,9 @@ $('btnHide').onclick=()=>hud(false); $('btnShow').onclick=()=>hud(true);
 addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'){ if(EMBED) return; hud(document.querySelector('.hud').style.display==='none'); } });
 $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3]; $('btnCam').textContent='Camera: '+CAM_LABEL[camMode]; };
 
-build().then(()=>{ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
+/* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
+window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }};
+build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames
    (direct window access does not, so the hit view never showed up on the published page). */
@@ -6060,10 +6064,11 @@ if(EMBED){
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
+    let frP=null; try{ if(window.__frProj) frP=window.__frProj(camera,o.w,o.h); }catch(e){}   /* finalround: where the stands' lights sit in this picture */
     window.__fixedCam=null; renderer.setPixelRatio(pr); camera.near=2; resize(); updateCamera(0);
     if(flag) flag.mesh.visible=fv!==false; FIELDERS.list.forEach(f=>{f.grp.visible=f.sh.visible=fon;});
     let zq=null; try{ if(CH.Z.length) zq={w:o.w,h:o.h,q:chZquads(camera,o.w,o.h)}; }catch(e){}
-    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
+    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq, fr:frP},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
   __every(()=>{ if(ACTIVE) return; try{ parent.postMessage({f3d:'wind', mph:WIND.mph, dir:WIND.dir},'*'); }catch(e){} },500);   // quiet during a flight
 }
 
