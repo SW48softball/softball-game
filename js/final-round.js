@@ -124,16 +124,16 @@
   const WATCH=Q.get('watch')==='1';
   window.__frHold=()=>!!window.__frOn && !WATCH && LS('sbFrSaid')!==sayId();
   const talking=()=>{ try{ const B=window.__BR; return !!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&speechSynthesis.speaking) || !!(window.__lbTalk&&window.__lbTalk()); }catch(e){ return false; } };
-  let pre=false;
+  let pre=false; const BOMBS='fr_bombs_'+(1+Math.floor(Math.random()*4));   /* DW 12-20: one of 4 takes at random */
   function tick(){ try{ const D=window.__DB; if(!window.__frOn || !window.__derbyOn || !D || !window.__frHold()) return;
-      if(!pre && window.__BR){ pre=true; try{ window.__BR.preload(['fr_welcome','fr_bombs']); }catch(e){} }
+      if(!pre && window.__BR){ pre=true; try{ window.__BR.preload(['fr_welcome',BOMBS]); }catch(e){} }
       if(!seenAt) seenAt=Date.now(); if(Date.now()-seenAt>30000 && !window.__paused){ LSs('sbFrSaid',sayId()); return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500); if(saying) return;
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || window.__lbHold || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused || talking()) return;
       saying=true; const done=()=>{ LSs('sbFrSaid',sayId()); saying=false; const D2=window.__DB; if(D2) D2.wait=performance.now()+700; };
       const B=window.__BR; let ann=true; try{ ann=typeof ANN==='undefined' || ANN.on!==false; }catch(e){}
       if(!ann){ done(); return; }
-      if(B && B.active && B.active() && B.has('fr_welcome') && B.has('fr_bombs')){ B.play(['fr_welcome','fr_bombs'],{text:TXT, excited:true}); const t0=Date.now(); (function w(){ if((!B.busy() && Date.now()-t0>400) || Date.now()-t0>15000) return done(); setTimeout(w,120); })(); }
+      if(B && B.active && B.active() && B.has('fr_welcome') && B.has(BOMBS)){ B.play(['fr_welcome',BOMBS],{text:TXT, excited:true}); const t0=Date.now(); (function w(){ if((!B.busy() && Date.now()-t0>400) || Date.now()-t0>15000) return done(); setTimeout(w,120); })(); }
       else if(window.__annSay) window.__annSay(TXT).then(done); else done(); }catch(e){ saying=false; } }
   (window.__every||((f,ms)=>setInterval(f,ms)))(tick,150);
 })();
