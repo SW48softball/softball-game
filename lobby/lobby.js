@@ -3509,7 +3509,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
     (mine ? '<div style="font-size:14px;margin-bottom:6px">Your shot: <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b> (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
-      : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take today\'s shot</button>') +
+      : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + esc(r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>'); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
   const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid;
