@@ -829,7 +829,8 @@ function hoList(d, st) { const out = []; if (!st || st.status !== 'hitting' || !
 let hoSaid = '', hoSayAt = 0;
 function hoTop(d, st, ev) { const L = hoList(d, st), P = d.players || {}, A = d.assign || {};
   const nm = u => esc((P[own(u)] || {}).name || '?'), hit = u => esc(A[u] || '');
-  let el = $('hoTop'); if (!el) { el = document.createElement('div'); el.id = 'hoTop'; el.style.cssText = 'margin:0 0 10px;padding:10px 14px;border:2px solid #ff6b6b;border-radius:10px;background:#2a1014;color:#ffe2de;font-weight:700'; const top = $('evTitle').closest('.top'); (top || $('evTitle')).after(el); }
+  let el = $('hoTop'); if (!el) { el = document.createElement('div'); el.id = 'hoTop'; el.style.cssText = 'margin:0 0 10px;padding:10px 14px;border:2px solid #ff6b6b;border-radius:10px;background:#2a1014;color:#ffe2de;font-weight:700'; }
+  { const at = $('bdHead') || $('boardTitle'); if (at && el.nextElementSibling !== at) at.before(el); }   /* DW 12-20: the hit-offs box sits just above the scores */
   const nTxt = L.length === 1 ? 'ONE HIT-OFF GOING ON' : L.length + ' HIT-OFFS GOING ON';
   const h = !L.length ? '' : '<div style="font:800 22px Barlow Condensed,system-ui,sans-serif;color:#ff6b6b;letter-spacing:.5px">⚔ ' + nTxt + '</div>' + L.map(o => {
       const N = o.big ? BIG_SW : tbSw(o.lv), sw = q => (q.done ? 'done, ' + (q.sw | 0) + ' of ' + N + ' pitches' : (q.sw | 0) + ' of ' + N + ' pitches'), pt = q => PTS(q) + ' point' + (PTS(q) === 1 ? '' : 's');   /* DW 12-19: "the 0 should be 0 points and the 2/3 should be pitches" */
@@ -2785,7 +2786,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 291, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 294, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
