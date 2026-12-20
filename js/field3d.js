@@ -4908,7 +4908,7 @@ function sweBoardDraw(){ const B=SWE.board; if(!B) return; const g=B.g, Wc=B.c.w
   const bY=10*p+rH+p*1, bH=Hc-bY, vW=Wc*0.52;
   g.fillStyle='#0b0d10'; g.fillRect(0,bY,vW,bH); g.strokeStyle='#3c4148'; g.lineWidth=p*0.35; g.strokeRect(p*0.18,bY+p*0.18,vW-p*0.36,bH-p*0.36);
   try{ const vc=(typeof VB!=='undefined'&&VB.card)||null; if(vc&&vc.width){ const sw=vc.width*0.70, x0=p*0.45, y0=bY+p*0.45, w=vW-p*0.9, h=bH-p*0.9; g.drawImage(vc,0,0,sw,vc.height,x0,y0,w,h); } else ctFit(g,'DW\u2019S SLOWPITCH 27',vW/2,bY+bH/2,vW*0.8,bH*0.2,'bold','#ffffff'); }catch(e){}
-  const xB=vW+p*0.8, wB=Wc-xB; g.fillStyle='#1f5134'; g.fillRect(xB,bY,wB,bH); g.strokeStyle='#e8e2dc'; g.lineWidth=p*0.3; g.strokeRect(xB+p*0.2,bY+p*0.2,wB-p*0.4,bH-p*0.4);
+  const xB=vW+p*0.8, wB=Wc-xB; SWE.banUV=[xB/Wc,0,1,1-bY/Hc]; g.fillStyle='#1f5134'; g.fillRect(xB,bY,wB,bH); g.strokeStyle='#e8e2dc'; g.lineWidth=p*0.3; g.strokeRect(xB+p*0.2,bY+p*0.2,wB-p*0.4,bH-p*0.4);
   { const cx=xB+wB/2, ly=bY+bH*0.3, rh=bH*0.3, rw=rh*1.42; g.fillStyle='#ff0000'; g.beginPath(); g.roundRect?g.roundRect(cx-rw/2,ly-rh/2,rw,rh,rh*0.24):g.rect(cx-rw/2,ly-rh/2,rw,rh); g.fill();
     g.fillStyle='#fff'; g.beginPath(); g.moveTo(cx-rh*0.18,ly-rh*0.26); g.lineTo(cx+rh*0.3,ly); g.lineTo(cx-rh*0.18,ly+rh*0.26); g.closePath(); g.fill();
     ctFit(g,'SW48',cx,bY+bH*0.62,wB*0.86,bH*0.27,'900','#ffffff'); ctFit(g,'ON YOUTUBE',cx,bY+bH*0.84,wB*0.86,bH*0.15,'bold','#ffd23f'); }
@@ -4922,7 +4922,9 @@ function sweBoard(){ const S=SWE.brd, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=c.getCo
   for(let k=0;k<8;k++){ const s=-0.5+(k+0.5)/8, px=cx+ux*s*S.W+nx, py=cy+uy*s*S.W+ny; f65Ob(px,py,S.h0-0.4,S.h0+S.H+0.4,S.W/8+1.2,3.4,'metal','the scoreboard'); }
   SWE.board={c,g,t,p:PX*S.W/40}; window.__sweBoard=SWE.board;
   try{ const vc=rCanvas(1600,720); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('swe card',e); }   /* the batter card the other parks' video boards show; its picture side goes on the lower left screen */
-  sweBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) sweBoardDraw(); }catch(e){} },500); }
+  sweBoardDraw();
+  try{ const u=SWE.banUV||[0.53,0,1,0.3]; chZadd('sw48',face,u[0],u[1],u[2],u[3],null,null); chZadd('sweBoard',face,0,0,1,1,null,()=>c); }catch(e){}   /* DW 2026-12-20: click the SW48 banner = his YouTube channel; click the rest of the board = pop it out full size */
+  (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) sweBoardDraw(); }catch(e){} },500); }
 async function sweBuild(){ const r=mulberry(2027), glowTex=PARK.day?null:makeGlow(); await treesReady('grif');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(PARK.day?0x627d44:0x10160c); }catch(e){}
   { const grass=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#6a8a48',0.2,7))}); aubGround(-62,62,()=>0.3,()=>1200,0.05,grass,124,30); }   // the grass beyond the fence
