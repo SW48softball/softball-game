@@ -10,7 +10,15 @@
 <meta property="og:site_name" content="DW's Slowpitch 27">
 <meta property="og:title" content="DW's Slowpitch 27 - Online Home Run Derby">
 <meta property="og:description" content="Real players, real swings, real fields. Official Derby every night at 9 PM Eastern.">
-<meta property="og:image" content="img/og.jpg">
+<meta property="og:image" content="https://dwslowpitch.com/img/og.jpg">
+<meta property="og:url" content="https://dwslowpitch.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DW's Slowpitch 27 - Online Home Run Derby">
+<meta name="twitter:description" content="Real players, real swings, real fields. Official Derby every night at 9 PM Eastern.">
+<meta name="twitter:image" content="https://dwslowpitch.com/img/og.jpg">
+<link rel="canonical" href="https://dwslowpitch.com/">
+<meta name="theme-color" content="#07122b">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"DW's Slowpitch 27","url":"https://dwslowpitch.com/"},{"@type":"VideoGame","name":"DW's Slowpitch 27","url":"https://play.dwslowpitch.com/","description":"Online slowpitch softball Home Run Derby with real players and real swings. Official Derby every night at 9 PM Eastern.","genre":["Sports","Softball"],"gamePlatform":["Web browser","PC","iPhone","iPad"],"playMode":"MultiPlayer","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":["https://www.facebook.com/DWsSlowpitch27","https://www.youtube.com/@sw48"]}]}</script>
 <link rel="artifact-thumbnail" href="img/og.jpg">
 <link rel="icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,7 +31,7 @@
 <header id="top">
   <a class="brand" href="#home" aria-label="DW's Slowpitch 27 home"><span class="ball" aria-hidden="true"></span><span><small>DW's</small>SLOWPITCH <b>27</b></span></a>
   <nav class="scroll" aria-label="Sections">
-    <a href="#watch">Videos</a><a href="#leaders">Leaders</a><a href="#schedule">Schedule</a><a href="#rules">Rules</a><a href="#how">How to play</a><a href="#fields">Fields</a>
+    <a href="#watch">Videos</a><a href="#leaders">Leaders</a><a href="#schedule">Schedule</a><a href="#rules">Rules</a><a href="#how">How to play</a><a href="#fields">Fields</a><a href="#faq">FAQ</a>
   </nav>
   <a class="btn red sm" href="https://play.dwslowpitch.com/lobby/">Play now</a>
 </header>
@@ -72,6 +80,12 @@
     <div class="hrow"><h2>Leaders</h2><span class="live" id="liveTag"><i class="dot"></i> Live</span></div>
     <p class="intro" id="ldNote">Straight from the lobby. Wins count in events with 4 or more players.</p>
     <div class="ldGrid">
+      <article class="card daily">
+        <h3>Daily Challenge <small id="dcDay"></small></h3>
+        <p class="fine dcSub" id="dcSub">Same field, wind and pitches for everyone. One shot a day, double pitches.</p>
+        <ol class="lb" id="lbDaily"></ol>
+        <p class="fine">Take your shot in the lobby. A new challenge starts at midnight Eastern.</p>
+      </article>
       <article class="card">
         <div class="tabs" role="tablist" id="hrTabs"><button data-k="today" class="on">Today's HR</button><button data-k="week">This week's HR</button><button data-k="wins">Wins this week</button></div>
         <ol class="lb" id="lbHr"></ol>
@@ -87,9 +101,9 @@
         <p class="fine">From the latest 150 finished events.</p>
       </article>
       <article class="card">
-        <h3>9 PM Official Derby champions</h3>
+        <h3>Championship qualifiers</h3>
         <ol class="lb champs" id="lbChamps"></ol>
-        <p class="fine">Nightly 9 PM winners qualify for the Championship.</p>
+        <p class="fine">Every 9 PM Official Derby winner qualifies for the Championship on Feb 10, 2027.</p>
       </article>
     </div>
     <p class="fine" id="ldStamp"></p>
@@ -111,6 +125,8 @@
       <b>Wed, Feb 10, 2027</b>
       <span>9 PM Eastern</span>
       <div class="cd" id="cdChamp"><div><b>–</b><i>days</i></div><div><b>–</b><i>hours</i></div><div><b>–</b><i>min</i></div><div><b>–</b><i>sec</i></div></div>
+      <p class="qn" id="qCount">Qualified so far: –</p>
+      <a class="btn red sm" href="#leaders">See the qualifiers</a>
     </div>
   </div>
 </section>
@@ -194,6 +210,32 @@
   </div>
 </section>
 
+<section id="faq" class="band dark">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    <div class="rules faq">
+      <details><summary>Does it cost anything?</summary><ul><li>No. Make an account and play.</li></ul></details>
+      <details><summary>Can I play on my phone or iPad?</summary><ul><li>Yes. Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself. Links opened inside Facebook, Instagram or Messenger use their own browser, which can drop your sign-in.</li><li>On iPhone, use Share, then Add to Home Screen to play full screen. The iPhone video above shows how.</li><li>A computer gives the best picture and timing.</li></ul></details>
+      <details><summary>The game is choppy. What can I do?</summary><ul><li>Turn on <b>Use Light Graphics</b> (or Extra Light) in the lobby, on the left side.</li><li>On a computer, make sure graphics (hardware) acceleration is on in your browser settings, and close other tabs.</li><li>Click <b>Check my computer</b> in the lobby to see if your computer is ready.</li></ul></details>
+      <details><summary>How do ratings work?</summary><ul><li>Everyone starts at 1,500. Beat players rated above you and you gain more; lose to players rated below you and you drop more.</li><li>Official derbies move your Official rating. Derbies players make move your Unofficial rating. Practice and Hit Now don't count.</li></ul></details>
+      <details><summary>How do I qualify for the Championship?</summary><ul><li>Win any 9 PM Official Derby before Feb 10, 2027. The hourly Officials count toward your Official rating but don't qualify you.</li></ul></details>
+      <details><summary>I forgot my password.</summary><ul><li>Click <b>Sign in</b>, then <b>Forgot password</b>. Google sends you a reset email. We never see your password.</li></ul></details>
+      <details><summary>Something isn't working. Who do I tell?</summary><ul><li>Click <b>Report a problem</b> in the lobby and tell us what happened. Ideas go in the <b>Suggestion box</b>.</li></ul></details>
+      <details><summary>Are these real players?</summary><ul><li>Yes. Every hitter swings with his own real swing, filmed from behind the plate, used with permission.</li></ul></details>
+    </div>
+  </div>
+</section>
+
+<section class="band follow">
+  <div class="wrap fol">
+    <div><h2>Follow along</h2><p class="intro">Highlights, new fields, winners and game news.</p></div>
+    <div class="folBtns">
+      <a class="btn fb" href="https://www.facebook.com/DWsSlowpitch27">Facebook: DW's Slowpitch 27</a>
+      <a class="btn yt" href="https://www.youtube.com/@sw48">YouTube: SW48</a>
+    </div>
+  </div>
+</section>
+
 <section class="band red soon">
   <div class="wrap">
     <h2>Full game coming early 2027</h2>
@@ -209,12 +251,16 @@
     <div class="links">
       <a href="https://play.dwslowpitch.com/lobby/">Play</a>
       <a href="https://www.facebook.com/DWsSlowpitch27">Facebook</a>
+      <a href="https://www.youtube.com/@sw48">YouTube</a>
+      <a href="terms.html">Terms of use</a>
       <a href="privacy.html">Privacy policy</a>
       <a href="privacy.html#contact">Contact</a>
     </div>
     <p class="fine">Announcer voice: Brodie, powered by Runway. © 2026 DW's Slowpitch 27.</p>
   </div>
 </footer>
+
+<div id="cookie" class="cookie" hidden><p>We use cookies to keep you signed in and to show ads, including personalized ads from Google. <a href="privacy.html#cookies">Learn more</a></p><button type="button" id="cookieOk" class="btn red sm">OK</button></div>
 
 <script id="vidData" type="application/json">[
  {"id":"hype","tag":"Trailer","t":"Home Run Derby trailer","d":"The biggest bats in slowpitch, every hitter with his own real swing, and the Official Derby every night.","src":"media/hype.mp4","p":"img/p-hype.jpg","len":"1:31"},
