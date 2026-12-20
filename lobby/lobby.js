@@ -1588,6 +1588,7 @@ const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
 const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 74, 62, 73], arlington: [77, 63, 62, 58], euless: [77, 63, 62, 58], anaheim: [70, 65, 55, 62], saratoga: [65, 62, 50, 60], atlanta: [70, 69, 55, 62],
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
+const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HUM_DROP; WXC[k][3] -= HUM_FLOOR_DROP; }   /* DW 12-20: every field's default humidity 10 lower (same as game v708) */
 const PCITY = { swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
