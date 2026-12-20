@@ -12,7 +12,7 @@
     chatIn: 'Type a message to the players in this event.', chatGo: 'Send your message.',
     cKind: 'What kind of event.', cName: 'The event name everyone sees in the lobby.', cPwOn: 'Open to anyone, or only people who know the password.', cPw: 'The password players type to join.',
     cPitches: 'How many pitches each hitter gets a round.', cPer: 'How many hitters each player hits with.',
-    cFmt: 'Event type: compass, single or double elimination, Drop Down, round robin, Me vs You, or Round by Round Knockout.',
+    cFmt: 'Event type: Round by Round Knockout, single or double elimination, Drop Down, compass, round robin, 10 Outs, Timed, Class divisions, Daily Challenge, or Me vs You.',
     cSize: 'How many hitters the compass bracket holds. The first ones to join are in; you can start once it is full.',
     cCut2: 'How many top scores make round 2 (0 = no round 2).', cCutF: 'How many top scores make the finals (0 = no finals).',
     cPark: 'The field everyone hits at.', cBall: 'The softball everyone hits.', cPitcher: 'Who pitches to every hitter.',

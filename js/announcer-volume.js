@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=691'.slice(2); window.__gameVer=V;
+(function(){ const V='v=693'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -64,7 +64,8 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
       BR.cur={nodes,out}; BR.curProt=!!it.prot; const ms=(t-a.currentTime)*1000; BR.endsAt=performance.now()+ms;
       nodes[nodes.length-1].onended=()=>{ if(g!==BR.gen) return; BR.cur=null; BR.curProt=false; playNext(); }; }); }
   BR.__next=()=>playNext();   /* for tests */
-  BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
+  BR.addKeys=a=>{ (a||[]).forEach(k=>KEYS.add(k)); };   /* formats 2026-12-20 */
+  BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){} BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
   BR.stop=()=>{ const keepQ=BR.q.filter(x=>x.prot); BR.q.length=0; keepQ.forEach(x=>BR.q.push(x)); if(BR.cur && BR.curProt) return;   /* hrfinish 2026-12-14 (DW): a queued home run call (Off the batter's eye! Projected NNN feet) survives a cut too */   /* a live home run call is never cut off: what comes next waits for it */
     BR.gen++; if(BR.cur && BR.cur.nodes){ BR.cur.nodes.forEach(n=>{ try{ n.onended=null; n.stop(); }catch(e){} }); } BR.cur=null; BR.curProt=false; BR.endsAt=0; if(BR.q.length){ BR.cur={pending:1}; playNext(); } };
   BR.busy=()=>!!BR.cur || BR.q.length>0;
@@ -122,7 +123,7 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
   const HR_C=['hr_c_1','hr_c_2','hr_c_3'], HR_X=['hr_x_1','hr_x_2','hr_x_3','hr_x_4'];
   const HR_C_T=['Home run.',"That one's gone.",'Over the fence.'], HR_X_T=['Way back... and gone!','Get up... gone! That ball is out of here!','He crushed that one! Goodbye!','That ball is gone! See ya!'];
   window.__brHR=function(fl,tc){ try{ if(!derby() || !fl || !fl.hr || fl.foul) return; const D=window.__DB; if(!D||!D.on||!D.st||D.st.over) return;
-      let carry=0; try{ const g=window.FIELD3D.simulate(fl.ev,fl.la,fl.spray,true); carry=g&&g.landed?g.landed.dist:0; }catch(e){} if(!carry) carry=window.__lastCarry||0;
+      let carry=0; try{ const g=window.FIELD3D.simulate(fl.ev,fl.la,fl.spray,true,fl.wind?fl.wind[0]:undefined,fl.wind?fl.wind[1]:undefined,fl.opts||{}); carry=g&&g.landed?g.landed.dist:0;   /* bigcrack 2026-12-20: with backspin, like the shown distance */ }catch(e){} if(!carry) carry=window.__lastCarry||0;
       /* DW 2026-12-07: home runs in a row (any other swing resets it); 3+ in a row = excited */
       let stk=1; try{ const d=D.st, p=d.list[d.i], sw=p.sw|0; if(BR.stk && BR.stk.d===d && BR.stk.p===p.name && sw===BR.stk.sw+1) stk=BR.stk.n+1; BR.stk={d,p:p.name,sw,n:stk}; }catch(e){}
       const long=carry>=420, lead=BR.lead(); const ex=long||lead||stk>=3; fl.__brX=ex; fl.__brLead=lead; fl.__brStk=stk; fl.__brLive=true; BR.liveFl=fl;
@@ -183,7 +184,8 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
   BR.gplay=function(u){ const it=BR.gmap(u.__orig||u.text); if(!it.length) return false; BR.mood=false;   /* brall: always Brodie (and the computer voice only for words he has no clip for) */
     it.forEach(x=>BR.q.push({keys:x.keys,text:x.text})); if(!BR.cur){ BR.cur={pending:1}; playNext(); } return true; };
   if(SS){
-    SS.speak=function(u){ try{ if(!derby() && u && !u.__br && BR.active() && BR.gplay(u)) return; }catch(e){ console.error('brodie game',e); }
+    SS.speak=function(u){ try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){}   /* formats 2026-12-20 (DW): Timed rounds = Brodie only says Start now, Homer, the countdown and Time */
+      try{ if(!derby() && u && !u.__br && BR.active() && BR.gplay(u)) return; }catch(e){ console.error('brodie game',e); }
       try{ if(derby() && window.__dbReal && u && !u.__br && BR.active() && window.__dbCallRe && window.__dbCallRe.test(String(u.__orig||u.text||''))){ const it=BR.gmap(u.__orig||u.text).filter(x=>x.keys.length); if(it.length){ BR.mood=false; it.forEach(x=>BR.q.push({keys:x.keys,text:x.text})); if(!BR.cur){ BR.cur={pending:1}; playNext(); } } return; } }catch(e){ console.error('brodie real',e); }   /* realpitch 2026-12-19: Hit Now real pitching uses his game pitch calls; a sentence with no Brodie clip is skipped, never the browser voice (DW rule 12-19) */
       try{ if(derby() && u && !u.__br){ let text=String(u.__orig||u.text||'').replace(/(Projected )?(\d+) feet\.\s*/g,(m0,p0,n0)=>+n0<300?'':m0).trim(); const fl=window.__lastFl;   /* DW: never a distance under 300 ft */
           const landing=HRW.test(text) && fl && fl.__brLive && !fl.__brLanded && /feet|Moneyball|points|Off the|Over|Into the/.test(text);
