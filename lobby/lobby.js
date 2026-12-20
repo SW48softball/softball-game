@@ -3454,3 +3454,9 @@ __lbEvery(async () => { if (HRK.busy || !me || !me.uid || !me.name || playing ||
       console.log('hourly keeper: took over', eid);
       if (!cur || cur.eid !== eid) { toast('⏰ You are keeping "' + (e.name || 'the hourly derby') + '" moving: stay on this page until the champion is crowned (a minute or two).'); await openEvent(eid); }
     } catch (x) { console.warn('hourly keeper', eid, x && x.message); } finally { HRK.busy = false; } } }, 5000);
+
+/* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
+   Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel' }; let downOn = null;
+  document.addEventListener('mousedown', e => { downOn = e.target; }, true);
+  document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
