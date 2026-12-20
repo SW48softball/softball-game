@@ -60,7 +60,11 @@ const BIG_SW = 5, bigDE = cp => !!(cp && cp.kind === 'double' && (cp.seeds || []
 const tbN = st => st && st.tb ? (st.tb.big ? BIG_SW : tbSw(st.tb.level)) : 0, tbTxt = st => st && st.tb && st.tb.big ? BIG_SW + ' pitches with a moneyball' : swTxt(st && st.tb ? st.tb.level : 1);
 /* DW 2026-12-10 event types. Every head-to-head type runs on the bracket engine (state fmt 'compass' + cp.kind); 'rounds' = Round by Round Knockout */
 const isBr = f => !!f && f !== 'rounds';
-const FMT_NOTE = { compass: 'Head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place. The first hitters to join fill the bracket; you can start once it is full.',
+/* DW 12-20: 10 Outs, Timed, Class divisions and Daily Challenge are in the Event type list too. The first three are Round by Round Knockout
+   with that rule (they set the Each turn / Class division boxes); King of the Hill left the list (DW). Daily Challenge is its own lobby button (#dcBtn), pulsing until today's shot is taken. */
+const FMT_ALIAS = { o10: 'rounds', timed: 'rounds', cls: 'rounds' };
+const fmtV = () => { const v = $('cFmt').value; return FMT_ALIAS[v] || v; };
+const FMT_NOTE = { o10: 'Round by Round Knockout where each turn lasts 10 outs: any swing that isn\'t a homer is an out.', timed: 'Round by Round Knockout on the clock. Pick the clock (2 to 5 minutes) in the Each turn box.', cls: 'Round by Round Knockout for one class. Pick Major, AA or A in the Class division box above the hitters.', compass: 'Head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place. The first hitters to join fill the bracket; you can start once it is full.',
   single: 'Head to head. Lose once and you are out. Takes however many join by the start (byes when the count is not 4, 8, 16...).',
   double: 'Head to head. Lose twice and you are out: first loss drops you to the losers bracket. The losers-bracket winner has to beat the winners-bracket champ twice.',
   drop: 'Head to head. Everyone starts in the Championship bracket; whoever loses his first game drops to the Consolation bracket.',
@@ -370,7 +374,11 @@ $('newEv').onclick = (clk) => {
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
   $('cSize').value = LS('sbLobbySize') || '8'; $('cAuto').value = '0';
-  $('cFmt').onchange = () => { const f = $('cFmt').value; show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
+  let fmtPrev = 'rounds'; $('cFmt').onchange = () => { const raw = $('cFmt').value;
+    if (raw === 'o10' && $('cTurn')) { $('cTurn').value = 'o10'; $('cTurn').onchange && $('cTurn').onchange(); }
+    if (raw === 'timed' && $('cTurn') && !/^t/.test($('cTurn').value)) { $('cTurn').value = 't180'; $('cTurn').onchange && $('cTurn').onchange(); }
+    if (raw === 'cls' && $('cCls') && !$('cCls').value) { $('cCls').value = 'Major'; $('cCls').onchange && $('cCls').onchange(); }
+    fmtPrev = raw; const f = fmtV(); show('cCutRow', f === 'rounds'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[raw] || FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = LS('sbLobbyHitPick') === 'draft' ? 'draft' : 'random'; $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; } { let cs = null; try { cs = JSON.parse(LS('sbLobbyCuts') || 'null'); } catch (e) { } if (!Array.isArray(cs)) { const c2 = parseInt(LS('sbLobbyCut2')) || 4, cf = parseInt(LS('sbLobbyCutF')) || 2; cs = [c2, cf]; } $('cRounds').value = String(Math.min(6, Math.max(2, cs.length + 1))); cutsDraw(cs); }
   $('cFmt').onchange(); $('cMac').onchange();
   $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = me.name + (k === 'bp' ? "'s Batting Practice" : k === 'psb' ? "'s Pitching Sandbox" : "'s Derby"); }; $('cKind').onchange();
@@ -407,7 +415,7 @@ $('cGo').onclick = async () => {
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
-    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
     show('mCreate', false);
     await openEvent(eid, true);
   } catch (e) { $('cErr').textContent = 'Could not create it: ' + e.message; }
@@ -2031,7 +2039,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
     await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
     const old = d.config || {}, os = old.setup || {}, ns = setup || {};
-    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: cutsVal(), cut2, cutF, mac: $('cMac').checked, macBy: $('cMacBy').value, setup: { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd }, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), { ...old, hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: cutsVal(), cut2, cutF, mac: $('cMac').checked, macBy: $('cMacBy').value, setup: { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd }, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value });
     LS('sbLobbyHitters', JSON.stringify(hitters));
     show('mCreate', false); editEid = null;
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
@@ -2889,7 +2897,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 318, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 319, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3385,7 +3393,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
   const balls = OPTS.balls.map(([v, t]) => [v, BSHORT(t)]);
   const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
-  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy').map(o => [o.value, o.value === 'rounds' ? 'Rounds (half cut, final 4)' : o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
+  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy' && !FMT_ALIAS[o.value]).map(o => [o.value, o.value === 'rounds' ? 'Rounds (half cut, final 4)' : o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
   const pits = [4, 5, 8, 10, 12, 15, 20].map(v => [v, v + ' pitches']).concat([['o10', '10 Outs'], ['t120', '2-min clock'], ['t180', '3-min clock'], ['t240', '4-min clock'], ['t300', '5-min clock']]), mphs = [5, 10, 15, 20].map(v => [v, v + ' mph']);
   const wOf = st => st.wind === 'rand' ? 'rand' : (!st.dir || st.dir === 'calm' || !st.mph) ? 'calm' : st.dir;
   const sel = (k, h, list, v, w, tip) => '<select data-k="' + k + '" data-h="' + h + '" style="width:' + w + 'px;padding:4px 6px;font-size:13px" title="' + tip + '">' + O(list, v) + '</select>';
@@ -3443,7 +3451,7 @@ async function hrSlotSave(name, hitters, pitches, setup) {
   if (!name) { $('cErr').textContent = 'Give the slot a name.'; return; } if (badWords(name)) { $('cErr').textContent = 'Please keep rude words out of the name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {};
-  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: $('cFmt').value, size: $('cFmt').value === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
+  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
   hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
 ['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
 
@@ -3501,7 +3509,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
     (mine ? '<div style="font-size:14px;margin-bottom:6px">Your shot: <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b> (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
-      : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take today\'s shot</button>') +
+      : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + esc(r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>'); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
   const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid;
@@ -3533,3 +3541,12 @@ __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visib
 (function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel' }; let downOn = null;
   document.addEventListener('mousedown', e => { downOn = e.target; }, true);
   document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
+
+/* DW 12-20: "Daily Challenge will just be a button in the lobby that pulses if they have not taken today's challenge" */
+(function () { const b = $('dcBtn'); if (!b) return;
+  b.onclick = () => { const P = dcPlan(), mine = P && DC.day === P.day && DC.rows && me && DC.rows[me.uid];
+    if (mine) { try { lbLdK = 'daily'; lbLdDraw(); const c = $('lbLdC'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } toast('You already took today\'s shot: ' + (mine.pts | 0) + ' points. A new Daily Challenge starts at midnight Eastern.'); return; }
+    dcGo(); };
+  const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; const loaded = DC.day === P.day && DC.rows, took = !!(loaded && me && DC.rows[me.uid]);
+    b.classList.toggle('dcPulse', !!loaded && !took); b.classList.toggle('dcDone', took); b.textContent = took ? '📅 DAILY CHALLENGE ✓' : '📅 DAILY CHALLENGE'; };
+  __lbEvery(sync, 2000); setTimeout(sync, 1500); })();
