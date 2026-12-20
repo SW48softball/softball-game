@@ -479,7 +479,7 @@ function rulesHtml(cfg, ev, sos) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of schedule: the average rating of the players in this event">SOS ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -506,11 +506,12 @@ function drawEvent0() {
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
     const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
     for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (st.tb.big ? ' (then the longest home run)' : st.tb.level > 1 ? ' (sudden death)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (st.tb.big ? ' (then the longest home run)' : st.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
-  $('boardTitle').textContent = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';
+  { const sof = sosOf(Object.keys((cur.data || {}).realPlayers || (cur.data || {}).players || {}), !!ev.official), t = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
+    const h = esc(t) + (sof ? ' <span title="Strength of Field: the average rating of the hitters in this event" style="font-size:15px;color:var(--gold);cursor:help">SOF ' + sof + '</span>' : ''); if ($('boardTitle').innerHTML !== h) $('boardTitle').innerHTML = h; }
   const cpMode = st.fmt === 'compass' && !st.mac, wOK = canWatch() && st.status === 'hitting' && ev.status === 'running';   /* hostwatch */
   const pitchesNow = st.tb ? tbN(st) : (cfg.pitches || 10);
   const bCut = !cpMode && !st.mac && r >= 0 && ev.status !== 'done' ? (() => { const pl = st.plan || []; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })() : 0, bAlive = rows.filter(x => x.alive && !x.head).length;   /* DW 2026-12-16: cut line */
@@ -2073,7 +2074,7 @@ function drawDraft(d, isHost, players) {
       : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter below</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
       /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
-      + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + (((d.config || {}).hitters) || []).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [...(((d.config || {}).hitters) || [])].sort((a, b) => a.localeCompare(b)).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
           return by ? '<button disabled title="' + esc(h) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(h) + '</button>'
             : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? ' title="Pick ' + esc(h) + '"' : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + esc(h) + '</button>'; }).join('') + '</div>')
     + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
@@ -2756,7 +2757,7 @@ async function histOpen(u, n) {
     if (histOpen.tok !== tok) return;
     const wins = evs.filter(e => e.p === 1 && e.N >= 4).length, hrs = evs.reduce((a, e) => a + e.hr, 0);
     $('mHistTop').innerHTML += '<br>' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · ' + wins + ' win' + (wins === 1 ? '' : 's') + ' (events with 4+ players) · ' + hrs + ' home runs';
-    $('mHistB').innerHTML = '<table style="width:100%"><thead><tr><th>Date</th><th>Event</th><th class="n" title="Finishing place">Place</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Strength of schedule: the average rating of the players in that event, before it started">SOS</th><th class="n" title="Rating gained or lost in this event">Rating</th></tr></thead><tbody>' +
+    $('mHistB').innerHTML = '<table style="width:100%"><thead><tr><th>Date</th><th>Event</th><th class="n" title="Finishing place">Place</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Strength of Field: the average rating of the hitters in that event, before it started">SOF</th><th class="n" title="Rating gained or lost in this event">Rating</th></tr></thead><tbody>' +
       evs.map((e, i) => { const d = ds[i], dd = d == null ? '<span class="muted" title="Not shown (password event or not rated)">–</span>' : '<b style="color:' + (d > 0 ? '#5fd38a' : d < 0 ? '#ff6b6b' : '#ccc') + '">' + (d > 0 ? '+' : '') + Math.round(d) + '</b>';
         return '<tr' + (e.p === 1 ? ' style="background:rgba(255,209,58,.1)"' : '') + '><td style="white-space:nowrap">' + esc(ET(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' ' + esc(ET(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</td><td>' + (e.off ? '🏆 ' : '') + esc(e.name) + '</td><td class="n">' + (e.p && e.p < 999 ? (e.p === 1 ? '🥇 ' : '') + ORD(e.p) + ' of ' + e.N : '–') + '</td><td class="n">' + e.hr + '</td><td class="n">' + (e.hr ? Math.round(e.hd / e.hr) : '–') + '</td><td class="n">' + (sv[i] ? sv[i] : '–') + '</td><td class="n">' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
   } catch (er) { if (histOpen.tok === tok) $('mHistB').innerHTML = '<div class="muted">Could not load the history: ' + esc(er.message || String(er)) + '</div>'; }
