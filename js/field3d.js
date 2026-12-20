@@ -3777,11 +3777,32 @@ function f65Scoreboard(a0,a1,h0,h1){ const N=24, pos=[], uv=[], idx=[]; let w=0,
 function f65Door(a,w,h){ const c=rCanvas(256,240), g=c.getContext('2d'); g.fillStyle='#2f5948'; g.fillRect(0,0,256,240); g.fillStyle='#24463a'; for(let y=8;y<240;y+=18) g.fillRect(0,y,256,3); g.strokeStyle='#1a3329'; g.lineWidth=10; g.strokeRect(5,5,246,230);
   const t=rTex(c,{rep:false}), m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   const [x,y]=f65P(a,F65.R(a)-0.3); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); }
-function f65Clock(a){ const r=F65.R(a)+F65.dep(a)-6, base=F65.back(a)-6, [x,y]=f65P(a,r), green=new THREE.MeshLambertMaterial({color:0x33594a});
-  f65Box(x,y,0,34,10,base+22,green); f65Ob(x,y,base,base+22,34,10,'concrete','the clock tower'); { const [cx,cy]=f65P(a,r-5.2); f65Ob(cx,cy,base+6.5,base+19.5,13,1.2,'gong','the clock',{disk:[base+13,6.5]}); } const c=rCanvas(256,256), g=c.getContext('2d'); g.fillStyle='#f3f1e8'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.strokeStyle='#222'; g.lineWidth=8; g.stroke();
-  g.fillStyle='#111'; for(let k=0;k<12;k++){ const t=k*Math.PI/6; g.fillRect(128+Math.sin(t)*104-4,128-Math.cos(t)*104-8,8,16); }
-  g.lineCap='round'; g.lineWidth=10; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(4.4)*60,128-Math.cos(4.4)*60); g.stroke(); g.lineWidth=6; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.sin(0.5)*96,128-Math.cos(0.5)*96); g.stroke();
-  const [cx,cy]=f65P(a,r-5.2); const m=new THREE.Mesh(new THREE.CircleGeometry(6.5,48),new THREE.MeshBasicMaterial({map:rTex(c,{rep:false})})); m.position.copy(W(cx,cy,base+13)); m.lookAt(W(0,0,base+13)); scene.add(m); }
+function f65Clock(a){ const r=F65.R(a)+F65.dep(a)-6, base=F65.back(a)-6, [x,y]=f65P(a,r), H=base+22;
+  /* clockreal 2026-12-20 (DW "the clock looks too fake"): weathered green board housing with a cap and trim, a raised metal bezel, an aged cream face, 3D hands, glass; lit softly like the night scene */
+  const wt=f65Wood().map.clone(); wt.needsUpdate=true; wt.repeat.set(34/16,H/16); const green=new THREE.MeshLambertMaterial({map:wt,color:0xb4c8bc,emissive:0x07130d});
+  const trim=new THREE.MeshLambertMaterial({color:0x223f33,emissive:0x050c09});
+  f65Box(x,y,0,34,10,H,green); f65Box(x,y,H,36,12,1.2,trim); f65Box(x,y,H-3.2,34.6,10.6,0.7,trim);   // housing, cap, trim band
+  f65Ob(x,y,base,base+22,34,10,'concrete','the clock tower'); { const [cx,cy]=f65P(a,r-5.2); f65Ob(cx,cy,base+6.5,base+19.5,13,1.2,'gong','the clock',{disk:[base+13,6.5]}); }
+  const S=1024, c=rCanvas(S,S), g=c.getContext('2d'), rr=mulberry(1912), C=S/2;
+  { const gr=g.createRadialGradient(C*0.85,C*0.8,20,C,C,C); gr.addColorStop(0,'#f2ead3'); gr.addColorStop(0.7,'#e6dabb'); gr.addColorStop(1,'#cbbb93'); g.fillStyle=gr; g.fillRect(0,0,S,S); }   // aged, yellowed enamel
+  for(let k=0;k<9000;k++){ const v=rr()-0.5; g.fillStyle=`rgba(${v>0?255:70},${v>0?250:55},${v>0?235:30},${Math.abs(v)*0.07})`; g.fillRect(rr()*S,rr()*S,1+rr()*3,1+rr()*3); }   // speckle
+  for(let k=0;k<40;k++){ const x0=rr()*S, w=2+rr()*10, L=S*(0.15+rr()*0.5); const gr=g.createLinearGradient(0,0,0,L); gr.addColorStop(0,'rgba(90,70,40,.10)'); gr.addColorStop(1,'rgba(90,70,40,0)'); g.fillStyle=gr; g.fillRect(x0,0,w,L); }   // rain streaks from the top
+  { const gr=g.createRadialGradient(C,C,C*0.6,C,C,C); gr.addColorStop(0,'rgba(60,45,25,0)'); gr.addColorStop(1,'rgba(60,45,25,.35)'); g.fillStyle=gr; g.fillRect(0,0,S,S); }   // grime at the rim
+  g.strokeStyle='rgba(25,22,18,.85)'; g.lineWidth=6; g.beginPath(); g.arc(C,C,C*0.90,0,Math.PI*2); g.stroke(); g.lineWidth=3; g.beginPath(); g.arc(C,C,C*0.78,0,Math.PI*2); g.stroke();
+  g.fillStyle='#1a1814'; for(let k=0;k<60;k++){ const t=k*Math.PI/30, big=k%5===0; g.save(); g.translate(C+Math.sin(t)*C*(big?0.775:0.84),C-Math.cos(t)*C*(big?0.775:0.84)); g.rotate(t); if(big) g.fillRect(-15,-58,30,116); else g.fillRect(-4,-22,8,44); g.restore(); }   // bold hour bars, minute ticks
+  const hA=(8+5/60)*Math.PI/6, mA=5*Math.PI/30;   // 8:05, a night game
+  g.save(); g.filter='blur(10px)'; g.fillStyle='rgba(30,22,10,.35)'; g.lineCap='round'; g.strokeStyle='rgba(30,22,10,.35)'; for(const [ang,L,w] of [[hA,0.5,34],[mA,0.74,22]]){ g.lineWidth=w; g.beginPath(); g.moveTo(C+14,C+20); g.lineTo(C+14+Math.sin(ang)*C*L,C+20-Math.cos(ang)*C*L); g.stroke(); } g.restore();   // the hands' soft shadow on the face
+  const ft=rTex(c,{rep:false}); ft.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const [cx,cy]=f65P(a,r-5.2), grp=new THREE.Group(); grp.position.copy(W(cx,cy,base+13)); grp.lookAt(W(0,0,base+13)); scene.add(grp);
+  const face=new THREE.Mesh(new THREE.CircleGeometry(6.5,64),new THREE.MeshLambertMaterial({map:ft,emissive:0xfff2d8,emissiveMap:ft,emissiveIntensity:0.55})); grp.add(face);
+  const metal=new THREE.MeshPhongMaterial({color:0x2b2a27,specular:0x6a655a,shininess:40,emissive:0x0a0908});
+  const bez=new THREE.Mesh(new THREE.TorusGeometry(6.75,0.42,14,72),metal); bez.position.z=0.25; grp.add(bez);
+  { const ring=new THREE.Mesh(new THREE.RingGeometry(6.5,7.6,72),new THREE.MeshLambertMaterial({color:0x1d3a2e,emissive:0x040a07})); ring.position.z=0.02; grp.add(ring); }   // backing plate
+  const handM=new THREE.MeshPhongMaterial({color:0x121110,specular:0x333333,shininess:20});
+  for(const [ang,L,w,z] of [[hA,3.2,0.42,0.12],[mA,4.8,0.26,0.2]]){ const geo=new THREE.BoxGeometry(w,L,0.08); geo.translate(0,L/2-0.6,0); const m=new THREE.Mesh(geo,handM); m.position.z=z; m.rotation.z=-ang; grp.add(m); }
+  { const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.2,16),handM); cap.rotation.x=Math.PI/2; cap.position.z=0.28; grp.add(cap); }
+  { const gc=rCanvas(256,256), gg=gc.getContext('2d'), gr=gg.createLinearGradient(40,20,200,230); gr.addColorStop(0,'rgba(255,255,255,.20)'); gr.addColorStop(0.35,'rgba(255,255,255,.04)'); gr.addColorStop(0.6,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(255,255,255,.06)'); gg.fillStyle=gr; gg.fillRect(0,0,256,256);
+    const glass=new THREE.Mesh(new THREE.CircleGeometry(6.55,64),new THREE.MeshBasicMaterial({map:rTex(gc,{rep:false}),transparent:true,depthWrite:false})); glass.position.z=0.34; grp.add(glass); } }
 /* foul-line grandstands: along the low walls, both sides, with a roof over the back */
 function f65FoulStand(s,crowd){ const P0=s<0?WALLS.left[WALLS.left.length-1]:WALLS.right[0], P1=s<0?WALLS.left[0]:WALLS.right[WALLS.right.length-1], L=Math.hypot(P1[0]-P0[0],P1[1]-P0[1])+60;
   const u=[(P1[0]-P0[0])/(L-60),(P1[1]-P0[1])/(L-60)], n=[s*u[1],-s*u[0]], F=F65.foul, pos=[], uv=[], idx=[], NA=24, M=6;   // n points away from the field
