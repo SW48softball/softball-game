@@ -1191,7 +1191,7 @@ function crackOut(a){ if(!__crackTouch) return a.destination;
 function playCrackHit(bb){ let carry=0;
   try{ const F=window.FIELD3D; if(F && F.simulate){ const o={spin:bb.spin||0,cut:bb.cut||0}, gc=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,o), c=gc&&gc.landed?gc.landed.dist:0;
       if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
-  try{ const F=window.FIELD3D; if(F && F.simulate){ const g=F.simulate(bb.ev,bb.la,bb.spray,true); carry=g&&g.landed?g.landed.dist:0; } }catch(e){}
+  try{ const F=window.FIELD3D; if(F && F.simulate){ const g=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,{spin:bb.spin||0,cut:bb.cut||0}); carry=g&&g.landed?g.landed.dist:0; } }catch(e){}   /* bigcrack 2026-12-20 (DW2 "the cool crack never happened"): 420+ is measured like the distance the game shows, WITH the hitter's backspin; the no-spin carry almost never reached 420, so the big crack and big cheer had stopped playing */
   window.__lastCarry=carry;
   if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
