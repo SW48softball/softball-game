@@ -181,6 +181,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #newHint{margin:8px 0 6px;padding:8px 12px;border:2px solid #ffd13a;border-radius:10px;background:rgba(255,209,58,.12);color:#ffe27a;font-weight:700;text-align:center;animation:hitPulse 1.6s ease-in-out infinite}
 @keyframes hitPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,209,58,.7)}50%{transform:scale(1.08);box-shadow:0 0 0 12px rgba(255,209,58,0)}}
 #hrPrac.hitNow{background:#1f7a3a;color:#fff;border-color:#3fbf6a;font-weight:800}
+#tgPlay{background:linear-gradient(135deg,#ff2bd6,#7b2bff 55%,#1fb6ff);color:#fff;border-color:#ffd400;font-weight:800}   /* tsmash 2026-12-19 */
 #pracCount{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:45;background:rgba(7,11,17,.88);border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:5px 14px;font:700 16px Barlow,sans-serif;pointer-events:none;white-space:nowrap}
 #pracCount b{color:var(--gold)}
 
@@ -310,7 +311,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     </div>
     <div class="card lbMid">
       <div id="lbCards" style="display:none;margin-bottom:12px"><div id="lbCardRot"></div><div id="lbCardAd" style="display:none;margin-top:8px"></div></div>   <!-- DW 12-20: banner spot (Lobby cards from the Moderators panel) -->
-      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button></div>
+      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button id="tgPlay" class="bigBtn" title="Target Smash (Kids): knock down giant monsters behind the fence for points. Just for fun: Hit Now practice only, the points never count in any derby, stats or ratings.">🎯 TARGET SMASH</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
       

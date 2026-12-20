@@ -19,7 +19,9 @@
     ["across from left to right.","ph_w_across_from_left_to_right"],["across from right to left.","ph_w_across_from_right_to_left"],
     ["in from left, toward the 1st base dugout.","ph_w_in_from_left_toward_the_first_base_dugout"],["in from right, toward the 3rd base dugout.","ph_w_in_from_right_toward_the_third_base_dugout"],
     ["in from left.","ph_w_in_from_left"],["in from right.","ph_w_in_from_right"],["in from left center.","ph_w_in_from_left_center"],
-    ["in from right center.","ph_w_in_from_right_center"],["in from center.","ph_w_in_from_center"]
+    ["in from right center.","ph_w_in_from_right_center"],["in from center.","ph_w_in_from_center"],
+    /* tsmash 2026-12-19: Target Smash calls */
+    ["Down goes the monster truck!","tg_truck"],["Down goes the shark!","tg_shark"],["Down goes the T-rex!","tg_trex"],["Down goes the robot!","tg_robot"],["Down goes the kraken!","tg_kraken"],["Down goes the six seven sign!","tg_67"],["Down goes the yeti!","tg_yeti"],["Down goes the volcano!","tg_volcano"],["Down goes the slime monster!","tg_slime"],["Down goes the ninja!","tg_ninja"],["Down goes the zombie!","tg_zombie"],["Down goes the game controller!","tg_controller"],["Down goes the pizza!","tg_pizza"],["Down goes the rocket!","tg_rocket"],["Down goes the UFO!","tg_ufo"],["Down goes the dragon!","tg_dragon"],["Down goes the golden bullseye!","tg_gold"],["Down goes the 10 point target!","tg_b10"],["Down goes the 25 point target!","tg_b25"],["Down goes the 50 point target!","tg_b50"],["Down goes the 100 point target!","tg_b100"],["10 points!","tgp_10"],["25 points!","tgp_25"],["50 points!","tgp_50"],["67 points!","tgp_67"],["75 points!","tgp_75"],["100 points!","tgp_100"],["150 points!","tgp_150"],["200 points!","tgp_200"],["250 points!","tgp_250"],["The mystery box!","tg_box"],["Home run, but no target.","tg_none"],["All the targets are down! Plus one hundred!","tg_clear"],["Here comes a new set of targets!","tg_newset"]
   ];
   window.__BR_PH=PH;
   window.__BR_PH_KEYS=PH.map(function(x){ return x[1]; });
