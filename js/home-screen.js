@@ -574,7 +574,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
     else if(e.key==='Escape' && document.getElementById('keyGuide')){ toggle(false); e.stopImmediatePropagation(); } },true);
   window.__keyGuide=toggle; })();
 /* ball_choice_2026-11-24 */
-window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'');   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
+window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
 (function(){ const sortSel=sel=>{ if(!sel||sel.__sorted) return; const v=sel.value; [...sel.options].sort((a,b)=>a.textContent.localeCompare(b.textContent,undefined,{sensitivity:'base'})).forEach(o=>sel.appendChild(o)); sel.value=v; sel.__sorted=1; };
   sortSel(document.getElementById('selPark'));
   let n=0; (function fs(){ try{ const f=document.getElementById('field3d'), r=f&&f.shadowRoot; const sp=r&&r.getElementById('selPark'); if(sp) sortSel(sp); else if(n++<40) setTimeout(fs,500); }catch(e){} })();
@@ -1169,7 +1169,7 @@ window.__dbAdv=function(d){ try{ if(!d||d.over) return null; { const L=window.__
   if(f==='teams') return null;
   const pl=d.plan||[]; if(!(d.round<pl.length-1)) return null; const n=pl[d.round+1]|0; if(n<1) return null; const fin=d.round+1===pl.length-1, W=['','one','two','three','four','five','six'];
   return {txt:'Top '+n+' make '+(fin?'the finals':'round '+(d.round+2)), say:(n===1?'The top hitter makes ':'The top '+n+' make ')+(fin?'the finals':'round '+(W[d.round+2]||(d.round+2)))+'.'}; }catch(e){ return null; } };
-window.__dbBallSay=function(){ try{ const B=window.ballP&&window.ballP(); if(!B||!B.name) return ''; return 'This derby uses the '+String(B.name).replace(/\s*\(.*\)\s*$/,'')+' ball.'; }catch(e){ return ''; } };
+window.__dbBallSay=function(){ try{ const B=window.ballP&&window.ballP(); if(!B||!B.name) return ''; const nm=String(B.name).replace(/\s*\(.*\)\s*$/,''); return B.cor?'This derby uses the '+nm+' ball. '+String(B.cor).replace('.','')+' core, '+B.comp+' compression.':'This derby uses the '+nm+' ball.';   /* ballspec 2026-12-20 (DW): Brodie says the COR and compression too (one clip, ballspec_<ball>) */ }catch(e){ return ''; } };
 { const _hAdv=dbHud; dbHud=function(){ const r=_hAdv.apply(this,arguments); try{ const h=document.getElementById('derbyHud'), a=window.__dbAdv(DB.st); if(h){ let el=h.querySelector('.dbAdv'); if(a){ if(!el){ el=document.createElement('div'); el.className='dbAdv'; el.style.cssText='margin:2px 0;color:#ffd23f;font-weight:700'; const w=h.querySelector('.dbWind'), t=h.querySelector('h3'); if(w) w.after(el); else if(t) t.after(el); else h.prepend(el); } el.textContent=a.txt; } else if(el) el.remove(); } }catch(e){} return r; }; }
 { let seen=0; const lbStale=()=>{ try{ const P=window.parent; return P!==window && typeof P.__lbKey==='function' && window.__lbSet!==P.__lbKey(); }catch(e){ return false; } };
   __every(()=>{ try{ const d=DB.st; if(!DB.on||!d||d.annAdv||d.over) return; if(d.round!==0||d.i!==0||(d.list[0]&&(d.list[0].sw|0)>0)){ d.annAdv=1; return; }
