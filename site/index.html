@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW's Slowpitch 27 - Online Home Run Derby</title>
+<meta name="claude:search" content="The home page of DW's Slowpitch 27, an online slowpitch softball Home Run Derby game. Visitors watch the trailer and how-to videos, see live leaderboards, read the derby rules and schedule, browse the fields and click through to play. Dark navy sports site with red and white, like a TV broadcast home page.">
+<meta name="description" content="DW's Slowpitch 27: the online slowpitch Home Run Derby with real players and real swings. Free to play on a computer, iPhone or iPad. Official Derby every night at 9 PM Eastern.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DW's Slowpitch 27">
+<meta property="og:title" content="DW's Slowpitch 27 - Online Home Run Derby">
+<meta property="og:description" content="Real players, real swings, real fields. Official Derby every night at 9 PM Eastern.">
+<meta property="og:image" content="img/og.jpg">
+<link rel="artifact-thumbnail" href="img/og.jpg">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<!-- AdSense: paste Google's <script async src="https://pagead2.googlesyndication.com/..."> line here once the site is approved -->
+</head>
+<body>
+
+<header id="top">
+  <a class="brand" href="#home" aria-label="DW's Slowpitch 27 home"><span class="ball" aria-hidden="true"></span><span><small>DW's</small>SLOWPITCH <b>27</b></span></a>
+  <nav class="scroll" aria-label="Sections">
+    <a href="#watch">Videos</a><a href="#leaders">Leaders</a><a href="#schedule">Schedule</a><a href="#rules">Rules</a><a href="#how">How to play</a><a href="#fields">Fields</a>
+  </nav>
+  <a class="btn red sm" href="https://play.dwslowpitch.com/lobby/">Play now</a>
+</header>
+
+<main>
+<section id="home" class="hero">
+  <video id="heroVid" src="media/hero.mp4" poster="img/p-hero.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <div class="heroIn">
+    <p class="kick">The online slowpitch Home Run Derby</p>
+    <h1><small>DW's</small>SLOWPITCH <b>27</b></h1>
+    <p class="lead">Real players. Real swings filmed from behind the plate. Real fields. Pick your hitter, time your swing, and go head to head with players from all over the country.</p>
+    <div class="cta">
+      <a class="btn red" href="https://play.dwslowpitch.com/lobby/">Play free now</a>
+      <a class="btn ghost" href="#watch" id="trailerBtn">▶ Watch the trailer</a>
+    </div>
+    <div class="next" id="nextBox">
+      <div><span class="lab">Next Official Derby</span><b id="cdNight">9:00 PM ET</b><span class="sub" id="cdNightSub">Every night at 9 PM Eastern</span></div>
+      <div><span class="lab">Next hourly Official</span><b id="cdHour">top of the hour</b><span class="sub">Starts by itself, right on the hour</span></div>
+    </div>
+  </div>
+  <div class="stats" id="stats" aria-live="polite">
+    <div><b data-k="hr">–</b><span>Home runs hit</span></div>
+    <div><b data-k="done">–</b><span>Tournaments played</span></div>
+    <div><b data-k="reg">–</b><span>Registered players</span></div>
+    <div><b data-k="people">–</b><span>In the lobby now <i class="dot"></i></span></div>
+    <div><b data-k="running">–</b><span>Derbies open or playing</span></div>
+  </div>
+</section>
+
+<div class="ticker" aria-label="Latest results"><span class="tLab">Latest winners</span><div class="tWrap"><div class="tRun" id="ticker">Loading the latest results…</div></div></div>
+
+<section id="watch" class="band">
+  <div class="wrap">
+    <h2>Watch</h2>
+    <p class="intro">The trailer, short promos for sharing, and step-by-step videos on how to play.</p>
+    <div class="player">
+      <video id="mainVid" controls playsinline preload="metadata" poster="img/p-hype.jpg" src="media/hype.mp4"></video>
+      <div class="nowInfo"><span class="tag" id="nowTag">Trailer</span><h3 id="nowTitle">Home Run Derby trailer</h3><p id="nowText">The biggest bats in slowpitch, every hitter with his own real swing, and the Official Derby every night.</p></div>
+    </div>
+    <div class="vlist scroll" id="vlist" role="list"></div>
+  </div>
+</section>
+
+<section id="leaders" class="band dark">
+  <div class="wrap">
+    <div class="hrow"><h2>Leaders</h2><span class="live" id="liveTag"><i class="dot"></i> Live</span></div>
+    <p class="intro" id="ldNote">Straight from the lobby. Wins count in events with 4 or more players.</p>
+    <div class="ldGrid">
+      <article class="card">
+        <div class="tabs" role="tablist" id="hrTabs"><button data-k="today" class="on">Today's HR</button><button data-k="week">This week's HR</button><button data-k="wins">Wins this week</button></div>
+        <ol class="lb" id="lbHr"></ol>
+      </article>
+      <article class="card">
+        <div class="tabs" role="tablist" id="rtTabs"><button data-k="off" class="on">Official rating</button><button data-k="derby">Unofficial rating</button></div>
+        <ol class="lb" id="lbRate"></ol>
+        <p class="fine">Everyone starts at 1,500. Official derbies move your Official rating; player-made derbies move your Unofficial rating.</p>
+      </article>
+      <article class="card">
+        <h3>Longest home runs</h3>
+        <ol class="lb long" id="lbLong"></ol>
+        <p class="fine">From the latest 150 finished events.</p>
+      </article>
+      <article class="card">
+        <h3>9 PM Official Derby champions</h3>
+        <ol class="lb champs" id="lbChamps"></ol>
+        <p class="fine">Nightly 9 PM winners qualify for the Championship.</p>
+      </article>
+    </div>
+    <p class="fine" id="ldStamp"></p>
+  </div>
+</section>
+
+<section id="schedule" class="band red">
+  <div class="wrap sched">
+    <div>
+      <h2>Schedule</h2>
+      <ul class="slist">
+        <li><b>Every night, 9 PM Eastern</b><span>The Official DW Derby. Sign-ups open in the lobby under Events. Winners qualify for the Championship.</span></li>
+        <li><b>Every hour, on the hour</b><span>Hourly OFFICIAL derbies run by the game. They show up 5 minutes early, start by themselves, and count toward your Official rating.</span></li>
+        <li><b>Any time</b><span>Make your own derby with your friends, join anyone's event, or Hit Now to take practice swings on your own.</span></li>
+      </ul>
+    </div>
+    <div class="champ">
+      <span class="lab">The Championship</span>
+      <b>Wed, Feb 10, 2027</b>
+      <span>9 PM Eastern</span>
+      <div class="cd" id="cdChamp"><div><b>–</b><i>days</i></div><div><b>–</b><i>hours</i></div><div><b>–</b><i>min</i></div><div><b>–</b><i>sec</i></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="rules" class="band">
+  <div class="wrap">
+    <h2>Derby rules</h2>
+    <p class="intro">The host picks the format, field, ball, pitcher, wind and pitches per round when the event is made. These are the rules every event shares.</p>
+    <div class="rules">
+      <details open><summary>Scoring</summary><ul>
+        <li>Every clean home run over the fence is 1 point. Balls that bounce over do not count.</li>
+        <li><b>Moneyball:</b> when it's on, one pitch each round is worth 2 points.</li>
+        <li><b>Last-ball homer:</b> when it's on, a home run on your last pitch earns another pitch.</li>
+        <li><b>Champ Stadium bonus:</b> +1 for hitting the wall above the center field fence, +2 for clearing the scoreboard, batter's eye or video board.</li>
+        <li>Ranking: points, then home runs, then longest home run, then average home run distance.</li>
+      </ul></details>
+      <details open><summary>Ties</summary><ul>
+        <li>A tie that decides who moves on always goes to a hit-off.</li>
+        <li>Hit-offs are 3 swings, then 1 swing at a time until someone wins.</li>
+      </ul></details>
+      <details><summary>Event types</summary><ul>
+        <li><b>Round by Round Knockout:</b> everyone hits each round; the top scores make the next round.</li>
+        <li><b>Single Elimination:</b> head to head. Lose once and you are out.</li>
+        <li><b>Double Elimination:</b> your first loss drops you to the losers bracket. The losers-bracket winner has to beat the winners-bracket champ twice.</li>
+        <li><b>Compass:</b> head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place.</li>
+        <li><b>Drop Down:</b> everyone starts in the Championship bracket; lose your first game and you drop to the Consolation bracket.</li>
+        <li><b>Round Robin:</b> everyone hits against everyone once (up to 16). Best record wins; ties go to total home runs, then average distance.</li>
+        <li><b>Me vs You:</b> one on one, one game.</li>
+      </ul></details>
+      <details><summary>Ratings and what counts</summary><ul>
+        <li>Everyone's rating starts at 1,500.</li>
+        <li>Official derbies (nightly and hourly) count toward your <b>Official rating</b>. Only the 9 PM nightly Official qualifies you for the Championship.</li>
+        <li>Derbies players make count toward your <b>Unofficial rating</b>.</li>
+        <li>Practice events and Hit Now don't count toward any rating.</li>
+        <li>Wins only count on the leaderboards in events with 4 or more players.</li>
+      </ul></details>
+      <details><summary>Turns and fair play</summary><ul>
+        <li>Each turn has a time limit, so the event keeps moving.</li>
+        <li>One account per person. Teaming up to farm wins or rating in private events can get an account removed.</li>
+        <li>Be good to each other in chat. Moderators can mute, kick or ban.</li>
+        <li>Something wrong? Click <b>Report a problem</b> in the lobby and the moderators will see it.</li>
+      </ul></details>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="band dark">
+  <div class="wrap how">
+    <div>
+      <h2>How to play</h2>
+      <ol class="steps">
+        <li><b>Open the lobby</b><span>Go to play.dwslowpitch.com on a computer, iPhone or iPad. On a phone, type it into Safari or Chrome yourself (not from a Facebook link).</span></li>
+        <li><b>Make your account</b><span>Pick a username. Your password is kept by Google, not by us.</span></li>
+        <li><b>Hit Now or join a derby</b><span>Hit Now to practice with any hitter, Create to make your own derby, or Join an event in the list.</span></li>
+        <li><b>Time your swing</b><span>Watch the pitch and swing as it gets to the plate. Too early or too late and you'll foul it off or miss.</span></li>
+      </ol>
+    </div>
+    <div class="keys" aria-label="Swing keys">
+      <h3>Swing keys (number pad)</h3>
+      <div class="pad">
+        <div class="k"><kbd>7</kbd><span>Power to left<br><i>righties only</i></span></div>
+        <div class="k off"><kbd>8</kbd></div>
+        <div class="k"><kbd>9</kbd><span>Power to right<br><i>lefties only</i></span></div>
+        <div class="k big"><kbd>4</kbd><span>Full power swing</span></div>
+        <div class="k off"><kbd>5</kbd></div>
+        <div class="k off"><kbd>6</kbd></div>
+        <div class="k"><kbd>1</kbd><span>Cut swing</span></div>
+        <div class="k off"><kbd>2</kbd></div>
+        <div class="k off"><kbd>3</kbd></div>
+      </div>
+      <p class="fine">On a phone or iPad, tap the swing buttons on screen. Game controllers work too.</p>
+    </div>
+  </div>
+</section>
+
+<section id="fields" class="band">
+  <div class="wrap">
+    <div class="hrow"><h2>The fields</h2><div class="arrows"><button type="button" id="fPrev" aria-label="Previous fields">‹</button><button type="button" id="fNext" aria-label="Next fields">›</button></div></div>
+    <p class="intro">From real slowpitch complexes to classic big league parks, built field by field. Distances are in feet.</p>
+    <div class="fields scroll" id="fieldList"></div>
+  </div>
+</section>
+
+<section class="band red soon">
+  <div class="wrap">
+    <h2>Full game coming early 2027</h2>
+    <p>Nine innings of real slowpitch with real teams, fielding, base running, Batting Practice and tournament play. The Home Run Derby is just the start.</p>
+    <a class="btn white" href="https://play.dwslowpitch.com/lobby/">Play the derby now</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="brand"><span class="ball" aria-hidden="true"></span><span><small>DW's</small>SLOWPITCH <b>27</b></span></div>
+    <div class="links">
+      <a href="https://play.dwslowpitch.com/lobby/">Play</a>
+      <a href="https://www.facebook.com/DWsSlowpitch27">Facebook</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="privacy.html#contact">Contact</a>
+    </div>
+    <p class="fine">Announcer voice: Brodie, powered by Runway. © 2026 DW's Slowpitch 27.</p>
+  </div>
+</footer>
+
+<script id="vidData" type="application/json">[
+ {"id":"hype","tag":"Trailer","t":"Home Run Derby trailer","d":"The biggest bats in slowpitch, every hitter with his own real swing, and the Official Derby every night.","src":"media/hype.mp4","p":"img/p-hype.jpg","len":"1:31"},
+ {"id":"promo30","tag":"Promo","t":"30-second promo","d":"A quick cut of the trailer to share.","src":"media/promo30.mp4","p":"img/p-promo30.jpg","len":"0:32"},
+ {"id":"promo15","tag":"Promo","t":"15-second teaser","d":"The shortest version, made for stories and reels.","src":"media/promo15.mp4","p":"img/p-promo15.jpg","len":"0:16"},
+ {"id":"tour","tag":"Tour","t":"Lobby tour with Brodie","d":"Brodie walks you around the lobby: Hit Now, Create, Events, Leaders, chat and voice.","src":"media/lobby-tour.mp4","p":"img/p-tour.jpg","len":"1:14"},
+ {"id":"howfull","tag":"How to","t":"How to play the Home Run Derby","d":"The full guide: every option, how to set up an event, and how to swing.","src":"https://play.dwslowpitch.com/lobby/howto/hr_derby_how_to.mp4","p":"img/p-howfull.jpg","len":"5:27"},
+ {"id":"howquick","tag":"How to","t":"Quick start","d":"Sign up, find the lobby, Hit Now and the swing keys in under 3 minutes.","src":"media/howto-quick.mp4","p":"img/p-howquick.jpg","len":"2:53"},
+ {"id":"iphone","tag":"How to","t":"Play on iPhone","d":"Type the address in Safari, add it to your Home Screen, and play full screen.","src":"media/iphone.mp4","p":"img/p-iphone.jpg","len":"1:16"}
+]</script>
+<script id="fieldData" type="application/json">[["ana", "Anaheim (Transformed)", "LF-333, LC-369, CF-406, RC-369, RF-333"], ["arl", "Arlington (Transformed)", "LF-330, LC-380, CF-400, RC-380, RF-330"], ["aubReal", "Auburn Park (Real)", "LF-330, LC-365, CF-400, RC-365, RF-330"], ["cs3", "Champ Stadium", "LF-335, LC-380, CF-400, RC-380, RF-324"], ["cle", "Cleveland (Transformed)", "LF-325, LC-370, CF-405, RC-375, RF-325"], ["coltReal", "Colt Stadium (Real)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["colt", "Colt Stadium (Transformed)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["deaReal", "Deaconess (Real)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["dea2Real", "Deaconess (Real, day)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["dea", "Deaconess (Transformed)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["fen65Real", "Fenway 1965 (Real)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["fen", "Fenway (Transformed)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["gvl", "Greenville Park", "LF-335, LC-378, CF-400, RC-378, RF-335"], ["grif", "Griffith Stadium 1958", "LF-405, LC-391, CF-421, RC-373, RF-320"], ["hou", "Houston (Transformed)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["houReal", "Houston (Real)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["night", "Melbourne Night", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["melDay", "Melbourne Day", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["osc", "Osceola County Stadium", "LF-330, LC-390, CF-410, RC-390, RF-330"], ["ssp", "Sandy Springs Park #3 (Built)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["sspReal", "Sandy Springs Park #3 (Real, night)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["ssp2Real", "Sandy Springs Park #3 (Real, day)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["wvcReal", "West Valley College (Real)", "LF-310, LC-365, CF-385, RC-365, RF-325"], ["wvc", "West Valley College (Transformed)", "LF-310, LC-365, CF-385, RC-365, RF-325"]]</script>
+<script type="module" src="site.js"></script>
+</body>
+</html>
