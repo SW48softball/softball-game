@@ -1776,9 +1776,9 @@ function bracketView(cp, players, assign, curWave, hitting) {
     }
     const fm = ms.find(m => m.rd === last), p = cp.places[br];
     if (K && p) { const P = q => Object.keys(fin).find(u => fin[u] === q);
-      html += '<div class="col pl"><div class="rh">Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (P(p) ? nameOf(P(p)) : '<span class="muted">—</span>') + '</div><div><b>' + CP.ordinal(p + 1) + '</b> ' + (P(p + 1) ? nameOf(P(p + 1)) : '<span class="muted">—</span>') + '</div></div>'; }
+      html += '<div class="col pl"><div class="rh">Finishing Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (P(p) ? nameOf(P(p)) : '<span class="muted">—</span>') + '</div><div><b>' + CP.ordinal(p + 1) + '</b> ' + (P(p + 1) ? nameOf(P(p + 1)) : '<span class="muted">—</span>') + '</div></div>'; }
     else if (fm && !K) { const W = fm.w == null ? null : (fm.w === 0 ? fm.A : fm.B), L = fm.w == null ? null : (fm.w === 0 ? fm.B : fm.A);
-      html += '<div class="col pl"><div class="rh">Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (W ? nameOf(W) : '<span class="muted">W' + fm.g + '</span>') + '</div>' +
+      html += '<div class="col pl"><div class="rh">Finishing Places</div><div><b>' + CP.ordinal(p) + '</b> ' + (W ? nameOf(W) : '<span class="muted">W' + fm.g + '</span>') + '</div>' +
         (fin[L] === p + 1 || fm.w == null ? '<div><b>' + CP.ordinal(p + 1) + '</b> ' + (L ? nameOf(L) : '<span class="muted">L' + fm.g + '</span>') + '</div>' : '') + '</div>'; }
     html += '</div></div>';
   }
