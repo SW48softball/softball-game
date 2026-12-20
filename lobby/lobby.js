@@ -458,7 +458,10 @@ async function openEvent(eid, isNew) {
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = Math.max(1, Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)));
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   if (modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
-    await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
+    { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
+      /* DW 12-20 (WHAL019): if round 1 had already been set up without me, I watch instead of sitting in the event with no hitter */
+      try { const st1 = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}, h0 = ((st1.hist || {})[0]) || st1.alive || [];
+        if ((st1.round ?? -1) >= 0 && !h0.some(x => own(x) === me.uid)) await remove(ref(db, 'eventData/' + eid + '/players/' + me.uid)); } catch (e) { } }
   watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
   setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
@@ -913,8 +916,20 @@ function preCpSync() {
   if (preCpOk(d)) return;
   preCpBusy = true; set(ref(db, 'eventData/' + cur.eid + '/state/preCp'), clean(makeCp(us, cfg.fmt))).finally(() => { preCpBusy = false; });
 }
+/* DW 12-20 (WHAL019: "it never named me a hitter ... made me not play and lose"): a player whose join landed just as the host handed out
+   hitters (or pressed Start, which hands them out) was put in the bracket with no hitter, so he could never hit and lost by forfeit.
+   Right before round 1 the host's page now gives every joined player who has no hitter one (an unused one first). */
+async function fillMissing() { const E = 'eventData/' + cur.eid, d = (await get(ref(db, E))).val() || {}, cfg = d.config || {}, A = d.assign || {};
+  if (!Object.keys(A).length && cfg.hitPick === 'draft') return 0;   /* draft not done yet: Start stays greyed */
+  const per = Math.max(1, (cfg.per | 0) || 1), hs = cfg.hitters || [], used = new Set(Object.values(A)), add = {};
+  if (!hs.length) return 0; let pool = shuffle(hs.filter(h => !used.has(h)));
+  for (const u of Object.keys(d.players || {})) for (let k = 1; k <= per; k++) { const e = k === 1 ? u : u + '~' + k; if (A[e]) continue;
+    if (!pool.length) pool = shuffle(hs); add[e] = pool.shift(); }
+  const n = Object.keys(add).length; if (n) { await update(ref(db, E + '/assign'), add); cur.data = expand((await get(ref(db, E))).val() || {}); }
+  return n; }
 async function hostAdvance1() {
   if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
+  if (((cur.data.state || {}).round ?? -1) < 0) try { await fillMissing(); } catch (e) { console.warn('fillMissing', e); }
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
   if ((st.round ?? -1) < 0) {
     if (isBr(cfg.fmt)) {
@@ -2900,7 +2915,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 321, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 323, NOTE_ID = 'today-2026-12-19', NOTE_AT = Date.UTC(2026, 11, 19, 16, 0);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
