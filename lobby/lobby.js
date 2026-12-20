@@ -300,8 +300,9 @@ function drawLobby() { if (window.__phOn || hrPrac) return;
   /* DW 2026-12-16: hover an event to see what it's all about before joining */
   $('evList').querySelectorAll('.ev').forEach(row => { const b = row.querySelector('button[data-eid]'); if (!b) return; const eid = b.dataset.eid;
     row.onmouseenter = async () => { if (!evTipOk()) return; evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; if (cfg.setup) evTip.cache[eid] = cfg;   /* DW 12-19: don't keep an empty box when hovered before the event's settings were saved */ } catch (e) { return; } }
+      let sos = null; try { const ps = (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {}; sos = await sosLoad(Object.keys(ps), !!(lobbyEvents[eid] || {}).official); } catch (er) { }
       if (evTip.eid !== eid || playing || hrPrac || !row.isConnected || !row.matches(':hover')) return; const t = $('evTip'), r = row.getBoundingClientRect(), e = lobbyEvents[eid] || {};
-      t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
+      t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e, sos).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
       { const pk = ((cfg.setup || {}).park); if (pk && FIELD_PICS.has(pk)) t.insertAdjacentHTML('beforeend', '<img src="' + fPic(pk) + '" alt="" style="display:block;width:360px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--line)">'); }   /* DW 2026-12-18: the field picture right in the hover box (the box can't be hovered itself) */
       t.style.display = 'block'; const w = t.offsetWidth, h = t.offsetHeight; let x = r.right + 10, y = r.top; if (x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10); if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; const im = t.querySelector('img'); if (im && !im.complete) im.onload = () => { if (t.style.display === 'none') return; const h2 = t.offsetHeight; if (y + h2 > innerHeight - 8) t.style.top = Math.max(8, innerHeight - h2 - 8) + 'px'; }; };
     row.onmouseleave = () => { evTip.grace = Date.now() + 600; const k = evTip.eid; setTimeout(() => { const t = $('evTip'); if (evTip.eid === k && t && !t.matches(':hover') && !document.querySelector('#evList .ev:hover')) evTipHide(); }, 600); }; });   /* DW 2026-12-18: 0.6 s to move the mouse into the box */
@@ -465,7 +466,7 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
   document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
     const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; el.classList.toggle('hostN', !!hu && own(hu) === (cur.ev || {}).host); if (own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
-function rulesHtml(cfg, ev) {
+function rulesHtml(cfg, ev, sos) {
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   return setupText(cfg.setup, fmtL) + [(cfg.pitches || 12) + ' pitches a hitter',
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
@@ -474,7 +475,7 @@ function rulesHtml(cfg, ev) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + '): ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of schedule: the average rating of the players in this event">SOS ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(esc).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -488,7 +489,7 @@ function drawEvent0() {
   const maxU = Math.floor(capOf(cfg) / Math.max(1, cfg.per | 0 || 1)), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
+  { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev, sosOf(Object.keys((cur.data || {}).realPlayers || (cur.data || {}).players || {}), !!ev.official)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -2114,6 +2115,13 @@ const boardRC = {};
 function boardR(u) { const p = (lobbyPeople || {})[u]; if (p) return p; if (!u || u === MACU) return null;
   if (!(u in boardRC)) { boardRC[u] = { ro: ELO0, rd: ELO0 }; get(ref(db, 'users/' + u + '/elo')).then(s => { const e = s.val() || {}; boardRC[u] = { ro: e.off && e.off.r != null ? e.off.r : ELO0, rd: e.derby && e.derby.r != null ? e.derby.r : ELO0 }; if (cur && !playing) try { drawEvent(); } catch (er) { } }).catch(() => { }); }
   return boardRC[u]; }
+/* DW 12-19: SOS = average rating of the players in an event (official rating for official events, else unofficial) */
+function sosOf(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))]; if (!us.length) return null;
+  let t = 0; us.forEach(u => { const p = boardR(u) || {}, r = off ? p.ro : p.rd; t += r != null ? +r : ELO0; }); return Math.round(t / us.length); }
+async function sosLoad(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))].slice(0, 200); if (!us.length) return null;
+  const rs = await Promise.all(us.map(u => { const p = (lobbyPeople || {})[u] || boardRC[u]; const r = p ? (off ? p.ro : p.rd) : undefined; if (r != null) return +r;
+    return get(ref(db, 'users/' + u + '/elo/' + (off ? 'off' : 'derby') + '/r')).then(x => x.val() != null ? +x.val() : ELO0).catch(() => ELO0); }));
+  return Math.round(rs.reduce((a, b) => a + b, 0) / rs.length); }
 const rTag = p => p ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--gold);font-size:12px">' + Math.round(p.ro != null ? p.ro : ELO0) + ' / ' + Math.round(p.rd != null ? p.rd : ELO0) + '</b>' : '';   /* DW 2026-12-15: official / unofficial */
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
@@ -2727,13 +2735,14 @@ async function histOpen(u, n) {
     const evs = []; rs.forEach(c => { const v = c.val() || {}, r = (v.rows || {})[u]; if (r) evs.push({ eid: c.key, at: v.at || 0, name: v.name || '', off: !!v.official, N: v.N | 0, p: r.p, hr: r.hr | 0, hd: r.hd | 0 }); });
     evs.sort((a, b) => b.at - a.at);
     if (!evs.length) { $('mHistB').innerHTML = '<div class="muted">No finished events yet (events with 2 or more players).</div>'; return; }
-    const ds = await Promise.all(evs.map(e => get(ref(db, 'eventData/' + e.eid + '/elo/rows/' + u + '/d')).then(x => x.val()).catch(() => null)));
+    const ers = await Promise.all(evs.map(e => get(ref(db, 'eventData/' + e.eid + '/elo/rows')).then(x => x.val()).catch(() => null)));
+    const ds = ers.map(r => r && r[u] && r[u].d != null ? r[u].d : null), sv = ers.map(r => { const b = r ? Object.values(r).map(x => +(x || {}).b).filter(x => x > 0) : []; return b.length ? Math.round(b.reduce((a, c) => a + c, 0) / b.length) : null; });   /* DW 12-19: SOS per event */
     if (histOpen.tok !== tok) return;
     const wins = evs.filter(e => e.p === 1 && e.N >= 4).length, hrs = evs.reduce((a, e) => a + e.hr, 0);
     $('mHistTop').innerHTML += '<br>' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · ' + wins + ' win' + (wins === 1 ? '' : 's') + ' (events with 4+ players) · ' + hrs + ' home runs';
-    $('mHistB').innerHTML = '<table style="width:100%"><thead><tr><th>Date</th><th>Event</th><th class="n" title="Finishing place">Place</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Rating gained or lost in this event">Rating</th></tr></thead><tbody>' +
+    $('mHistB').innerHTML = '<table style="width:100%"><thead><tr><th>Date</th><th>Event</th><th class="n" title="Finishing place">Place</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Strength of schedule: the average rating of the players in that event, before it started">SOS</th><th class="n" title="Rating gained or lost in this event">Rating</th></tr></thead><tbody>' +
       evs.map((e, i) => { const d = ds[i], dd = d == null ? '<span class="muted" title="Not shown (password event or not rated)">–</span>' : '<b style="color:' + (d > 0 ? '#5fd38a' : d < 0 ? '#ff6b6b' : '#ccc') + '">' + (d > 0 ? '+' : '') + Math.round(d) + '</b>';
-        return '<tr' + (e.p === 1 ? ' style="background:rgba(255,209,58,.1)"' : '') + '><td style="white-space:nowrap">' + esc(ET(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' ' + esc(ET(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</td><td>' + (e.off ? '🏆 ' : '') + esc(e.name) + '</td><td class="n">' + (e.p && e.p < 999 ? (e.p === 1 ? '🥇 ' : '') + ORD(e.p) + ' of ' + e.N : '–') + '</td><td class="n">' + e.hr + '</td><td class="n">' + (e.hr ? Math.round(e.hd / e.hr) : '–') + '</td><td class="n">' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
+        return '<tr' + (e.p === 1 ? ' style="background:rgba(255,209,58,.1)"' : '') + '><td style="white-space:nowrap">' + esc(ET(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' ' + esc(ET(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</td><td>' + (e.off ? '🏆 ' : '') + esc(e.name) + '</td><td class="n">' + (e.p && e.p < 999 ? (e.p === 1 ? '🥇 ' : '') + ORD(e.p) + ' of ' + e.N : '–') + '</td><td class="n">' + e.hr + '</td><td class="n">' + (e.hr ? Math.round(e.hd / e.hr) : '–') + '</td><td class="n">' + (sv[i] ? sv[i] : '–') + '</td><td class="n">' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
   } catch (er) { if (histOpen.tok === tok) $('mHistB').innerHTML = '<div class="muted">Could not load the history: ' + esc(er.message || String(er)) + '</div>'; }
 }
 try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 'Your event history'; mn.addEventListener('click', () => { if (me && me.uid && !playing) histOpen(me.uid, me.name); }); } } catch (e) { }
