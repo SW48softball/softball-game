@@ -5257,7 +5257,7 @@ function sweBoardDraw(){ const B=SWE.board; if(!B) return; const g=B.g, Wc=B.c.w
   { const cx=xB+wB/2, ly=bY+bH*0.3, rh=bH*0.3, rw=rh*1.42; g.fillStyle='#ff0000'; g.beginPath(); g.roundRect?g.roundRect(cx-rw/2,ly-rh/2,rw,rh,rh*0.24):g.rect(cx-rw/2,ly-rh/2,rw,rh); g.fill();
     g.fillStyle='#fff'; g.beginPath(); g.moveTo(cx-rh*0.18,ly-rh*0.26); g.lineTo(cx+rh*0.3,ly); g.lineTo(cx-rh*0.18,ly+rh*0.26); g.closePath(); g.fill();
     ctFit(g,'SW48',cx,bY+bH*0.62,wB*0.86,bH*0.27,'900','#ffffff'); ctFit(g,'ON YOUTUBE',cx,bY+bH*0.84,wB*0.86,bH*0.15,'bold','#ffd23f'); }
-  B.t.needsUpdate=true; }
+  B.t.needsUpdate=true; B.n=(B.n|0)+1; }   /* sweovl: the batter screen redraws its copy when this count changes */
 function sweBoard(){ const S=SWE.brd, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const [cx,cy]=f65P(S.a,SWE.R(S.a)+S.off), hc=S.h0+S.H/2, th=Math.atan2(cx,cy), ux=Math.cos(th), uy=-Math.sin(th), nx=Math.sin(th), ny=Math.cos(th);   // u along the face, n away from home
   const face=new THREE.Mesh(new THREE.PlaneGeometry(S.W,S.H),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.1})); face.position.copy(W(cx,cy,hc)); face.lookAt(W(cx-nx*10,cy-ny*10,hc)); face.renderOrder=2; scene.add(face);
@@ -5265,7 +5265,7 @@ function sweBoard(){ const S=SWE.brd, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=c.getCo
   const steel=new THREE.MeshLambertMaterial({color:0x4a4f55,emissive:0x0c0d0e});
   for(const s of [-0.34,0.34]){ const px=cx+ux*s*S.W+nx*2.4, py=cy+uy*s*S.W+ny*2.4, m=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.1,S.h0+S.H,10),steel); m.position.copy(W(px,py,(S.h0+S.H)/2)); scene.add(m); f65Ob(px,py,0,S.h0,2.2,2.2,'metal','the scoreboard pole',{cyl:true}); }
   for(let k=0;k<8;k++){ const s=-0.5+(k+0.5)/8, px=cx+ux*s*S.W+nx, py=cy+uy*s*S.W+ny; f65Ob(px,py,S.h0-0.4,S.h0+S.H+0.4,S.W/8+1.2,3.4,'metal','the scoreboard'); }
-  SWE.board={c,g,t,p:PX*S.W/40}; window.__sweBoard=SWE.board;
+  SWE.board={c,g,t,p:PX*S.W/40,face}; window.__sweBoard=SWE.board;
   try{ const vc=rCanvas(1600,720); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('swe card',e); }   /* the batter card the other parks' video boards show; its picture side goes on the lower left screen */
   sweBoardDraw();
   try{ const u=SWE.banUV||[0.53,0,1,0.3]; chZadd('sw48',face,u[0],u[1],u[2],u[3],null,null); chZadd('sweBoard',face,0,0,1,1,null,()=>c); }catch(e){}   /* DW 2026-12-20: click the SW48 banner = his YouTube channel; click the rest of the board = pop it out full size */
@@ -6198,6 +6198,7 @@ if(EMBED){
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
+    try{ if(!board && PARK.swe && SWE.board && SWE.board.face){ const m=SWE.board.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* sweovl 2026-12-20: Softball World's whole board, so the batter screen draws it live over the still */
     let frP=null; try{ if(window.__frProj) frP=window.__frProj(camera,o.w,o.h); }catch(e){}   /* finalround: where the stands' lights sit in this picture */
     window.__fixedCam=null; renderer.setPixelRatio(pr); camera.near=2; resize(); updateCamera(0);
     if(flag) flag.mesh.visible=fv!==false; FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=fon; if(f.sh) f.sh.visible=fon; });
