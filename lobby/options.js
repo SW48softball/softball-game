@@ -298,15 +298,19 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "balls": [
 [
 "stadium",
-"Thunder ZN Stadium (baseball fields)"
+"Thunder ZN Stadium (.47 COR / 450 compression)"
 ],
 [
 "hardcore",
-"Thunder ZN Hard Core (knuckles more off the bat)"
+"Thunder ZN Hard Core (.44 COR / 375 compression)"
+],
+[
+"prom",
+"Thunder ZN Pro-M (.44 COR / 375 compression)"
 ],
 [
 "weak",
-"Classic-M (softball fields, about 40 ft less carry)"
+"Classic-M (.40 COR / 325 compression)"
 ]
 ],
 "wind": [
