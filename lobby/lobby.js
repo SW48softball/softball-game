@@ -350,6 +350,9 @@ $('newEv').onclick = (clk) => {
   /* DW 2026-12-09: remember the hitters picked last time, and a Clear all button */
   if (saved && saved.length) document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value)); poSync();
   $('cLast').classList.remove('hide'); $('cLast').textContent = 'Clear all'; $('cLast').onclick = e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => x.checked = false); };
+  /* DW 12-20: Pick all / Pick all but Legends / Only Legends next to Clear all */
+  { const LEG = new Set(((TEAMS.find(t => t[0] === 'Legends') || [])[1]) || []), pick = f => e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => { if (!x.disabled) x.checked = f(x.value); }); try { poSync(); } catch (er) { } };
+    $('cPickAll').onclick = pick(() => true); $('cPickNoLeg').onclick = pick(v => !LEG.has(v)); $('cPickLeg').onclick = pick(v => LEG.has(v)); }
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
