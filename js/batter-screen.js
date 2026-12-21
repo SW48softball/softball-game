@@ -1138,8 +1138,11 @@ function battedBall(res, dMs, batterValue){
   if(Math.abs(dT)>(window.__wayOffMs??150)){ const r4=Math.random();
     if(mishit!=='foul'){ spray=raw+gauss()*6; if(r4<0.3){ mishit='topped'; la=-7+Math.random()*12; evMul=0.6+0.2*Math.random(); } else if(r4<0.55){ mishit='popup'; la=55+Math.random()*15; evMul=0.5+0.15*Math.random(); } else if(r4<0.8){ mishit='weakfly'; la=28+Math.random()*16; evMul=0.45+0.12*Math.random(); } else { mishit='foul'; const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.6+0.2*Math.random(); } }
     la=Math.round(Math.max(-8,Math.min(75,la))); }
-  if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
+  const DPERF = !!window.__derbyOn && Math.abs(dT)<=15;   /* hardperf 2026-12-21 (DW): perfect timing in the HR derby never makes a weak hit */
+  if(!DPERF && !mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
+  /* hardperf 2026-12-21 (DW): in the HR derby, within 15 ms of perfect = no grounders, pop-ups, weak flies, bloopers or fouls. Anything that would have been weak is a hard line drive instead (the home run chance is unchanged: those weak hits never went out) */
+  if(DPERF && (mishit || la<8 || la>45)){ mishit=null; la=Math.round(8+Math.random()*4); evMul=0.95+0.05*Math.random(); spray=Math.max(-(window.__fairCap??43),Math.min(window.__fairCap??43,spray)); try{ if(window.__lastTiming) window.__lastTiming.lbl='perfect timing'; }catch(e){} }
   /* perfdir 2026-12-21 (DW): perfect timing (within 15 ms of the key's own perfect) sends the ball where the key aims: 7 leftish, 8 centerish, 9 rightish, 5 into a gap (early = pull gap, late = other gap). Location, the late side of the window and the corner skyball no longer move it; a missed execution roll (mishit) still can. */
   if(!mishit && Math.abs(dT)<=15 && (!bad || window.__derbyOn)){ const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
     if(swingType==='power') spray=cl(gauss()*5,-10,10);
