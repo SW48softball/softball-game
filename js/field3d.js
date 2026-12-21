@@ -5461,7 +5461,7 @@ function tgFrame(now){ let busy=false; TG.lastF=now;
    the sandy dirt), turf foul ground, real grass in the outfield. 9 ft dark green fence (DW 12-20) with the yellow top, a tall black net on poles behind it, live oaks
    behind left and center, the big grey warehouse with its canopy tower behind right, light poles. DW: a real working scoreboard (the red Visitor/Home board
    over the green sign, like his picture) with the batter's picture on the lower left screen and the "SW48 on YouTube" banner lower right. Daytime. ==== */
-const SWE={ net:{off:13, h:34}, brd:{a:-13, off:6, W:48, H:44.4, h0:8.5}, poles:[-27,-4.5,21,39] };
+const SWE={ net:{off:13, h:34}, brd:{a:-13, off:6, W:48, H:44.4, h0:12}, poles:[-27,-4.5,21,39] };
 SWE.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 function sweNetTex(){ const c=rCanvas(256,256), g=c.getContext('2d'); g.clearRect(0,0,256,256); g.strokeStyle='rgba(14,16,18,0.95)'; g.lineWidth=2.2;
   for(let k=0;k<=256;k+=32){ g.beginPath(); g.moveTo(k,0); g.lineTo(k,256); g.stroke(); g.beginPath(); g.moveTo(0,k); g.lineTo(256,k); g.stroke(); }
@@ -6825,12 +6825,13 @@ if(EMBED){
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
     try{ if(!board && (PARK.swe||PARK.mai) && (PARK.mai?MAI:SWE).board && (PARK.mai?MAI:SWE).board.face){ const m=(PARK.mai?MAI:SWE).board.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* sweovl 2026-12-20: Softball World's whole board, so the batter screen draws it live over the still */
+    let bfl=null; try{ if(PARK.swe && board){ bfl=[]; for(let a=-46;a<=46;a+=1){ const [x,y]=f65P(a,SWE.R(a)), w=W(x,y,fenceH(a)); w.project(camera); if(w.z<1) bfl.push([(w.x+1)/2*o.w,(1-w.y)/2*o.h]); } if(bfl.length<2) bfl=null; } }catch(e){ bfl=null; }   /* swefence 2026-12-21 (DW "the scoreboard looks like it's in front of the home run fence"): the fence top line in the still, so the live board is drawn only above it */
     let fodq=null; try{ if(PARK.fod && FOD.cv && FOD.cv.face){ const m=FOD.cv.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; fodq=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* fodovl 2026-12-21 (DW "make the scoreboard in right center actually work"): where the Dreams scoreboard sits in the still, so the batter screen draws it live */
     let frP=null; try{ if(window.__frProj) frP=window.__frProj(camera,o.w,o.h); }catch(e){}   /* finalround: where the stands' lights sit in this picture */
     window.__fixedCam=null; renderer.setPixelRatio(pr); camera.near=2; resize(); updateCamera(0);
     if(flag) flag.mesh.visible=fv!==false; FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=fon; if(f.sh) f.sh.visible=fon; });
     let zq=null; try{ if(CH.Z.length) zq={w:o.w,h:o.h,q:chZquads(camera,o.w,o.h)}; }catch(e){}
-    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq, fr:frP, fodq},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
+    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq, fr:frP, fodq, bfl},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
   __every(()=>{ if(ACTIVE) return; try{ parent.postMessage({f3d:'wind', mph:WIND.mph, dir:WIND.dir},'*'); }catch(e){} },500);   // quiet during a flight
 }
 
