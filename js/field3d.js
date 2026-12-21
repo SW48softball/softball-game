@@ -6601,20 +6601,46 @@ function critTex(){ if(CRIT.tex) return CRIT.tex; const mk=(w,h,draw)=>{ const c
 function critRoll(p){ const s=Math.sin(p.x*12.9898+p.y*78.233+p.h*37.719)*43758.5453; return s-Math.floor(s); }
 function critPx(pos){ try{ const H=Math.max(200,renderer.domElement.clientHeight||600), fv=(camera.fov||45)*Math.PI/180; return 2*Math.tan(fv/2)*camera.position.distanceTo(pos)/H; }catch(e){ return 0.05; } }
 function critSprite(map){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map, transparent:true, alphaTest:0.1, depthWrite:false, toneMapped:false, color:PARK.day?0xffffff:0xc8c8c8})); scene.add(sp); return sp; }
-function treeCritters(p,fl,t){ const F=window.__critForce, u=F==='bird'?0.05:F==='sq'?0.12:critRoll(p);   /* __critForce: for testing */ if(u>=0.15) return; const T=critTex(), a0=Math.atan2(p.x,p.y);
+/* critsnd 2026-12-21 (DW): "have them make sqwauk noise like the ball bothered them and this is after the ball makes the hitting tree noise", and the
+   squirrel "thump when it hits the ground". Made in the browser like the tree, wall and net sounds: a harsh caw (buzzy pitch that bends down through
+   two throat filters) and a soft low thud. */
+function critSound(kind,pitch,vol){ try{ const AC=window.__sbAudio?window.__sbAudio():(window.__chAC||(window.__chAC=new (window.AudioContext||window.webkitAudioContext)())); if(AC.state==='suspended') AC.resume();
+  const now=AC.currentTime, out=AC.createGain(); out.gain.value=(vol==null?1:vol); out.connect(AC.destination);
+  if(kind==='squawk'){ const p=pitch||1, dur=0.2+Math.random()*0.14, o=AC.createOscillator(), o2=AC.createOscillator(), am=AC.createGain(), env=AC.createGain();
+    o.type='sawtooth'; o.frequency.setValueAtTime(820*p,now); o.frequency.linearRampToValueAtTime(980*p,now+dur*0.25); o.frequency.exponentialRampToValueAtTime(560*p,now+dur);
+    o2.type='square'; o2.frequency.value=52+Math.random()*30; const ag=AC.createGain(); ag.gain.value=0.45; o2.connect(ag); ag.connect(am.gain); am.gain.value=0.6;   // rough, gravelly throat
+    const f1=AC.createBiquadFilter(); f1.type='bandpass'; f1.frequency.value=1350*p; f1.Q.value=3; const f2=AC.createBiquadFilter(); f2.type='bandpass'; f2.frequency.value=2700*p; f2.Q.value=4;
+    const g1=AC.createGain(); g1.gain.value=1.0; const g2=AC.createGain(); g2.gain.value=0.55;
+    env.gain.setValueAtTime(0.0001,now); env.gain.exponentialRampToValueAtTime(0.9,now+0.02); env.gain.setValueAtTime(0.9,now+dur*0.7); env.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    o.connect(am); am.connect(f1); am.connect(f2); f1.connect(g1); f2.connect(g2); g1.connect(env); g2.connect(env); env.connect(out);
+    o.start(now); o2.start(now); o.stop(now+dur+0.05); o2.stop(now+dur+0.05); }
+  else if(kind==='thump'){ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.setValueAtTime(120,now); o.frequency.exponentialRampToValueAtTime(48,now+0.12);
+    g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(0.9,now+0.006); g.gain.exponentialRampToValueAtTime(0.0001,now+0.2); o.connect(g); g.connect(out); o.start(now); o.stop(now+0.25);
+    const b=AC.createBuffer(1,Math.ceil(AC.sampleRate*0.12),AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.02));
+    const s=AC.createBufferSource(); s.buffer=b; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420; const ng=AC.createGain(); ng.gain.value=0.8; s.connect(lp); lp.connect(ng); ng.connect(out); s.start(now); }
+}catch(e){} }
+function critTreeTop(p){ let best=null, bd=1e9; try{ for(const o of [].concat(AUB.obs||[],F65.obs||[])){ if(o.name!=='a tree') continue; const d=Math.hypot(o.x-p.x,o.y-p.y); if(d<bd){ bd=d; best=o; } } }catch(e){} return best&&bd<60?best.h1:null; }
+function treeCritters(p,fl,t){ const F=window.__critForce, u=F==='bird'?0.05:F==='sq'?0.12:critRoll(p);   /* __critForce: for testing */ if(u>=0.15) return; const T=critTex(), a0=Math.atan2(p.x,p.y), R=Math.random;
   if(u<0.10){ const n=1+Math.floor(critRoll({x:p.y,y:p.h,h:p.x})*3);   // 1 to 3 birds
-    for(let k=0;k<n;k++){ const r=critRoll({x:p.x+k*7.1,y:p.y-k*3.3,h:p.h+k}), r2=critRoll({x:p.h+k,y:p.x+k*5,h:p.y}), a=a0+(r<0.5?-1:1)*(1.2+r2*1.0), sp=16+r2*10;   // out to the side and a little back toward home, so they don't vanish behind the tree
-      CRIT.list.push({kind:'bird', o:critSprite(T.up), x:p.x+(r-0.5)*4, y:p.y+(r2-0.5)*4, h:p.h+2+r*4, vx:Math.sin(a)*sp, vy:Math.cos(a)*sp, vz:13+r2*8, age:-k*0.12-r*0.15, ph:r*6, life:3.2}); }
-    fl.critUntil=t+2.4; }
-  else { const r=critRoll({x:p.y,y:p.x,h:p.h}), a=a0+Math.PI+(r-0.5)*1.4;   // the squirrel drops out the side facing home
-    CRIT.list.push({kind:'sq', o:critSprite(T.sq), x:p.x-Math.sin(a0)*2, y:p.y-Math.cos(a0)*2, h:Math.max(8,p.h), vx:Math.sin(a)*4, vy:Math.cos(a)*4, vz:3, age:-0.15, spin:(r<0.5?-1:1)*(9+r*5), tw:7+r*4, life:9, st:'fall', dir:r<0.5?1:-1});
-    fl.critUntil=t+Math.sqrt(2*Math.max(8,p.h)/32.2)+1.4; } }
-function critStep(dt){ if(!CRIT.list.length) return; for(let i=CRIT.list.length-1;i>=0;i--){ const c=CRIT.list[i], o=c.o; c.age+=dt; if(c.age<0){ o.visible=false; continue; } o.visible=true;
-    if(c.kind==='bird'){ c.vz=Math.max(3,c.vz-5*dt); c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt; const fl=Math.floor((c.age*9+c.ph)*2)%2; o.material.map=fl?CRIT.tex.dn:CRIT.tex.up;
+    /* critvary 2026-12-21 (DW: "don't have the birds fly out the same way every time"): every bird picks its own way out (any direction), speed, climb,
+       curve and flap rate, and leaves at its own moment; each squawks once or twice after the tree sound */
+    for(let k=0;k<n;k++){ const a=a0+(R()<0.5?-1:1)*(0.9+R()*2.24), sp=10+R()*18, d0=0.05+R()*0.55, nq=R()<0.55?2:1, sq=[]; let q=0.42+R()*0.25; for(let j=0;j<nq;j++){ sq.push(q); q+=0.28+R()*0.35; }
+      CRIT.list.push({kind:'bird', o:critSprite(T.up), x:p.x+(R()-0.5)*6, y:p.y+(R()-0.5)*6, h:p.h+(R()-0.3)*8, vx:Math.sin(a)*sp, vy:Math.cos(a)*sp, vz:9+R()*12, turn:(R()-0.5)*2.4, dip:R()*3,
+        age:-d0, T:0, sq, pitch:0.82+R()*0.4, flap:7+R()*5, ph:R()*6, life:3.4}); }
+    fl.critUntil=t+2.6; }
+  else { const top=p.top||critTreeTop(p), h0=Math.max(p.h+6, (top||p.h+14)-3), r=R(), a=a0+Math.PI+(r-0.5)*1.4;   // critsq 2026-12-21 (DW): "fall from higher up": from near the top of the tree, shaken loose a moment after the hit
+    CRIT.list.push({kind:'sq', o:critSprite(T.sq), x:p.x-Math.sin(a0)*2, y:p.y-Math.cos(a0)*2, h:h0, vx:Math.sin(a)*4, vy:Math.cos(a)*4, vz:2, age:-0.4, spin:(r<0.5?-1:1)*(9+r*5), tw:7+r*4, life:12, st:'fall', dir:R()<0.5?1:-1, nb:0});
+    fl.critUntil=t+0.4+Math.sqrt(2*h0/32.2)+1.5; } }
+function critStep(dt){ if(!CRIT.list.length) return; for(let i=CRIT.list.length-1;i>=0;i--){ const c=CRIT.list[i], o=c.o; c.age+=dt;
+    if(c.kind==='bird' && c.sq){ c.T+=dt; while(c.sq.length && c.T>=c.sq[0]){ c.sq.shift(); critSound('squawk',c.pitch*(0.95+Math.random()*0.1),1.0); } }
+    if(c.age<0){ o.visible=false; continue; } o.visible=true;
+    if(c.kind==='bird'){ c.vz=Math.max(2,c.vz-5*dt); const cs=Math.cos(c.turn*dt), sn=Math.sin(c.turn*dt), vx=c.vx*cs-c.vy*sn; c.vy=c.vx*sn+c.vy*cs; c.vx=vx;
+      c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt+Math.sin(c.age*5+c.ph)*c.dip*dt; const fl=Math.floor((c.age*c.flap+c.ph)*2)%2; o.material.map=fl?CRIT.tex.dn:CRIT.tex.up;
       o.position.copy(W(c.x,c.y,c.h+(fl?0.4:0))); const s=Math.max(1.6, critPx(o.position)*40); o.scale.set(s,s/2,1); o.material.opacity=c.age>c.life-0.6?Math.max(0,(c.life-c.age)/0.6):1; }
     else { let g=0; try{ g=window.__chGround?Math.max(0,window.__chGround(c.x,c.y)||0):0; }catch(e){}
       if(c.st==='fall'){ c.vz-=32.2*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt; o.material.rotation+=c.spin*dt;
-        if(c.h<=g+0.6){ c.h=g+0.6; if(c.vz<-14){ c.vz=-c.vz*0.22; c.spin*=0.4; } else { c.st='run'; c.t0=c.age; o.material.rotation=0; const a=Math.atan2(c.x,c.y)+c.dir*1.3; c.vx=Math.sin(a)*16; c.vy=Math.cos(a)*16; } } }
+        if(c.h<=g+0.6){ c.h=g+0.6; const v=-c.vz; if(c.nb<2) critSound('thump',1,Math.min(1.3,0.25+v/30)); c.nb++;
+          if(v>14){ c.vz=v*0.22; c.spin*=0.4; } else { c.st='run'; c.t0=c.age; o.material.rotation=0; const a=Math.atan2(c.x,c.y)+c.dir*1.3; c.vx=Math.sin(a)*16; c.vy=Math.cos(a)*16; } } }
       else { c.x+=c.vx*dt; c.y+=c.vy*dt; c.h=g+0.6+Math.abs(Math.sin((c.age-c.t0)*22))*0.5; if(c.age-c.t0>1.6) c.life=Math.min(c.life,c.age+0.3); }
       o.position.copy(W(c.x,c.y,c.h)); const s=Math.max(2.2, critPx(o.position)*34), tw=c.st==='fall'?Math.cos(c.age*c.tw):c.dir;   // twisting: the picture turns edge-on and flips as it falls
       o.scale.set(s*(Math.abs(tw)<0.15?0.15*Math.sign(tw||1):tw),s*96/112,1); o.material.opacity=c.age>c.life-0.3?Math.max(0,(c.life-c.age)/0.3):1; }
