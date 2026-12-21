@@ -80,7 +80,7 @@ PARKS.gvl=builtPark({"name":"Greenville Park","d":[335,345,355,365,375,385,395,4
 PARKS.osc=builtPark({"name":"Osceola County Stadium","d":[330,349,362,374,389,393,397,402,406,410,406,402,397,393,389,374,362,349,330],"h":Array(19).fill(9),"wall":"#24a03c","top":"#f5c518","turf":"osc","board":"rc","eye":"#1e3a2a"}); PARKS.osc.numCol='#f5c518';   /* DW 12-18: yellow distance numbers */
 /* tsmash 2026-12-19 (DW): Target Smash fields: a short fence (300 down the lines, 320 to center) with big targets behind it. Just for fun */
 PARKS.tgt=Object.assign(builtPark({"name":"Target Smash","d":[270,271,273,275,278,281,284,287,289,290,289,287,284,281,278,275,273,271,270],"h":Array(19).fill(6),"wall":"#141414","top":"#f5c518","turf":"solid","board":"rc","eye":"#141414"}),{tgt:true});
-PARKS.tgtk=Object.assign(builtPark({"name":"Target Smash (Kids)","d":[300,301,302,303,304,306,307,308,309,310,309,308,307,306,304,303,302,301,300],"h":Array(19).fill(6),"wall":"#1e6fe0","top":"#ffd400","turf":"kelly","pat":"checker","board":"rc","eye":"#1e6fe0"}),{tgt:true, tgKids:true, day:true});
+PARKS.tgtk=Object.assign(builtPark({"name":"Target Smash (Kids)","d":[300,301,302,303,304,306,307,308,309,310,309,308,307,306,304,303,302,301,300],"h":Array(19).fill(6),"wall":"#1e6fe0","top":"#ffd400","turf":"kelly","pat":"checker","board":"rc","eye":"#1e6fe0"}),{tgt:true, tgKids:true});
 const PARK_ID=(()=>{ let id=window.__PARK; try{ id=id||new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark'); }catch(e){} return PARKS[id]?id:'night'; })();
 const PARK=PARKS[PARK_ID]; window.__parkId=PARK_ID;
 /* parkedit 2026-12-18 (DW): Transformed fields can take a turf/dirt look, a video board side and a flag spot.
