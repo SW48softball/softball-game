@@ -1188,7 +1188,9 @@ const CRACK_SRC=__MEDIA["batter-screen_31_6"]; let __crackBuf=null, __crackLoadi
 function loadCrack(){ if(__crackBuf||__crackLoading) return; __crackLoading=true;
   try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     const bin=Uint8Array.from(atob(CRACK_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer;
-    __audioCtx.decodeAudioData(bin, b=>{ __crackBuf=b; }, ()=>{ __crackLoading=false; }); }catch(e){ __crackLoading=false; } }
+    const ok=b=>{ if(b){ __crackBuf=b; __crackRsReset(); } __crackLoading=false; }, bad=()=>{ __crackLoading=false; };
+    const pr=__audioCtx.decodeAudioData(bin, ok, bad); if(pr&&pr.catch) pr.catch(bad);
+    setTimeout(()=>{ if(!__crackBuf) __crackLoading=false; }, 2500); }catch(e){ __crackLoading=false; } }   /* crackretry 2026-12-21 (Chanser/Zurrk, phones: "weird clicking sound, a refresh fixes it"): on iPhone the decode sometimes never answers, which left the normal crack unloaded for the whole visit and every hit played the stand-in noise click. Now a stuck or failed load is tried again on the next tap or hit. */
 function audioKeepAlive(){ try{ if(!__audioCtx || audioKeepAlive.on) return; const a=__audioCtx, o=a.createOscillator(), g=a.createGain(); o.frequency.value=40; g.gain.value=0.00002; o.connect(g).connect(a.destination); o.start(); audioKeepAlive.on=true; }catch(e){} }   /* DW: a silent tone keeps the sound card awake so the first crack after a long wait isn't late */
 __every(()=>{ if(__audioCtx && __audioCtx.state==='suspended') __audioCtx.resume().catch(()=>{}); }, 4000);
 window.__sbAudio=()=>{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(__audioCtx.state==='suspended') __audioCtx.resume().catch(()=>{}); return __audioCtx; };   /* the 3D park plays its impact sounds through the same (kept-awake) audio */
@@ -1197,14 +1199,14 @@ addEventListener('pointerdown',()=>{ loadCrack(); if(__audioCtx && __audioCtx.st
 const BIGCRACK_SRC=__MEDIA["batter-screen_31_7"];
 let __bigBuf=null, __bigLoading=false;
 function loadBigCrack(){ if(__bigBuf||__bigLoading) return; __bigLoading=true; try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  const bin=Uint8Array.from(atob(BIGCRACK_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer; __audioCtx.decodeAudioData(bin,b=>{ __bigBuf=b; },()=>{ __bigLoading=false; }); }catch(e){ __bigLoading=false; } }
+  const bin=Uint8Array.from(atob(BIGCRACK_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer; __audioCtx.decodeAudioData(bin,b=>{ __bigBuf=b; },()=>{ __bigLoading=false; }); setTimeout(()=>{ if(!__bigBuf) __bigLoading=false; },2500); }catch(e){ __bigLoading=false; } }
 addEventListener('pointerdown',loadBigCrack); addEventListener('keydown',loadBigCrack);
 /* DW 2026-11-22: 420 ft or more (carry on flat ground, before any fence) = the big crack from his clip, played as recorded */
 /* crack450 2026-12-13 (DW): 450+ ft home runs get their own crack */
 const C450_SRC=__MEDIA["batter-screen_31_8"];
 let __c450Buf=null, __c450Loading=false;
 function loadC450(){ if(__c450Buf||__c450Loading) return; __c450Loading=true; try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  const bin=Uint8Array.from(atob(C450_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer; __audioCtx.decodeAudioData(bin,b=>{ __c450Buf=b; },()=>{ __c450Loading=false; }); }catch(e){ __c450Loading=false; } }
+  const bin=Uint8Array.from(atob(C450_SRC.split(',')[1]),c=>c.charCodeAt(0)).buffer; __audioCtx.decodeAudioData(bin,b=>{ __c450Buf=b; },()=>{ __c450Loading=false; }); setTimeout(()=>{ if(!__c450Buf) __c450Loading=false; },2500); }catch(e){ __c450Loading=false; } }
 addEventListener('pointerdown',loadC450); addEventListener('keydown',loadC450);
 /* phonecrack 2026-12-19 (Yoder report, Android): phone and tablet speakers can't play the low part of the crack and it is only a tenth of a second long, so under the crowd and announcer it sounded quiet. On touch devices: lift the 2-4 kHz "crack" part, play it louder through a limiter (no clipping), and dip the crowd/music for a moment like a wall hit does. Computers are unchanged. */
 const __crackTouch=(()=>{ try{ return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches; }catch(e){ return false; } })();
@@ -1223,7 +1225,7 @@ function playCrackHit(bb){ let carry=0;
   if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
 /* iphonecrack 2026-12-21 (Zurrk/DW: "weird sound on contact" on iPhone, the 420+/450+ cracks were fine): those big cracks play at normal speed; the normal crack was sped up/slowed down with playbackRate, which Safari on iPhone resamples badly. On touch devices the pitch change is now done here in plain JS (smooth interpolation, cached per speed) and the clip plays at normal speed, so it sounds like it does on a computer. */
-const __crackRs={};
+let __crackRs={}; function __crackRsReset(){ __crackRs={}; }
 function __crackAt(rate){ const k=Math.round(rate*100); if(__crackRs[k]) return __crackRs[k]; const b=__crackBuf, r=k/100; if(r===1) return b;
   const n=Math.max(1,Math.floor((b.length-1)/r)), o=__audioCtx.createBuffer(b.numberOfChannels,n,b.sampleRate);
   for(let c=0;c<b.numberOfChannels;c++){ const x=b.getChannelData(c), y=o.getChannelData(c), L=x.length;
@@ -1232,6 +1234,8 @@ function __crackAt(rate){ const k=Math.round(rate*100); if(__crackRs[k]) return 
     const fi=Math.min(n,Math.round(b.sampleRate*0.002)), fo=Math.min(n,Math.round(b.sampleRate*0.012)); for(let i=0;i<fi;i++) y[i]*=i/fi; for(let i=0;i<fo;i++) y[n-1-i]*=i/fo; }   /* 2 ms fade in, 12 ms fade out: no click at either end */
   return (__crackRs[k]=o); }
 function playCrack(q){
+  if(!__crackBuf){ loadCrack();   /* crackretry: not loaded (yet): use a real recorded crack, quieter, instead of the noise click */
+    const alt=__bigBuf||__c450Buf; if(alt){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=alt; const g=a.createGain(), t=a.currentTime; g.gain.setValueAtTime(0.25+0.45*q,t); g.gain.setValueAtTime(0.25+0.45*q,t+0.22); g.gain.linearRampToValueAtTime(0,t+0.32); src.connect(g).connect(crackOut(a)); src.start(t); src.stop(t+0.34); return; }catch(e){} } }
   if(__crackBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume();
       const src=a.createBufferSource(); const nbf=!!(window.ballP&&ballP().dull), rate=(0.86+0.16*q)*(nbf?0.78:1); if(__crackTouch){ src.buffer=__crackAt(rate); } else { src.buffer=__crackBuf; src.playbackRate.value=rate; }   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
       const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=nbf?(900+2600*q*q):(1800+12000*q*q); lp.Q.value=0.5;
