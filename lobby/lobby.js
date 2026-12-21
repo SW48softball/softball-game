@@ -2796,14 +2796,17 @@ function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name, m
    during his turn (counted from the start box showing, or from his last swing). Once per swing count. */
 /* DW 12-19: "should play in the lobby if they left an event also": a player whose turn is running while he sits on the main lobby, or on the
    event page with the game closed, gets the same warning 45 s after the turn started or after his last swing. */
-const SWF = window.__swf = {}; function swffNote(k, sw) { const kk = k + '|' + (sw | 0); if (!SWF[kk]) SWF[kk] = Date.now(); if (Date.now() - SWF[kk] >= (window.__lbSwFfMs || 45e3) && !SWF[kk + '!']) { SWF[kk + '!'] = 1; brSay('lg_swing_ff'); } }
+const swffPause = () => { try { return !!(($('play') && !$('play').classList.contains('hide')) || ($('mRes') && !$('mRes').classList.contains('hide')) || (window.__lbTalking && window.__lbTalking())); } catch (e) { return false; } };   /* DW 12-21: the game is open or loading, or the results are up */
+function swffStill() { try { if (playing) { if (playing.practice || playing.mac || playing.isDone) return false; if (gameTalk() || !playing.pbAt) return false; const since = Math.max(playing.swAt || 0, playing.actAt || 0, playing.pbAt); return Date.now() - since >= (window.__lbSwFfMs || 45e3) - 1500; } return !swffPause(); } catch (e) { return true; } }
+const SWF = window.__swf = {}; function swffNote(k, sw) { const kk = k + '|' + (sw | 0); if (!SWF[kk] || swffPause()) SWF[kk] = Date.now(); if (Date.now() - SWF[kk] >= (window.__lbSwFfMs || 45e3) && !SWF[kk + '!']) { SWF[kk + '!'] = 1; brSay('lg_swing_ff'); } }
 setInterval(() => { try { if (playing || !cur || !me || (SIM && !Q.get('swfftest'))) return; const d = cur.data || {}, st = d.state || {}; if (st.status !== 'hitting' || st.mac) return;
   const sc = (d.scores || {})[skOf(st)] || {}, mine = myEntries(d).filter(e => (st.alive || []).includes(e) && !(sc[e] || {}).done && !gfIs(st, e)); if (!mine.length) return;
   swffNote(cur.eid + '/' + skOf(st) + '/' + (st.t || ''), mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0) + ((sc[k] || {}).tk | 0), 0)); } catch (e) { } }, 2000);
 setInterval(() => { if (!playing || playing.practice || playing.mac || playing.isDone || SIM && !Q.get('swfftest')) return;
   try { const w = gameWin(); if (w && !w.__lbActHook) { w.__lbActHook = 1; const mk = () => { if (playing) playing.actAt = Date.now(); }; w.addEventListener('keydown', mk, true); w.addEventListener('pointerdown', mk, true); } } catch (e) { }   /* DW 12-20: any key or tap in the game counts as being here */
   try { if (gameTalk() || (window.__lbTalking && window.__lbTalking())) playing.actAt = Date.now(); } catch (e) { }   /* DW 12-20: time while the game or Brodie is talking (the pitcher waits) never counts */
-  const g0 = window.__lbGateShownAt || playing.t0 || 0, since = Math.max(playing.swAt || 0, playing.actAt || 0, g0); if (!since) return;
+  if (!playing.pbAt) { let pb = false; try { const w = gameWin(); pb = !!(w && w.document.querySelector('.playball')); } catch (e) { } if (pb || (!gate && window.__lbGateShownAt && Date.now() - window.__lbGateShownAt > 90e3)) playing.pbAt = Date.now(); else return; }   /* DW 12-21: "Timer should start after Play ball" */
+  const since = Math.max(playing.swAt || 0, playing.actAt || 0, playing.pbAt); if (!since) return;
   if (Date.now() - since < (window.__lbSwFfMs || 45e3)) return;
   const k = playing.key + '|' + (playing.maxSw | 0); if (playing.ffWarned === k) return; playing.ffWarned = k; brSay('lg_swing_ff'); }, 1000);
 window.__lbDbg = () => ({ dismissed, rulesErr, playing: !!playing });
@@ -3172,7 +3175,7 @@ function brPlay0(key) { return new Promise(res => { let done = false; const fin 
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
 let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you', 'lg_swing_ff'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
-async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; const k = BRL.q.shift(); if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; const k = BRL.q.shift(); if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
 /* volume slider + mute + tour button (lobby top bar and event top bar) */
