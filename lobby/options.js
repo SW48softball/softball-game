@@ -315,7 +315,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ],
 [
 "b650",
-"Bombers 650 (.52 COR / 650 compression)"
+"Launch 650 Long Haul Bombers (.50 COR / 650 compression)"
 ],
 [
 "hardcore",
