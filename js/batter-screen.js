@@ -5,7 +5,7 @@ const NIGHT = true;   // night build: the 3D night park rendered from the same s
 /* Night lights: shadow offset per foot of height (ft on the ground), and how dark. Two towers behind home plus the two outfield towers you can see. */
 const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:-4.2, a:.06}, {sx:1.87, sz:-4.2, a:.06} ];   // two towers behind home (shadows fall away from you), two in the outfield
 /* DW 2026-11-18: Field drop-down (night build). The park id is shared with the 3D park through window.__PARK */
-const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'tgt', 'tgtk', 'swe', 'swe2', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tor', 'mai'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
+const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor', 'mai'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
 window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
@@ -329,7 +329,7 @@ function placeFlag(){ const ff=window.__flagFeed, el=ff&&ff.canvas;
 let bgTimer=null, bgReq=0, IMG_BG_LIVE=null;
 function requestBg(){ clearTimeout(bgTimer); if(!PV.moved){ IMG_BG_LIVE=null; return; }
   bgTimer=setTimeout(()=>{ if(!F3D.ready) { bgTimer=setTimeout(requestBg,500); return; }
-    try{ const k=JSON.stringify(camO()); if(k===window.__s7k){ if(window.__s7wait) return; if(window.__bgClean){ window.__bgLiveClean=window.__bgClean; window.__chZQlive=window.__chZQ; window.__bgLiveBoard=window.__bgBoard; window.__bgLiveVb=window.__bgVb; IMG_BG_LIVE=window.__bgClean; try{ checkPlayBall(); }catch(e){} return; } } }catch(e){}   /* hitnow 2026-12-14: this camera's picture is already painted (or on its way) */
+    try{ const k=JSON.stringify(camO()); if(k===window.__s7k){ if(window.__s7wait) return; if(window.__bgClean){ window.__bgLiveClean=window.__bgClean; window.__chZQlive=window.__chZQ; window.__bgLiveBoard=window.__bgBoard; window.__bgLiveFod=window.__bgFod; window.__bgLiveVb=window.__bgVb; IMG_BG_LIVE=window.__bgClean; try{ checkPlayBall(); }catch(e){} return; } } }catch(e){}   /* hitnow 2026-12-14: this camera's picture is already painted (or on its way) */
     const R=CAM.R, c=camCenter0, conv=v=>[v[0],-v[1],-v[2]];
     F3D.still(Object.assign(camO(), { id:++bgReq, w:PHONE_LITE?1920:2560, h:PHONE_LITE?1080:1440, bg:true }));   /* phonemem3 2026-12-13 */ }, 180); }
 function camO(){ const R=CAM.R, c=camCenter0, conv=v=>[v[0],-v[1],-v[2]];   // the batter-screen camera, in the 3D park's terms
@@ -415,8 +415,8 @@ addEventListener('message', e=>{ const d=e.data; if(!d || !d.f3d) return;
   else if(d.f3d==='call'){ if(typeof d.text==='string'){ if(d.text.startsWith('@FOUL:')){ const st=/stands/.test(d.text); ANN.say((st?'Souvenir! ':'')+(S.strikes>=2?'Foul and out!':ANN.pick(['Foul.','Foul ball.','Foul. He gets another chance, 2 strikes.'])), true); } else if(d.text.startsWith('@Q:')) ANN.say(d.text.slice(3,200), false); else ANN.say(d.text.slice(0,200)+(/gone|Home run/.test(d.text)?' '+hrScoreCall():''), true); } }   // DW: live calls from the booth (bobbles, wall caroms)
   else if(d.f3d==='run'){ S.liveAdd=d.n|0; try{ hudLine(); }catch(e){} }
   else if(d.f3d==='wind'){ F3D.mph=d.mph; if(d.dir!=null) F3D.dir=d.dir; }
-  else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__frBg=d.fr||null; window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
-  else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__frLive=d.fr||null; window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
+  else if(d.f3d==='still' && d.id===-7){ const im=new Image(); im.onload=()=>{ window.__frBg=d.fr||null; window.__bgClean=im; window.__chZQ=d.zq||null; window.__bgBoard=d.board||null; window.__bgFod=d.fodq||null; window.__bgVb=d.vb||null; window.__bgGen=im;   /* boardovl 2026-12-14: board drawn on top each frame */ window.__s7wait=false; try{ if(PV.moved && window.__s7k===JSON.stringify(camO())){ ++bgReq; clearTimeout(bgTimer); window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveFod=d.fodq||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }catch(e){}   /* hitnow: same camera, so it is also the moved-camera picture (no second render) */ IMG.field=window.__bgGen; PB.bgN=(PB.bgN||0)+1; checkPlayBall(); }; im.src=d.url; }
+  else if(d.f3d==='still' && d.id===bgReq && PV.moved){ const im=new Image(); im.onload=()=>{ if(d.id===bgReq){ window.__frLive=d.fr||null; window.__bgLiveClean=im; window.__chZQlive=d.zq||null; window.__bgLiveBoard=d.board||null; window.__bgLiveFod=d.fodq||null; window.__bgLiveVb=d.vb||null; IMG_BG_LIVE=im; } }; im.src=d.url; }
   else if(d.f3d==='done' && F3D.onDone){ const f=F3D.onDone; F3D.onDone=null; f(d.res); } });
 function applyWind(){ if(window.__dome) domeLock(); $('windVal').textContent=windSelect.value==='calm'?0:windRange.value;
   windRange.disabled=(windSelect.value==='random'||windSelect.value==='calm'||windSelect.value==='city'); wxSync();
@@ -441,12 +441,14 @@ const CITY_WX={
   houston:{city:'Houston, TX', brg:45, mph:[8.5,9,9.5,9.5,8.5,7.5,6.5,6,6.5,7,8,8], from:[350,150,150,150,150,160,170,160,90,100,150,350]},
   houstonRoof:{city:'Houston, TX (roof closed)', roof:true},
   torontoRoof:{city:'Toronto, ON (roof closed)', roof:true},   /* tor3 2026-12-20 */
+  tokyoRoof:{city:'Tokyo, Japan (roof closed)', roof:true},   /* tok3 2026-12-21 */
+  dyersville:{city:'Dyersville, IA', brg:45, mph:[12.5,12.3,12.6,12.8,11,10,8.6,8.6,9.5,10.9,12,12.3], from:[300,300,300,200,190,190,200,200,190,200,300,300]},   /* fod 2026-12-21: Dreams (Field of Dreams); Dubuque airport normals, the nearest station (estimated directions) */
   maryville:{city:'Maryville, TN', brg:10, mph:[7.6,7.9,8.2,8,6.6,5.9,5.6,5.2,5.4,5.7,6.7,7.4], from:[230,230,230,230,230,230,230,220,45,45,230,230]},
   brooklyn:{city:'Brooklyn, NY (Coney Island)', brg:135, mph:[12,12.5,12.8,12.3,11,10.2,9.6,9.4,9.8,10.6,11.5,12], from:[300,300,300,210,200,200,200,200,210,300,300,300]},   /* mai 2026-12-21: Maimonides Park on the beach (JFK Airport normals, sea breeze from the south in summer; my estimates) */
   yaphank:{city:'Yaphank, NY', brg:315, mph:[10.5,10.8,11.2,10.8,9.6,8.8,8.2,8,8.4,9.2,9.9,10.3], from:[300,300,300,250,210,210,210,210,220,290,300,300]},
   orlando:{city:'Lake Buena Vista, FL', brg:45, mph:[8.5,9,9.3,9,8.3,7.4,6.8,6.6,7.4,8.4,8.3,8.2], from:[350,0,110,110,100,150,170,160,80,50,20,350]},
   saratoga:{city:'Saratoga, CA', brg:45, mph:[5,6,7,8,9,9.5,9,8.5,7.5,6,5,5], from:[320,320,320,320,320,320,320,320,320,320,320,320]} };
-const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', mai:'brooklyn'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
+const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', tok:'tokyoRoof', fod:'dyersville', mai:'brooklyn'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
 function wxCity(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:'night').replace(/Real$/,'').replace(/\d+$/,''); return CITY_WX[PARK_CITY[id]||'viera']; }
 function wxMonth(){ const v=($('wxDate')&&$('wxDate').value)||'2026-06-15', m=parseInt(v.split('-')[1],10); return (m>=1&&m<=12?m:6)-1; }
 let CITY_DRAW=null;
@@ -499,13 +501,13 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
      Temperature: take the avg temp and allow 15 degrees below.' Per city, March-October normals ("Field Weather" tab of the player sheet):
      [avg temp, avg humidity, temp floor = avg - 15, humidity floor = lowest month]. Every game starts at the average; a lobby event's own values and the sliders can't go under the floors.
      Houston's roof stays 72 F / 50%. (Replaces the wxday random rolls.) */
-  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], euless:[77,63,62,58], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
+  const WXC={viera:[77,75,62,70], orlando:[78,74,63,68], houston:[77,74,62,73], arlington:[77,63,62,58], euless:[77,63,62,58], dyersville:[59,70,44,63], anaheim:[70,65,55,62], saratoga:[65,62,50,60], atlanta:[70,69,55,62],
     maryville:[68,70,53,62], evansville:[68,70,53,64], washington:[68,63,53,56], philadelphia:[66,66,51,60], cincinnati:[65,69,50,62], chicago:[62,67,48,64], yaphank:[61,71,46,66], brooklyn:[64,69,49,63],
     cleveland:[61,70,46,67], detroit:[61,69,46,65], boston:[61,67,46,63]};
   /* humdrop 2026-12-20 DW: 'lets drop the default humidity at each field by 10' (home runs fell ~8% after v680). The table stays the real climate;
      HUM_DROP comes off each field's starting humidity and HUM_FLOOR_DROP off its humidity floor ("Field Weather" tab, cell E2). */
   const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; }
-  if(/^(hou|tor)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
+  if(/^(hou|tor|tok)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
     t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }
@@ -1041,6 +1043,27 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   if(swingType==='power') return A0*(a<=3?1:Math.max(-1,1-(a-3)/4));   /* DW 2026-12-17: Middle power: +6 right down the middle (within 3 in), 0 at 7 in, -6 at the edge (11 in) */
   if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
+function derbyBasePw(b, batterValue){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
+  let pw = (b&&b.power!=null) ? TUNE.powW*b.power+(1-TUNE.powW)*batterValue : batterValue;
+  const BF=parkLine(b), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */
+  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }
+  pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */
+  return pw; }
+window.__DAYPOW_CAP = 98.2;   /* daypow 2026-12-20 (DW): Kyle Pearson's derby power before the daily roll; nobody may go over it */
+window.__dayPowTable = [[5,-6,'Cold day'],[20,-3,'Off day'],[40,-1,'Slightly off'],[60,0,'Normal day'],[80,1,'Slightly up'],[95,3,'Good day'],[100,6,'Hot day']];   /* DW 2026-12-20: roll 1-5 -6, 6-20 -3, 21-40 -1, 41-60 0, 61-80 +1, 81-95 +3, 96-100 +6 */
+window.__dayKey = function(t){ const d=new Date((t==null?Date.now():t)-60000);   /* the day turns over at 12:01 AM ET */
+  try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(e){ return d.toISOString().slice(0,10); } };
+window.__dayRoll = function(name, key){   /* same roll on every computer: a hash of the ET day + hitter's name, 1-100 */
+  let h=2166136261>>>0; const s=String(key||window.__dayKey())+'|'+String(name||'');
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16;
+  return 1+((h>>>0)%100); };
+{ const _dk=new WeakMap();
+  window.__dayPow = function(name){   /* the day is locked when a derby starts, so an event that runs past midnight keeps one roll */
+    let key=null; try{ const st=(typeof DB!=='undefined'&&DB&&DB.st)||null; if(st){ key=_dk.get(st); if(!key){ key=window.__dayKey(); _dk.set(st,key); } } }catch(e){}
+    if(!key) key=window.__dayKey();
+    const roll=window.__dayRoll(name,key), row=window.__dayPowTable.find(r=>roll<=r[0]);
+    return {roll, add:row[1], label:row[2], key}; }; }
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
@@ -1052,9 +1075,9 @@ function battedBall(res, dMs, batterValue){
   const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.16,e:0.27,cap:0.14,gb:0.2}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
   const PERF = Math.abs(dT)<=PBK.w && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
   const q = Math.min(1, Math.max(0, (PERF?PBK.q:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
-  let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
-  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
+  let pw = derbyBasePw(curBatter(), batterValue);   /* daypow 2026-12-20: the power math is unchanged, just moved into derbyBasePw (below) so the derby box can use it too */
+  if(window.__derbyOn && window.__dayPow){ const DP=window.__dayPow(curBatter()&&curBatter().name); pw=Math.min(window.__DAYPOW_CAP, pw+DP.add); window.__lastDayPow=DP; }   /* daypow 2026-12-20 (DW): HR Derby only. Daily 1-100 roll at 12:01 AM ET gives -6..+6 power; nobody goes over Kyle Pearson's 98.2 */   /* DW 2026-11-18: exit speed follows the Power rating */
   const evMax = TUNE.ev0 + TUNE.evK*pw/99, evMin = evMax*TUNE.evMinF;                  // DW: pros hit 90-118 mph; Rec tops out about 84
   const SW = SWINGS[swingType] || SWINGS.line;
   let ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
@@ -4872,7 +4895,7 @@ function fitFill(){ const st=$('stage'); document.body.classList.toggle('fillw',
 function setFill(on){ FILL=on; $('btnFill').textContent='F11 - Fill Screen'; try{ localStorage.setItem('sbFill',on?'1':'0'); }catch(e){} fitFill(); requestAnimationFrame(()=>requestAnimationFrame(fitFill)); }
 $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(_){} e.target.blur(); }; $('btnFill').title='Fill the whole screen (same as the F11 key). Press again or Esc to go back'; addEventListener('resize',fitFill); setFill(FILL);
 /* wind readout, upper right, on the real (photo) parks: they have no flag to read */
-{ const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'; el.id='windChip'; $('stage').appendChild(el);
+{ const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'+(/^tgt/.test(pid)?' tgwind':''); el.id='windChip'; $('stage').appendChild(el);   /* DW 12-21: on Target Smash the wind/weather/ball line sat over the flying targets: move it to the bottom right */
   let last=''; __every(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
     const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
@@ -5364,9 +5387,14 @@ function lbOvQuad(g,src,V){ const [A,B,C,D]=V, sw=src.width, sh=src.height, N=12
 const LBS={n:-1, c:null};
 function lbOvSwe(B,V){ if(LBS.n!==(B.n|0) || !LBS.c){ const [A,Bq,C,D]=V, w=Math.max(8,Math.min(B.c.width,Math.ceil(Math.max(Math.hypot(Bq[0]-A[0],Bq[1]-A[1]),Math.hypot(C[0]-D[0],C[1]-D[1]))*2))), h=Math.max(4,Math.min(B.c.height,Math.ceil(Math.max(Math.hypot(D[0]-A[0],D[1]-A[1]),Math.hypot(C[0]-Bq[0],C[1]-Bq[1]))*2)));
     const c=LBS.c||(LBS.c=document.createElement('canvas')); if(c.width!==w) c.width=w; if(c.height!==h) c.height=h; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.clearRect(0,0,w,h); g.drawImage(B.c,0,0,w,h); LBS.n=B.n|0; } return LBS.c; }
+const LBFOD={n:-1, c:null};
+function lbOvFod(B,V){ if(LBFOD.n!==(B.n|0) || !LBFOD.c){ const [A,Bq,C,D]=V, w=Math.max(8,Math.min(B.c.width,Math.ceil(Math.max(Math.hypot(Bq[0]-A[0],Bq[1]-A[1]),Math.hypot(C[0]-D[0],C[1]-D[1]))*2))), h=Math.max(4,Math.min(B.c.height,Math.ceil(Math.max(Math.hypot(D[0]-A[0],D[1]-A[1]),Math.hypot(C[0]-Bq[0],C[1]-Bq[1]))*2)));
+    const c=LBFOD.c||(LBFOD.c=document.createElement('canvas')); if(c.width!==w) c.width=w; if(c.height!==h) c.height=h; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.clearRect(0,0,w,h); g.drawImage(B.c,0,0,w,h); LBFOD.n=B.n|0; } return LBFOD.c; }
 function lbOverlay(){ try{ const live=!!(PV.moved && IMG_BG_LIVE), im=live?window.__bgLiveClean:window.__bgClean, Q=live?window.__bgLiveBoard:window.__bgBoard, V=live?window.__bgLiveVb:window.__bgVb;
-    if(!im || !Q || !window.__lbData || (live?IMG_BG_LIVE:IMG.field)!==im) return; const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height; if(!iw||!ih) return;
+    const FQ=live?window.__bgLiveFod:window.__bgFod;   /* fodovl: the Dreams scoreboard is drawn even when the video board's corners are missing */
+    if(!im || !(Q||FQ) || !window.__lbData || (live?IMG_BG_LIVE:IMG.field)!==im) return; const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height; if(!iw||!ih) return;
     const g=ctx; g.save(); g.scale(1920/iw,1080/ih);
+    { const FB=window.__fodBoard; if(FQ && FB && FB.c) lbOvQuad(g,lbOvFod(FB,FQ),FQ); if(!Q){ g.restore(); return; } }   /* fodovl 2026-12-21: the Dreams scoreboard (right center) drawn live over the still, so the count and score change between pitches */
     if(/^(swe|mai)/.test(PARK_ID) && window.__sweBoard && window.__sweBoard.c){ lbOvQuad(g,lbOvSwe(window.__sweBoard,Q),Q); g.restore(); return; }   /* sweovl 2026-12-20 (player report: the Euless board's count only moved while the ball was in the air): draw the live Softball World board over the still */
     { const pc=lbOvPanel(Q), [A,B,,D]=Q; g.save(); g.transform((B[0]-A[0])/pc.width,(B[1]-A[1])/pc.width,(D[0]-A[0])/pc.height,(D[1]-A[1])/pc.height,A[0],A[1]); g.drawImage(pc,0,0); g.restore(); }
     const cc=window.__LBcardN&&window.__LBcard; if(V&&cc){ const src=lbOvCard(cc,V), [A,B,C,D]=V, sw=src.width, sh=src.height, N=12, lp=(P,R,t)=>[P[0]+(R[0]-P[0])*t,P[1]+(R[1]-P[1])*t];
@@ -5383,7 +5411,7 @@ function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
   const tot=(i,k)=>TEAMS[i].lineup.reduce((a,p)=>a+((S.box[p.name]||{})[k]|0),0), b=curBatter(), L=line(b.conf||{});
   const d={ls:boardLS(), hits:[tot(0,'H'),tot(1,'H')], err:[tot(0,'E'),tot(1,'E')], b:S.balls|0, s:S.strikes|0, o:Math.min(3,S.outs|0), mph:window.__lastEv||'', avg:(L.AVG&&L.AVG!=='—')?L.AVG:'', ab:(S.order%LINEUP.length)+1, dby:window.__dbBoard?window.__dbBoard():null};
-  if(PARK_ID==='tor'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
+  if(PARK_ID==='tor'||PARK_ID==='tok'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
   const j=JSON.stringify(d)+'|'+(window.__LBcardN|0); if(j===__lbLast) return; __lbLast=j; window.__lbData=d; F3D.call('setLiveBoard', d);
   /* boardovl 2026-12-14: no full-size re-bake here any more (lbOverlay draws the board each frame) */
   }catch(e){} }, 400);
