@@ -2221,7 +2221,7 @@ function liveCall(text){ try{ parent.postMessage({f3d:'call', text},'*'); }catch
 function playCalls(P,t){ const nm=P.name&&P.fielder?String(P.name[P.fielder.pos]).replace(/ \(.*\)/,''):'he';
   if(P.wallAt && !P.saidWall && t>=P.wallAt.t && !(P.catch && P.catch.t<P.wallAt.t)){ P.saidWall=true; padThump(0.5+0.5*Math.min(1,(P.wallAt.vn||30)/70)); const w=P.wallAt, hard=(w.vn||0)>55;
     liveCall(w.low ? (hard?pickOne(['Off the base of the wall, and it ricochets away!','It caroms off the bottom of the wall and kicks away!']):pickOne(['Off the base of the wall.','It rattles around at the base of the wall.']))
-                   : (hard?pickOne(['Off the wall! It caroms back toward the infield!','Off the wall, and a big carom!']):pickOne(['Off the wall.','It hits off the wall.']))); }
+                   : (hard?pickOne(['Off the wall! It caroms back toward the infield!','Off the wall, and a big carom!']):pickOne(['Off the wall.','It hits off the wall.'])))+(w.sign?' Hit '+w.sign+'!':''); }
   if(P.justMissed && !P.saidMiss && P.fl && P.fl.landed && t>=P.fl.landed.t){ P.saidMiss=true; liveCall(pickOne([`${nm} can't quite get there!`,`It falls in front of ${nm}!`,`Just out of reach of ${nm}!`])); }
   if(!P.bobble && P.how==='caught' && P.catch && !P.saidCatch && t>=P.catch.t+0.1){ P.saidCatch=true; liveCall(P.robbed?pickOne([`${nm} goes up at the wall and takes a home run away!`,`Over the wall, and ${nm} brings it back! Home run robbed!`]):P.leap?pickOne([`${nm} leaps at the wall and makes the catch!`,`Leaping grab at the wall by ${nm}!`]):pickOne([`Caught by ${nm}.`,`${nm} makes the catch.`,`And ${nm} has it.`])); }   /* DW 2026-11-22 */
   if(P.bobble && P.catch && !P.saidBob && t>=P.catch.t+0.15){ P.saidBob=true; if(P.defl) return;
@@ -3003,7 +3003,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return
     return {a,b,c,cw,ch,gw,gh,hs}; })():null;
   const TW=Math.max(8,Math.round(26/kx)), TH=Math.max(8,Math.round(20/ky)), TILE=new Float32Array(TW*TH); if(L.skin){ const x0=Math.round((-13-ext[0])/kx), y0=Math.round((ext[3]-149)/ky); for(let v=0;v<TH;v++) for(let u=0;u<TW;u++){ const j=((y0+v)*w+x0+u)*4; TILE[v*TW+u]=(0.3*d[j]+0.59*d[j+1]+0.11*d[j+2])/80||1; } }
   for(let y=0,i=0;y<h;y++){ const Y=ext[3]-y*ky; for(let x=0;x<w;x++,i+=4){ const r=d[i], gg=d[i+1], b=d[i+2]; if(d[i+3]===0 || (r<45&&gg<45&&b<45)) continue; if(r>170&&gg>170&&b>170) continue;
-      let dd=Math.max(0,Math.min(1,(r-gg+18)/50)), sk=0, spT=false, spC=false, spF=false; if(L.split){ const X=ext[0]+x*kx, dp=Math.hypot(X,Y-50), foul=Y<Math.abs(X); if(dd>0 && !(dp<113 && Y>Math.abs(X)-9)) dd=0; spT=dp<118 || (foul && Math.hypot(X,Y)<175); spC=dp>=111 && dp<118 && Y>Math.abs(X)-14; spF=spT && !spC && Y<Math.abs(X)-3; }   /* swe: dirt only on the infield; turf inside the arc and in foul ground, grass beyond */ if(L.pits){ const pm=tokPit(ext[0]+x*kx,Y); dd=pm>0?Math.max(dd,pm):0; }   /* tok3: turf everywhere but the pits */ if(L.skin && dd<1){ const X=ext[0]+x*kx, e=Math.min(Y-Math.abs(X)+1.5, SKIN_R-Math.hypot(X,Y-50)); if(e>0){ sk=Math.min(1,e/1.5); } } let G0=r,G1=gg,G2=b, D0=r,D1=gg,D2=b;
+      let dd=Math.max(0,Math.min(1,(r-gg+18)/50)), sk=0, spT=false, spC=false, spF=false; if(L.split){ const X=ext[0]+x*kx, dp=Math.hypot(X,Y-50), foul=Y<Math.abs(X); if(dd>0 && !(dp<113 && Y>Math.abs(X)-9)) dd=0; spT=dp<118 || (foul && Math.hypot(X,Y)<175); spC=dp>=111 && dp<118 && Y>Math.abs(X)-14; spF=spT && !spC && Y<Math.abs(X)-3; }   /* swe: dirt only on the infield; turf inside the arc and in foul ground, grass beyond */ if(L.pits){ const pm=tokPit(ext[0]+x*kx,Y); dd=pm; }   /* tok3: turf everywhere but the pits */ if(L.skin && dd<1){ const X=ext[0]+x*kx, e=Math.min(Y-Math.abs(X)+1.5, SKIN_R-Math.hypot(X,Y-50)); if(e>0){ sk=Math.min(1,e/1.5); } } let G0=r,G1=gg,G2=b, D0=r,D1=gg,D2=b;
       if(L.split && dd<1){ const X=ext[0]+x*kx, c=spC?L.C:!spT?L.G:spF?L.F:((Math.floor((X+605)/10)&1)?L.A:L.B), n=spT?0.97+0.06*((Math.imul(Math.floor(X*3)+999,73856093)^Math.imul(Math.floor(Y*3)+999,19349663))>>>0)/4294967295:1; G0=c[0]*n; G1=c[1]*n; G2=c[2]*n; }
       else if(A && dd<1){ let tt; if(L.pat==='solid') tt=0.5; else if(L.pat==='checker'){ const X=ext[0]+x*kx; tt=((Math.floor((X+600)/15)+Math.floor((Y+600)/15))&1)?1:0; } else tt=Math.max(0,Math.min(1,(gg-98)/32)); if(TURF_PAT){ const Xp=ext[0]+x*kx; tt=patT(Xp,Y,tt); const lg=patLogo(Xp,Y); if(TURF_PAT==='sw48' && patBox(Xp,Y)) tt=0.15; if(lg>0) tt=tt*(1-lg)+1.7*lg; }   /* turfpat */
         const n=1; G0=(B[0]+(A[0]-B[0])*tt)*n; G1=(B[1]+(A[1]-B[1])*tt)*n; G2=(B[2]+(A[2]-B[2])*tt)*n; }
@@ -3017,7 +3017,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return
         if(L.roll){ const sw=Xn/(L.rollW||12)+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.07); mm*=1+((Math.floor(sw)&1)?(L.rollK||0.06):-(L.rollK||0.06))*e; }
         if(TURF_PAT && !A){ const tp=patT(Xn,Y,0.5), lg=patLogo(Xn,Y); mm*=1+0.10*(tp-0.5)+0.16*lg; }   /* turfpat: mowed into real grass */
         G0*=mm*(1+yel); G1*=mm; G2*=mm*(1-yel); }   /* real grass is never one flat colour: soft lighter and darker patches, a little yellow here and there; roll = the mower's roller leaves light and dark 12 ft bands */
-      if(dc && (dd>0||sk>0)){ let l=(0.3*r+0.59*gg+0.11*b)/80; if(sk>dd){ let u=(x+4*TW)%(2*TW), v=(y+4*TH)%(2*TH); if(u>=TW) u=2*TW-1-u; if(v>=TH) v=2*TH-1-v; l=l*(1-sk)+TILE[v*TW+u]*sk; dd=Math.max(dd,sk); }   /* DW: the filled-in infield wears the same dirt as the edges (a piece of the real dirt behind 2nd, repeated) */ D0=dc[0]*l; D1=dc[1]*l; D2=dc[2]*l; }
+      if(dc && (dd>0||sk>0)){ let l=L.pits?1:(0.3*r+0.59*gg+0.11*b)/80; if(sk>dd){ let u=(x+4*TW)%(2*TW), v=(y+4*TH)%(2*TH); if(u>=TW) u=2*TW-1-u; if(v>=TH) v=2*TH-1-v; l=l*(1-sk)+TILE[v*TW+u]*sk; dd=Math.max(dd,sk); }   /* DW: the filled-in infield wears the same dirt as the edges (a piece of the real dirt behind 2nd, repeated) */ D0=dc[0]*l; D1=dc[1]*l; D2=dc[2]*l; if(L.pits){ const Xd=ext[0]+x*kx, n=tokDirtN(Xd,Y)*(1-0.12*Math.max(0,1-dd*2.2)); D0*=n; D1*=n; D2*=n*0.98; } }
       d[i]=Math.min(255,G0+(D0-G0)*dd); d[i+1]=Math.min(255,G1+(D1-G1)*dd); d[i+2]=Math.min(255,G2+(D2-G2)*dd); } }
   g.putImageData(D,0,0); t.image=c; t.needsUpdate=true; }catch(e){ console.error('turf look',e); } }
 /* ===== DW 2026-11-22: Champ Stadium: the fence and everything behind it modelled in 3D, drawn crisp from DW's photos =====
@@ -4917,7 +4917,14 @@ TOK.roofAt=(x,y)=>{ const d=Math.hypot(x-TOK.roofC[0],y-TOK.roofC[1])/TOK.roofR;
 function tokFr(a){ const V=[[-45,328],[-22.5,361],[0,400],[22.5,361],[45,328]], q=Math.max(-45,Math.min(45,a));
   for(let i=1;i<V.length;i++) if(q<=V[i][0]){ const f=(q-V[i-1][0])/(V[i][0]-V[i-1][0]), s=f*f*(3-2*f)*0.35+f*0.65; return V[i-1][1]+(V[i][1]-V[i-1][1])*s; } return V[V.length-1][1]; }
 /* dirt only in the sliding pits (DW's picture): home circle, pitcher's circle, round pits at the bases (75 ft spots; baseWarp moves them with the bases) */
-function tokPit(X,Y){ let m=0; for(const [x,y,r] of [[0,0,13],[0,50,8.5],[53,53,8],[0,106,8],[-53,53,8]]){ const e=(r-Math.hypot(X-x,Y-y))/1.2; if(e>m) m=e; } return Math.min(1,m); }
+/* DW 2026-12-21 "bigger, more realistic, not so much dirt in foul territory": the base pits are bigger ovals pulled into fair ground
+   (long along the base paths, like his picture), the home circle smaller for 75 ft bases, a soft worn edge; tokDirtN gives the dirt its grain */
+const TOK_PITS=[[0,0,11,11,0],[0,50,9,9,0],[50.5,55.5,12,10.5,-45],[0,101,12,10.5,0],[-50.5,55.5,12,10.5,45]];   // x, y, half-length, half-width, turn (deg)
+function tokPit(X,Y){ let m=0; for(const [x,y,a,b,t] of TOK_PITS){ const c=Math.cos(t*Math.PI/180), s=Math.sin(t*Math.PI/180), dx=X-x, dy=Y-y, u=dx*c-dy*s, v=dx*s+dy*c, q=Math.hypot(u/a,v/b), e=(1-q)*Math.min(a,b)/0.9; if(e>m) m=e; }
+  if(X>Y+0.5 || -X>Y+0.5){ const d=Math.min(Math.abs(X-Y),Math.abs(X+Y))/Math.SQRT2; if(Math.hypot(X,Y)>14) m=Math.min(m,(2.2-d)/0.9); }   // only a sliver of the base pits reaches past the foul lines
+  return Math.max(0,Math.min(1,m)); }
+function tokDirtN(X,Y){ const h=(i,j)=>{ let k=Math.imul(i,374761393)+Math.imul(j,668265263)|0; k=Math.imul(k^(k>>>13),1274126177); return ((k^(k>>>16))>>>0)/4294967295; }, vn=(x,y)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v; };
+  return 0.9+0.12*vn(X/3.5,Y/3.5)+0.06*vn(X/0.8,Y/0.8)+0.05*h(Math.floor(X*6)+5000,Math.floor(Y*6)+5000); }
 function tokWall(){ if(R_.tokw) return R_.tokw; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(1988);
   g.fillStyle='#0d3324'; g.fillRect(0,0,512,512);
   for(let x=0;x<512;x+=64){ const gr=g.createLinearGradient(x,0,x+64,0); gr.addColorStop(0,'rgba(0,0,0,.22)'); gr.addColorStop(0.5,'rgba(255,255,255,.05)'); gr.addColorStop(1,'rgba(0,0,0,.24)'); g.fillStyle=gr; g.fillRect(x,0,64,512); }
@@ -4926,12 +4933,17 @@ function tokWall(){ if(R_.tokw) return R_.tokw; const c=rCanvas(512,512), g=c.ge
   const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x03100a}); m.userData.panelFt=10; return R_.tokw=m; }
 /* the wall picture: black ribbon on top with white writing, our names written white straight on the green padding (like the real wall), the distances */
 const TOK_WALL=['DW\u2019S SLOWPITCH 27','DWSlowpitch.com','SW48 on YouTube','SOFTBALL CENTER','HOME RUN DERBY \u00b7 9 PM ET','CREATOR TEAM','PLAY FREE','OFFICIAL HR DERBY'];
-function tokWallFace(nums,seed){ return (g,Wc,Hc,p,sOf)=>{ const r=mulberry(seed||7); g.fillStyle='#0d3324'; g.fillRect(0,0,Wc,Hc);
+/* DW 2026-12-21: a ball off one of these says "Hit the Softball Center banner!" (Brodie clips hit_the_<name>_banner) */
+const TOK_WALL_N=['the Slowpitch 27 banner','the DW Slowpitch banner','the SW48 banner','the Softball Center banner','the Home Run Derby banner','the Creator Team banner','the Play Free banner','the Official HR Derby banner'];
+TOK.wallAds=[];
+function tokWallBanner(a,h){ const fh=TOK.fH(a); if(h>fh-0.35-2.6) return null;   // the black ribbon on top is not a banner
+  for(const w of TOK.wallAds){ if(a<w.a0 || a>w.a1) continue; const x=ctArc(w.a0,a,-0.35)*w.p; for(const b of w.ads) if(x>=b[0] && x<=b[1]) return b[2]; return null; } return null; }
+function tokWallFace(nums,seed,a0r,a1r){ return (g,Wc,Hc,p,sOf)=>{ const rec={a0:a0r,a1:a1r,p,ads:[]}; TOK.wallAds.push(rec); const r=mulberry(seed||7); g.fillStyle='#0d3324'; g.fillRect(0,0,Wc,Hc);
   for(let x=0;x<Wc;x+=p*10){ const gr=g.createLinearGradient(x,0,x+p*10,0); gr.addColorStop(0,'rgba(0,0,0,.2)'); gr.addColorStop(0.5,'rgba(255,255,255,.05)'); gr.addColorStop(1,'rgba(0,0,0,.22)'); g.fillStyle=gr; g.fillRect(x,0,p*10,Hc); }
   const rib=p*2.6; g.fillStyle='#04140c'; g.fillRect(0,0,Wc,rib); g.fillStyle='#1c5a3c'; g.fillRect(0,rib,Wc,p*0.25);
   for(let x=p*1.5,k=0;x<Wc-p*20;x+=p*30,k++) ctFit(g,k%2?'PLAY FREE AT DWSlowpitch.com':'DW\u2019S SLOWPITCH 27 \u00b7 HOME RUN DERBY 9 PM ET NIGHTLY',x+p*14,rib*0.55,p*28,rib*0.62,'bold','#ffffff');
   const keep=nums.map(([a])=>sOf(a)), adW=p*26, gap=p*5; let k=Math.floor(r()*TOK_WALL.length);
-  for(let x=p*3;x+adW<Wc-p*2;x+=adW+gap){ if(keep.some(nx=>nx>x-p*9 && nx<x+adW+p*9)) continue; ctFit(g,TOK_WALL[k++%TOK_WALL.length],x+adW/2,rib+(Hc-rib)*0.5,adW*0.92,(Hc-rib)*0.36,'bold','#f2f6f2'); }
+  for(let x=p*3;x+adW<Wc-p*2;x+=adW+gap){ if(keep.some(nx=>nx>x-p*9 && nx<x+adW+p*9)) continue; rec.ads.push([x-gap/2,x+adW+gap/2,TOK_WALL_N[k%TOK_WALL.length]]); ctFit(g,TOK_WALL[k++%TOK_WALL.length],x+adW/2,rib+(Hc-rib)*0.5,adW*0.92,(Hc-rib)*0.36,'bold','#f2f6f2'); }
   for(const [a,txt] of nums) ctNum(g,String(txt),sOf(a),rib+(Hc-rib)*0.5,Math.min((Hc-rib)*0.6,p*6),'#f4f6fa'); }; }
 /* the crowd: blue seats, Giants orange and black, white, navy */
 function tokCrowdTex(seed){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||5), rows=16, rh=512/rows;
@@ -4997,13 +5009,13 @@ function tokBoards(){ const steel=new THREE.MeshLambertMaterial({color:0x4a5260,
   tokLetters();
   const tick=()=>{ try{ if(document.hidden) return; torBoardDraw(); torSideDraw(0); torSideDraw(1); }catch(e){} };
   torBoardDraw(); torSideDraw(0,true); torSideDraw(1,true); (window.__every||((f,ms)=>setInterval(f,ms)))(tick,500); }
-async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.city='TOKYO';
+async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[]; TOR.city='TOKYO';
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x14171c); }catch(e){}
   const crowd=new THREE.MeshBasicMaterial({map:tokCrowdTex(31), color:0xe2e5ec}), crowd2=new THREE.MeshBasicMaterial({map:tokCrowdTex(67), color:0xdadee8});
   const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a});
   /* the wall */
   const RUNS=[[-45,-30,[[-43,PARK.LF]]],[-30,-10,[[-22.5,PARK.LC]]],[-10,10,[[0,PARK.CF]]],[10,30,[[22.5,PARK.RC]]],[30,45,[[43,PARK.RF]]]];
-  RUNS.forEach(([a0,a1,nums],k)=>houFace(a0,a1,-0.35,0.6,TOK.fH((a0+a1)/2)-0.35,tokWallFace(nums,17+k*7),{po:true,emi:0.3}));
+  RUNS.forEach(([a0,a1,nums],k)=>houFace(a0,a1,-0.35,0.6,TOK.fH((a0+a1)/2)-0.35,tokWallFace(nums,17+k*7,a0,a1),{po:true,emi:0.3}));
   /* the lower bowl all the way round, the center covered dark green */
   const eyeM=new THREE.MeshLambertMaterial({map:tokEyeTex(), side:THREE.DoubleSide, emissive:0x020805});
   for(const s of [-1,1]){ const A0=s<0?-TOK.aE:TOK.dA, A1=s<0?-TOK.dA:TOK.aE; houBank(A0,A1,0.5,TOK.lowD,TOK.lowH,s<0?crowd:crowd2,40); }
@@ -5866,7 +5878,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
         const kick=(low?rng()<0.8:rng()<0.3+0.3*Math.min(1,vn/90)) ? (rng()-0.5)*(low?1.1:0.8) : (rng()-0.5)*0.15;   // ricochet off at an angle
         let rx=(v[0]-2*dot*nx)*e, rz=(v[2]-2*dot*ny)*e; const sp=Math.hypot(rx,rz), tx=-ny, tz=nx; rx+=tx*kick*sp; rz+=tz*kick*sp;
-        v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; q[0]=p[0]; q[2]=p[2]; }
+        v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; if(PARK.tok){ try{ wallAt.sign=tokWallBanner(a,hf); }catch(e){} }   /* tok3 2026-12-21 (DW): which banner it hit */ q[0]=p[0]; q[2]=p[2]; }
     }
     // DW: a home run that hits the batter's eye drops straight down behind the fence
     if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.grf && !PARK.swe && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
