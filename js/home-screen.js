@@ -649,6 +649,9 @@ const DBX={ outs:()=>DB.on?(+LSg('sbDbOuts')||0):0, timed:()=>DB.on?(+LSg('sbDbT
 const dbOutsOf=q=>Math.max(0,(q.sw|0)-(q.hr|0));
 function dbLim(d,q){ if(!q.lim){ const o=DBX.outs(); if(o) return (q.hr|0)+o+(q.ext|0); if(DBX.timed()) return q.tOver?(q.sw|0):9999; } return (q.lim||d.N||N0())+(q.ext|0); } window.__dbLim=dbLim;   /* hrcalls 2026-12-19 */   /* ext: bonus pitches earned by a home run on the last ball (DW 2026-11-24) */
 const ptsL=d=>(d.money||d.bonus)?'PTS':'HR';
+/* distchal 2026-12-21 (DW): 10 Pitch Total Distance (set by the lobby): the box shows total feet and average feet instead of points */
+const dbDist=()=>DB.on && LSg('sbDbDist')==='1'; window.__dbDist=dbDist;
+const dbAvgAll=q=>(q.bip|0)?Math.round((q.td|0)/(q.bip|0)):0;
 const P=q=>(q.pts!=null?q.pts:(q.hr|0))|0;
 dbRank=function(list){ return [...list].sort((a,c)=>P(c)-P(a)||(c.long|0)-(a.long|0)||dbAvg(c)-dbAvg(a)); };
 const _rn=dbRoundName; dbRoundName=function(d,r){ if(d && d.tb) return d.tb.level>1?'Sudden death':'Tiebreaker'; if(d && d.rname) return d.rname; return _rn(d,r); };
@@ -770,7 +773,7 @@ const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && res && res.
 
 /* hrscore 2026-12-10 */ window.__dbMg=function(p,d){ try{ return ''; const o=window.__dbOpp; if(!o||o.pts==null) return ''; const df=P(p)-(o.pts|0), K=Math.max(0,dbLim(d,p)-(p.sw|0));
   return ' '+(df>0?"He's up by "+df+',':df<0?"He's down by "+(-df)+',':"It's all tied,")+' '+(K===0?'with no swings left.':K===1?'with one swing left.':'with '+K+' swings left.'); }catch(e){ return ''; } };
-window.__dbPtsLine=function(p,d){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); return ln+' has '+pn+' point'+(pn===1?'':'s')+'.'+window.__dbMg(p,d); };
+window.__dbPtsLine=function(p,d){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); if(dbDist()){ const h=p.hr|0; return ln+' has '+h+' home run'+(h===1?'':'s')+'.'; }   /* distchal: the lobby board has the feet */ return ln+' has '+pn+' point'+(pn===1?'':'s')+'.'+window.__dbMg(p,d); };
 /* talkhold 2026-12-14 (DW): no next pitch while the announcer is still talking (Brodie clips or browser voice); 8 s cap so a stuck clip can't freeze the game */
 let dbTalkAt=0; function dbTalking(){ let t=false; try{ const B=window.__BR; t=!!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)) || !!(window.__lbTalk&&window.__lbTalk()); }catch(e){} const n=performance.now(); if(!t){ dbTalkAt=0; return false; } if(!dbTalkAt) dbTalkAt=n; return n-dbTalkAt<8000; }
 dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; AUTOPITCH=performance.now()>DB.wait && !(DB.cur && !ball) && (DBX.timed()?window.__tmGo&&window.__tmGo():!dbTalking()) && !window.__lbHold && !window.__pbTurn;   /* DW 2026-12-02: count the last pitch before the next one */   /* formats 2026-12-20: Timed = what Brodie says never slows the next pitch */
@@ -782,13 +785,14 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if(swung || hitIt){ p.sws=(p.sws|0)+1; if(DB.strike) p.sws_k=(p.sws_k|0)+1; } DB.strike=null; DB.contact=null;
   if(swung || hitIt || window.__dbReal) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }   /* a take on a bonus pitch costs nothing */
   const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; const live=!!DB.liveDone; DB.liveDone=false;
+  if(fl && !fl.foul && !fl.__tdC){ fl.__tdC=1; const ft=window.__flDist?window.__flDist(fl):0; p.td=(p.td|0)+ft; p.bip=(p.bip|0)+1; }   /* distchal 2026-12-21 (DW): every fair ball's feet, for the 10 Pitch Total Distance derby */
   if(DB.hrNow && !live){ g+=DB.moneyNow?2:1; if(DB.moneyNow) p.mb=(p.mb|0)+1; /* moneyquiet 2026-12-07 */ }   /* mbcol 2026-12-20 (DW): moneyball home runs counted for the $ column */
   if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push(b.wall?'Bonus point!':(b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); }   /* chbonus5: a wall hit (not a home run) scores here if the landing call didn't */ else if(hrWas&&!live&&(function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) said.push("Over Helmer's Wall!"); }   /* helmcall 2026-12-10 */
   DB.hrNow=false; DB.moneyNow=false; p.pts=(p.pts|0)+g; if(said.length) setTimeout(()=>{ try{ ANN.say(said.join(' '), false); }catch(e){} },900);   /* hrfinish: queued, never cuts the call */
   S.outs=0; S.bases=[null,null,null,null]; if(!window.__dbReal){ S.balls=1; S.strikes=1; } S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
   const noPts=!!(DB.noPtsFl && performance.now()-(DB.noPtsT||0)<20000) || said.length>0; DB.noPtsFl=null;   /* nopts 2026-12-14 */
-  if(hrWas && !noPts && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
+  if(hrWas && !noPts && !dbDist() && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
   if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ p.ext=(p.ext|0)+1; dbSave(); dbHud(); setTimeout(()=>{ try{ ANN.say('Home run on his last ball! He keeps swinging until he makes an out.', true); }catch(e){} },1800); dbCard('BONUS PITCH', p.name, 1800); return; }   /* DW 2026-11-24 */
   if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
@@ -914,7 +918,7 @@ const _end=dbEnd; dbEnd=function(){ const d=DB.st; if(!d.champ){ return _end.app
 /* DW 2026-11-24: the call and the points as the ball lands (not after the play), the same result the scoring uses */
 window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) return; const p=d.list[d.i]; if(!p) return;
   if(DB.landFor===fl) return; DB.landFor=fl; p.lev=fl.ev|0; p.lla=Math.round(fl.la);
-  const dist=b&&b.dist?b.dist:(fl.landed?Math.round(fl.landed.dist):0);
+  const dist=b&&b.dist?b.dist:(window.__flDist&&!fl.foul?window.__flDist(fl):(fl.landed?Math.round(fl.landed.dist):0));   /* distchal 2026-12-21: off the wall = how far out it got (same number the total adds and the live counter shows), not where it bounced back to */
   if(fl.foul){ DB.lastTxt='Foul'; dbHud(); try{ dbSay(['Foul.','Foul ball.','That one hooked foul.'][Math.floor(Math.random()*3)]); }catch(e){} return; }   /* dbwindfoul */
   if(fl.hr && window.__tgOn){ const T=fl.tg, g=T?T.pts:0; p.pts=(p.pts|0)+g; DB.liveDone=true; DB.noPtsFl=fl; DB.noPtsT=performance.now();   /* tsmash 2026-12-19 (DW): Target Smash scores only the targets it knocks down; every word is a Brodie clip (js/brphrases.js tg_*) */
     const nm=T?T.what.replace(/^the /,''):'';
@@ -940,7 +944,8 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
   else { const seen=(p.sws|0)   /* strpct 2026-12-05: swings only */, tm=dbTeamOf(p.name);
     const hn=N>=999||(function(){ try{ return /^hit now$/i.test(new URLSearchParams(location.search).get('evname')||''); }catch(e){ return false; } })();   /* hitnowbox 2026-12-13 */
     html+='<div class="now">'+p.name+(tm?' <span class="tm">· '+tm+'</span>':'')+'</div>'
-    +'<div class="ln dbPts">Points: <span class="dbPtsN">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+(p.hr|0)+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>'   /* ptsup 2026-12-14 (DW): Points right under the hitter, standing out */
+    +(dbDist()?'<div class="ln dbPts">Total: <span class="dbPtsN">'+(p.td|0).toLocaleString()+' ft</span> <span class="sub">('+(p.hr|0)+' HR)</span></div><div class="ln">Avg distance: '+y(dbAvgAll(p)?dbAvgAll(p)+' ft':'-')+' <span class="sub">('+(p.bip|0)+' fair ball'+((p.bip|0)===1?'':'s')+')</span></div>'
+      :'<div class="ln dbPts">Points: <span class="dbPtsN">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+(p.hr|0)+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>')   /* ptsup 2026-12-14 (DW): Points right under the hitter, standing out */
     +(hn?'<div class="ln">Home runs: '+y((p.hr|0)+' of '+(p.sw|0)+' pitches')+' <span class="sub">('+((p.sw|0)?Math.round(100*(p.hr|0)/(p.sw|0)):0)+'%)</span></div>':'')
     +(DBX.timed()&&!p.lim?'<div class="ln dbClk">Clock: <b id="dbClkN">'+(window.__tmTxt?window.__tmTxt():'')+'</b></div>':DBX.outs()&&!p.lim?'<div class="ln">Outs: '+y(Math.min(DBX.outs(),dbOutsOf(p))+' of '+DBX.outs())+' <span class="sub">· '+(p.sw|0)+' pitches</span></div>':'<div class="ln">Pitches: '+y(N>=999?(p.sw|0):(p.sw|0)+' of '+N)+(p.lim?' swings':'')+(N<999&&!p.lim?' <span class="sub">·</span> '+y(left+' left'):'')+'</div>')   /* formats 2026-12-20 */   /* pleft 2026-12-15 (DW): always the total and what's left; only endless Hit Now (999) shows just the count */
     +(window.__dbReal?'<div class="ln">Count: '+y(CB()+'-'+CS())+' <span class="sub">· Walks '+(p.bbR|0)+' · Strikeouts '+(p.kR|0)+'</span></div>':'<div class="ln">Takes: '+y(Math.min(2,p.tk|0)+' of 2')+'</div>')
