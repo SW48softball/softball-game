@@ -3038,7 +3038,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 366, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 367, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3728,7 +3728,7 @@ function dcAvg(all) { const t = {};
     rows.forEach((r, i) => { const x = t[r.u] || (t[r.u] = { u: r.u, n: r.n, sum: 0, d: 0 }); x.n = r.n; x.sum += i + 1; x.d++; }); });
   return Object.values(t).map(x => ({ ...x, avg: x.sum / x.d })).sort((a, b) => a.avg - b.avg || b.d - a.d); }
 function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today\'s Daily Challenge shows here once the hourly derbies are set up.</div>';
-  dcWatchMine(); const myRow = DC.mineDay === P.day && DC.mine ? { u: me.uid, n: me.name, ...DC.mine } : null;
+  dcWatchMine(); const myRow = DC.mineDay === P.day && dcTook(DC.mine) ? { u: me.uid, n: me.name, ...DC.mine } : null;
   const rows = Object.entries(DC.day === P.day ? DC.rows || {} : {}).map(([u, r]) => ({ u, ...r })).filter(r => r.n && r.u !== me.uid); if (myRow) rows.push(myRow); const mine = myRow;
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
@@ -3742,8 +3742,9 @@ function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_M
     (mine ? '<div class="muted" style="font-size:12px">You: ' + mine.avg.toFixed(1) + ' average over ' + mine.d + ' day' + (mine.d === 1 ? '' : 's') + '</div>' : ''); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
   const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid;
-  try { if ((await get(ref(db, path))).exists()) { toast('You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.'); dcLoad(true); return; }
-    await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
+  try { const ex = (await get(ref(db, path))).val();   /* DW 12-21: a shot that never got a pitch in (page reloaded while loading) can be started again */
+    if (ex && (ex.done || (ex.sw | 0) > 0 || (ex.hr | 0) > 0)) { toast('You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.'); dcLoad(true); return; }
+    if (!ex) await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
   catch (e) { toast('Could not start the Daily Challenge' + (/permission/i.test(String(e)) ? ' (the new database rules are not published yet).' : '.')); return; }
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }); LS('sbDbDist', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
@@ -3786,13 +3787,14 @@ __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visib
 /* DW 12-20: "Daily Challenge will just be a button in the lobby that pulses if they have not taken today's challenge" */
 /* DW 12-20 bug: the button pulsed after he had taken today's shot (the day's list only refreshed on the Daily tab, and not after a shot on another device).
    His own record is now watched live, the same record the click checks: daily/<day ET>/<uid>. */
+const dcTook = m => !!(m && (m.done || (m.sw | 0) > 0 || (m.hr | 0) > 0));   /* DW 12-21: a shot that never got a pitch in (reload while loading) isn't taken yet */
 function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); if (DC.wKey === day + '/' + me.uid) return; if (DC.wOff) { try { DC.wOff(); } catch (e) { } }
   DC.wKey = day + '/' + me.uid; DC.mineOk = false; DC.mine = null; DC.mineDay = day;
   DC.wOff = onValue(ref(db, 'daily/' + day + '/' + me.uid), s => { DC.mine = s.val() || null; DC.mineDay = day; DC.mineOk = true; try { if (lbLdK === 'daily') lbLdDraw(); } catch (e) { } try { window.__dcSync && window.__dcSync(); } catch (e) { } }, () => { }); } catch (e) { } }
 (function () { const b = $('dcBtn'); if (!b) return;
-  b.onclick = () => { const P = dcPlan(), mine = P && DC.mineDay === P.day && DC.mine;
+  b.onclick = () => { const P = dcPlan(), mine = P && DC.mineDay === P.day && dcTook(DC.mine) && DC.mine;
     if (mine) { try { lbLdK = 'daily'; lbLdDraw(); const c = $('lbLdC'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } toast('You already took today\'s shot: ' + (mine.pts | 0) + ' points. A new Daily Challenge starts at midnight Eastern.'); return; }
     dcGo(); };
-  const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; dcWatchMine(); const loaded = DC.mineOk && DC.mineDay === P.day, took = !!(loaded && DC.mine);
+  const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; dcWatchMine(); const loaded = DC.mineOk && DC.mineDay === P.day, took = !!(loaded && dcTook(DC.mine));
     b.classList.toggle('dcPulse', !!loaded && !took); b.classList.toggle('dcDone', took); b.textContent = took ? '📅 DAILY CHALLENGE ✓' : '📅 DAILY CHALLENGE'; };
   window.__dcSync = sync; __lbEvery(sync, 2000); setTimeout(sync, 1500); })();
