@@ -337,10 +337,12 @@ try{
    +'.kOv.kSplit{display:contents}.kSplit .kg{position:fixed;z-index:58;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);display:flex;flex-direction:column;gap:9px;cursor:default}'
    +'.kSplit .kL{left:calc(env(safe-area-inset-left,0px) + 10px)}.kSplit .kR{right:calc(env(safe-area-inset-right,0px) + 10px)}'
    +'.kSplit button{width:124px;min-height:84px;padding:7px 3px;background:rgba(8,14,24,.42);border:1px solid rgba(255,255,255,.4);border-radius:12px;font-size:14px;display:flex;flex-direction:column;justify-content:center}'
+   +'.kSplit:not(.kPick) .kL{bottom:calc(env(safe-area-inset-bottom,0px) + 4px)}.kSplit:not(.kPick) .kR{transform:translateY(47px)}'   /* keysdown 2026-12-21 (DW): left keys down one key, right keys down one and a half */
+   +'html.kSide #phHud{right:calc(env(safe-area-inset-right,0px) + 146px)!important}html.kSide #wuTag, html.kSide #ctBox{margin-left:56px}'
    +'.kSplit button b{font-size:32px}'   /* bigkeys 2026-12-21 (DW: make the side keys bigger) */
    +'.kPick .kL{gap:6px}.kPick .kL button{width:100px;min-height:50px;padding:4px 3px;font-size:12px}.kPick .kL button b{font-size:22px}'
    +'.kPick .kL button.on{background:rgba(255,214,0,.88);border-color:#fff;color:#0b1320;text-shadow:none}'
-   +'.kPick .kR{top:auto!important}.kPick .kGo{width:132px;height:132px;min-height:0;border-radius:50%;background:rgba(200,16,46,.78);border:2px solid #fff;font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;align-items:center}'
+   +'.kPick .kR{top:50%!important;bottom:auto!important;transform:translateY(-50%)}.kPick .kGo{width:132px;height:132px;min-height:0;border-radius:50%;background:rgba(200,16,46,.78);border:2px solid #fff;font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;align-items:center}'
    +'.kPick .kGo small{display:block;font:600 11px/1.15 Inter,system-ui,sans-serif;letter-spacing:0;margin-top:5px;max-width:110px;text-align:center}'
    +'';
   document.head.appendChild(st);
@@ -390,6 +392,7 @@ try{
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
       if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
+      { const R0=document.documentElement, on=el.__split===1; if(R0.classList.contains('kSide')!==on) R0.classList.toggle('kSide',on); }   /* keysdown: Side buttons sit low, so the boxes beside them step aside */
       const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && !localStorage.getItem('sbXY_keyOv_'+kind+sd))) place();
       if(el.__split===1){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
       for(const bt of el.querySelectorAll('button')){ if(bt.__fixed) continue; const o=bt.__src||bt.__lab; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
