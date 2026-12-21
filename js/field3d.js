@@ -5147,7 +5147,7 @@ function tgBurst(P,kids){ const n=kids?140:60, pos=new Float32Array(n*3), col=ne
 function tgPop(t){ try{ const d=document.createElement('div'), kids=TG.kids; d.className='tgPop'; const nm=t.name.replace(/^the /,'').toUpperCase();
     d.innerHTML='<b>+'+t.ptsShown+'</b><span>'+(t.key==='@box'?'MYSTERY BOX!':nm+'!')+'</span>'+(TG.list.filter(q=>!q.mv).every(q=>q.hit)?'<i>ALL TARGETS DOWN! +100</i>':'');
     window.document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }catch(e){} }
-function tgHud(){ try{ if(!window.document.getElementById('tgStyle')){ const s=document.createElement('style'); s.id='tgStyle'; s.textContent=
+function tgHud(){ try{ if(!PARK.tgt || !TG.list.length){ const o=window.document.getElementById('tgHud'); if(o) o.remove(); return; }   /* fix 2026-12-21: never on other fields (a derby's new-hitter reset called this everywhere: '0 of 0' bar) */ if(!window.document.getElementById('tgStyle')){ const s=document.createElement('style'); s.id='tgStyle'; s.textContent=
   '.tgPop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:9000;pointer-events:none;text-align:center;font-family:Impact,"Arial Black",sans-serif;animation:tgPop 2.6s ease-out forwards;text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6)}'+
   '.tgPop b{display:block;font-size:110px;line-height:1;color:#ffd400;-webkit-text-stroke:4px #111}.tgPop span{display:block;font-size:44px;color:#fff;-webkit-text-stroke:2px #111;letter-spacing:1px}.tgPop i{display:block;font-style:normal;font-size:40px;color:#2bf0ff;-webkit-text-stroke:2px #111;margin-top:6px}'+
   '@keyframes tgPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}'+
@@ -5156,7 +5156,7 @@ function tgHud(){ try{ if(!window.document.getElementById('tgStyle')){ const s=d
   let h=window.document.getElementById('tgHud'); if(!h){ h=document.createElement('div'); h.id='tgHud'; window.document.body.appendChild(h); }
   const st=TG.list.filter(q=>!q.mv), up=st.filter(q=>!q.hit).length; h.innerHTML='🎯 '+(TG.kids?'TARGET SMASH (KIDS)':'TARGET SMASH')+' · <em>'+up+'</em> of '+st.length+' targets standing'; }catch(e){} }
 function tgRaise(all){ for(const t of TG.list){ if(!all && !t.gone) continue; t.hit=false; t.gone=false; t.hitAt=0; t.fell=false; t.popped=false; t.grp.visible=true; t.piv.rotation.set(0,0,0); t.mat.opacity=1; t.grp.position.y=0; t.riseAt=performance.now(); if(!t.mv) t.piv.position.y=t.lift; } TG.dirty=true; tgHud(); }
-window.__tgReset=()=>{ try{ TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
+window.__tgReset=()=>{ try{ if(!PARK.tgt) return; TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
 window.__tgOn=!!PARK.tgt; window.__TG=TG; window.__tgFind=(S)=>tgFind(S,performance.now());   /* tests */
 window.__tgLeft=()=>TG.list.filter(q=>!q.mv && !q.hit).length;
 function tgPending(){ return TG.dirty || TG.resetAt || TG.fx.length || TG.list.some(t=>t.riseAt || (t.hit && !t.gone)); }
