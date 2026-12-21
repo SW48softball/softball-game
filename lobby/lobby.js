@@ -3038,7 +3038,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 363, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 364, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3057,16 +3057,28 @@ async function whatsNew(force) { if (playing) return;
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 20)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
     '<div><b>📅 Daily Challenge:</b> one shot a day! Everyone gets the same field, wind, hitter and pitches (twice the usual pitches). Hit the pulsing <b>Daily Challenge</b> button next to Hit Now. Brodie tells you your place when you finish, and the <b>Leaders</b> box shows today\'s top scores and the <b>best average finish</b>.</div>' +
-    '<div style="margin-top:6px"><b>New fields:</b> Softball World in Euless, day and night (300-305-310-305-300), and Toronto (328-368-400-359-328, under a dome, so no wind). Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["swe", "Softball World (Euless) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["swe2", "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["tor", "Toronto (LF-328, LC-368, CF-400, RC-359, RF-328)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<div style="margin-top:6px"><b>New fields:</b> Softball World in Euless, day and night (300-305-310-305-300), Toronto (328-368-400-359-328, under a dome, so no wind), <b>Dreams</b> (335-380-400-380-335; land one in the corn and it disappears), <b>Tokyo Dome</b> (328-361-400-361-328, no wind) and <b>Maimonides Park</b> on Coney Island (315-368-412-372-325). Tokyo and Maimonides have team logo banners on the wall. Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["swe", "Softball World (Euless) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["swe2", "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["tor", "Toronto (LF-328, LC-368, CF-400, RC-359, RF-328)"], ["fod", "Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"], ["tok", "Tokyo Dome (LF-328, LC-361, CF-400, RC-361, RF-328)"], ["mai", "Maimonides Park (LF-315, LC-368, CF-412, RC-372, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<div style="margin-top:6px"><b>🎯 Target Smash (Kids):</b> a practice field for kids with targets, planes and flyers to hit, at night so the ball is easy to see. Press the <b>Target Smash</b> button next to Daily Challenge and pick a hitter and pitcher.</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>New event type: 10 Pitch Total Distance.</b> One round of 10 pitches; your score is the feet of all your home runs added up.</li>' +
     '<li><b>New event types:</b> <b>10 Outs</b> (any swing that isn\'t a homer is an out), <b>Timed</b> (a 2 to 5 minute clock, a pitch every few seconds, Brodie counts down the last 20 seconds; at Champ Stadium a ball over the clock tower adds 30 seconds) and <b>Class divisions</b> (Major, AA or A hitters only).</li>' +
     '<li><b>Pick a field:</b> click the field box to see every field with its picture, baseball and softball fields apart.</li>' +
     '<li><b>The final round gets its own look:</b> brighter lights, a spotlight on home plate, gold on the video board and the wall, bunting, a louder crowd with camera flashes, gold trails on homers, Brodie\'s welcome to the final round, and fireworks when the champion is crowned.</li>' +
     '<li><b>Bigger crack of the bat</b> on 420+ foot homers.</li>' +
     '<li><b>Click outside a pop-up</b> (like Create event or Hit Now) to close it.</li>' +
     '<li><b>Lobby cards</b> at the top of the lobby, with <b>&lt; &gt;</b> arrows to flip through them.</li>' +
-    '<li><b>Fixes:</b> "Swing or you\'ll forfeit" only shows when you really haven\'t swung, and every player who joins gets a hitter before round 1.</li>' +
+    '<li><b>New hitter:</b> Drew "Hendo" Henderson joins the Creator Team.</li>' +
+    '<li><b>Real game bats</b> for Ryan Harvey, Heath Barnes, Phil Matte, Bubba Mack, Andrew Collins, Cody Collins, Bradley Jones, Bryan Dezern and Greg Connell.</li>' +
+    '<li><b>New balls:</b> Launch 650 Long Haul Bombers, Evil Long Haul Bombers and Thunder ZN Pro-M, all with the SW48 stamp.</li>' +
+    '<li><b>R or L</b> after every hitter\'s name shows which side he bats from.</li>' +
+    '<li><b>Moneyball homers</b> show a green <b>$</b> on the round scores.</li>' +
+    '<li><b>Leaders</b> now show the top 10.</li>' +
+    '<li><b>Brodie</b> calls the trees, houses, poles and signs your homers hit, names the ball only once per event, and says "Nice round!" only when you really dominate.</li>' +
+    '<li><b>Softball World:</b> balls into the net drop back with a soft thump, the net poles clang, and you can click the scoreboard to see it full size.</li>' +
+    '<li><b>Report a problem</b> and <b>Suggestion box</b> are now in gold right after What\'s new.</li>' +
+    '<li><b>Smoother</b> pitches, swings and ball flight.</li>' +
+    '<li><b>Fixes:</b> "Swing or you\'ll forfeit" only shows when you really haven\'t swung, and every player who joins gets a hitter before round 1. On phones: no more odd contact sound on iPhone, the crack of the bat no longer gets stuck, and the pitch box and Points box stay put.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 19</h2>' +
     '<div><b>New fields:</b> Houston (Real) is now fully 3D (upper deck in right, the Crawford Boxes, the bullpen in center and a Daikin scoreboard that shows the derby), and Griffith Stadium 1958 (405-391-421-373-320, with a working scoreboard). Remember, Griffith is built for lefties! Hover a picture to see it big.</div>' +
