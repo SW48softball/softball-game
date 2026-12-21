@@ -511,6 +511,7 @@ function rulesHtml(cfg, ev, sos) {
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL) + [turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), (cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
+    ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) ? 'Rounds: the field is cut in half each round until a final 4 (with 4 or fewer, a final 2)' :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
