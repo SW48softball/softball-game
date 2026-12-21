@@ -314,6 +314,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Thunder ZN Stadium (.47 COR / 450 compression)"
 ],
 [
+"b650",
+"Bombers 650 (.52 COR / 650 compression)"
+],
+[
 "hardcore",
 "Thunder ZN Hard Core (.44 COR / 375 compression)"
 ],
