@@ -228,6 +228,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
+"fod",
+"Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"
+],
+[
 "fen",
 "Fenway (Transformed) (LF-310, LC-379, CF-390, RC-380, RF-302)"
 ],
@@ -294,6 +298,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "swe2",
 "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
+"tok",
+"Tokyo Dome (LF-328, LC-361, CF-400, RC-361, RF-328)"
 ],
 [
 "tor",
