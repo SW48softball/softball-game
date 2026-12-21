@@ -47,21 +47,29 @@
     document.body.appendChild(hud);
     /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
-    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'); if(v){ hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
+    /* hudspot 2026-12-20 (TacticalChicken0 on iPhone: Points/pitches hidden top left behind Menu/Close game): a TAP on the box (no drag) saved
+       [null,null], which reopened it at 0,0 under the buttons. Only a real drag saves now, and a saved spot must be two numbers 0..1. */
+    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'), okv=v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(v&&!okv){ localStorage.removeItem('sbXY_phHud'); v=null; } if(v){ hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
     hud.style.pointerEvents='auto'; hud.style.touchAction='none'; var dr=null;
     hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
-    hud.addEventListener('pointermove',function(e){ if(!dr) return; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
-    var end=function(){ if(!dr) return; dr=null; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([parseFloat(hud.style.left)/innerWidth,parseFloat(hud.style.top)/innerHeight])); }catch(e){} };
+    hud.addEventListener('pointermove',function(e){ if(!dr) return; dr.mv=true; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
+    var end=function(){ if(!dr) return; var mv=dr.mv; dr=null; var fx=parseFloat(hud.style.left)/innerWidth, fy=parseFloat(hud.style.top)/innerHeight; if(!mv||!isFinite(fx)||!isFinite(fy)) return; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([fx,fy])); }catch(e){} };
     hud.addEventListener('pointerup',end); hud.addEventListener('pointercancel',end);
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
-      var left='-'; if(d){ var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); left=d.over?'0':String(Math.max(0,N-(p.sw|0))); }
-      var pz=!!window.__paused, k=pts+'|'+left+'|'+pz+'|'+(d&&d.over?1:0);
+      /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
+         10 Outs = outs used, endless Hit Now = pitches so far, everything else = pitches left */
+      var lab='PITCHES LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
+        if(d.over){ lab='FINAL'; left=''; }
+        else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
+        else if(ous && !p.lim){ lab='OUTS'; left=Math.min(ous,Math.max(0,(p.sw|0)-(p.hr|0)))+' of '+ous; }
+        else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(p.sw|0); } else left=String(Math.max(0,N-(p.sw|0))); } }
+      var pz=!!window.__paused, k=pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;
-      hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=(d&&d.over?'FINAL':'PITCHES LEFT')+'<i>'+(d&&d.over?'':left)+'</i>';
+      hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074; PAUSE'; }catch(e){} }
   /* phfield 2026-12-19 (DW): while the field screen shows a hit, phones hide the SWING keypad, put the ms box in the bottom left and
      the live feet counter right under it. Back on the batter screen only the keypad returns (derby-tools skips the ms box re-show on phones). */
@@ -83,6 +91,15 @@
       var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var ch=c.getBoundingClientRect().height; fixAt(c,padL,Math.round(y-ch)); }
     }catch(e){} }
   if(!document.getElementById('phFieldCss')){ var fc=document.createElement('style'); fc.id='phFieldCss'; fc.textContent='html.phoneUI.phField #keyOv{display:none!important}'; document.head.appendChild(fc); }
-  function tick(){ upd(); unclash(); keepIn(); pzText(); }
+  /* hudspot 2026-12-20: nothing may sit under the Menu / Close game buttons. If the Points box ends up there anyway (old saved spot, a turn of
+     the phone), it goes back to its bottom-right home; the small pitch chip in the top left of the picture drops just below the buttons. */
+  function rx(a,b){ return a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top; }
+  var chipDy=0;
+  function clearTop(){ try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
+      if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; try{ localStorage.removeItem('sbXY_phHud'); }catch(e){} }
+      var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
+      var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
+      if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */
+  function tick(){ upd(); unclash(); keepIn(); clearTop(); pzText(); }
   function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every){ window.__every(tick,250); window.__every(field,50); } else { setInterval(tick,250); setInterval(field,50); } }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();
