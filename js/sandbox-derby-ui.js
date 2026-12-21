@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=744'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=748'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -558,40 +558,44 @@ try{
   const SWING={0:'0',1:'8',2:'2',3:'5',4:'4',5:'6',6:'3'};   /* key4cut: LB = Cut/Backspin Power, now key 4 */   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
   /* padderby 2026-12-18 (DW: "Do we need to change buttons for the controller?"): the derby has no line drive (0) or pull/push for hit (6),
      so there A = Power to LF (7) and RB = Power to RF (9); everything else stays */
-  const SWING_DB={0:'7',1:'8',2:'2',3:'5',4:'4',5:'9',6:'3'};
+  const SWING_DB={0:'5',1:'9',2:'7',3:'8',4:'4',5:'4'};   /* padmap2 2026-12-21 (DW OK): the four buttons sit like the field: X left, Y middle, B right, A gap; LB or RB cut. Hit a hole and Keep it in are gone in the derby */
   const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
-  let prev=[], toast=null;
+  let toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
     toast.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:99998;background:rgba(10,20,38,.92);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:8px 18px;font:600 16px Inter,system-ui,sans-serif;pointer-events:none';
     document.body.appendChild(toast); const me=toast; setTimeout(()=>me.remove(),3500); }catch(e){} }
-  addEventListener('gamepadconnected',e=>say('Controller connected: press Back / Select for the buttons'));
+  addEventListener('gamepadconnected',e=>say('Controller connected: press Start for the menus'));
   addEventListener('gamepaddisconnected',()=>say('Controller disconnected'));
-  function frame(){ requestAnimationFrame(frame); let pads=[]; try{ pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]; }catch(e){} const g=pads[0]; if(!g){ prev=[]; return; }
-    const b=g.buttons.map(x=>!!(x&&(x.pressed||x.value>0.5))), p0=prev, down=i=>b[i]&&!p0[i]; prev=b;
-    const ax=g.axes[0]||0, ay=g.axes[1]||0, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5;
+  /* padnav 2026-12-21: js/padnav.js reads the controller every 4 ms and gives the moment of the press, so swings are timed to the press, not the picture frame */
+  function read(P){ const b=P.b, down=P.down, ax=P.ax, ay=P.ay, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5; window.__pressTs=P.at; try{ act(down,up,dn,lf,rt); } finally{ window.__pressTs=0; } }
+  function act(down,up,dn,lf,rt){
     if(down(9)) tap(' ');
-    if(down(8)) tap('K');
+    if(window.__derbyOn){ if(down(8)) tap('S'); if(down(11)) tap('K'); } else if(down(8)) tap('K');   /* padmap2: Back = scores and standings in the derby; the key list moves to a right stick press */
     if(document.getElementById('cpView')){ if(down(0)||down(1)) tap('Enter'); return; }   /* the bracket view: A or B closes it */
     if(window.__playLive){   /* a play is on: throws and running */
       for(const i in THROW) if(down(+i)) tap(THROW[i]);
       hold('ArrowUp',up && !dn); hold('ArrowDown',dn && !up);
       hold('ArrowLeft',lf && !rt); hold('ArrowRight',rt && !lf); return; }
     ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(k=>hold(k,false));
-    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)) tap(SW[i]);
-    if(down(7)){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
-    if(down(11)) tap('F'); }
-  requestAnimationFrame(frame);
+    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)){ tap(SW[i]); padUse(true); }
+    if(down(7)&&!window.__derbyOn){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
+    if(down(11)&&!window.__derbyOn) tap('F'); }
+  /* the button map and the SWING keypad share the bottom left: the keypad steps aside once he swings with the controller, and is back with the first mouse move, key or touch */
+  let padU=false; function padUse(on){ if(padU===on) return; padU=on; document.documentElement.classList.toggle('padUse',on); }
+  { const st=document.createElement('style'); st.textContent='html.padUse #keyOv{visibility:hidden!important}'; document.head.appendChild(st); }
+  ['mousemove','pointerdown','keydown'].forEach(t=>addEventListener(t,e=>{ if(padU && e.isTrusted) padUse(false); },true));
+  if(window.__pad) window.__pad.on(read);
   /* padmap 2026-12-18 (DW: "do the controller players get a button map on the screen like the keypad does?"): while a controller is connected,
      a small button map shows bottom left with what each button swings right now (derby or game, righty or lefty names) */
-  const BTN=['A','B','X','Y','LB','RB','LT'], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
+  const BTN=['A','B','X','Y','LB','RB','LT'], ORD=[2,3,1,0,4], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
   const nameOf=k=>{ try{ for(const v of Object.values(SWINGS)) if(String(v.key)===String(k)) return v.name; }catch(e){} return 'key '+k; };
   let last='';
   __every(()=>{ try{ let g=null; try{ g=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean)[0]:null; }catch(e){}
       if(window.__padTest) g=g||{};
       let el=document.getElementById('padMap'); const fv=document.querySelector('#field3d.show'), show=!!g && !fv && !window.__playLive;
       if(!show){ if(el) el.style.display='none'; return; }
-      const SW=window.__derbyOn?SWING_DB:SWING, rows=BTN.map((b,i)=>'<div><b style="background:'+(COL[b]||'#2a3442')+'">'+b+'</b>'+nameOf(SW[i])+'</div>').join('')
-        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">Start = pause · Back = all keys</div>';
+      const DBY=!!window.__derbyOn, SW=DBY?SWING_DB:SWING, rows=(DBY?ORD:BTN.map((b,i)=>i)).map(i=>'<div><b style="background:'+(COL[BTN[i]]||'#2a3442')+'">'+(DBY&&i===4?'LB / RB':BTN[i])+'</b>'+(DBY&&i===2?'Left field: ':DBY&&i===1?'Right field: ':'')+nameOf(SW[i])+'</div>').join('')
+        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">'+(DBY?'Start = pause + menus · Back = scores':'Start = pause + menus · Back = all keys')+'</div>';
       if(!el){ el=document.createElement('div'); el.id='padMap'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;background:rgba(8,14,24,.86);border:1px solid #3b4a5e;border-radius:10px;padding:7px 10px;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none;line-height:1.5';
         const st=document.createElement('style'); st.textContent='#padMap b{display:inline-block;min-width:26px;margin-right:7px;padding:0 4px;border-radius:9px;text-align:center;color:#fff;font-weight:800;font-size:12px}#padMap .pmF{color:#9fb0c4;font-size:11px;margin-top:3px}#padMap .pmT{color:#ffd24a;font-size:12px;margin-bottom:2px}'; document.head.appendChild(st); document.body.appendChild(el); }
       const h='<div class="pmT">🎮 CONTROLLER</div>'+rows; if(h!==last){ last=h; el.innerHTML=h; } el.style.display='block'; }catch(e){} },500);

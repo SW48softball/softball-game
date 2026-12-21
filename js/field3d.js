@@ -5355,7 +5355,7 @@ const TG_TIER=PARK.tgKids?[null,{r:320,s:46,lift:6,pts:10},{r:337,s:46,lift:4,pt
 const TG_SLOTS=[[-43,1],[-36,2],[-28,3],[-20,2],[-12,4],[12,4],[20,2],[28,3],[36,2],[43,1]];   /* DW 2026-12-19: keep center clear for the batter's eye (80 ft wide) */
 const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['@67','the six seven sign'],['@box','the mystery box'],['kraken','the kraken'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster']];
 const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['ninja','the ninja'],['truck','the monster truck'],['trex','the T-rex'],['shark','the shark']];   /* the next wave after every target is down */
-const TG_MOVERS=PARK.tgKids?[{img:'plane',name:'the airplane',r:330,hc:62,s:48,a0:0,amp:42,per:56,bob:2,pts:250,flip:true,ph:Math.PI/2},   /* DW 12-21: a prop plane slowly flying back and forth across the sky; DW 12-21 later: "they should all fly slow" (per 40->56, UFO 10->34, dragon 14->44) */ {img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:34,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:44,bob:8,pts:200,ph:Math.PI}]
+const TG_MOVERS=PARK.tgKids?[{img:'plane',name:'the airplane',r:330,hc:62,s:48,a0:0,amp:34,   /* DW 12-21: turn before the taller 10-point corner targets (r320, +-43) so the plane is never behind them (re-shipped: the site cache kept the old file) */ per:56,bob:2,pts:250,flip:true,ph:Math.PI/2},   /* DW 12-21: a prop plane slowly flying back and forth across the sky; DW 12-21 later: "they should all fly slow" (per 40->56, UFO 10->34, dragon 14->44) */ {img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:34,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:44,bob:8,pts:200,ph:Math.PI}]
   :[{img:'@gold',name:'the golden bullseye',r:285,hc:78,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
 function tgLoadImg(n){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); const p='parks/tsmash/'+n+'.webp'; im.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); }); }
 function tgBadge(g,cx,cy,R,txt,fill){ g.save(); g.beginPath(); for(let k=0;k<20;k++){ const a=-Math.PI/2+k*Math.PI/10, rr=k%2?R*0.72:R; g.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } g.closePath();
@@ -5381,7 +5381,10 @@ function tgCanvas(im,pts,kids,special){ let c;
   if(special) c=tgSpecial(special); else if(!kids) c=tgBullseye(pts); else { c=document.createElement('canvas'); c.width=im.width; c.height=im.height; c.getContext('2d').drawImage(im,0,0); }
   if(kids && special!=='@67' && special!=='@box'){ const g=c.getContext('2d'), R=Math.round(Math.min(c.width,c.height)*0.16); tgBadge(g,c.width-R-6,c.height-R-6,R,String(pts),pts>=150?'#2bf0ff':null); }
   let A=null; try{ A=c.getContext('2d').getImageData(0,0,c.width,c.height).data; }catch(e){} return {c,A}; }
-function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o), asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
+/* DW 12-21: kids targets taller (too many balls sailed over them): standing targets grow by TG_HM, width capped so neighbours don't overlap */
+const TG_HM=PARK.tgKids?(window.__tgHM||1.35):1, TG_WCAP=PARK.tgKids?(window.__tgWC||50):999;
+function tgSize(t){ const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s; if(!t.mv && TG_HM!==1){ const k=Math.min(TG_HM, Math.max(1,TG_WCAP/t.w)); t.w*=k; t.h*=TG_HM; } }
+function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o); tgSize(t);
   const tex=new THREE.CanvasTexture(t.cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
   const mat=new THREE.MeshBasicMaterial({map:tex, transparent:true, alphaTest:0.35, side:THREE.DoubleSide, fog:false}); if(t.cv2){ t.texA=tex; t.texB=new THREE.CanvasTexture(t.cv2); t.texB.colorSpace=THREE.SRGBColorSpace; t.texB.anisotropy=8; }
   const grp=new THREE.Group(), piv=new THREE.Group(), board=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),mat); board.position.y=t.h/2; piv.add(board); t.board=board; grp.add(piv);
@@ -5399,7 +5402,7 @@ async function tgBuild(){ const kids=TG.kids, add=[];
   for(const m of TG_MOVERS){ let im=null; const sp=m.img[0]==='@'?m.img:null; if(!sp) im=await tgLoadImg(m.img); const cv=tgCanvas(im,m.pts,kids,sp); let ex={}; if(m.flip && im){ const mc=document.createElement('canvas'); mc.width=im.width; mc.height=im.height; const g=mc.getContext('2d'); g.translate(im.width,0); g.scale(-1,1); g.drawImage(im,0,0); const c2=tgCanvas(mc,m.pts,kids,null); ex={cv2:c2.c, A2:c2.A}; } add.push(Object.assign({mv:true,key:m.img,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height,lift:0},ex,m)); }
   TG.list=add.map(tgMake); tgHud(); }
 /* kids: after a clear the next set of characters rises */
-function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
+function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); tgSize(t);
   const b=t.board; b.geometry.dispose(); b.geometry=new THREE.PlaneGeometry(t.w,t.h); b.position.y=t.h/2; t.mat.map.image=t.cv; t.mat.map.needsUpdate=true; }
 /* the first target the ball meets on its way out (its board, not the see-through parts of a cut-out); moving ones where they are at that moment */
 function tgFind(S,T0){ for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(Math.hypot(B.x,B.y)<240) continue;
