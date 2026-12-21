@@ -1345,7 +1345,7 @@ function postScore(row) {
   if (!cur || !cur.data) return; const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
   try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
-  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), { ...row, name: playing.slot === MACU ? MAC : me.name }).catch(e => { if (playing) playing.last = '';
+  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), (playing.slot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */).catch(e => { if (playing) playing.last = '';
     if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
   if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => setTimeout(() => { if (playing === me0) finishPlay(true); }, 5000)); }, 3500); }   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
 }
@@ -2811,7 +2811,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '171';
+const PTV = '172';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
