@@ -1241,7 +1241,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
   else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, gate: gateIt ? 1 : 0, name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
-    gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
+    gameSwap(); try { if (slot !== MACU) mxShow(cur.data, st0, slot); } catch (e) { } $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
 /* read the derby's own saved state and post it */
 setInterval(() => {
@@ -1325,6 +1325,34 @@ function champFireworks(d, st) { if (window.__phOn || $('frFw') || hrPrac) retur
 function isFinalSt(st, slot) { try { if (!st || st.mac) return false; if (st.cp) return isChampGame(st, slot); const n = (st.plan || []).length; return n >= 2 && (st.round | 0) >= n - 1; } catch (e) { return false; } }
 function isChampGame(st, slot) { const m = champGame(st); return !!(m && (m.A === slot || m.B === slot)); }
 /* the live points of the hitter I face right now (compass head to head, or Macenko facing the champ) */
+/* DW 12-21: "If its a matchup from a bracket or a 1 on 1 then while the match is loading show the matchup above the progress bar like who against who,
+   their match record and their official/unofficial rating and how many tournaments won." Our own look, drawn into the game's loading screen (#ldBar). */
+const MXC = {};
+async function mxStats(u) { if (MXC[u] && Date.now() - MXC[u].t < 600e3) return MXC[u];
+  const el = (await get(ref(db, 'users/' + u + '/elo')).catch(() => null)); const E = (el && el.val()) || {};
+  const keys = [...new Set(Object.values(E).flatMap(k => Object.keys((k && k.seen) || {})))].sort().slice(-200);
+  let w = 0, l = 0, t = 0, ev = 0; for (let i = 0; i < keys.length; i += 25) { const got = await Promise.all(keys.slice(i, i + 25).map(k => get(ref(db, 'results/' + k)).then(x => x.val()).catch(() => null)));
+    for (const r of got) { if (!r) continue; const row = (r.rows || {})[u]; if (!row) continue; ev++; if ((r.champ || {}).u === u) t++; w += row.mw | 0; l += row.ml | 0; } }
+  const rt = k => E[k] && E[k].r != null ? Math.round(E[k].r) : 1500;
+  return MXC[u] = { t: Date.now(), off: rt('off'), unoff: rt('derby'), w, l, titles: t, ev }; }
+function mxNow(d, st, slot) { const ME = slot || me.uid, m = myMatch(d, st, ME); let opp = null, g = '';
+  if (m) { opp = m.A === ME ? m.B : m.A; g = 'Game ' + m.g; try { g += ' · ' + CP.cpGameName(st.cp, m); } catch (e) { } if (st.tb) g += ' · hit-off'; }
+  else { const real = Object.keys(d.realPlayers || d.players || {}); if (real.length === 2 && !st.mac) { opp = real.find(u => u !== own(ME)); g = '1 on 1'; } }
+  if (!opp || opp === CP.BYE || opp === MACU) return null; return { me: own(ME), opp: own(opp), mySlot: ME, oppSlot: opp, g }; }
+function mxEvRec(st, u) { let w = 0, l = 0; for (const m of ((st.cp || {}).m || [])) { if (!m || m.w == null || m.bye) continue; [m.A, m.B].forEach((sl, k) => { if (own(sl) !== u) return; if (m.w === k && m.ff !== 3) w++; else l++; }); } return { w, l }; }
+async function mxShow(d, st, slot) { try { if (SIM || window.__lbMob) return; const M = mxNow(d, st, slot); if (!M) return; const key = playing && playing.key; const t0 = Date.now();
+    const [A, B] = await Promise.all([mxStats(M.me), mxStats(M.opp)]); if (!playing || playing.key !== key) return;
+    const P = d.players || {}, as = d.assign || {}, off = !!(cur && cur.ev && cur.ev.official);
+    const side = (u, sl, S) => { const e = mxEvRec(st, u), w = S.w + e.w, l = S.l + e.l;
+      return '<div class="mxS"><div class="mxN">' + esc((P[u] || {}).name || '?') + '</div><div class="mxH">' + esc(as[sl] || '') + '</div>' +
+        '<div class="mxR"><div><b>' + w + '-' + l + '</b><span>Match record</span></div><div><b' + (off ? ' class="on"' : '') + '>' + S.off + '</b><span>Official</span></div><div><b' + (!off ? ' class="on"' : '') + '>' + S.unoff + '</b><span>Unofficial</span></div><div><b>' + S.titles + '</b><span>Titles</span></div></div></div>'; };
+    const html = '<div id="mxBox"><div class="mxG">' + esc(M.g) + '</div><div class="mxRow">' + side(M.me, M.mySlot, A) + '<div class="mxV">VS</div>' + side(M.opp, M.oppSlot, B) + '</div></div>';
+    const css = '#mxBox{width:min(760px,94vw);margin:0 0 10px;padding:12px 14px;border:2px solid #2c5fb8;border-radius:12px;background:rgba(10,20,36,.85)}#mxBox .mxG{text-align:center;font:700 13px system-ui,sans-serif;letter-spacing:.14em;color:#9fc3ff;text-transform:uppercase;margin-bottom:8px}#mxBox .mxRow{display:flex;align-items:stretch;gap:10px}#mxBox .mxS{flex:1;min-width:0;text-align:center}#mxBox .mxN{font:800 24px system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mxBox .mxH{font:600 14px system-ui,sans-serif;color:#ffd13a;margin:2px 0 8px}#mxBox .mxR{display:flex;justify-content:center;gap:12px}#mxBox .mxR div{display:flex;flex-direction:column;align-items:center;min-width:54px}#mxBox .mxR b{font:800 20px system-ui,sans-serif;color:#e8eef5}#mxBox .mxR b.on{color:#6cff9a}#mxBox .mxR span{font:600 11px system-ui,sans-serif;color:#8fa3bd;text-transform:uppercase;letter-spacing:.06em}#mxBox .mxV{align-self:center;font:900 30px system-ui,sans-serif;color:#ff3340;padding:0 6px}';
+    const put = () => { if (!playing || playing.key !== key || Date.now() - t0 > 30000) return; let doc = null; try { doc = $('game').contentDocument; } catch (e) { }
+      const lb = doc && doc.getElementById('ldBar'); if (!lb) return setTimeout(put, 200); if (doc.getElementById('mxBox')) return;
+      const stl = doc.createElement('style'); stl.textContent = css; lb.appendChild(stl); const w = doc.createElement('div'); w.innerHTML = html; const bb = lb.querySelector('.bb'); lb.insertBefore(w.firstChild, bb || null); };
+    put(); } catch (e) { console.warn('matchup', e); } }
+window.__mxShow = mxShow;
 function myMatch(d, st, ME) { if (!st.cp || st.mac) return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
   return ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME)) || null; }
 function oppScore() {
@@ -2642,6 +2670,7 @@ async function resSave(d, st, cfg, ev) {
     const real = d.realPlayers || d.players || {}, places = finalPlaces(d, st), rows = {};
     for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!real[u]) continue; const r = rows[u] = rows[u] || { n: real[u].name || '', hr: 0, p: 999 }; r.p = Math.min(r.p, p); }
     for (const [rk, rr] of Object.entries(d.scores || {})) { if (rk === 'draft') continue; for (const [slot, x] of Object.entries(rr || {})) { const u = own(slot); if (slot === MACU || !rows[u]) continue; rows[u].hr += (x && x.hr) | 0; rows[u].hd = (rows[u].hd || 0) + Math.round((x && x.hd) || 0); if (x && (x.long | 0) > (rows[u].lg | 0)) { rows[u].lg = x.long | 0; rows[u].lh = String((d.assign || {})[slot] || '').slice(0, 40); rows[u].lw = String(x.lw || windShort(cfg.setup)).slice(0, 60); } } }   /* DW 2026-12-16: hd = total HR feet, for Average distance */
+    try { for (const m of ((st.cp || {}).m || [])) { if (!m || m.w == null || m.bye) continue; [m.A, m.B].forEach((sl, k) => { if (!sl || sl === MACU || sl === CP.BYE) return; const r = rows[own(sl)]; if (!r) return; if (m.w === k && m.ff !== 3) r.mw = (r.mw | 0) + 1; else r.ml = (r.ml | 0) + 1; }); } } catch (e) { }   /* DW 12-21 matchup panel: head-to-head games won/lost in this event */
     const us = Object.keys(rows); if (us.length < 2) { await update(ref(db, 'eventData/' + eid), { resSaved: true }); return; }
     const cu = us.find(u => rows[u].p === 1) || null;
     await set(ref(db, 'results/' + eid), { at: serverTimestamp(), name: ev.name || '', official: !!ev.official, N: us.length, pk: parkName(cfg.setup), champ: cu ? { u: cu, n: rows[cu].n } : null, rows });
