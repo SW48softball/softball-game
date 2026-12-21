@@ -1139,6 +1139,11 @@ function battedBall(res, dMs, batterValue){
     la=Math.round(Math.max(-8,Math.min(75,la))); }
   if(!mishit && la>=15 && !bad && Math.random()<TUNE.sky*({power:1.8,cut:1.4,pull:1.2,line:0.8,gap:0.8,keep:0.2,hole:0.1}[swingType]??1)){   /* DW 2026-11-24: the towering fly down the line */
     la=Math.round(43+Math.random()*8); evMul*=0.88+0.05*Math.random();   /* DW 2026-11-24: a skied ball does not jump off the bat like a long one */ const sd=Math.sign(spray)||HAND(); spray=sd*(29+Math.random()*13); }
+  /* perfdir 2026-12-21 (DW): perfect timing (within 15 ms of the key's own perfect) sends the ball where the key aims: 7 leftish, 8 centerish, 9 rightish, 5 into a gap (early = pull gap, late = other gap). Location, the late side of the window and the corner skyball no longer move it; a missed execution roll (mishit) still can. */
+  if(!mishit && Math.abs(dT)<=15 && (!bad || window.__derbyOn)){ const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+    if(swingType==='power') spray=cl(gauss()*5,-10,10);
+    else if(SW.aim==='pp'){ const PS=SW.side||HAND(); spray=PS*cl(35+gauss()*5,25,42); }
+    else if(SW.aim==='gap'){ const gs=KP<0?HAND():-HAND(); spray=gs*cl(22+gauss()*4,15,30); } }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
   if(Math.abs(spray)>45 && mishit){ try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime 2026-12-20: any missed swing that goes foul says so in the CONTACT box */
   // DW: top hitters can put extra backspin on it (~+20 ft) and cut it through a wind blowing in
