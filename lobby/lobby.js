@@ -1041,6 +1041,7 @@ async function hostAdvance1() {
 /* will the next host step be a hit-off? (same tests as hostAdvance) */
 function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv = st.tb ? st.tb.level : 0;
   if (st.mac) { if (st.macStep === 'champ') return false; const u = st.champU || (st.alive || [])[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {}); return PTS(me1) === PTS(mc) && lv < TB_MAX; }
+  if (!st.cp && !isBr(st.fmt) && st.plan && (st.round | 0) >= st.plan.length - 1 && !((d.config || {}).mac)) { const rows = (st.alive || []).map(u => sc[u] || {}); if (rows.length < 2) return false; const top = Math.max(...rows.map(PTS)); return rows.filter(q => PTS(q) === top && (!lv || (q.sw | 0))).length > 1 && lv < 30; }   /* DW 12-21: a tied championship in a rounds event goes to a hit-off, not "Crown the champion" */
   if (st.fmt !== 'compass' || !st.cp) return false; const cp = st.cp;
   if (st.tb && (st.tb.big || cp.kind === 'rr')) return false;
   if (st.tb) return (st.tb.mids || []).some(id => { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {}; return PTS(a) === PTS(b) && (a.sw | 0) && (b.sw | 0) && lv < TB_MAX; });
@@ -1726,7 +1727,12 @@ function finalPlaces(d, st) {
       while (i < rest.length) { let j = i; while (j < rest.length && last[rest[j]] === last[rest[i]]) j++; for (let k = i; k < j; k++) out[rest[k]] = p; p += j - i; i = j; }
     } catch (e) { } }
   else { let p = 1; const plan = st.plan || [];
-    for (let r = Math.min(st.round ?? 0, plan.length - 1); r >= 0; r--) for (const x of roundRows(d, st, r)) if (x.u !== MACU && out[x.u] == null) out[x.u] = p++; }
+    for (let r = Math.min(st.round ?? 0, plan.length - 1); r >= 0; r--) { let rows = roundRows(d, st, r);
+      /* DW 12-21 (9 PM Official): Kkinney won the title hit-off 4-3, but places came from the final round alone, so Boygina11 (longer HR) was 1st
+         and got the fireworks. The championship hit-off now orders the tied players (each hit-off level in turn). */
+      if (r === plan.length - 1 && st.tb && st.tb.top) for (let L = 1; L <= st.tb.level; L++) { const g = ((st.hist || {})[r + 't' + L]) || []; if (!g.length) continue;
+        const sc = (d.scores || {})[r + 't' + L] || {}, top = rankRows(g.map(u => ({ u, ...(sc[u] || {}) }))).map(x => x.u); rows = top.map(u => rows.find(x => x.u === u) || { u }).concat(rows.filter(x => !g.includes(x.u))); }
+      for (const x of rows) if (x.u !== MACU && out[x.u] == null) out[x.u] = p++; } }
   return out;
 }
 async function lgSave(d, st, cfg) {
@@ -3254,6 +3260,7 @@ setInterval(() => { try {
         const cp2 = st2.cp || cp; if (m.bye) { if (!m.reset && Date.now() - (BRL.byeAt || 0) > 120000) { BRL.byeAt = Date.now(); brSay('lg_bye'); } return; } if (won) { if (cp2.kind !== 'compass' && moreGames(cp2, me1)) brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
     const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
     if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
+  } else if (st.tb && st.tb.top && mine.some(e => (st.alive || []).includes(e)) && once('tbr' + skOf(st))) { brSay('lg_tied');   /* DW 12-21: Brodie calls the championship hit-off */
   } else if (r !== brEv.r) { const was = brEv.r, wasIn = brEv.al !== false, alive = st.alive || [], nowIn = mine.some(e => alive.includes(e)); brEv.r = r; brEv.al = nowIn;
     /* DW 2026-12-18: "It should only do that the first time you get knocked out": missed-cut only when he was still in the round before */
     if (was >= 0 && r > was && !st.mac && wasIn) { brSay(nowIn ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(nowIn ? 'made' : 'missed'); } }
