@@ -5,7 +5,7 @@ const NIGHT = true;   // night build: the 3D night park rendered from the same s
 /* Night lights: shadow offset per foot of height (ft on the ground), and how dark. Two towers behind home plus the two outfield towers you can see. */
 const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:-4.2, a:.06}, {sx:1.87, sz:-4.2, a:.06} ];   // two towers behind home (shadows fall away from you), two in the outfield
 /* DW 2026-11-18: Field drop-down (night build). The park id is shared with the 3D park through window.__PARK */
-const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tor'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
+const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
 window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
@@ -441,12 +441,13 @@ const CITY_WX={
   houston:{city:'Houston, TX', brg:45, mph:[8.5,9,9.5,9.5,8.5,7.5,6.5,6,6.5,7,8,8], from:[350,150,150,150,150,160,170,160,90,100,150,350]},
   houstonRoof:{city:'Houston, TX (roof closed)', roof:true},
   torontoRoof:{city:'Toronto, ON (roof closed)', roof:true},   /* tor3 2026-12-20 */
+  tokyoRoof:{city:'Tokyo, Japan (roof closed)', roof:true},   /* tok3 2026-12-21 */
   dyersville:{city:'Dyersville, IA', brg:45, mph:[12.5,12.3,12.6,12.8,11,10,8.6,8.6,9.5,10.9,12,12.3], from:[300,300,300,200,190,190,200,200,190,200,300,300]},   /* fod 2026-12-21: Dreams (Field of Dreams); Dubuque airport normals, the nearest station (estimated directions) */
   maryville:{city:'Maryville, TN', brg:10, mph:[7.6,7.9,8.2,8,6.6,5.9,5.6,5.2,5.4,5.7,6.7,7.4], from:[230,230,230,230,230,230,230,220,45,45,230,230]},
   yaphank:{city:'Yaphank, NY', brg:315, mph:[10.5,10.8,11.2,10.8,9.6,8.8,8.2,8,8.4,9.2,9.9,10.3], from:[300,300,300,250,210,210,210,210,220,290,300,300]},
   orlando:{city:'Lake Buena Vista, FL', brg:45, mph:[8.5,9,9.3,9,8.3,7.4,6.8,6.6,7.4,8.4,8.3,8.2], from:[350,0,110,110,100,150,170,160,80,50,20,350]},
   saratoga:{city:'Saratoga, CA', brg:45, mph:[5,6,7,8,9,9.5,9,8.5,7.5,6,5,5], from:[320,320,320,320,320,320,320,320,320,320,320,320]} };
-const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', fod:'dyersville'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
+const PARK_CITY={night:'viera', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', tok:'tokyoRoof', fod:'dyersville'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
 function wxCity(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:'night').replace(/Real$/,'').replace(/\d+$/,''); return CITY_WX[PARK_CITY[id]||'viera']; }
 function wxMonth(){ const v=($('wxDate')&&$('wxDate').value)||'2026-06-15', m=parseInt(v.split('-')[1],10); return (m>=1&&m<=12?m:6)-1; }
 let CITY_DRAW=null;
@@ -505,7 +506,7 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
   /* humdrop 2026-12-20 DW: 'lets drop the default humidity at each field by 10' (home runs fell ~8% after v680). The table stays the real climate;
      HUM_DROP comes off each field's starting humidity and HUM_FLOOR_DROP off its humidity floor ("Field Weather" tab, cell E2). */
   const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; }
-  if(/^(hou|tor)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
+  if(/^(hou|tor|tok)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
     t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }
@@ -1041,6 +1042,27 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   if(swingType==='power') return A0*(a<=3?1:Math.max(-1,1-(a-3)/4));   /* DW 2026-12-17: Middle power: +6 right down the middle (within 3 in), 0 at 7 in, -6 at the edge (11 in) */
   if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
+function derbyBasePw(b, batterValue){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
+  let pw = (b&&b.power!=null) ? TUNE.powW*b.power+(1-TUNE.powW)*batterValue : batterValue;
+  const BF=parkLine(b), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */
+  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }
+  pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */
+  return pw; }
+window.__DAYPOW_CAP = 98.2;   /* daypow 2026-12-20 (DW): Kyle Pearson's derby power before the daily roll; nobody may go over it */
+window.__dayPowTable = [[5,-6,'Cold day'],[20,-3,'Off day'],[40,-1,'Slightly off'],[60,0,'Normal day'],[80,1,'Slightly up'],[95,3,'Good day'],[100,6,'Hot day']];   /* DW 2026-12-20: roll 1-5 -6, 6-20 -3, 21-40 -1, 41-60 0, 61-80 +1, 81-95 +3, 96-100 +6 */
+window.__dayKey = function(t){ const d=new Date((t==null?Date.now():t)-60000);   /* the day turns over at 12:01 AM ET */
+  try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(e){ return d.toISOString().slice(0,10); } };
+window.__dayRoll = function(name, key){   /* same roll on every computer: a hash of the ET day + hitter's name, 1-100 */
+  let h=2166136261>>>0; const s=String(key||window.__dayKey())+'|'+String(name||'');
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16;
+  return 1+((h>>>0)%100); };
+{ const _dk=new WeakMap();
+  window.__dayPow = function(name){   /* the day is locked when a derby starts, so an event that runs past midnight keeps one roll */
+    let key=null; try{ const st=(typeof DB!=='undefined'&&DB&&DB.st)||null; if(st){ key=_dk.get(st); if(!key){ key=window.__dayKey(); _dk.set(st,key); } } }catch(e){}
+    if(!key) key=window.__dayKey();
+    const roll=window.__dayRoll(name,key), row=window.__dayPowTable.find(r=>roll<=r[0]);
+    return {roll, add:row[1], label:row[2], key}; }; }
 function battedBall(res, dMs, batterValue){
   const SPRq=window.__SPR||{}, FREE=SPRq.free??45, insIn=-res.offsetIn*HAND(), tgtMs=-insIn*(SPRq.loc??4), dT0=dMs-tgtMs, KP=window.__keyPerfect?window.__keyPerfect(dT0):0, dT=dT0-KP, FREEq=(swingType==='power'&&dT<0)?FREE+15:FREE;   /* pptime 2026-12-14 (DW): pull power's sweet spot is ~30 ms early; pure power can pull up to 60 ms early free */   /* DW 2026-11-23: inside pitch = meet it out front (early, pulled); outside = let it get deep (late, pushed). Timing is judged against what THIS pitch needs */
   window.__lastTiming={d:dT, ins:insIn, lbl:Math.abs(dT)<=15?'perfect timing':Math.abs(dT)<=FREEq?'good timing':Math.abs(dT)<=FREE*2?'ok timing':'bad timing'};
@@ -1052,9 +1074,9 @@ function battedBall(res, dMs, batterValue){
   const PBK = window.__derbyOn ? (window.__PBk||{w:20,q:0.16,e:0.27,cap:0.14,gb:0.2}) : {w:15,q:0.05,e:0.08,cap:0.04,gb:0.6};   /* steep 2026-12-17 (DW): in the derby, timing within 20 ms is squared up much more often */
   const PERF = Math.abs(dT)<=PBK.w && res.isStrike;   /* perfecthr 2026-12-16 (DW): perfect timing should give a few more home runs */
   const q = Math.min(1, Math.max(0, (PERF?PBK.q:0) + 0.6*qt + 0.4*ql + gauss()*0.06 - (bad ? 0.15+0.15*Math.random() : 0) - (kn ? 0.015+0.06*(res.kq||0.6)+0.02*Math.random() : 0)));   /* DW: a really good knuckler costs the hitter a little vs a tumbler */
-  let pw = (curBatter()&&curBatter().power!=null) ? TUNE.powW*curBatter().power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(curBatter()), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */   /* DW 2026-11-19: Deaconess plays like the non-baseball fields, so it uses that line */   /* DW 2026-11-18: lean on his real baseball-field line too (home runs per at-bat -> pop, average -> how often he squares it up) */
-  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */   /* DW 2026-11-18: exit speed follows the Power rating */
+  let pw = derbyBasePw(curBatter(), batterValue);   /* daypow 2026-12-20: the power math is unchanged, just moved into derbyBasePw (below) so the derby box can use it too */
+  if(window.__derbyOn && window.__dayPow){ const DP=window.__dayPow(curBatter()&&curBatter().name); pw=Math.min(window.__DAYPOW_CAP, pw+DP.add); window.__lastDayPow=DP; }   /* daypow 2026-12-20 (DW): HR Derby only. Daily 1-100 roll at 12:01 AM ET gives -6..+6 power; nobody goes over Kyle Pearson's 98.2 */   /* DW 2026-11-18: exit speed follows the Power rating */
   const evMax = TUNE.ev0 + TUNE.evK*pw/99, evMin = evMax*TUNE.evMinF;                  // DW: pros hit 90-118 mph; Rec tops out about 84
   const SW = SWINGS[swingType] || SWINGS.line;
   let ev = Math.min(118, Math.round(Math.max(evMin-6, Math.min(evMax*SW.ev+1, (evMin + (evMax-evMin)*q + gauss()*2.5)*SW.ev))));   // DW: never over 118
@@ -1199,9 +1221,18 @@ function playCrackHit(bb){ let carry=0;
   window.__lastCarry=carry;
   if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
+/* iphonecrack 2026-12-21 (Zurrk/DW: "weird sound on contact" on iPhone, the 420+/450+ cracks were fine): those big cracks play at normal speed; the normal crack was sped up/slowed down with playbackRate, which Safari on iPhone resamples badly. On touch devices the pitch change is now done here in plain JS (smooth interpolation, cached per speed) and the clip plays at normal speed, so it sounds like it does on a computer. */
+const __crackRs={};
+function __crackAt(rate){ const k=Math.round(rate*100); if(__crackRs[k]) return __crackRs[k]; const b=__crackBuf, r=k/100; if(r===1) return b;
+  const n=Math.max(1,Math.floor((b.length-1)/r)), o=__audioCtx.createBuffer(b.numberOfChannels,n,b.sampleRate);
+  for(let c=0;c<b.numberOfChannels;c++){ const x=b.getChannelData(c), y=o.getChannelData(c), L=x.length;
+    for(let i=0;i<n;i++){ const t=i*r, j=t|0, f=t-j, x0=x[j>0?j-1:0], x1=x[j], x2=x[j+1<L?j+1:L-1], x3=x[j+2<L?j+2:L-1];
+      y[i]=x1+0.5*f*(x2-x0+f*(2*x0-5*x1+4*x2-x3+f*(3*(x1-x2)+x3-x0))); }
+    const fi=Math.min(n,Math.round(b.sampleRate*0.002)), fo=Math.min(n,Math.round(b.sampleRate*0.012)); for(let i=0;i<fi;i++) y[i]*=i/fi; for(let i=0;i<fo;i++) y[n-1-i]*=i/fo; }   /* 2 ms fade in, 12 ms fade out: no click at either end */
+  return (__crackRs[k]=o); }
 function playCrack(q){
   if(__crackBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume();
-      const src=a.createBufferSource(); src.buffer=__crackBuf; const nbf=!!(window.ballP&&ballP().dull); src.playbackRate.value=(0.86+0.16*q)*(nbf?0.78:1);   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
+      const src=a.createBufferSource(); const nbf=!!(window.ballP&&ballP().dull), rate=(0.86+0.16*q)*(nbf?0.78:1); if(__crackTouch){ src.buffer=__crackAt(rate); } else { src.buffer=__crackBuf; src.playbackRate.value=rate; }   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
       const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=nbf?(900+2600*q*q):(1800+12000*q*q); lp.Q.value=0.5;
       const g=a.createGain(); g.gain.value=0.35+0.65*q; src.connect(lp).connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} }
   try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -4872,7 +4903,7 @@ function fitFill(){ const st=$('stage'); document.body.classList.toggle('fillw',
 function setFill(on){ FILL=on; $('btnFill').textContent='F11 - Fill Screen'; try{ localStorage.setItem('sbFill',on?'1':'0'); }catch(e){} fitFill(); requestAnimationFrame(()=>requestAnimationFrame(fitFill)); }
 $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(_){} e.target.blur(); }; $('btnFill').title='Fill the whole screen (same as the F11 key). Press again or Esc to go back'; addEventListener('resize',fitFill); setFill(FILL);
 /* wind readout, upper right, on the real (photo) parks: they have no flag to read */
-{ const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'; el.id='windChip'; $('stage').appendChild(el);
+{ const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'+(/^tgt/.test(pid)?' tgwind':''); el.id='windChip'; $('stage').appendChild(el);   /* DW 12-21: on Target Smash the wind/weather/ball line sat over the flying targets: move it to the bottom right */
   let last=''; __every(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
     const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
@@ -5388,7 +5419,7 @@ function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
   const tot=(i,k)=>TEAMS[i].lineup.reduce((a,p)=>a+((S.box[p.name]||{})[k]|0),0), b=curBatter(), L=line(b.conf||{});
   const d={ls:boardLS(), hits:[tot(0,'H'),tot(1,'H')], err:[tot(0,'E'),tot(1,'E')], b:S.balls|0, s:S.strikes|0, o:Math.min(3,S.outs|0), mph:window.__lastEv||'', avg:(L.AVG&&L.AVG!=='—')?L.AVG:'', ab:(S.order%LINEUP.length)+1, dby:window.__dbBoard?window.__dbBoard():null};
-  if(PARK_ID==='tor'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
+  if(PARK_ID==='tor'||PARK_ID==='tok'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
   const j=JSON.stringify(d)+'|'+(window.__LBcardN|0); if(j===__lbLast) return; __lbLast=j; window.__lbData=d; F3D.call('setLiveBoard', d);
   /* boardovl 2026-12-14: no full-size re-bake here any more (lbOverlay draws the board each frame) */
   }catch(e){} }, 400);

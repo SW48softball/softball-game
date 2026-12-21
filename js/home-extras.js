@@ -35,11 +35,11 @@ try{
 (function(){
   const DIR='parks/pics/';
   /* fieldpics 2026-12-18: bump a field's number when its pictures are re-shot, so browsers fetch the new ones */
-  window.__PICV=window.__PICV||{ana:2,arl:2,cle:2,wvc:2,hou:2,houReal:3};
+  window.__PICV=window.__PICV||{ana:2,arl:2,cle:2,wvc:2,hou:2,houReal:3,tgtk:2};
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
-  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tor','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc']);
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc']);
   const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
   const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
       for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }
