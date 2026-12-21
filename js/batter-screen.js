@@ -1221,9 +1221,18 @@ function playCrackHit(bb){ let carry=0;
   window.__lastCarry=carry;
   if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
+/* iphonecrack 2026-12-21 (Zurrk/DW: "weird sound on contact" on iPhone, the 420+/450+ cracks were fine): those big cracks play at normal speed; the normal crack was sped up/slowed down with playbackRate, which Safari on iPhone resamples badly. On touch devices the pitch change is now done here in plain JS (smooth interpolation, cached per speed) and the clip plays at normal speed, so it sounds like it does on a computer. */
+const __crackRs={};
+function __crackAt(rate){ const k=Math.round(rate*100); if(__crackRs[k]) return __crackRs[k]; const b=__crackBuf, r=k/100; if(r===1) return b;
+  const n=Math.max(1,Math.floor((b.length-1)/r)), o=__audioCtx.createBuffer(b.numberOfChannels,n,b.sampleRate);
+  for(let c=0;c<b.numberOfChannels;c++){ const x=b.getChannelData(c), y=o.getChannelData(c), L=x.length;
+    for(let i=0;i<n;i++){ const t=i*r, j=t|0, f=t-j, x0=x[j>0?j-1:0], x1=x[j], x2=x[j+1<L?j+1:L-1], x3=x[j+2<L?j+2:L-1];
+      y[i]=x1+0.5*f*(x2-x0+f*(2*x0-5*x1+4*x2-x3+f*(3*(x1-x2)+x3-x0))); }
+    const fi=Math.min(n,Math.round(b.sampleRate*0.002)), fo=Math.min(n,Math.round(b.sampleRate*0.012)); for(let i=0;i<fi;i++) y[i]*=i/fi; for(let i=0;i<fo;i++) y[n-1-i]*=i/fo; }   /* 2 ms fade in, 12 ms fade out: no click at either end */
+  return (__crackRs[k]=o); }
 function playCrack(q){
   if(__crackBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume();
-      const src=a.createBufferSource(); src.buffer=__crackBuf; const nbf=!!(window.ballP&&ballP().dull); src.playbackRate.value=(0.86+0.16*q)*(nbf?0.78:1);   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
+      const src=a.createBufferSource(); const nbf=!!(window.ballP&&ballP().dull), rate=(0.86+0.16*q)*(nbf?0.78:1); if(__crackTouch){ src.buffer=__crackAt(rate); } else { src.buffer=__crackBuf; src.playbackRate.value=rate; }   /* DW 2026-11-21: the non-baseball-field ball sounds duller: lower and darker */
       const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=nbf?(900+2600*q*q):(1800+12000*q*q); lp.Q.value=0.5;
       const g=a.createGain(); g.gain.value=0.35+0.65*q; src.connect(lp).connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} }
   try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
