@@ -322,7 +322,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by && !modName(e.hostName)) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + (e.by && e.host !== e.by ? ' (took over)' : '') + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
@@ -524,7 +524,7 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
 /* DW 12-21: "Don't show anyone as host unless they made the tournament or a mod takes over" */
 const modName = n => !!(MODS[ukey(n || '')] || /^dw$/i.test(n || ''));
 function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by && ev.host !== ev.by;
-  if (took && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
+  if (took && cfg.modTook && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
   if (ev.hourly || cfg.autoHost || took) return 'Host: Automatic';
   return 'Host: ' + esc(ev.hostName); }
 function rulesHtml(cfg, ev, sos) {
@@ -741,9 +741,9 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
-    if (!byOwner && !amMod()) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
+    if (!byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "Only when a moderator clicks the takeover hosting should hosting be transferred": an automatic takeover (mods' browsers too) is silent and stays Automatic */   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
     else await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
-    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null }).catch(() => { });
+    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null, modTook: true }).catch(() => { });
     { const st = (cur && cur.data || {}).state || {}; if (!byOwner && st.mac && cur && cur.eid === eid) await macAbandon('the host left'); }   /* DW 12-17: a host who leaves during the Macenko Challenge no longer leaves the event stuck */
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
 /* DW 2026-12-17: the Macenko Challenge never holds an event forever. If the host (who hits as Macenko) leaves, the challenge ends unfinished
@@ -3673,7 +3673,7 @@ async function hrSlotSave(name, hitters, pitches, setup) {
    but that player gets no host buttons (start, end round, edit, delete, kick/mute) and the event shows "Host: Automatic".
    The owner and moderators use "Take over hosting (moderator)" and then run it with the normal host buttons. */
 const autoEv = () => !!(cur && cur.ev && (cur.ev.hourly || (((cur.data || {}).config || {}).autoHost)));   /* DW 12-21: hourly, or a running event a player took over */
-function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
+function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !(((cur.data || {}).config || {}).modTook)); } catch (e) { return false; } }
 __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
   if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
 }, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
