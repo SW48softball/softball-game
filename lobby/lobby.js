@@ -3042,7 +3042,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 370, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 371, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3429,8 +3429,8 @@ function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) ||
 
 BR_TXT.lg_swing_ff = "Swing, or you'll forfeit!";
 BR_TXT.lg_hourly = "This is an hourly OFFICIAL Derby, run by the game. It shows up five minutes before the hour, and starts by itself, right on the hour. It counts toward your Official rating, but it is not a qualifier for the Championship.";   /* DW 12-20 */
-BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field, the same wind, the same hitter, and the same pitches today. You only get one shot. Do not miss your chance to blow.";
-BR_FILE.lg_daily = 'lg_daily_1s';   /* DW 12-21: new last line, plain read (new file name so browsers don't keep the old clip) */
+BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field, the same wind, the same hitter, and the same pitches today. You only get one shot. Don't miss your chance to let it fly.";
+BR_FILE.lg_daily = 'lg_daily_fly';   /* DW 12-21: new last line, plain read (new file name so browsers don't keep the old clip) */
 BR_TXT.dc_lead = "You're in the lead! That's the top score in today's Daily Challenge!"; BR_TXT.dc_place_more = "Your score is on the board. Check the leaderboard to see where you stand in today's Daily Challenge.";
 ["", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"].forEach((o, n) => { if (o) BR_TXT['dc_place_' + n] = "Your score puts you in " + o + " place in today's Daily Challenge."; });
 BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";
