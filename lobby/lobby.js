@@ -1457,7 +1457,8 @@ $('game').addEventListener('mouseenter', () => { if (!/INPUT|SELECT|TEXTAREA/.te
 for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
   if (!playing || SIM || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
   try { const w = $('game').contentWindow, d = w.document, ev = new w.KeyboardEvent(type, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, location: e.location, repeat: e.repeat, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, bubbles: true, cancelable: true });
-    (d.activeElement || d.body || d).dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); } catch (err) { }
+    try { w.__pressTs = e.timeStamp + performance.timeOrigin - w.performance.timeOrigin; (d.activeElement || d.body || d).dispatchEvent(ev); } finally { w.__pressTs = 0; }   /* exacttime2 2026-12-21: the passed-on key keeps the moment it was really pressed */
+    if (ev.defaultPrevented) e.preventDefault(); } catch (err) { }
   if (type === 'keydown') focusGame();
 });
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };

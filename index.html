@@ -548,6 +548,10 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
 (function(){ const real=performance.now.bind(performance); let off=0, at=0; window.__paused=false;
   /* cleanup1 2026-12-14: while paused each drawing loop redraws 4x a second (real clock), not 60 */ const __pzT={}; window.__pzSkip=function(k){ if(!window.__paused) return false; const n=Date.now(); if(n-(__pzT[k]||0)<250) return true; __pzT[k]=n; return false; };
   performance.now=function(){ return (window.__paused?at:real())-off; };
+  /* exacttime2 2026-12-21 (DW: read every press as exactly as possible, no jitter): key, touch and controller presses carry the moment they happened on
+     the real clock, but game time falls behind it by every pause. After one pause the press time no longer fit and the swing used the moment the code ran.
+     __gameTime(ts) turns a real press time into game time (now, if there is no believable press time). */
+  window.__realNow=real; window.__gameTime=function(ts){ const r=real(); if(window.__paused) return at-off; return (ts>0 && ts<=r+1 && r-ts<250 ? Math.min(ts,r) : r)-off; };
   const raf=window.requestAnimationFrame.bind(window); window.requestAnimationFrame=function(cb){ return raf(t=>cb(window.__paused?at-off:Math.min(t,real())-off)); };   /* smooth 2026-12-20 (DW jitter): every drawing loop gets the screen's frame time (the same for all of them, evenly spaced), not the moment its code happened to run, so the pitch and the ball in flight move the same distance every frame */
   function show(on){ let el=document.getElementById('pauseBanner'); if(on && !el){ el=document.createElement('div'); el.id='pauseBanner';
       el.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:99999;font:700 54px/1.1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;color:#ff4d5a;background:rgba(5,7,12,.78);border:2px solid rgba(255,77,90,.55);border-radius:14px;padding:14px 34px;text-align:center;pointer-events:auto;cursor:move;touch-action:none;user-select:none';
@@ -734,7 +738,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=24f5bd863e"></script>
-<script src="js/sandbox-derby-ui.js?h=27b94957f4"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=f848d24f58"></script><script src="js/announcer-volume.js?h=6b730521c4"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js"></script><script src="js/sandbox-derby-ui.js?h=27b94957f4"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=f848d24f58"></script><script src="js/announcer-volume.js?h=6b730521c4"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
