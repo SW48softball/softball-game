@@ -322,7 +322,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by && !MODS[ukey(e.hostName || '')] && !/^dw$/i.test(e.hostName || '')) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by && !modName(e.hostName)) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + (e.by && e.host !== e.by ? ' (took over)' : '') + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
@@ -521,11 +521,17 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
   document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
     const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; const hrA = autoEv(); el.classList.toggle('hostN', !hrA && !!hu && own(hu) === (cur.ev || {}).host); if (!hrA && own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; else if (hrA && el.title === 'Made this event') el.title = '';   /* DW 12-20: hourly derbies are automatic, nobody 'made' them */ el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
+/* DW 12-21: "Don't show anyone as host unless they made the tournament or a mod takes over" */
+const modName = n => !!(MODS[ukey(n || '')] || /^dw$/i.test(n || ''));
+function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by && ev.host !== ev.by;
+  if (took && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
+  if (ev.hourly || cfg.autoHost || took) return 'Host: Automatic';
+  return 'Host: ' + esc(ev.hostName); }
 function rulesHtml(cfg, ev, sos) {
   if ((cfg.setup || {}).dist) { const L = '<b class="fmtP">10 Pitch Total Distance: one round, most total home run feet wins</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off';
     return setupText(cfg.setup, L, T) + ['10 pitches a hitter. Only home runs count: the distances of all his home runs are added up. The board shows HR, total feet and average home run feet',
       'Leave the event page during your round and you forfeit it (about 15 seconds)', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-      (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, 'Host: ' + esc(ev.hostName), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
+      (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL) + [turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), (cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
@@ -536,7 +542,7 @@ function rulesHtml(cfg, ev, sos) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly || cfg.autoHost ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -3667,9 +3673,9 @@ __lbEvery(async () => { if (HRK.busy || !me || !me.uid || !me.name || playing ||
       const ppl = Object.entries(lobbyPeople || {}).filter(([u, p]) => p && !p.h && u !== e.host), rank = ([u, p]) => MODS[ukey(p.name || '')] || /^dw$/i.test(p.name || '') ? 0 : rp[u] ? 1 : 2;
       ppl.sort((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1)); if (!ppl.length || ppl[0][0] !== me.uid) continue;
       await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
-      await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 The hourly derby\'s host left, so ' + me.name + '\'s lobby is keeping it moving to the champion.', at: serverTimestamp() }).catch(() => { });
+      /* DW 12-21: silent, nobody is shown as host */
       console.log('hourly keeper: took over', eid);
-      if (!cur || cur.eid !== eid) { toast('⏰ You are keeping "' + (e.name || 'the hourly derby') + '" moving: stay on this page until the champion is crowned (a minute or two).'); await openEvent(eid); }
+      if (!cur || cur.eid !== eid) { await openEvent(eid); }
     } catch (x) { console.warn('hourly keeper', eid, x && x.message); } finally { HRK.busy = false; } } }, 5000);
 
 /* ---------- formats 2026-12-20 (DW): Daily Challenge ----------
