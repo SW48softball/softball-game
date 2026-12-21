@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=744'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=758'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -334,14 +334,42 @@ try{
    +'.kOv button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:6px 2px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);font:600 11px/1.15 Inter,system-ui,sans-serif;color:#fff;text-shadow:inherit}'
    +'.kOv button b{display:block;font:800 19px/1 "Barlow Condensed",system-ui,sans-serif;margin-bottom:2px}'
    +'.kOv button:hover{background:rgba(255,255,255,.2)} .kOv button.wide{grid-column:1/4}'
+   +'.kOv.kSplit{display:contents}.kSplit .kg{position:fixed;z-index:58;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);display:flex;flex-direction:column;gap:9px;cursor:default}'
+   +'.kSplit .kL{left:calc(env(safe-area-inset-left,0px) + 10px)}.kSplit .kR{right:calc(env(safe-area-inset-right,0px) + 10px)}'
+   +'.kSplit button{width:124px;min-height:84px;padding:7px 3px;background:rgba(8,14,24,.42);border:1px solid rgba(255,255,255,.4);border-radius:12px;font-size:14px;display:flex;flex-direction:column;justify-content:center}'
+   +'.kSplit:not(.kPick) .kL{bottom:calc(env(safe-area-inset-bottom,0px) + 4px)}.kSplit:not(.kPick) .kR{transform:translateY(47px)}'   /* keysdown 2026-12-21 (DW): left keys down one key, right keys down one and a half */
+   +'html.kSide #phHud{right:calc(env(safe-area-inset-right,0px) + 146px)!important}html.kSide #wuTag, html.kSide #ctBox{margin-left:56px}'
+   +'.kSplit button b{font-size:32px}'   /* bigkeys 2026-12-21 (DW: make the side keys bigger) */
+   +'.kPick .kL{gap:6px}.kPick .kL button{width:100px;min-height:50px;padding:4px 3px;font-size:12px}.kPick .kL button b{font-size:22px}'
+   +'.kPick .kL button.on{background:rgba(255,214,0,.88);border-color:#fff;color:#0b1320;text-shadow:none}'
+   +'.kPick .kR{top:50%!important;bottom:auto!important;transform:translateY(-50%)}.kPick .kGo{width:132px;height:132px;min-height:0;border-radius:50%;background:rgba(200,16,46,.78);border:2px solid #fff;font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;align-items:center}'
+   +'.kPick .kGo small{display:block;font:600 11px/1.15 Inter,system-ui,sans-serif;letter-spacing:0;margin-top:5px;max-width:110px;text-align:center}'
    +'';
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
   let el=null, kind='', side='', dr=null;
   const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } };
+  /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
+     Menu > Graphics > "Swing keys: Thumbs". Left edge = 7 LF power, 8 middle power, 4 cut; right edge = 9 RF power (push for a righty), 5 gap (DW 12-21 layout).
+     The two columns are fixed to the screen edges, so they never drag. Computers and the normal pad are unchanged. */
+  /* pickswing 2026-12-21 (DW): third choice "Pick + Swing": 7, 8, 9, 4, 5 down the left edge pick the swing type (it stays lit until
+     another is picked, remembered in sbPickSwing); the big SWING button on the right swings that type, timed by the tap. */
+  const SPLIT_L=['ppL','power','cut'], SPLIT_R=['ppR','gap'], PICK=['ppL','power','ppR','cut','gap'];
+  const split=k=>{ try{ if(k!=='swing' || !document.documentElement.classList.contains('phoneUI')) return 0; const v=localStorage.getItem('sbSplitKeys'); return v==='1'?1:v==='2'?2:0; }catch(e){ return 0; } };
   function build(k){ if(el) el.remove(); kind=k; side='';
-    el=document.createElement('div'); el.className='kOv'; el.id='keyOv';
-    const src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
+    el=document.createElement('div'); el.className='kOv'; el.id='keyOv'; const sp=split(k); el.__split=sp;
+    let src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
+    if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); if(sp===2) el.classList.add('kPick'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
+      const mk=(g,o,s)=>{ const bt=document.createElement('button'); bt.type='button'; bt.dataset.s=s; g.appendChild(bt); return bt; };
+      if(sp===1){ [[SPLIT_L,'.kL'],[SPLIT_R,'.kR']].forEach(([ks,c])=>{ const g=el.querySelector(c); ks.forEach(s=>{ const o=by[s]; if(!o) return; const bt=mk(g,o,s); bt.__src=o;
+          bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; }); }); }
+      else { const gL=el.querySelector('.kL'), gR=el.querySelector('.kR'); let cur='power'; try{ const v=localStorage.getItem('sbPickSwing'); if(v && by[v] && PICK.includes(v)) cur=v; }catch(e){}
+        const go=mk(gR,null,'go'); go.className='kGo'; go.__fixed=1; go.innerHTML='SWING<small></small>';
+        const pick=s=>{ cur=s; try{ localStorage.setItem('sbPickSwing',s); }catch(e){} go.__src=by[s]; for(const b of gL.querySelectorAll('button')) b.classList.toggle('on',b.dataset.s===s);
+          const lb=by[s]&&by[s].textContent.replace(/^\s*\d\s*/,'').trim(); go.querySelector('small').textContent=lb||''; };
+        PICK.forEach(s=>{ const o=by[s]; if(!o) return; const bt=mk(gL,o,s); bt.__lab=o; bt.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); pick(s); }); bt.onclick=e=>{ e.stopPropagation(); pick(s); bt.blur(); }; });
+        go.onclick=e=>{ e.stopPropagation(); if(go.__src) go.__src.click(); go.blur(); }; pick(cur); el.__pick=pick; }
+      document.body.appendChild(el); return; }
     el.innerHTML='<div class="kh">'+(k==='pitch'?'PITCH CALL':'SWING')+'</div><div class="kg"></div>';
     const g=el.querySelector('.kg');
     src.forEach(o=>{ const bt=document.createElement('button'); bt.type='button'; bt.__src=o; if(o.dataset&&o.dataset.s) bt.dataset.s=o.dataset.s;   /* keypad2 2026-12-07 */ if(o.classList.contains('waste')) bt.classList.add('wide');
@@ -351,7 +379,7 @@ try{
     const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight]); localStorage.setItem('sbXY_keyOv_'+kind+side,v); if(kind==='swing') localStorage.setItem('sbXY_keyOv_'+kind+(side==='L'?'R':'L'),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
     document.body.appendChild(el); }
-  function place(){ const sd=hand()>0?'L':'R';   /* righty stands on the left of the plate from behind it, so the keys go right */
+  function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; }   /* righty stands on the left of the plate from behind it, so the keys go right */
     let v=null; try{ v=JSON.parse(localStorage.getItem('sbXY_keyOv_'+kind+sd)||'null'); }catch(e){}
     if(v){ el.style.left=Math.round(v[0]*innerWidth)+'px'; el.style.top=Math.round(v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
@@ -363,9 +391,11 @@ try{
     side=sd; }
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
-      if(k!==kind || !el || !el.isConnected) build(k);
+      if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
+      { const R0=document.documentElement, on=el.__split===1; if(R0.classList.contains('kSide')!==on) R0.classList.toggle('kSide',on); }   /* keysdown: Side buttons sit low, so the boxes beside them step aside */
       const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && !localStorage.getItem('sbXY_keyOv_'+kind+sd))) place();
-      for(const bt of el.querySelectorAll('button')){ const o=bt.__src; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
+      if(el.__split===1){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
+      for(const bt of el.querySelectorAll('button')){ if(bt.__fixed) continue; const o=bt.__src||bt.__lab; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
       const stg=document.getElementById('stage'); el.style.display=(document.querySelector('.intro,.playball,#teamPick') || window.__homeHold)?'none':'';
       const pc=document.getElementById('psbCount'); if(pc && typeof S!=='undefined'){ const t='Count '+CB()+'-'+CS()+' · '+(S.outs|0)+' out'+((S.outs|0)===1?'':'s'); if(pc.textContent!==t) pc.textContent=t; }
     }catch(e){} }
@@ -558,40 +588,44 @@ try{
   const SWING={0:'0',1:'8',2:'2',3:'5',4:'4',5:'6',6:'3'};   /* key4cut: LB = Cut/Backspin Power, now key 4 */   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
   /* padderby 2026-12-18 (DW: "Do we need to change buttons for the controller?"): the derby has no line drive (0) or pull/push for hit (6),
      so there A = Power to LF (7) and RB = Power to RF (9); everything else stays */
-  const SWING_DB={0:'7',1:'8',2:'2',3:'5',4:'4',5:'9',6:'3'};
+  const SWING_DB={0:'5',1:'9',2:'7',3:'8',4:'4',5:'4'};   /* padmap2 2026-12-21 (DW OK): the four buttons sit like the field: X left, Y middle, B right, A gap; LB or RB cut. Hit a hole and Keep it in are gone in the derby */
   const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
-  let prev=[], toast=null;
+  let toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
     toast.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:99998;background:rgba(10,20,38,.92);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:8px 18px;font:600 16px Inter,system-ui,sans-serif;pointer-events:none';
     document.body.appendChild(toast); const me=toast; setTimeout(()=>me.remove(),3500); }catch(e){} }
-  addEventListener('gamepadconnected',e=>say('Controller connected: press Back / Select for the buttons'));
+  addEventListener('gamepadconnected',e=>say('Controller connected: press Start for the menus'));
   addEventListener('gamepaddisconnected',()=>say('Controller disconnected'));
-  function frame(){ requestAnimationFrame(frame); let pads=[]; try{ pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[]; }catch(e){} const g=pads[0]; if(!g){ prev=[]; return; }
-    const b=g.buttons.map(x=>!!(x&&(x.pressed||x.value>0.5))), p0=prev, down=i=>b[i]&&!p0[i]; prev=b;
-    const ax=g.axes[0]||0, ay=g.axes[1]||0, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5;
+  /* padnav 2026-12-21: js/padnav.js reads the controller every 4 ms and gives the moment of the press, so swings are timed to the press, not the picture frame */
+  function read(P){ const b=P.b, down=P.down, ax=P.ax, ay=P.ay, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5; window.__pressTs=P.at; try{ act(down,up,dn,lf,rt); } finally{ window.__pressTs=0; } }
+  function act(down,up,dn,lf,rt){
     if(down(9)) tap(' ');
-    if(down(8)) tap('K');
+    if(window.__derbyOn){ if(down(8)) tap('S'); if(down(11)) tap('K'); } else if(down(8)) tap('K');   /* padmap2: Back = scores and standings in the derby; the key list moves to a right stick press */
     if(document.getElementById('cpView')){ if(down(0)||down(1)) tap('Enter'); return; }   /* the bracket view: A or B closes it */
     if(window.__playLive){   /* a play is on: throws and running */
       for(const i in THROW) if(down(+i)) tap(THROW[i]);
       hold('ArrowUp',up && !dn); hold('ArrowDown',dn && !up);
       hold('ArrowLeft',lf && !rt); hold('ArrowRight',rt && !lf); return; }
     ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(k=>hold(k,false));
-    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)) tap(SW[i]);
-    if(down(7)){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
-    if(down(11)) tap('F'); }
-  requestAnimationFrame(frame);
+    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)){ tap(SW[i]); padUse(true); }
+    if(down(7)&&!window.__derbyOn){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
+    if(down(11)&&!window.__derbyOn) tap('F'); }
+  /* the button map and the SWING keypad share the bottom left: the keypad steps aside once he swings with the controller, and is back with the first mouse move, key or touch */
+  let padU=false; function padUse(on){ if(padU===on) return; padU=on; document.documentElement.classList.toggle('padUse',on); }
+  { const st=document.createElement('style'); st.textContent='html.padUse #keyOv{visibility:hidden!important}'; document.head.appendChild(st); }
+  ['mousemove','pointerdown','keydown'].forEach(t=>addEventListener(t,e=>{ if(padU && e.isTrusted) padUse(false); },true));
+  if(window.__pad) window.__pad.on(read);
   /* padmap 2026-12-18 (DW: "do the controller players get a button map on the screen like the keypad does?"): while a controller is connected,
      a small button map shows bottom left with what each button swings right now (derby or game, righty or lefty names) */
-  const BTN=['A','B','X','Y','LB','RB','LT'], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
+  const BTN=['A','B','X','Y','LB','RB','LT'], ORD=[2,3,1,0,4], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
   const nameOf=k=>{ try{ for(const v of Object.values(SWINGS)) if(String(v.key)===String(k)) return v.name; }catch(e){} return 'key '+k; };
   let last='';
   __every(()=>{ try{ let g=null; try{ g=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean)[0]:null; }catch(e){}
       if(window.__padTest) g=g||{};
       let el=document.getElementById('padMap'); const fv=document.querySelector('#field3d.show'), show=!!g && !fv && !window.__playLive;
       if(!show){ if(el) el.style.display='none'; return; }
-      const SW=window.__derbyOn?SWING_DB:SWING, rows=BTN.map((b,i)=>'<div><b style="background:'+(COL[b]||'#2a3442')+'">'+b+'</b>'+nameOf(SW[i])+'</div>').join('')
-        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">Start = pause · Back = all keys</div>';
+      const DBY=!!window.__derbyOn, SW=DBY?SWING_DB:SWING, rows=(DBY?ORD:BTN.map((b,i)=>i)).map(i=>'<div><b style="background:'+(COL[BTN[i]]||'#2a3442')+'">'+(DBY&&i===4?'LB / RB':BTN[i])+'</b>'+(DBY&&i===2?'Left field: ':DBY&&i===1?'Right field: ':'')+nameOf(SW[i])+'</div>').join('')
+        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">'+(DBY?'Start = pause + menus · Back = scores':'Start = pause + menus · Back = all keys')+'</div>';
       if(!el){ el=document.createElement('div'); el.id='padMap'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;background:rgba(8,14,24,.86);border:1px solid #3b4a5e;border-radius:10px;padding:7px 10px;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none;line-height:1.5';
         const st=document.createElement('style'); st.textContent='#padMap b{display:inline-block;min-width:26px;margin-right:7px;padding:0 4px;border-radius:9px;text-align:center;color:#fff;font-weight:800;font-size:12px}#padMap .pmF{color:#9fb0c4;font-size:11px;margin-top:3px}#padMap .pmT{color:#ffd24a;font-size:12px;margin-bottom:2px}'; document.head.appendChild(st); document.body.appendChild(el); }
       const h='<div class="pmT">🎮 CONTROLLER</div>'+rows; if(h!==last){ last=h; el.innerHTML=h; } el.style.display='block'; }catch(e){} },500);

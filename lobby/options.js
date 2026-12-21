@@ -257,6 +257,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Houston (Transformed) (LF-315, LC-362, CF-409, RC-373, RF-326)"
 ],
 [
+"lv",
+"Las Vegas Day (LF-274, LC-303, CF-308, RC-297, RF-256)"
+],
+[
+"lv2",
+"Las Vegas Night (LF-274, LC-303, CF-308, RC-297, RF-256)"
+],
+[
 "llpReal",
 "Lasorda Legacy Park (Real) (LF-205, LC-220, CF-225, RC-220, RF-205)"
 ],
@@ -279,6 +287,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "osc",
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
+],
+[
+"polo",
+"Polo Grounds (LF-279, LC-450, CF-483, RC-449, RF-258)"
 ],
 [
 "ssp4",
