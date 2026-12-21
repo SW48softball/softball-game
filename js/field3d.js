@@ -6338,6 +6338,13 @@ function firstHop(f){ const L=f.landed, H=f.hop2At; if(f.hr||f.foul||!L||!H) ret
 function summary(f){ if(f.wall && !wallReal(f)) f=Object.assign({},f,{wall:false,wallAt:null}); const L=f.landed; return { hop:firstHop(f), eyeHit:!!f.eyeHit, hr:f.hr, grd:f.grd, foul:f.foul, wall:f.wall, wallBounce:!!(f.wallAt&&f.wallAt.bounced), dist: f.hr?Math.round(projectedCarry(f)):(f.wall&&f.wallAt?Math.round(f.wallAt.dist):(L?Math.round(L.dist):0)), x:L?L.x:0, y:L?L.y:0, apex:Math.round(f.apex), hang:L?L.t:0 }; }
 function projectedCarry(f){ // where a home run would have landed on flat ground
   const g=simulate(f.ev,f.la,f.spray,true,f.wind[0],f.wind[1],f.opts); return g.landed?g.landed.dist:0; }
+/* distchal 2026-12-21 (DW): 10 Pitch Total Distance derby. How far a fair ball went: a home run = its official distance (the call's number);
+   anything else = how far out it got before it first came down (landing, the wall, or out of the park), the same rule as the live distance counter. Fouls = 0. */
+window.__flDist=function(fl){ try{ if(!fl||fl.foul) return 0; if(fl.hr) return Math.round(projectedCarry(fl)); const S=fl.samples; if(!S||!S.length) return 0;
+  let te=S[S.length-1].t; for(const c of [fl.landed&&fl.landed.t, fl.wallAt&&fl.wallAt.t, fl.goneT]) if(c!=null && c<te) te=c;
+  let j=0; while(j<S.length-1 && S[j+1].t<te) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(te-A.t)/(B.t-A.t))):0;
+  let d=Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q); for(let k=0;k<=j;k++) d=Math.max(d,Math.hypot(S[k].x,S[k].y));
+  return Math.max(0,Math.round(d)); }catch(e){ return 0; } };
 
 /* ============ Loop ============ */
 let last=performance.now(), resultShown=false;
