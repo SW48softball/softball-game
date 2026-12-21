@@ -15,6 +15,11 @@ try:
     rate = {k: g('users', '&orderBy="elo/%s/r"&limitToLast=12' % k) or {} for k in ('off', 'derby')}
     night = {k: v for k, v in (g('results', '&orderBy="official"&equalTo=true&limitToFirst=60') or {}).items() if not k.startswith('H')}
     running = sum(1 for v in (g('events', '&orderBy="created"&limitToLast=300') or {}).values() if isinstance(v, dict) and v.get('status') in ('running', 'open'))
+    import datetime, zoneinfo
+    dk = datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York')).strftime('%Y%m%d')
+    try: dv = g('daily/' + dk) or {}
+    except Exception: dv = {}
+    daily = {'day': dk, 'rows': [x for k, x in dv.items() if not k.startswith('_') and isinstance(x, dict)]}
     people = len(g('presence', '&shallow=true') or {})
 finally:
     try: post('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + K, {'idToken': tok})
@@ -23,7 +28,7 @@ def slim(eid, r):
     rows = sorted(((x.get('n', '?'), x.get('hr', 0) or 0, x.get('lg', 0) or 0, x.get('lh', ''), x.get('p', 99)) for x in (r.get('rows') or {}).values()), key=lambda t: t[4])
     return {'id': eid, 'at': r.get('at'), 'name': r.get('name', ''), 'pk': r.get('pk', ''), 'off': bool(r.get('official')), 'N': r.get('N', 0),
             'champ': (r.get('champ') or {}).get('n'), 'rows': [list(t[:4]) for t in rows]}
-out = {'saved': max(st.get('at', 0), pub.get('at', 0)), 'stats': st, 'pub': pub, 'people': people, 'running': running,
+out = {'saved': max(st.get('at', 0), pub.get('at', 0)), 'stats': st, 'pub': pub, 'people': people, 'running': running, 'daily': daily,
        'results': sorted((slim(k, v) for k, v in res.items() if isinstance(v, dict)), key=lambda r: r['at'] or 0),
        'nightly': [slim(k, v) for k, v in night.items() if isinstance(v, dict)],
        'rate': {k: sorted(([v.get('name'), round(v['elo'][k]['r']), v['elo'][k].get('n', 0)] for v in d.values() if v.get('name') and v.get('elo', {}).get(k, {}).get('r') is not None), key=lambda t: -t[1])[:10] for k, d in rate.items()}}
