@@ -79,14 +79,7 @@ const cfgN = cfg => { cfg = cfg || {}; const T = turnOf(cfg.setup); return !T ? 
 const skOf = st => st.tb ? st.round + 't' + st.tb.level : st.round;   /* scores/<key>: a hit-off keeps its own scores */
 function roundName(plan, r) { const n = plan.length; return r >= n ? 'Macenko Challenge' : n === 1 ? 'Final round' : r === n - 1 ? 'Final round' : 'Round ' + (r + 1); }
 /* same order as the game's own derby: points (home runs when the game has no points), home runs, then longest home run, then average HR distance */
-/* DW 12-21 "ties are the longest hr": points, home runs, longest home run, then the next longest, and so on (hl = his home run distances).
-   Am0624 and DW tied 9 pts, 8 HR, 437 ft, and average distance picked the champion. Still tied for the title = a hit-off (hostAdvance1). */
-const hlOf = q => { const l = String((q && q.hl) || '').split(',').map(Number).filter(x => x > 0); return l.length ? l : ((q && q.long) | 0) ? [q.long | 0] : []; };
-function cmpRows(a, b, noAvg) { const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0, P = q => q.pts != null ? q.pts | 0 : q.hr | 0;
-  let c = P(b) - P(a) || (b.hr | 0) - (a.hr | 0) || (b.long | 0) - (a.long | 0); if (c) return c;
-  const la = hlOf(a), lb = hlOf(b); for (let i = 1; i < Math.max(la.length, lb.length); i++) { c = (lb[i] | 0) - (la[i] | 0); if (c) return c; }
-  return noAvg ? 0 : avg(b) - avg(a); }
-function rankRows(rows) { return rows.slice().sort((a, b) => cmpRows(a, b)); }
+function rankRows(rows) { const avg = q => (q.hr | 0) ? (q.hd || 0) / q.hr : 0; const P = q => q.pts != null ? q.pts | 0 : q.hr | 0; return rows.slice().sort((a, b) => P(b) - P(a) || (b.hr | 0) - (a.hr | 0) || (b.long | 0) - (a.long | 0) || avg(b) - avg(a)); }
 
 /* ---------- Firebase ---------- */
 if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) { $('loading').textContent = 'The lobby is not set up yet (Firebase settings missing).'; throw new Error('no config'); }
@@ -515,10 +508,9 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
 /* the event's settings in words (event page, and the hover box on the Events list) */
 function rulesHtml(cfg, ev, sos) {
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
-  const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run, then the next longest; still tied for the title = a hit-off (3 swings, then 1 swing)';   /* DW 12-20: the ties line goes right under the Ball line */
+  const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL) + [turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), (cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
-    ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) ? 'Rounds: the field is cut in half each round until a final 4 (with 4 or fewer, a final 2)' :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
@@ -1018,13 +1010,6 @@ async function hostAdvance1() {
   const rows = rankRows(st.alive.map(u => ({ u, ...(sc[u] || {}) })));
   if (r >= st.plan.length - 1 && cfg.mac && rows[0] && (d.assign || {})[rows[0].u] !== MAC) return startMac(d, cfg, r, rows[0].u, {});   /* the winner takes on Mike Macenko */
   if (r >= st.plan.length - 1) {
-    /* DW 12-21: still tied for the title after points, home runs and the longest home runs (cmpRows) = a hit-off (3 swings each, then 1 swing; still tied = the longest home run on that swing).
-       Am0624 and DW tied the hourly final 9-9 (8 HR, 437 ft) and average distance picked the champion. */
-    const lv = st.tb ? st.tb.level : 0, tiedTop = rows.filter(x => rows[0] && !cmpRows(x, rows[0], true) && (!lv || (x.sw | 0)));
-    if (rows.length > 1 && tiedTop.length > 1 && lv < TB_MAX && !cfg.mac) {
-      await update(ref(db, E + '/state'), { tb: { level: lv + 1, top: 1 }, alive: tiedTop.map(x => x.u), ['hist/' + r + 't' + (lv + 1)]: tiedTop.map(x => x.u), status: 'hitting', t: serverTimestamp() });
-      try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: ('⚔ Tie for the title: ' + tiedTop.map(x => ((d.players || {})[x.u] || {}).name || '?').join(' vs ') + ' (' + PTS(tiedTop[0]) + ' each). Hit-off: ' + swTxt(lv + 1) + ' each.').slice(0, 200), at: serverTimestamp() }); } catch (e) { }
-      return; }
     const top = rows[0]; const champ = top ? champName(d, top.u) : '';
     await update(ref(db, E + '/state'), { status: 'done', champ });
     await update(ref(db, 'events/' + cur.eid), { status: 'done' });
@@ -1166,7 +1151,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
   let st0 = cur.data.state || {}; { const em = /e(\d+)_(\d+)$/.exec(String(round)); if (em) st0 = { ...st0, tb: { level: +em[2], big: ((st0.eh || {})[em[1]] || {}).big || null, mids: [+em[1]] } }; }   /* earlyhit: an early hit-off plays like a hit-off */
   const isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
-  const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.tl != null ? { tl: was.tl | 0 } : {}), ...(was.hl ? { hl: String(was.hl) } : {}) } : null;
+  const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.tl != null ? { tl: was.tl | 0 } : {}) } : null;
   /* formats 2026-12-20: 10 Outs / Timed turns (never hit-offs or Macenko): the game ends the turn itself; a rejoined turn gets only the outs or time that are left */
   const TR = (() => { const T = st0.tb || isMac || onAir ? null : turnOf(((cur.data || {}).config || {}).setup); if (!T) return null;
     return T.o ? { outs: Math.max(1, T.o - (base ? Math.max(0, (base.sw | 0) - (base.hr | 0)) : 0)) } : { timed: Math.max(5, base && base.tl != null ? base.tl : T.t) }; })();
@@ -1309,9 +1294,6 @@ const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pt
 function postScore(row) {
   row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
   const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, mb = (B.mb | 0) + (row.mb | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (lw) row.lw = lw; if (tl != null) row.tl = tl; }
-  { const H = playing.hlP || (playing.hlP = { hr: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? hlOf(B).slice(0, B.hr | 0) : [] });   /* DW 12-21: each home run's distance, for ties */
-    if ((row.hr | 0) > H.hr) { const k = (row.hr | 0) - H.hr, d = Math.max(0, (row.hd | 0) - H.hd); for (let i = 0; i < k; i++) H.l.push(Math.round(d / k)); H.hr = row.hr | 0; H.hd = row.hd | 0; }
-    if (H.l.length && (row.hr | 0) >= H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); }
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
   if (!cur || !cur.data) return; const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
@@ -1606,7 +1588,6 @@ const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
 const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 74, 62, 73], arlington: [77, 63, 62, 58], euless: [77, 63, 62, 58], anaheim: [70, 65, 55, 62], saratoga: [65, 62, 50, 60], atlanta: [70, 69, 55, 62],
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
-const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HUM_DROP; WXC[k][3] -= HUM_FLOOR_DROP; }   /* DW 12-20: every field's default humidity 10 lower (same as game v708) */
 const PCITY = { swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
@@ -2993,7 +2974,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 344, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 345, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
