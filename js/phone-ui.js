@@ -99,7 +99,7 @@
       if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; try{ localStorage.removeItem('sbXY_phHud'); }catch(e){} }
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
-      if(need!==chipDy){ chipDy=need; ch.style.marginTop=need?need+'px':''; } }catch(e){} }
+      if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */
   function tick(){ upd(); unclash(); keepIn(); clearTop(); pzText(); }
   function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every){ window.__every(tick,250); window.__every(field,50); } else { setInterval(tick,250); setInterval(field,50); } }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();
