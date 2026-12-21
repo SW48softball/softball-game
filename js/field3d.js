@@ -3915,7 +3915,7 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
-    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
     const g2=GONE(keep.slice(g.i),true); if(g2 && !g2.eye){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
@@ -4396,7 +4396,7 @@ function aubStop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=g.sound==='leaves'?0.8:g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*(g.sound==='leaves'?0.05:0.2); const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
-    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
     const g2=aubGone(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; if(g2.splash) fl.impacts.push({t:g2.t, kind:'splash', v:30}); }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
@@ -6576,6 +6576,51 @@ const KICKS=[]; let __kickRaf=0;   /* ballclick: a struck ball rolls off and slo
 function ballKick(k){ if(!k||!k.o||!k.o.userData.hb) return; KICKS.push({o:k.o, vx:k.vx, vy:k.vy, last:performance.now()}); if(!__kickRaf) __kickRaf=requestAnimationFrame(kickStep); }
 function kickStep(now){ __kickRaf=0; for(let i=KICKS.length-1;i>=0;i--){ const K=KICKS[i], dt=Math.min(0.05,(now-K.last)/1000); K.last=now; const sp=Math.hypot(K.vx,K.vy), ns=Math.max(0,sp-7*dt); if(ns<0.15){ KICKS.splice(i,1); continue; } K.vx*=ns/sp; K.vy*=ns/sp; const u=K.o.userData.hb; u[0]+=K.vx*dt; u[1]+=K.vy*dt; K.o.rotation.x+=K.vy*dt/0.159; K.o.rotation.z-=K.vx*dt/0.159; }
   if(KICKS.length) __kickRaf=requestAnimationFrame(kickStep); }
+/* critters 2026-12-21 (DW): "once out of every 10 times a ball hits a tree have a random number from 1 to 3 birds flutter out of the tree or once every
+   20 times have a squirrel fall out of the tree and twist around on its way to the ground". The roll comes from where the ball hit the tree, so everyone
+   watching the same swing (online derby, replays) sees the same thing. Birds and the squirrel are camera-facing sprites drawn on canvases, kept at least
+   a few pixels big so they can be seen from home plate. The squirrel lands, then scurries off. */
+const CRIT={ list:[], tex:null };
+function critTex(){ if(CRIT.tex) return CRIT.tex; const mk=(w,h,draw)=>{ const c=rCanvas(w,h), g=c.getContext('2d'); draw(g); const t=rTex(c,{rep:false}); t.generateMipmaps=true; return t; };
+  const bird=(up,col)=>g=>{ g.fillStyle=col; g.strokeStyle=col; g.lineCap='round'; g.lineJoin='round';
+    g.beginPath(); g.ellipse(64,34,13,7,0,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(78,30,6,0,Math.PI*2); g.fill();   // body + head
+    g.beginPath(); g.moveTo(83,29); g.lineTo(91,31); g.lineTo(83,33); g.fill();   // beak
+    g.beginPath(); g.moveTo(52,33); g.lineTo(36,27); g.lineTo(38,40); g.fill();   // tail
+    g.lineWidth=7; g.beginPath(); if(up){ g.moveTo(60,30); g.quadraticCurveTo(48,12,30,4); g.moveTo(68,30); g.quadraticCurveTo(84,10,100,4); }
+    else { g.moveTo(60,36); g.quadraticCurveTo(46,48,30,58); g.moveTo(68,36); g.quadraticCurveTo(84,50,100,58); } g.stroke(); };
+  const sq=g=>{ g.fillStyle='#7a6550';
+    g.beginPath(); g.moveTo(40,70); g.bezierCurveTo(10,70,4,30,22,14); g.bezierCurveTo(34,2,52,10,46,26); g.bezierCurveTo(40,38,30,44,44,62); g.fill();   // bushy tail
+    g.fillStyle='#8b7560'; g.beginPath(); g.ellipse(66,64,20,13,-0.35,0,Math.PI*2); g.fill();   // body
+    g.beginPath(); g.ellipse(88,48,10,9,0,0,Math.PI*2); g.fill();   // head
+    g.beginPath(); g.moveTo(84,40); g.lineTo(86,31); g.lineTo(90,40); g.fill();   // ear
+    g.fillStyle='#d9c8b0'; g.beginPath(); g.ellipse(70,70,10,6,-0.35,0,Math.PI*2); g.fill();   // belly
+    g.fillStyle='#111'; g.beginPath(); g.arc(91,46,2.2,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(97,50,1.8,0,Math.PI*2); g.fill();   // eye, nose
+    g.strokeStyle='#6a5644'; g.lineWidth=4; g.lineCap='round'; g.beginPath(); g.moveTo(58,74); g.lineTo(52,86); g.moveTo(76,72); g.lineTo(82,84); g.moveTo(80,58); g.lineTo(90,64); g.stroke(); };   // legs
+  const bc=PARK.day?'#1d1a17':'#d8d3ca';   // at night the birds are lit by the park lights, so they show against the black sky
+  return CRIT.tex={ up:mk(128,64,bird(true,bc)), dn:mk(128,64,bird(false,bc)), sq:mk(112,96,sq) }; }
+function critRoll(p){ const s=Math.sin(p.x*12.9898+p.y*78.233+p.h*37.719)*43758.5453; return s-Math.floor(s); }
+function critPx(pos){ try{ const H=Math.max(200,renderer.domElement.clientHeight||600), fv=(camera.fov||45)*Math.PI/180; return 2*Math.tan(fv/2)*camera.position.distanceTo(pos)/H; }catch(e){ return 0.05; } }
+function critSprite(map){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map, transparent:true, alphaTest:0.1, depthWrite:false, toneMapped:false, color:PARK.day?0xffffff:0xc8c8c8})); scene.add(sp); return sp; }
+function treeCritters(p,fl,t){ const F=window.__critForce, u=F==='bird'?0.05:F==='sq'?0.12:critRoll(p);   /* __critForce: for testing */ if(u>=0.15) return; const T=critTex(), a0=Math.atan2(p.x,p.y);
+  if(u<0.10){ const n=1+Math.floor(critRoll({x:p.y,y:p.h,h:p.x})*3);   // 1 to 3 birds
+    for(let k=0;k<n;k++){ const r=critRoll({x:p.x+k*7.1,y:p.y-k*3.3,h:p.h+k}), r2=critRoll({x:p.h+k,y:p.x+k*5,h:p.y}), a=a0+(r<0.5?-1:1)*(1.2+r2*1.0), sp=16+r2*10;   // out to the side and a little back toward home, so they don't vanish behind the tree
+      CRIT.list.push({kind:'bird', o:critSprite(T.up), x:p.x+(r-0.5)*4, y:p.y+(r2-0.5)*4, h:p.h+2+r*4, vx:Math.sin(a)*sp, vy:Math.cos(a)*sp, vz:13+r2*8, age:-k*0.12-r*0.15, ph:r*6, life:3.2}); }
+    fl.critUntil=t+2.4; }
+  else { const r=critRoll({x:p.y,y:p.x,h:p.h}), a=a0+Math.PI+(r-0.5)*1.4;   // the squirrel drops out the side facing home
+    CRIT.list.push({kind:'sq', o:critSprite(T.sq), x:p.x-Math.sin(a0)*2, y:p.y-Math.cos(a0)*2, h:Math.max(8,p.h), vx:Math.sin(a)*4, vy:Math.cos(a)*4, vz:3, age:-0.15, spin:(r<0.5?-1:1)*(9+r*5), tw:7+r*4, life:9, st:'fall', dir:r<0.5?1:-1});
+    fl.critUntil=t+Math.sqrt(2*Math.max(8,p.h)/32.2)+1.4; } }
+function critStep(dt){ if(!CRIT.list.length) return; for(let i=CRIT.list.length-1;i>=0;i--){ const c=CRIT.list[i], o=c.o; c.age+=dt; if(c.age<0){ o.visible=false; continue; } o.visible=true;
+    if(c.kind==='bird'){ c.vz=Math.max(3,c.vz-5*dt); c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt; const fl=Math.floor((c.age*9+c.ph)*2)%2; o.material.map=fl?CRIT.tex.dn:CRIT.tex.up;
+      o.position.copy(W(c.x,c.y,c.h+(fl?0.4:0))); const s=Math.max(1.6, critPx(o.position)*40); o.scale.set(s,s/2,1); o.material.opacity=c.age>c.life-0.6?Math.max(0,(c.life-c.age)/0.6):1; }
+    else { let g=0; try{ g=window.__chGround?Math.max(0,window.__chGround(c.x,c.y)||0):0; }catch(e){}
+      if(c.st==='fall'){ c.vz-=32.2*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt; o.material.rotation+=c.spin*dt;
+        if(c.h<=g+0.6){ c.h=g+0.6; if(c.vz<-14){ c.vz=-c.vz*0.22; c.spin*=0.4; } else { c.st='run'; c.t0=c.age; o.material.rotation=0; const a=Math.atan2(c.x,c.y)+c.dir*1.3; c.vx=Math.sin(a)*16; c.vy=Math.cos(a)*16; } } }
+      else { c.x+=c.vx*dt; c.y+=c.vy*dt; c.h=g+0.6+Math.abs(Math.sin((c.age-c.t0)*22))*0.5; if(c.age-c.t0>1.6) c.life=Math.min(c.life,c.age+0.3); }
+      o.position.copy(W(c.x,c.y,c.h)); const s=Math.max(2.2, critPx(o.position)*34), tw=c.st==='fall'?Math.cos(c.age*c.tw):c.dir;   // twisting: the picture turns edge-on and flips as it falls
+      o.scale.set(s*(Math.abs(tw)<0.15?0.15*Math.sign(tw||1):tw),s*96/112,1); o.material.opacity=c.age>c.life-0.3?Math.max(0,(c.life-c.age)/0.3):1; }
+    if(c.age>=c.life){ scene.remove(o); o.material.dispose(); CRIT.list.splice(i,1); } } }
+window.__critTest=kind=>{ const obs=[].concat(AUB.obs||[],F65.obs||[]).filter(o=>o.name==='a tree').sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)); const o=obs.find(o=>Math.abs(o.x)<120)||obs[0]; if(!o) return 'no trees'; const d=Math.hypot(o.x,o.y), x=o.x*(d-(o.w||10)/2)/d, y=o.y*(d-(o.w||10)/2)/d, h=(o.h0+o.h1)/2;   /* for testing: the nearest tree in center */
+  for(let k=0;k<5000;k++){ const q={x:x+k*0.013,y,h}, u=critRoll(q); if(kind==='sq'?(u>=0.10&&u<0.15):u<0.10){ treeCritters(q,{},0); return q; } } };
 function clearHrBalls(){ KICKS.length=0;  while(HRBALLS.length){ scene.remove(HRBALLS.pop()); } }
 let DEFTAG=null;
 function defTags(on){ try{ if(on==='flash'){ return; /* DW 2026-11-30: don't pulse Range/Arm */ const D0=DEFTAG; if(D0&&D0.bs&&!D0.fl){ D0.fl=1; let k=0; const iv=setInterval(()=>{ k++; D0.bs.forEach(b=>b.style.visibility=(k%2)?'hidden':''); if(k>=8||DEFTAG!==D0){ clearInterval(iv); D0.bs.forEach(b=>b.style.visibility=''); } },125); } return; } if(DEFTAG){ DEFTAG.els.forEach(e=>e.remove()); DEFTAG=null; } if(!on) return; const c=renderer.domElement, host=c.parentNode; if(!host) return; const els=[], items=[], bs=[], lv=t=>{ const i=RATE_T.indexOf(t); return i<0?'-':String(30-i); };
@@ -6694,7 +6739,7 @@ function frameBody(now){
   if(DEF.on && !flight){ try{ defStep(now,dt); }catch(e){ console.error('practice',e); DEF.on=false; } }
   if(flight){
     let t; if((window.__slowMo||1)!==1){ flight.vt=flight.vt==null?(now-flight.start)/1000:flight.vt+dt; t=flight.vt; } else { t=(now-flight.start)/1000; flight.vt=null; } const S=flight.samples; let i=0; while(i<S.length-1 && S[i+1].t<t) i++;
-    if(flight.impacts){ flight.ii=flight.ii||0; while(flight.ii<flight.impacts.length && flight.impacts[flight.ii].t<=t){ const im=flight.impacts[flight.ii++]; if(t-im.t<1.2) impactSound(im.kind, im.v); if(im.kick) try{ ballKick(im.kick); }catch(e){} } }
+    if(flight.impacts){ flight.ii=flight.ii||0; while(flight.ii<flight.impacts.length && flight.impacts[flight.ii].t<=t){ const im=flight.impacts[flight.ii++]; if(t-im.t<1.2) impactSound(im.kind, im.v); if(im.tree && t-im.t<1.2) try{ treeCritters(im.tree, flight, im.t); }catch(e){ console.error('critters',e); } if(im.kick) try{ ballKick(im.kick); }catch(e){} } }
     const a=S[i], b=S[Math.min(i+1,S.length-1)], u=b.t>a.t?Math.min(1,(t-a.t)/(b.t-a.t)):0;
     let x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u, h=a.h+(b.h-a.h)*u;
     if(t>S.at(-1).t){ const e=S.at(-1); x=e.x; y=e.y; h=e.h; }
@@ -6725,12 +6770,12 @@ function frameBody(now){
           else foulGo = t>0.25 && off || (flight.landed && t>=flight.landed.t+0.3); }
         if(foulGo && PL && PL.foulLive && !PL.saidFoul){ PL.saidFoul=true; liveCall('@FOUL:'+(flight.landed&&flight.landed.fb?'field':'stands')); }   /* DW 2026-11-24: straight back to the batter */
       }catch(e){} }
-    if(!derbyRep(flight,t,now) && (foulGo || (flight.bp && flight.bp.endAt!=null && t>=flight.bp.endAt) || (t>endT+RESULT_HOLD && (live || done || flight.hop2!=null)) || t>(PL&&(PL.hrLive||(PL.offBase&&t-PL.offBase<1)||(!PL.passive&&PL.runners&&PL.runners.some(r=>!r.out&&!r.scored&&Math.abs(r.s-Math.round(r.s))*75>6)))?32:16))){ window.__playLive=false; if(PL) PL.ended=true; try{ errList(); }catch(e){} try{ if(flight && ((flight.hr && !flight.foul) || window.__derbyOn)) leaveHrBall(flight); }catch(e){} const fin=flight; const fnote=PL&&!PL.passive?(PL.note+(PL.run&&PL.run.res?tagSay(ROSTER._batter.name,PL.run,PL):'')+(PL.runners?PL.runners.filter(r=>!r.batter).map(r=>r.out?tagSay(r.name,r,PL):(r.scored||r.s>=4)?' '+r.name+' scored.':Math.round(r.s)!==r.orig?' '+r.name+' to '+['home','1st','2nd','3rd'][Math.round(r.s)]+'.':'').join(''):'')+(PL.throws&&PL.throws.length?' '+PL.throws.map(k=>k==='cut'?(PL.cutNote||'Cut off'):k.startsWith('step')?'Stepped on '+BASES[k.slice(4)][2]+' himself':PL.tossedTo===k?'Tossed to '+NAME.P+' covering '+BASES[k][2]:'Thrown to '+BASES[k][2]+', '+NAME[(PL.cover[k]||PITCHER_SPOT).pos]+' covering').join(', then ')+'.':' He held the ball.')):''; setTimeout(()=>window.FIELD3D.onDone && window.FIELD3D.onDone(Object.assign(summary(fin),(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble)?{wall:false,wallBounce:false,hop:null}:{},{bp:(fin&&fin.bp)||null, def:defResult(PL), fielding:fnote, caught:!!(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble), outAt1st:!!(PL&&PL.run&&PL.run.res==='out at 1st'), runners:runnersResult(PL), safeAt1st:!!(PL&&PL.run&&PL.run.res==='safe at 1st'), caughtBy:PL&&PL.fielder?NAME[PL.fielder.pos]:'', robbed:!!(PL&&PL.robbed), endInn:!!(PL&&!PL.passive&&!PL.practice&&PL.thirdOutT), leap:!!(PL&&PL.leap)}, (PL&&!PL.passive&&PL.foulCatch&&PL.how==='caught'&&!PL.bobble)?{foul:false, foulCatch:true}:{})),0); try{ if(window.__drillOn && PL && !PL.passive){ const B=(PL.runners||[]).find(r=>r.batter); window.__drillInfo={pos:PL.fielder&&PL.fielder.pos, kind:PL.fielder&&PL.fielder.kind, how:PL.how, dove:!!(PL.diver&&PL.diver.f===PL.fielder), diveMiss:PL.diver&&PL.diver.f!==PL.fielder?PL.diver.f.pos:'', bob:PL.bobKind||'', wild:PL.wildKind||'', e:(defResult(PL)||{}).e||[], t1B:PL.t1B, b1T:PL.b1T, res:B?(B.out?'OUT':(B.s>=1?'SAFE':'')):'', throws:(PL.throws||[]).slice(), catchT:PL.catch&&PL.catch.t}; } }catch(e){}   /* DW 2026-11-25 */
+    if(!(flight.critUntil && t<flight.critUntil) && !derbyRep(flight,t,now) && (foulGo || (flight.bp && flight.bp.endAt!=null && t>=flight.bp.endAt) || (t>endT+RESULT_HOLD && (live || done || flight.hop2!=null)) || t>(PL&&(PL.hrLive||(PL.offBase&&t-PL.offBase<1)||(!PL.passive&&PL.runners&&PL.runners.some(r=>!r.out&&!r.scored&&Math.abs(r.s-Math.round(r.s))*75>6)))?32:16))){ window.__playLive=false; if(PL) PL.ended=true; try{ errList(); }catch(e){} try{ if(flight && ((flight.hr && !flight.foul) || window.__derbyOn)) leaveHrBall(flight); }catch(e){} const fin=flight; const fnote=PL&&!PL.passive?(PL.note+(PL.run&&PL.run.res?tagSay(ROSTER._batter.name,PL.run,PL):'')+(PL.runners?PL.runners.filter(r=>!r.batter).map(r=>r.out?tagSay(r.name,r,PL):(r.scored||r.s>=4)?' '+r.name+' scored.':Math.round(r.s)!==r.orig?' '+r.name+' to '+['home','1st','2nd','3rd'][Math.round(r.s)]+'.':'').join(''):'')+(PL.throws&&PL.throws.length?' '+PL.throws.map(k=>k==='cut'?(PL.cutNote||'Cut off'):k.startsWith('step')?'Stepped on '+BASES[k.slice(4)][2]+' himself':PL.tossedTo===k?'Tossed to '+NAME.P+' covering '+BASES[k][2]:'Thrown to '+BASES[k][2]+', '+NAME[(PL.cover[k]||PITCHER_SPOT).pos]+' covering').join(', then ')+'.':' He held the ball.')):''; setTimeout(()=>window.FIELD3D.onDone && window.FIELD3D.onDone(Object.assign(summary(fin),(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble)?{wall:false,wallBounce:false,hop:null}:{},{bp:(fin&&fin.bp)||null, def:defResult(PL), fielding:fnote, caught:!!(PL&&!PL.passive&&PL.how==='caught'&&!PL.bobble), outAt1st:!!(PL&&PL.run&&PL.run.res==='out at 1st'), runners:runnersResult(PL), safeAt1st:!!(PL&&PL.run&&PL.run.res==='safe at 1st'), caughtBy:PL&&PL.fielder?NAME[PL.fielder.pos]:'', robbed:!!(PL&&PL.robbed), endInn:!!(PL&&!PL.passive&&!PL.practice&&PL.thirdOutT), leap:!!(PL&&PL.leap)}, (PL&&!PL.passive&&PL.foulCatch&&PL.how==='caught'&&!PL.bobble)?{foul:false, foulCatch:true}:{})),0); try{ if(window.__drillOn && PL && !PL.passive){ const B=(PL.runners||[]).find(r=>r.batter); window.__drillInfo={pos:PL.fielder&&PL.fielder.pos, kind:PL.fielder&&PL.fielder.kind, how:PL.how, dove:!!(PL.diver&&PL.diver.f===PL.fielder), diveMiss:PL.diver&&PL.diver.f!==PL.fielder?PL.diver.f.pos:'', bob:PL.bobKind||'', wild:PL.wildKind||'', e:(defResult(PL)||{}).e||[], t1B:PL.t1B, b1T:PL.b1T, res:B?(B.out?'OUT':(B.s>=1?'SAFE':'')):'', throws:(PL.throws||[]).slice(), catchT:PL.catch&&PL.catch.t}; } }catch(e){}   /* DW 2026-11-25 */
     FIELDERS.play=null; setTimeout(()=>{ if(!FIELDERS.play) resetFielders(); }, EMBED?0:1500); flight=null; ball.visible=false; ballShadow.visible=false; trailPts=[]; trailPts=[]; trail.geometry.setDrawRange(0,0); }
   } else { resultShown=false; if(window.__ldTick) try{ window.__ldTick(null); }catch(e){} }
   if(PARK.tgt) try{ tgFrame(now); }catch(e){ console.error('tgFrame',e); }
   updateFlag(now,dt);
-  updateFielders(dt); updatePeople();
+  updateFielders(dt); updatePeople(); try{ critStep(dt); }catch(e){ console.error('critStep',e); CRIT.list.length=0; }
   if(FEED2 && !ACTIVE){ const sig=FIELDERS.list.map(f=>f.grp.visible?(f.anim+f.fi+','+f.x.toFixed(2)+','+f.y.toFixed(2)+','+f.grp.scale.x+','+f.grp.rotation.y.toFixed(3)):'-').join('|');
     if(sig!==FEED2.sig){ FEED2.sig=sig; try{ fielderSprites(); }catch(e){} } }   // DW (smoothness): only rework the fielder list when one of them actually changes
   updateCamera(dt);
