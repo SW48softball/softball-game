@@ -3430,7 +3430,7 @@ function hrWindTxt(st) { st = st || {}; if (st.wind === 'rand') return 'random w
 function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === (st.ball || BDEF(st.park))) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? (s.hourly !== false ? ' (half the hitters cut each round, final 4)' : ' (' + ((s.cuts || []).length + 1) + ' rounds)') : ''), (st.timed ? Math.round(st.timed / 60) + '-min clock' : st.outs ? st.outs + ' outs' : (s.pitches || 8) + ' pitches'), st.cls ? st.cls + ' only' : '', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
 /* subscribe once signed in */
 setInterval(() => { if (HR.sub || !me || !me.uid) return; HR.sub = true;
-  onValue(ref(db, 'hourly'), s => { HR.v = s.val() || null; try { if (!cur) drawLobby(); } catch (e) { } if ($('mHourly') && !$('mHourly').classList.contains('hide') && !HR.editing) hrPage(); }, () => { HR.sub = false; }); }, 1500);
+  onValue(ref(db, 'hourly'), s => { HR.v = s.val() || null; try { hrWx1220(); } catch (e) { } try { if (!cur) drawLobby(); } catch (e) { } if ($('mHourly') && !$('mHourly').classList.contains('hide') && !HR.editing) hrPage(); }, () => { HR.sub = false; }); }, 1500);
 /* countdowns */
 __lbEvery(() => { document.querySelectorAll('[data-hrt]').forEach(el => { const t = hrLeft(+el.dataset.hrt); if (el.textContent !== t) el.textContent = t; }); }, 1000);
 function __lbEvery(fn, ms) { return setInterval(() => { try { fn(); } catch (e) { } }, ms); }
@@ -3484,6 +3484,14 @@ __lbEvery(() => { const m = $('mMods'); if (m && !m.classList.contains('hide')) 
 /* moderators without the 🛡 Moderators button get a tab button */
 __lbEvery(() => { if ($('hrTab') && $('ownMods')) $('hrTab').remove(); if (!me || !me.name || amOwner || !amMod() || $('hrTab') || $('ownMods')) return; const b = document.createElement('button'); b.id = 'hrTab'; b.textContent = '⏰ Hourly Derbies'; b.title = 'Moderators: set up the automatic hourly OFFICIAL derbies'; b.onclick = hrPage; const a = $('myLg'); if (a) a.before(b); }, 2000);
 /* ---- the setup page ---- */
+/* DW 12-20 (humidity -10): the 24 saved hourly rows all held 72°F / 50% from an old save. Once, an owner/mod lobby resets each row
+   to its field's average (domes 72/50); the old rows are kept at hourly/bak1220. */
+let hrWxBusy = false;
+async function hrWx1220() { const v = HR.v; if (hrWxBusy || !v || !v.hrs || (v.cfg || {}).wx1220 || !amMod()) return; hrWxBusy = true;
+  try { const up = { 'bak1220': v.hrs, 'cfg/wx1220': true };
+    for (const [k, r] of Object.entries(v.hrs)) { const su = r && r.setup; if (!su || !su.park) continue; const c = PWX(su.park);
+      up['hrs/' + k + '/setup/temp'] = DOME(su.park) ? 72 : c[0]; up['hrs/' + k + '/setup/hum'] = DOME(su.park) ? 50 : c[1]; }
+    await update(ref(db, 'hourly'), up); } catch (e) { console.warn('hrWx1220', e); hrWxBusy = false; } }
 async function hrSave(W) { const v = hrPack(W); HR.v = v; try { await set(ref(db, 'hourly'), v); if ($('hrMsg')) $('hrMsg').textContent = 'Saved ✓'; } catch (e) { if ($('hrMsg')) $('hrMsg').textContent = 'Could not save: ' + e.message + (/permission/i.test(String(e)) ? ' (publish the new database rules first)' : ''); } }
 function hrWork() { return { cfg: hrCfg(), rows: JSON.parse(JSON.stringify(hrRows())) }; }
 function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 3 }, hrs }; }
