@@ -5089,7 +5089,14 @@ PG.col=a=>{ const C=PG.cols; if(!C||!C.length) return null; const k=(a-C[0][0])/
 PG.hAt=(c,row)=>c[3]*(1-row/c[2]);    // height (ft) on the picture's surface of picture row (0-1) in that column
 async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x101310); }catch(e){}
-  if(PG.cols){ const tex=await loadTex(PKD().photo), C=PG.cols, pos=[], uv=[], idx=[];
+  const GR=((PKD()||{}).pj||{}).grid; if(GR){ PG.lean=GR.lean; PG.flag=GR.flag; }
+  if(GR){ const tex=await loadTex(PKD().photo), pos=[], uv=[], idx=[], NR=GR.H[0].length;   /* DW 12-21 "stands look warped": a grid laid out so the field view shows his picture straight and unbent */
+    GR.A.forEach((a,k)=>{ const th=a*Math.PI/180; for(let j=0;j<NR;j++){ const h=GR.H[k][j], r=PG.rA(a)+PG.lean*Math.max(h,0); pos.push(r*Math.sin(th),h,-r*Math.cos(th)); uv.push(GR.U[k][j],GR.V[k][j]);
+      if(k<GR.A.length-1 && j<NR-1){ const b=k*NR+j; idx.push(b,b+NR,b+1, b+1,b+NR,b+NR+1); } } });
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+    tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false}))); }
+  else if(PG.cols){ const tex=await loadTex(PKD().photo), C=PG.cols, pos=[], uv=[], idx=[];
     C.forEach(([a,u,v,ht],k)=>{ const r=PG.rA(a), th=a*Math.PI/180, X=r*Math.sin(th), Y=r*Math.cos(th);
       const r2=r+PG.lean*ht, X2=r2*Math.sin(th), Y2=r2*Math.cos(th);
       pos.push(X,0,-Y, X2,ht,-Y2); uv.push(u,1-v, u,1); if(k<C.length-1){ const b=k*2; idx.push(b,b+2,b+1, b+1,b+2,b+3); } });
@@ -5102,7 +5109,7 @@ async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
   for(const [a0,a1,n] of [[-42.6,-38.6,'279'],[38.6,42.6,'258']]) houFace(a0,a1,-0.45,1.2,8.2,(g,Wc,Hc)=>{ g.clearRect(0,0,Wc,Hc); g.save(); g.translate(Wc/2,Hc/2); g.scale(0.8,1.15); g.font=`bold ${Hc*0.8}px "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#dcd9cf'; g.fillText(n,0,0); g.restore(); },{px:30,emi:0.3,N:12,po:true,alpha:true});
   window.__chCleared=poloCleared; }
 /* our waving flag on the picture's flag pole, on top of the center field tower (the picture's own flag is cut out) */
-function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+0.8), top=PG.hAt(c,35/414), base=PG.hAt(c,80/414);
+function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+0.8), top=PG.flag?PG.flag[1]:PG.hAt(c,35/414), base=PG.flag?PG.flag[0]:PG.hAt(c,80/414);
   f65Ob(x,y,base,top,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:top, noPole:false}; }
 /* which part of the picture a ball meets */
 function poloWhat(c,h){ const x=c[1]*740; if(Math.abs(x-372)<27) return 'the clubhouse'; if(x>285 && x<460) return 'the bleachers'; return h>c[4]*0.5?'the upper deck':'the lower deck'; }
