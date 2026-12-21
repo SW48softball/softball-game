@@ -322,7 +322,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by && !MODS[ukey(e.hostName || '')] && !/^dw$/i.test(e.hostName || '')) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
@@ -519,7 +519,7 @@ function markMe() { try { const v = $('vEvent'); if (!v || !me || !me.uid) retur
   v.querySelectorAll('#board tr.me td:nth-child(2)').forEach(td => { const s0 = td.querySelector('.cu,[data-gu]') || td; s0.classList.add('meP'); }); } catch (e) { } }
 function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); const pre = (((cur.data || {}).state || {}).round ?? -1) < 0 && (cur.ev || {}).status === 'open';   /* DW 2026-12-16: before the start, players who left aren't listed at all (grey is for leaving after it starts) */
   document.querySelectorAll('#vEvent [data-gu], #vEvent .cu[data-u]:not(#evOnList .cu)').forEach(el => { const g = goneU(el.dataset.gu || el.dataset.u);
-    const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; const hrA = !!(cur.ev || {}).hourly; el.classList.toggle('hostN', !hrA && !!hu && own(hu) === (cur.ev || {}).host); if (!hrA && own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; else if (hrA && el.title === 'Made this event') el.title = '';   /* DW 12-20: hourly derbies are automatic, nobody 'made' them */ el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
+    const tr = el.closest('#board tr'); if (tr) tr.style.display = pre && g ? 'none' : ''; const hu = el.dataset.gu || el.dataset.u; const hrA = autoEv(); el.classList.toggle('hostN', !hrA && !!hu && own(hu) === (cur.ev || {}).host); if (!hrA && own(hu) === (cur.ev || {}).host && !g) el.title = 'Made this event'; else if (hrA && el.title === 'Made this event') el.title = '';   /* DW 12-20: hourly derbies are automatic, nobody 'made' them */ el.classList.toggle('gone', g); if (g) el.title = 'Left the event'; else if (el.title === 'Left the event') el.title = ''; }); if (pre) { let k = 0; document.querySelectorAll('#board tr').forEach(tr => { if (tr.style.display === 'none') return; const td = tr.querySelector('td'); if (td && /^\d+$/.test(td.textContent.trim())) td.textContent = ++k; }); } }
 /* the event's settings in words (event page, and the hover box on the Events list) */
 function rulesHtml(cfg, ev, sos) {
   if ((cfg.setup || {}).dist) { const L = '<b class="fmtP">10 Pitch Total Distance: one round, most total home run feet wins</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off';
@@ -536,7 +536,7 @@ function rulesHtml(cfg, ev, sos) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly || cfg.autoHost ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -735,7 +735,9 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
-    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
+    if (!byOwner && !amMod()) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
+    else await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
+    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null }).catch(() => { });
     { const st = (cur && cur.data || {}).state || {}; if (!byOwner && st.mac && cur && cur.eid === eid) await macAbandon('the host left'); }   /* DW 12-17: a host who leaves during the Macenko Challenge no longer leaves the event stuck */
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
 /* DW 2026-12-17: the Macenko Challenge never holds an event forever. If the host (who hits as Macenko) leaves, the challenge ends unfinished
@@ -3030,7 +3032,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 360, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 362, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3256,7 +3258,7 @@ setInterval(() => { try {
   if (Date.now() - brEv.at < 1500 || modPeek === eid) return;
   const inEv = !!pl[me.uid] || myEntries(d).length > 0, isHost = ev.host === me.uid, mine = myEntries(d);
   if (ev.status === 'open') {
-    if (!S.first) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
+    if (!S.first) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost && !hrAutoHost()) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
     if (inEv && once('hotw')) brJoinWarn(eid, (d.config || {}).setup);   /* DW 12-21: warn on entering about a hotter ball than the field's own or wind over 5 mph */
     if (d.draft && inEv && once('draft')) brSay('lg_draft');
     if (inEv && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
@@ -3550,7 +3552,7 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
       const pl = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}; if (!pl[me.uid]) continue;
       const on = Object.keys(pl).filter(u => u === me.uid || (lobbyPeople || {})[u]).sort(); if (on[0] !== me.uid) continue;
       await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
-      await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the hourly derby still starts on time.', at: serverTimestamp() }).catch(() => { });
+      /* DW 12-21: no player ever takes over hosting: this browser only keeps the hourly running in the background (Host: Automatic), with no chat line */
     } catch (x) { console.warn('hourly tick', eid, x && x.message); } finally { setTimeout(() => { delete HR.busy[eid]; }, 4000); } } }, 2000);
 /* the ⏰ Hourly Derbies button goes at the top of the 🛡 Moderators window (owner, and moderators once they have that window) */
 function hrModBtn(card) { if (!card || card.querySelector('#hrOpenBtn')) return; const b = document.createElement('button'); b.id = 'hrOpenBtn'; b.className = 'go'; b.style.margin = '4px 0 6px'; b.textContent = '⏰ Hourly Derbies'; b.title = 'Set up the automatic hourly OFFICIAL derbies'; b.onclick = () => { show('mMods', false); hrPage(); }; const h = card.firstElementChild; if (h) h.after(b); else card.prepend(b); }
@@ -3644,7 +3646,8 @@ async function hrSlotSave(name, hitters, pitches, setup) {
    Without a server, the browser of one player in the event still moves the hourly derby along in the background (start, rounds, hit-offs),
    but that player gets no host buttons (start, end round, edit, delete, kick/mute) and the event shows "Host: Automatic".
    The owner and moderators use "Take over hosting (moderator)" and then run it with the normal host buttons. */
-function hrAutoHost() { try { return !!(cur && cur.ev && cur.ev.hourly && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
+const autoEv = () => !!(cur && cur.ev && (cur.ev.hourly || (((cur.data || {}).config || {}).autoHost)));   /* DW 12-21: hourly, or a running event a player took over */
+function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
 __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
   if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
 }, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
