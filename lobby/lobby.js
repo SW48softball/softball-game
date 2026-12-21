@@ -300,7 +300,7 @@ setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') 
   if (busy || (!row && !onTip) || !v || v.classList.contains('hide') || v.offsetParent === null || (row && evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
 function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
   { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
-    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running');
+    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
     hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
     if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
@@ -1347,7 +1347,7 @@ function postScore(row) {
   try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
   set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), (playing.slot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */).catch(e => { if (playing) playing.last = '';
     if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
-  if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => setTimeout(() => { if (playing === me0) finishPlay(true); }, 5000)); }, 3500); }   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
+  if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => Promise.all([new Promise(r => setTimeout(r, 5000)), gameQuiet(15000).then(() => new Promise(r => setTimeout(r, 1200)))])).then(() => { if (playing === me0) finishPlay(true); }); }, 3500); }   /* DW 12-21: "at end of round wait til brodie is done saying how many points before going back to event" */   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
@@ -1359,6 +1359,9 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
 }
 $('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
+/* DW 12-21: the game's Brodie (window.__BR) and the computer voice for usernames must be finished before the turn closes. Resolves when quiet (checked 4x a second) or after max ms. */
+function gameTalking() { try { const w = $('game').contentWindow; if (!w) return false; return !!((w.__BR && w.__BR.busy && w.__BR.busy()) || (w.speechSynthesis && (w.speechSynthesis.speaking || w.speechSynthesis.pending))); } catch (e) { return false; } }
+function gameQuiet(max) { const t0 = Date.now(); return new Promise(r => { const tick = () => { if (!gameTalking() || Date.now() - t0 > max) return r(); setTimeout(tick, 250); }; tick(); }); }
 function finishPlay(done) { gateOff();
   if (!playing) return; try { peek(false); tipOff(); } catch (e) { }
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
@@ -3042,7 +3045,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 369, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 375, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3066,6 +3069,10 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Real game bat</b> for Marc Wik (his Victus Nox).</li>' +
     '<li><b>Hourly derbies</b> get a different setup at each hour every night, so the same hour isn\'t always the same field.</li>' +
     '<li><b>Host:</b> an event shows a host only if that player made it or a moderator took over. Otherwise it says <b>Host: Automatic</b>.</li>' +
+    '<li><b>New hitter:</b> Billy "Wild Bill" Pearson #52 (Creator Team) with his own swing.</li>' +
+    '<li><b>Trees come alive:</b> hit a tree and sometimes birds fly out squawking (about 1 in 10) or a squirrel drops out (about 1 in 20).</li>' +
+    '<li><b>Daily Challenge:</b> if a reload or update cut off your shot before the first pitch, you can start it again.</li>' +
+    '<li><b>Macenko Challenge</b> now works when the host is on a phone (it used to bounce back).</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 20</h2>' +
     '<div><b>📅 Daily Challenge:</b> one shot a day! Everyone gets the same field, wind, hitter and pitches (twice the usual pitches). Hit the pulsing <b>Daily Challenge</b> button next to Hit Now. Brodie tells you your place when you finish, and the <b>Leaders</b> box shows today\'s top scores and the <b>best average finish</b>.</div>' +
@@ -3429,7 +3436,8 @@ function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) ||
 
 BR_TXT.lg_swing_ff = "Swing, or you'll forfeit!";
 BR_TXT.lg_hourly = "This is an hourly OFFICIAL Derby, run by the game. It shows up five minutes before the hour, and starts by itself, right on the hour. It counts toward your Official rating, but it is not a qualifier for the Championship.";   /* DW 12-20 */
-BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field, the same wind, the same hitter, and the same pitches today. You get one shot, so make it count!";
+BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field, the same wind, the same hitter, and the same pitches today. You only get one shot. Don't miss your chance to let it fly.";
+BR_FILE.lg_daily = 'lg_daily_lif';   /* renamed: Cloudflare cached a 404 for lg_daily_fly.mp3 (fetched before the deploy finished) */   /* DW 12-21: new last line, plain read (new file name so browsers don't keep the old clip) */
 BR_TXT.dc_lead = "You're in the lead! That's the top score in today's Daily Challenge!"; BR_TXT.dc_place_more = "Your score is on the board. Check the leaderboard to see where you stand in today's Daily Challenge.";
 ["", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"].forEach((o, n) => { if (o) BR_TXT['dc_place_' + n] = "Your score puts you in " + o + " place in today's Daily Challenge."; });
 BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";
