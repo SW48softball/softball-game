@@ -318,6 +318,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Launch 650 Long Haul Bombers (.50 COR / 650 compression)"
 ],
 [
+"evil",
+"Evil Long Haul Bombers (.53 COR / 600 compression)"
+],
+[
 "hardcore",
 "Thunder ZN Hard Core (.44 COR / 375 compression)"
 ],
