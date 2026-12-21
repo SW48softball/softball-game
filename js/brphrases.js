@@ -40,7 +40,8 @@
       if(!hit) for(n=Math.min(4,toks.length-i); n>=1 && !hit; n--){ s=toks.slice(i,i+n).map(function(t){ return t.raw; }).join(' '); var core=s.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
           if(!core) continue; k='name_'+slug(core); if(has(k)) { hit={k:k,t:s,n:n}; break; } }
       if(!hit){ var r=toks[i].raw, mm=/^(\d+)([.,!?]*)$/.exec(r), nx=toks[i+1]&&toks[i+1].raw;
-        if(mm && nx && /^feet[.!]?$/i.test(nx) && has('ft_c_'+mm[1])) hit={k:'ft_c_'+mm[1],t:r+' '+nx,n:2};
+        var fk=mm&&('ft_c_'+(+mm[1]>600?'over600':mm[1]));   /* over490 2026-12-21 */
+        if(mm && nx && /^feet[.!]?$/i.test(nx) && has(fk)) hit={k:fk,t:r+' '+nx,n:2};
         else if(mm && nx && /^points?[.!]$/i.test(nx) && has('pts_'+mm[1])) hit={k:'pts_'+mm[1],t:r+' '+nx,n:2};
         else if(mm && has('num_'+(+mm[1]))) hit={k:'num_'+(+mm[1]),t:r,n:1}; }
       if(hit){ flush(); out.push({k:hit.k,t:hit.t}); i+=hit.n; }

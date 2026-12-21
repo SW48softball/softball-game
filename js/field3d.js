@@ -3603,19 +3603,32 @@ function sspPaintSign(g,X,Y,h,txt){ const c=sspSignCanvas(txt), hh=Math.max(8,h*
    dirt cut from the broadcast shot behind home, grass from the left-field corner shot. Sharp at every distance (the GPU picks the detail level). */
 function sspTile(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace||t.colorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.userData.ok=0;
   if(src){ const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; t.userData.ok=1; if(t.userData.u) t.userData.u.value=1; }; im.src=src; } return t; }
+/* sspmask 2026-12-21 (DW: on his iPhone the Sandy Springs infield dirt showed patches of grass; computers were fine). The shader used to decide
+   dirt vs grass for every screen pixel from the field picture's colour, read blurred with a mip-level bias. iPhone graphics chips do that
+   blurred read differently, so speckled dirt fell under the cut-off and turned to grass. Now the same sums run ONCE here on the CPU at
+   about 2.5 px per ft (R = dirt amount, G = warning track), smoothed, and the shader only looks the answer up: the same on every device. */
+function sspMask(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.userData.ok={value:0}; if(!src) return t;
+  const im=new Image(); im.onload=()=>{ try{ const W=750, H=Math.max(1,Math.round(W*im.height/im.width)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d',{willReadFrequently:true});
+      g.imageSmoothingQuality='high'; g.filter='blur(1.5px)'; g.drawImage(im,0,0,W,H); g.filter='none'; const D=g.getImageData(0,0,W,H), d=D.data, L=new Float32Array(256); for(let i=0;i<256;i++) L[i]=Math.pow(i/255,2.2);
+      const Gc=[108,140,86].map(v=>Math.pow(v/255,2.2)), Dc=[166,124,96].map(v=>Math.pow(v/255,2.2)), V=[Dc[0]-Gc[0],Dc[1]-Gc[1],Dc[2]-Gc[2]], VV=V[0]*V[0]+V[1]*V[1]+V[2]*V[2], dd=Dc[0]-Dc[1];
+      const ss=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+      for(let i=0;i<d.length;i+=4){ const r=L[d[i]], gg=L[d[i+1]], b=L[d[i+2]], tt=((r-Gc[0])*V[0]+(gg-Gc[1])*V[1]+(b-Gc[2])*V[2])/VV;
+        d[i]=Math.round(255*ss(0.18,0.45,tt)); d[i+1]=Math.round(255*ss(0.05,0.12,(r-gg)-dd)); d[i+2]=0; d[i+3]=255; }
+      g.putImageData(D,0,0); t.image=c; t.needsUpdate=true; t.userData.ok.value=1; }catch(e){ console.error('ssp mask',e); } };
+  im.src=src; return t; }
 function sspGroundReal(mat){ const P=PKD(); if(!P || !P.dirtT || !P.grassT || !mat.onBeforeCompile) return;
-  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}; tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
-  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.uSOn=uOn;
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform float uSOn;')
+  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}, tM=sspMask(P.field); tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.tSM={value:tM}; sh.uniforms.uSOn=uOn; sh.uniforms.uSM=tM.userData.ok;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform sampler2D tSM; uniform float uSOn; uniform float uSM;')
      .replace('#include <map_fragment>',`#include <map_fragment>
-      if(uSOn>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
+      if(uSOn>0.5 && uSM>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
         vec3 Gc=pow(vec3(108.,140.,86.)/255.,vec3(2.2)), Dc=pow(vec3(166.,124.,96.)/255.,vec3(2.2)), V=Dc-Gc;
-        float t=dot(c0-Gc,V)/dot(V,V), ts=smoothstep(0.18,0.45,t);
+        float t=dot(c0-Gc,V)/dot(V,V); vec4 mk=texture2D(tSM,vMapUv); float ts=mk.r;   /* sspmask 2026-12-21: dirt or grass now comes from a mask worked out once on the CPU (sspMask), not guessed per pixel on the graphics chip */
         vec3 ex=mix(Gc,Dc,clamp(t,0.0,1.0)); float rat=clamp(dot(c0,vec3(0.3,0.59,0.11))/max(0.002,dot(ex,vec3(0.3,0.59,0.11))),0.82,1.2);
         float w=smoothstep(0.38,0.62,texture2D(tBig,sp/41.0).r); mat2 R=mat2(0.8,-0.6,0.6,0.8);
         vec3 d=mix(texture2D(tSD,sp/4.0).rgb, texture2D(tSD,R*sp/4.6+0.31).rgb, w);
         vec3 g=mix(texture2D(tSG,sp/4.5).rgb, texture2D(tSG,R*sp/5.2+0.57).rgb, w);
-        float trk=smoothstep(0.05,0.12,(c0.r-c0.g)-(Dc.r-Dc.g));   /* the warning track is redder: keep its colour */
+        float trk=mk.g;   /* the warning track is redder: keep its colour */
         diffuseColor.rgb=mix(mix(g,d,ts)*rat, d*c0/Dc, trk); }`); };
   mat.needsUpdate=true; }
 

@@ -13,6 +13,7 @@
    +'#phHud{flex-direction:column;align-items:flex-end;gap:5px}#phHud .phRow{display:flex;gap:8px;align-items:center}'
    +'html.phoneUI #phHud #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
    +'html.phoneUI #phHud #windChip .warr{margin-right:3px}'
+   +'html.phoneUI #btnFieldView{display:none!important}'   /* nofv 2026-12-21 (DW): no Field view button on phones, to save space (hits still switch to the field by themselves) */
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
    +'#phPause{pointer-events:auto;all:unset;cursor:pointer;background:rgba(8,14,24,.72);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.05em;pointer-events:auto}'
@@ -43,6 +44,16 @@
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width||!b.width) return;
       if(a.left<b.right && a.right>b.left && a.bottom>b.top-6 && a.top<b.bottom){ var t=parseFloat(getComputedStyle(w).top)||0; w.style.top=Math.max(4,t-(a.bottom-b.top+8))+'px'; } }catch(e){} }
   function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap to play · drag to move'; }catch(e){} }
+  /* thumbkeys/pickswing 2026-12-21 (DW): Menu > Graphics "Swing keys" drop-down: Pad (default), Side buttons, Pick + Swing */
+  (function(){ var tries=0, tm=setInterval(function(){ tries++; var bar=document.querySelector('header .viewbar'); if(!bar && tries<80) return; clearInterval(tm); if(!bar || document.getElementById('swKeysWrap')) return;
+      var w=document.createElement('label'); w.id='swKeysWrap'; w.title='How the swing keys sit on the phone screen';
+      w.innerHTML='Swing keys <select id="selSwKeys"><option value="0">Pad (normal)</option><option value="1">Side buttons (two thumbs)</option><option value="2">Pick + Swing</option></select>';
+      var sel=w.querySelector('select'); try{ var v=localStorage.getItem('sbSplitKeys'); sel.value=(v==='1'||v==='2')?v:'0'; }catch(e){}
+      sel.onchange=function(){ try{ localStorage.setItem('sbSplitKeys',sel.value); }catch(e){} sel.blur(); }; bar.appendChild(w); },250); })();
+  /* swing pad note on the loading screen (DW 12-21: "check out the new swing pad drop down") */
+  try{ var ld=document.getElementById('ldBar'); if(ld && !document.getElementById('ldSwNote')){ var n=document.createElement('div'); n.id='ldSwNote';
+      n.style.cssText='margin-top:6px;padding:8px 14px;border:1px solid rgba(255,214,0,.6);border-radius:10px;background:rgba(255,214,0,.1);color:#ffd600;font:700 16px/1.35 system-ui,sans-serif;text-align:center;max-width:92vw';
+      n.textContent='NEW: check out the new swing pad drop-down in Menu \u2192 Graphics \u2192 Swing keys'; ld.appendChild(n); } }catch(e){}
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="phRow"><div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button></div>';
