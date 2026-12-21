@@ -6084,7 +6084,7 @@ function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[
 /* the bounce: off the slope or the back wall (wood) the ball springs back and may bounce again on the slope or come back over the low wall onto the field;
    into the net it loses its speed and drops straight down behind the wall (DW) */
 function lvBounce(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, E=0.42, RUB=0.72, net=g.lv==='net';
-  let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:net?'net':g.what==='the scoreboard'?'metal':'wood', v:Math.hypot(vx,vy,vz)}];
+  let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:net?'net':g.what==='the scoreboard'?'metal':'lvwood', v:Math.hypot(vx,vy,vz)}];
   const radial=()=>{ const r=Math.hypot(x,y)||1; return [x/r,y/r]; };
   const slopeN=a=>{ const s=(LV.sTop(a)-fenceH(Math.max(-45,Math.min(45,a)))-0.4)/(LV.dep-0.8), nl=Math.hypot(s,1); return [-s/nl,1/nl]; };
   const offSlope=a=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, [nr,nz]=slopeN(a), vn=vr*nr+vz*nz; if(vn>=0) return; let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
@@ -6096,10 +6096,10 @@ function lvBounce(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.
     const a=Math.atan2(x,y)*180/Math.PI, R=LV.R(a), d=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
     if(Math.abs(a)>46.2){ if(h<=0){ h=0; rest=true; } keep.push({x,y,h,t}); continue; }
     if(net){ if(h<=0){ h=0; rest=true; } else if(a>=LV.mA && d<=LV.dep+0.6 && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; } keep.push({x,y,h,t}); continue; }
-    if(dP>=0 && d<0 && h<fenceH(a)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'wood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
+    if(dP>=0 && d<0 && h<fenceH(a)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
     else if(d<0){ if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<6){ vz=-vz*0.4; vx*=0.62; vy*=0.62; nB++; imp.push({t,kind:'grass',v:Math.abs(vz)}); } else rest=true; } }
-    else if(a>=LV.mA && d>=0 && d<=LV.dep && h<=LV.sH(a,d)){ h=LV.sH(a,d); const sp=Math.hypot(vx,vy,vz); if(sp>7 && nB<6){ imp.push({t,kind:'wood',v:sp}); offSlope(a); nB++; } else { const s=slopeN(a); vx*=0.9; vy*=0.9; vz=0; const [ux,uy]=radial(); vx-=ux*1.2; vy-=uy*1.2; if(Math.hypot(vx,vy)<1.5 && k>60) rest=true; } }
-    else if(a>=LV.mA && dP<LV.dep && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; offWall(1); imp.push({t,kind:'wood',v:Math.hypot(vx,vy)}); nB++; }
+    else if(a>=LV.mA && d>=0 && d<=LV.dep && h<=LV.sH(a,d)){ h=LV.sH(a,d); const sp=Math.hypot(vx,vy,vz); if(sp>7 && nB<6){ imp.push({t,kind:'lvwood',v:sp}); offSlope(a); nB++; } else { const s=slopeN(a); vx*=0.9; vy*=0.9; vz=0; const [ux,uy]=radial(); vx-=ux*1.2; vy-=uy*1.2; if(Math.hypot(vx,vy)<1.5 && k>60) rest=true; } }
+    else if(a>=LV.mA && dP<LV.dep && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; offWall(1); imp.push({t,kind:'lvwood',v:Math.hypot(vx,vy)}); nB++; }
     else if(a<LV.mA && dP<0.3 && d>=0 && h<LV.mH){ x=px; y=py; offWall(1); }
     else if(h<=0){ h=0; rest=true; }
     keep.push({x,y,h,t}); }
@@ -6452,6 +6452,12 @@ function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
   if(kind==='grass'){ const g=Math.min(1,Math.max(0.15,(vel||10)/35)); tone(78,0.13,0.16*g,'sine',46); tone(140,0.05,0.05*g,'triangle',90); hiss(0.07,0.09*g,'lowpass',520,0.5); hiss(0.03,0.025*g,'bandpass',1700,0.8); return; }   /* surfsnd: a very slight, soft thump on the grass */
   if(kind==='mesh'){ hiss(0.32,0.55*ms,'bandpass',2300,0.7); hiss(0.18,0.35*ms,'highpass',5200,0.6); tone(110,0.16,0.28*ms,'sine',60); tone(1900,0.05,0.05*ms,'square',1500); return; }   /* net: a soft swish and rattle */
   if(kind==='fence'){ tone(95,0.28,0.55*ms,'sine',48); tone(160,0.12,0.18*ms,'triangle',90); tone(240,0.14,0.42*ms,'sine',150); tone(380,0.08,0.22*ms,'triangle',240); hiss(0.16,0.5*ms,'lowpass',900,0.6); hiss(0.06,0.18*ms,'bandpass',1400,1.2); }          /* soft, padded thump */
+  else if(kind==='lvwood'){   /* lv 2026-12-21 (DW "just make a ball hitting wood sound"): a softball smacking a plywood wall: sharp slap, low hollow panel boom, a little rattle; 5 versions played in turn */
+    const V=[[150,2.31,2600,0.22,1],[168,2.18,3100,0.18,0.8],[134,2.47,2300,0.26,1.15],[184,2.05,2900,0.16,0.7],[158,2.6,2450,0.2,0.95]][(window.__lvWoodN=((window.__lvWoodN|0)+1)%5)], [f0,k2,fc,dk,rt]=V; out.gain.value=0.9;   // loud but not clipping
+    hiss(0.035,0.9*ms,'bandpass',fc,1.1); hiss(0.012,0.6*ms,'highpass',4500,0.7);                         // the slap of the ball on the boards
+    tone(f0,dk,0.75*ms,'sine',f0*0.82); tone(f0*k2,dk*0.55,0.32*ms,'triangle',f0*k2*0.9); tone(f0*3.9,dk*0.3,0.12*ms,'sine');   // the panel's hollow boom
+    hiss(dk*0.9,0.35*ms,'bandpass',f0*1.6,1.6); hiss(0.09*rt,0.12*ms*rt,'bandpass',900,3);               // body of the wall, a short rattle of the panel
+  }
   else if(kind==='wood'){ tone(210,0.16,0.35*ms,'triangle',180); tone(420,0.09,0.22*ms,'sine'); tone(690,0.06,0.12*ms,'sine'); hiss(0.07,0.45*ms,'bandpass',1100,2.2); }                 /* hollow wooden knock */
   else if(kind==='pole'){ for(const [f,v,d] of [[1870,0.22,1.6],[2930,0.14,1.1],[4410,0.08,0.7],[960,0.06,0.9]]) tone(f,d,v*ms,'sine'); hiss(0.02,0.25*ms,'highpass',3000,0.7); }   /* metal pole: ting */
   else if(kind==='board'){ tone(120,0.22,0.4*ms,'sine',70); tone(620,0.35,0.12*ms,'square',540); tone(1330,0.25,0.06*ms,'sine'); hiss(0.12,0.4*ms,'bandpass',2200,1.4);              /* clang off the board's metal and plastic face, a little rattle */
@@ -6509,7 +6515,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     // fence: only between the poles
     if(!noFence && !hr && !grd && !wall && Math.abs(a)<=45 && r>=fenceR(a)){
       if(hf>fenceH(a)){ if(landed) grd=true; else hr=true; }     // over on a bounce = ground-rule double
-      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0, a}; impacts.push({t,kind:(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3||PARK.lv)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
+      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0, a}; impacts.push({t,kind:PARK.lv?'lvwood':(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
         /* DW 2026-11-18: caroms. The harder it hits, the more it kicks back; at the base of the wall it nearly always shoots away, often at an odd angle.
            A hard wall (Fenway's left field wall) gives more bounce than padding. */
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
