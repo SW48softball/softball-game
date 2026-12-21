@@ -525,7 +525,7 @@ function rulesHtml(cfg, ev, sos) {
     'Leave the event page during your round and you forfeit it (about 15 seconds)',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, (ev.hourly || cfg.autoHost ? 'Host: Automatic' + (MODS[ukey(ev.hostName || '')] || /^dw$/i.test(ev.hostName || '') ? ' (' + esc(ev.hostName) + ' took over)' : '') : 'Host: ' + esc(ev.hostName)), 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -722,7 +722,9 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
-    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
+    if (!byOwner && !amMod()) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
+    else await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
+    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null }).catch(() => { });
     { const st = (cur && cur.data || {}).state || {}; if (!byOwner && st.mac && cur && cur.eid === eid) await macAbandon('the host left'); }   /* DW 12-17: a host who leaves during the Macenko Challenge no longer leaves the event stuck */
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
 /* DW 2026-12-17: the Macenko Challenge never holds an event forever. If the host (who hits as Macenko) leaves, the challenge ends unfinished
@@ -3234,7 +3236,7 @@ setInterval(() => { try {
   if (Date.now() - brEv.at < 1500 || modPeek === eid) return;
   const inEv = !!pl[me.uid] || myEntries(d).length > 0, isHost = ev.host === me.uid, mine = myEntries(d);
   if (ev.status === 'open') {
-    if (!S.first) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
+    if (!S.first) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost && !hrAutoHost()) brSay('lg_host'); else if (inEv) brSay('lg_joined'); else if (Object.keys(pl).length) brSay('lg_too_late'); }
     if (d.draft && inEv && once('draft')) brSay('lg_draft');
     if (inEv && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
     if (inEv && Date.now() - brEv.at > 25000 && once('chat') && brOnceDay('chattip')) brSay('lg_chat_tip');
@@ -3607,7 +3609,8 @@ async function hrSlotSave(name, hitters, pitches, setup) {
    Without a server, the browser of one player in the event still moves the hourly derby along in the background (start, rounds, hit-offs),
    but that player gets no host buttons (start, end round, edit, delete, kick/mute) and the event shows "Host: Automatic".
    The owner and moderators use "Take over hosting (moderator)" and then run it with the normal host buttons. */
-function hrAutoHost() { try { return !!(cur && cur.ev && cur.ev.hourly && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
+const autoEv = () => !!(cur && cur.ev && (cur.ev.hourly || (((cur.data || {}).config || {}).autoHost)));   /* DW 12-21: hourly, or a running event a player took over */
+function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
 __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
   if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
 }, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
