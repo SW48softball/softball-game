@@ -275,3 +275,13 @@ footer{background:#040b1c;padding:36px 0;border-top:3px solid var(--red)}
 .btn.fb{background:#1877f2;color:#fff}.btn.yt{background:#ff0033;color:#fff}
 .cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:720px;margin:0 auto;display:flex;gap:14px;align-items:center;background:#0c1d42;border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:0 14px 40px #000a}
 .cookie[hidden]{display:none}.cookie p{margin:0;font-size:14px;color:#d6def0;flex:1}.cookie a{color:#ff8a96}
+/* follow buttons at the very top (DW 12-21) */
+.topSoc{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:8px clamp(12px,3vw,24px);background:#040b1c;border-bottom:1px solid var(--line)}
+.topSoc .btn{min-height:36px;padding:0 18px;font-size:16px}
+.topSoc .btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+@media(max-width:560px){.topSoc{gap:6px;padding:6px 8px}.topSoc .btn{min-height:30px;padding:0 10px;font-size:13px}}
+/* game controller how-to (DW 12-21): the lobby's controller card */
+.ctrlCard{margin-top:clamp(28px,5vw,44px)}
+.ctrlCard h3{font:700 clamp(26px,3.4vw,34px)/1.1 var(--cd);margin:0 0 6px}
+.ctrlCard p{color:var(--mute);margin:0 0 14px}
+.ctrlCard img{display:block;width:100%;max-width:1100px;height:auto;border-radius:14px;border:1px solid var(--line)}
