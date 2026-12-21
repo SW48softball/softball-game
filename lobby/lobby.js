@@ -3042,7 +3042,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 373, NOTE_ID = 'today-2026-12-21', NOTE_AT = Date.UTC(2026, 11, 21, 12, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 374, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3066,6 +3066,10 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Real game bat</b> for Marc Wik (his Victus Nox).</li>' +
     '<li><b>Hourly derbies</b> get a different setup at each hour every night, so the same hour isn\'t always the same field.</li>' +
     '<li><b>Host:</b> an event shows a host only if that player made it or a moderator took over. Otherwise it says <b>Host: Automatic</b>.</li>' +
+    '<li><b>New hitter:</b> Billy "Wild Bill" Pearson #52 (Creator Team) with his own swing.</li>' +
+    '<li><b>Trees come alive:</b> hit a tree and sometimes birds fly out squawking (about 1 in 10) or a squirrel drops out (about 1 in 20).</li>' +
+    '<li><b>Daily Challenge:</b> if a reload or update cut off your shot before the first pitch, you can start it again.</li>' +
+    '<li><b>Macenko Challenge</b> now works when the host is on a phone (it used to bounce back).</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 20</h2>' +
     '<div><b>📅 Daily Challenge:</b> one shot a day! Everyone gets the same field, wind, hitter and pitches (twice the usual pitches). Hit the pulsing <b>Daily Challenge</b> button next to Hit Now. Brodie tells you your place when you finish, and the <b>Leaders</b> box shows today\'s top scores and the <b>best average finish</b>.</div>' +
