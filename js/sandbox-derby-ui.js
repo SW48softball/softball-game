@@ -334,14 +334,27 @@ try{
    +'.kOv button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:6px 2px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);font:600 11px/1.15 Inter,system-ui,sans-serif;color:#fff;text-shadow:inherit}'
    +'.kOv button b{display:block;font:800 19px/1 "Barlow Condensed",system-ui,sans-serif;margin-bottom:2px}'
    +'.kOv button:hover{background:rgba(255,255,255,.2)} .kOv button.wide{grid-column:1/4}'
+   +'.kOv.kSplit{display:contents}.kSplit .kg{position:fixed;z-index:58;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);display:flex;flex-direction:column;gap:9px;cursor:default}'
+   +'.kSplit .kL{left:calc(env(safe-area-inset-left,0px) + 10px)}.kSplit .kR{right:calc(env(safe-area-inset-right,0px) + 10px)}'
+   +'.kSplit button{width:96px;min-height:62px;padding:7px 3px;background:rgba(8,14,24,.42);border:1px solid rgba(255,255,255,.4);border-radius:12px;font-size:12px;display:flex;flex-direction:column;justify-content:center}'
+   +'.kSplit button b{font-size:24px}'
    +'';
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
   let el=null, kind='', side='', dr=null;
   const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } };
+  /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
+     Menu > Graphics > "Swing keys: Thumbs". Left edge = power (7 LF, 8 middle, 9 RF), right edge = 5 gap, 0 line drive, 3 keep it in.
+     The two columns are fixed to the screen edges, so they never drag. Computers and the normal pad are unchanged. */
+  const SPLIT_L=['ppL','power','ppR'], SPLIT_R=['gap','line','keep'];
+  const split=k=>{ try{ return k==='swing' && document.documentElement.classList.contains('phoneUI') && localStorage.getItem('sbSplitKeys')==='1'; }catch(e){ return false; } };
   function build(k){ if(el) el.remove(); kind=k; side='';
-    el=document.createElement('div'); el.className='kOv'; el.id='keyOv';
-    const src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
+    el=document.createElement('div'); el.className='kOv'; el.id='keyOv'; const sp=split(k); el.__split=sp;
+    let src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
+    if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
+      [[SPLIT_L,'.kL'],[SPLIT_R,'.kR']].forEach(([ks,c])=>{ const g=el.querySelector(c); ks.forEach(s=>{ const o=by[s]; if(!o) return; const bt=document.createElement('button'); bt.type='button'; bt.__src=o; bt.dataset.s=s;
+        bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; g.appendChild(bt); }); });
+      document.body.appendChild(el); return; }
     el.innerHTML='<div class="kh">'+(k==='pitch'?'PITCH CALL':'SWING')+'</div><div class="kg"></div>';
     const g=el.querySelector('.kg');
     src.forEach(o=>{ const bt=document.createElement('button'); bt.type='button'; bt.__src=o; if(o.dataset&&o.dataset.s) bt.dataset.s=o.dataset.s;   /* keypad2 2026-12-07 */ if(o.classList.contains('waste')) bt.classList.add('wide');
@@ -351,7 +364,7 @@ try{
     const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight]); localStorage.setItem('sbXY_keyOv_'+kind+side,v); if(kind==='swing') localStorage.setItem('sbXY_keyOv_'+kind+(side==='L'?'R':'L'),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
     document.body.appendChild(el); }
-  function place(){ const sd=hand()>0?'L':'R';   /* righty stands on the left of the plate from behind it, so the keys go right */
+  function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; }   /* righty stands on the left of the plate from behind it, so the keys go right */
     let v=null; try{ v=JSON.parse(localStorage.getItem('sbXY_keyOv_'+kind+sd)||'null'); }catch(e){}
     if(v){ el.style.left=Math.round(v[0]*innerWidth)+'px'; el.style.top=Math.round(v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
@@ -363,7 +376,7 @@ try{
     side=sd; }
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
-      if(k!==kind || !el || !el.isConnected) build(k);
+      if(k!==kind || !el || !el.isConnected || !!el.__split!==split(k)) build(k);
       const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && !localStorage.getItem('sbXY_keyOv_'+kind+sd))) place();
       for(const bt of el.querySelectorAll('button')){ const o=bt.__src; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
       const stg=document.getElementById('stage'); el.style.display=(document.querySelector('.intro,.playball,#teamPick') || window.__homeHold)?'none':'';

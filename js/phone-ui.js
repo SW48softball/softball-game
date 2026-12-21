@@ -43,6 +43,11 @@
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width||!b.width) return;
       if(a.left<b.right && a.right>b.left && a.bottom>b.top-6 && a.top<b.bottom){ var t=parseFloat(getComputedStyle(w).top)||0; w.style.top=Math.max(4,t-(a.bottom-b.top+8))+'px'; } }catch(e){} }
   function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap to play · drag to move'; }catch(e){} }
+  /* thumbkeys 2026-12-21: Menu > Graphics button to pick the swing keys layout (normal pad or one column at each edge for two thumbs) */
+  (function(){ var tries=0, tm=setInterval(function(){ tries++; var bar=document.querySelector('header .viewbar'); if(!bar && tries<80) return; clearInterval(tm); if(!bar || document.getElementById('btnSplitKeys')) return;
+      var b=document.createElement('button'); b.id='btnSplitKeys'; b.type='button'; b.title='Swing keys: one pad, or one column at each edge of the screen for your two thumbs';
+      var lab=function(){ var on=false; try{ on=localStorage.getItem('sbSplitKeys')==='1'; }catch(e){} b.textContent='Swing keys: '+(on?'Thumbs (split)':'Pad'); b.setAttribute('aria-pressed',on); };
+      b.onclick=function(){ try{ localStorage.setItem('sbSplitKeys',localStorage.getItem('sbSplitKeys')==='1'?'0':'1'); }catch(e){} lab(); b.blur(); }; lab(); bar.appendChild(b); },250); })();
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="phRow"><div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button></div>';
