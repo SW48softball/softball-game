@@ -5075,7 +5075,7 @@ const TG_TIER=PARK.tgKids?[null,{r:320,s:46,lift:6,pts:10},{r:337,s:46,lift:4,pt
 const TG_SLOTS=[[-43,1],[-36,2],[-28,3],[-20,2],[-12,4],[12,4],[20,2],[28,3],[36,2],[43,1]];   /* DW 2026-12-19: keep center clear for the batter's eye (80 ft wide) */
 const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['@67','the six seven sign'],['@box','the mystery box'],['kraken','the kraken'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster']];
 const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['ninja','the ninja'],['truck','the monster truck'],['trex','the T-rex'],['shark','the shark']];   /* the next wave after every target is down */
-const TG_MOVERS=PARK.tgKids?[{img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
+const TG_MOVERS=PARK.tgKids?[{img:'plane',name:'the airplane',r:330,hc:62,s:48,a0:0,amp:42,per:40,bob:2,pts:250,flip:true,ph:Math.PI/2},   /* DW 12-21: a prop plane slowly flying back and forth across the sky */ {img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:10,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:14,bob:8,pts:200,ph:Math.PI}]
   :[{img:'@gold',name:'the golden bullseye',r:285,hc:78,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
 function tgLoadImg(n){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); const p='parks/tsmash/'+n+'.webp'; im.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); }); }
 function tgBadge(g,cx,cy,R,txt,fill){ g.save(); g.beginPath(); for(let k=0;k<20;k++){ const a=-Math.PI/2+k*Math.PI/10, rr=k%2?R*0.72:R; g.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } g.closePath();
@@ -5103,19 +5103,20 @@ function tgCanvas(im,pts,kids,special){ let c;
   let A=null; try{ A=c.getContext('2d').getImageData(0,0,c.width,c.height).data; }catch(e){} return {c,A}; }
 function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o), asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
   const tex=new THREE.CanvasTexture(t.cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
-  const mat=new THREE.MeshBasicMaterial({map:tex, transparent:true, alphaTest:0.35, side:THREE.DoubleSide, fog:false});
+  const mat=new THREE.MeshBasicMaterial({map:tex, transparent:true, alphaTest:0.35, side:THREE.DoubleSide, fog:false}); if(t.cv2){ t.texA=tex; t.texB=new THREE.CanvasTexture(t.cv2); t.texB.colorSpace=THREE.SRGBColorSpace; t.texB.anisotropy=8; }
   const grp=new THREE.Group(), piv=new THREE.Group(), board=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),mat); board.position.y=t.h/2; piv.add(board); t.board=board; grp.add(piv);
   if(!t.mv){ const pm=new THREE.MeshLambertMaterial({color:0x5a3d1e}); for(const s of [-1,1]){ const ph=t.lift+t.h*0.45, p=new THREE.Mesh(new THREE.BoxGeometry(0.8,ph,0.8),pm); p.position.set(s*t.w*0.22,ph/2,-0.9); grp.add(p); } }
   piv.position.y=t.lift; t.grp=grp; t.piv=piv; t.mat=mat; scene.add(grp); tgPlace(t,performance.now()); return t; }
 function tgPos(t,T){ if(!t.mv) return {a:t.a, b:t.lift}; const s=T/1000*2*Math.PI/t.per+(t.ph||0); return {a:t.a0+t.amp*Math.sin(s), b:t.hc-t.h/2+t.bob*Math.sin(s*2.3)}; }
-function tgPlace(t,T){ const p=tgPos(t,T), ar=p.a*Math.PI/180, x=t.r*Math.sin(ar), y=t.r*Math.cos(ar); t.grp.position.copy(W(x,y,0)); t.grp.lookAt(W(0,0,0)); if(t.mv) t.piv.position.y=p.b; t.x=x; t.y=y; t.b=p.b; }
+function tgDir(t,T){ return t.flip && Math.cos(T/1000*2*Math.PI/t.per+(t.ph||0))<0 ? -1 : 1; }   /* the plane faces the way it flies */
+function tgPlace(t,T){ const p=tgPos(t,T), ar=p.a*Math.PI/180, x=t.r*Math.sin(ar), y=t.r*Math.cos(ar); t.grp.position.copy(W(x,y,0)); t.grp.lookAt(W(0,0,0)); if(t.mv) t.piv.position.y=p.b; if(t.flip && t.mat && t.texB){ const m=tgDir(t,T)<0?t.texB:t.texA; if(t.mat.map!==m){ t.mat.map=m; t.mat.needsUpdate=true; } } t.x=x; t.y=y; t.b=p.b; }
 async function tgWave(i,list,kids){ const [a,tier]=TG_SLOTS[i], T=TG_TIER[tier]; let im=null, sp=null, name='the '+T.pts+' point target', key='bull';
   if(kids && list){ const [k,nm]=list[i]; name=nm; key=k; if(k[0]==='@') sp=k; else im=await tgLoadImg(k); }
   const pts=sp==='@67'?67:T.pts, cv=tgCanvas(im,pts,kids && (im||sp),sp); return {pts,name,key,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height}; }
 async function tgBuild(){ const kids=TG.kids, add=[];
   for(let i=0;i<TG_SLOTS.length;i++){ const [a,tier]=TG_SLOTS[i], T=TG_TIER[tier], w0=await tgWave(i,TG_KIDS,kids), waves=[w0]; if(kids) waves.push(await tgWave(i,TG_KIDS2,kids));
     add.push(Object.assign({a,tier,r:T.r,s:T.s,lift:T.lift,waves,wave:0},w0)); }
-  for(const m of TG_MOVERS){ let im=null; const sp=m.img[0]==='@'?m.img:null; if(!sp) im=await tgLoadImg(m.img); const cv=tgCanvas(im,m.pts,kids,sp); add.push(Object.assign({mv:true,key:m.img,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height,lift:0},m)); }
+  for(const m of TG_MOVERS){ let im=null; const sp=m.img[0]==='@'?m.img:null; if(!sp) im=await tgLoadImg(m.img); const cv=tgCanvas(im,m.pts,kids,sp); let ex={}; if(m.flip && im){ const mc=document.createElement('canvas'); mc.width=im.width; mc.height=im.height; const g=mc.getContext('2d'); g.translate(im.width,0); g.scale(-1,1); g.drawImage(im,0,0); const c2=tgCanvas(mc,m.pts,kids,null); ex={cv2:c2.c, A2:c2.A}; } add.push(Object.assign({mv:true,key:m.img,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height,lift:0},ex,m)); }
   TG.list=add.map(tgMake); tgHud(); }
 /* kids: after a clear the next set of characters rises */
 function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
@@ -5125,7 +5126,7 @@ function tgFind(S,T0){ for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(M
     for(const t of TG.list){ if(t.hit) continue; const p=tgPos(t,T0+B.t*1000), ar=p.a*Math.PI/180, nx=Math.sin(ar), ny=Math.cos(ar), cx=t.r*nx, cy=t.r*ny;
       const dA=(A.x-cx)*nx+(A.y-cy)*ny, dB=(B.x-cx)*nx+(B.y-cy)*ny; if(!(dA<0 && dB>=0)) continue; const f=-dA/(dB-dA), P={x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, t:A.t+(B.t-A.t)*f};
       const u=(P.x-cx)*ny-(P.y-cy)*nx, v=P.h-p.b; if(Math.abs(u)>t.w/2+0.2 || v<-0.2 || v>t.h+0.2) continue;
-      if(t.A){ const px=Math.max(0,Math.min(t.cw-1,Math.round((u/t.w+0.5)*t.cw))), py=Math.max(0,Math.min(t.ch-1,Math.round((1-v/t.h)*t.ch))); let ok=false; for(let dy=-6;dy<=6&&!ok;dy+=3) for(let dx=-6;dx<=6&&!ok;dx+=3){ const qx=Math.max(0,Math.min(t.cw-1,px+dx)), qy=Math.max(0,Math.min(t.ch-1,py+dy)); if(t.A[(qy*t.cw+qx)*4+3]>90) ok=true; } if(!ok) continue; }
+      const AA=(t.A2 && tgDir(t,T0+B.t*1000)<0)?t.A2:t.A; if(AA){ const px=Math.max(0,Math.min(t.cw-1,Math.round((u/t.w+0.5)*t.cw))), py=Math.max(0,Math.min(t.ch-1,Math.round((1-v/t.h)*t.ch))); let ok=false; for(let dy=-6;dy<=6&&!ok;dy+=3) for(let dx=-6;dx<=6&&!ok;dx+=3){ const qx=Math.max(0,Math.min(t.cw-1,px+dx)), qy=Math.max(0,Math.min(t.ch-1,py+dy)); if(AA[(qy*t.cw+qx)*4+3]>90) ok=true; } if(!ok) continue; }
       return {t,i,P,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 function tgStop(fl){ fl.tg=null; if(!fl || fl.foul || !fl.hr || !fl.samples || fl.samples.length<3 || !TG.list.length) return; const T0=fl.start||performance.now(), g=tgFind(fl.samples,T0); if(!g) return; tgWatch();
@@ -5147,16 +5148,16 @@ function tgBurst(P,kids){ const n=kids?140:60, pos=new Float32Array(n*3), col=ne
 function tgPop(t){ try{ const d=document.createElement('div'), kids=TG.kids; d.className='tgPop'; const nm=t.name.replace(/^the /,'').toUpperCase();
     d.innerHTML='<b>+'+t.ptsShown+'</b><span>'+(t.key==='@box'?'MYSTERY BOX!':nm+'!')+'</span>'+(TG.list.filter(q=>!q.mv).every(q=>q.hit)?'<i>ALL TARGETS DOWN! +100</i>':'');
     window.document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }catch(e){} }
-function tgHud(){ try{ if(!window.document.getElementById('tgStyle')){ const s=document.createElement('style'); s.id='tgStyle'; s.textContent=
+function tgHud(){ try{ if(!PARK.tgt || !TG.list.length){ const o=window.document.getElementById('tgHud'); if(o) o.remove(); return; }   /* fix 2026-12-21: never on other fields (a derby's new-hitter reset called this everywhere: '0 of 0' bar) */ if(!window.document.getElementById('tgStyle')){ const s=document.createElement('style'); s.id='tgStyle'; s.textContent=
   '.tgPop{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:9000;pointer-events:none;text-align:center;font-family:Impact,"Arial Black",sans-serif;animation:tgPop 2.6s ease-out forwards;text-shadow:0 4px 0 #000,0 0 24px rgba(0,0,0,.6)}'+
   '.tgPop b{display:block;font-size:110px;line-height:1;color:#ffd400;-webkit-text-stroke:4px #111}.tgPop span{display:block;font-size:44px;color:#fff;-webkit-text-stroke:2px #111;letter-spacing:1px}.tgPop i{display:block;font-style:normal;font-size:40px;color:#2bf0ff;-webkit-text-stroke:2px #111;margin-top:6px}'+
   '@keyframes tgPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}'+
-  '#tgHud{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:8000;pointer-events:none;background:rgba(10,14,22,.85);border:2px solid #ffd400;border-radius:12px;padding:1px 12px;font:800 13px Inter,system-ui,sans-serif;color:#fff;white-space:nowrap}#tgHud em{font-style:normal;color:#ffd400}';
+  '#tgHud{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:8000;pointer-events:none;background:rgba(10,14,22,.85);border:2px solid #ffd400;border-radius:12px;padding:1px 12px;font:800 13px Inter,system-ui,sans-serif;color:#fff;white-space:nowrap}#tgHud em{font-style:normal;color:#ffd400}';
   window.document.head.appendChild(s); }
   let h=window.document.getElementById('tgHud'); if(!h){ h=document.createElement('div'); h.id='tgHud'; window.document.body.appendChild(h); }
   const st=TG.list.filter(q=>!q.mv), up=st.filter(q=>!q.hit).length; h.innerHTML='🎯 '+(TG.kids?'TARGET SMASH (KIDS)':'TARGET SMASH')+' · <em>'+up+'</em> of '+st.length+' targets standing'; }catch(e){} }
 function tgRaise(all){ for(const t of TG.list){ if(!all && !t.gone) continue; t.hit=false; t.gone=false; t.hitAt=0; t.fell=false; t.popped=false; t.grp.visible=true; t.piv.rotation.set(0,0,0); t.mat.opacity=1; t.grp.position.y=0; t.riseAt=performance.now(); if(!t.mv) t.piv.position.y=t.lift; } TG.dirty=true; tgHud(); }
-window.__tgReset=()=>{ try{ TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
+window.__tgReset=()=>{ try{ if(!PARK.tgt) return; TG.resetAt=0; TG.waveN=0; for(const t of TG.list) if(!t.mv) tgSetWave(t,0); tgRaise(true); for(const t of TG.list) t.riseAt=0; }catch(e){} };
 window.__tgOn=!!PARK.tgt; window.__TG=TG; window.__tgFind=(S)=>tgFind(S,performance.now());   /* tests */
 window.__tgLeft=()=>TG.list.filter(q=>!q.mv && !q.hit).length;
 function tgPending(){ return TG.dirty || TG.resetAt || TG.fx.length || TG.list.some(t=>t.riseAt || (t.hit && !t.gone)); }
