@@ -54,6 +54,8 @@ const PARKS={
   tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0xf4f4f4, dome:true },
   tok:{ name:'Tokyo Dome', LF:328, LC:361, CF:400, RC:361, RF:328, fr:a=>tokFr(a), wallH:()=>13, hardWall:()=>false, grass:true, turfDef:'tok', tor3:true, tok:true, noFile:true, topHex:0x0a1a12, dome:true },   /* tok3 2026-12-21 (DW "Tokyo Dome real 3d field"): real fences 100 m / 110 m / 122 m, 4 m green wall, turf with dirt pits, our boards, roof closed */   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
   mai:{ name:'Maimonides Park', LF:315, LC:368, CF:412, RC:372, RF:325, fr:a=>maiFr(a), wallH:a=>maiWallH(a), hardWall:()=>false, grass:false, turfDef:'mai', day:true, mai:true, noFile:true, topHex:0x1d5246, homeDirt:[200,154,106] },   /* mai 2026-12-21 (DW "make real 3d"): Maimonides Park, Coney Island, Brooklyn (315-412-325), turf, built in 3D from his picture */
+  lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
+  lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
   polo:{ name:'Polo Grounds', LF:279, LC:450, CF:483, RC:449, RF:258, fr:a=>poloFr(a), noWarp:true, wallH:a=>poloWallH(a), hardWall:()=>true, grass:true, fieldY1:510, groundPhoto:true, dirt:[206,113,25], polo3:true, poleEach:true, poleTop:85, topHex:0x1d3d2a, nums:[[-26,450],[0,483],[25,449]] },   /* polo3 2026-12-21 (DW): the Polo Grounds from his night picture: its stands, center field building, grass and dirt; real fences 279-450-483-449-258; tall foul poles */
   cs:{ name:'Champ Stadium (Transformed)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, wallCol:[0.22,0.8,0.75] },   /* DW 2026-11-22: ESPN Wide World of Sports Champions Stadium, our own built park: grass, teal wall, 8 ft (measured against a player at the wall in his left-field photo) */
   csReal:{ name:'Champ Stadium (Real photo)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, noNumCover:true, grass:true, photo:true, groundPhoto:true, dirt:[182,118,78] },   /* DW 2026-11-22 (grass and clay recoloured from his game-day photos): walls, scoreboards, lights and pennants from his night panorama; grass and dirt from his drone photo (USSSA sign, logos, players and bases taken off; softball pitching circle at 50 ft like his photos) */
@@ -96,7 +98,7 @@ const PARK_EDITS={   /* fields DW edited for everyone (Edit a field > Copy setti
   wvc:{turf:"olive",pat:"bands",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-18 */
   hou:{turf:"lime",pat:"cross",dirt:"clay",board:"rc",flagA:-17,flagR:40},   /* DW 2026-12-19 */
 }; window.__PARK_EDITS=PARK_EDITS;
-const PARK_KIND=p=>!p?'full':(p.champ||p.ssp||p.sspPhotoGround||p.sspNum)?'none':(p.photo||p.hou3||p.f65||p.ct||p.aub3||p.grf||p.swe||p.tor3||p.fod||p.mai||p.polo3)?'ground':p.llp?'groundflag':'full';   /* peall 2026-12-19: what Edit a field can change on each field (fields built from their own pictures keep their fence, board and eye) */
+const PARK_KIND=p=>!p?'full':(p.champ||p.ssp||p.sspPhotoGround||p.sspNum)?'none':(p.photo||p.hou3||p.f65||p.ct||p.aub3||p.grf||p.swe||p.tor3||p.fod||p.mai||p.polo3||p.lv)?'ground':p.llp?'groundflag':'full';   /* peall 2026-12-19: what Edit a field can change on each field (fields built from their own pictures keep their fence, board and eye) */
 window.__PARK_KINDS=Object.fromEntries(Object.keys(PARKS).map(k=>[k,PARK_KIND(PARKS[k])]));   /* pecol 2026-12-19: the editor starts from what everyone already has */
 let PARK_EDIT=(()=>{ let e=PARK_EDITS[PARK_ID]||null; try{ const m=JSON.parse(localStorage.getItem('sbParkEdit')||'{}'); if(m[PARK_ID]) e=Object.assign({},e,m[PARK_ID]); }catch(_){} if(window.__PARKEDIT) e=Object.assign({},e,window.__PARKEDIT); return e; })();
 if(PARK_EDIT && PARK_ID!=='custom'){   /* peall 2026-12-19 (DW): every field can be edited, not only the Transformed ones */ const KD=PARK_KIND(PARK); if(KD==='none') PARK_EDIT=null; else if(KD!=='full'){ PARK_EDIT=Object.assign({},PARK_EDIT); for(const k of ['board','wall','top','eye']) delete PARK_EDIT[k]; if(KD!=='groundflag'){ delete PARK_EDIT.flagA; delete PARK_EDIT.flagR; } }
@@ -2950,6 +2952,7 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   grif:{nat:1,pat:'solid',A:[94,142,58],B:[86,132,52],dirt:[178,122,82]},   /* grif 2026-12-19: Griffith's grass and its orange-tan dirt (from the painting) */
   mai:{nat:1,roll:1,rollK:0.045,rollW:15,pat:'solid',A:[94,146,66],B:[94,146,66],dirt:[178,74,46],track:15,circ:[200,154,106]},   /* mai 2026-12-21: Maimonides Park turf (colours from DW's picture, toned down), red-orange base paths and a 15 ft red track, tan circles round home and the pitcher */
   tor:{nat:1,roll:1,rollK:0.17,rollW:24,pat:'solid',A:[96,129,67],B:[96,129,67],dirt:[202,133,91]},   /* tor3 2026-12-20 (DW: match his picture): grass/turf and dirt colours sampled from his photo, ~24 ft light/dark bands (light 122,161,90 / dark 84,120,64) */
+  lv:{grain:0.55,arc:85,pits:'lv',pat:'solid',A:[81,146,54],B:[81,146,54],dirt:[132,92,70]},   /* lv 2026-12-21: Las Vegas: bright green turf (DW "brighten it up"), brown dirt only in the cut-outs */
   tok:{roll:1,rollK:0.035,rollW:15,pits:1,pat:'solid',A:[96,162,58],B:[96,162,58],dirt:[172,104,68]},   /* tok3 2026-12-21: the Tokyo Dome's bright green turf (sampled from DW's picture), dirt only in the sliding pits */
   hou:{nat:1,rollY:1,pat:'solid',A:[108,158,56],B:[100,148,52],dirt:[150,94,60]},   /* hou3 2026-12-19 (DW): Houston's grass, its dirt and its mowing: straight bands across the field */   /* osc 2026-12-18: Osceola County Stadium, grass + dirt from DW's 3rd photo */
   rclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, rbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, rsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]}, qclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, qbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, qsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1},   /* DW 2026-11-20: the same grass with light roller stripes from the mower */ };   /* DW 2026-11-20: dirt fields too. skin = the whole infield is dirt (no infield grass), like most softball parks */
@@ -3002,13 +3005,13 @@ function parkWarp(t,ext){ if(!PARK.fr || PARK.noWarp || !t || !t.image) return; 
   g.putImageData(O,0,0); t.image=c; t.needsUpdate=true; }catch(e){ console.error('park warp',e); } }
 function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data, w=c.width, h=c.height, A=L.A, B=L.B, dc=L.dirt, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h;
-  const NAT=L.nat?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
+  const NAT=(L.nat||L.grain)?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
     for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const X=-340+i*2, Y=-80+j*2; a[j*gw+i]=0.45*vn(X/70,Y/70,1)+0.33*vn(X/22,Y/22,2)+0.22*vn(X/7,Y/7,3); b[j*gw+i]=vn(X/45,Y/45,4); }
     const cw=680, ch=600, c=new Float32Array(cw*ch); for(let j=0;j<ch;j++) for(let i=0;i<cw;i++){ const X=-340+i, Y=-80+j; c[j*cw+i]=0.6*vn(X/3.3,Y/3.3,5)+0.4*vn(X/1.4,Y/1.4,6); }   /* DW 2026-11-21 (more realistic): 1 ft grid of clumps and thin spots */
     return {a,b,c,cw,ch,gw,gh,hs}; })():null;
   const TW=Math.max(8,Math.round(26/kx)), TH=Math.max(8,Math.round(20/ky)), TILE=new Float32Array(TW*TH); if(L.skin){ const x0=Math.round((-13-ext[0])/kx), y0=Math.round((ext[3]-149)/ky); for(let v=0;v<TH;v++) for(let u=0;u<TW;u++){ const j=((y0+v)*w+x0+u)*4; TILE[v*TW+u]=(0.3*d[j]+0.59*d[j+1]+0.11*d[j+2])/80||1; } }
   for(let y=0,i=0;y<h;y++){ const Y=ext[3]-y*ky; for(let x=0;x<w;x++,i+=4){ const r=d[i], gg=d[i+1], b=d[i+2]; if(d[i+3]===0 || (r<45&&gg<45&&b<45)) continue; if(r>170&&gg>170&&b>170) continue;
-      let dd=Math.max(0,Math.min(1,(r-gg+18)/50)), sk=0, spT=false, spC=false, spF=false; if(L.split){ const X=ext[0]+x*kx, dp=Math.hypot(X,Y-50), foul=Y<Math.abs(X); if(dd>0 && !(dp<113 && Y>Math.abs(X)-9)) dd=0; spT=dp<118 || (foul && Math.hypot(X,Y)<175); spC=dp>=111 && dp<118 && Y>Math.abs(X)-14; spF=spT && !spC && Y<Math.abs(X)-3; }   /* swe: dirt only on the infield; turf inside the arc and in foul ground, grass beyond */ if(L.pits){ const pm=tokPit(ext[0]+x*kx,Y); dd=pm; }   /* tok3: turf everywhere but the pits */ if(L.skin && dd<1){ const X=ext[0]+x*kx, e=Math.min(Y-Math.abs(X)+1.5, SKIN_R-Math.hypot(X,Y-50)); if(e>0){ sk=Math.min(1,e/1.5); } } let G0=r,G1=gg,G2=b, D0=r,D1=gg,D2=b;
+      let dd=Math.max(0,Math.min(1,(r-gg+18)/50)), sk=0, spT=false, spC=false, spF=false; if(L.split){ const X=ext[0]+x*kx, dp=Math.hypot(X,Y-50), foul=Y<Math.abs(X); if(dd>0 && !(dp<113 && Y>Math.abs(X)-9)) dd=0; spT=dp<118 || (foul && Math.hypot(X,Y)<175); spC=dp>=111 && dp<118 && Y>Math.abs(X)-14; spF=spT && !spC && Y<Math.abs(X)-3; }   /* swe: dirt only on the infield; turf inside the arc and in foul ground, grass beyond */ if(L.pits){ const pm=(L.pits==='lv'?lvPit:tokPit)(ext[0]+x*kx,Y); dd=pm; }   /* tok3: turf everywhere but the pits */ if(L.skin && dd<1){ const X=ext[0]+x*kx, e=Math.min(Y-Math.abs(X)+1.5, SKIN_R-Math.hypot(X,Y-50)); if(e>0){ sk=Math.min(1,e/1.5); } } let G0=r,G1=gg,G2=b, D0=r,D1=gg,D2=b;
       if(L.split && dd<1){ const X=ext[0]+x*kx, c=spC?L.C:!spT?L.G:spF?L.F:((Math.floor((X+605)/10)&1)?L.A:L.B), n=spT?0.97+0.06*((Math.imul(Math.floor(X*3)+999,73856093)^Math.imul(Math.floor(Y*3)+999,19349663))>>>0)/4294967295:1; G0=c[0]*n; G1=c[1]*n; G2=c[2]*n; }
       else if(A && dd<1){ let tt; if(L.pat==='solid') tt=0.5; else if(L.pat==='checker'){ const X=ext[0]+x*kx; tt=((Math.floor((X+600)/15)+Math.floor((Y+600)/15))&1)?1:0; } else tt=Math.max(0,Math.min(1,(gg-98)/32)); if(TURF_PAT){ const Xp=ext[0]+x*kx; tt=patT(Xp,Y,tt); const lg=patLogo(Xp,Y); if(TURF_PAT==='sw48' && patBox(Xp,Y)) tt=0.15; if(lg>0) tt=tt*(1-lg)+1.7*lg; }   /* turfpat */
         const n=1; G0=(B[0]+(A[0]-B[0])*tt)*n; G1=(B[1]+(A[1]-B[1])*tt)*n; G2=(B[2]+(A[2]-B[2])*tt)*n; }
@@ -3018,6 +3021,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return
           mm*=0.955+0.09*NAT.hs(Math.floor(Xn*2.2),Math.floor(Y*2.2),7);   /* blade grain, the same on the close-up and the wide ground */
           for(const sp of [[-140,253],[0,290],[140,253]]){ const dw=Math.hypot(Xn-sp[0],Y-sp[1]); if(dw<13){ const k=1-dw/13; mm*=1+0.07*k; yel+=0.10*k; } }   /* worn spots where the outfielders stand */
           if(!L.roll && !L.rollY){ const sw=Xn/5.5+200, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.12); mm*=1+((Math.floor(sw)&1)?0.022:-0.022)*e; } }   /* faint mower passes */
+        if(L.grain){ mm=1+(mm-1)*L.grain; yel*=L.grain*0.4; }   /* lv 2026-12-21 (DW "texture the turf some"): the grass grain, softer on turf */
         if(L.rollY){ const sw=Y/14+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.06); mm*=1+((Math.floor(sw)&1)?0.11:-0.11)*e; }   /* hou3: bands across the field, like the picture */
         if(L.roll){ const sw=Xn/(L.rollW||12)+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.07); mm*=1+((Math.floor(sw)&1)?(L.rollK||0.06):-(L.rollK||0.06))*e; }
         if(TURF_PAT && !A){ const tp=patT(Xn,Y,0.5), lg=patLogo(Xn,Y); mm*=1+0.10*(tp-0.5)+0.16*lg; }   /* turfpat: mowed into real grass */
@@ -3599,19 +3603,32 @@ function sspPaintSign(g,X,Y,h,txt){ const c=sspSignCanvas(txt), hh=Math.max(8,h*
    dirt cut from the broadcast shot behind home, grass from the left-field corner shot. Sharp at every distance (the GPU picks the detail level). */
 function sspTile(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace||t.colorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.userData.ok=0;
   if(src){ const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; t.userData.ok=1; if(t.userData.u) t.userData.u.value=1; }; im.src=src; } return t; }
+/* sspmask 2026-12-21 (DW: on his iPhone the Sandy Springs infield dirt showed patches of grass; computers were fine). The shader used to decide
+   dirt vs grass for every screen pixel from the field picture's colour, read blurred with a mip-level bias. iPhone graphics chips do that
+   blurred read differently, so speckled dirt fell under the cut-off and turned to grass. Now the same sums run ONCE here on the CPU at
+   about 2.5 px per ft (R = dirt amount, G = warning track), smoothed, and the shader only looks the answer up: the same on every device. */
+function sspMask(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.userData.ok={value:0}; if(!src) return t;
+  const im=new Image(); im.onload=()=>{ try{ const W=750, H=Math.max(1,Math.round(W*im.height/im.width)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d',{willReadFrequently:true});
+      g.imageSmoothingQuality='high'; g.filter='blur(1.5px)'; g.drawImage(im,0,0,W,H); g.filter='none'; const D=g.getImageData(0,0,W,H), d=D.data, L=new Float32Array(256); for(let i=0;i<256;i++) L[i]=Math.pow(i/255,2.2);
+      const Gc=[108,140,86].map(v=>Math.pow(v/255,2.2)), Dc=[166,124,96].map(v=>Math.pow(v/255,2.2)), V=[Dc[0]-Gc[0],Dc[1]-Gc[1],Dc[2]-Gc[2]], VV=V[0]*V[0]+V[1]*V[1]+V[2]*V[2], dd=Dc[0]-Dc[1];
+      const ss=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+      for(let i=0;i<d.length;i+=4){ const r=L[d[i]], gg=L[d[i+1]], b=L[d[i+2]], tt=((r-Gc[0])*V[0]+(gg-Gc[1])*V[1]+(b-Gc[2])*V[2])/VV;
+        d[i]=Math.round(255*ss(0.18,0.45,tt)); d[i+1]=Math.round(255*ss(0.05,0.12,(r-gg)-dd)); d[i+2]=0; d[i+3]=255; }
+      g.putImageData(D,0,0); t.image=c; t.needsUpdate=true; t.userData.ok.value=1; }catch(e){ console.error('ssp mask',e); } };
+  im.src=src; return t; }
 function sspGroundReal(mat){ const P=PKD(); if(!P || !P.dirtT || !P.grassT || !mat.onBeforeCompile) return;
-  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}; tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
-  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.uSOn=uOn;
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform float uSOn;')
+  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}, tM=sspMask(P.field); tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.tSM={value:tM}; sh.uniforms.uSOn=uOn; sh.uniforms.uSM=tM.userData.ok;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform sampler2D tSM; uniform float uSOn; uniform float uSM;')
      .replace('#include <map_fragment>',`#include <map_fragment>
-      if(uSOn>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
+      if(uSOn>0.5 && uSM>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
         vec3 Gc=pow(vec3(108.,140.,86.)/255.,vec3(2.2)), Dc=pow(vec3(166.,124.,96.)/255.,vec3(2.2)), V=Dc-Gc;
-        float t=dot(c0-Gc,V)/dot(V,V), ts=smoothstep(0.18,0.45,t);
+        float t=dot(c0-Gc,V)/dot(V,V); vec4 mk=texture2D(tSM,vMapUv); float ts=mk.r;   /* sspmask 2026-12-21: dirt or grass now comes from a mask worked out once on the CPU (sspMask), not guessed per pixel on the graphics chip */
         vec3 ex=mix(Gc,Dc,clamp(t,0.0,1.0)); float rat=clamp(dot(c0,vec3(0.3,0.59,0.11))/max(0.002,dot(ex,vec3(0.3,0.59,0.11))),0.82,1.2);
         float w=smoothstep(0.38,0.62,texture2D(tBig,sp/41.0).r); mat2 R=mat2(0.8,-0.6,0.6,0.8);
         vec3 d=mix(texture2D(tSD,sp/4.0).rgb, texture2D(tSD,R*sp/4.6+0.31).rgb, w);
         vec3 g=mix(texture2D(tSG,sp/4.5).rgb, texture2D(tSG,R*sp/5.2+0.57).rgb, w);
-        float trk=smoothstep(0.05,0.12,(c0.r-c0.g)-(Dc.r-Dc.g));   /* the warning track is redder: keep its colour */
+        float trk=mk.g;   /* the warning track is redder: keep its colour */
         diffuseColor.rgb=mix(mix(g,d,ts)*rat, d*c0/Dc, trk); }`); };
   mat.needsUpdate=true; }
 
@@ -3909,13 +3926,15 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       if(d>=F.dep*0.45 && d<=F.dep+2 && B.h>=F.roofB-2.5 && B.h<=F.roofB+4.3) return lerp(1,'the roof'); } }
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
-  const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:PARK.lv?lvGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  if(PARK.lv && g.lv){ lvBounce(fl,g); return; }   /* lv 2026-12-21: the slope, the back wall, the net */
   if(g.eye){ f65Eye(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    if(PARK.lv){ const g3=GONE(keep.slice(g.i),true); if(g3 && g3.lv){ g3.i+=g.i; lvBounce(fl,g3); return; } }   /* lv: off a pole onto the slope or into the net */
     const g2=GONE(keep.slice(g.i),true); if(g2 && !g2.eye){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
@@ -5922,6 +5941,185 @@ function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       if(dA2<0.6 && d>=0.6 && A.h+(B.h-A.h)*Math.max(0,Math.min(1,(0.6-dA2)/Math.max(1e-6,d-dA2)))<4) break;
       if(d>=0.6 && d<=F.dep && B.h<=4+F.slope*d) return lerp(1,'the crowd'); } }
   return null; }
+/* ==== lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas. Brighten it up, make a day and night. Fences are Fenway (Men's Main Field)
+   274-303-308-297-256. Above the top of the wall is a tall net all the way around that when the ball hits it falls behind the wall."):
+   the Fenway-style men's main field in Las Vegas, built in 3D from DW's pictures (broadcast camera, sunny and night game pictures, his picture from the 3rd base side).
+   All turf (bright green) with brown dirt only round home, the pitcher's circle and the bases (cut-outs, like his pictures).
+   Left: a 25 ft green wall, a mini Green Monster (the Big League Dreams Fenway copies use 25 ft; DW gave no height).
+   Center and right: a 9 ft green wall with the yellow line, a green plywood slope rising behind it, and a green back wall (center block highest, with the
+   HOME / GUEST scoreboard). A tall black net on poles runs above the top of the walls all the way round: a ball into it drops straight down behind the wall.
+   A ball onto the slope or off the back wall bounces like wood and can come back onto the field (it is a home run either way, decided at the 9 ft wall).
+   Light poles, palms and desert trees, the brick buildings past right field, the mountains far off past center. Day (lv) and night (lv2). Our own signs only. ==== */
+/* lv v757: re-shipped so the CDN gets a fresh hash */
+const LV={ mA:-15.5, mH:25, dep:24, net:82, cA:3, rA:20.5, board:{a:11.5, W:44, H:19.5, h0:27.5}, poles:[[-31,58],[-7,66],[15,64],[37,54]] };
+LV.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
+LV.top=a=>a<LV.cA?31:a<LV.rA?49:27;                    // back wall top: left center, the center block (scoreboard), right
+LV.sTop=a=>a<LV.cA?22:a<LV.rA?25.5:19;                 // top of the slope where it meets the back wall (the scoreboard sits above it)
+LV.sH=(a,d)=>{ const h0=fenceH(Math.max(-45,Math.min(45,a)))+0.4, f=Math.max(0,Math.min(1,(d-0.8)/(LV.dep-0.8))); return h0+(LV.sTop(a)-h0)*f; };
+LV.netOff=a=>a<LV.mA?2.2:LV.dep+0.6;                   // the net stands on the top of the monster / on the back wall
+LV.netH0=a=>a<LV.mA?LV.mH:LV.top(a);
+/* dirt cut-outs (DW's pictures): a big home circle, the pitcher's circle, a box at each base reaching into fair ground (the foul line runs through 1st and 3rd) */
+const LV_ARC=85;
+const LV_PITS=[[0,0,13,13,0,2],[0,50,8.5,8.5,0,2],[48.5,57.5,14,9.5,-45,5],[0,104.5,22,10,0,1.15],[-48.5,57.5,14,9.5,45,5]];   // x, y, half-length, half-width, turn (deg), squareness
+function lvPit(X,Y){ let m=0; for(const [x,y,a,b,t,p] of LV_PITS){ const c=Math.cos(t*Math.PI/180), s=Math.sin(t*Math.PI/180), dx=X-x, dy=Y-y, u=dx*c-dy*s, v=dx*s+dy*c, q=Math.pow(Math.pow(Math.abs(u/a),p)+Math.pow(Math.abs(v/b),p),1/p), e=(1-q)*Math.min(a,b)/0.7; if(e>m) m=e; }
+  if(X>Y+0.5 || -X>Y+0.5){ const d=Math.min(Math.abs(X-Y),Math.abs(X+Y))/Math.SQRT2; if(Math.hypot(X,Y)>15) m=Math.min(m,(4.5-d)/0.7); }   // the base boxes reach a few feet past the foul lines
+  return Math.max(0,Math.min(1,m)); }
+/* the walls: bright green painted plywood */
+function lvWood(){ if(R_.lvw) return R_.lvw; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(702);
+  g.fillStyle='#2f8a4c'; g.fillRect(0,0,512,512);
+  for(let x=0;x<512;x+=64){ const v=(r()-0.5)*12; g.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/100})`; g.fillRect(x,0,64,512); g.fillStyle='rgba(10,40,20,.45)'; g.fillRect(x,0,2,512); }
+  for(let y=0;y<512;y+=128){ g.fillStyle='rgba(10,40,20,.3)'; g.fillRect(0,y,512,2); }
+  for(let k=0;k<4000;k++){ const v=(r()-0.5); g.fillStyle=`rgba(${v>0?220:0},${v>0?240:0},${v>0?225:0},${Math.abs(v)*0.09})`; g.fillRect(r()*512,r()*512,1+r()*2,3+r()*12); }
+  for(let k=0;k<22;k++){ const x=r()*512, y=60+r()*440, R=4+r()*8; const gr=g.createRadialGradient(x,y,0,x,y,R); gr.addColorStop(0,'rgba(235,235,215,.2)'); gr.addColorStop(1,'rgba(235,235,215,0)'); g.fillStyle=gr; g.fillRect(x-R,y-R,2*R,2*R); }   // ball marks
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x0a2414}); m.userData.panelFt=16; return R_.lvw=m; }
+/* the slope: lighter green plywood sheets (4 x 8), some patched */
+function lvSlopeMat(){ const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(703); g.fillStyle='#48a462'; g.fillRect(0,0,512,512);
+  for(let y=0;y<512;y+=64) for(let x=(y/64)%2?-64:0;x<512;x+=128){ const v=(r()-0.5)*16; g.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/90})`; g.fillRect(x,y,128,64); g.strokeStyle='rgba(20,60,30,.5)'; g.lineWidth=2; g.strokeRect(x+1,y+1,126,62); }
+  for(let k=0;k<2500;k++){ const v=r()-0.5; g.fillStyle=`rgba(${v>0?230:0},${v>0?245:0},${v>0?230:0},${Math.abs(v)*0.07})`; g.fillRect(r()*512,r()*512,2,2); }
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x0c2a16}); }
+/* a sign on the low wall (ours only) */
+function lvWallSign(a,w,h,draw){ const PX=48, c=rCanvas(Math.round(w*PX),Math.round(h*PX)), g=c.getContext('2d'); draw(g,c.width,c.height); const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const hd=(w/2)/LV.R(a)*180/Math.PI, bend=Math.max(0,LV.R(a)-LV.R(a-hd),LV.R(a)-LV.R(a+hd)), [x,y]=f65P(a,LV.R(a)-0.35-bend), m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  m.position.copy(W(x,y,1.2+h/2)); m.lookAt(W(0,0,1.2+h/2)); scene.add(m); }
+/* the scoreboard on the center block: HOME / INNING / GUEST, BALL STRIKE OUT (it works: fed by the game like the other boards) */
+function lvBoardDraw(){ const B=LV.brd; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=Hc/9.4, d=window.__LBD||null;
+  { const k=JSON.stringify(d)+'|'+(document.fonts?document.fonts.status+document.fonts.size:''); if(k===B.key0) return; B.key0=k; }
+  g.fillStyle='#16361f'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#e9e6da'; g.lineWidth=p*0.22; g.strokeRect(p*0.2,p*0.2,Wc-p*0.4,Hc-p*0.4);
+  const lab=(t,x,y,sz,mw)=>ctFit(g,t,x,y,mw||Wc*0.3,sz,'bold','#f4f2ea');
+  const dg=(v,cx,cy,w,h)=>{ sweCell(g,cx-w/2,cy-h/2,w,h,p); if(v!=null && v!=='') sweLed(g,String(v),cx,cy+h*0.04,h*0.86); };
+  const ls=(d&&d.ls)||[], dby=d&&d.dby, inn=Math.max(1,...ls.map(t=>{ const a=(t&&t.inn)||[]; let n=0; a.forEach((v,i)=>{ if(v!=null && v!=='') n=i+1; }); return n; }));
+  if(dby){ lab('HOME RUNS',Wc*0.18,p*1.4,p*1.2); dg(dby.hr|0,Wc*0.18,p*3.6,p*3.6,p*2.6); lab(dby.lab||'PITCHES LEFT',Wc*0.5,p*1.4,p*1.2); dg(dby.over?'':(dby.tot?dby.left|0:dby.left),Wc*0.5,p*3.6,p*3.6,p*2.6);
+    lab(dby.L==='PTS'?'POINTS':'DERBY',Wc*0.82,p*1.4,p*1.2); dg(dby.L==='PTS'?(dby.pts|0):'',Wc*0.82,p*3.6,p*3.6,p*2.6); }
+  else { lab('HOME',Wc*0.18,p*1.4,p*1.3); dg((ls[1]&&ls[1].r)|0,Wc*0.18,p*3.6,p*3.6,p*2.6); lab('INNING',Wc*0.5,p*1.4,p*1.2); dg(inn,Wc*0.5,p*3.6,p*2.2,p*2.6); lab('GUEST',Wc*0.82,p*1.4,p*1.3); dg((ls[0]&&ls[0].r)|0,Wc*0.82,p*3.6,p*3.6,p*2.6); }
+  const row=[['BALL',d&&!dby?d.b|0:''],['STRIKE',d&&!dby?d.s|0:''],['OUT',d&&!dby?d.o|0:''],['H-E','']];
+  row.forEach(([t,v],i)=>{ const cx=Wc*(0.14+i*0.24); lab(t,cx-p*1.1,p*7.2,p*1.0,Wc*0.14); if(t!=='H-E') dg(v,cx+p*1.9,p*7.2,p*1.5,p*1.7); else { dg('',cx+p*1.3,p*7.2,p*1.1,p*1.7); dg('',cx+p*2.6,p*7.2,p*1.1,p*1.7); } });
+  B.t.needsUpdate=true; B.n=(B.n|0)+1; }
+function lvBoard(){ const S=LV.board, PX=48, c=rCanvas(S.W*PX,S.H*PX), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  /* lie along the wall (the chord between the board's ends), not square to home: the wall slants here, so a square board tucked its right side behind the wall */
+  const off=LV.dep-0.5, ha=S.W/2/LV.R(S.a)*180/Math.PI, [x0,y0]=f65P(S.a-ha,LV.R(S.a-ha)+off), [x1,y1]=f65P(S.a+ha,LV.R(S.a+ha)+off), cx=(x0+x1)/2, cy=(y0+y1)/2, hc=S.h0+S.H/2;
+  let nx=y1-y0, ny=-(x1-x0); { const l=Math.hypot(nx,ny); nx/=l; ny/=l; if(nx*cx+ny*cy<0){ nx=-nx; ny=-ny; } }   // outward (away from home)
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(S.W,S.H),new THREE.MeshBasicMaterial({map:t})); face.position.copy(W(cx,cy,hc)); face.lookAt(W(cx-nx*10,cy-ny*10,hc)); face.renderOrder=2; scene.add(face);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(S.W+0.6,S.H+0.6,0.8),new THREE.MeshLambertMaterial({color:0x1c2a22})); back.position.copy(W(cx+nx*0.45,cy+ny*0.45,hc)); back.lookAt(W(cx-nx*10,cy-ny*10,hc)); scene.add(back);
+  LV.brd={c,g,t,p:PX,face}; window.__sweBoard=LV.brd; lvBoardDraw();
+  try{ chZadd('lvBoard',face,0,0,1,1,null,()=>c); }catch(e){}
+  (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) lvBoardDraw(); }catch(e){} },500); }
+/* the net: black mesh on tall poles, from the top of the walls up to 82 ft, pole to pole, with a side panel where the monster meets the slope */
+function lvNet(){ const t=sweNetTex(), L=ctArc(-46,46,LV.dep); t.repeat.set(L/8,(LV.net-20)/8);
+  const m=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:PARK.day?0.5:0.4,depthWrite:false,side:THREE.DoubleSide,fog:false});
+  ctStrip(-46,LV.mA,()=>LV.netOff(-46),a=>LV.netH0(a),()=>LV.net,m,40).renderOrder=1;
+  ctStrip(LV.mA,46,()=>LV.netOff(46),a=>LV.netH0(a),()=>LV.net,m,90).renderOrder=1;
+  { const t2=sweNetTex(); t2.repeat.set(LV.dep/8,(LV.net-LV.mH)/8); const m2=m.clone(); m2.map=t2; houSide(LV.mA,LV.netOff(-46),LV.netOff(46),()=>LV.mH,()=>LV.net,m2); }
+  const steel=new THREE.MeshLambertMaterial({color:0x2c3034,emissive:0x0a0b0c}), P=[];
+  const pole=(a,off)=>{ const [x,y]=f65P(a,LV.R(a)+off), p=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.7,LV.net+1,8),steel); p.position.copy(W(x,y,(LV.net+1)/2)); scene.add(p); f65Ob(x,y,LV.netH0(a),LV.net+1,1.3,1.3,'metal','a net pole',{cyl:true}); return W(x,y,LV.net); };
+  for(let k=0;k<=5;k++){ const a=-46+(LV.mA+46)*k/5; P.push(pole(a,LV.netOff(-46))); }
+  P.push(pole(LV.mA+0.01,LV.netOff(46))); for(let k=1;k<=9;k++){ const a=LV.mA+(46-LV.mA)*k/9; P.push(pole(a,LV.netOff(46))); }
+  const Q=[]; for(let i=1;i<P.length;i++) Q.push(P[i-1],P[i]); scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Q),new THREE.LineBasicMaterial({color:0x1a1c1e}))); }
+/* a palm tree card */
+function lvPalmTex(seed){ const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.clearRect(0,0,256,512);
+  g.strokeStyle='#7a6248'; g.lineWidth=13; g.lineCap='round'; const lean=(r()-0.5)*30; g.beginPath(); g.moveTo(128,512); g.quadraticCurveTo(128+lean*0.3,300,128+lean,120); g.stroke();
+  g.strokeStyle='rgba(60,46,32,.6)'; g.lineWidth=2; for(let y=500;y>130;y-=9){ const f=(512-y)/392, x=128+lean*f*f; g.beginPath(); g.moveTo(x-6,y); g.lineTo(x+6,y-3); g.stroke(); }
+  const tx=128+lean, ty=120; for(let k=0;k<11;k++){ const an=-Math.PI+k*Math.PI/10+(r()-0.5)*0.25, L=70+r()*40, dr=0.55+r()*0.3; g.strokeStyle=k%2?'#4f7a2e':'#3f6826'; g.lineWidth=5;
+    g.beginPath(); g.moveTo(tx,ty); const ex=tx+Math.cos(an)*L, ey=ty+Math.sin(an)*L*0.5+L*dr*0.6; g.quadraticCurveTo(tx+Math.cos(an)*L*0.5,ty+Math.sin(an)*L*0.5-14,ex,ey); g.stroke();
+    for(let j=1;j<10;j++){ const u=j/10, px=tx+(ex-tx)*u, py=ty+(ey-ty)*u-14*Math.sin(u*Math.PI); g.lineWidth=2; g.beginPath(); g.moveTo(px,py); g.lineTo(px+Math.cos(an+1.6)*12*(1-u*0.5),py+10); g.stroke(); g.beginPath(); g.moveTo(px,py); g.lineTo(px+Math.cos(an-1.6)*12*(1-u*0.5),py+10); g.stroke(); } }
+  const t=rTex(c,{rep:false}); t.generateMipmaps=true; return t; }
+function lvPalm(x,y,H,tex){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, alphaTest:0.4, transparent:false, toneMapped:false, color:PARK.day?0xffffff:0x3a4240})); sp.center.set(0.5,0); sp.scale.set(H/2,H,1); sp.position.copy(W(x,y,0)); scene.add(sp);
+  f65Ob(x,y,0,H*0.78,1.6,1.6,'wood','a palm tree',{cyl:true}); f65Ob(x,y,H*0.7,H*0.95,H*0.35,H*0.35,'leaves','a palm tree',{cyl:true}); }
+/* the mountains far past center (purple-grey in the haze; just a dark ridge at night) */
+function lvMountains(){ const c=rCanvas(2048,256), g=c.getContext('2d'), r=mulberry(1905); g.clearRect(0,0,2048,256);
+  const ridge=(col,amp,base,seed,freq)=>{ const q=mulberry(seed); g.fillStyle=col; g.beginPath(); g.moveTo(0,256); let y=base; for(let x=0;x<=2048;x+=8){ const pk=Math.exp(-Math.pow((x-1000)/260,2))*amp+Math.exp(-Math.pow((x-1500)/180,2))*amp*0.6+Math.exp(-Math.pow((x-420)/220,2))*amp*0.45; y=base-pk-Math.sin(x/freq+seed)*9-q()*3; g.lineTo(x,y); } g.lineTo(2048,256); g.closePath(); g.fill(); };
+  ridge(PARK.day?'#b4b6c8':'#0d0e16',130,215,3,57); ridge(PARK.day?'#9c9cb2':'#090a10',70,238,7,41);
+  const t=rTex(c,{rep:false}); const m=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.05,depthWrite:false,fog:false,side:THREE.DoubleSide});
+  const R=1650, pos=[], uv=[], idx=[], N=60, a0=-55, a1=55; for(let i=0;i<=N;i++){ const a=(a0+(a1-a0)*i/N)*Math.PI/180, x=R*Math.sin(a), y=R*Math.cos(a); pos.push(...W(x,y,-10).toArray(), ...W(x,y,150).toArray()); uv.push(i/N,0,i/N,1); if(i<N){ const k=i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx);
+  const mesh=new THREE.Mesh(geo,m); mesh.renderOrder=-0.5; scene.add(mesh); }
+/* the brick and stucco buildings past the right field foul line (the park's own "city" fronts in DW's pictures) */
+function lvBrick(seed,lit){ const c=rCanvas(1024,256), g=c.getContext('2d'), r=mulberry(seed); g.fillStyle='#8a4a36'; g.fillRect(0,0,1024,256);
+  for(let y=0;y<256;y+=6) for(let x=(y/6)%2?-8:0;x<1024;x+=16){ const v=(r()-0.5)*24; g.fillStyle=`rgb(${138+v|0},${74+v*0.6|0},${54+v*0.5|0})`; g.fillRect(x+1,y+1,14,4); }
+  g.fillStyle='#d8c7a6'; for(let x=0;x<1024;x+=128){ g.fillRect(x,0,14,256); } g.fillRect(0,0,1024,16); g.fillRect(0,232,1024,24);
+  for(let x=0;x<1024;x+=128){ const cx=x+71; g.fillStyle=lit?'#f3d9a0':'#2c2a2c'; g.beginPath(); g.moveTo(cx-34,200); g.lineTo(cx-34,110); g.arc(cx,110,34,Math.PI,0); g.lineTo(cx+34,200); g.closePath(); g.fill(); g.strokeStyle='#e6d8bc'; g.lineWidth=5; g.stroke();
+    if(lit){ const gr=g.createRadialGradient(cx,60,0,cx,60,30); gr.addColorStop(0,'rgba(255,240,200,.95)'); gr.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=gr; g.fillRect(cx-30,30,60,60); } }
+  const t=rTex(c,{rep:false}); return new THREE.MeshLambertMaterial({map:t,emissive:lit?0xffffff:0x000000,emissiveMap:lit?t:null,emissiveIntensity:lit?0.35:0}); }
+async function lvBuild(){ const r=mulberry(2702), glowTex=PARK.day?null:makeGlow(); await treesReady('grif');
+  try{ const G=window.__outerGround; if(G) G.material.color.setHex(PARK.day?0xb3a58a:0x14120e); }catch(e){}
+  { const dirt=new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#b9a888',0.16,7)),color:PARK.day?0xffffff:0x2a2620}); aubGround(-62,62,()=>0.3,()=>1300,0.05,dirt,124,30); }   // desert gravel beyond the walls
+  const wood=lvWood(), slope=lvSlopeMat(), cap=new THREE.MeshLambertMaterial({color:0x226b3a,side:THREE.DoubleSide});
+  /* the monster's back and top, so it reads as a thick wall */
+  ctStrip(-45.6,LV.mA,()=>2.2,()=>0,()=>LV.mH,wood,40); houBank(-45.6,LV.mA,0,2.2,()=>LV.mH+0.02,cap,40);
+  /* the slope, the back wall, its cap, and the side walls where the height steps */
+  houBank(LV.mA,45.6,0.8,LV.dep,(a,d)=>LV.sH(a,d),slope,140);
+  for(const [a0,a1] of [[LV.mA,LV.cA],[LV.cA,LV.rA],[LV.rA,45.6]]){ ctStrip(a0,a1,()=>LV.dep,a=>LV.sH(a,LV.dep)-0.2,a=>LV.top(a),wood,Math.max(8,Math.round((a1-a0)*2))); ctStrip(a0,a1,()=>LV.dep+0.6,()=>0,a=>LV.top(a),wood,Math.max(8,Math.round((a1-a0)*2))); houBank(a0,a1,LV.dep,LV.dep+0.6,a=>LV.top(a)+0.02,cap,Math.max(8,Math.round((a1-a0)*2))); }
+  houSide(LV.mA,0,LV.dep+0.6,(a,d)=>Math.min(LV.mH,LV.sH(a,d)),()=>LV.mH,wood);   // the monster's end, closing off the slope
+  for(const a of [LV.cA,LV.rA]){ const L=a-0.01, Rr=a+0.01, lo=Math.min(LV.top(L),LV.top(Rr)), hi=Math.max(LV.top(L),LV.top(Rr));   // the step between two back wall heights
+    houSide(a,0.8,LV.dep,(aa,d)=>Math.min(LV.sH(L,d),LV.sH(Rr,d)),(aa,d)=>Math.max(LV.sH(L,d),LV.sH(Rr,d))+0.01,wood); houSide(a,LV.dep,LV.dep+0.6,()=>lo,()=>hi,wood); }
+  houSide(45.6,0,LV.dep+0.6,(a,d)=>0,(a,d)=>d<LV.dep?LV.sH(45,d):LV.top(45),wood);   // the end at the right field pole
+  /* a yellow line along the bottom of the back wall like the picture, and our signs on the low wall */
+  { const yl=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide});   /* DW 2026-12-21: black, not yellow (yellow up there looked like a home run line) */ ctStrip(LV.mA,45.6,()=>LV.dep-0.06,a=>LV.sH(a,LV.dep)+0.2,a=>LV.sH(a,LV.dep)+0.75,yl,80); }
+  lvWallSign(-6,16,4.4,(g,w,h)=>{ g.fillStyle='#0b2a5c'; g.fillRect(0,0,w,h); g.strokeStyle='#c8102e'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); ctFit(g,'DW\u2019S SLOWPITCH 27',w/2,h*0.54,w*0.9,h*0.58,'900','#ffffff'); });
+  lvWallSign(13,16,4.4,(g,w,h)=>{ g.fillStyle='#14245c'; g.fillRect(0,0,w,h); g.strokeStyle='#d62128'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); const rh=h*0.42, rw=rh*1.42, cx=h*0.62; g.fillStyle='#ff0000'; g.fillRect(cx-rw/2,h/2-rh/2,rw,rh); g.fillStyle='#fff'; g.beginPath(); g.moveTo(cx-rh*0.18,h/2-rh*0.26); g.lineTo(cx+rh*0.3,h/2); g.lineTo(cx-rh*0.18,h/2+rh*0.26); g.closePath(); g.fill(); ctFit(g,'SW48 on YouTube',w*0.58,h*0.54,w*0.68,h*0.5,'900','#ffffff'); });
+  lvWallSign(-33,18,4.6,(g,w,h)=>{ g.fillStyle='#f4f2ea'; g.fillRect(0,0,w,h); g.strokeStyle='#c8102e'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); ctFit(g,'LAS VEGAS',w/2,h*0.54,w*0.88,h*0.62,'900','#1a3f8a'); });
+  /* things that stop a ball: the slope and back wall are in lvGone; the scoreboard sits on the back wall */
+  lvBoard(); lvNet(); lvMountains(); lvArc();
+  for(const [a,off] of LV.poles) sweLightPole(a,off,96,glowTex);
+  /* palms and desert trees behind the net, a tree line far off */
+  const palm=[lvPalmTex(11),lvPalmTex(12),lvPalmTex(13)];
+  for(let k=0;k<16;k++){ const a=-58+k*7.5+r()*3, off=LV.dep+30+r()*70, [x,y]=f65P(a,LV.R(Math.max(-45,Math.min(45,a)))+off); lvPalm(x,y,40+r()*20,palm[k%3]); }
+  for(let k=0;k<20;k++){ const a=-60+k*6+r()*3, off=LV.dep+60+r()*90, [x,y]=f65P(a,LV.R(Math.max(-45,Math.min(45,a)))+off); aubTree(x,y,0.95+r()*0.4,900+k); }
+  for(let k=0;k<26;k++){ const a=-62+k*4.8+r()*2, off=420+r()*300, [x,y]=f65P(a,LV.R(Math.max(-45,Math.min(45,a)))+off); if(r()<0.45) lvPalm(x,y,45+r()*25,palm[k%3]); else aubTree(x,y,1.3+r()*0.5,950+k); }
+  F65.obs.push(...AUB.obs.splice(0));
+  /* the buildings past right field (foul ground), facing the field */
+  { const mat=lvBrick(31,!PARK.day), side=new THREE.MeshLambertMaterial({color:0x8a4a36}), top=new THREE.MeshLambertMaterial({color:0x6d6458});
+    for(const [a,off,w,h] of [[52,70,110,30],[62,60,120,34],[73,40,110,28]]){ const [x,y]=f65P(a,LV.R(45)+off), m=new THREE.Mesh(new THREE.BoxGeometry(w,h,24),[side,side,top,top,mat,side]); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,60,h/2)); scene.add(m); f65Ob(x,y,0,h,w,24,'concrete','the building'); }
+    const tw=new THREE.Mesh(new THREE.BoxGeometry(18,52,18),[side,side,top,top,mat,side]); const [x,y]=f65P(57,LV.R(45)+66); tw.position.copy(W(x,y,26)); tw.lookAt(W(0,60,26)); scene.add(tw); }
+  window.__chCleared=lvCleared; }
+/* DW 2026-12-21: the white half arc round the infield, behind the infielders, from the 3rd base line to the 1st base line (85 ft round the pitcher's circle) */
+function lvArc(){ const R=LV_ARC, cy=50, LW=0.6; let a1=0; for(let a=0;a<Math.PI;a+=0.0005){ const X=R*Math.sin(a), Y=cy+R*Math.cos(a); if(X>=Y){ a1=a; break; } }
+  const pos=[], idx=[], N=220; for(let i=0;i<=N;i++){ const a=-a1+2*a1*i/N; for(const r of [R-LW/2,R+LW/2]) pos.push(...W(r*Math.sin(a),cy+r*Math.cos(a),0.045).toArray()); if(i<N){ const k=i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xe2e2db,transparent:true,opacity:0.92,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); m.renderOrder=3; scene.add(m); }
+function lvFlagO(){ const a=27, [x,y]=f65P(a,LV.R(a)+LV.dep+16); f65Ob(x,y,0,74,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:74}; }
+/* the live call: "He cleared the Green Monster!" over the left field wall */
+function lvCleared(path){ if(!path||path.length<2) return null;
+  for(let i=1;i<path.length;i++){ const [x0,y0,z0]=path[i-1], [x1,y1,z1]=path[i], a=Math.atan2(x1,y1)*180/Math.PI, r0=Math.hypot(x0,y0), r1=Math.hypot(x1,y1);
+    if(a<LV.mA && a>=-45.5){ const R=LV.R(a)+1; if(r0<R && r1>=R && z0+(z1-z0)*(R-r0)/(r1-r0)>LV.mH) return 'the Green Monster'; } }
+  return null; }
+/* where a ball over the wall meets something: a light pole, palm or building (F65.obs); the net (drops behind the wall); the slope or the back wall (bounces) */
+function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
+  for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI, rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
+    const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what, dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
+    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
+    if(Math.abs(aB)>46.2) continue;
+    const dA=rA-LV.R(aA), dB=rB-LV.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
+    if(aB<LV.mA){ const f=cross(LV.netOff(aB)); if(f>=0 && hAt(f)<=LV.net && hAt(f)>=LV.mH-0.5) return Object.assign(lerp(f,'the net'),{lv:'net'}); continue; }
+    if(dB>=0.8 && dB<=LV.dep && B.h<=LV.sH(aB,dB)) return Object.assign(lerp(1,'the slope'),{lv:'slope',h:LV.sH(aB,dB)});
+    { const f=cross(LV.dep); if(f>=0){ const h=hAt(f), a=aAt(f); if(h<=LV.top(a)){ const S2=LV.board, inB=Math.abs(a-S2.a)<=S2.W/2/LV.R(a)*180/Math.PI && h>=S2.h0 && h<=S2.h0+S2.H; return Object.assign(lerp(f,inB?'the scoreboard':'the back wall'),{lv:'back'}); } } }
+    { const f=cross(LV.dep+0.6); if(f>=0){ const h=hAt(f), a=aAt(f); if(h>LV.top(a)-0.5 && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net'}); } } }
+  return null; }
+/* the bounce: off the slope or the back wall (wood) the ball springs back and may bounce again on the slope or come back over the low wall onto the field;
+   into the net it loses its speed and drops straight down behind the wall (DW) */
+function lvBounce(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, E=0.42, RUB=0.72, net=g.lv==='net';
+  let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:net?'net':g.what==='the scoreboard'?'metal':'lvwood', v:Math.hypot(vx,vy,vz)}];
+  const radial=()=>{ const r=Math.hypot(x,y)||1; return [x/r,y/r]; };
+  const slopeN=a=>{ const s=(LV.sTop(a)-fenceH(Math.max(-45,Math.min(45,a)))-0.4)/(LV.dep-0.8), nl=Math.hypot(s,1); return [-s/nl,1/nl]; };
+  const offSlope=a=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, [nr,nz]=slopeN(a), vn=vr*nr+vz*nz; if(vn>=0) return; let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
+  const offWall=(k)=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy; if(vr*k<=0) return; vx-=(1+E)*vr*ux; vy-=(1+E)*vr*uy; vx*=0.85; vy*=0.85; };
+  if(net){ const [ux,uy]=radial(); vx=ux*2.5; vy=uy*2.5; vz=Math.min(0,vz*0.1); }
+  else if(g.lv==='slope') offSlope(Math.atan2(x,y)*180/Math.PI); else offWall(1);
+  let nB=1, rest=false;
+  for(let k=0;k<800 && !rest;k++){ const st=0.02; t+=st; vz-=32.2*st; const px=x, py=y; x+=vx*st; y+=vy*st; h+=vz*st;
+    const a=Math.atan2(x,y)*180/Math.PI, R=LV.R(a), d=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
+    if(Math.abs(a)>46.2){ if(h<=0){ h=0; rest=true; } keep.push({x,y,h,t}); continue; }
+    if(net){ if(h<=0){ h=0; rest=true; } else if(a>=LV.mA && d<=LV.dep+0.6 && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; } keep.push({x,y,h,t}); continue; }
+    if(dP>=0 && d<0 && h<fenceH(a)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
+    else if(d<0){ if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<6){ vz=-vz*0.4; vx*=0.62; vy*=0.62; nB++; imp.push({t,kind:'grass',v:Math.abs(vz)}); } else rest=true; } }
+    else if(a>=LV.mA && d>=0 && d<=LV.dep && h<=LV.sH(a,d)){ h=LV.sH(a,d); const sp=Math.hypot(vx,vy,vz); if(sp>7 && nB<6){ imp.push({t,kind:'lvwood',v:sp}); offSlope(a); nB++; } else { const s=slopeN(a); vx*=0.9; vy*=0.9; vz=0; const [ux,uy]=radial(); vx-=ux*1.2; vy-=uy*1.2; if(Math.hypot(vx,vy)<1.5 && k>60) rest=true; } }
+    else if(a>=LV.mA && dP<LV.dep && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; offWall(1); imp.push({t,kind:'lvwood',v:Math.hypot(vx,vy)}); nB++; }
+    else if(a<LV.mA && dP<0.3 && d>=0 && h<LV.mH){ x=px; y=py; offWall(1); }
+    else if(h<=0){ h=0; rest=true; }
+    keep.push({x,y,h,t}); }
+  fl.samples=keep; if(net) fl.netHit=true; else if(g.what==='the scoreboard') fl.chStop='the scoreboard';
+  fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t-0.01).concat(imp).sort((a,b)=>a.t-b.t); delete fl.goneT; delete fl.goneIn;
+  if(fl.landed) fl.landed=Object.assign({},fl.landed,{t}); fl.hop2=null; }
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
 
@@ -5958,9 +6156,10 @@ async function build(){ await loadParkFile();
   if(PARK.swe){ try{ await sweBuild(); }catch(e){ console.error('softball world build',e); } }
   if(PARK.fod){ try{ await fodBuild(); }catch(e){ console.error('dreams build',e); } }
   if(PARK.mai){ try{ await maiBuild(); }catch(e){ console.error('maimonides build',e); } }
+  if(PARK.lv){ try{ await lvBuild(); }catch(e){ console.error('las vegas build',e); } }
 
   // outfield fence: plain black from the yellow line down, pole to pole
-  const blackMat=PARK.ssp?sspChainMat():PARK.f65?f65Wood():PARK.ct?ctWood():PARK.aub3?aubWood():PARK.hou3?houWall():PARK.tor3?(PARK.tok?tokWall():torWall()):(PARK.grf||PARK.polo3)?grWall():PARK.mai?maiWall():realFenceMat(), PANEL=blackMat.userData.panelFt;   // realism pass: padded vinyl panels
+  const blackMat=PARK.ssp?sspChainMat():PARK.f65?f65Wood():PARK.ct?ctWood():PARK.aub3?aubWood():PARK.hou3?houWall():PARK.tor3?(PARK.tok?tokWall():torWall()):(PARK.grf||PARK.polo3)?grWall():PARK.mai?maiWall():PARK.lv?lvWood():realFenceMat(), PANEL=blackMat.userData.panelFt;   // realism pass: padded vinyl panels
   if(!PARK.photo){ const N=180;
     // the wall in runs of equal height (Cleveland: 19 ft in left, steps down to 9 ft)
     const segs=[]; for(let i=0;i<=N;i++){ const a=-45+90*i/N, h=fenceH(a); if(!segs.length||segs.at(-1).h!==h) segs.push({h,a:[]}); segs.at(-1).a.push(a); }
@@ -6096,16 +6295,16 @@ async function build(){ await loadParkFile();
   function board(tex,x,y,w,h,base=BASE){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cutMat(tex)); m.position.copy(W(x,y,base+h/2)); m.lookAt(W(0,0,base+h/2)); scene.add(m); return m; }
   // batter's eye, center field: solid black, twice the old size
-  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai){ const m=realBattersEye(); m.position.copy(W(0,EYE_Y,0)); m.lookAt(W(0,0,0)); scene.add(m); }
-  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.tgt) scene.add(buildVideoBoard());
+  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv){ const m=realBattersEye(); m.position.copy(W(0,EYE_Y,0)); m.lookAt(W(0,0,0)); scene.add(m); }
+  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.tgt) scene.add(buildVideoBoard());
   try{ if(!VB.cardData && ROSTER._lineup){ const L=ROSTER._lineup, b=L[0], c=b.conf||{}, n=k=>Number(c[k])||0, f=v=>v>=1?v.toFixed(3):v.toFixed(3).slice(1), AB=n('AB'), PA=n('PA');   /* standalone page: leadoff man's card until the sandbox sends the live one */
       const obp=PA?(n('H')+n('BB'))/PA:0, slg=AB?(n('1B')+2*n('2B')+3*n('3B')+4*n('HR'))/AB:0;
       drawBoardCard({name:b.name, pos:b.pos, obp:f(obp), hr:n('HR'), rbi:n('RBI'), pa:[], lineup:L.map((p,i)=>({name:p.name, line:'0-0', up:i===0})), innings:[], runs:0, hits:0, outs:0}); } }catch(e){}
   renderer.domElement.addEventListener('click',e=>{ const r=renderer.domElement.getBoundingClientRect(); const it=boardHitTest(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); if(it) boardZoom(it); });   /* DW: click a screen or ad to see it full size */   /* DW 2026-11-17: video board left of the batter's eye */   // realism pass: windscreen panels on a steel frame   // DW: 10 ft behind the center-field fence
-  if(!PARK.photo){ buildFlag(PARK.champ?chFlagO():PARK.f65?f65FlagO():PARK.ct?ctFlagO():PARK.aub3?aubFlagO():PARK.hou3?houFlagO():PARK.grf?grFlagO():PARK.tor3?(PARK.tok?tokFlagO():torFlagO()):PARK.polo3?poloFlagO():PARK.swe?sweFlagO():PARK.fod?fodFlagO():PARK.mai?maiFlagO():undefined); if(PARK.ct) ctTexasFlag(); } else if(CLE_PHOTO_().flag) buildFlag(photoFlagSpot()); else { scene.add(new THREE.AmbientLight(0xffffff,0.75)); const sun=new THREE.DirectionalLight(0xfff1dc,1.6); sun.position.copy(W(0,-200,140)); scene.add(sun); }   // photo parks have their own flag in the picture (but keep the park lights)
+  if(!PARK.photo){ buildFlag(PARK.champ?chFlagO():PARK.f65?f65FlagO():PARK.ct?ctFlagO():PARK.aub3?aubFlagO():PARK.hou3?houFlagO():PARK.grf?grFlagO():PARK.tor3?(PARK.tok?tokFlagO():torFlagO()):PARK.polo3?poloFlagO():PARK.swe?sweFlagO():PARK.fod?fodFlagO():PARK.mai?maiFlagO():PARK.lv?lvFlagO():undefined); if(PARK.ct) ctTexasFlag(); } else if(CLE_PHOTO_().flag) buildFlag(photoFlagSpot()); else { scene.add(new THREE.AmbientLight(0xffffff,0.75)); const sun=new THREE.DirectionalLight(0xfff1dc,1.6); sun.position.copy(W(0,-200,140)); scene.add(sun); }   // photo parks have their own flag in the picture (but keep the park lights)
   // light towers, left center and right center: the night photo added as light, plus a glow on the lamps
   const glowTex=makeGlow();
-  if(!PARK.photo && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.tgt && !PARK.fod && !PARK.polo3) for(const s of [-1,1]){ const a=s*24*Math.PI/180, R=fenceR(24)+75; realLightTower(R*Math.sin(a), R*Math.cos(a), glowTex); }   // realism pass: 3D steel towers
+  if(!PARK.photo && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.tgt && !PARK.fod && !PARK.polo3) for(const s of [-1,1]){ const a=s*24*Math.PI/180, R=fenceR(24)+75; realLightTower(R*Math.sin(a), R*Math.cos(a), glowTex); }   // realism pass: 3D steel towers
 
   // ball, its shadow and a short trail
   ball=new THREE.Mesh(new THREE.SphereGeometry(0.55,32,24), new THREE.MeshBasicMaterial({map:(()=>{   /* DW 2026-11-19: Dudley Thunder ZN Stadium ball drawn from DW's own video: curved two-piece seam, raised blue stitching, real printing (USSSA side kept for now; DW decides later) */
@@ -6267,6 +6466,12 @@ function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
   if(kind==='grass'){ const g=Math.min(1,Math.max(0.15,(vel||10)/35)); tone(78,0.13,0.16*g,'sine',46); tone(140,0.05,0.05*g,'triangle',90); hiss(0.07,0.09*g,'lowpass',520,0.5); hiss(0.03,0.025*g,'bandpass',1700,0.8); return; }   /* surfsnd: a very slight, soft thump on the grass */
   if(kind==='mesh'){ hiss(0.32,0.55*ms,'bandpass',2300,0.7); hiss(0.18,0.35*ms,'highpass',5200,0.6); tone(110,0.16,0.28*ms,'sine',60); tone(1900,0.05,0.05*ms,'square',1500); return; }   /* net: a soft swish and rattle */
   if(kind==='fence'){ tone(95,0.28,0.55*ms,'sine',48); tone(160,0.12,0.18*ms,'triangle',90); tone(240,0.14,0.42*ms,'sine',150); tone(380,0.08,0.22*ms,'triangle',240); hiss(0.16,0.5*ms,'lowpass',900,0.6); hiss(0.06,0.18*ms,'bandpass',1400,1.2); }          /* soft, padded thump */
+  else if(kind==='lvwood'){   /* lv 2026-12-21 (DW "just make a ball hitting wood sound"): a softball smacking a plywood wall: sharp slap, low hollow panel boom, a little rattle; 5 versions played in turn */
+    const V=[[150,2.31,2600,0.22,1],[168,2.18,3100,0.18,0.8],[134,2.47,2300,0.26,1.15],[184,2.05,2900,0.16,0.7],[158,2.6,2450,0.2,0.95]][(window.__lvWoodN=((window.__lvWoodN|0)+1)%5)], [f0,k2,fc,dk,rt]=V; out.gain.value=0.9;   // loud but not clipping
+    hiss(0.035,0.9*ms,'bandpass',fc,1.1); hiss(0.012,0.6*ms,'highpass',4500,0.7);                         // the slap of the ball on the boards
+    tone(f0,dk,0.75*ms,'sine',f0*0.82); tone(f0*k2,dk*0.55,0.32*ms,'triangle',f0*k2*0.9); tone(f0*3.9,dk*0.3,0.12*ms,'sine');   // the panel's hollow boom
+    hiss(dk*0.9,0.35*ms,'bandpass',f0*1.6,1.6); hiss(0.09*rt,0.12*ms*rt,'bandpass',900,3);               // body of the wall, a short rattle of the panel
+  }
   else if(kind==='wood'){ tone(210,0.16,0.35*ms,'triangle',180); tone(420,0.09,0.22*ms,'sine'); tone(690,0.06,0.12*ms,'sine'); hiss(0.07,0.45*ms,'bandpass',1100,2.2); }                 /* hollow wooden knock */
   else if(kind==='pole'){ for(const [f,v,d] of [[1870,0.22,1.6],[2930,0.14,1.1],[4410,0.08,0.7],[960,0.06,0.9]]) tone(f,d,v*ms,'sine'); hiss(0.02,0.25*ms,'highpass',3000,0.7); }   /* metal pole: ting */
   else if(kind==='board'){ tone(120,0.22,0.4*ms,'sine',70); tone(620,0.35,0.12*ms,'square',540); tone(1330,0.25,0.06*ms,'sine'); hiss(0.12,0.4*ms,'bandpass',2200,1.4);              /* clang off the board's metal and plastic face, a little rattle */
@@ -6324,7 +6529,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     // fence: only between the poles
     if(!noFence && !hr && !grd && !wall && Math.abs(a)<=45 && r>=fenceR(a)){
       if(hf>fenceH(a)){ if(landed) grd=true; else hr=true; }     // over on a bounce = ground-rule double
-      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0, a}; impacts.push({t,kind:(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
+      else { wall=true; wallAt={dist:fenceR(a), h:hf, t, bounced:bounces>0, a}; impacts.push({t,kind:PARK.lv?'lvwood':(/^fen/.test(PARK_ID)||PARK.ct||PARK.aub3)?'wood':(PARK.hardWall&&PARK.hardWall(a))?'concrete':'fence',v:Math.hypot(v[0],v[1],v[2])}); const nx=xf/r, ny=yf/r, dot=v[0]*nx+v[2]*ny;
         /* DW 2026-11-18: caroms. The harder it hits, the more it kicks back; at the base of the wall it nearly always shoots away, often at an odd angle.
            A hard wall (Fenway's left field wall) gives more bounce than padding. */
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
@@ -6333,7 +6538,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
         v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; if(PARK.tok||PARK.mai){ try{ wallAt.sign=PARK.tok?tokWallBanner(a,hf):maiWallBanner(a,hf); }catch(e){} }   /* tok3 2026-12-21 (DW): which banner it hit */ q[0]=p[0]; q[2]=p[2]; }
     }
     // DW: a home run that hits the batter's eye drops straight down behind the fence
-    if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
+    if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
     /* DW: a ball that hits a foul pole (on the fence line, 45 ft tall) rings it and is a home run */
     if(!noFence && !poleHit && !foul && hf>FENCE_H*0.0 && hf<=(PARK.poleTop||45) && r>=150 && r<=440){   /* polesnd 2026-12-16: pole check at every park's line length (was 300-345 ft only, so Lasorda's 205 ft poles never rang) */ for(const sg of [-1,1]){ const PL=sg<0?PARK.LF:PARK.RF, px=sg*PL*Math.SQRT1_2, py=PL*Math.SQRT1_2;
         if(Math.hypot(xf-px,yf-py)<=0.6+0.16){ poleHit=true; if(!landed && hf>fenceH(sg*45)) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const nx=(xf-px), ny=(yf-py), nn=Math.hypot(nx,ny)||1, dot=(v[0]*nx+v[2]*ny)/nn, vh=Math.hypot(v[0],v[2])||1, edge=Math.abs(dot)/vh<0.5;   /* DW 2026-11-24 */
@@ -6345,7 +6550,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     /* tok3 2026-12-21: a ball that reaches the Tokyo Dome roof thuds off the fabric and drops (it stays in play, like the real ground rule) */
     if(PARK.tok && !roofHit && v[1]>0 && hf>=TOK.roofAt(xf,yf)-0.3){ roofHit=true; impacts.push({t,kind:'fence',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.45, -Math.abs(v[1])*0.2, v[2]*0.45]; q[1]=p[1]; }
     /* DW: and one that reaches the video board clangs off its face and drops */
-    if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.tgt){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
+    if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.tgt){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
       if(along>=VB.r-0.3 && Math.abs(lat-lat0)<=VB.W/2+1 && hf>=-1 && hf<=VB.bottom+VB.H+2.8+VB.W*0.115){ boardHit=true; impacts.push({t,kind:hf>=VB.bottom-1?'glass':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.15, Math.min(v[1],0)*0.3, v[2]*-0.08]; q[0]=p[0]; q[2]=p[2]; } }
     if(q[1]<=0.12){
       if(!landed){ landed={x:xf,y:yf,t, dist:Math.hypot(xf,yf)}; foul = Math.abs(a)>45 && Math.hypot(xf,yf)*Math.sin((Math.abs(a)-45)*Math.PI/180)>0.34+0.16; if(foul){ let ok=true; try{ ok=foulRoom({x:xf,y:yf}); }catch(e){} landed.fb=ok?(rng()<0.5?1:2):0; } }   /* DW 2026-11-22: a foul bounces once or twice before it's dead */
@@ -6457,7 +6662,7 @@ addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||
 function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   if(PARK.dome){ opts.wMph=0; WIND.mph=0; }   /* dome 2026-12-20: no wind under the roof, whatever the lobby sends */
-  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
+  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
   try{ const fl=flight; if((window.__derbyOn||window.__bpOn) && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } fl.__tc=tc; try{ window.__brHR&&window.__brHR(fl,tc); }catch(e){}   /* brodie 2026-12-07: live HR call */ const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), window.__dbCheerMs?window.__dbCheerMs(fl.samples,tc,L):Math.max(700,((tc!=null?tc:L.t)-1.2)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
   window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
   ball.visible=true; ballShadow.visible=true; showResult(null);
@@ -6663,7 +6868,7 @@ window.FIELD3D = { clearHrBalls, defTags, setPractice, practiceOn:()=>DEF.on, se
 /* formats 2026-12-20 (DW, Timed rounds): the same flight as hit() (fences, walls, screens, hills), worked out at once with nothing drawn */
 window.FIELD3D.quick=function(ev,la,spray,opts={}){ opts=Object.assign({},opts); if(PARK.dome){ opts.wMph=0; }
   const fl=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); fl.bspin=+(opts&&opts.spin)||0;
-  try{ chStop(fl); }catch(e){} try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3) f65Stop(fl); }catch(e){} try{ if(PARK.aub3) aubStop(fl); }catch(e){}
+  try{ chStop(fl); }catch(e){} try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(fl); }catch(e){} try{ if(PARK.aub3) aubStop(fl); }catch(e){}
   try{ lScreen(!!window.__derbyOn); lsStop(fl); }catch(e){} try{ hillBounce(fl); }catch(e){} try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(fl); }catch(e){}
   window.__lastFl=fl; return Object.assign(summary(fl),{fl}); };
 if(EMBED){ document.querySelector('.hud').style.display='none'; document.getElementById('stats').style.display='none'; }
@@ -6898,7 +7103,7 @@ if(EMBED){
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
-    try{ if(!board && (PARK.swe||PARK.mai) && (PARK.mai?MAI:SWE).board && (PARK.mai?MAI:SWE).board.face){ const m=(PARK.mai?MAI:SWE).board.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* sweovl 2026-12-20: Softball World's whole board, so the batter screen draws it live over the still */
+    try{ if(!board && (PARK.swe||PARK.mai||PARK.lv) && (PARK.lv?LV.brd:(PARK.mai?MAI:SWE).board) && (PARK.lv?LV.brd:(PARK.mai?MAI:SWE).board).face){ const m=(PARK.lv?LV.brd:(PARK.mai?MAI:SWE).board).face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* sweovl 2026-12-20: Softball World's whole board, so the batter screen draws it live over the still */
     let bfl=null; try{ if(PARK.swe && board){ bfl=[]; for(let a=-46;a<=46;a+=1){ const [x,y]=f65P(a,SWE.R(a)), w=W(x,y,fenceH(a)); w.project(camera); if(w.z<1) bfl.push([(w.x+1)/2*o.w,(1-w.y)/2*o.h]); } if(bfl.length<2) bfl=null; } }catch(e){ bfl=null; }   /* swefence 2026-12-21 (DW "the scoreboard looks like it's in front of the home run fence"): the fence top line in the still, so the live board is drawn only above it */
     let fodq=null; try{ if(PARK.fod && FOD.cv && FOD.cv.face){ const m=FOD.cv.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; fodq=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* fodovl 2026-12-21 (DW "make the scoreboard in right center actually work"): where the Dreams scoreboard sits in the still, so the batter screen draws it live */
     let frP=null; try{ if(window.__frProj) frP=window.__frProj(camera,o.w,o.h); }catch(e){}   /* finalround: where the stands' lights sit in this picture */
