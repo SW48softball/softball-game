@@ -322,7 +322,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by && !modName(e.hostName)) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + (e.by && e.host !== e.by ? ' (took over)' : '') + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
@@ -524,7 +524,7 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
 /* DW 12-21: "Don't show anyone as host unless they made the tournament or a mod takes over" */
 const modName = n => !!(MODS[ukey(n || '')] || /^dw$/i.test(n || ''));
 function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by && ev.host !== ev.by;
-  if (took && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
+  if (took && cfg.modTook && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
   if (ev.hourly || cfg.autoHost || took) return 'Host: Automatic';
   return 'Host: ' + esc(ev.hostName); }
 function rulesHtml(cfg, ev, sos) {
@@ -741,9 +741,9 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); console.log('took over as host');
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
-    if (!byOwner && !amMod()) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
+    if (!byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "Only when a moderator clicks the takeover hosting should hosting be transferred": an automatic takeover (mods' browsers too) is silent and stays Automatic */   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
     else await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
-    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null }).catch(() => { });
+    if (byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: null, modTook: true }).catch(() => { });
     { const st = (cur && cur.data || {}).state || {}; if (!byOwner && st.mac && cur && cur.eid === eid) await macAbandon('the host left'); }   /* DW 12-17: a host who leaves during the Macenko Challenge no longer leaves the event stuck */
   } catch (e) { console.warn('host takeover', e && e.message); if (byOwner) alert('Could not take over: ' + (e && e.message || e) + '. The new database rules may not be published yet.'); } }
 /* DW 2026-12-17: the Macenko Challenge never holds an event forever. If the host (who hits as Macenko) leaves, the challenge ends unfinished
@@ -2103,8 +2103,9 @@ let lChatAll = [], lChatKey = '';
 function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lChatAll.filter(m => (!m.at || m.at >= cut) && !/^📣 Come join my event/.test(m.t || '')), k = cut + '|' + c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',');   /* DW 2026-12-16: with 60 messages loaded a new one kept the count at 60, so it never showed */ const slot = Math.floor(Date.now() / 1800e3); const hkK = (typeof HR100K !== 'undefined' && HR100K && HR100K.at) || 0; const hrN = hrNotices(cut); if (k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join() === lChatKey) return; lChatKey = k + '|' + slot + '|' + hkK + '|' + hrN.map(x => x.at + x.name).join();
   /* DW 2026-12-18: "Periodically put in the chat the reminder about the 9 PM eastern OFFICIAL DW Derby every day": a reminder line after every 15 messages or 30 minutes of chat, and at the bottom when the last one is 30+ minutes old */
   const hk = hr100kLine(), hkAt = hk ? Number(HR100K.at) : 0; let hkSlot = -1; const hkHtml = () => '<div class="offRem">' + esc(hk) + '</div>';   /* DW 12-19: the 100,000th home run, once every half hour for the rest of the day */
-  let html = '', n = 0, lastAt = 0, remSlot = -1; for (const m of c) { const at = m.at || Date.now(); while (hrN.length && hrN[0].at <= at) html += hrN.shift().html; if (hk && at >= hkAt && Math.floor(at / 1800e3) > hkSlot) { html += hkHtml(); hkSlot = Math.floor(at / 1800e3); } if (Math.floor(at / 7200e3) > remSlot) { html += offRemLine(); remSlot = Math.floor(at / 7200e3); } html += chatLine(m); n++; }   /* DW 12-19: the 9 PM Official reminder once every 2 hours */
+  let html = '', n = 0, lastAt = 0, remSlot = -1, shSlot = -1; for (const m of c) { const at = m.at || Date.now(); while (hrN.length && hrN[0].at <= at) html += hrN.shift().html; if (hk && at >= hkAt && Math.floor(at / 1800e3) > hkSlot) { html += hkHtml(); hkSlot = Math.floor(at / 1800e3); } if (Math.floor(at / 7200e3) > remSlot) { html += offRemLine(); remSlot = Math.floor(at / 7200e3); } if (Math.floor(at / 14400e3) > shSlot) { if (shSlot >= 0) html += shareLine(); shSlot = Math.floor(at / 14400e3); } html += chatLine(m); n++; }   /* DW 12-19: the 9 PM Official reminder once every 2 hours */
   if (Math.floor(Date.now() / 7200e3) > remSlot) html += offRemLine();
+  if (Math.floor(Date.now() / 14400e3) > shSlot) html += shareLine();
   while (hrN.length) html += hrN.shift().html;
   if (hk && Math.floor(Date.now() / 1800e3) > hkSlot) html += hkHtml();
   const lc = $('lChat'), atEnd = !lc.dataset.drawn || lc.scrollHeight - lc.scrollTop - lc.clientHeight < 80; lc.innerHTML = html; lc.dataset.drawn = '1'; if (atEnd) lc.scrollTop = 1e6; }   /* a day of chat: someone scrolled up reading older lines is not pulled back down */
@@ -2113,6 +2114,9 @@ function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lCh
 function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T = Math.ceil((Math.max(cut, now - 3 * 3600e3) + 600e3) / 3600e3) * 3600e3; T - 600e3 <= now; T += 3600e3) { const p = hrPlanFor(T); if (!p) continue;
     const off = hrCfg().off, so = (hrCfg().open | 0) || 5, tt = hrClock(T), st = hrClock(T - so * 60e3).replace(' Eastern', '');
     out.push({ at: T - 600e3, name: p.name, html: '<div class="offRem">⏰ <b>' + esc(p.name) + '</b> starts at <b>' + tt + '</b> (sign-ups open at ' + st + ' under Events). ' + (off ? 'It is an <b>OFFICIAL</b> derby: it counts for your <b>Official rating</b>. It is <b>not</b> a Championship qualifier (only the 9 PM nightly Official qualifies).' : 'It counts for your unofficial rating.') + '</div>' }); } } catch (e) { } return out; }
+/* DW 12-21: "make this into a chat you post once every 4 hours" (his share message). Shown in everyone's chat as a DW line every 4 hours; the user count is live. */
+function shareLine() { const n = SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') : '6,500+';
+  return chatLine({ n: 'DW', t: '📣 We are at ' + n + ' registered users. Please share with your teams, friends, family, and social media. First time you register always type the url into the browser (Edge browser). Edge browser works best. If on iPhone or smartphone type the url into the browser and save to home screen to see full screen.' }).replace('<div>', '<div class="shareRem">'); }
 function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
   return '<div class="offRem">🏆 <b>Reminder:</b> the OFFICIAL DW Derby is every night at <b>9 PM Eastern</b>. ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
@@ -3673,7 +3677,7 @@ async function hrSlotSave(name, hitters, pitches, setup) {
    but that player gets no host buttons (start, end round, edit, delete, kick/mute) and the event shows "Host: Automatic".
    The owner and moderators use "Take over hosting (moderator)" and then run it with the normal host buttons. */
 const autoEv = () => !!(cur && cur.ev && (cur.ev.hourly || (((cur.data || {}).config || {}).autoHost)));   /* DW 12-21: hourly, or a running event a player took over */
-function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !amMod()); } catch (e) { return false; } }
+function hrAutoHost() { try { return !!(cur && autoEv() && cur.ev.host === me.uid && !(((cur.data || {}).config || {}).modTook)); } catch (e) { return false; } }
 __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.toggle('hrAuto', on);
   if (!document.getElementById('hrAutoCss')) { const cs = document.createElement('style'); cs.id = 'hrAutoCss'; cs.textContent = 'html.hrAuto #hostBar,html.hrAuto #mResGo,html.hrAuto #evReopen,html.hrAuto .hostOnly,html.hrAuto #dAuto,html.hrAuto #dCancel{display:none!important}'; document.head.appendChild(cs); }
 }, 1000);   /* moderators and the owner already get "Take over hosting (moderator)" (ownerTake) on every event page */
