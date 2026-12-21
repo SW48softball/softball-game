@@ -5150,7 +5150,11 @@ PG.col=a=>{ const C=PG.cols; if(!C||!C.length) return null; const k=(a-C[0][0])/
 PG.hAt=(c,row)=>c[3]*(1-row/c[2]);    // height (ft) on the picture's surface of picture row (0-1) in that column
 async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x101310); }catch(e){}
-  const GR=((PKD()||{}).pj||{}).grid; if(GR){ PG.lean=GR.lean; PG.flag=GR.flag; }
+  const GR=((PKD()||{}).pj||{}).grid; if(GR){ PG.lean=GR.lean; PG.flag=GR.flag; PG.eye=GR.eye||null; }
+  if(PG.eye){   /* DW 12-21 "the middle thing needs to be a batters eye so we can see the ball": flat dark green over the clubhouse front */
+    const E=PG.eye, pos=[], idx=[], N=24; for(let k=0;k<=N;k++){ const a=E.a0+(E.a1-E.a0)*k/N, th=a*Math.PI/180, r=PG.R(a)+PG.off+0.25; pos.push(r*Math.sin(th),0,-r*Math.cos(th), r*Math.sin(th),E.h,-r*Math.cos(th)); if(k<N){ const b=k*2; idx.push(b,b+2,b+1, b+1,b+2,b+3); } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
+    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0b1a10,side:THREE.DoubleSide,fog:false}))); }
   if(GR){ const tex=await loadTex(PKD().photo), pos=[], uv=[], idx=[], NR=GR.H[0].length;   /* DW 12-21 "stands look warped": a grid laid out so the field view shows his picture straight and unbent */
     GR.A.forEach((a,k)=>{ const th=a*Math.PI/180; for(let j=0;j<NR;j++){ const h=GR.H[k][j], r=PG.rA(a)+PG.lean*Math.max(h,0); pos.push(r*Math.sin(th),h,-r*Math.cos(th)); uv.push(GR.U[k][j],GR.V[k][j]);
       if(k<GR.A.length-1 && j<NR-1){ const b=k*NR+j; idx.push(b,b+NR,b+1, b+1,b+NR,b+NR+1); } } });
@@ -5173,7 +5177,7 @@ async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
 function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+0.8), top=PG.flag?PG.flag[1]:PG.hAt(c,35/414), base=PG.flag?PG.flag[0]:PG.hAt(c,80/414);
   f65Ob(x,y,base,top,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:top, noPole:false}; }
 /* which part of the picture a ball meets */
-function poloWhat(c,h){ const x=c[1]*740; if(Math.abs(x-372)<27) return 'the clubhouse'; if(x>285 && x<460) return 'the bleachers'; return h>c[4]*0.5?'the upper deck':'the lower deck'; }
+function poloWhat(c,h){ const x=c[1]*740; if(PG.eye && c[0]>=PG.eye.a0 && c[0]<=PG.eye.a1 && h<=PG.eye.h) return "the batter's eye"; if(Math.abs(x-372)<27) return 'the clubhouse'; if(x>285 && x<460) return 'the bleachers'; return h>c[4]*0.5?'the upper deck':'the lower deck'; }
 function poloCleared(path){ if(!path||path.length<2||!PG.cols) return null; let prev=null;
   for(const q of path){ const a=Math.atan2(q[0],q[1])*180/Math.PI, d=Math.hypot(q[0],q[1])-PG.rA(a); if(prev && prev.d<0 && d>=0 && Math.abs(a)<=45){ const c=PG.col(a); if(c && q[2]>c[4] && poloWhat(c,q[2])!=='the clubhouse') return 'the roof'; } prev={d}; }
   return null; }
@@ -5184,7 +5188,7 @@ function poloGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
     if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-PG.rA(aA), dB=rB-PG.rA(aB);
     if(PG.cols && dA<0 && dB>=0 && Math.abs(aB)<=50){ const f=-dA/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f, a=aA+(aB-aA)*f, c=PG.col(a);
-      if(c && h<=c[4]){ const w=poloWhat(c,h); if(w==='the clubhouse') return noObs?lerp(f,w):hit(f,w,'concrete'); return lerp(f,w); } }
+      if(c && h<=c[4]){ const w=poloWhat(c,h); if(w==='the clubhouse' || w==="the batter's eye") return noObs?lerp(f,w):hit(f,w,w==='the clubhouse'?'concrete':'wood'); return lerp(f,w); } }
     if(PG.cols && dB>0 && Math.abs(aB)<=50){ const c=PG.col(aB);   // the stands lean back: under their slope = in the seats
       if(c && dB<=PG.lean*c[4] && B.h<=dB/PG.lean) return lerp(1,poloWhat(c,B.h)); }
     if(dB>0 && B.h<=0.5 && Math.abs(aB)<=50) return lerp(1,'the street');
