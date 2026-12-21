@@ -300,7 +300,7 @@ setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') 
   if (busy || (!row && !onTip) || !v || v.classList.contains('hide') || v.offsetParent === null || (row && evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
 function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
   { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
-    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running');
+    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
     hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
     if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
