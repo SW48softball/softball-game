@@ -589,7 +589,7 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 </script>
 <script>window.__ldp&&__ldp(4)</script><script>if(window.__BALL_HC){ window.BALL_TEX_URL=__BALL_HC.tex; window.BALL_SPIN_URL=__BALL_HC.spin; window.BALL_SPIN.src=__BALL_HC.spin; }</script>
 <script>window.__ldp&&__ldp(4)</script><script src="js/gl2d.js?h=bea9c8be96"></script><script src="media/batter-screen.js?h=3b384814c6"></script><script src="media/turf-colours.js?h=3e79256fc2"></script><script src="media/champ-ads.js?h=fa75b6037e"></script><script src="js/batter-screen.js?h=7b88d84367"></script>
-<script>window.__ldp&&__ldp(50)</script><script src="media/field3d.js?h=07665eeef5"></script><script>/* phonever: smaller 3D park ground pictures on phones */ if(window.__PH('media/field3d.js')!=='media/field3d.js') document.write('<script src="phone/media/field3d.js'+window.__AV('phone/media/field3d.js')+'"><\/script>');</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/field3d.js?h=0b11d588b5"></script><script src="js/final-round.js?h=da10c3e6c7"></script>
+<script>window.__ldp&&__ldp(50)</script><script src="media/field3d.js?h=07665eeef5"></script><script>/* phonever: smaller 3D park ground pictures on phones */ if(window.__PH('media/field3d.js')!=='media/field3d.js') document.write('<script src="phone/media/field3d.js'+window.__AV('phone/media/field3d.js')+'"><\/script>');</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/field3d.js?h=20ced026a0"></script><script src="js/final-round.js?h=da10c3e6c7"></script>
 <script>window.__ldp&&__ldp(90)</script><script src="lib/GLTFLoader.js?h=f90d81aad7"></script>
 <script src="js/record-autodef.js?h=d4defeaa10"></script>
 <style>/* menuGroups_2026-11-22 */
@@ -738,7 +738,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=24f5bd863e"></script>
-<script src="js/padnav.js?h=e62d785451"></script><script src="js/sandbox-derby-ui.js?h=418f7c092e"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=f848d24f58"></script><script src="js/announcer-volume.js?h=8059c5555a"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=e62d785451"></script><script src="js/sandbox-derby-ui.js?h=19ad1d1cf5"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=f848d24f58"></script><script src="js/announcer-volume.js?h=8059c5555a"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
@@ -777,7 +777,7 @@ header #annVolTop{padding:2px 6px!important;gap:6px!important;font-size:12px!imp
 header #annVolTop input[type=range]{width:64px!important}
 #stage.fitH{justify-self:center;margin-left:auto;margin-right:auto;width:100%}
 </style>
-<script src="js/fitbar.js?h=58355c5b42"></script><script src="js/phone-ui.js?h=a898d332f0"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
+<script src="js/fitbar.js?h=58355c5b42"></script><script src="js/phone-ui.js?h=c9a32317f8"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
    The lobby's lobby/phoneturn.js (lobby thread) then writes the score row, runs the turn clock and takes the player back. It sets window.__phTurnOwnsExit.
    Fallback: if that script is missing, "Close game" still goes back to the lobby. */
 (function(){ var q=location.search; if(!/[?&]mpTop=1/.test(q)) return; var v=(q.match(/[?&]ptv=([\w-]+)/)||[])[1]||Date.now().toString(36);
