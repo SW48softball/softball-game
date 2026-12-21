@@ -5950,6 +5950,7 @@ function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    HOME / GUEST scoreboard). A tall black net on poles runs above the top of the walls all the way round: a ball into it drops straight down behind the wall.
    A ball onto the slope or off the back wall bounces like wood and can come back onto the field (it is a home run either way, decided at the 9 ft wall).
    Light poles, palms and desert trees, the brick buildings past right field, the mountains far off past center. Day (lv) and night (lv2). Our own signs only. ==== */
+/* lv v757: re-shipped so the CDN gets a fresh hash */
 const LV={ mA:-15.5, mH:25, dep:24, net:82, cA:3, rA:20.5, board:{a:11.5, W:44, H:19.5, h0:27.5}, poles:[[-31,58],[-7,66],[15,64],[37,54]] };
 LV.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 LV.top=a=>a<LV.cA?31:a<LV.rA?49:27;                    // back wall top: left center, the center block (scoreboard), right
