@@ -1204,7 +1204,8 @@ function __crackAt(rate){ const k=Math.round(rate*100); if(__crackRs[k]) return 
   const n=Math.max(1,Math.floor((b.length-1)/r)), o=__audioCtx.createBuffer(b.numberOfChannels,n,b.sampleRate);
   for(let c=0;c<b.numberOfChannels;c++){ const x=b.getChannelData(c), y=o.getChannelData(c), L=x.length;
     for(let i=0;i<n;i++){ const t=i*r, j=t|0, f=t-j, x0=x[j>0?j-1:0], x1=x[j], x2=x[j+1<L?j+1:L-1], x3=x[j+2<L?j+2:L-1];
-      y[i]=x1+0.5*f*(x2-x0+f*(2*x0-5*x1+4*x2-x3+f*(3*(x1-x2)+x3-x0))); } }
+      y[i]=x1+0.5*f*(x2-x0+f*(2*x0-5*x1+4*x2-x3+f*(3*(x1-x2)+x3-x0))); }
+    const fi=Math.min(n,Math.round(b.sampleRate*0.002)), fo=Math.min(n,Math.round(b.sampleRate*0.012)); for(let i=0;i<fi;i++) y[i]*=i/fi; for(let i=0;i<fo;i++) y[n-1-i]*=i/fo; }   /* 2 ms fade in, 12 ms fade out: no click at either end */
   return (__crackRs[k]=o); }
 function playCrack(q){
   if(__crackBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume();
