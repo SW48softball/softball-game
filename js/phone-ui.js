@@ -9,8 +9,10 @@
   st.textContent='html.phoneUI #annVolTop, html.phoneUI #liteTop{display:none!important}'
    +'html.phoneUI.derbyOn #derbyHud{display:none!important}'
    +'html.phoneUI.derbyOn #touch{display:none!important}'
-   +'html.phoneUI #windChip{transform:scale(.85);transform-origin:top right}'
    +'#phHud{position:fixed;z-index:60;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:8px;align-items:center;font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;pointer-events:none}'
+   +'#phHud{flex-direction:column;align-items:flex-end;gap:5px}#phHud .phRow{display:flex;gap:8px;align-items:center}'
+   +'html.phoneUI #phHud #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
+   +'html.phoneUI #phHud #windChip .warr{margin-right:3px}'
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
    +'#phPause{pointer-events:auto;all:unset;cursor:pointer;background:rgba(8,14,24,.72);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.05em;pointer-events:auto}'
@@ -43,7 +45,7 @@
   function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap to play · drag to move'; }catch(e){} }
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
-    hud.innerHTML='<div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button>';
+    hud.innerHTML='<div class="phRow"><div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button></div>';
     document.body.appendChild(hud);
     /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
@@ -58,6 +60,9 @@
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
+      /* phwind 2026-12-21 (DW: "on a phone this wind and info should be somewhere not in the way"): the wind / weather / ball line leaves the
+         top right of the picture (where fly balls go) and sits small, right above Points / Pitches / Pause in the bottom right */
+      var wc=document.getElementById('windChip'); if(wc && wc.parentNode!==hud){ hud.insertBefore(wc,hud.firstChild); wc.style.marginTop=''; }
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
