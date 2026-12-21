@@ -5377,7 +5377,7 @@ function fodScoreDraw(d){ const B=FOD.cv; if(!B) return; const g=B.g, Wc=B.c.wid
     for(let k=0;k<9;k++) plate(IX(k),y,p*2.2,p*3,t.inn[k]); [t.r,t.h,t.hr].forEach((v,j)=>plate(RX[j],y,p*3.2,p*3,v)); });
   const yC=p*17.6; [['BALL',d?d.b|0:0,p*12],['STRIKE',d?d.s|0:0,p*24],['OUT',d?d.o|0:0,p*36]].forEach(([tl,v,x])=>{ paint(tl,x-p*2.2,yC,p*1.5,null,'right'); plate(x+p*0.6,yC,p*2.2,p*2.8,dby?'':v); });
   g.fillStyle='#0e2619'; g.fillRect(p*0.8,Hc-p*4.2,Wc-p*1.6,p*3.4); ctFit(g,'SW48 on YouTube  \u2022  DWSlowpitch.com',Wc/2,Hc-p*2.5,Wc*0.9,p*2.2,'bold','#ffd23f');
-  B.t.needsUpdate=true; }
+  B.t.needsUpdate=true; B.n=(B.n|0)+1; }   /* fodovl: the batter screen redraws its copy when this count changes */
 function fodScoreboard(){ const S=FOD.board, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const [cx,cy]=f65P(S.a,FOD.R(S.a)+S.off), hc=S.h0+S.H/2, th=Math.atan2(cx,cy), ux=Math.cos(th), uy=-Math.sin(th), nx=Math.sin(th), ny=Math.cos(th);
   const face=new THREE.Mesh(new THREE.PlaneGeometry(S.W,S.H),new THREE.MeshLambertMaterial({map:t,emissive:0x0a0a0a})); face.position.copy(W(cx,cy,hc)); face.lookAt(W(cx-nx*10,cy-ny*10,hc)); scene.add(face);
@@ -5385,7 +5385,7 @@ function fodScoreboard(){ const S=FOD.board, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=
   const cap=new THREE.Mesh(new THREE.BoxGeometry(S.W+3,1.2,4),new THREE.MeshLambertMaterial({color:0x1d2a22})); cap.position.copy(W(cx+nx*0.8,cy+ny*0.8,S.h0+S.H+0.9)); cap.lookAt(W(cx-nx*10,cy-ny*10,S.h0+S.H+0.9)); scene.add(cap);
   const post=new THREE.MeshLambertMaterial({color:0x2a2f2c}); for(const s of [-0.33,0.33]){ const px=cx+ux*s*S.W+nx*2, py=cy+uy*s*S.W+ny*2, m=new THREE.Mesh(new THREE.BoxGeometry(1.6,S.h0+S.H,1.6),post); m.position.copy(W(px,py,(S.h0+S.H)/2)); scene.add(m); f65Ob(px,py,0,S.h0,2,2,'metal','the scoreboard',{cyl:true}); }
   for(let k=0;k<8;k++){ const s=-0.5+(k+0.5)/8, px=cx+ux*s*S.W+nx, py=cy+uy*s*S.W+ny; f65Ob(px,py,S.h0-0.4,S.h0+S.H+1.6,S.W/8+1.2,3.4,'wood','the scoreboard'); }
-  FOD.cv={c,g,t}; fodScoreDraw(window.__LBD||null); }
+  FOD.cv={c,g,t,face}; window.__fodBoard=FOD.cv; fodScoreDraw(window.__LBD||null); }
 /* the white farmhouse with its porch, and the red barn, past right field */
 function fodFarm(){ aubHouse(42,40,46,34,22,'#f2f0ea',0x55585c,4141);
   { const a=52, [x,y]=f65P(a,FOD.R(a)+FOD.coff(a)+60), red=new THREE.MeshLambertMaterial({color:0x9a2a22}), wh=new THREE.MeshLambertMaterial({color:0xece8de}), rf=new THREE.MeshLambertMaterial({color:0x3e3f42});
@@ -6330,11 +6330,12 @@ if(EMBED){
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
     try{ if(!board && PARK.swe && SWE.board && SWE.board.face){ const m=SWE.board.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* sweovl 2026-12-20: Softball World's whole board, so the batter screen draws it live over the still */
+    let fodq=null; try{ if(PARK.fod && FOD.cv && FOD.cv.face){ const m=FOD.cv.face, P=m.geometry.parameters; m.updateMatrixWorld(true); const pj=(u,v)=>{ const w=m.localToWorld(new THREE.Vector3((u-0.5)*P.width,(0.5-v)*P.height,0)); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; fodq=[pj(0,0),pj(1,0),pj(1,1),pj(0,1)]; } }catch(e){}   /* fodovl 2026-12-21 (DW "make the scoreboard in right center actually work"): where the Dreams scoreboard sits in the still, so the batter screen draws it live */
     let frP=null; try{ if(window.__frProj) frP=window.__frProj(camera,o.w,o.h); }catch(e){}   /* finalround: where the stands' lights sit in this picture */
     window.__fixedCam=null; renderer.setPixelRatio(pr); camera.near=2; resize(); updateCamera(0);
     if(flag) flag.mesh.visible=fv!==false; FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=fon; if(f.sh) f.sh.visible=fon; });
     let zq=null; try{ if(CH.Z.length) zq={w:o.w,h:o.h,q:chZquads(camera,o.w,o.h)}; }catch(e){}
-    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq, fr:frP},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
+    parent.postMessage({f3d:'still', id:o.id, url, board, vb:board&&board.vb||null, zq, fr:frP, fodq},'*'); }catch(err){ window.__fixedCam=null; if(flag) flag.mesh.visible=true; } }
   __every(()=>{ if(ACTIVE) return; try{ parent.postMessage({f3d:'wind', mph:WIND.mph, dir:WIND.dir},'*'); }catch(e){} },500);   // quiet during a flight
 }
 
