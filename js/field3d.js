@@ -4436,7 +4436,7 @@ function houWall(){ if(R_.houw) return R_.houw; const c=rCanvas(512,512), g=c.ge
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x0a1414}); m.userData.panelFt=5; return R_.houw=m; }
 /* a picture laid along the wall (or any curve at R(a)+off), px per foot p */
-function houFace(a0,a1,off,h0,h1,draw,o){ o=o||{}; const L=ctArc(a0,a1,off), PX=Math.min(o.px||32,4096/L), Wc=Math.max(16,Math.round(L*PX)), Hc=Math.max(8,Math.round((h1-h0)*PX)), c=rCanvas(Wc,Hc), g=c.getContext('2d');
+function houFace(a0,a1,off,h0,h1,draw,o){ o=o||{}; const L=ctArc(a0,a1,off), PX=Math.min(o.px||32,(o.maxW||4096)/L), Wc=Math.max(16,Math.round(L*PX)), Hc=Math.max(8,Math.round((h1-h0)*PX)), c=rCanvas(Wc,Hc), g=c.getContext('2d');
   const sOf=a=>ctArc(a0,a,off)*PX; draw(g,Wc,Hc,PX,sOf);
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=o.basic?new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,polygonOffset:!!o.po,polygonOffsetFactor:-3,polygonOffsetUnits:-3}):new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:o.emi!=null?o.emi:0.3,side:THREE.DoubleSide,polygonOffset:!!o.po,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
@@ -4961,11 +4961,13 @@ const TEAM_BAN=[
   ['envy','#ffffff','#f2c230','','', 'the Envy banner'],
   ['','#1d6fe0','#ffffff','PLAY FREE \u00b7 DWSlowpitch.com','#ffffff','the Play Free banner']];
 const TEAM_BAN_IM={};
+/* sharper banners (DW 12-21 "really blurry"): wider pictures on computers with Full graphics; phones and Light graphics keep 4096 */
+function teamBanMaxW(){ try{ if(window.__phone || (window.__gfxLevel && window.__gfxLevel()>0)) return 4096; return Math.min(8192, renderer.capabilities.maxTextureSize||4096); }catch(e){ return 4096; } }
 function teamBanSrc(k){ const M=window.__MEDIA||{}; return k==='sbc'?M.chad_sbc:k==='sw48'?(M.chad_sw48||(window.__CH_LOGOS||{}).sw48):((window.__CH_LOGOS||{})[k]||(typeof TEAM_LOGO_SRC!=='undefined'&&TEAM_LOGO_SRC[k])||null); }
 function teamBansReady(){ return Promise.all(TEAM_BAN.map(([k])=>{ if(!k||TEAM_BAN_IM[k]) return null; const src=teamBanSrc(k); if(!src) return null; const im=new Image(); im.src=src; return im.decode().then(()=>{ TEAM_BAN_IM[k]=im; }).catch(()=>{}); })); }
 /* one banner: team colour, a trim stripe top and bottom with a thin white pinstripe, the logo as big as fits, the words beside it on a wide banner */
 function teamBan(g,x,y,w,h,k,p){ const B=TEAM_BAN[((k%TEAM_BAN.length)+TEAM_BAN.length)%TEAM_BAN.length], [key,bg,trim,txt,fg]=B, im=key&&TEAM_BAN_IM[key];
-  g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip();
+  g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
   g.fillStyle=bg; g.fillRect(x,y,w,h);
   const tb=Math.max(1.5,h*0.075); g.fillStyle=trim; g.fillRect(x,y,w,tb); g.fillRect(x,y+h-tb,w,tb);
   g.fillStyle=/^#f/i.test(trim)?'rgba(0,0,0,.25)':'rgba(255,255,255,.85)'; g.fillRect(x,y+tb,w,Math.max(1,tb*0.22)); g.fillRect(x,y+h-tb-Math.max(1,tb*0.22),w,Math.max(1,tb*0.22));
@@ -5061,14 +5063,14 @@ async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[
   const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a});
   /* the wall */
   const RUNS=[[-45,-30,[[-43,PARK.LF]]],[-30,-10,[[-22.5,PARK.LC]]],[-10,10,[[0,PARK.CF]]],[10,30,[[22.5,PARK.RC]]],[30,45,[[43,PARK.RF]]]];
-  RUNS.forEach(([a0,a1,nums],k)=>houFace(a0,a1,-0.35,0.6,TOK.fH((a0+a1)/2)-0.35,tokWallFace(nums,17+k*7,a0,a1),{po:true,emi:0.3}));
+  RUNS.forEach(([a0,a1,nums],k)=>houFace(a0,a1,-0.35,0.6,TOK.fH((a0+a1)/2)-0.35,tokWallFace(nums,17+k*7,a0,a1),{po:true,emi:0.3,px:48,maxW:teamBanMaxW()}));
   /* the lower bowl all the way round, the center covered dark green */
   const eyeM=new THREE.MeshLambertMaterial({map:tokEyeTex(), side:THREE.DoubleSide, emissive:0x020805});
   for(const s of [-1,1]){ const A0=s<0?-TOK.aE:TOK.dA, A1=s<0?-TOK.dA:TOK.aE; houBank(A0,A1,0.5,TOK.lowD,TOK.lowH,s<0?crowd:crowd2,40); }
   houBank(-TOK.dA,TOK.dA,0.5,TOK.lowD,TOK.lowH,eyeM,14);
   ctStrip(-TOK.aE,TOK.aE,()=>0.5,a=>TOK.fH(a),a=>TOK.lowH(a,0.5),dark,60);
   /* rail signs on top of the bowl (dark green in the center, like the real one) */
-  for(const s of [-1,1]){ const A0=s<0?-TOK.aE:TOK.dA, A1=s<0?-TOK.dA:TOK.aE; houFace(A0,A1,TOK.fas,TOK.lowT(30)-0.2,TOK.fasT(30),tokRail(A0,A1,s<0?0:5),{px:16,emi:0.4,N:50}); }
+  for(const s of [-1,1]){ const A0=s<0?-TOK.aE:TOK.dA, A1=s<0?-TOK.dA:TOK.aE; houFace(A0,A1,TOK.fas,TOK.lowT(30)-0.2,TOK.fasT(30),tokRail(A0,A1,s<0?0:5),{px:32,emi:0.4,N:50,maxW:teamBanMaxW()}); }
   houFace(-TOK.dA,TOK.dA,TOK.fas,TOK.lowT(0)-0.2,TOK.fasT(0),(g,Wc,Hc,p)=>{ g.fillStyle='#0a2a1c'; g.fillRect(0,0,Wc,Hc); for(const f of [0.2,0.8]){ houBox(g,Wc*f-p*9,p*0.6,p*18,Hc-p*1.2,'#0b2416','#2e7a4c',p*0.2); ctFit(g,'DW\u2019S SLOWPITCH 27',Wc*f,Hc/2,p*15,Hc*0.5,'bold','#e8d24a'); } },{px:16,emi:0.35});
   torSign('fas',-TOK.dA,TOK.dA,0,5,'the Slowpitch 27 sign');
   /* walkway behind the rail, the band of boards, the upper facade, the light ring up to the roof */
@@ -5077,7 +5079,7 @@ async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[
   tokBoards();
   for(const [a0,a1] of [[-TOK.aE,TOK.adL[0]-0.4],[TOK.adR[1]+0.4,TOK.aE]]) houBank(a0,a1,TOK.brdOff+1.6,TOK.upOff,(a,d)=>TOK.brdH[0]-2+(d-TOK.brdOff)*0.2,crowd,8);
   for(const [a0,a1] of [[-TOK.aE,TOK.adL[0]-0.4],[TOK.adR[1]+0.4,TOK.aE]]) ctStrip(a0,a1,()=>TOK.upOff-0.5,()=>TOK.brdH[0]-2,()=>TOK.brdH[1]+2,new THREE.MeshBasicMaterial({map:tokCrowdTex(91),color:0xc8ccd6}),8);   // the upper seats in the corners
-  houFace(-TOK.aE,TOK.aE,TOK.upOff,TOK.brdH[1]+2,TOK.upTop,tokFacade(-TOK.aE,TOK.aE,2),{px:10,emi:0.45,N:90});
+  houFace(-TOK.aE,TOK.aE,TOK.upOff,TOK.brdH[1]+2,TOK.upTop,tokFacade(-TOK.aE,TOK.aE,2),{px:24,emi:0.45,N:90,maxW:teamBanMaxW()});
   ctStrip(-TOK.aE,TOK.aE,()=>TOK.ringOff,()=>TOK.upTop-1,a=>{ const [x,y]=f65P(a,TOK.R(a)+TOK.ringOff); return TOK.roofAt(x,y)+2; },tokRingMat(),60);
   houBank(-TOK.aE,TOK.aE,TOK.upOff,TOK.ringOff,()=>TOK.upTop,concrete,30);
   for(const a of [-40,-26,-12,0,12,26,40]){ const [x,y]=f65P(a,TOK.R(a)+TOK.ringOff-1.5); houLampBank(a,TOK.R(a)+TOK.ringOff-1.5,Math.min(TOK.roofAt(x,y)-10,TOK.upTop+14),glowTex); }
@@ -5795,9 +5797,9 @@ async function maiBuild(){ const r=mulberry(1904); await treesReady('grif'); MAI
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x9a958a); }catch(e){}
   const concrete=new THREE.MeshLambertMaterial({color:0xa9a59c, side:THREE.DoubleSide}), dark=new THREE.MeshLambertMaterial({color:0x22302c, side:THREE.DoubleSide});
   /* the wall: two rows of banners in left, plain green with 412 under the batter's eye, one row in right */
-  houFace(-45,MAI.eyA0,-0.35,0.6,16-0.35,maiWallFace(2,3,[[-42.5,315]],-45,MAI.eyA0),{po:true,emi:0.28});
+  houFace(-45,MAI.eyA0,-0.35,0.6,16-0.35,maiWallFace(2,3,[[-42.5,315]],-45,MAI.eyA0),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
   houFace(MAI.eyA0,MAI.eyA1,-0.35,0.6,8-0.35,maiWallFace(0,9,[[0.8,412]]),{po:true,emi:0.28});
-  houFace(MAI.eyA1,45,-0.35,0.6,8-0.35,maiWallFace(1,17,[[42.5,325]],MAI.eyA1,45),{po:true,emi:0.28});
+  houFace(MAI.eyA1,45,-0.35,0.6,8-0.35,maiWallFace(1,17,[[42.5,325]],MAI.eyA1,45),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
   /* the batter's eye: dark green boards, 40 ft */
   ctCurved(MAI.eyA0,MAI.eyA1,2.5,0,MAI.eyH,houFaceMat(()=>{ const c=rCanvas(512,256), g=c.getContext('2d'), q=mulberry(4); g.fillStyle='#24403c'; g.fillRect(0,0,512,256); for(let x=0;x<512;x+=16){ g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x,0,2,256); } for(let k=0;k<2500;k++){ g.fillStyle=`rgba(255,255,255,${q()*0.03})`; g.fillRect(q()*512,q()*256,2,2); } return c; }),12);
   ctStrip(MAI.eyA0,MAI.eyA1,()=>2.5,()=>MAI.eyH,()=>MAI.eyH+0.6,dark,12);
