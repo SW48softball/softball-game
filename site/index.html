@@ -55,6 +55,25 @@
 
 <div class="ticker" aria-label="Latest results"><span class="tLab">Latest winners</span><div class="tWrap"><div class="tRun" id="ticker">Loading the latest results…</div></div></div>
 
+<!-- Card of the day: the same cards as the lobby, a new one first every day (cards.js) -->
+<link rel="stylesheet" href="cards.css">
+<section class="dayCards" id="dayCards" aria-label="Card of the day">
+  <div class="wrap dcGrid">
+    <div class="dcStage">
+      <div id="dcMain"></div>
+      <button type="button" class="dcArr" id="dcPrev" title="Previous card" aria-label="Previous card">&lsaquo;</button>
+      <button type="button" class="dcArr" id="dcNext" title="Next card" aria-label="Next card">&rsaquo;</button>
+    </div>
+    <div class="dcSide">
+      <span class="tag" id="dcTag">Card of the day</span>
+      <h3 id="dcTitle"></h3>
+      <p>Straight from the lobby. A new card leads every day.</p>
+      <div id="dcDots"></div>
+    </div>
+  </div>
+</section>
+<script type="module" src="cards.js"></script>
+
 <section id="watch" class="band">
   <div class="wrap">
     <h2>Watch</h2>
