@@ -3802,3 +3802,17 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; dcWatchMine(); const loaded = DC.mineOk && DC.mineDay === P.day, took = !!(loaded && dcTook(DC.mine));
     b.classList.toggle('dcPulse', !!loaded && !took); b.classList.toggle('dcDone', took); b.textContent = took ? '📅 DAILY CHALLENGE ✓' : '📅 DAILY CHALLENGE'; };
   window.__dcSync = sync; __lbEvery(sync, 2000); setTimeout(sync, 1500); })();
+
+/* DW 12-21: "Can you make so just i (DW) can hover over a player username and see his full name and email?"
+   Owner only: usersPrivate/<uid> is readable only by owners in the database rules, so nobody else can get it even from the page. */
+(() => { const pv = {}, tip = document.createElement('div'); let curEl = null;
+  tip.id = 'ownTip'; tip.style.cssText = 'position:fixed;z-index:99999;display:none;pointer-events:none;background:#111c;border:1px solid #6cb6ff;border-radius:6px;padding:5px 8px;color:#fff;font-size:13px;line-height:1.35;max-width:320px;box-shadow:0 2px 8px #0008';
+  const put = (el, e) => { const v = pv[el.__ownU]; if (!v || curEl !== el) return; tip.innerHTML = v === 'none' ? '<i>No private info saved</i>' : '<b>' + esc(v.real || '(no real name)') + '</b><br>' + esc(v.email || '(no email)'); tip.style.display = 'block'; };
+  const pos = e => { tip.style.left = Math.min(innerWidth - 330, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; };
+  document.addEventListener('mouseover', async e => { if (!amOwner || window.__phOn || playing) return; const el = e.target && e.target.closest && e.target.closest('[data-u],[data-n]'); if (!el) return; if (!tip.isConnected) document.body.appendChild(tip);
+    curEl = el; pos(e); let u = el.getAttribute('data-u') || ''; if (!u) { const n = el.getAttribute('data-n') || ''; if (!n) return; try { u = (await get(ref(db, 'usernames/' + ukey(n)))).val() || ''; } catch (x) { } if (!u) return; }
+    el.__ownU = u; if (pv[u]) return put(el, e);
+    try { pv[u] = (await get(ref(db, 'usersPrivate/' + u))).val() || 'none'; } catch (x) { return; } put(el, e); }, true);
+  document.addEventListener('mousemove', e => { if (!curEl) return; const el = e.target && e.target.closest && e.target.closest('[data-u],[data-n]'); if (!el) { curEl = null; tip.style.display = 'none'; } else pos(e); }, true);   /* the chat redraws its lines, so hide on moving off any name, not on mouseout */
+  document.addEventListener('mouseleave', () => { curEl = null; tip.style.display = 'none'; });
+})();
