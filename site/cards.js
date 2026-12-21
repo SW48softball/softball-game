@@ -1,0 +1,67 @@
+/* dwslowpitch.com: the same cards as the lobby's banner spot (DW 12-21).
+   They come live from siteConfig/cards, the list DW keeps in the lobby's 🛡 Moderators panel > 📣 Lobby cards,
+   so a card he adds, turns off or dates there shows here too. Google ad cards are skipped (the website has its own ad spots).
+   The card shown first changes every day at midnight Eastern; the < > arrows and the small cards show the rest.
+   If the database can't be reached, the cards saved below show instead. */
+const $c = id => document.getElementById(id);
+const escC = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const okUrl = s => /^https:\/\/[^\s"'<>]+$/i.test(String(s || '').trim());
+const ytId = s => { s = String(s || '').trim(); if (/^[\w-]{11}$/.test(s)) return s; const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m ? m[1] : ''; };
+const LOBBY = 'https://play.dwslowpitch.com/lobby/';
+const SAVED = [   /* the lobby's cards on Dec 21 2026 */
+  { t: 'New fields', src: LOBBY + 'pics/new_fields_1221.webp', type: 'img', at: 1 },
+  { t: 'Full Game Feb 15', src: LOBBY + 'pics/full_game_feb15.webp', type: 'img', at: 2 },
+  { t: 'Daily Challenge', src: LOBBY + 'pics/daily_challenge.webp', type: 'img', at: 3 },
+  { t: 'Report a problem', src: LOBBY + 'pics/report_problem.webp', link: '#report', type: 'img', at: 4 },
+  { t: 'Suggestion box', src: LOBBY + 'pics/suggestion_box.webp', link: '#suggest', type: 'img', at: 5 },
+  { t: 'How to Play', src: LOBBY + 'pics/how_to_play.webp', link: 'https://www.youtube.com/watch?v=E7IXsQeF49s', type: 'img', at: 6 },
+  { t: 'iPhone users', src: LOBBY + 'pics/iphone_users.webp', link: 'https://www.youtube.com/watch?v=BLQcQwFaLw8', type: 'img', at: 7 }];
+
+const TZC = 'America/New_York';
+const etDay = () => { const P = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZC, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).forEach(x => P[x.type] = +x.value); return P; };
+const dayKey = P => P.year + '-' + String(P.month).padStart(2, '0') + '-' + String(P.day).padStart(2, '0');
+const dayNum = P => Math.round(Date.UTC(P.year, P.month - 1, P.day) / 864e5);
+
+let ALL = SAVED, shown = 0, today = dayKey(etDay());
+/* same rules as the lobby: on, inside its from/to dates (Eastern), oldest first; plus no ads and nothing we can't draw */
+function active() {
+  return ALL.filter(c => c && c.on !== false && c.type !== 'ad' && (!c.from || c.from <= today) && (!c.to || c.to >= today) && (c.type === 'yt' ? ytId(c.src) : c.type === 'img' && okUrl(c.src)))
+    .sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim();
+/* where a click goes: YouTube cards and YouTube links open the video, #report / #suggest live in the lobby, a plain picture opens the lobby */
+function linkOf(c) {
+  if (c.type === 'yt') return 'https://www.youtube.com/watch?v=' + ytId(c.src);
+  const lk = String(c.link || '').trim();
+  if (okUrl(lk)) return lk;
+  return LOBBY;
+}
+const tipOf = c => { const lk = String(c.link || '').trim(); return lk === '#report' ? 'Report a problem from the lobby' : lk === '#suggest' ? 'Send DW a suggestion from the lobby' : c.type === 'yt' || /youtu/.test(lk) ? 'Watch on YouTube' : okUrl(lk) ? 'Open' : 'Go to the lobby'; };
+
+function drawCards() {
+  const A = active(), box = $c('dayCards'); if (!box) return;
+  if (!A.length) { box.hidden = true; return; } box.hidden = false;
+  const first = dayNum(etDay()) % A.length, k = (((first + shown) % A.length) + A.length) % A.length, c = A[k];
+  const ext = !linkOf(c).startsWith(LOBBY);
+  $c('dcMain').innerHTML = '<a href="' + escC(linkOf(c)) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' title="' + escC(tipOf(c)) + '">' +
+    '<img src="' + escC(pic(c)) + '" alt="' + escC(c.t || 'Lobby card') + '">' + (c.type === 'yt' ? '<span class="dcPlay">▶ ' + escC(c.t || 'Watch') + '</span>' : '') + '</a>';
+  $c('dcTag').textContent = shown === 0 ? 'Card of the day' : 'Card ' + (k + 1) + ' of ' + A.length;
+  $c('dcTitle').textContent = c.t || '';
+  $c('dcDots').innerHTML = A.length > 1 ? A.map((x, i) => '<button type="button" data-i="' + i + '" class="' + (i === k ? 'on' : '') + '" title="' + escC(x.t || 'Card ' + (i + 1)) + '" aria-label="' + escC(x.t || 'Card ' + (i + 1)) + '"><img src="' + escC(pic(x)) + '" alt="" loading="lazy"></button>').join('') : '';
+  box.querySelectorAll('.dcArr').forEach(b => b.hidden = A.length < 2);
+}
+$c('dcPrev').addEventListener('click', () => { shown--; drawCards(); });
+$c('dcNext').addEventListener('click', () => { shown++; drawCards(); });
+$c('dcDots').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const A = active(); shown = +b.dataset.i - dayNum(etDay()) % A.length; drawCards(); });
+/* a new day while the page is open: back to the new card of the day */
+setInterval(() => { const t = dayKey(etDay()); if (t !== today) { today = t; shown = 0; drawCards(); } }, 60e3);
+drawCards();
+
+(async () => {
+  const [{ initializeApp, getApps }, A, B] = await Promise.all([import('./fb/firebase-app.js'), import('./fb/firebase-auth.js'), import('./fb/firebase-database.js')]);
+  const app = getApps().length ? getApps()[0] : initializeApp({ apiKey: 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0', authDomain: 'dws-slowpitch-27.firebaseapp.com', databaseURL: 'https://dws-slowpitch-27-default-rtdb.firebaseio.com', projectId: 'dws-slowpitch-27', appId: '1:458159258149:web:f8eb80d0b6d2299df35dcc' });
+  const auth = A.getAuth(app);
+  if (auth.authStateReady) await auth.authStateReady();
+  if (!auth.currentUser) await new Promise(r => { const u = A.onAuthStateChanged(auth, x => { if (x) { u(); r(); } }); });   /* site.js does the guest sign-in; wait for it */
+  B.onValue(B.ref(B.getDatabase(app), 'siteConfig/cards'), s => { const v = s.val(); if (v && typeof v === 'object') { ALL = Object.values(v); drawCards(); } }, () => { });
+})().catch(() => { });

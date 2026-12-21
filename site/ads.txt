@@ -1,0 +1,3 @@
+# DW's Slowpitch 27 ads.txt
+# When AdSense gives the publisher ID, add this line with the real ID:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
