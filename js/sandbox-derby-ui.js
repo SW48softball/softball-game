@@ -338,6 +338,10 @@ try{
    +'.kSplit .kL{left:calc(env(safe-area-inset-left,0px) + 10px)}.kSplit .kR{right:calc(env(safe-area-inset-right,0px) + 10px)}'
    +'.kSplit button{width:96px;min-height:62px;padding:7px 3px;background:rgba(8,14,24,.42);border:1px solid rgba(255,255,255,.4);border-radius:12px;font-size:12px;display:flex;flex-direction:column;justify-content:center}'
    +'.kSplit button b{font-size:24px}'
+   +'.kPick .kL{gap:6px}.kPick .kL button{min-height:48px;padding:4px 3px;font-size:11px}.kPick .kL button b{font-size:20px}'
+   +'.kPick .kL button.on{background:rgba(255,214,0,.88);border-color:#fff;color:#0b1320;text-shadow:none}'
+   +'.kPick .kR{top:auto!important}.kPick .kGo{width:132px;height:132px;min-height:0;border-radius:50%;background:rgba(200,16,46,.78);border:2px solid #fff;font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;align-items:center}'
+   +'.kPick .kGo small{display:block;font:600 11px/1.15 Inter,system-ui,sans-serif;letter-spacing:0;margin-top:5px;max-width:110px;text-align:center}'
    +'';
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
@@ -346,14 +350,23 @@ try{
   /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
      Menu > Graphics > "Swing keys: Thumbs". Left edge = 7 LF power, 8 middle power, 4 cut; right edge = 9 RF power (push for a righty), 5 gap (DW 12-21 layout).
      The two columns are fixed to the screen edges, so they never drag. Computers and the normal pad are unchanged. */
-  const SPLIT_L=['ppL','power','cut'], SPLIT_R=['ppR','gap'];
-  const split=k=>{ try{ return k==='swing' && document.documentElement.classList.contains('phoneUI') && localStorage.getItem('sbSplitKeys')==='1'; }catch(e){ return false; } };
+  /* pickswing 2026-12-21 (DW): third choice "Pick + Swing": 7, 8, 9, 4, 5 down the left edge pick the swing type (it stays lit until
+     another is picked, remembered in sbPickSwing); the big SWING button on the right swings that type, timed by the tap. */
+  const SPLIT_L=['ppL','power','cut'], SPLIT_R=['ppR','gap'], PICK=['ppL','power','ppR','cut','gap'];
+  const split=k=>{ try{ if(k!=='swing' || !document.documentElement.classList.contains('phoneUI')) return 0; const v=localStorage.getItem('sbSplitKeys'); return v==='1'?1:v==='2'?2:0; }catch(e){ return 0; } };
   function build(k){ if(el) el.remove(); kind=k; side='';
     el=document.createElement('div'); el.className='kOv'; el.id='keyOv'; const sp=split(k); el.__split=sp;
     let src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
-    if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
-      [[SPLIT_L,'.kL'],[SPLIT_R,'.kR']].forEach(([ks,c])=>{ const g=el.querySelector(c); ks.forEach(s=>{ const o=by[s]; if(!o) return; const bt=document.createElement('button'); bt.type='button'; bt.__src=o; bt.dataset.s=s;
-        bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; g.appendChild(bt); }); });
+    if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); if(sp===2) el.classList.add('kPick'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
+      const mk=(g,o,s)=>{ const bt=document.createElement('button'); bt.type='button'; bt.dataset.s=s; g.appendChild(bt); return bt; };
+      if(sp===1){ [[SPLIT_L,'.kL'],[SPLIT_R,'.kR']].forEach(([ks,c])=>{ const g=el.querySelector(c); ks.forEach(s=>{ const o=by[s]; if(!o) return; const bt=mk(g,o,s); bt.__src=o;
+          bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; }); }); }
+      else { const gL=el.querySelector('.kL'), gR=el.querySelector('.kR'); let cur='power'; try{ const v=localStorage.getItem('sbPickSwing'); if(v && by[v] && PICK.includes(v)) cur=v; }catch(e){}
+        const go=mk(gR,null,'go'); go.className='kGo'; go.__fixed=1; go.innerHTML='SWING<small></small>';
+        const pick=s=>{ cur=s; try{ localStorage.setItem('sbPickSwing',s); }catch(e){} go.__src=by[s]; for(const b of gL.querySelectorAll('button')) b.classList.toggle('on',b.dataset.s===s);
+          const lb=by[s]&&by[s].textContent.replace(/^\s*\d\s*/,'').trim(); go.querySelector('small').textContent=lb||''; };
+        PICK.forEach(s=>{ const o=by[s]; if(!o) return; const bt=mk(gL,o,s); bt.__lab=o; bt.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); pick(s); }); bt.onclick=e=>{ e.stopPropagation(); pick(s); bt.blur(); }; });
+        go.onclick=e=>{ e.stopPropagation(); if(go.__src) go.__src.click(); go.blur(); }; pick(cur); el.__pick=pick; }
       document.body.appendChild(el); return; }
     el.innerHTML='<div class="kh">'+(k==='pitch'?'PITCH CALL':'SWING')+'</div><div class="kg"></div>';
     const g=el.querySelector('.kg');
@@ -376,10 +389,10 @@ try{
     side=sd; }
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
-      if(k!==kind || !el || !el.isConnected || !!el.__split!==split(k)) build(k);
+      if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
       const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && !localStorage.getItem('sbXY_keyOv_'+kind+sd))) place();
-      if(el.__split){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
-      for(const bt of el.querySelectorAll('button')){ const o=bt.__src; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
+      if(el.__split===1){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
+      for(const bt of el.querySelectorAll('button')){ if(bt.__fixed) continue; const o=bt.__src||bt.__lab; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
       const stg=document.getElementById('stage'); el.style.display=(document.querySelector('.intro,.playball,#teamPick') || window.__homeHold)?'none':'';
       const pc=document.getElementById('psbCount'); if(pc && typeof S!=='undefined'){ const t='Count '+CB()+'-'+CS()+' · '+(S.outs|0)+' out'+((S.outs|0)===1?'':'s'); if(pc.textContent!==t) pc.textContent=t; }
     }catch(e){} }
