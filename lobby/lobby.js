@@ -1109,7 +1109,8 @@ function maybePlay(force) {
   /* DW 2026-12-17 "flashes the batter screen then goes back to the load screen": the host's own state write fires twice (the local
      guess of the server time, then the server's real time), so the key changed and the game was loaded a second time. Same turn = keep it. */
   if (playing && !playing.practice && playing.key && key.split('/').length === playing.key.split('/').length) { const a = playing.key.split('/'), b = key.split('/');
-    if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[4] === b[4] && Math.abs((+a[3] || 0) - (+b[3] || 0)) < 15000) { playing.key = key; LS('sbLobbyRound', key); return; } }
+    if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[4] === b[4] && Math.abs((+a[3] || 0) - (+b[3] || 0)) < 15000) { try { const f = JSON.parse(LS('sbFinal') || 'null'); if (f && f.k === playing.key) LS('sbFinal', JSON.stringify({ ...f, k: key })); } catch (e) { }   /* DW 12-20 (no final-round look in his championship): the final-round mark follows the turn's new key, or the game turned the look off a second after it started */
+      playing.key = key; LS('sbLobbyRound', key); return; } }
   if (!force && dismissed === key) return;
   /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
   if (!force && !macTurn && Date.now() - openedAt > 20000 && myEntries(d).some(e => e !== slot && (sc0[e] || {}).done && (st.alive || []).includes(e))) return;
@@ -1276,11 +1277,11 @@ function champLine(d, st, m) { return oneLine(d, st, m.A) + '  vs  ' + oneLine(d
 function drawChampWatch() { }   /* watching removed 2026-12-13 */
 /* finalround 2026-12-20 (DW idea 7): when the champion is crowned, a short burst of fireworks over center field. Shown on the lobby (nobody is
    batting by then), on the event's own field picture, about 8 s; a click closes it. The fireworks run only while it shows. */
-function champFireworks(d, st) { if (window.__phOn || $('frFw') || lcBusy()) return;
+function champFireworks(d, st) { if (window.__phOn || $('frFw') || hrPrac) return;   /* the event is over, so nobody is batting: show it even over the game screen */
   let nm = '', hit = ''; try { const pl = finalPlaces(d, st), e = Object.keys(pl).find(k => pl[k] === 1); if (e) { nm = ((d.players || {})[own(e)] || {}).name || ''; hit = (d.assign || {})[e] || ''; } } catch (e) { }
   const pk = (((d.config || {}).setup) || {}).park, bg = pk && FIELD_PICS.has(pk) ? "url('" + fPic(pk) + "')" : 'linear-gradient(#0b1630,#1d3a2a)';
   const box = document.createElement('div'); box.id = 'frFw'; box.title = 'Click to close';
-  box.style.cssText = 'position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);cursor:pointer';
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);cursor:pointer';
   box.innerHTML = '<div style="position:relative;width:min(860px,94vw);aspect-ratio:16/9;border:3px solid #f2c230;border-radius:12px;overflow:hidden;box-shadow:0 0 40px rgba(242,194,48,.45);background:' + bg + ' center/cover">'
     + '<div style="position:absolute;inset:0;background:linear-gradient(rgba(0,0,20,.55),rgba(0,0,20,.1) 55%,rgba(0,0,0,.55))"></div><canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
     + '<div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;font:800 clamp(22px,4.2vw,40px)/1.1 Oswald,\'Barlow Condensed\',system-ui,sans-serif;letter-spacing:.05em;color:#ffd23f;text-shadow:0 2px 10px #000">🏆 CHAMPION 🏆<div style="font-size:.72em;color:#fff;margin-top:6px">' + esc(nm) + (hit ? ' <span style="color:#ffd23f">· ' + esc(hit) + '</span>' : '') + '</div></div></div>';
@@ -3013,7 +3014,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 348, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 349, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
