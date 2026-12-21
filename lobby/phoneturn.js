@@ -81,7 +81,11 @@
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
-  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back(), 8500); }); }   /* let the game show "N HOME RUNS" first */
+  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
+  /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
+  function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
+  function quietBack() { const t1 = Date.now(); let quietAt = 0; const iv = setInterval(() => { const n = Date.now(); if (talking()) quietAt = 0; else if (!quietAt) quietAt = n;
+    if (n - t1 < 40000 && (n - t1 < 8500 || !quietAt || n - quietAt < 1200)) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now();
   if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ Press here or hit Enter to start your round<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in 60 s</small>';
