@@ -2409,7 +2409,7 @@ function siteCalc(rs) { let hr = 0, done = 0;
     const day0 = Date.now() - ((P.hour | 0) * 3600e3) - (new Date().getMinutes() * 60e3) - (new Date().getSeconds() * 1e3), wk0 = Date.now() - 7 * 864e5, T = {}, W = {}, V = {};
     for (const r of Object.values(rs)) { if (!r || !r.rows || typeof r.at !== 'number' || r.at < wk0) continue; for (const [u, x] of Object.entries(r.rows)) { const n = String((x && x.n) || '?').slice(0, 24); W[u] = W[u] || { n, v: 0, u }; W[u].v += (x && x.hr) | 0; if (r.at >= day0) { T[u] = T[u] || { n, v: 0, u }; T[u].v += (x && x.hr) | 0; } }
       if (r.champ && r.champ.u && (r.N | 0) >= 4) { V[r.champ.u] = V[r.champ.u] || { n: String(r.champ.n || '?').slice(0, 24), v: 0, u: r.champ.u }; V[r.champ.u].v++; } }
-    const top = o => Object.values(o).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 5).map(x => [x.n, x.v, x.u]);
+    const top = o => Object.values(o).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10).map(x => [x.n, x.v, x.u]);   /* DW 12-20 "Why is leaders only showing top 5 it should be 10" */
     ld = { today: top(T), week: top(W), wins: top(V) }; } catch (e) { }
   return { hr, done, ld }; }
 /* DW 12-20 ("yes update"): with no moderator's lobby open the counts and the small Leaders box froze. Any open lobby now works them out when both saved copies
@@ -2974,7 +2974,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 343, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 345, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3630,7 +3630,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
   return '<div style="margin-top:10px;font-weight:700;color:#cfe6ff;font-size:13px" title="Average place in past Daily Challenges (1 = first). Players with ' + DC_AVG_MIN + '+ days.">🎯 Best average finish</div>' +
-    (q.length ? q.slice(0, 5).map((x, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(x.u, x.n) + ' <small class="muted">(' + x.d + ' days)</small></span><b>' + x.avg.toFixed(1) + '</b></div>').join('') : '<div class="muted">Shows once players have ' + DC_AVG_MIN + ' days in.</div>') +
+    (q.length ? q.slice(0, 10).map((x, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(x.u, x.n) + ' <small class="muted">(' + x.d + ' days)</small></span><b>' + x.avg.toFixed(1) + '</b></div>').join('') : '<div class="muted">Shows once players have ' + DC_AVG_MIN + ' days in.</div>') +
     (mine ? '<div class="muted" style="font-size:12px">You: ' + mine.avg.toFixed(1) + ' average over ' + mine.d + ' day' + (mine.d === 1 ? '' : 's') + '</div>' : ''); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
   const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid;
