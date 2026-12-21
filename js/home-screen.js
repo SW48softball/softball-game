@@ -782,7 +782,8 @@ let dbTalkAt=0; function dbTalking(){ let t=false; try{ const B=window.__BR; t=!
 const dbFinal=(d,p)=>!!(d&&p&&p.name&&d.extra&&!d.over&&!p.lim&&!p.ext&&!DBX.outs()&&!DBX.timed()&&(p.sw|0)===dbLim(d,p)-1);
 function dbFinalSay(d){ const p=d.list&&d.list[d.i]; if(!dbFinal(d,p)||p.fpSaid) return false; if((window.__wuActive&&window.__wuActive())||(window.__wuLive&&window.__wuLive())) return false;   /* one-pitch hit-off: warm-up swings first */
   const n=performance.now(); if(DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__lbHold||window.__pbTurn||window.__paused||window.__dbIntro||n<DB.wait||n<(DB.fpAt||0)||dbTalking()) return true;
-  p.fpSaid=1; dbSave(); dbCard('FINAL PITCH','<span style="font-size:28px;line-height:1.1;display:block">Hit it out and keep hitting until you make an out</span>',3800); try{ ANN.say('Final pitch! Hit it out, and you keep hitting until you make an out!', false); }catch(e){} return true; }
+  p.fpSaid=1; dbSave(); DB.wait=n+1200;   /* DW 12-21: voice only, no banner over the pitch */
+  try{ ANN.say('Final pitch! Hit it out, and you keep hitting until you make an out!', false); }catch(e){} return true; }
 dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; const fpHold=dbFinalSay(d); AUTOPITCH=!fpHold && performance.now()>DB.wait && !(DB.cur && !ball) && (DBX.timed()?window.__tmGo&&window.__tmGo():!dbTalking()) && !window.__lbHold && !window.__pbTurn;   /* DW 2026-12-02: count the last pitch before the next one */   /* formats 2026-12-20: Timed = what Brodie says never slows the next pitch */
   if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; DB.hrNow=false; }
   if(DB.cur && DB.strike===null && ball===DB.cur && pendingResult && pendingResult.flight===ball.flight) DB.strike=!!(pendingResult.result||{}).isStrike;
@@ -961,7 +962,6 @@ dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
     +'<div class="ln">Strikes hit: '+y(seen?Math.round(100*(p.sws_k|0)/seen)+'%':'-')+' <span class="sub">('+(p.sws_k|0)+' of '+seen+' swings)</span></div>'
     +'<div class="ln">Avg HR distance: '+y(dbAvg(p)?dbAvg(p)+' ft':'-')+'</div>'
     +(moneyNext?'<div class="dbMoney">MONEYBALL NEXT: a home run is worth 2</div>':'')
-    +(dbFinal(d,p)?'<div class="dbMoney">FINAL PITCH: hit it out and keep hitting until you make an out</div>':'')
     +(p.ext?'<div class="dbMoney">BONUS PITCH: keeps hitting until he makes an out</div>':'')
     +'<div class="st sub">Longest '+(p.long?p.long+' ft':'-')+'</div>'; }
   if(d.fmt==='teams' && d.teams){ const tot=d.teams.map(t=>t.mem.reduce((s,n)=>{ const q=d.list.find(x=>x.name===n)||(d.past[0]&&d.past[0].list.find(x=>x.name===n)); return s+(q?P(q):0); },0)); html+='<div class="dbTeams">'+d.teams.map((t,i)=>t.name+' <b>'+tot[i]+'</b>').join(' · ')+'</div>'; }
