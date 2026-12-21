@@ -54,8 +54,8 @@ const PARKS={
   tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0xf4f4f4, dome:true },
   tok:{ name:'Tokyo Dome', LF:328, LC:361, CF:400, RC:361, RF:328, fr:a=>tokFr(a), wallH:()=>13, hardWall:()=>false, grass:true, turfDef:'tok', tor3:true, tok:true, noFile:true, topHex:0x0a1a12, dome:true },   /* tok3 2026-12-21 (DW "Tokyo Dome real 3d field"): real fences 100 m / 110 m / 122 m, 4 m green wall, turf with dirt pits, our boards, roof closed */   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
   mai:{ name:'Maimonides Park', LF:315, LC:368, CF:412, RC:372, RF:325, fr:a=>maiFr(a), wallH:a=>maiWallH(a), hardWall:()=>false, grass:false, turfDef:'mai', day:true, mai:true, noFile:true, topHex:0x1d5246, homeDirt:[200,154,106] },   /* mai 2026-12-21 (DW "make real 3d"): Maimonides Park, Coney Island, Brooklyn (315-412-325), turf, built in 3D from his picture */
-  lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
-  lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
+  lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
+  lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
   polo:{ name:'Polo Grounds', LF:279, LC:450, CF:483, RC:449, RF:258, fr:a=>poloFr(a), noWarp:true, wallH:a=>poloWallH(a), hardWall:()=>true, grass:true, fieldY1:510, groundPhoto:true, dirt:[206,113,25], polo3:true, poleEach:true, poleTop:85, topHex:0x1d3d2a, nums:[[-26,450],[0,483],[25,449]] },   /* polo3 2026-12-21 (DW): the Polo Grounds from his night picture: its stands, center field building, grass and dirt; real fences 279-450-483-449-258; tall foul poles */
   cs:{ name:'Champ Stadium (Transformed)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, wallCol:[0.22,0.8,0.75] },   /* DW 2026-11-22: ESPN Wide World of Sports Champions Stadium, our own built park: grass, teal wall, 8 ft (measured against a player at the wall in his left-field photo) */
   csReal:{ name:'Champ Stadium (Real photo)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, noNumCover:true, grass:true, photo:true, groundPhoto:true, dirt:[182,118,78] },   /* DW 2026-11-22 (grass and clay recoloured from his game-day photos): walls, scoreboards, lights and pennants from his night panorama; grass and dirt from his drone photo (USSSA sign, logos, players and bases taken off; softball pitching circle at 50 ft like his photos) */
@@ -2952,7 +2952,7 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   grif:{nat:1,pat:'solid',A:[94,142,58],B:[86,132,52],dirt:[178,122,82]},   /* grif 2026-12-19: Griffith's grass and its orange-tan dirt (from the painting) */
   mai:{nat:1,roll:1,rollK:0.045,rollW:15,pat:'solid',A:[94,146,66],B:[94,146,66],dirt:[178,74,46],track:15,circ:[200,154,106]},   /* mai 2026-12-21: Maimonides Park turf (colours from DW's picture, toned down), red-orange base paths and a 15 ft red track, tan circles round home and the pitcher */
   tor:{nat:1,roll:1,rollK:0.17,rollW:24,pat:'solid',A:[96,129,67],B:[96,129,67],dirt:[202,133,91]},   /* tor3 2026-12-20 (DW: match his picture): grass/turf and dirt colours sampled from his photo, ~24 ft light/dark bands (light 122,161,90 / dark 84,120,64) */
-  lv:{roll:1,rollK:0.05,rollW:15,pits:'lv',pat:'solid',A:[88,158,58],B:[88,158,58],dirt:[132,92,70]},   /* lv 2026-12-21: Las Vegas: bright green turf (DW "brighten it up"), brown dirt only in the cut-outs */
+  lv:{roll:1,rollK:0.075,rollW:15,grain:0.55,arc:85,pits:'lv',pat:'solid',A:[88,158,58],B:[88,158,58],dirt:[132,92,70]},   /* lv 2026-12-21: Las Vegas: bright green turf (DW "brighten it up"), brown dirt only in the cut-outs */
   tok:{roll:1,rollK:0.035,rollW:15,pits:1,pat:'solid',A:[96,162,58],B:[96,162,58],dirt:[172,104,68]},   /* tok3 2026-12-21: the Tokyo Dome's bright green turf (sampled from DW's picture), dirt only in the sliding pits */
   hou:{nat:1,rollY:1,pat:'solid',A:[108,158,56],B:[100,148,52],dirt:[150,94,60]},   /* hou3 2026-12-19 (DW): Houston's grass, its dirt and its mowing: straight bands across the field */   /* osc 2026-12-18: Osceola County Stadium, grass + dirt from DW's 3rd photo */
   rclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46]}, rbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58]}, rsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106]}, qclay:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[156,76,46],skin:1}, qbrown:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[120,86,58],skin:1}, qsand:{nat:1,roll:1,pat:'solid',A:[98,148,58],B:[90,138,54],dirt:[178,148,106],skin:1},   /* DW 2026-11-20: the same grass with light roller stripes from the mower */ };   /* DW 2026-11-20: dirt fields too. skin = the whole infield is dirt (no infield grass), like most softball parks */
@@ -3005,7 +3005,7 @@ function parkWarp(t,ext){ if(!PARK.fr || PARK.noWarp || !t || !t.image) return; 
   g.putImageData(O,0,0); t.image=c; t.needsUpdate=true; }catch(e){ console.error('park warp',e); } }
 function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return; try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data, w=c.width, h=c.height, A=L.A, B=L.B, dc=L.dirt, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h;
-  const NAT=L.nat?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
+  const NAT=(L.nat||L.grain)?(()=>{ const gw=340, gh=300, a=new Float32Array(gw*gh), b=new Float32Array(gw*gh), hs=(i,j,q)=>{ let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(q,982451653))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }, vn=(x,y,q)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j,q)*(1-u)+hs(i+1,j,q)*u)*(1-v)+(hs(i,j+1,q)*(1-u)+hs(i+1,j+1,q)*u)*v; };
     for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const X=-340+i*2, Y=-80+j*2; a[j*gw+i]=0.45*vn(X/70,Y/70,1)+0.33*vn(X/22,Y/22,2)+0.22*vn(X/7,Y/7,3); b[j*gw+i]=vn(X/45,Y/45,4); }
     const cw=680, ch=600, c=new Float32Array(cw*ch); for(let j=0;j<ch;j++) for(let i=0;i<cw;i++){ const X=-340+i, Y=-80+j; c[j*cw+i]=0.6*vn(X/3.3,Y/3.3,5)+0.4*vn(X/1.4,Y/1.4,6); }   /* DW 2026-11-21 (more realistic): 1 ft grid of clumps and thin spots */
     return {a,b,c,cw,ch,gw,gh,hs}; })():null;
@@ -3021,6 +3021,7 @@ function turfRecolor(t,ext){ const L=TURF_LOOK3; if(!L || !t || !t.image) return
           mm*=0.955+0.09*NAT.hs(Math.floor(Xn*2.2),Math.floor(Y*2.2),7);   /* blade grain, the same on the close-up and the wide ground */
           for(const sp of [[-140,253],[0,290],[140,253]]){ const dw=Math.hypot(Xn-sp[0],Y-sp[1]); if(dw<13){ const k=1-dw/13; mm*=1+0.07*k; yel+=0.10*k; } }   /* worn spots where the outfielders stand */
           if(!L.roll && !L.rollY){ const sw=Xn/5.5+200, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.12); mm*=1+((Math.floor(sw)&1)?0.022:-0.022)*e; } }   /* faint mower passes */
+        if(L.grain){ mm=1+(mm-1)*L.grain; yel*=L.grain*0.4; }   /* lv 2026-12-21 (DW "texture the turf some"): the grass grain, softer on turf */
         if(L.rollY){ const sw=Y/14+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.06); mm*=1+((Math.floor(sw)&1)?0.11:-0.11)*e; }   /* hou3: bands across the field, like the picture */
         if(L.roll){ const sw=Xn/(L.rollW||12)+100, fr=sw-Math.floor(sw), e=Math.min(1,Math.min(fr,1-fr)/0.07); mm*=1+((Math.floor(sw)&1)?(L.rollK||0.06):-(L.rollK||0.06))*e; }
         if(TURF_PAT && !A){ const tp=patT(Xn,Y,0.5), lg=patLogo(Xn,Y); mm*=1+0.10*(tp-0.5)+0.16*lg; }   /* turfpat: mowed into real grass */
@@ -5936,15 +5937,16 @@ function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    HOME / GUEST scoreboard). A tall black net on poles runs above the top of the walls all the way round: a ball into it drops straight down behind the wall.
    A ball onto the slope or off the back wall bounces like wood and can come back onto the field (it is a home run either way, decided at the 9 ft wall).
    Light poles, palms and desert trees, the brick buildings past right field, the mountains far off past center. Day (lv) and night (lv2). Our own signs only. ==== */
-const LV={ mA:-15.5, mH:25, dep:24, net:82, cA:3, rA:20.5, board:{a:8.5, W:22, H:9, h0:23.5}, poles:[[-31,58],[-7,66],[15,64],[37,54]] };
+const LV={ mA:-15.5, mH:25, dep:24, net:82, cA:3, rA:20.5, board:{a:11.5, W:44, H:19.5, h0:27.5}, poles:[[-31,58],[-7,66],[15,64],[37,54]] };
 LV.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
-LV.top=a=>a<LV.cA?31:a<LV.rA?36:27;                    // back wall top: left center, the center block (scoreboard), right
-LV.sTop=a=>LV.top(a)-9;                                // top of the slope where it meets the back wall
+LV.top=a=>a<LV.cA?31:a<LV.rA?49:27;                    // back wall top: left center, the center block (scoreboard), right
+LV.sTop=a=>a<LV.cA?22:a<LV.rA?25.5:19;                 // top of the slope where it meets the back wall (the scoreboard sits above it)
 LV.sH=(a,d)=>{ const h0=fenceH(Math.max(-45,Math.min(45,a)))+0.4, f=Math.max(0,Math.min(1,(d-0.8)/(LV.dep-0.8))); return h0+(LV.sTop(a)-h0)*f; };
 LV.netOff=a=>a<LV.mA?2.2:LV.dep+0.6;                   // the net stands on the top of the monster / on the back wall
 LV.netH0=a=>a<LV.mA?LV.mH:LV.top(a);
 /* dirt cut-outs (DW's pictures): a big home circle, the pitcher's circle, a box at each base reaching into fair ground (the foul line runs through 1st and 3rd) */
-const LV_PITS=[[0,0,13,13,0,2],[0,50,8.5,8.5,0,2],[48.5,57.5,14,9.5,-45,5],[0,103.5,19,9,0,5],[-48.5,57.5,14,9.5,45,5]];   // x, y, half-length, half-width, turn (deg), squareness
+const LV_ARC=85;
+const LV_PITS=[[0,0,13,13,0,2],[0,50,8.5,8.5,0,2],[48.5,57.5,14,9.5,-45,5],[0,104.5,22,10,0,1.15],[-48.5,57.5,14,9.5,45,5]];   // x, y, half-length, half-width, turn (deg), squareness
 function lvPit(X,Y){ let m=0; for(const [x,y,a,b,t,p] of LV_PITS){ const c=Math.cos(t*Math.PI/180), s=Math.sin(t*Math.PI/180), dx=X-x, dy=Y-y, u=dx*c-dy*s, v=dx*s+dy*c, q=Math.pow(Math.pow(Math.abs(u/a),p)+Math.pow(Math.abs(v/b),p),1/p), e=(1-q)*Math.min(a,b)/0.7; if(e>m) m=e; }
   if(X>Y+0.5 || -X>Y+0.5){ const d=Math.min(Math.abs(X-Y),Math.abs(X+Y))/Math.SQRT2; if(Math.hypot(X,Y)>15) m=Math.min(m,(4.5-d)/0.7); }   // the base boxes reach a few feet past the foul lines
   return Math.max(0,Math.min(1,m)); }
@@ -5967,7 +5969,7 @@ function lvWallSign(a,w,h,draw){ const PX=48, c=rCanvas(Math.round(w*PX),Math.ro
   const hd=(w/2)/LV.R(a)*180/Math.PI, bend=Math.max(0,LV.R(a)-LV.R(a-hd),LV.R(a)-LV.R(a+hd)), [x,y]=f65P(a,LV.R(a)-0.35-bend), m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
   m.position.copy(W(x,y,1.2+h/2)); m.lookAt(W(0,0,1.2+h/2)); scene.add(m); }
 /* the scoreboard on the center block: HOME / INNING / GUEST, BALL STRIKE OUT (it works: fed by the game like the other boards) */
-function lvBoardDraw(){ const B=LV.brd; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=B.p, d=window.__LBD||null;
+function lvBoardDraw(){ const B=LV.brd; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=Hc/9.4, d=window.__LBD||null;
   { const k=JSON.stringify(d)+'|'+(document.fonts?document.fonts.status+document.fonts.size:''); if(k===B.key0) return; B.key0=k; }
   g.fillStyle='#16361f'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#e9e6da'; g.lineWidth=p*0.22; g.strokeRect(p*0.2,p*0.2,Wc-p*0.4,Hc-p*0.4);
   const lab=(t,x,y,sz,mw)=>ctFit(g,t,x,y,mw||Wc*0.3,sz,'bold','#f4f2ea');
@@ -5980,7 +5982,9 @@ function lvBoardDraw(){ const B=LV.brd; if(!B) return; const g=B.g, Wc=B.c.width
   row.forEach(([t,v],i)=>{ const cx=Wc*(0.14+i*0.24); lab(t,cx-p*1.1,p*7.2,p*1.0,Wc*0.14); if(t!=='H-E') dg(v,cx+p*1.9,p*7.2,p*1.5,p*1.7); else { dg('',cx+p*1.3,p*7.2,p*1.1,p*1.7); dg('',cx+p*2.6,p*7.2,p*1.1,p*1.7); } });
   B.t.needsUpdate=true; B.n=(B.n|0)+1; }
 function lvBoard(){ const S=LV.board, PX=48, c=rCanvas(S.W*PX,S.H*PX), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  const off=LV.dep-0.5, [cx,cy]=f65P(S.a,LV.R(S.a)+off), hc=S.h0+S.H/2, th=Math.atan2(cx,cy), nx=Math.sin(th), ny=Math.cos(th);
+  /* lie along the wall (the chord between the board's ends), not square to home: the wall slants here, so a square board tucked its right side behind the wall */
+  const off=LV.dep-0.5, ha=S.W/2/LV.R(S.a)*180/Math.PI, [x0,y0]=f65P(S.a-ha,LV.R(S.a-ha)+off), [x1,y1]=f65P(S.a+ha,LV.R(S.a+ha)+off), cx=(x0+x1)/2, cy=(y0+y1)/2, hc=S.h0+S.H/2;
+  let nx=y1-y0, ny=-(x1-x0); { const l=Math.hypot(nx,ny); nx/=l; ny/=l; if(nx*cx+ny*cy<0){ nx=-nx; ny=-ny; } }   // outward (away from home)
   const face=new THREE.Mesh(new THREE.PlaneGeometry(S.W,S.H),new THREE.MeshBasicMaterial({map:t})); face.position.copy(W(cx,cy,hc)); face.lookAt(W(cx-nx*10,cy-ny*10,hc)); face.renderOrder=2; scene.add(face);
   const back=new THREE.Mesh(new THREE.BoxGeometry(S.W+0.6,S.H+0.6,0.8),new THREE.MeshLambertMaterial({color:0x1c2a22})); back.position.copy(W(cx+nx*0.45,cy+ny*0.45,hc)); back.lookAt(W(cx-nx*10,cy-ny*10,hc)); scene.add(back);
   LV.brd={c,g,t,p:PX,face}; window.__sweBoard=LV.brd; lvBoardDraw();
@@ -6036,12 +6040,12 @@ async function lvBuild(){ const r=mulberry(2702), glowTex=PARK.day?null:makeGlow
     houSide(a,0.8,LV.dep,(aa,d)=>Math.min(LV.sH(L,d),LV.sH(Rr,d)),(aa,d)=>Math.max(LV.sH(L,d),LV.sH(Rr,d))+0.01,wood); houSide(a,LV.dep,LV.dep+0.6,()=>lo,()=>hi,wood); }
   houSide(45.6,0,LV.dep+0.6,(a,d)=>0,(a,d)=>d<LV.dep?LV.sH(45,d):LV.top(45),wood);   // the end at the right field pole
   /* a yellow line along the bottom of the back wall like the picture, and our signs on the low wall */
-  { const yl=new THREE.MeshBasicMaterial({color:0xe8c625,side:THREE.DoubleSide}); ctStrip(LV.mA,45.6,()=>LV.dep-0.06,a=>LV.sH(a,LV.dep)+0.2,a=>LV.sH(a,LV.dep)+0.75,yl,80); }
+  { const yl=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide});   /* DW 2026-12-21: black, not yellow (yellow up there looked like a home run line) */ ctStrip(LV.mA,45.6,()=>LV.dep-0.06,a=>LV.sH(a,LV.dep)+0.2,a=>LV.sH(a,LV.dep)+0.75,yl,80); }
   lvWallSign(-6,16,4.4,(g,w,h)=>{ g.fillStyle='#0b2a5c'; g.fillRect(0,0,w,h); g.strokeStyle='#c8102e'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); ctFit(g,'DW\u2019S SLOWPITCH 27',w/2,h*0.54,w*0.9,h*0.58,'900','#ffffff'); });
   lvWallSign(13,16,4.4,(g,w,h)=>{ g.fillStyle='#14245c'; g.fillRect(0,0,w,h); g.strokeStyle='#d62128'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); const rh=h*0.42, rw=rh*1.42, cx=h*0.62; g.fillStyle='#ff0000'; g.fillRect(cx-rw/2,h/2-rh/2,rw,rh); g.fillStyle='#fff'; g.beginPath(); g.moveTo(cx-rh*0.18,h/2-rh*0.26); g.lineTo(cx+rh*0.3,h/2); g.lineTo(cx-rh*0.18,h/2+rh*0.26); g.closePath(); g.fill(); ctFit(g,'SW48 on YouTube',w*0.58,h*0.54,w*0.68,h*0.5,'900','#ffffff'); });
   lvWallSign(-33,18,4.6,(g,w,h)=>{ g.fillStyle='#f4f2ea'; g.fillRect(0,0,w,h); g.strokeStyle='#c8102e'; g.lineWidth=h*0.08; g.strokeRect(h*0.06,h*0.06,w-h*0.12,h-h*0.12); ctFit(g,'LAS VEGAS',w/2,h*0.54,w*0.88,h*0.62,'900','#1a3f8a'); });
   /* things that stop a ball: the slope and back wall are in lvGone; the scoreboard sits on the back wall */
-  lvBoard(); lvNet(); lvMountains();
+  lvBoard(); lvNet(); lvMountains(); lvArc();
   for(const [a,off] of LV.poles) sweLightPole(a,off,96,glowTex);
   /* palms and desert trees behind the net, a tree line far off */
   const palm=[lvPalmTex(11),lvPalmTex(12),lvPalmTex(13)];
@@ -6054,6 +6058,11 @@ async function lvBuild(){ const r=mulberry(2702), glowTex=PARK.day?null:makeGlow
     for(const [a,off,w,h] of [[52,70,110,30],[62,60,120,34],[73,40,110,28]]){ const [x,y]=f65P(a,LV.R(45)+off), m=new THREE.Mesh(new THREE.BoxGeometry(w,h,24),[side,side,top,top,mat,side]); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,60,h/2)); scene.add(m); f65Ob(x,y,0,h,w,24,'concrete','the building'); }
     const tw=new THREE.Mesh(new THREE.BoxGeometry(18,52,18),[side,side,top,top,mat,side]); const [x,y]=f65P(57,LV.R(45)+66); tw.position.copy(W(x,y,26)); tw.lookAt(W(0,60,26)); scene.add(tw); }
   window.__chCleared=lvCleared; }
+/* DW 2026-12-21: the white half arc round the infield, behind the infielders, from the 3rd base line to the 1st base line (85 ft round the pitcher's circle) */
+function lvArc(){ const R=LV_ARC, cy=50, LW=0.6; let a1=0; for(let a=0;a<Math.PI;a+=0.0005){ const X=R*Math.sin(a), Y=cy+R*Math.cos(a); if(X>=Y){ a1=a; break; } }
+  const pos=[], idx=[], N=220; for(let i=0;i<=N;i++){ const a=-a1+2*a1*i/N; for(const r of [R-LW/2,R+LW/2]) pos.push(...W(r*Math.sin(a),cy+r*Math.cos(a),0.045).toArray()); if(i<N){ const k=i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xe2e2db,transparent:true,opacity:0.92,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); m.renderOrder=3; scene.add(m); }
 function lvFlagO(){ const a=27, [x,y]=f65P(a,LV.R(a)+LV.dep+16); f65Ob(x,y,0,74,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:74}; }
 /* the live call: "He cleared the Green Monster!" over the left field wall */
 function lvCleared(path){ if(!path||path.length<2) return null;
