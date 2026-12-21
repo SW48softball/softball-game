@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=477';
+import { OPTS } from './options.js?v=478';
 import * as CP from './compass.js?v=11';
 import { BATS } from './bats.js?v=2';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
@@ -1618,7 +1618,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fod', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fod', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'mai', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tok', 'tor', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -1626,11 +1626,11 @@ const OFFP = v => (OPTS.off || []).includes(v);   /* greyed-out fields in the ga
 const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
 /* DW 12-20 (wxfloor, game v680): each field starts at its city's March-October average temperature and humidity, and can't go under its floors
    (temp = average - 15, humidity = driest month). Same table and park->city map as the game (js/batter-screen.js WXC / PARK_CITY). Houston's roof = 72 F / 50%. */
-const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 74, 62, 73], arlington: [77, 63, 62, 58], euless: [77, 63, 62, 58], dyersville: [59, 70, 44, 63], anaheim: [70, 65, 55, 62], saratoga: [65, 62, 50, 60], atlanta: [70, 69, 55, 62],
+const WXC = { viera: [77, 75, 62, 70], orlando: [78, 74, 63, 68], houston: [77, 74, 62, 73], arlington: [77, 63, 62, 58], euless: [77, 63, 62, 58], dyersville: [59, 70, 44, 63], brooklyn: [64, 69, 49, 63], anaheim: [70, 65, 55, 62], saratoga: [65, 62, 50, 60], atlanta: [70, 69, 55, 62],
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
 const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HUM_DROP; WXC[k][3] -= HUM_FLOOR_DROP; }   /* DW 12-20: every field's default humidity 10 lower (same as game v708) */
-const PCITY = { fod: 'dyersville', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
+const PCITY = { fod: 'dyersville', mai: 'brooklyn', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor|tok)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
 const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
@@ -2944,7 +2944,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['tgtk', 'fod', 'ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
+const FIELD_PICS = new Set(['tgtk', 'fod', 'mai', 'ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
 const FPV = { ana: 2, arl: 2, cle: 2, wvc: 2, hou: 2, houReal: 2, tgtk: 2 };   /* fieldpics 2026-12-18: re-shot pictures get a new number */
 const fPic = v => 'fields/' + v + '.webp?v=' + (FPV[v] || 1);
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
@@ -3032,7 +3032,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 357, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 360, NOTE_ID = 'today-2026-12-20', NOTE_AT = Date.UTC(2026, 11, 20, 19, 30);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3469,7 +3469,7 @@ setInterval(async () => { try { if (autoStartBusy || !cur || !cur.ev || !cur.dat
    (id H<yyyymmddhh Eastern>, so only one can exist) and is its host. On the hour the host's lobby starts it, or closes it if fewer than minN
    joined. If the host leaves before the start, the first joined player who is online takes over (database rule for hourly events). */
 const HR = { v: null, sub: false, busy: {}, said: {} };
-const HR_DEF_CFG = { on: false, off: true, mode: 'order', open: 5, minN: 4, hours: Array.from({ length: 24 }, (_, h) => h !== 21) };
+const HR_DEF_CFG = { on: false, off: true, rot: true, mode: 'order', open: 5, minN: 4, hours: Array.from({ length: 24 }, (_, h) => h !== 21) };
 const HR_NAMES = ['Top of the Hour', 'Hourly Heat', 'On the Hour Derby', 'Clock Tower Classic', 'Short Porch Hour', 'Wind Out Hour'];
 function hrET(t) { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date(t)).forEach(x => { p[x.type] = x.value; });
   const h = (+p.hour) % 24; return { key: p.year + p.month + p.day + String(h).padStart(2, '0'), h, wkd: !/Sat|Sun/.test(p.weekday) }; }
@@ -3484,9 +3484,19 @@ function hrFits(s, et) { if (s.days === 'wkd' && !et.wkd) return false; if (s.da
 /* DW 12-20 redesign: one row per hour of the day (hourly/hrs/h0..h23), each with its own name and rules. Older setups (rotation slots) are turned into rows. */
 function hrRows() { const v = HR.v || {}; if (v.hrs) return Array.from({ length: 24 }, (_, h) => v.hrs['h' + h] || null);
   const sl = hrSlots(), c = hrCfg(), defs = hrDefSlots(); return Array.from({ length: 24 }, (_, h) => { const b = JSON.parse(JSON.stringify(sl.length ? sl[h % sl.length] : defs[h % defs.length])); delete b.days; delete b.from; delete b.to; delete b.pool; b.on = h !== 21 && !!(c.hours || [])[h]; return b; }); }
+/* DW 12-21: every night after the midnight hourly, each setup moves 4 spots later so the same setups don't land at the same times each day.
+   Spots run 1 AM ... 8 PM, 10 PM, 11 PM, 12 AM (9 PM is the nightly Official, not a spot). A "day" runs 1 AM to the next 12 AM.
+   No database writes: hourly/hrs stays the base order (Dec 20 = shift 0) and every lobby works out the day's order from the date.
+   The hour's on/off tick stays with the hour; the setup (name, field, ball, wind, format, pitches, hitters) moves. cfg.rot false = no moving. */
+const HR_SPOTS = [...Array.from({ length: 20 }, (_, i) => i + 1), 22, 23, 0], HR_ROT_STEP = 4, HR_ROT_BASE = Date.UTC(2026, 11, 20);
+function hrRotN(t) { if (hrCfg().rot === false) return 0; const k = hrET(t - 3600e3).key; return Math.round((Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)) - HR_ROT_BASE) / 864e5); }
+function hrSrc(h, n) { const i = HR_SPOTS.indexOf(h); if (i < 0) return h; const L = HR_SPOTS.length; return HR_SPOTS[(((i - HR_ROT_STEP * n) % L) + L) % L]; }
+function hrRowsN(n) { const b = hrRows(); if (!n) return b; return b.map((r, h) => { const s = b[hrSrc(h, n)]; return s ? { ...s, on: !!(r && r.on) } : r; }); }
+const hrRowsAt = t => hrRowsN(hrRotN(t));
 function hrPlanFor(t, force) { const c = hrCfg(); if (!c.on && !force) return null; const et = hrET(t); if (et.h === 21) return null;
-  const s = hrRows()[et.h]; if (!s || !s.on) return null;
+  const s = hrRowsAt(t)[et.h]; if (!s || !s.on) return null;
   return { t, key: et.key, eid: 'H' + et.key, slot: s, name: ('OFFICIAL: ' + (s.name || HR_NAMES[et.h % HR_NAMES.length])).slice(0, 40), et }; }
+function hrDayTxt(t) { try { return new Date(t - 3600e3).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
 const hrNextTop = () => (Math.floor(hrNow() / 3600e3) + 1) * 3600e3;
 function hrClock(t) { try { return new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' Eastern'; } catch (e) { return ''; } }
 function hrLeft(t) { const ms = Math.max(0, t - hrNow()), m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return m + ':' + String(s).padStart(2, '0'); }
@@ -3551,8 +3561,10 @@ __lbEvery(() => { const m = $('mMods'); if (m && !m.classList.contains('hide')) 
 __lbEvery(() => { if ($('hrTab') && $('ownMods')) $('hrTab').remove(); if (!me || !me.name || amOwner || !amMod() || $('hrTab') || $('ownMods')) return; const b = document.createElement('button'); b.id = 'hrTab'; b.textContent = '⏰ Hourly Derbies'; b.title = 'Moderators: set up the automatic hourly OFFICIAL derbies'; b.onclick = hrPage; const a = $('myLg'); if (a) a.before(b); }, 2000);
 /* ---- the setup page ---- */
 async function hrSave(W) { const v = hrPack(W); HR.v = v; try { await set(ref(db, 'hourly'), v); if ($('hrMsg')) $('hrMsg').textContent = 'Saved ✓'; } catch (e) { if ($('hrMsg')) $('hrMsg').textContent = 'Could not save: ' + e.message + (/permission/i.test(String(e)) ? ' (publish the new database rules first)' : ''); } }
-function hrWork() { return { cfg: hrCfg(), rows: JSON.parse(JSON.stringify(hrRows())) }; }
-function hrPack(W) { const hrs = {}; W.rows.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 3 }, hrs }; }
+function hrWork() { const n = hrRotN(hrNextTop()); return { cfg: hrCfg(), n, rows: JSON.parse(JSON.stringify(hrRowsN(n))) }; }   /* the page shows the order of the next hourly's day */
+function hrPack(W) { const hrs = {}, n = W.n | 0; let base = W.rows;
+  if (n) { base = new Array(24).fill(null); W.rows.forEach((r, h) => { if (r) base[hrSrc(h, n)] = { ...r }; }); W.rows.forEach((r, h) => { if (base[h]) base[h].on = !!(r && r.on); }); }   /* edits follow the setup back to its base spot */
+  base.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 3 }, hrs }; }
 function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   if (!Array.isArray(hs) || !hs.length) hs = TEAMS.flatMap(([, ns]) => ns).filter(n => !PRAC_ONLY.has(n));
   const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: PWX(park)[0], hum: PWX(park)[1], date: '2026-06-15', ...(x || {}) });   /* DW 12-20: each field's average weather */
@@ -3579,10 +3591,11 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
       '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, st.timed ? 't' + st.timed : st.outs ? 'o' + st.outs : r.pitches || 8, 112, 'Each turn: pitches, 10 Outs or a Timed clock') + '</td>' +
       '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
   m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
-    '<div class="muted" style="margin:4px 0 8px;font-size:13px">One line for each hour (Eastern). Tick the hours that run, type the name and pick the rules. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.</div>' +
+    '<div class="muted" style="margin:4px 0 8px;font-size:13px">One line for each hour (Eastern). Tick the hours that run, type the name and pick the rules. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.' + (c.rot === false ? '' : ' <span style="color:var(--gold)">Shown: the order from 1 AM ' + hrDayTxt(hrNextTop()) + ' to the next 12 AM. After each midnight hourly every setup moves 4 spots later (9 PM skipped); an edit moves with its setup.</span>') + '</div>' +
     '<div class="row" style="flex-wrap:wrap"><div><label>Hourly derbies</label><select id="hrOn"><option value="0">Off</option><option value="1"' + (c.on ? ' selected' : '') + '>On</option></select></div>' +
     '<div><label>Counts toward</label><select id="hrOff"><option value="1">Official rating</option><option value="0"' + (c.off ? '' : ' selected') + '>Unofficial rating</option></select></div>' +
     '<div><label>Sign-ups open</label><select id="hrOpen">' + [5, 10, 15, 20, 30, 45].map(v => '<option value="' + v + '"' + ((c.open | 0) === v ? ' selected' : '') + '>' + v + ' min before</option>').join('') + '</select></div>' +
+    '<div><label>Move setups each night</label><select id="hrRot" title="After the midnight hourly, every setup moves 4 spots later (9 PM is skipped), so the same ones don\'t land at the same times each day"><option value="1">4 spots later</option><option value="0"' + (c.rot === false ? ' selected' : '') + '>Off (same every day)</option></select></div>' +
     '<div><label>Skip if fewer than</label><select id="hrMin">' + [2, 3, 4, 5, 6, 8].map(v => '<option value="' + v + '"' + ((c.minN | 0) === v ? ' selected' : '') + '>' + v + ' players</option>').join('') + '</select></div>' +
     '<div style="align-self:end"><button id="hrAll" style="padding:6px 10px">Tick all hours</button> <button id="hrNone" style="padding:6px 10px">Untick all</button></div></div>' +
     '<div style="overflow-x:auto"><table class="hrTbl" style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr style="text-align:left;color:#8fa3bf"><th>Hour</th><th>Name</th><th>Field</th><th>Ball</th><th>Wind</th><th>Format</th><th>Pitches</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
@@ -3591,6 +3604,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   $('hrX').onclick = () => show('mHourly', false);
   $('hrOn').onchange = () => { W.cfg.on = $('hrOn').value === '1'; save(); }; $('hrOff').onchange = () => { W.cfg.off = $('hrOff').value === '1'; save(); };
   $('hrOpen').onchange = () => { W.cfg.open = +$('hrOpen').value; save(); }; $('hrMin').onchange = () => { W.cfg.minN = +$('hrMin').value; save(); };
+  $('hrRot').onchange = () => { const W2 = { cfg: W.cfg, n: 0, rows: hrRows() }; W2.cfg.rot = $('hrRot').value === '1'; hrSave(W2).then(() => hrPage()); };
   $('hrAll').onclick = () => { W.rows.forEach((r, h) => { r.on = h !== 21; }); save(); }; $('hrNone').onclick = () => { W.rows.forEach(r => { r.on = false; }); save(); };
   m.querySelectorAll('[data-k]').forEach(x => x.onchange = () => { const r = W.rows[+x.dataset.h], st = r.setup = r.setup || {}, k = x.dataset.k;
     if (k === 'on') r.on = x.checked; else if (k === 'name') r.name = x.value.trim().replace(/^official:\s*/i, '').slice(0, 30);

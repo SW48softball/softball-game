@@ -264,6 +264,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Lasorda Legacy Park (Transformed) (LF-205, LC-220, CF-225, RC-220, RF-205)"
 ],
 [
+"mai",
+"Maimonides Park (LF-315, LC-368, CF-412, RC-372, RF-325)"
+],
+[
 "melDay",
 "Melbourne Day (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
