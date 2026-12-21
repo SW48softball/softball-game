@@ -1118,6 +1118,7 @@ let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed t
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
   if (!cur || (playing && playing.practice)) return;
+  if (playing && playing.ending) return;   /* DW 12-21: my last swing is in and Brodie is still talking: endTurn() closes the turn when he is done, then looks for the next one. (The saved score coming back from the database used to close the game here within a second and cut him off.) */
   if (['bp', 'psb'].includes(((cur.data || {}).config || {}).kind)) return;
   const d = cur.data, st = d.state || {}, r = st.round, macTurn = !!(st.mac && st.macStep === 'mac'), isHost = (cur.ev || {}).host === me.uid;
   const sc0 = (d.scores || {})[skOf(st)] || {}, myE = myEntries(d).find(e => (st.alive || []).includes(e) && !(sc0[e] || {}).done) || me.uid;
@@ -1336,18 +1337,20 @@ function oppScore() {
 let rulesErr = false;
 const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
 function postScore(row) {
+  if (playing.ending && playing.last) return;   /* the finished row is saved and locked: nothing more to post while Brodie finishes */
   row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
   const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, mb = (B.mb | 0) + (row.mb | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (lw) row.lw = lw; if (tl != null) row.tl = tl; }
   { const H = playing.hlP || (playing.hlP = { hr: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? hlOf(B).slice(0, B.hr | 0) : [] });   /* DW 12-21: each home run's distance, for ties */
     if ((row.hr | 0) > H.hr) { const k = (row.hr | 0) - H.hr, d = Math.max(0, (row.hd | 0) - H.hd); for (let i = 0; i < k; i++) H.l.push(Math.round(d / k)); H.hr = row.hr | 0; H.hd = row.hd | 0; }
     if (H.l.length && (row.hr | 0) >= H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); }
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
-  if (!cur || !cur.data) return; const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
+  if (!cur || !cur.data) return; if (row.done && !SIM) endTurn(playing);   /* before the save: the database calls back at once */
+  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
   try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
   set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), (playing.slot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */).catch(e => { if (playing) playing.last = '';
     if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
-  if (row.done) { const me0 = playing; setTimeout(() => { Promise.race([annBusy || Promise.resolve(), new Promise(r => setTimeout(r, 9000))]).then(() => Promise.all([new Promise(r => setTimeout(r, 5000)), gameQuiet(15000).then(() => new Promise(r => setTimeout(r, 1200)))])).then(() => { if (playing === me0) finishPlay(true); }); }, 3500); }   /* DW 12-21: "at end of round wait til brodie is done saying how many points before going back to event" */   /* DW 12-18: wait 5 more seconds before the bracket */   /* wait for "X beat Y" if it's being said */   /* let the game show "N HOME RUNS" first */
+  if (row.done && SIM) { const me0 = playing; setTimeout(() => { if (playing === me0) finishPlay(true); }, 3500); }
 }
 function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
@@ -1359,9 +1362,15 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
 }
 $('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
-/* DW 12-21: the game's Brodie (window.__BR) and the computer voice for usernames must be finished before the turn closes. Resolves when quiet (checked 4x a second) or after max ms. */
-function gameTalking() { try { const w = $('game').contentWindow; if (!w) return false; return !!((w.__BR && w.__BR.busy && w.__BR.busy()) || (w.speechSynthesis && (w.speechSynthesis.speaking || w.speechSynthesis.pending))); } catch (e) { return false; } }
-function gameQuiet(max) { const t0 = Date.now(); return new Promise(r => { const tick = () => { if (!gameTalking() || Date.now() - t0 > max) return r(); setTimeout(tick, 250); }; tick(); }); }
+/* DW 12-21: "don't go back to the event page until Brodie has finished talking". The turn stays on the game screen at least 8.5 s after the last
+   swing ("N HOME RUNS", DW 12-18's 5 more seconds), and until the game's announcer (Brodie, the computer voice for usernames, "X beat Y") has been
+   quiet for 1.2 s in a row, so a short gap between two lines doesn't count as finished. After 40 s it goes back anyway (a stuck sound can't hold a round). */
+function gameTalking() { try { const w = $('game').contentWindow; if (!w) return false; return !!((w.__BR && w.__BR.busy && w.__BR.busy()) || (w.__annForce | 0) > 0 || (w.speechSynthesis && (w.speechSynthesis.speaking || w.speechSynthesis.pending))); } catch (e) { return false; } }
+function endTurn(p) { if (p.ending) return; p.ending = Date.now(); let quietAt = 0;
+  const iv = setInterval(() => { if (playing !== p) return clearInterval(iv);
+    const n = Date.now(); if (gameTalking()) quietAt = 0; else if (!quietAt) quietAt = n;
+    if (n - p.ending < 40000 && (n - p.ending < 8500 || !quietAt || n - quietAt < 1200)) return;
+    clearInterval(iv); finishPlay(true); setTimeout(() => { try { maybePlay(); } catch (e) { console.warn('endTurn', e); } }, 60); }, 200); }
 function finishPlay(done) { gateOff();
   if (!playing) return; try { peek(false); tipOff(); } catch (e) { }
   if (playing.practice) { const eid = cur && cur.eid; playing = null; stopPlay(); if (eid) remove(ref(db, 'events/' + eid + '/live')).catch(() => { }); setTimeout(drawEvent, 50); return; }
@@ -1457,7 +1466,8 @@ $('game').addEventListener('mouseenter', () => { if (!/INPUT|SELECT|TEXTAREA/.te
 for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
   if (!playing || SIM || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
   try { const w = $('game').contentWindow, d = w.document, ev = new w.KeyboardEvent(type, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, location: e.location, repeat: e.repeat, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, bubbles: true, cancelable: true });
-    (d.activeElement || d.body || d).dispatchEvent(ev); if (ev.defaultPrevented) e.preventDefault(); } catch (err) { }
+    try { w.__pressTs = e.timeStamp + performance.timeOrigin - w.performance.timeOrigin; (d.activeElement || d.body || d).dispatchEvent(ev); } finally { w.__pressTs = 0; }   /* exacttime2 2026-12-21: the passed-on key keeps the moment it was really pressed */
+    if (ev.defaultPrevented) e.preventDefault(); } catch (err) { }
   if (type === 'keydown') focusGame();
 });
 $('sideBtn').onclick = () => { const s = $('side'); s.classList.toggle('mini'); $('sideBtn').textContent = s.classList.contains('mini') ? '‹' : '›'; };
@@ -2818,7 +2828,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '172';
+const PTV = '173';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -2864,7 +2874,7 @@ function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.conf
 
 /* brall 2026-12-19 (DW: "I don't want to hear the computer voice announcer unless he is saying someone's username. Every other word should be Brodie."):
    a line the lobby says itself is cut into Brodie clips (phrases, numbers, distances; js/brphrases.js); only the usernames are said in the computer voice, in their turn. */
-const LB_HAS = (() => { const s = new Set(window.__BR_PH_KEYS || []); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 490; n++) s.add('ft_c_' + n); return s; })();
+const LB_HAS = (() => { const s = new Set(window.__BR_PH_KEYS || []); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 600; n++) s.add('ft_c_' + n); s.add('ft_c_over600');   /* over490 2026-12-21 */ return s; })();
 function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
   annBusy = brQuiet().then(async () => { for (const sg of segs) {
     if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3'); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
@@ -3045,7 +3055,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 375, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 380, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3437,7 +3447,7 @@ function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) ||
 BR_TXT.lg_swing_ff = "Swing, or you'll forfeit!";
 BR_TXT.lg_hourly = "This is an hourly OFFICIAL Derby, run by the game. It shows up five minutes before the hour, and starts by itself, right on the hour. It counts toward your Official rating, but it is not a qualifier for the Championship.";   /* DW 12-20 */
 BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field, the same wind, the same hitter, and the same pitches today. You only get one shot. Don't miss your chance to let it fly.";
-BR_FILE.lg_daily = 'lg_daily_lif';   /* renamed: Cloudflare cached a 404 for lg_daily_fly.mp3 (fetched before the deploy finished) */   /* DW 12-21: new last line, plain read (new file name so browsers don't keep the old clip) */
+BR_FILE.lg_daily = 'lg_daily_rap1';   /* DW 12-21: rapped 'let it fly' take 1 over a beat. New file name for every change (Cloudflare keeps old ones) */
 BR_TXT.dc_lead = "You're in the lead! That's the top score in today's Daily Challenge!"; BR_TXT.dc_place_more = "Your score is on the board. Check the leaderboard to see where you stand in today's Daily Challenge.";
 ["", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"].forEach((o, n) => { if (o) BR_TXT['dc_place_' + n] = "Your score puts you in " + o + " place in today's Daily Challenge."; });
 BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";

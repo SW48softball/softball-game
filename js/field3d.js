@@ -3599,19 +3599,32 @@ function sspPaintSign(g,X,Y,h,txt){ const c=sspSignCanvas(txt), hh=Math.max(8,h*
    dirt cut from the broadcast shot behind home, grass from the left-field corner shot. Sharp at every distance (the GPU picks the detail level). */
 function sspTile(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace||t.colorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.userData.ok=0;
   if(src){ const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; t.userData.ok=1; if(t.userData.u) t.userData.u.value=1; }; im.src=src; } return t; }
+/* sspmask 2026-12-21 (DW: on his iPhone the Sandy Springs infield dirt showed patches of grass; computers were fine). The shader used to decide
+   dirt vs grass for every screen pixel from the field picture's colour, read blurred with a mip-level bias. iPhone graphics chips do that
+   blurred read differently, so speckled dirt fell under the cut-off and turned to grass. Now the same sums run ONCE here on the CPU at
+   about 2.5 px per ft (R = dirt amount, G = warning track), smoothed, and the shader only looks the answer up: the same on every device. */
+function sspMask(src){ const t=new THREE.Texture(); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.userData.ok={value:0}; if(!src) return t;
+  const im=new Image(); im.onload=()=>{ try{ const W=750, H=Math.max(1,Math.round(W*im.height/im.width)), c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d',{willReadFrequently:true});
+      g.imageSmoothingQuality='high'; g.filter='blur(1.5px)'; g.drawImage(im,0,0,W,H); g.filter='none'; const D=g.getImageData(0,0,W,H), d=D.data, L=new Float32Array(256); for(let i=0;i<256;i++) L[i]=Math.pow(i/255,2.2);
+      const Gc=[108,140,86].map(v=>Math.pow(v/255,2.2)), Dc=[166,124,96].map(v=>Math.pow(v/255,2.2)), V=[Dc[0]-Gc[0],Dc[1]-Gc[1],Dc[2]-Gc[2]], VV=V[0]*V[0]+V[1]*V[1]+V[2]*V[2], dd=Dc[0]-Dc[1];
+      const ss=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+      for(let i=0;i<d.length;i+=4){ const r=L[d[i]], gg=L[d[i+1]], b=L[d[i+2]], tt=((r-Gc[0])*V[0]+(gg-Gc[1])*V[1]+(b-Gc[2])*V[2])/VV;
+        d[i]=Math.round(255*ss(0.18,0.45,tt)); d[i+1]=Math.round(255*ss(0.05,0.12,(r-gg)-dd)); d[i+2]=0; d[i+3]=255; }
+      g.putImageData(D,0,0); t.image=c; t.needsUpdate=true; t.userData.ok.value=1; }catch(e){ console.error('ssp mask',e); } };
+  im.src=src; return t; }
 function sspGroundReal(mat){ const P=PKD(); if(!P || !P.dirtT || !P.grassT || !mat.onBeforeCompile) return;
-  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}; tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
-  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.uSOn=uOn;
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform float uSOn;')
+  const tD=sspTile(P.dirtT), tG=sspTile(P.grassT), uOn={value:0}, tM=sspMask(P.field); tD.userData.u=uOn; tG.userData.u=uOn; const ob=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); /* ssp-real-ground */ sh.uniforms.tSD={value:tD}; sh.uniforms.tSG={value:tG}; sh.uniforms.tSM={value:tM}; sh.uniforms.uSOn=uOn; sh.uniforms.uSM=tM.userData.ok;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tSD; uniform sampler2D tSG; uniform sampler2D tSM; uniform float uSOn; uniform float uSM;')
      .replace('#include <map_fragment>',`#include <map_fragment>
-      if(uSOn>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
+      if(uSOn>0.5 && uSM>0.5){ vec2 sp=vec2(vWP.x,-vWP.z); vec3 c0=texture2D(map,vMapUv,1.6).rgb;   /* a softened read: the field picture has speckle baked in */
         vec3 Gc=pow(vec3(108.,140.,86.)/255.,vec3(2.2)), Dc=pow(vec3(166.,124.,96.)/255.,vec3(2.2)), V=Dc-Gc;
-        float t=dot(c0-Gc,V)/dot(V,V), ts=smoothstep(0.18,0.45,t);
+        float t=dot(c0-Gc,V)/dot(V,V); vec4 mk=texture2D(tSM,vMapUv); float ts=mk.r;   /* sspmask 2026-12-21: dirt or grass now comes from a mask worked out once on the CPU (sspMask), not guessed per pixel on the graphics chip */
         vec3 ex=mix(Gc,Dc,clamp(t,0.0,1.0)); float rat=clamp(dot(c0,vec3(0.3,0.59,0.11))/max(0.002,dot(ex,vec3(0.3,0.59,0.11))),0.82,1.2);
         float w=smoothstep(0.38,0.62,texture2D(tBig,sp/41.0).r); mat2 R=mat2(0.8,-0.6,0.6,0.8);
         vec3 d=mix(texture2D(tSD,sp/4.0).rgb, texture2D(tSD,R*sp/4.6+0.31).rgb, w);
         vec3 g=mix(texture2D(tSG,sp/4.5).rgb, texture2D(tSG,R*sp/5.2+0.57).rgb, w);
-        float trk=smoothstep(0.05,0.12,(c0.r-c0.g)-(Dc.r-Dc.g));   /* the warning track is redder: keep its colour */
+        float trk=mk.g;   /* the warning track is redder: keep its colour */
         diffuseColor.rgb=mix(mix(g,d,ts)*rat, d*c0/Dc, trk); }`); };
   mat.needsUpdate=true; }
 
@@ -5355,7 +5368,7 @@ const TG_TIER=PARK.tgKids?[null,{r:320,s:46,lift:6,pts:10},{r:337,s:46,lift:4,pt
 const TG_SLOTS=[[-43,1],[-36,2],[-28,3],[-20,2],[-12,4],[12,4],[20,2],[28,3],[36,2],[43,1]];   /* DW 2026-12-19: keep center clear for the batter's eye (80 ft wide) */
 const TG_KIDS=[['truck','the monster truck'],['shark','the shark'],['trex','the T-rex'],['robot','the robot'],['@67','the six seven sign'],['@box','the mystery box'],['kraken','the kraken'],['yeti','the yeti'],['volcano','the volcano'],['slime','the slime monster']];
 const TG_KIDS2=[['zombie','the zombie'],['controller','the game controller'],['pizza','the pizza'],['rocket','the rocket'],['@67','the six seven sign'],['@box','the mystery box'],['ninja','the ninja'],['truck','the monster truck'],['trex','the T-rex'],['shark','the shark']];   /* the next wave after every target is down */
-const TG_MOVERS=PARK.tgKids?[{img:'plane',name:'the airplane',r:330,hc:62,s:48,a0:0,amp:42,per:56,bob:2,pts:250,flip:true,ph:Math.PI/2},   /* DW 12-21: a prop plane slowly flying back and forth across the sky; DW 12-21 later: "they should all fly slow" (per 40->56, UFO 10->34, dragon 14->44) */ {img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:34,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:44,bob:8,pts:200,ph:Math.PI}]
+const TG_MOVERS=PARK.tgKids?[{img:'plane',name:'the airplane',r:330,hc:62,s:48,a0:0,amp:34,   /* DW 12-21: turn before the taller 10-point corner targets (r320, +-43) so the plane is never behind them (re-shipped: the site cache kept the old file) */ per:56,bob:2,pts:250,flip:true,ph:Math.PI/2},   /* DW 12-21: a prop plane slowly flying back and forth across the sky; DW 12-21 later: "they should all fly slow" (per 40->56, UFO 10->34, dragon 14->44) */ {img:'ufo',name:'the UFO',r:318,hc:80,s:26,a0:0,amp:26,per:34,bob:5,pts:150},{img:'dragon',name:'the dragon',r:313,hc:92,s:28,a0:0,amp:34,per:44,bob:8,pts:200,ph:Math.PI}]
   :[{img:'@gold',name:'the golden bullseye',r:285,hc:78,s:20,a0:0,amp:24,per:9,bob:0,pts:150}];
 function tgLoadImg(n){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); const p='parks/tsmash/'+n+'.webp'; im.src=(window.__PARKS_BASE||'')+p+(window.__AV?window.__AV(p):''); }); }
 function tgBadge(g,cx,cy,R,txt,fill){ g.save(); g.beginPath(); for(let k=0;k<20;k++){ const a=-Math.PI/2+k*Math.PI/10, rr=k%2?R*0.72:R; g.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); } g.closePath();
@@ -5381,7 +5394,10 @@ function tgCanvas(im,pts,kids,special){ let c;
   if(special) c=tgSpecial(special); else if(!kids) c=tgBullseye(pts); else { c=document.createElement('canvas'); c.width=im.width; c.height=im.height; c.getContext('2d').drawImage(im,0,0); }
   if(kids && special!=='@67' && special!=='@box'){ const g=c.getContext('2d'), R=Math.round(Math.min(c.width,c.height)*0.16); tgBadge(g,c.width-R-6,c.height-R-6,R,String(pts),pts>=150?'#2bf0ff':null); }
   let A=null; try{ A=c.getContext('2d').getImageData(0,0,c.width,c.height).data; }catch(e){} return {c,A}; }
-function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o), asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
+/* DW 12-21: kids targets taller (too many balls sailed over them): standing targets grow by TG_HM, width capped so neighbours don't overlap */
+const TG_HM=PARK.tgKids?(window.__tgHM||1.35):1, TG_WCAP=PARK.tgKids?(window.__tgWC||50):999;
+function tgSize(t){ const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s; if(!t.mv && TG_HM!==1){ const k=Math.min(TG_HM, Math.max(1,TG_WCAP/t.w)); t.w*=k; t.h*=TG_HM; } }
+function tgMake(o){ const t=Object.assign({hit:false, hitAt:0, gone:false},o); tgSize(t);
   const tex=new THREE.CanvasTexture(t.cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
   const mat=new THREE.MeshBasicMaterial({map:tex, transparent:true, alphaTest:0.35, side:THREE.DoubleSide, fog:false}); if(t.cv2){ t.texA=tex; t.texB=new THREE.CanvasTexture(t.cv2); t.texB.colorSpace=THREE.SRGBColorSpace; t.texB.anisotropy=8; }
   const grp=new THREE.Group(), piv=new THREE.Group(), board=new THREE.Mesh(new THREE.PlaneGeometry(t.w,t.h),mat); board.position.y=t.h/2; piv.add(board); t.board=board; grp.add(piv);
@@ -5399,7 +5415,7 @@ async function tgBuild(){ const kids=TG.kids, add=[];
   for(const m of TG_MOVERS){ let im=null; const sp=m.img[0]==='@'?m.img:null; if(!sp) im=await tgLoadImg(m.img); const cv=tgCanvas(im,m.pts,kids,sp); let ex={}; if(m.flip && im){ const mc=document.createElement('canvas'); mc.width=im.width; mc.height=im.height; const g=mc.getContext('2d'); g.translate(im.width,0); g.scale(-1,1); g.drawImage(im,0,0); const c2=tgCanvas(mc,m.pts,kids,null); ex={cv2:c2.c, A2:c2.A}; } add.push(Object.assign({mv:true,key:m.img,cv:cv.c,A:cv.A,cw:cv.c.width,ch:cv.c.height,lift:0},ex,m)); }
   TG.list=add.map(tgMake); tgHud(); }
 /* kids: after a clear the next set of characters rises */
-function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); const asp=t.cw/t.ch; t.w=asp>=1?t.s:t.s*asp; t.h=asp>=1?t.s/asp:t.s;
+function tgSetWave(t,k){ const w=t.waves&&t.waves[k%t.waves.length]; if(!w || t.wave===k%t.waves.length) return; t.wave=k%t.waves.length; Object.assign(t,w); tgSize(t);
   const b=t.board; b.geometry.dispose(); b.geometry=new THREE.PlaneGeometry(t.w,t.h); b.position.y=t.h/2; t.mat.map.image=t.cv; t.mat.map.needsUpdate=true; }
 /* the first target the ball meets on its way out (its board, not the see-through parts of a cut-out); moving ones where they are at that moment */
 function tgFind(S,T0){ for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(Math.hypot(B.x,B.y)<240) continue;
