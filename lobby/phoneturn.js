@@ -63,7 +63,7 @@
       if (live) return; done = true;
       try { const b = document.createElement('div'); b.textContent = 'The host ended this round. Your score so far counts. Back to the event...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
       const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
-      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...r0, done: true, name: T.name }).catch(() => { }) : Promise.resolve();
+      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name })).catch(() => { }) : Promise.resolve();
       save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back('', 'notLive'), 3500); }); });
     /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
     if (T && T.eid && !T.mac) { try { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid); M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(n => { if (!n.val()) return; M.onDisconnect(pr).remove(); return M.set(pr, { name: n.val(), t: M.serverTimestamp(), ev: T.eid, h: 't' }); }).catch(e => console.warn('phpres', e)); } catch (e) { } }
@@ -77,7 +77,7 @@
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
     if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
     if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
-    return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { ...row, name: T.slot === 'MACENKO' ? MAC : T.name })
+    return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }))
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
