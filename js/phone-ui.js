@@ -30,7 +30,7 @@
      follows is dropped so it can't swing twice. Mouse clicks (computers) are untouched. */
   var fsAt=0, fsBt=null;
   window.addEventListener('pointerdown',function(e){ try{ if(e.pointerType==='mouse') return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt||!bt.__src) return;
-      e.preventDefault(); e.stopPropagation(); fsAt=Date.now(); fsBt=bt; bt.__src.click(); try{ bt.blur(); }catch(_){} }catch(x){} },true);
+      e.preventDefault(); e.stopPropagation(); fsAt=Date.now(); fsBt=bt; window.__pressTs=e.timeStamp;   /* exacttime2 2026-12-21: time the swing to the touch itself */ try{ bt.__src.click(); } finally{ window.__pressTs=0; } try{ bt.blur(); }catch(_){} }catch(x){} },true);
   window.addEventListener('click',function(e){ try{ if(!fsBt||Date.now()-fsAt>800) return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt) return;
       e.preventDefault(); e.stopPropagation(); fsBt=null; }catch(x){} },true);
   /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
