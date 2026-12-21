@@ -886,7 +886,7 @@ function swingKey(type){
     if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done){ const ev=window.event, pn=performance.now(); swingAt=(ev && ev.timeStamp>0 && ev.timeStamp<=pn+1 && pn-ev.timeStamp<250) ? Math.min(pn,ev.timeStamp) : pn; }   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
+  if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
 }
 
 

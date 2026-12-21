@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=745'.slice(2); window.__gameVer=V;
+(function(){ const V='v=752'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -79,7 +79,8 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
   function speakRaw(text,excited){ if(!_speak) return; try{ if(window.__brShe && window.__brShe()) text=window.__sheText(text); }catch(e){} const u=new SpeechSynthesisUtterance(text); try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=excited?1.15:1.05; u.pitch=excited?1.12:1; u.__br=1; try{ window.speechSynthesis.speak(u); }catch(e){ _speak(u); } }   /* through speak(), so the lobby's live view still hears it */
 
   /* ---- text -> clips ---- */
-  const FT=n=>n<300?null:'ft_'+(BR.mood?'x':'c')+'_'+Math.min(490,n);
+  for(let n=491;n<=600;n++) KEYS.add('ft_c_'+n).add('ft_x_'+n); KEYS.add('ft_c_over600').add('ft_x_over600');   /* over490 2026-12-21, recached (DW: "I don't have a 490 limit ... Brodie should say how far it went"): a clip for every foot to 600; past that "More than six hundred feet" */
+  const FT=n=>n<300?null:'ft_'+(BR.mood?'x':'c')+'_'+(n>600?'over600':n);
   const FOUL={'Foul.':'foul_1','Foul ball.':'foul_2','That one hooked foul.':'foul_3'};
   const FIXED={'Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!':'key4_note','Heads up! Middle power is now on the 8 key, so 7, 8 and 9 are all in one row. And remember, go with the pitch for more success!':'key8_note','One take left.':'take_one','No takes left.':'take_none','Okay. The next pitch starts the round.':'wu_go','The next pitch starts the live round!':'wu_live','Here comes the moneyball!':'money_next','Home run on his last ball! He keeps swinging until he makes an out.':'lastball','Still tied! Sudden death: one swing each.':'suddendeath',
     'And in the Macenko Challenge, Mike Macenko wins it!':'mac_wins','Testing, testing. Good evening, everybody.':'testing'};
@@ -180,7 +181,7 @@ window.__BR_KEYS=["hc_squirrel","lastball_f","streak_4_f","streak_6_f","streak_7
   function sentKeys(x){ const f=G.fix[x.toLowerCase()]; if(f) return KEYS.has(f)?[f]:null;
     for(const [re,parts] of GT){ const m=re.exec(x); if(!m) continue; let gi=1, ok=true; const out=[];
       for(const q of parts){ if(q[0]!=='@'){ out.push(q); continue; } const v=m[gi++]; let k=null;
-        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k='num_'+(+v); else if(q==='@FT') k='ft_c_'+(+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
+        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k='num_'+(+v); else if(q==='@FT') k='ft_c_'+(+v>600?'over600':+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
         if(!k){ ok=false; break; } out.push(k); }
       if(ok && out.every(k=>KEYS.has(k))) return out; }
     return null; }
