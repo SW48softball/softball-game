@@ -3276,9 +3276,10 @@ function chBuildHill(){ const A0=-52, A1=-18.5, NA=90, ND=40, pos=[], uv=[], idx
   const nr=geo.attributes.normal.array, col=[]; for(let i=0;i<nr.length;i+=3){ const k=0.62+0.38*Math.max(0,Math.min(1,nr[i+1]*0.9-nr[i+2]*0.25*0)); const v=Math.floor(i/3), j=Math.floor(v/(NA+1)), far=Math.min(1,Math.max(0,(j/ND*140-90)/50)); const q=(0.78+0.22*k)*(1-0.4*far); col.push(q,q,q); }
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const t=chGrassTex(); t.wrapS=t.wrapT=THREE.RepeatWrapping; const mat=new THREE.MeshBasicMaterial({map:t,vertexColors:true,fog:false,side:THREE.DoubleSide}); const m=new THREE.Mesh(geo,mat); scene.add(m);
-  /* DW: the hill's grass looks like the outfield grass: a patch of right-center grass from the field picture, mirrored so it repeats without seams */
+  /* DW: the hill's grass looks like the outfield grass: a patch of right-center grass from the field picture, mirrored so it repeats without seams
+     (12-22: moved in from the fence, whose shadow in the corner of the patch showed as a dark star on the hill) */
   try{ const src=(PKD()||{}).field; if(src){ const im=new Image(); im.onload=()=>{ const pf=im.width/(FIELD_X1-FIELD_X0), X=(x)=>(x-FIELD_X0)*pf, Yp=(y)=>(FIELD_Y1-y)*pf, gw=80, gh=40;
-      const c=rCanvas(Math.round(gw*pf),Math.round(gh*pf)); c.getContext('2d').drawImage(im,X(70),Yp(330),gw*pf,gh*pf,0,0,c.width,c.height); const tx=chTex(c); tx.wrapS=tx.wrapT=THREE.MirroredRepeatWrapping;
+      const c=rCanvas(Math.round(gw*pf),Math.round(gh*pf)); c.getContext('2d').drawImage(im,X(55),Yp(316),gw*pf,gh*pf,0,0,c.width,c.height); const tx=chTex(c); tx.wrapS=tx.wrapT=THREE.MirroredRepeatWrapping;
       const uv=geo.attributes.uv.array; for(let i=0;i<uv.length;i+=2){ uv[i]=uv[i]*18/gw; uv[i+1]=uv[i+1]*18/gh; } geo.attributes.uv.needsUpdate=true; mat.map=tx; mat.needsUpdate=true; }; im.src=src; } }catch(e){ console.warn('hill grass',e); }
   chBuildPennants(); }
 /* pennants: DW's photo shows two staggered rows of sponsor pennants on tall poles */
@@ -7054,6 +7055,7 @@ function updateCamera(dt){
       const back=Math.min(190, d*0.5), home=new THREE.Vector3(0,0,62);
       tp=new THREE.Vector3(dir.x*back, Math.max(34, b.y*0.7+18), dir.z*back).lerp(home, Math.max(0,1-d/120));
       tl=b.clone();
+      if(window.__hkCam){ const c=window.__hkCam(); if(c){ tp=c[0]; tl=c[1]; } }   /* hillkids 2026-12-22: Follow the ball moves in on the kids and the dog on the Champions hill */
     } else { tp=HOME_CAM.pos; tl=b.clone(); }
   }
   const s=1-Math.exp(-dt*3.2); camPos.lerp(tp,s); camLook.lerp(tl,s*1.4>1?1:s*1.4);
@@ -7180,6 +7182,7 @@ function frameBody(now){
   updateCamera(dt);
   updateVideoBoard(); if(!EMBED || ACTIVE) renderBoardRight();
   if(window.__frTick && (!EMBED || ACTIVE)) try{ window.__frTick(now,dt); }catch(e){}   /* finalround 2026-12-20: flashes, phone lights, gold trail (only in a final round) */
+  if(window.__hkTick && (!EMBED || ACTIVE)) try{ window.__hkTick(now); }catch(e){ console.error('hillkids',e); window.__hkTick=null; }   /* hillkids 2026-12-22: kids and a dog chase homers on the Champions hill (js/hill-kids.js) */
   if(!EMBED || ACTIVE) renderer.render(scene,camera);
   try{ slideRec(); }catch(e){}
   if(EMBED && ACTIVE) copyBoardRight();   // DW (smoothness): inside the sandbox the park only draws while a hit is on screen
@@ -7248,8 +7251,8 @@ addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'){ if(EMBED) return; 
 $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3]; $('btnCam').textContent='Camera: '+CAM_LABEL[camMode]; };
 
 /* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
-window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }};
-build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
+window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }, get trail(){ return trail; }};
+build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames
    (direct window access does not, so the hit view never showed up on the published page). */
@@ -7263,7 +7266,7 @@ if(EMBED){
     const m=new THREE.Matrix4().makeBasis(new THREE.Vector3(...o.xa),new THREE.Vector3(...o.ya),new THREE.Vector3(...o.za));
     window.__fixedCam={pos:o.pos, quat:new THREE.Quaternion().setFromRotationMatrix(m).toArray(), fov:o.fov, aspect:o.w/o.h, near:0.5};
     const fv=flag&&flag.mesh.visible; if(flag && (FEED||o.bg)) flag.mesh.visible=false; const fon=FIELDERS.on; if(FEED2||o.bg) FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=false; if(f.sh) f.sh.visible=false; }); for(const k in PPL) if(PPL[k]&&PPL[k].grp) PPL[k].grp.visible=false;   /* tsmash 2026-12-19: a still asked for after a play no longer trips on a fielder without a shadow */   // the live flag is drawn on top separately
-    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); renderer.render(scene,camera);
+    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); if(window.__hkStill) try{ window.__hkStill(); }catch(e){} renderer.render(scene,camera);
     const url=renderer.domElement.toDataURL('image/jpeg',0.9);
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
