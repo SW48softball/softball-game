@@ -5,11 +5,13 @@
      How: the game's own hit is moved by a "quality" q from -1 to 1 (TBL, one per ms). Above 0 = closer to that hitter's best
      exit speed at a 29 degree launch and kept fair; below 0 = lower and a little softer. The flight itself is untouched.
    - Gap and Go Power picks the gap by the pitch: inside = pull gap, outside = other gap; early/late moves it toward the line or center.
+   - Wind (DW 12-22): each swing gains or loses points per mph by how its direction lines up with the wind (D.rate): +3 with it, -2 across it, -3 into it.
+     The points are exact: the hit is nudged until it is, or isn't, a home run in the wind that is really blowing.
    - Cut is a switch (Del), not a swing: 15 points off every %, about 20 ft more carry. */
 (function(){
   if(window.__DWS) return;
   const D=window.__DWS={EXTRA:false,   /* DW 12-22: Gap and Go Power (5) and cut are out of the test for now; true brings both back */
-    cut:false, log:[], T:window.__DWS_T||null};
+    cut:false, src:(document.currentScript||{}).src, log:[], T:window.__DWS_T||null};
   const LOC=w=>x=>x>w?'I':x<-w?'O':'M', HT=p=>p<8?'L':p>9?'H':'M';
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let ins=0, W=10.4/3;
@@ -36,11 +38,35 @@
   D.raw=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments), t=window.__lastTiming; D.gapAim(r,res,t?t.d:0); return r; };
   D.q=function(cell,d,cut){ const T=D.T&&D.T[cut?'c':'n'][cell+(d<0?'E':'L')]; if(!T) return 0; const m=Math.max(1,Math.round(Math.abs(d))); if(m>T.length) return -1; const v=T[m-1]; return Array.isArray(v)?(Math.random()<v[1]?v[0]:v[0]-0.04):v; };   /* [q,share] = where many hits turn into home runs at the same q */
   battedBall=function(res,dMs,bv){ const r=D.raw.apply(this,arguments); try{ const t=window.__lastTiming, c=D.cell(res); if(!c||!t) return r;
-      const o=D.move(r,D.q(c,t.d,D.cut),best(bv),D.cut), a=Math.abs(t.d); D.bb=o;
+      const o=D.windHit(r,D.q(c,t.d,D.cut),best(bv),c,t.d), a=Math.abs(t.d); D.bb=o;
       if(Math.abs(o.spray)<=45 && /fouled/.test(t.lbl)) t.lbl=a<=15?'perfect timing':a<=45?'good timing':a<=90?'ok timing':'bad timing';
       if(D.cur){ D.cur.c=D.cut?1:0; D.cur.ev=o.ev; D.cur.la=o.la; D.cur.sp=o.spray; if(Math.abs(o.spray)>45) D.cur.r='F'; }
       return o; }catch(e){ console.warn('dws',e); return r; } };
   D.best=best;
+  /* ---- wind (DW 12-22) ---- the sheet's % for a swing at m ms off (same rules as table.js), plus the wind's points */
+  const A=(s,m)=>m>89?0:s-70+(m<=70?70-((m-1)>>1):[34,34,32,32,30,30,29,29,28,28,27,26,25,24,23,22,21,20,19][m-71]);
+  const B=(s,m)=>m>88?0:Math.round(s*(m<=48?30-((m-1)>>2):10-((m-49)>>2))/30);
+  const OFF={M:0,H:-5,L:-10}, FIT={I:'7',M:'8',O:'9'}, DIR={'7':-45,'8':0,'9':45};
+  D.pct=(b,l,h,m)=>{ const o=OFF[h]; if(b==='5') return l==='M'?(m>89?0:Math.round((45+o)*A(70,m)/70)):A(70+o,m); return FIT[l]===b?A(85+o,m):B((b!=='8'&&l!=='M'?20:40)+o,m); };
+  const wind=()=>{ const w=window.FIELD3D&&FIELD3D.wind; return w&&w.mph>=1?{mph:w.mph,dir:w.dir}:{mph:0,dir:0}; };
+  /* points per mph: 7 / 8 / 9 aim at left / center / right for a righty (mirrored for a lefty). Within 45 degrees of the wind +3, straight across it -2, 135 or more -3, even steps between */
+  D.rate=(b,l,dir)=>{ const aim=b==='5'?(l==='I'?-22:l==='O'?22:0):DIR[b], t=Math.abs((((dir*-HAND()-aim)%360)+540)%360-180); return t<=45?3:t<=90?3-(t-45)/9:t<=135?-2-(t-90)/45:-3; };
+  /* free: no floor, for comparing swings. A swing that fits the pitch tops out at 95; the wind can lift any other only up to the right swing's no-wind number */
+  D.windPct=(b,l,h,m,free)=>{ const p=D.pct(b,l,h,m), w=wind(); if(!w.mph||(p<=0&&!free)||m>89) return p; const v=p+D.rate(b,l,w.dir)*w.mph, top=FIT[l]===b?Math.max(p,95):Math.max(p,A(85+OFF[h],m)); return Math.min(top,free?v:Math.max(0,v)); };
+  const isHR=(b,w,o)=>{ if(Math.abs(b.spray)>45||b.la<5||b.ev<55) return false; const f=FIELD3D.simulate(b.ev,b.la,b.spray,false,w.mph,w.dir,Object.assign({spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle},o)); return !!(f.hr&&!f.foul); };
+  D.windHit=function(r,q,evB,cell,d){ const o0=D.move(r,q,evB,D.cut), w=wind(); D.want=null; if(!w.mph) return o0;
+    const b=cell[0], l=cell[1], h=cell[2], m=Math.max(1,Math.round(Math.abs(d))), c=D.cut?15:0, p0=Math.max(0,D.pct(b,l,h,m)-c), p1=Math.max(0,D.windPct(b,l,h,m)-c);
+    let want=isHR(o0,{mph:0,dir:0},{seed:7});   /* a home run with no wind? then the wind's points turn some into home runs, or some into outs */
+    if(p1>p0 && !want) want=Math.random()<(p1-p0)/(100-p0); else if(p1<p0 && want) want=Math.random()>=(p0-p1)/p0;
+    D.want=want; const f=FIELD3D._flag&&FIELD3D._flag(), op={seed:7}; if(f&&f.ts!=null) op.gustT0=f.ts;
+    const ok=x=>isHR(x,w,op)===want; if(ok(o0)) return o0; const end=want?1:-1; let hi=D.move(r,end,evB,D.cut);
+    if(ok(hi)){ let a=q, z=end; for(let i=0;i<5;i++){ const k=(a+z)/2, x=D.move(r,k,evB,D.cut); if(ok(x)){ z=k; hi=x; } else a=k; } return hi; }
+    return D.fix(hi,want,w,op); };
+  /* last step: a little exit speed (up to 10 mph) one way or the other */
+  D.fix=function(b,want,w,op){ const o=Object.assign({},b); if(isHR(o,w,op)===want) return o; if(want && Math.abs(o.spray)>45) return b; if(want && (o.la<22||o.la>38)) o.la=29; for(let i=0;i<10;i++){ o.ev+=want?1:-1; if(isHR(o,w,op)===want) return o; } return want?b:o; };
+  /* the flight uses its own seed and the gust at that instant, so check it once more right there */
+  { const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ try{ const w=D.want; D.want=null; if(w!=null && !(opts&&opts.__rs)){ const op=Object.assign({},opts), f=FIELD3D._flag(); if(op.seed==null) op.seed=(Math.random()*4294967296)>>>0; if(op.gustT0==null&&f&&f.ts!=null) op.gustT0=f.ts;
+      const W1={mph:op.wMph!=null?op.wMph:FIELD3D.wind.mph,dir:op.wDir!=null?op.wDir:FIELD3D.wind.dir}, x=D.fix({ev,la,spray,spin:op.spin,cut:op.cut,knuckle:op.knuckle},w,W1,op); if(D.cur){ D.cur.ev=x.ev; D.cur.la=x.la; } return h0.call(this,x.ev,x.la,x.spray,op); } }catch(e){ console.warn('dws wind',e); } return h0.apply(this,arguments); }; }
   /* cut switch: Del (or the keypad's Del), the old Cut button, a controller's cut button */
   D.toggle=function(){ if(!D.EXTRA) return; D.cut=!D.cut; draw(); if(D.box) D.box(); };
   const sk0=swingKey; swingKey=function(t){ if(!D.EXTRA && (t==='cut'||t==='gap')) return; if(t==='cut'){ if(!D.lastT || performance.now()-D.lastT>250){ D.lastT=performance.now(); D.toggle(); } return; } return sk0.apply(this,arguments); };
@@ -60,13 +86,17 @@
   for(const k of ['__tmQ','__tmB']){ const a=[]; a.push=()=>0; window[k]=a; }
   const me=()=>{ try{ const st=__DB.st; return st.list[st.i|0]||st.list[0]; }catch(e){ return null; } };
   const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ setPitch(res); D.cur=null; const r=tr0.apply(this,arguments); try{ if(b&&b.__wu) return r; let dT=d+ins*((window.__SPR||{}).loc??4); dT-=window.__keyPerfect(dT); const l=LOC(W)(ins), p=me();
-      D.cur={k:(SWINGS[swingType]||{}).key, d:Math.round(dT), l:res.isStrike?l:l.toLowerCase(), p:Math.round(res.peakHeight*10)/10, ht:HT(res.peakHeight), c:D.cut?1:0, r:reason?'X':'N', ev:0, la:0, sp:0, ft:0, v:D.pick(), v2:l, h:p?p.name:'', hd:p?(p.hd|0):0}; D.log.push(D.cur); }catch(e){ console.warn('dws log',e); } return r; };
+      D.cur={k:(SWINGS[swingType]||{}).key, d:Math.round(dT), l:res.isStrike?l:l.toLowerCase(), p:Math.round(res.peakHeight*10)/10, ht:HT(res.peakHeight), c:D.cut?1:0, r:reason?'X':'N', ev:0, la:0, sp:0, ft:0, v:D.pick(HT(res.peakHeight)), v2:l, bw:D.byWind, wm:Math.round(wind().mph), wd:Math.round((((wind().dir%360)+540)%360)-180), wp:Math.round(D.rate(btn()||'8',l,wind().dir)*wind().mph), h:p?p.name:'', hd:p?(p.hd|0):0}; D.log.push(D.cur); }catch(e){ console.warn('dws log',e); } return r; };
   const to0=window.__tmOut; window.__tmOut=function(hr){ const c=D.cur; try{ if(c && hr && c.r!=='H'){ c.r='H'; const go=()=>{ const p=me(); if(p && p.name===c.h && (p.hd|0)>c.hd) c.ft=(p.hd|0)-c.hd; }; go(); setTimeout(go,50); setTimeout(go,1500); } }catch(e){} return to0.apply(this,arguments); };
   /* right / wrong / bad swing for the pitch (DW 12-22): 7 inside, 8 middle, 9 outside; one off = wrong, two off = bad. 5 is right inside and outside, wrong on a middle strike */
-  D.pick=function(){ const b=btn(), l=LOC(W)(ins); if(!b) return 0; if(b==='5') return l==='M'?1:0; return Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)); };
+  /* wind (DW 12-22): the right swing is the one with the best % in this wind (within 5 points counts); one off from it, or the swing that fits the pitch, = wrong; two off = bad */
+  D.pick=function(ht){ const b=btn(), l=LOC(W)(ins); D.byWind=false; if(!b) return 0; if(b==='5') return l==='M'?1:0; const fit=FIT[l];
+    const v=['7','8','9'].map(k=>D.windPct(k,l,ht||'M',1,true)), i='789'.indexOf(b), top=Math.max(...v), best=v['789'.indexOf(fit)]>=top-.01?'789'.indexOf(fit):v.indexOf(top);
+    if(v[i]>=top-5){ D.byWind=b!==fit; return 0; } return b===fit?1:Math.abs(i-best)>1?2:1; };
   const vd=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'};
-  const ct=document.getElementById('ctBox'); if(ct){ const put=()=>{ const c=D.cur; if(!c || ct.querySelector('.dws') || !ct.firstChild) return; const v=vd[c.v], e=document.createElement('div'); e.className='dws'; e.style.cssText='font-size:22px;line-height:1.1;margin-top:3px;color:'+v[1]; e.textContent=v[0]; const n=document.createElement('div'); n.className='l'; n.textContent=c.k+' on '+(c.v2==='M'?'a ':'an ')+LN[c.v2]+' pitch'; e.appendChild(n);
+  const ct=document.getElementById('ctBox'); if(ct){ const put=()=>{ const c=D.cur; if(!c || ct.querySelector('.dws') || !ct.firstChild) return; const v=vd[c.v], e=document.createElement('div'); e.className='dws'; e.style.cssText='font-size:22px;line-height:1.1;margin-top:3px;color:'+v[1]; e.textContent=v[0]+(c.v===0&&c.bw?' (WIND)':''); const n=document.createElement('div'); n.className='l'; n.textContent=c.k+' on '+(c.v2==='M'?'a ':'an ')+LN[c.v2]+' pitch'; e.appendChild(n);
     const h=document.createElement('div'); h.className='l'; h.textContent={L:'LOW',M:'MEDIUM',H:'HIGH'}[c.ht]+' pitch ('+c.p.toFixed(1)+' ft)'; e.appendChild(h);   /* DW 12-22: pitch height, and always the ms (the game says "Right on time" within 15) */
+    if(c.wm){ const g=document.createElement('div'); g.className='l'; g.textContent='Wind '+c.wm+' mph: '+(c.wp>0?'with it':c.wp<=-2.6*c.wm?'into it':'across it'); e.appendChild(g); }
     const m=ct.querySelector('.m'), a=Math.abs(c.d); if(m) m.textContent=a+' ms'+(c.d<0?' early':c.d>0?' late':''); ct.appendChild(e); }; new MutationObserver(put).observe(ct,{childList:true}); }
   /* temporary test box (DW 12-22): this session's right / wrong / bad swings, right %, home run %, average ms off */
   const bx=document.createElement('div'); bx.id='dwsBox'; bx.style.cssText="position:absolute;left:10px;top:46px;z-index:60;pointer-events:none;background:rgba(8,14,22,.88);border:2px solid #ffd13a;border-radius:9px;padding:6px 12px 7px;color:#fff;font:700 clamp(11px,1.15vw,17px)/1.32 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap"; (document.getElementById('stage')||document.body).appendChild(bx);
@@ -76,6 +106,17 @@
     tag.style.display=ph?'none':''; if(ph){ bx.style.left='auto'; bx.style.right='8px'; bx.style.top='70px'; bx.style.padding='3px 9px 4px'; bx.style.lineHeight='1.2'; }
     const H=h+(ph?'<div style="text-align:center;border-radius:5px;margin-top:2px;background:'+(D.cut?'#c8281e">CUT ON (+20 ft, -15%)':'#14283f">DW\'S SWING'+(D.EXTRA?' \u00b7 CUT OFF':''))+'</div>':'');
     if(H!==bxH){ bxH=H; bx.innerHTML=H; } }; D.box=box; box(); setInterval(box,500);
+  /* Brodie and the wind (DW 12-22): one warning when it is 10 mph or more, and one call each time it has changed 3 mph or more. With "Random wind" picked it shifts every 8 to 12 swings, between pitches; a picked wind holds */
+  { const BASE=new URL('brodie/',D.src||document.baseURI).href, BR=window.__BR, F=window.FIELD3D; let warned=false, ref=null, line=null, next=8+Math.floor(Math.random()*5), t0=performance.now();
+    const say=k=>{ line=k; if(!BR||BR.buf[k]) return; const a=window.__sbAudio&&window.__sbAudio(); if(!a) return; BR.addKeys([k]); fetch(BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(x=>x&&a.decodeAudioData(x,b=>{ BR.buf[k]=b; },()=>0)).catch(()=>0); };
+    const kind=()=>{ const a=Math.abs((((F.wind.dir%360)+540)%360)-180); return a<=60?'out':a>=120?'in':'cross'; };
+    D.wx=function(){ if(!F||!F.wind) return; const w=Math.round(F.wind.mph);
+      if(localStorage.getItem('sbPracWind')==='random' && D.log.length>=next && F.wind.mode && (typeof S==='undefined'||!S.pitchInFlight) && !window.__playLive){ next=D.log.length+8+Math.floor(Math.random()*5); const g=(3+Math.floor(Math.random()*4))*(w<6?1:w>16?-1:Math.random()<.5?-1:1); F.setWind(F.wind.mode==='calm'?'outR':F.wind.mode,Math.max(0,Math.min(20,w+g)),F.wind.dir); return; }
+      if(performance.now()-t0<6000) return; if(ref==null) ref=w;
+      if(Math.abs(w-ref)>=3){ say('dw_'+(w>ref?'up_':'dn_')+Math.min(w>ref?20:17,w)); ref=w; D.after=!warned&&w>=10; warned=warned||w>=10; }
+      else if(!warned && w>=10){ warned=true; say('dw_'+kind()+'_'+(Math.random()<.5?1:2)); }
+      if(line && BR && BR.buf[line] && BR.active() && !BR.busy()){ const k=line; line=null; D.said=(D.said||[]).concat(k); BR.play([k]); if(D.after){ D.after=false; say('dw_'+kind()+'_'+(Math.random()<.5?1:2)); } } };
+    setInterval(D.wx,500); }
   D.out=function(){ const p=me(); return {n:D.log.length, tk:p?(p.tkAll|0):0, hr:D.log.filter(e=>e.r==='H').length, park:String(localStorage.getItem('sbPracPark')||''), wind:String(localStorage.getItem('sbPracWind')||'')+' '+String(localStorage.getItem('sbPracMph')||''), ball:String(localStorage.getItem('sbPracBall')||''), hit:p?p.name:'', hand:(()=>{ try{ return HAND(); }catch(e){ return 0; } })(),
-    s:D.log.map(e=>[e.k,e.d,e.l,e.p,e.c,e.r,e.ev,e.la,e.sp,e.ft,'RWB'[e.v]].join(',')).join(';')}; };
+    s:D.log.map(e=>[e.k,e.d,e.l,e.p,e.c,e.r,e.ev,e.la,e.sp,e.ft,'RWB'[e.v],e.wm,e.wd].join(',')).join(';')}; };
 })();
