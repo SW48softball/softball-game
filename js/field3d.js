@@ -5174,7 +5174,7 @@ async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
   for(const [a0,a1,n] of [[-42.6,-38.6,'279'],[38.6,42.6,'258']]) houFace(a0,a1,-0.45,1.2,8.2,(g,Wc,Hc)=>{ g.clearRect(0,0,Wc,Hc); g.save(); g.translate(Wc/2,Hc/2); g.scale(0.8,1.15); g.font=`bold ${Hc*0.8}px "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#dcd9cf'; g.fillText(n,0,0); g.restore(); },{px:30,emi:0.3,N:12,po:true,alpha:true});
   window.__chCleared=poloCleared; }
 /* our waving flag on the picture's flag pole, on top of the center field tower (the picture's own flag is cut out) */
-function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+0.8), top=PG.flag?PG.flag[1]:PG.hAt(c,35/414), base=PG.flag?PG.flag[0]:PG.hAt(c,80/414);
+function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+(PG.eye?6:0.8)), top=PG.flag?PG.flag[1]:PG.hAt(c,35/414), base=PG.flag?PG.flag[0]:PG.hAt(c,80/414);
   f65Ob(x,y,base,top,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:top, noPole:false}; }
 /* which part of the picture a ball meets */
 function poloWhat(c,h){ const x=c[1]*740; if(PG.eye && c[0]>=PG.eye.a0 && c[0]<=PG.eye.a1 && h<=PG.eye.h) return "the batter's eye"; if(Math.abs(x-372)<27) return 'the clubhouse'; if(x>285 && x<460) return 'the bleachers'; return h>c[4]*0.5?'the upper deck':'the lower deck'; }
