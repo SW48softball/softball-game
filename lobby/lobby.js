@@ -728,7 +728,7 @@ setInterval(hbTick, 5000);   /* fix 12-18 (DW waited on a tie while the host was
 async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
   const why = hn + ' (who made this event) left before starting it, so the event was closed.';
   try { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: why });
-    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + why + ' Make a new event or join another one.', at: serverTimestamp() }).catch(() => { });
+    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + why + ' Make a new event or join another one.', at: serverTimestamp() }).catch(() => { });
   } catch (e) { console.warn('close event', e && e.message); } }
 /* DW 2026-12-16: become host of the event I'm in (automatic when the host is gone, or an owner's button). DW 2026-12-16: if the host left,
    skip the Macenko Challenge (unless it already started): the final's winner is the champion. */
@@ -757,7 +757,7 @@ async function macAbandon(why) { if (!cur || !cur.data) return; const d = cur.da
   const champ = st.derbyChamp || champName(d, st.champU || (st.alive || [])[0]);
   await update(ref(db, E + '/state'), { status: 'done', champ, macLine: 'Macenko Challenge not finished (' + why + '). ' + champ + ' is the champion.' });
   await update(ref(db, 'events/' + cur.eid), { status: 'done', live: null });
-  await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: '📣 The Macenko Challenge ended unfinished (' + why + '). ' + champ + ' is the champion.', at: serverTimestamp() }).catch(() => { }); }
+  await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 The Macenko Challenge ended unfinished (' + why + '). ' + champ + ' is the champion.', at: serverTimestamp() }).catch(() => { }); }
 const ROUND_MAX = 5 * 60e3, TB_ROUND_MAX = 75e3, TB_TURN_MS = 60e3;
 /* turnclock 2026-12-17 (DW): "Base the time needed for each round off of how many pitches. So for 8 pitches 2.5 minutes is enough."
    A turn = 18.75 s a pitch (rounded up to 5 s, at least 1 minute); the round ends 45 s after that (time to load the game). */
@@ -823,7 +823,7 @@ function leftSite(u) { return goneU(u) && !hereSoft(u); }
 async function dropGone() { if (!cur || !cur.data) return 0; const d = cur.data, ev = cur.ev || {}, E = 'eventData/' + cur.eid; let n = 0;
   for (const u of Object.keys(d.players || {})) { if (u === ev.host || !leftSite(u)) continue;
     try { await remove(ref(db, E + '/players/' + u)); n++; for (const e of Object.keys(d.assign || {})) if (own(e) === u) await remove(ref(db, E + '/assign/' + e)).catch(() => { }); } catch (e) { } }
-  if (n) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: '(' + n + ' player' + (n === 1 ? '' : 's') + ' who left before the start ' + (n === 1 ? 'was' : 'were') + ' taken out of the event)', at: serverTimestamp() }); } catch (e) { } }
+  if (n) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '(' + n + ' player' + (n === 1 ? '' : 's') + ' who left before the start ' + (n === 1 ? 'was' : 'were') + ' taken out of the event)', at: serverTimestamp() }); } catch (e) { } }
   return n; }
 $('hAssign').onclick = async () => {
   await dropGone();
@@ -873,7 +873,7 @@ async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' 
   if (!names.length) return; gfWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
     const ck = 'sbGfSaid_' + cur.eid + '_' + gfTag(st) + '_' + Object.keys(up).sort().join(','); if (LS(ck)) return; LS(ck, '1');   /* DW 12-18: the same forfeit line showed 3 times */
-    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
+    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
   } catch (x) { console.warn('goneff', x); } finally { gfWriting = false; } }
 /* who wins a tie when someone left: 0 = A, 1 = B, null = nobody left (normal hit-off) */
 function goneWin(st, cp, m, ms, rk, t0) { const ga = outU(st, m.A, ms, rk, t0), gb = outU(st, m.B, ms, rk, t0); if (!ga && !gb) return null;
@@ -2546,7 +2546,7 @@ $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameTy
   show('mBp', false); window.open('../index.html?home=0&bp=1&v=' + Date.now().toString(36), '_blank'); };
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid) && !hrAutoHost();   /* DW 12-20: a player hosting an hourly derby has no host powers */
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
-function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'; }
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.sys ? '<b style="color:#9fb3d9">📣 Lobby:</b> ' + esc(String(t || '').replace(/^📣\s*/, '')) + '</div>' : (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'); }   /* DW 12-21: automatic lines (start, left before start, closed...) show as Lobby, not under the player whose browser sent them */
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
@@ -3623,14 +3623,14 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
       if (e.host === me.uid) { if (now < (e.startAt || 0)) continue;
         const pl = (cur && cur.eid === eid && cur.data && cur.data.players) || (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, n = Object.keys(pl).length;
         if (n < (c.minN | 0 || 4)) { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Skipped: ' + n + ' joined, ' + (c.minN | 0 || 4) + ' needed' });
-          await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 Only ' + n + ' joined (' + (c.minN | 0 || 4) + ' needed), so this hourly derby was skipped. See you at the top of the next hour!', at: serverTimestamp() }).catch(() => { }); continue; }
+          await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 Only ' + n + ' joined (' + (c.minN | 0 || 4) + ' needed), so this hourly derby was skipped. See you at the top of the next hour!', at: serverTimestamp() }).catch(() => { }); continue; }
         if (!cur || cur.eid !== eid) { if (playing && !playing.practice) continue; if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
         const d = cur.data || {}; if (((d.state || {}).round ?? -1) >= 0) continue;
         /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 */
         if ((d.config || {}).fmt === 'rounds' && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
           await update(ref(db, 'eventData/' + eid + '/config'), { cuts, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0 }); continue; }
         const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled);
-        if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
+        if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
         continue; }
       /* host gone before the start: the first joined player who is online takes over */
       const rn = Date.now() + (typeof srvOff === 'number' ? srvOff : 0); if (rn < (e.created || 0) + 60e3) continue; const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && rn - hb < 60e3) continue;
