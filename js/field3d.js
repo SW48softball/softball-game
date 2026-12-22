@@ -6725,7 +6725,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   // opts.spin: extra backspin lift a hitter puts on it (0..1, ~+20 ft at 1); opts.cut: 0..1, how well he cuts it through a wind blowing in
   const spinCl=(opts.spin||0)*0.09, rng=opts.seed!=null?mulberry(opts.seed):Math.random;
   // returns samples in feet: {t,x,y,h} until it comes to rest, plus the outcome
-  const k=0.5*BALL.rho*BALL.area/BALL.mass, dt=1/240, s=sprayDeg*Math.PI/180, l=laDeg*Math.PI/180;
+  const k=0.5*BALL.rho*BALL.area/BALL.mass*((window.ballP&&ballP().air)||1), dt=1/240, s=sprayDeg*Math.PI/180, l=laDeg*Math.PI/180;
   const evE=evMph*(opts.noWeather?1:weatherMul())*(window.ballP?ballP().carry:1)*((/^cs/.test(PARK_ID||'')&&!opts.noPark&&!window.__derbyOn)?(1-0.035*Math.max(0,Math.min(1,(26-Math.abs(sprayDeg))/8))):1);   /* DW 2026-11-22: Champions, 380 to 380 plays big */   /* DW 2026-11-21: the non-baseball-field ball flies about 40 ft less */   // heat, humidity and daylight take some life out of the ball
   let p=[0,1.5*FT,0.9*FT], v=[evE*MPH*Math.cos(l)*Math.sin(s), evE*MPH*Math.sin(l), evE*MPH*Math.cos(l)*Math.cos(s)]; // x right, up, forward (m)
   const wd=windDir*Math.PI/180, sp0=sprayDeg*Math.PI/180, against=Math.cos(wd-sp0)<0;
@@ -6843,7 +6843,7 @@ function warmUp(){ // compile every shader (ball, shadow and trail included) bef
 function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let SHADOWS_ALL=false;   /* DW: one ball shadow by default; option for one per light bank */
 function setShadows(all){ SHADOWS_ALL=!!all; if(ballShadow) for(const o of ballShadow.userData.lights) o.m.visible=SHADOWS_ALL; }
-function ballVis(d,cam){ let r=0.21; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(0.21, px*1.25); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
+function ballVis(d,cam){ const r0=0.21*((window.ballP&&ballP().size)||1); let r=r0; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(r0, px*1.25); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
 function placeBallShadow(x,y,h){
   const u=ballShadow.userData, hh=Math.max(0,h-0.55);
   u.main.position.copy(W(x,y,0.08)); let DK=1; try{ DK=Math.max(1, ballVis(camera.position.distanceTo(u.main.position))*0.55/0.21); }catch(e){} const BK=(window.__ballShK??0.6)*DK, s0=4.8/(1+Math.min(hh,60)*0.015)*0.7*BK;   /* shadowbig */   /* fenwood 2026-12-04: grows with camera distance like the ball */   /* dbwindfoul: smaller the higher the ball */   /* DW 2026-11-18: 30% smaller */ u.main.scale.set(s0,s0,1); u.main.material.opacity=Math.max(0.8,1-hh*0.003);   /* fieldfix 2026-12-05: high flies keep a readable shadow */   // the dark spot right under the ball

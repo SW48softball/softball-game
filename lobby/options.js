@@ -360,6 +360,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Thunder ZN Hard Core (.44 COR / 375 compression)"
 ],
 [
+"cw11",
+"Women's Classic W Hard Core 11 inch (.44 COR / 375 compression)"
+],
+[
 "prom",
 "Thunder ZN Pro-M (.44 COR / 375 compression)"
 ],
