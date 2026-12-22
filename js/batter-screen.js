@@ -4885,7 +4885,7 @@ function walkBatter(){ const b=curBatter(), me={name:b.name, speed:b.speed}; BOX
 function curBatter(){ return LINEUP[S.order%LINEUP.length]; }
 function tierOf(v){ let best=0,bd=1e9; TIERS.forEach((t,i)=>{ const d=Math.abs(TIER_VALUE[t]-v); if(d<bd){bd=d;best=i;} }); return best; }
 /* DW 2026-11-19: the stat line a park plays by: baseball fields (big parks) or non-baseball fields (season minus baseball fields; Deaconess) */
-const NONBF_PARKS=['dea','deaReal','dea2Real','ssp','ssp4','sspReal','ssp2Real','swe','swe2','lv','lv2','llp','llpReal'];   /* softball fields. softfields 2026-12-22 (DW): every softball field follows Deaconess */
+const NONBF_PARKS=['dea','deaReal','dea2Real','swe','swe2','lv','lv2','llp','llpReal'];   /* softball fields. softfields 2026-12-22 (DW): every softball field follows Deaconess, except Sandy Springs, which stays a baseball field for power for now (DW) */
 /* softfields 2026-12-22: his softball-field line = 2026 season minus the 2026 baseball-field games. When that can't be right (more hits than at-bats: some of those baseball-field games aren't in his season line), the whole 2026 season line is used. null = no season line */
 function softLine(b){ if(!b||!b.conf) return null; if(b._nbf) return b._nbf; const n=(o,k)=>Number(o[k])||0, c=b.conf, f=b.bf&&b.bf.y26||{}, d=k=>n(c,k)-n(f,k), whole=d('AB')<0||d('H')>d('AB')||d('HR')>d('H'), L={whole};
   ['GM','PA','AB','H','1B','2B','3B','HR','RBI','R','BB'].forEach(k=>{ L[k]=whole?n(c,k):Math.max(0,d(k)); }); return (b._nbf=L); }
