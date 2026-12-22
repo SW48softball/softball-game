@@ -698,6 +698,11 @@ function realFlagPole(px,py,POLE_H){
   for(const o of [0.45,0.6]){ const g=new THREE.BufferGeometry().setFromPoints([W(px+o,py,POLE_H-0.2), W(px+0.62,py,5.2)]); scene.add(new THREE.Line(g,rope)); }
 }
 
+/* lampburst 2026-12-22 (DW): "If you hit it into the lights it should make the shatter sound, explodes like a little firework of electrical spark",
+   "only the lights themselves, not the pole". LAMPS = the lamp banks only, x, y in field feet, square to home; every light builder adds its own. */
+const LAMPS=[];
+function lampAdd(x,y,h0,h1,w,d,name,glow){ const L=Math.hypot(x,y)||1; LAMPS.push({x,y,h0,h1,w,d,name,glow:glow||null,ux:x/L,uy:y/L}); }
+function lampAt(x,y,h){ const B=0.3; for(const o of LAMPS){ const rx=x-o.x, ry=y-o.y; if(Math.abs(rx*o.uy-ry*o.ux)<=o.w/2+B && Math.abs(rx*o.ux+ry*o.uy)<=o.d/2+B && h>=o.h0-B && h<=o.h1+B) return o; } return null; }
 /* ---- light towers: 105 ft galvanized steel poles, a rack of 12 floodlights aimed at the field ---- */
 function realLightTower(x,y,glowTex){
   const env=realEnv(), grp=new THREE.Group();
@@ -730,6 +735,7 @@ function realLightTower(x,y,glowTex){
       rack.add(f); } }
   const big=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffefcf,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0.45}));
   big.position.set(0,TOP+5,5); big.scale.set(75,60,1); if(!PARK.day) grp.add(big);
+  { const L=Math.hypot(x,y)||1; lampAdd(x-x/L*2.4,y-y/L*2.4,TOP-2.6,TOP+10.2,17,4.5,'the light tower',big); }
   grp.position.copy(W(x,y,0)); grp.lookAt(W(0,0,0));
   scene.add(grp); return grp; }
 
@@ -3581,7 +3587,7 @@ function sspLightPole(a,R,H,glowTex){ const th=a*Math.PI/180, grp=new THREE.Grou
   for(const yy of [H-0.6,H+2.5]) for(let k=0;k<4;k++){ const f=new THREE.Group(); f.position.set(-4.2+k*2.8,yy,1.1); f.rotation.x=0.5;
     const hs=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.4,0.9),dark); f.add(hs); const l=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.1),lens); l.position.z=0.47; f.add(l);
     const s=new THREE.Sprite(hot); s.scale.set(7,7,1); s.position.z=0.9; f.add(s); grp.add(f); }
-  const big=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xeaf2ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0.4})); big.position.set(0,H+1,4); big.scale.set(60,48,1); grp.add(big);
+  const big=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xeaf2ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0.4})); big.position.set(0,H+1,4); big.scale.set(60,48,1); grp.add(big); { const [lx,ly]=f65P(a,R-1.1); lampAdd(lx,ly,H-1.6,H+3.5,10.6,2,'a light pole',big); }
   scene.add(grp); grp.lookAt(W(0,0,0)); grp.rotation.x=0; grp.rotation.z=0; return grp; }
 /* the tree line: his day broadcast picture, sky cut away, graded for night; 70 ft behind the fence and carried past both poles */
 const SSP_TREEGAP=[[-70,15],[-20,15],[-6,60],[3,70],[9,150],[34,150],[40,70],[47,30],[70,30]];   /* DW 2026-11-23: angle (deg), feet behind the fence */
@@ -3776,7 +3782,7 @@ function f65Box(x,y,h,w,d,ht,mat,face){ const m=new THREE.Mesh(new THREE.BoxGeom
 function f65Neon(txt,w,h,col,font){ const c=rCanvas(w,h), g=c.getContext('2d'); g.font=font; g.textAlign='center'; g.textBaseline='middle';
   g.shadowColor=col; g.shadowBlur=h*0.12; g.fillStyle=col; const L=txt.split('\n'); L.forEach((s,i)=>g.fillText(s,w/2,h*(i+0.5)/L.length)); g.shadowBlur=0; g.fillStyle='#fff3ec'; g.globalAlpha=0.55; L.forEach((s,i)=>g.fillText(s,w/2,h*(i+0.5)/L.length)); return c; }
 /* lattice steel light tower with a big rectangular bank of lamps */
-function f65Tower(a,r,H,glowTex){ const [x,y]=f65P(a,r), grp=new THREE.Group(); f65Ob(x,y,0,H,9,9,'metal','the light tower'); { const [bx,by]=f65P(a,r-3.2); f65Ob(bx,by,H-2,H+20.5,35,3,'glass','the light tower'); } grp.position.copy(W(x,y,0)); grp.lookAt(W(0,0,0));
+function f65Tower(a,r,H,glowTex){ const [x,y]=f65P(a,r), grp=new THREE.Group(); f65Ob(x,y,0,H,9,9,'metal','the light tower'); { const [bx,by]=f65P(a,r-3.2); f65Ob(bx,by,H-2,H+20.5,35,3,'glass','the light tower'); lampAdd(bx,by,H-2,H+20.5,35,3,'the light tower'); } grp.position.copy(W(x,y,0)); grp.lookAt(W(0,0,0));
   const steel=new THREE.MeshLambertMaterial({color:0x9aa0a6, emissive:0x1c1e20, fog:false}), B0=7, B1=2.6;
   const leg=(sx,sz)=>{ const a3=new THREE.Vector3(sx*B0,0,sz*B0), b3=new THREE.Vector3(sx*B1,H,sz*B1), L=a3.distanceTo(b3), m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,L,6),steel); m.position.copy(a3).add(b3).multiplyScalar(0.5); m.lookAt(b3); m.rotateX(Math.PI/2); grp.add(m); };
   leg(-1,-1); leg(1,-1); leg(-1,1); leg(1,1);
@@ -3787,7 +3793,7 @@ function f65Tower(a,r,H,glowTex){ const [x,y]=f65P(a,r), grp=new THREE.Group(); 
   for(let j=0;j<6;j++) for(let i=0;i<10;i++){ const cx=30+i*50.2, cy=30+j*52; const gr=g.createRadialGradient(cx,cy,0,cx,cy,22); gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.55,'#fffbea'); gr.addColorStop(0.8,'#e8e0c4'); gr.addColorStop(1,'#3a3a36'); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,21,0,Math.PI*2); g.fill(); }
   const bank=new THREE.Mesh(new THREE.PlaneGeometry(34,21),new THREE.MeshBasicMaterial({map:rTex(c,{rep:false}),fog:false})); bank.position.set(0,H+9,3.2); bank.rotation.x=0.12; grp.add(bank);
   const backP=new THREE.Mesh(new THREE.BoxGeometry(35,22,1.2),new THREE.MeshLambertMaterial({color:0x2c2f33,fog:false})); backP.position.set(0,H+9,2.4); backP.rotation.x=0.12; grp.add(backP);
-  if(!PARK.day){ const big=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2d6,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0.55})); big.position.set(0,H+9,8); big.scale.set(90,70,1); grp.add(big); }
+  if(!PARK.day){ const big=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2d6,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0.55})); big.position.set(0,H+9,8); big.scale.set(90,70,1); grp.add(big); LAMPS[LAMPS.length-1].glow=big; }
   scene.add(grp); return grp; }
 /* brick building with lit windows */
 function f65BldgTex(seed,lit,col){ const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.fillStyle=col||'#4a2a24'; g.fillRect(0,0,256,512);
@@ -3937,7 +3943,7 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
-    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
     if(PARK.lv){ const g3=GONE(keep.slice(g.i),true); if(g3 && g3.lv){ g3.i+=g.i; lvBounce(fl,g3); return; } }   /* lv: off a pole onto the slope or into the net */
     const g2=GONE(keep.slice(g.i),true); if(g2 && !g2.eye){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
@@ -5589,7 +5595,8 @@ function sweLightPole(a,off,H,glowTex){ const lit=!PARK.day; const [x,y]=f65P(a,
   const c=rCanvas(256,160), g=c.getContext('2d'); g.fillStyle='#3a3f45'; g.fillRect(0,0,256,160);
   for(let j=0;j<3;j++) for(let i=0;i<5;i++){ const cx=28+i*50, cy=28+j*52, gr=g.createRadialGradient(cx,cy,0,cx,cy,22); gr.addColorStop(0,lit?'#ffffff':'#e9eef2'); gr.addColorStop(0.7,lit?'#fff6d8':'#b7c0c8'); gr.addColorStop(1,lit?'#8a8270':'#4a5056'); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,21,0,Math.PI*2); g.fill(); }
   const bank=new THREE.Mesh(new THREE.BoxGeometry(16,10,2),[steel,steel,steel,steel,lit?new THREE.MeshBasicMaterial({map:rTex(c,{rep:false}),fog:false}):new THREE.MeshLambertMaterial({map:rTex(c,{rep:false}),emissive:0x202428}),steel]); bank.position.copy(W(x,y,H+3)); bank.lookAt(W(0,60,H-30)); scene.add(bank);
-  if(lit && glowTex){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2d6,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sp.scale.set(70,48,1); sp.position.copy(W(x,y,H+3)); scene.add(sp); }
+  lampAdd(x,y,H-2,H+8,16,3,'a light pole');
+  if(lit && glowTex){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2d6,transparent:true,opacity:0.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sp.scale.set(70,48,1); sp.position.copy(W(x,y,H+3)); scene.add(sp); LAMPS[LAMPS.length-1].glow=sp; }
   f65Ob(x,y,H-2,H+8,16,3,'metal','a light pole'); }
 /* the big grey warehouse behind right field, tilt-up concrete panels, and its open canopy tower */
 function sweWarehouse(){ const c=rCanvas(1024,256), g=c.getContext('2d'), r=mulberry(817); g.fillStyle='#a9aba7'; g.fillRect(0,0,1024,256);
@@ -5961,7 +5968,7 @@ function maiLightTower(a,off,H){ const [x,y]=f65P(a,MAI.R(a)+off), steel=new THR
   for(let j=0;j<3;j++) for(let i=0;i<6;i++){ const cx=22+i*42, cy=22+j*42, gr=g.createRadialGradient(cx,cy,0,cx,cy,18); gr.addColorStop(0,'#f4f7fa'); gr.addColorStop(0.7,'#bcc4cc'); gr.addColorStop(1,'#4a5056'); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,17,0,Math.PI*2); g.fill(); }
   const bank=new THREE.Mesh(new THREE.BoxGeometry(12,6,1.6),[steel,steel,steel,steel,new THREE.MeshLambertMaterial({map:rTex(c,{rep:false}),emissive:0x202428}),steel]); bank.position.copy(W(x,y,H+1)); bank.lookAt(W(0,60,H-30)); scene.add(bank);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(11,0.35,6,48),steel); ring.position.copy(W(x,y,H-1)); ring.lookAt(W(0,0,H-1)); scene.add(ring);
-  f65Ob(x,y,H-10,H+10,22,3,'metal','a light tower'); }
+  f65Ob(x,y,H-10,H+10,22,3,'metal','a light tower'); lampAdd(x,y,H-2,H+4,12,3,'a light tower'); }   /* the ring round the lamps still rings like metal */
 /* beach umbrellas: yellow and blue */
 function maiUmbrella(x,y,s,k){ const cols=[0xf5c518,0x2a62c9,0xf5c518,0x3aa0e0]; const top=new THREE.Mesh(new THREE.ConeGeometry(5*s,2.4*s,8),new THREE.MeshLambertMaterial({color:cols[k%4],emissive:0x1a1608})); top.position.copy(W(x,y,7.5*s)); scene.add(top);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,7*s,4),new THREE.MeshLambertMaterial({color:0xeeeeee})); pole.position.copy(W(x,y,3.5*s)); scene.add(pole); }
@@ -6535,7 +6542,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
@@ -6754,7 +6761,7 @@ addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||
 function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   if(PARK.dome){ opts.wMph=0; WIND.mph=0; }   /* dome 2026-12-20: no wind under the roof, whatever the lobby sends */
-  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
+  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ lampStop(flight); }catch(e){ console.error('lampStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
   try{ const fl=flight; if((window.__derbyOn||window.__bpOn) && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } fl.__tc=tc; try{ window.__brHR&&window.__brHR(fl,tc); }catch(e){}   /* brodie 2026-12-07: live HR call */ const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), window.__dbCheerMs?window.__dbCheerMs(fl.samples,tc,L):Math.max(700,((tc!=null?tc:L.t)-1.2)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
   window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
   ball.visible=true; ballShadow.visible=true; showResult(null);
@@ -6947,6 +6954,56 @@ function critStep(dt){ if(!CRIT.list.length) return; for(let i=CRIT.list.length-
     if(c.age>=c.life){ scene.remove(o); o.material.dispose(); CRIT.list.splice(i,1); } } }
 window.__critTest=kind=>{ const obs=[].concat(AUB.obs||[],F65.obs||[]).filter(o=>o.name==='a tree').sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)); const o=obs.find(o=>Math.abs(o.x)<120)||obs[0]; if(!o) return 'no trees'; const d=Math.hypot(o.x,o.y), x=o.x*(d-(o.w||10)/2)/d, y=o.y*(d-(o.w||10)/2)/d, h=(o.h0+o.h1)/2;   /* for testing: the nearest tree in center */
   for(let k=0;k<5000;k++){ const q={x:x+k*0.013,y,h}, u=critRoll(q); if(kind==='sq'?(u>=0.10&&u<0.15):u<0.10){ treeCritters(q,{},0); return q; } } };
+/* lampburst 2026-12-22 (DW): a ball into a lamp bank: the glass shatters, the bank blows like a small firework of electrical sparks and its light flickers.
+   lampStop: the parks with no stop code of their own (Melbourne, the Transformed parks, Sandy Springs, Lasorda); the others find the lamps in f65Stop. */
+function lampStop(fl){ if(!LAMPS.length || F65.obs.length || !fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return; const S=fl.samples;
+  for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(Math.max(A.h,B.h)<40 || Math.hypot(B.x,B.y)<150) continue;
+    const n=Math.max(4,Math.ceil(Math.hypot(B.x-A.x,B.y-A.y,B.h-A.h)));
+    for(let k=1;k<=n;k++){ const f=k/n, p={x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f,h:A.h+(B.h-A.h)*f,t:A.t+(B.t-A.t)*f}, o=lampAt(p.x,p.y,p.h); if(!o) continue;
+      const keep=S.slice(0,i).concat([Object.assign({},B,p)]); let {x,y,h,t}=p, vz=Math.min(0,(B.h-A.h)/Math.max(0.01,B.t-A.t))*0.2;   // most of the speed is lost, it drops at the foot of the tower
+      for(let q=0;q<300 && h>0;q++){ const st=0.04, sl=q*st<0.6?7.5:0; t+=st; vz-=32.2*st; x-=o.ux*sl*st; y-=o.uy*sl*st; h=Math.max(0,h+vz*st); keep.push({x,y,h,t}); }
+      fl.samples=keep; fl.chStop=o.name; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=p.t).concat([{t:p.t,kind:'lamp',v:40,lamp:{x:p.x,y:p.y,h:p.h,o}}]);
+      if(fl.landed) fl.landed=Object.assign({},fl.landed,{t}); fl.hop2=null; return; } } }
+/* the electrical part of the sound: the bulb pops, a 120 Hz arc buzzes in fits, then crackles die away (made here, no recording) */
+let __zapBuf=null;
+function lampZap(){ const a=fAudio(); if(!a) return; try{ const R=a.sampleRate;
+  if(!__zapBuf || __zapBuf.sampleRate!==R){ const n=Math.round(R*2.3), b=a.createBuffer(1,n,R), d=b.getChannelData(0), rnd=mulberry(1222);
+    let ph=0; for(let i=0;i<R*0.35;i++){ const t=i/R; ph+=6.283*(42+95*Math.exp(-t/0.04))/R; d[i]+=0.85*Math.sin(ph)*Math.exp(-t/0.085)+0.7*(rnd()*2-1)*Math.exp(-t/0.018); }
+    for(const [s,l,v] of [[0.05,0.2,0.3],[0.31,0.13,0.24],[0.5,0.24,0.2],[0.86,0.1,0.14]]){ let lp=0; for(let i=0;i<l*R;i++){ const t=i/R, saw=2*((t*120)%1)-1, x=(saw*saw*saw+0.55*(rnd()*2-1)*Math.abs(saw)); lp+=(x-lp)*0.45; d[Math.floor(s*R)+i]+=v*(x-lp*0.6)*Math.min(1,t/0.004,(l-t)/0.02); } }
+    for(let k=0;k<95;k++){ const s=0.04+Math.pow(rnd(),1.7)*2.0, l=0.001+rnd()*0.006, v=(0.12+rnd()*0.5)*(1-s/2.3); let p=0; for(let i=0;i<l*4*R;i++){ const x=rnd()*2-1, j=Math.floor(s*R)+i; if(j<n) d[j]+=v*(x-p)*0.7*Math.exp(-i/(l*R)); p=x; } }
+    __zapBuf=b; }
+  const s=a.createBufferSource(), g=a.createGain(); s.buffer=__zapBuf; g.gain.value=0.5; s.connect(g).connect(a.destination); s.start(a.currentTime+0.005); }catch(e){} }
+const BURSTS=[]; let __lampTex=null;
+function lampBurst(p,fl,t0){ const o=p.o, R=Math.random, lite=!!(window.__phone||window.__XLITE), N=lite?0.5:1, day=!!PARK.day, tex=__lampTex||(__lampTex=makeGlow()), sp=[], X=o.uy, Y=-o.ux;   // (X,Y) = along the bank
+  const add=(n,at,off,v0,v1,l0,l1,drag,g,cols,tail)=>{ for(let k=0;k<n*N;k++){ const z=R()*2-1, a=R()*6.283, q=Math.sqrt(1-z*z), v=v0+(v1-v0)*Math.sqrt(R()); let vr=q*Math.cos(a)*v; if(vr>0) vr*=-0.6;   // mostly out over the field, the bank is behind
+      const s=q*Math.sin(a)*v; sp.push({at:at+R()*0.05, x:p.x+X*off-o.ux*0.8, y:p.y+Y*off-o.uy*0.8, h:p.h, vx:X*s+o.ux*vr, vy:Y*s+o.uy*vr, vz:z*v+v*0.22, life:l0+(l1-l0)*R(), drag, g, c:cols[Math.floor(R()*cols.length)], tail, tw:R()*6}); } };
+  const gold=[[1,0.74,0.26],[1,0.52,0.1],[1,0.38,0.05]], blue=[[0.4,0.68,1],[0.25,0.5,1],[0.75,0.9,1]], ember=[[1,0.32,0.05],[1,0.2,0.03]], glass=day?[[0.85,0.95,1],[1,1,1]]:[[0.8,0.95,1],[0.6,0.8,0.9]];
+  const lim=v=>Math.max(-o.w/2,Math.min(o.w/2,v+((p.x-o.x)*X+(p.y-o.y)*Y)))-((p.x-o.x)*X+(p.y-o.y)*Y), pops=[[0,0],[0.2,lim(-4)],[0.45,lim(5)],[0.8,lim(1.5)]];
+  add(130,0,0,18,85,0.6,1.35,1.7,22,gold,0.13); add(55,0,0,30,95,0.3,0.7,2.2,14,blue,0.1);          // the big one
+  for(const [at,off] of pops.slice(1)){ add(26,at,off,14,55,0.35,0.85,2,24,blue,0.06); add(14,at,off,12,40,0.6,1.1,1.6,28,gold,0.07); }   // the lamps next to it short out
+  add(36,0.05,0,4,26,1.4,2.5,0.7,17,ember,0.05); add(42,0,0,5,30,1.1,2.3,0.35,32,glass,0);          // embers, falling glass
+  const n=sp.length, mk=(k)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3*k),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*4*k),4)); return g; };
+  const base={vertexColors:true,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:day?THREE.NormalBlending:THREE.AdditiveBlending};
+  const pts=new THREE.Points(mk(3),new THREE.PointsMaterial(Object.assign({map:tex,size:lite?6:8,sizeAttenuation:false},base))), lin=new THREE.LineSegments(mk(2),new THREE.LineBasicMaterial(base));
+  const spr=(c,op,add)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,fog:false,toneMapped:false,opacity:op,blending:add?THREE.AdditiveBlending:THREE.NormalBlending})); s.visible=false; scene.add(s); return s; };
+  const fl2=pops.map(([at,off],i)=>({at,s:spr(i?0xbfdcff:0xfff6dc,1,true),k:i?15:46,d:i?0.13:0.3,q:W(p.x+X*off-o.ux*2,p.y+Y*off-o.uy*2,p.h)}));
+  const smoke=[0,1,2].map(i=>({at:0.12+i*0.16,s:spr(day?0x777777:0x6b7078,0,false),dx:(i-1)*3}));
+  for(const m of [pts,lin]){ m.frustumCulled=false; m.renderOrder=7; scene.add(m); }
+  const G=o.glow; if(G && G.userData.op0==null) G.userData.op0=G.material.opacity;
+  BURSTS.push({p,o,sp,pts,lin,fl2,smoke,T:0,X,Y}); if(fl) fl.critUntil=Math.max(fl.critUntil||0,t0+2.4); }
+function lampStep(dt){ for(let bi=BURSTS.length-1;bi>=0;bi--){ const b=BURSTS[bi]; b.T+=dt; const T=b.T, P=b.pts.geometry.attributes, L=b.lin.geometry.attributes; let i=0;
+    for(const s of b.sp){ const a=T-s.at, on=a>=0&&a<s.life; let k=0;
+      if(on){ const st=Math.min(dt,a), e=Math.exp(-s.drag*st); s.vx*=e; s.vy*=e; s.vz=s.vz*e-s.g*st; s.x+=s.vx*st; s.y+=s.vy*st; s.h+=s.vz*st; const u=1-a/s.life; k=s.tail?Math.min(1,u*1.7)*(u<0.45?0.55+0.45*Math.sin(T*46+s.tw):1):(0.25+0.75*Math.pow(Math.abs(Math.sin(T*9+s.tw)),6))*Math.min(1,u*3); if(s.h<0.1) k=0; }
+      const far=on&&k>0?1:0, w=far?Math.max(0,1-a/0.09):0, c=s.c, kc=PARK.day?1:k, al=PARK.day?k:1, r=(c[0]+(1-c[0])*w)*kc, g=(c[1]+(1-c[1])*w)*kc, bl=(c[2]+(1-c[2])*w)*kc, x=s.x, y=far?s.h:-900, z=-s.y;   // field feet to scene: x, up, -y
+      const tl=Math.min(s.tail,Math.max(0,a));
+      for(let j=0;j<3;j++){ const q=tl*j*0.33, m=(j&&!s.tail)||(j&&PARK.day)?0:1-j*0.36; P.position.setXYZ(i*3+j,x-s.vx*q,m?y-(far?s.vz*q:0):-900,z+s.vy*q); P.color.setXYZW(i*3+j,r*m,g*m*(1-j*0.15),bl*m*(1-j*0.2),al); }   // the head and a cooling tail
+      L.position.setXYZ(i*2,x,y,z); L.position.setXYZ(i*2+1,x-s.vx*tl,far?s.h-s.vz*tl:-900,z+s.vy*tl); L.color.setXYZW(i*2,r,g,bl,al); L.color.setXYZW(i*2+1,PARK.day?r:r*0.12,PARK.day?g:g*0.08,PARK.day?bl:bl*0.08,PARK.day?0:1);   /* by day the sparks fade out see-through, they never turn dark against the sky */ i++; }
+    for(const q of [P.position,P.color,L.position,L.color]) q.needsUpdate=true;
+    for(const f of b.fl2){ const u=(T-f.at)/f.d; f.s.visible=u>=0&&u<1; if(f.s.visible){ f.s.position.copy(f.q); f.s.scale.setScalar(f.k*(0.55+0.45*Math.sqrt(u))); f.s.material.opacity=(1-u)*(1-u); } }
+    for(const m of b.smoke){ const a=T-m.at, u=a/2.6; m.s.visible=u>=0&&u<1; if(m.s.visible){ m.s.position.copy(W(b.p.x+b.X*m.dx-b.o.ux*2,b.p.y+b.Y*m.dx-b.o.uy*2,b.p.h+a*5)); m.s.scale.setScalar(7+a*8); m.s.material.opacity=0.3*Math.min(1,a*4)*(1-u); } }
+    const G=b.o.glow; if(G) G.material.opacity=G.userData.op0*(T<1.3?(Math.sin(T*61)+Math.sin(T*37+1)>0.2?0.25:0.9):1);   // the lights flicker, then steady
+    if(T>3){ for(const m of [b.pts,b.lin]){ scene.remove(m); m.geometry.dispose(); m.material.dispose(); } for(const q of b.fl2.concat(b.smoke)){ scene.remove(q.s); q.s.material.dispose(); } if(G) G.material.opacity=G.userData.op0; BURSTS.splice(bi,1); } } }
+window.__lamps=LAMPS; window.__lampTest=(i,dx)=>{ const o=LAMPS[i||0]; if(!o) return 'no lights here'; const p={x:o.x-o.ux*o.d/2+o.uy*(dx||0),y:o.y-o.uy*o.d/2-o.ux*(dx||0),h:(o.h0+o.h1)/2,o}; lampBurst(p,null,0); impactSound('lamp',40); return p; };   /* for testing */
 function clearHrBalls(){ KICKS.length=0;  while(HRBALLS.length){ scene.remove(HRBALLS.pop()); } }
 let DEFTAG=null;
 function defTags(on){ try{ if(on==='flash'){ return; /* DW 2026-11-30: don't pulse Range/Arm */ const D0=DEFTAG; if(D0&&D0.bs&&!D0.fl){ D0.fl=1; let k=0; const iv=setInterval(()=>{ k++; D0.bs.forEach(b=>b.style.visibility=(k%2)?'hidden':''); if(k>=8||DEFTAG!==D0){ clearInterval(iv); D0.bs.forEach(b=>b.style.visibility=''); } },125); } return; } if(DEFTAG){ DEFTAG.els.forEach(e=>e.remove()); DEFTAG=null; } if(!on) return; const c=renderer.domElement, host=c.parentNode; if(!host) return; const els=[], items=[], bs=[], lv=t=>{ const i=RATE_T.indexOf(t); return i<0?'-':String(30-i); };
@@ -6960,7 +7017,7 @@ window.FIELD3D = { clearHrBalls, defTags, setPractice, practiceOn:()=>DEF.on, se
 /* formats 2026-12-20 (DW, Timed rounds): the same flight as hit() (fences, walls, screens, hills), worked out at once with nothing drawn */
 window.FIELD3D.quick=function(ev,la,spray,opts={}){ opts=Object.assign({},opts); if(PARK.dome){ opts.wMph=0; }
   const fl=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); fl.bspin=+(opts&&opts.spin)||0;
-  try{ chStop(fl); }catch(e){} try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(fl); }catch(e){} try{ if(PARK.aub3) aubStop(fl); }catch(e){}
+  try{ chStop(fl); }catch(e){} try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv) f65Stop(fl); }catch(e){} try{ if(PARK.aub3) aubStop(fl); }catch(e){} try{ lampStop(fl); }catch(e){}
   try{ lScreen(!!window.__derbyOn); lsStop(fl); }catch(e){} try{ hillBounce(fl); }catch(e){} try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(fl); }catch(e){}
   window.__lastFl=fl; return Object.assign(summary(fl),{fl}); };
 if(EMBED){ document.querySelector('.hud').style.display='none'; document.getElementById('stats').style.display='none'; }
@@ -7065,7 +7122,7 @@ function frameBody(now){
   if(DEF.on && !flight){ try{ defStep(now,dt); }catch(e){ console.error('practice',e); DEF.on=false; } }
   if(flight){
     let t; if((window.__slowMo||1)!==1){ flight.vt=flight.vt==null?(now-flight.start)/1000:flight.vt+dt; t=flight.vt; } else { t=(now-flight.start)/1000; flight.vt=null; } const S=flight.samples; let i=0; while(i<S.length-1 && S[i+1].t<t) i++;
-    if(flight.impacts){ flight.ii=flight.ii||0; while(flight.ii<flight.impacts.length && flight.impacts[flight.ii].t<=t){ const im=flight.impacts[flight.ii++]; if(t-im.t<1.2) impactSound(im.kind, im.v); if(im.tree && t-im.t<1.2) try{ treeCritters(im.tree, flight, im.t); }catch(e){ console.error('critters',e); } if(im.kick) try{ ballKick(im.kick); }catch(e){} } }
+    if(flight.impacts){ flight.ii=flight.ii||0; while(flight.ii<flight.impacts.length && flight.impacts[flight.ii].t<=t){ const im=flight.impacts[flight.ii++]; if(t-im.t<1.2) impactSound(im.kind, im.v); if(im.tree && t-im.t<1.2) try{ treeCritters(im.tree, flight, im.t); }catch(e){ console.error('critters',e); } if(im.lamp && t-im.t<1.2) try{ lampBurst(im.lamp, flight, im.t); }catch(e){ console.error('lampBurst',e); } if(im.kick) try{ ballKick(im.kick); }catch(e){} } }
     const a=S[i], b=S[Math.min(i+1,S.length-1)], u=b.t>a.t?Math.min(1,(t-a.t)/(b.t-a.t)):0;
     let x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u, h=a.h+(b.h-a.h)*u;
     if(t>S.at(-1).t){ const e=S.at(-1); x=e.x; y=e.y; h=e.h; }
@@ -7101,7 +7158,7 @@ function frameBody(now){
   } else { resultShown=false; if(window.__ldTick) try{ window.__ldTick(null); }catch(e){} }
   if(PARK.tgt) try{ tgFrame(now); }catch(e){ console.error('tgFrame',e); }
   updateFlag(now,dt);
-  updateFielders(dt); updatePeople(); try{ critStep(dt); }catch(e){ console.error('critStep',e); CRIT.list.length=0; }
+  updateFielders(dt); updatePeople(); try{ critStep(dt); }catch(e){ console.error('critStep',e); CRIT.list.length=0; } try{ lampStep(dt); }catch(e){ console.error('lampStep',e); BURSTS.length=0; }
   if(FEED2 && !ACTIVE){ const sig=FIELDERS.list.map(f=>f.grp.visible?(f.anim+f.fi+','+f.x.toFixed(2)+','+f.y.toFixed(2)+','+f.grp.scale.x+','+f.grp.rotation.y.toFixed(3)):'-').join('|');
     if(sig!==FEED2.sig){ FEED2.sig=sig; try{ fielderSprites(); }catch(e){} } }   // DW (smoothness): only rework the fielder list when one of them actually changes
   updateCamera(dt);
