@@ -2690,12 +2690,20 @@ function kickBox(evn, k) { try { const old = $('kickBox'); if (old) old.remove()
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
 function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
 setInterval(ownerPanelBtn, 2000);
-/* DW 12-20: "have moderators button pulse if there is a new error report or suggestion": owners (only they can read reports) watch the newest report;
-   newer than the last time this owner opened the panel = the 🛡 Moderators button pulses until he opens it */
-let repNewest = 0, repWatchOn = false; const repPulse = () => { const b = $('ownMods'); if (b) b.classList.toggle('repNew', amOwner && repNewest > 0); };   /* DW 12-20: "pulse the moderator button if there is a report": pulses while any report or suggestion is still open (until Done) */
-setInterval(() => { try { if (!amOwner || !me || !me.uid) return; if (!repWatchOn) { repWatchOn = true; onValue(query(ref(db, 'reports'), orderByChild('at'), limitToLast(1)), s => { repNewest = 0; s.forEach(x => { repNewest = Math.max(repNewest, Number((x.val() || {}).at) || 0); }); repPulse(); }, () => { }); } repPulse(); } catch (e) { } }, 2000);
+/* DW 12-22: "Don't pulse the moderators button unless there is something not responded to": the 🛡 Moderators button pulses only while a report or suggestion
+   has no ✉ Reply yet (Done deletes it, so that stops it too). Owner only (only he can read reports). It looks at the same newest 50 the panel lists.
+   Answers are kept in usersPrivate/<owner>/repRe/<report id>, so a reply on the computer also stops the pulse on the phone; sbRepRe_<id> is the old copy in one browser. */
+let repKeys = null, repRe = null, repWatchOn = false;
+const repAns = k => (repRe && repRe[k]) || LS('sbRepRe_' + k) || '', repReRef = k => ref(db, 'usersPrivate/' + me.uid + '/repRe' + (k ? '/' + k : '')), repQ = () => query(ref(db, 'reports'), orderByChild('at'), limitToLast(50));
+const repSaveAns = (k, text) => { LS('sbRepRe_' + k, text); set(repReRef(k), text).catch(() => { }); };
+function repPulse() { const b = $('ownMods'); if (!b) return; const n = amOwner && repKeys && repRe ? repKeys.filter(k => !repAns(k)).length : 0;
+  b.classList.toggle('repNew', n > 0); if (amOwner) b.title = n ? n + ' report' + (n === 1 ? '' : 's') + ' or suggestion' + (n === 1 ? '' : 's') + ' not answered yet' : 'Owner: moderators, reserved names (EW, DW2) and bans'; }
+setInterval(() => { try { if (!amOwner || !me || !me.uid) return; if (!repWatchOn) { repWatchOn = true;
+  onValue(repReRef(), s => { repRe = s.val() || {}; repPulse(); }, () => { repRe = {}; });
+  onValue(repQ(), s => { repKeys = []; s.forEach(x => { repKeys.push(x.key); }); repPulse(); }, () => { }); }
+  if (repKeys && repRe) for (const k of repKeys) { const o = !repRe[k] && LS('sbRepRe_' + k); if (o) { repRe[k] = o; repSaveAns(k, o); } }   /* replies sent before this version */
+  repPulse(); } catch (e) { } }, 2000);
 async function ownerPanel() {
-  try { if (amOwner) { LS('sbRepSeen', String(Math.max(repNewest, Date.now()))); repPulse(); } } catch (e) { }
   let m = $('mMods'); if (!m) { m = document.createElement('div'); m.id = 'mMods'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mMods', false); }; }
   show('mMods'); if (!amOwner) return modPanel(m); const inv = (await get(ref(db, 'nameInvite')).catch(() => null))?.val() || {};
   m.innerHTML = '<div class="card" style="max-width:620px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🛡 Moderators</h2><button id="mModsX" title="Close">Close</button></div>' +
@@ -2721,10 +2729,10 @@ async function ownerPanel() {
   $('mModsX').onclick = () => show('mMods', false);
   try { lcEditor(); } catch (e) { }
   $('repMailGo').onclick = () => { const v = $('repMailIn').value.trim(); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { $('modErr').textContent = 'That email does not look right.'; return; } set(ref(db, 'siteConfig/contactEmail'), v || null).then(() => { contactMail = v; $('modErr').textContent = 'Saved.'; }, err); };
-  get(query(ref(db, 'reports'), orderByChild('at'), limitToLast(50))).then(sn => { const r = []; sn.forEach(x => { r.push([x.key, x.val()]); }); r.reverse();
-    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0' + (/^💡 SUGGESTION:/.test(x.t || '') ? '' : ';border-left:4px solid #ff5a5a;padding-left:8px;background:rgba(255,60,60,.07)') + '"><b>' + cuN(x.u, x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><button data-reply="' + esc(k) + '" data-u="' + esc(x.u || '') + '" style="float:right;padding:2px 8px;margin-right:6px" title="Email your answer to this player">✉ Reply</button>' + (/^💡 SUGGESTION:/.test(x.t || '') ? '<div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div>' : '<div style="color:#ff5a5a;white-space:pre-wrap"><b>🆘 PROBLEM:</b> ' + esc(x.t) + '</div>') + '<div class="muted" style="font-size:11px">' + esc(x.info) + '</div>' + (LS('sbRepRe_' + k) ? '<div class="repRe" style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ You replied: ' + esc(LS('sbRepRe_' + k)) + '</div>' : '') + '<div class="repBox"></div></div>').join('') : 'No reports.';
+  get(repQ()).then(sn => { const r = []; sn.forEach(x => { r.push([x.key, x.val()]); }); r.reverse();
+    $('repList').innerHTML = r.length ? r.map(([k, x]) => '<div style="border-top:1px solid var(--line);padding:6px 0' + (/^💡 SUGGESTION:/.test(x.t || '') ? '' : ';border-left:4px solid #ff5a5a;padding-left:8px;background:rgba(255,60,60,.07)') + '"><b>' + cuN(x.u, x.n) + '</b> <span class="muted" style="font-size:12px">' + esc(new Date(x.at || 0).toLocaleString()) + '</span> <button data-repdel="' + esc(k) + '" style="float:right;padding:2px 8px" title="Delete this report">Done</button><button data-reply="' + esc(k) + '" data-u="' + esc(x.u || '') + '" style="float:right;padding:2px 8px;margin-right:6px" title="Email your answer to this player">✉ Reply</button>' + (/^💡 SUGGESTION:/.test(x.t || '') ? '<div style="color:var(--ink);white-space:pre-wrap">' + esc(x.t) + '</div>' : '<div style="color:#ff5a5a;white-space:pre-wrap"><b>🆘 PROBLEM:</b> ' + esc(x.t) + '</div>') + '<div class="muted" style="font-size:11px">' + esc(x.info) + '</div>' + (repAns(k) ? '<div class="repRe" style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ You replied: ' + esc(repAns(k)) + '</div>' : '') + '<div class="repBox"></div></div>').join('') : 'No reports.';
     $('repList').querySelectorAll('[data-reply]').forEach(b => b.onclick = () => repReplyBox(b));
-    $('repList').querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => remove(ref(db, 'reports/' + b.dataset.repdel)).then(ownerPanel, err)); }, () => { $('repList').textContent = 'Reports show here once the new rules are published.'; });
+    $('repList').querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => remove(ref(db, 'reports/' + b.dataset.repdel)).then(() => { LS('sbRepRe_' + b.dataset.repdel, null); remove(repReRef(b.dataset.repdel)).catch(() => { }); ownerPanel(); }, err)); }, () => { $('repList').textContent = 'Reports show here once the new rules are published.'; });
   $('sheetAll').onclick = async () => { const n = $('sheetAllN'); if (!SHEET_URL) { n.textContent = 'The sheet link is not connected yet.'; return; } $('sheetAll').disabled = true; n.textContent = 'Working…'; let add = 0, have = 0, bad = 0, tot = 0, none = 0;   /* DW 2026-12-15; 12-21: count added vs already in the tab (DW thought the tab should grow) */
     const send = async (v, pv) => { try { const r = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name: v.name, real: pv.real || '', email: pv.email, mail: !!pv.mail, date: new Date().toISOString() }) }); return (await r.text()).trim(); } catch (e) { return 'net'; } };
     const line = () => add + ' added, ' + have + ' already in the tab' + (bad ? ', ' + bad + ' failed' : '');
@@ -3187,7 +3195,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 412, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 413, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3589,7 +3597,7 @@ function repReplyBox(b) { const box = b.parentElement.querySelector('.repBox'); 
     go.disabled = true; note.textContent = 'Sending…'; let r = '';
     try { const tok = await auth.currentUser.getIdToken(); const res = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'reply', tok, u: b.dataset.u, rid: b.dataset.reply, text }) }); r = (await res.text()).trim(); } catch (e) { r = 'net'; }
     const M = { ok: '', noemail: 'This player has no email on file, so it could not be sent.', notowner: 'Only the owner account can reply.', noreport: 'That report is gone.', auth: 'Sign-in check failed. Reload and try again.', bad: 'Not sent: the Apps Script update is not in the sheet yet (or the answer is empty).', net: 'Could not reach the sheet. Try again.' };
-    if (r === 'ok') { LS('sbRepRe_' + b.dataset.reply, text.slice(0, 600)); box.innerHTML = '<div style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ Emailed: ' + esc(text) + '</div>'; window.__repSent = (window.__repSent || 0) + 1; }
+    if (r === 'ok') { repSaveAns(b.dataset.reply, text.slice(0, 600)); repPulse(); box.innerHTML = '<div style="color:#7dffa8;font-size:13px;white-space:pre-wrap">✓ Emailed: ' + esc(text) + '</div>'; window.__repSent = (window.__repSent || 0) + 1; }
     else { go.disabled = false; note.textContent = M[r] || ('Not sent (' + r.slice(0, 60) + ').'); } }; }
 
 /* DW 2026-12-19: "On griffith when someone picks it for a derby say 'Remember Griffith is built for lefties'": Brodie + a note under the field box (Create event, Hit Now) */
