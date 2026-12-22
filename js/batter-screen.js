@@ -1240,6 +1240,13 @@ function crackOut(a){ if(!__crackTouch) return a.destination;
   const g=a.createGain(); g.gain.value=2.2;
   const c=a.createDynamicsCompressor(); c.threshold.value=-8; c.knee.value=4; c.ratio.value=12; c.attack.value=0.002; c.release.value=0.12;
   hp.connect(pk).connect(g).connect(c).connect(a.destination); return hp; }
+/* firstcrack 2026-12-22 ("Not hefty", phone: "the first swing every at bat sounds like hitting with a stick"): in the lobby the game page reloads for every at bat, and the crack sounds only started decoding on the first tap, so on a phone the first contact often came before any crack was ready and played the stand-in noise. Now all three cracks decode as soon as the page loads, in an offline audio context (no tap needed, works before sound is unlocked). */
+setTimeout(function(){ try{ const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!OC) return; let sr=44100; try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)(); sr=__audioCtx.sampleRate||44100; }catch(e){} const oc=new OC(1,1,sr);   /* decode at the speaker's own rate so nothing is resampled at play time */
+  const dec=(src,set)=>{ try{ const bin=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)).buffer; const pr=oc.decodeAudioData(bin,b=>{ if(b) set(b); },()=>{}); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} };
+  dec(CRACK_SRC,b=>{ if(!__crackBuf){ __crackBuf=b; __crackRsReset(); } });
+  dec(BIGCRACK_SRC,b=>{ if(!__bigBuf) __bigBuf=b; });
+  dec(C450_SRC,b=>{ if(!__c450Buf) __c450Buf=b; });
+}catch(e){} },0);   /* after the whole script has run (__audioCtx is declared further down) */
 function playCrackHit(bb){ let carry=0;
   try{ const F=window.FIELD3D; if(F && F.simulate){ const o={spin:bb.spin||0,cut:bb.cut||0}, gc=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,o), c=gc&&gc.landed?gc.landed.dist:0;
       if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
