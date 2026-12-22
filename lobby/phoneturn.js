@@ -76,7 +76,7 @@
     if (!swPre && ((T.base && (T.base.sw | 0)) || swMore(window, now))) { swPre = ''; try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k && o.id !== swId) swPre = o.s || ''; } catch (e) { } }
     const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s, id: swId })); } catch (e) { } }
     return s; }
-  let hlP = null, lastRaw = null;
+  let hlP = null, lastRaw = null, seatP = null;
   /* DW 2026-12-22: each home run's distance, for ties. The game counts the homer first and adds its feet 0.3 s later, so feet are matched when they arrive
      (before, one homer was saved as 0 and the next as two added together: 987). n = homers with feet matched. Same code in lobby.js. */
   const hlAdd = (H, row) => { const hr = row.hr | 0, hd = row.hd | 0, k = hr - H.n, d = hd - H.hd;
@@ -92,7 +92,9 @@
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
     if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
     if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
-    return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }))
+    const save = () => M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
+    return save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || T.slot === 'MACENKO') throw e;   /* seatback 2026-12-22 (Buccobeard_bozo: "It didn't even let me hit"): refused because his spot in the event was gone: take it back once and save again (same as lobby.js) */
+        return (seatP || (seatP = M.set(M.ref(db, 'eventData/' + T.eid + '/players/' + window.__ptUid), { name: T.name, at: M.serverTimestamp() }).then(() => true, () => false))).then(ok => { if (!ok) throw e; return save(); }); })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }

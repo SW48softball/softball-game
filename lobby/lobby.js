@@ -510,8 +510,20 @@ function evDraw() { if (playing && !SIM && !peeking && !window.__lbNoBg) { if (!
 /* DW 2026-12-16: a brief empty read of events/<eid> (reconnect) showed "The host deleted this event." during a live final. Check again before leaving. */
 function alertGone() { const eid = cur && cur.eid; if (!eid) return; setTimeout(async () => { if (!cur || cur.eid !== eid) return; let v = null; try { v = (await get(ref(db, 'events/' + eid))).val(); } catch (e) { }
   if (v) return; LS('sbLobbyEv', null); $('hostNote').textContent = 'The host deleted this event.'; setTimeout(enterLobby, 1500); }, 2500); }
+/* seatback 2026-12-22 (Buccobeard_bozo, ESPN8 The Ocho's 35-player derby: "It didn't even let me hit bro"): he was in round 1 with a hitter, but his
+   players/<uid> row was gone (taken off just as the host pressed Start), so the database refused his score and he was sent out of every turn.
+   A player who is in the round gets his row back before his turn opens; a kicked or banned player is still refused by the rules. */
+const inRound = st => !!(st && (st.round ?? -1) >= 0 && [...(st.alive || []), ...((st.hist || {})[0] || [])].some(e => own(e) === me.uid));
+const seatSet = eid => Promise.race([set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() }).then(() => true, () => false), new Promise(r => setTimeout(r, 8000, false))]);
+let seatBusy = '', seatTried = '';
+function seatBack(k, force) { const eid = cur.eid; if (seatBusy === k) return true; if (seatTried === k) return false;   /* true = wait for the row; one try per turn */
+  seatBusy = seatTried = k; seatSet(eid).then(ok => { console.log('seat back', ok); seatBusy = ''; if (cur && cur.eid === eid) maybePlay(force); }); return true; }
 $('leave').onclick = async () => {
+  const leaveE = cur && cur.eid; let begun = false;   /* the start may not have reached this screen yet: ask the database before giving up the spot */
   if (cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
+    begun = inRound(await Promise.race([get(ref(db, 'eventData/' + leaveE + '/state')).then(x => x.val(), () => null), new Promise(r => setTimeout(r, 2500, null))]));
+  if (cur && cur.eid !== leaveE) return;
+  if (!begun && cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
     await remove(ref(db, 'eventData/' + cur.eid + '/players/' + me.uid)).catch(() => { });
   if (cur && cur.ev && cur.ev.hourly && cur.ev.status === 'open' && cur.ev.host === me.uid) await update(ref(db, 'eventData/' + cur.eid + '/config'), { hostPlays: false }).catch(() => { });   /* hourly host who leaves keeps the event going but is not a hitter */
   LS('sbLobbyEv', null); enterLobby(); if (playing && !playing.practice) playing = null;   /* 12-19: left mid-turn = not playing any more, so the lobby's up-to-bat bar and forfeit warning see him */
@@ -884,6 +896,7 @@ async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' 
     const kk = (d.kicked || {})[own(u)];   /* DW 12-20 (GeauxTee): a kicked player is no longer in players, so his name showed as "?" */
     up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || (kk && kk.n) || '?'); if (kk) kickedN++; }
   if (!names.length) return; gfWriting = true;
+  { const ks = Object.keys(up); for (let i = 0; i < names.length; i++) if (names[i] === '?') { const o = own(ks[i].slice(3)); names[i] = ((lobbyPeople || {})[o] || {}).name || await get(ref(db, 'users/' + o + '/name')).then(x => x.val(), () => null) || 'A player'; } }   /* seatback 12-22: Bucco's forfeit line said "? left the event" */
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
     const ck = 'sbGfSaid_' + cur.eid + '_' + gfTag(st) + '_' + Object.keys(up).sort().join(','); if (LS(ck)) return; LS(ck, '1');   /* DW 12-18: the same forfeit line showed 3 times */
     await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : names.length > 1 ? ' left the event and forfeit' : ' left the event and forfeits') + (st.tb ? ' the hit-off.' : ' this round (score stays at what he had).'), at: serverTimestamp() }).catch(() => { });
@@ -1145,6 +1158,7 @@ function maybePlay(force) {
   const key = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + (st.t || '') + '/' + slot;
   const sc = ((d.scores || {})[skOf(st)] || {})[slot] || {};
   const should = st.status === 'hitting' && mine && slot && (st.alive || []).includes(slot) && !sc.done;
+  if ((should && slot !== MACU || ehTurn(d, st)) && !(playing && playing.key === key) && !(d.realPlayers || d.players || {})[me.uid] && !(d.kicked || {})[me.uid] && seatBack(cur.eid + '/' + skOf(st) + '/' + (st.t || ''), force)) return;
   { const eh = ehTurn(d, st); if (eh && !should) { const k2 = cur.eid + '/' + eh.k + '/eh/' + (eh.t || '') + '/' + eh.slot; if (playing && playing.key === k2) return; if (!force && dismissed === k2) return; if (rulesErr) return; startPlay(k2, (d.assign || {})[eh.slot], eh.n, eh.k, eh.slot); return; } }
   if (!should) { if (playing) finishPlay(!!(playing.slot && (sc0[playing.slot] || {}).done)); return; }   /* my turn is over (done): keep the game for the next turn */
   if (playing && playing.key === key) return;
@@ -1394,7 +1408,9 @@ function postScore(row) {
   const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
   try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
-  set(ref(db, 'eventData/' + cur.eid + '/scores/' + r + '/' + playing.slot), (playing.slot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */).catch(e => { if (playing) playing.last = '';
+  const sEid = cur.eid, sP = playing, sSlot = playing.slot, save = () => set(ref(db, 'eventData/' + sEid + '/scores/' + r + '/' + sSlot), (sSlot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */);
+  save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || sSlot === MACU || sP.practice) throw e;   /* seatback 12-22: refused because my spot in the event was gone: take it back once and save again */
+    return (sP.seatP || (sP.seatP = seatSet(sEid))).then(ok => { if (!ok) throw e; return save(); }); }).catch(e => { if (playing) playing.last = '';
     if (/permission/i.test(String(e && (e.code || e.message)))) { rulesErr = true; finishPlay(false); drawEvent(); } });   /* the database refused the score: don't let him hit for nothing */
   if (row.done && SIM) { const me0 = playing; setTimeout(() => { if (playing === me0) finishPlay(true); }, 3500); }
 }
@@ -3030,7 +3046,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '177';
+const PTV = '178';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3257,7 +3273,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 421, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 422, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
