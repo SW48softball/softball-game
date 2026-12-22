@@ -563,7 +563,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
 (function(){
   const sec=(t,rows)=>'<div class="kgSec"><h4>'+t+'</h4><table>'+rows.map(r=>'<tr><td class="kgK">'+r[0].split(' ').map(k=>k==='/'||k==='or'?'<i>'+k+'</i>':'<kbd>'+k+'</kbd>').join('')+'</td><td>'+r[1]+'</td></tr>').join('')+'</table></div>';
   function html(){ const L=(()=>{ try{ return HITTER.hand>0; }catch(e){ return false; } })(), IN=L?'outside':'inside', OUT=L?'inside':'outside';
-    const DBK=!!window.__derbyOn;   /* DW 12-21: 0, 2, 3 and 6 are not derby keys */
+    const DBK=!!window.__derbyOn;   /* DW 12-21, v774: 0, 2, 3 and 6 are not derby keys */
     return '<div class="kgCard"><div class="kgHd"><b>KEYS</b><span>Press K or Esc to close</span></div><div class="kgCols">'
      +sec('Pitching (when you pitch)',[['Q','High, '+IN+' (to a righty: inside)'],['W','High, middle'],['E','High, '+OUT+' (to a righty: outside)'],['A','Strike, '+IN],['S','Strike, down the middle'],['D','Strike, '+OUT],['Z','Low, '+IN],['X','Low, middle'],['C','Low, '+OUT],['F','Waste pitch (way off on purpose)']])
      +sec('Hitting (number row or keypad)',[...(DBK?[]:[['0','Line drive']]),['4','Cut/Backspin Power (perfect = right on time, half the window: off a little = pop-up, grounder or liner)'],...(DBK?[]:[['2','Hit a hole'],['3','Keep it in the park']]),['8','Middle power (perfect = right on time; 7, 8 and 9 sit in one row)'],['5',(DBK?'Gap and Go Power':'Gap and Go')+' (perfect = 15 ms early to the pull gap or 15 ms late to the other gap)'],...(DBK?[]:[['6','Pull/push for hit (down the line)']]),['7','Righty: pull power to left field (perfect 30 ms early) · Lefty: push power to left field (perfect 30 ms late)'],['9','Righty: push power to right field (perfect 30 ms late) · Lefty: pull power to right field (perfect 30 ms early)'],['nothing','Take the pitch: just don\'t swing']])
@@ -599,7 +599,7 @@ window.showHome=showHome;
    BP and derby swing marks, the computer-side guard, the core swing, then the timing hold below. */
 { const _skL=function(){ try{ if(BP.on && ball && !ball.done) BP.swung=ball; }catch(e){} try{ if(DB.on && ball && !ball.done) DB.swung=ball; }catch(e){}
     if(M.cpuBats() && !cpuSwinging) return; return _swing.apply(this,arguments); };
-  swingKey=function(type){ if(window.__psbOn) return; const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=performance.now()+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
+  swingKey=function(type){ if(window.__psbOn) return; const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=(swingAt!==null?swingAt:performance.now())+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
       if(d>0 && d<=win && !(typeof wayOff==='function' && wayOff(p.result))){ const b=ball; b.holdT=p.flight.tFront; setTimeout(()=>{ if(!b.hit) b.holdT=null; }, d+400); } } }catch(e){} return r; }; }   /* DW 2026-11-23 */
 /* DW 2026-11-23 'We still need more pitches short and long': twice the short/deep misses, and more front/back-edge pitches */
 try{ EDGE_DEPTH.far=1.0; EDGE_DEPTH.base=0.15; }catch(e){}

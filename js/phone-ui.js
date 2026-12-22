@@ -116,6 +116,20 @@
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
       if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */
+  /* phlag 2026-12-22, v775 (Cody Johnson, iPhone: "constantly lags"): phones never ran the smoothness check. Now the frame times of each pitch are watched; if they are
+     choppy, the batter screen draws a little smaller (2 steps at most), always between pitches. If a step doesn't help (Low Power Mode holds an
+     iPhone at 30 frames a second) it goes straight back to sharp and stays there. */
+  (function(){ if(window.__XLITE) return; var K=[1,0.8,0.67], lv=0, prev=0, lock=false, D=[], pt=0;
+    try{ lv=Math.min(2,Math.max(0,sessionStorage.getItem('sbPhLv')|0)); if(lv) setTimeout(function(){ set(lv); },0); }catch(e){}   /* each turn is a new page: start where the last one settled */
+    function set(n){ lv=n; window.__phK=K[n]; try{ sessionStorage.setItem('sbPhLv',n); }catch(e){} try{ if(window.__cvFit) window.__cvFit(); }catch(e){} }
+    function f(t){ requestAnimationFrame(f); if(lock) return;
+      if(window.__pitchAir && !window.__paused){ if(pt){ var d=t-pt; if(d>0&&d<1000) D.push(d); } pt=t; return; }
+      pt=0;
+      if(D.length<60) return; var avg=0; for(var i=0;i<D.length;i++) avg+=D[i]; avg/=D.length; D.length=0;
+      window.__phFps={avg:+avg.toFixed(1),lv:lv};
+      if(prev && avg>prev*0.92){ lock=true; return set(lv-1); }   /* the last step didn't help */
+      if(avg>22 && lv<K.length-1){ prev=avg; set(lv+1); } else prev=0; }
+    requestAnimationFrame(f); })();
   function tick(){ upd(); unclash(); keepIn(); clearTop(); pzText(); }
   function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every){ window.__every(tick,250); window.__every(field,50); } else { setInterval(tick,250); setInterval(field,50); } }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();
