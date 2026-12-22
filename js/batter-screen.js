@@ -865,7 +865,7 @@ __every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW):
 __every(()=>{ try{ const h=HAND(); document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); }catch(e){} },250);   /* pphand: show only the batter's own pull-power button */   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
 const SWING_BY_KEY = Object.fromEntries(Object.entries(SWINGS).map(([k,v])=>[String(v.key),k]));
 let swingType='line';
-/* derbykeys2 2026-12-21 (DW: "remove Line Drive, Push Pull for hit, Keep it in, and hole from derby keys"): in the derby 0, 2, 3 and 6 do nothing (no swing at all); games and BP keep them */
+/* derbykeys2 2026-12-21 (DW, v774: "remove Line Drive, Push Pull for hit, Keep it in, and hole from derby keys"): in the derby 0, 2, 3 and 6 do nothing (no swing at all); games and BP keep them */
 function derbyGone(t){ return !!window.__derbyOn && (t==='line' || t==='hole' || t==='keep' || t==='pull'); }
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(!derbyGone(b.dataset.s)) swingKey(b.dataset.s); b.blur(); });
 function markSwing(t){ document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('active', b.dataset.s===t)); }
