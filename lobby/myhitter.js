@@ -3,8 +3,13 @@
    MyHitter.open({user, build, first}) -> the saved build, or null when he backs out. MyHitter.stats(t) = the Pure Swing stats as HTML (users/<uid>/timing/pure). */
 (function () {
   window.__PURE_BASE = '../';
-  const V = '1', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const V = '2', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let lib = null; const load = () => lib || (lib = new Promise((ok, no) => { if (window.PureHitter) return ok(PureHitter); window.__PURE_V = V; const s = document.createElement('script'); s.src = '../js/pure-hitter.js?v=' + V; s.onload = () => ok(window.PureHitter); s.onerror = () => { lib = null; no(new Error('pure-hitter.js')); }; document.head.appendChild(s); }));
+  let teams = null; const loadTeams = () => teams || (teams = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'teamcolors.js?v=' + V; s.onload = () => ok(window.__TEAMCOL || []); s.onerror = () => { teams = null; no(new Error('teamcolors.js')); }; document.head.appendChild(s); }));
+  /* the uniform maker's own way of dressing a team (preset in js/salary-cap.js) */
+  const NEU = [['#F4F4F4', 'White'], ['#9EA2A8', 'Grey'], ['#1C1C20', 'Black']], neutral = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mx = Math.max(...v), d = mx - Math.min(...v); return d < 14 || d / Math.max(mx, 1) < .13 || (mx < 40 && d < 20); };
+  const preset = (T, name) => { const t = T.find(x => x[1] === name); if (!t) return null; const C = t[2].map(x => '#' + x.toUpperCase()), shirt = C.find(c => !neutral(c)) || C[0], other = C.filter(c => c !== shirt), letters = other.find(c => !neutral(c)) || other[0] || '#FFFFFF';
+    return { team: name, colors: C, shirt, letters, cap: C[0] !== shirt && !neutral(C[0]) ? C[0] : shirt, pants: '#F4F4F4', belt: '#1C1C20', nPipe: 2, pipes: [letters, shirt], pipeW: 1 }; };
   const css = `#mhW{position:fixed;inset:0;z-index:9000;background:#070b11;display:flex;flex-direction:column;color:#eef3f8}
 #mhW .mhT{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #243246}#mhW .mhT h2{font-size:28px;flex:1;color:#6dff8a}
 #mhW .mhB{flex:1;min-height:0;display:flex}#mhW .mhL{flex:1.05;position:relative;min-width:0;background:linear-gradient(#16233c 0,#2c4568 46%,#24512b 46.2%,#3b7a3d 72%,#a5693f 72.3%,#8d5733 100%)}
@@ -12,27 +17,44 @@
 #mhW .mhR{flex:1;min-width:0;max-width:620px;overflow:auto;padding:6px 18px 18px}#mhW h3{color:#ffd23f;font-size:20px;margin:14px 0 2px}#mhW .sg{display:flex;flex-wrap:wrap;gap:6px}#mhW .sg button{padding:7px 12px}
 #mhW .on{outline:3px solid #6dff8a;outline-offset:1px}#mhW .sw{width:32px;height:32px;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.35)}
 #mhW input[type=range]{padding:0;height:30px;accent-color:#6dff8a}#mhW .val{color:#fff;font-weight:700;font-size:16px}#mhW .bt{padding:4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;width:138px}#mhW .bt img{width:120px;height:18px;object-fit:contain}
+#mhW .ur{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px}#mhW .ur>b{min-width:58px;font-size:15px}#mhW .uc{display:inline-flex;flex-direction:column;align-items:center;font-size:12px;margin:0;color:#c4d0de}#mhW .ur input[type=color]{width:42px;height:32px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:7px;background:none;cursor:pointer}#mhW .ur input[type=range]{width:130px}#mhW .ur select{width:auto}
 #mhW .two{display:flex;gap:18px}#mhW .two>div{flex:1}@media (max-width:760px) and (orientation:portrait){#mhW .mhB{flex-direction:column}#mhW .mhL{flex:none;height:40vh}#mhW .mhR{max-width:none}#mhW .mhT{gap:7px;padding:8px 10px}#mhW .mhT h2{font-size:20px;white-space:nowrap}#mhW .mhT button{padding:8px 9px;font-size:13px;white-space:nowrap}#mhW .mhP{bottom:5px;gap:6px}#mhW .mhP button{padding:4px 9px;font-size:13px}}@media (max-height:480px){#mhW .mhT{padding:5px 10px}#mhW .mhT h2{font-size:20px}#mhW .mhP button{padding:4px 9px;font-size:13px}}`;
   const ft = h => Math.floor(h / 12) + "' " + h % 12 + '"';
   async function open(opt) {
-    const P = await load(); if (!document.getElementById('mhCss')) { const s = document.createElement('style'); s.id = 'mhCss'; s.textContent = css; document.head.appendChild(s); }
+    const [P, TC] = await Promise.all([load(), loadTeams().catch(e => { console.warn('my hitter teams', e); return []; })]); if (!document.getElementById('mhCss')) { const s = document.createElement('style'); s.id = 'mhCss'; s.textContent = css; document.head.appendChild(s); }
     const o = P.norm(opt.build || {}), user = opt.user || ''; let pose = 0, gen = 0, busy = false, again = false, anim = 0;
     const W = document.createElement('div'); W.id = 'mhW'; W.innerHTML = '<div class="mhT"><h2 class="cond">' + (opt.first ? 'Build My Hitter' : 'Change My Hitter') + '</h2><button id="mhReset" title="Go back to the plain 6 foot, 200 pound hitter">Start over</button><button id="mhX" title="Leave without saving your changes">✕ Exit</button><button class="go" id="mhOk" title="Keep this hitter for Pure Swing">' + (opt.go ? 'Save and hit' : 'Save') + '</button></div>'
       + '<div class="mhB"><div class="mhL"><canvas></canvas><div class="mhP"><button data-p="0" title="Waiting for the pitch">Stance</button><button data-p="45" title="The moment he hits the ball">Contact</button><button data-p="62" title="The end of his swing">Finish</button><button id="mhSw" title="Watch your hitter swing">▶ Swing</button></div></div><div class="mhR"></div></div>';
     document.body.appendChild(W); const Rr = W.querySelector('.mhR'), cv = W.querySelector('canvas'), q = s => W.querySelector(s);
     const rgb = c => 'rgb(' + c.join(',') + ')', sws = (k, T, tip) => '<div class="sg" data-k="' + k + '">' + Object.keys(T).map(n => '<button class="sw' + (o[k] === n ? ' on' : '') + '" data-v="' + esc(n) + '" title="' + tip + ': ' + esc(n) + '" aria-label="' + esc(n) + '" style="background:' + rgb(T[n]) + '"></button>').join('') + '</div>';
     const seg = (k, L, tip, val) => '<div class="sg" data-k="' + k + '">' + L.map((n, i) => { const v = val ? val(i) : n; return '<button class="' + (String(o[k]) === String(v) ? 'on' : '') + '" data-v="' + esc(v) + '" title="' + tip + ': ' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
+    const cIn = (k, l, v, tip) => '<label class="uc"><span>' + l + '</span><input type="color" data-u="' + k + '" value="' + v + '" title="' + tip + '" aria-label="' + tip + '"></label>';
+    const cBtns = (k, L) => L.map(([c, n]) => '<button class="sw' + (o.uni[k] === c ? ' on' : '') + '" data-uc="' + k + '" data-c="' + c + '" title="' + esc(n) + '" aria-label="' + esc(n) + '" style="background:' + c + '"></button>').join('');
+    function uniform() { const u = o.uni, tc = u.colors.filter(c => !NEU.some(n => n[0] === c)).map(c => [c, 'Team color']), np = u.nPipe;
+      return '<h3 class="cond">Uniform</h3><label for="mhTeam">Start from a team, or pick your own colors</label><select id="mhTeam" title="NFL, MLB and college team colors, or your own"><option value="">My own colors</option>'
+        + ['NFL', 'MLB', 'SEC', 'Big Ten', 'ACC', 'Big 12', 'Independent'].map(g => '<optgroup label="' + (/^(NFL|MLB)$/.test(g) ? g : 'College: ' + g) + '">' + TC.filter(x => x[0] === g).map(x => '<option' + (u.team === x[1] ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</optgroup>').join('') + '</select>'
+        + '<div class="ur"><b>Shirt</b>' + cBtns('shirt', tc.concat(NEU)) + cIn('shirt', 'Any', u.shirt, 'Shirt: any color') + '</div>'
+        + '<div class="ur"><b>Hat</b>' + cBtns('cap', tc.concat(NEU)) + cIn('cap', 'Any', u.cap, 'Hat: any color') + '</div>'
+        + '<div class="ur"><b>Pants</b>' + cBtns('pants', NEU.concat(tc)) + cIn('pants', 'Any', u.pants, 'Pants: any color') + '</div>'
+        + '<div class="ur"><b>Others</b>' + cIn('letters', 'Letters', u.letters, 'Name and number color') + cIn('belt', 'Belt', u.belt, 'Belt color') + '</div>'
+        + '<div class="ur"><b>Piping</b><select id="mhPipe" title="Stripes down the side of the pants">' + ['None', '1 pipe', '2 pipes', '3 pipes'].map((l, k) => '<option value="' + k + '"' + (k === np ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
+        + (np ? '<label class="uc"><span>Width</span><input type="range" id="mhPw" min="0.5" max="2.5" step="0.1" value="' + u.pipeW + '" title="How wide the piping is"></label>' + cIn('p0', np > 2 ? 'Middle and outside' : np > 1 ? 'Middle' : 'Color', u.pipes[0], 'Piping color') + (np > 1 ? cIn('p1', np > 2 ? 'Between' : 'Outside', u.pipes[1], 'Second piping color') : '') : '') + '</div>'; }
+    function setU(k, c) { c = c.toUpperCase(); if (k === 'p0' || k === 'p1') o.uni.pipes[+k[1]] = c; else o.uni[k] = c; }
     function panel() { const top = Rr.scrollTop; Rr.innerHTML = '<div style="color:#93a3b8;margin-top:8px">These are looks only. They never change how far you hit it.</div>'
       + '<h3 class="cond">Body</h3><label>Bats</label>' + seg('hand', ['Righty', 'Lefty'], 'Bats', i => 'RL'[i])
       + '<label for="mhH">Height: <span class="val" id="mhHv">' + ft(o.h) + '</span></label><input type="range" id="mhH" min="' + P.LIM.hMin + '" max="' + P.LIM.hMax + '" value="' + o.h + '" title="His height, 5 foot 4 to 6 foot 10">'
       + '<label for="mhL">Weight: <span class="val" id="mhLv">' + o.lb + ' lb</span></label><input type="range" id="mhL" min="' + P.LIM.lbMin + '" max="' + P.LIM.lbMax + '" step="5" value="' + o.lb + '" title="His weight, 140 to 340 pounds">'
       + '<label>Muscles</label>' + seg('mus', P.MUSCLES, 'Arms and shoulders', i => i)
       + '<h3 class="cond">Face and hair</h3><label>Skin</label>' + sws('skin', P.SKINS, 'Skin') + '<label>Facial hair</label>' + seg('beard', P.BEARDS, 'Facial hair') + '<label>Hair</label>' + seg('hairStyle', P.HAIR_STYLES, 'Hair') + '<label>Hair and beard color</label>' + sws('hair', P.HAIRS, 'Hair and beard')
-      + '<h3 class="cond">Uniform</h3><label>Hat: <span class="val">' + esc(o.hat) + '</span></label>' + sws('hat', P.COLORS, 'Hat') + '<label>Shirt: <span class="val">' + esc(o.shirt) + '</span></label>' + sws('shirt', P.COLORS, 'Shirt') + '<label>Pants: <span class="val">' + esc(o.pants) + '</span></label>' + sws('pants', P.COLORS, 'Pants')
+      + uniform()
       + '<div class="two"><div><label>Name on the back</label>' + seg('name', [user || 'Username', 'No name'], 'Back of the jersey', i => i === 0) + '</div><div><label for="mhN">Number</label><input id="mhN" inputmode="numeric" maxlength="2" value="' + esc(o.num) + '" placeholder="none" title="Jersey number, 0 to 99, or leave it empty" style="width:90px"></div></div>'
       + '<h3 class="cond">Bat</h3><label>Real bats</label><div class="sg" data-k="bat">' + Object.keys(P.PHOTO).map(n => '<button class="bt' + (o.bat === n ? ' on' : '') + '" data-v="' + esc(n) + '" title="Bat: ' + esc(n) + '"><img alt="" src="../players/pure/bats/' + P.PHOTO[n] + '.webp?v=' + V + '">' + esc(n) + '</button>').join('') + '</div><label>Plain bats</label>' + sws('bat', P.PLAIN, 'Plain bat');
       Rr.scrollTop = top;
       Rr.querySelectorAll('.sg button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.k, v = b.dataset.v; o[k] = k === 'mus' ? +v : k === 'name' ? v === 'true' : v; panel(); draw(); });
+      q('#mhTeam').onchange = e => { const v = e.target.value; o.uni = P.norm({ ...o, uni: v ? preset(TC, v) : { ...o.uni, team: null } }).uni; panel(); draw(); };
+      Rr.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { setU(b.dataset.uc, b.dataset.c); panel(); draw(); });
+      Rr.querySelectorAll('[data-u]').forEach(i => { i.oninput = () => { setU(i.dataset.u, i.value); draw(); }; i.onchange = () => { setU(i.dataset.u, i.value); panel(); draw(); }; });
+      q('#mhPipe').onchange = e => { o.uni.nPipe = +e.target.value; panel(); draw(); }; if (q('#mhPw')) q('#mhPw').oninput = e => { o.uni.pipeW = +e.target.value; draw(); };
       q('#mhH').oninput = e => { o.h = +e.target.value; q('#mhHv').textContent = ft(o.h); draw(); }; q('#mhL').oninput = e => { o.lb = +e.target.value; q('#mhLv').textContent = o.lb + ' lb'; draw(); };
       q('#mhN').oninput = e => { e.target.value = o.num = e.target.value.replace(/\D/g, '').slice(0, 2); draw(); }; }
     const size = () => { const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(), w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; return { w, h, k: Math.min((h - 62 * d) / 1040, w / 820), fx: w * .46, fy: h - 56 * d }; };
@@ -44,10 +66,10 @@
     W.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pose = +b.dataset.p; draw(); }); q('#mhSw').onclick = swing; const rs = () => draw(); addEventListener('resize', rs);
     panel(); draw();
     return new Promise(res => { const end = v => { gen++; stopAnim(); removeEventListener('resize', rs); removeEventListener('keydown', key, true); W.remove(); res(v); }, key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } }; addEventListener('keydown', key, true);
-      q('#mhX').onclick = () => end(null); q('#mhOk').onclick = () => end(P.norm(o)); q('#mhReset').onclick = () => { Object.assign(o, P.DEF); panel(); draw(); }; });
+      q('#mhX').onclick = () => end(null); q('#mhOk').onclick = () => end(P.norm(o)); q('#mhReset').onclick = () => { Object.assign(o, P.norm({})); panel(); draw(); }; });
   }
   /* ---- stats ---- */
-  const pc = (a, b) => b ? Math.round(100 * (a || 0) / b) + '%' : '-', RG = [['a', '0 to 10 ms'], ['b', '11 to 20 ms'], ['c', '21 to 34 ms'], ['d', '35 to 50 ms'], ['e', '51 to 75 ms'], ['f', 'over 75 ms']];
+  const pc = (a, b) => b ? Math.round(100 * (a || 0) / b) + '%' : '-', RG = [['a', '0 to 10 ms'], ['b', '11 to 20 ms'], ['c', '21 to 39 ms'], ['d', '40 to 50 ms'], ['e', '51 to 75 ms'], ['f', 'over 75 ms']];
   function stats(t) { t = t || {}; const n = t.n | 0; if (!n) return '<div class="muted">No Pure Swing swings yet.</div>'; const R = k => t['r_' + k] || {}, Z = k => t['z_' + k] || {};
     const td = 'style="padding:2px 14px 2px 0"';
     return '<div>' + n + ' swings · <b>' + (t.h | 0) + ' home runs (' + pc(t.h, n) + ')</b> · average ' + Math.round((t.ms || 0) / n) + ' ms off · most in a row ' + (t.best | 0) + (t.long ? ' · longest ' + t.long + ' ft' : '') + '</div>'
