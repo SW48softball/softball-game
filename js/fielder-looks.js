@@ -6,7 +6,11 @@ const LOOKS=R.LOOKS={
   'Brandon Yoder':{ht:71, w:{chest:0.88, waist:0.77, hips:0.80, thigh:0.77, calf:0.79, arm:0.77, forearm:0.83, neck:0.86, jaw:0.86, head:0.96}, skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
 };
 const ARLIS_HT=73, geos=new Map(), mats=new Map(); let shave=null;
-R.look=name=>(name && !window.__noLooks && LOOKS[name]) || null;
+/* DW 2026-12-22: men who throw left-handed (THROWS, from the sheet) are Arlis in the mirror: glove on the right hand, throws with the left. The body itself is
+   flipped back under the mirror, so logos, name and number still read the right way. Fielders only: runners keep the approved feet on the bases. */
+R.leftArm=name=>!!(name && !window.__noLooks && (window.THROWS||{})[name]==='L');
+const lefts=new Map();   /* a look, or null for Arlis's own body -> its left-handed version */
+R.look=(name,fld)=>{ const L=(name && !window.__noLooks && LOOKS[name]) || null; if(!fld || !R.leftArm(name)) return L; let q=lefts.get(L); if(!q) lefts.set(L,q=Object.assign({},L,{left:true, of:L})); return q; };
 /* [height, extra width] for the whole body. The width is in the shape already */
 R.lookK=name=>{ const L=R.look(name); return L?[L.ht/ARLIS_HT,1]:null; };
 
@@ -14,7 +18,7 @@ const mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))
 function skinned(){ let m=null; R.src.traverse(o=>{ if(o.isSkinnedMesh && !m) m=o; }); return m; }
 
 /* the body, reshaped in the standing T pose: every vertex moves toward (or away from) the bone it hangs on */
-function shape(L){ if(geos.has(L)) return geos.get(L);
+function shape(L){ if(geos.has(L)) return geos.get(L); if(L.left){ const n=flipBody(L.of?shape(L.of):skinned().geometry); geos.set(L,n); return n; }
   const m=skinned(), g=m.geometry, P=g.attributes.position, SI=g.attributes.skinIndex, SW=g.attributes.skinWeight, w=L.w, V=THREE.Vector3;
   const J={}; m.skeleton.bones.forEach((b,i)=>{ J[R.key(b.name)]={i, p:new V().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert())}; });
   const H=J.HeadTop_End.p.y, seg=new Array(m.skeleton.bones.length).fill(null), limb=(n,to,k0,k1)=>{ if(J[n]&&J[to]) seg[J[n].i]={a:J[n].p, d:J[to].p.clone().sub(J[n].p), k0, k1}; };
@@ -32,10 +36,24 @@ function shape(L){ if(geos.has(L)) return geos.get(L);
     out[v*3]=p.x+d.x; out[v*3+1]=p.y+d.y; out[v*3+2]=p.z+d.z; }
   const n=g.clone(); n.setAttribute('position',new THREE.BufferAttribute(out,3)); geos.set(L,n); return n; }
 
+/* every point goes to the same place on the opposite bone (left arm <-> right arm); the mirrored skeleton then puts it back where it was */
+function flipBody(g){ const m=skinned(), B=m.skeleton.bones, P=g.attributes.position, N=g.attributes.normal, SI=g.attributes.skinIndex, SW=g.attributes.skinWeight, V=THREE.Vector3;
+  const nm=B.map(b=>R.key(b.name)), at=m.skeleton.boneInverses.map(q=>new V().setFromMatrixPosition(q.clone().invert())), opp=nm.map((k,i)=>{ const o=/^Left/.test(k)?k.replace('Left','Right'):/^Right/.test(k)?k.replace('Right','Left'):k, j=nm.indexOf(o); return j<0?i:j; });
+  const p=new Float32Array(P.count*3), n=new Float32Array(P.count*3), si=SI.clone();
+  for(let v=0;v<P.count;v++){ let x=0,y=0,z=0,s=0; for(let k=0;k<4;k++){ const b=SI.getComponent(v,k), o=opp[b], w=SW.getComponent(v,k); si.setComponent(v,k,o); x+=w*(at[o].x-(P.getX(v)-at[b].x)); y+=w*(at[o].y+P.getY(v)-at[b].y); z+=w*(at[o].z+P.getZ(v)-at[b].z); s+=w; }
+    s=s||1; p[v*3]=x/s; p[v*3+1]=y/s; p[v*3+2]=z/s; n[v*3]=-N.getX(v); n[v*3+1]=N.getY(v); n[v*3+2]=N.getZ(v); }
+  const q=g.clone(); q.setAttribute('position',new THREE.BufferAttribute(p,3)); q.setAttribute('normal',new THREE.BufferAttribute(n,3)); q.setAttribute('skinIndex',si); q.deleteAttribute('tangent'); q.setIndex(turned(g.index)); return q; }
+function turned(ix){ const a=ix.array.slice(); for(let t=0;t<a.length;t+=3){ const b=a[t+1]; a[t+1]=a[t+2]; a[t+2]=b; } return new THREE.BufferAttribute(a,1); }
+/* the picture with the hands the other way round: bare left hand, glove leather inside the glove on the right */
+let raw=null, bare=null, leftImg=null;
+R.keepRaw=(sc,f)=>{ bare=f; sc.traverse(o=>{ if(o.isSkinnedMesh && !raw) raw=o.material; }); };
+function leftHands(){ if(leftImg) return leftImg; const c=R.clone(R.src); let m=null; c.traverse(o=>{ if(o.isSkinnedMesh && !m) m=o; }); m.material=raw; bare(c,'Left'); bare(c,'Right',[120,82,45]); leftImg=m.material.map.image; return leftImg; }
+
 /* his face and skin on top of whatever uniform the model is wearing. The skin is found on the untouched picture, so a tan or orange uniform never counts as skin */
 function paint(base,L){ let M=mats.get(L); if(!M) mats.set(L,M=new Map()); if(M.has(base)) return M.get(base);
-  const src=(R.mat0||skinned().material).map.image, W=src.width, H=src.height, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
+  const src0=(R.mat0||skinned().material).map.image, src=L.left?leftHands():src0, W=src.width, H=src.height, mk=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c; };
   const c0=mk(), g0=c0.getContext('2d',{willReadFrequently:true}), c1=mk(), g1=c1.getContext('2d',{willReadFrequently:true}); g0.drawImage(src,0,0); g1.drawImage(base.map.image,0,0,W,H);
+  if(L.left){ const q=mk().getContext('2d',{willReadFrequently:true}); q.drawImage(src0,0,0); const a=q.getImageData(0,0,W,H).data, b=g0.getImageData(0,0,W,H).data, D=g1.getImageData(0,0,W,H), d=D.data; for(let i=0;i<d.length;i+=4) if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]){ d[i]=b[i]; d[i+1]=b[i+1]; d[i+2]=b[i+2]; } g1.putImageData(D,0,0); }
   if(L.shave && shave){ g0.drawImage(shave,0,0,W,H); g1.drawImage(shave,0,0,W,H); }
   const A=g0.getImageData(0,0,W,H).data, D=g1.getImageData(0,0,W,H), d=D.data, s=L.skin||[1,1,1];
   for(let i=0;i<d.length;i+=4){ const r=A[i], g=A[i+1], b=A[i+2]; if(!(r>g && g>=b)) continue;
@@ -47,7 +65,7 @@ function paint(base,L){ let M=mats.get(L); if(!M) mats.set(L,M=new Map()); if(M.
   M.set(base,m); return m; }
 
 /* called for every 3D player each frame: does work only when who he is, or his uniform, changes */
-R.dress=function(I,name,base){ const L=R.look(name); if(L && L.shave && !shave) loadShave();
+R.dress=function(I,name,base){ const L=R.look(name,I.fld); if(L && L.shave && !shave) loadShave();
   if(I.look!==L){ let g=null; try{ g=L?shape(L):skinned().geometry; }catch(e){ console.error('look',e); g=skinned().geometry; } I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.geometry=g; }); I.look=L; }
   if(!L || !base) return base; try{ return paint(base,L); }catch(e){ console.error('look',e); return base; } };
 /* DW 2026-12-22: "always put the actual number on his back". The model's own back is blank; every 3D player gets his last name and number
@@ -57,14 +75,14 @@ function backGeo(L){ if(backGeos.has(L)) return backGeos.get(L); const g=skinned
   if(!backG){ const keep=[], uv=new Float32Array(P.count*2); for(let v=0;v<P.count;v++){ uv[v*2]=0.5-(P.getX(v)-0.002)/(2*BX); uv[v*2+1]=(P.getY(v)-BY0)/(BY1-BY0); }   /* seen from behind, his left is on the left */
     for(let t=0;t<X.count;t+=3){ const a=X.getX(t), b=X.getX(t+1), c=X.getX(t+2), m=f=>(f(a)+f(b)+f(c))/3; if(m(v=>P.getZ(v))<-0.02 && m(v=>N.getZ(v))<-0.1 && [a,b,c].some(v=>uv[v*2]>0&&uv[v*2]<1&&uv[v*2+1]>0&&uv[v*2+1]<1)) keep.push(a,b,c); }
     backG={index:new THREE.BufferAttribute(new Uint16Array(keep),1), uv:new THREE.BufferAttribute(uv,2)}; }
-  const src=L?shape(L):g, n=new THREE.BufferGeometry(); for(const k of ['position','normal','skinIndex','skinWeight']) n.setAttribute(k,src.attributes[k]); n.setAttribute('uv',backG.uv); n.setIndex(backG.index); backGeos.set(L,n); return n; }
+  const src=L?shape(L):g, n=new THREE.BufferGeometry(); for(const k of ['position','normal','skinIndex','skinWeight']) n.setAttribute(k,src.attributes[k]); n.setAttribute('uv',backG.uv); n.setIndex(L&&L.left?turned(backG.index):backG.index); backGeos.set(L,n); return n; }
 const lastName=n=>{ const w=String(n).trim().split(/\s+/), k=/^(jr|sr|ii|iii|iv)\.?$/i.test(w[w.length-1])&&w.length>2?2:1; return w.slice(-k).join(' ').toUpperCase(); };
 function backArt(name,no,rgb){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'), dark=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2]<95, ink=dark?'#f4f4f2':'#151b3d', edge=dark?'rgba(0,0,0,.55)':'#f4f4f2';
   g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; const F='"Arial Black","Arial Bold",Arial,sans-serif';
   const put=(t,y,px,maxW,lw)=>{ g.font='900 '+px+'px '+F; const k=Math.min(1,maxW/(g.measureText(t).width||1)); g.save(); g.translate(256,y); g.scale(k,1); g.lineWidth=lw; g.strokeStyle=edge; g.strokeText(t,0,0); g.fillStyle=ink; g.fillText(t,0,0); g.restore(); };
   put(lastName(name),84,80,430,3); if(no) put(no,300,250,290,16);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
-R.back=function(I,name,no,rgb){ no=String(no==null?'':no).trim(); const key=name?name+'|'+no+'|'+rgb.join():''; const L=R.look(name);
+R.back=function(I,name,no,rgb){ no=String(no==null?'':no).trim(); const key=name?name+'|'+no+'|'+rgb.join():''; const L=R.look(name,I.fld);
   if(I.bkKey===key && I.bkL===L) return; I.bkL=L;
   let main=null; I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back && !main) main=o; });
   if(!I.bk){ if(!name){ I.bkKey=key; return; }
