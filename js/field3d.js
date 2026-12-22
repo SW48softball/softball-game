@@ -7038,6 +7038,7 @@ function updateCamera(dt){
       const back=Math.min(190, d*0.5), home=new THREE.Vector3(0,0,62);
       tp=new THREE.Vector3(dir.x*back, Math.max(34, b.y*0.7+18), dir.z*back).lerp(home, Math.max(0,1-d/120));
       tl=b.clone();
+      if(window.__hkCam){ const c=window.__hkCam(); if(c){ tp=c[0]; tl=c[1]; } }   /* hillkids 2026-12-22: Follow the ball moves in on the kids and the dog on the Champions hill */
     } else { tp=HOME_CAM.pos; tl=b.clone(); }
   }
   const s=1-Math.exp(-dt*3.2); camPos.lerp(tp,s); camLook.lerp(tl,s*1.4>1?1:s*1.4);
@@ -7233,7 +7234,7 @@ addEventListener('keydown',e=>{ if(e.key==='h'||e.key==='H'){ if(EMBED) return; 
 $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3]; $('btnCam').textContent='Camera: '+CAM_LABEL[camMode]; };
 
 /* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
-window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }};
+window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }, get trail(){ return trail; }};
 build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames

@@ -1,19 +1,17 @@
 /* ==== hillkids 2026-12-22 (DW: "for the championship have a bunch of kids and a dog chase the balls that land on the hill by the flags") ====
    Champions Stadium (Built) only, the left field hill with the pennants. Kids and a golden retriever hang out on the grass; when a home run
    is coming down on the hill they take off after it. One kid comes up with the ball and holds it up, or the dog gets there first and runs off with it.
-   ON for the Championship: a lobby event with "championship" in its name, or any lobby event on Wednesday February 10, 2027 (Eastern).
+   DW 2026-12-22: "make only half the kids most near it run after it and the others sort of start to then stop" and "only for championship matchups at
+   champions": ON only while the lobby marks this turn as the championship matchup or final round (window.__frOn, js/final-round.js).
    ?kids=1 / ?kids=0 on the address forces it on or off (previews, tests).
    Smoothness: everything is built once with the park (4 shapes + a shadow, 5 draw calls in all) and only moves while the 3D field view is drawn,
    so the batter screen has nothing extra to do. What happens comes from where the ball lands, so a replay shows the same chase. */
 (function(){
   const Q=new URLSearchParams(location.search);
-  function want(){ const q=Q.get('kids'); if(q==='1') return true; if(q==='0') return false; if(Q.get('mp')!=='1') return false;
-    if(/championship/i.test(Q.get('evname')||'')) return true;
-    try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date())==='2027-02-10' && !/^(hit now|daily challenge)/i.test(Q.get('evname')||''); }catch(e){ return false; } }
-  if(!want()) return;
+  const want=()=>{ const q=Q.get('kids'); return q==='1' ? true : q==='0' ? false : !!window.__frOn; };
 
   const A0=-50, A1=-20.5, D0=4, D1=122, STEP=1/60, HOLD=4, SHOW=1.7;   /* the part of the hill they use (degrees, feet behind the fence); longest wait after the ball lands; how long the winner is shown */
-  let X=null, K=null, cur=null, plan=null, simT=0, wall=0;
+  let X=null, K=null, ready=false, on=false, cur=null, plan=null, simT=0, wall=0;
   const rad=Math.PI/180, clamp=(v,a,b)=>v<a?a:v>b?b:v, mix=(a,b,k)=>a+(b-a)*k;
   const rng=s=>()=>{ s=(s+0x6D2B79F5)|0; let t=Math.imul(s^(s>>>15),1|s); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
   const gnd=(x,y)=>{ try{ return Math.max(0,window.__chGround(x,y)||0); }catch(e){ return 0; } };
@@ -36,11 +34,13 @@
     const limb=P([[0,-0.10],[0.6,-0.07],[0.95,0],[1,0.15],[0.95,0.45],[0.82,0.85],[0.74,1],[0.48,1.07],[0,1.1]],10);      // thick end first
     const torso=P([[0,-0.03],[0.72,-0.02],[0.9,0.06],[0.86,0.3],[0.93,0.6],[1,0.82],[0.8,0.96],[0.42,1.04],[0,1.06]],14);   // hips to shoulders
     const ballG=new T.SphereGeometry(1,16,12), dome=new T.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI*0.56);                // head, hands, shoes / hair, caps
-    const n=list.length, mk=(g,c)=>{ const m=new T.InstancedMesh(g,new T.MeshLambertMaterial({color:0xffffff,fog:false}),c); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled=false; m.setColorAt(0,new T.Color(1,1,1)); X.scene.add(m); return m; };
-    const sh=new T.InstancedMesh(new T.CircleGeometry(1,16).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false,fog:false}), n+1); sh.frustumCulled=false; sh.renderOrder=1; X.scene.add(sh);
-    K={ T, list, limb:mk(limb,n*15+24), torso:mk(torso,n+2), ball:mk(ballG,n*9+8), dome:mk(dome,n), sh, i:{}, paint:true, m:new T.Matrix4(), c:new T.Color(), who:[], dog:null };
-    home(); draw(true); }
+    const n=list.length, grp=new T.Group(), mk=(g,c)=>{ const m=new T.InstancedMesh(g,new T.MeshLambertMaterial({color:0xffffff,fog:false}),c); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled=false; grp.add(m); m.setColorAt(0,new T.Color(1,1,1)); return m; };
+    const sh=new T.InstancedMesh(new T.CircleGeometry(1,16).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false,fog:false}), n+1); sh.frustumCulled=false; sh.renderOrder=1; grp.add(sh);
+    K={ T, grp, list, limb:mk(limb,n*15+24), torso:mk(torso,n+2), ball:mk(ballG,n*9+8), dome:mk(dome,n), sh, i:{}, paint:true, m:new T.Matrix4(), c:new T.Color(), who:[], dog:null };
+    home(); draw(); X.scene.add(grp); }
 
+  /* the ball's streak would stand in front of them: gone a moment after the ball is down, back for the next hit */
+  let streak=true; function trails(v){ if(v===streak) return; streak=v; try{ if(X.trail) X.trail.visible=v; const g=X.scene.getObjectByName('finalRound'); if(g) g.traverse(o=>{ if(o.isPoints && o.material.isShaderMaterial) o.visible=v; }); }catch(e){} }
   function home(){ K.who=K.list.map((k,i)=>{ const [x,y]=spot(k[0],k[1]); return {i, x, y, vx:0, vy:0, sp:0, h:k[2], top:k[3], sit:k[9], run:0, up:0, ph:i*1.7, face:Math.atan2(-x,-y)+((i*37)%11-5)*0.05, jump:0, st:'idle', re:0}; });
     const [x,y]=spot(DOG[0],DOG[1]); K.dog={dog:true, x, y, vx:0, vy:0, sp:0, h:2.1, top:29, run:0, up:0, ph:0, face:Math.atan2(-x,-y)+0.6, jump:0, st:'idle', re:0}; cur=null; plan=null; }
 
@@ -49,7 +49,9 @@
   function start(fl){ home(); cur=fl; simT=0; plan=null; const S=fl.samples; if(!fl.hr || fl.foul || !S || S.length<3) return;
     if(!fl.hillRest) return; const E=S[S.length-1], hit=S.find(q=>q.h<=gnd(q.x,q.y)+0.02 && gnd(q.x,q.y)>0.5); if(!hit) return; const tL=hit.t;   /* when it first comes down on the hill */ plan={S, tL, tE:E.t, pick:null, by:null};
     const L=ballAt(tL), r=rng(Math.round(L.x*37)*7919+Math.round(L.y*53)); plan.r=r; plan.L=L; plan.dogWins=r()<0.35; if(window.__hkDog!=null) plan.dogWins=!!window.__hkDog;   /* __hkDog: for testing */ plan.dogDir=r()<0.5?-1:1;
-    for(const w of K.who) w.re=tL-2.3+r()*0.8+(w.sit?0.35:0); K.dog.re=tL-(plan.dogWins?2.1:1.0);
+    /* the half nearest to where it comes down go for it; the others take a few steps, see they won't get there, and pull up to watch */
+    const near=K.who.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.y-L.y)-Math.hypot(b.x-L.x,b.y-L.y)), half=Math.ceil(near.length/2);
+    near.forEach((w,i)=>{ w.stop=i<half?null:0; w.re=tL-2.3+r()*0.8+(w.sit?0.35:0); if(w.stop!=null){ w.re+=0.25; w.stop=w.re+0.55+r()*0.45; } }); K.dog.re=tL-(plan.dogWins?2.1:1.0);
     if(!(window.__DBX&&window.__DBX.timed&&window.__DBX.timed())) fl.critUntil=Math.max(fl.critUntil||0,tL+HOLD);   /* the hit view waits for them (never on the clock in a Timed derby) */ plan.keep0=fl.critUntil;
     plan.bark=[tL-0.9,tL-0.6]; }
   function go(o,tx,ty,top,dt,stop){ const dx=tx-o.x, dy=ty-o.y, d=Math.hypot(dx,dy), want=d<(stop||0.5)?0:Math.min(top,d*4), ux=d>1e-3?dx/d:0, uy=d>1e-3?dy/d:0, ac=o.dog?60:26, k=Math.min(1,ac*dt/Math.max(1,Math.hypot(ux*want-o.vx,uy*want-o.vy)));
@@ -58,6 +60,7 @@
   function sim(t,dt){ const D=K.dog, all=K.who.concat([D]), p=plan, picked=p.pick!=null, B=ballAt(t+(t<p.tL?p.tL-t:0.25)), N=ballAt(t);
     for(const o of all){ const on=t>=o.re; let cheer=0;
       if(!on){ o.vx=o.vy=0; if(t>p.tL-3) turn(o,Math.atan2(N.x-o.x,N.y-o.y),dt*4); }
+      else if(o.stop!=null && t>=o.stop){ go(o,o.x,o.y,0,dt,1); const q=picked?p.by:N; if(o.sp<3) turn(o,Math.atan2(q.x-o.x,q.y-o.y),dt*5); }
       else if(!picked){ const gap=t<p.tL?6:0; go(o,B.x,B.y,o.top,dt,gap); }
       else if(p.by===D){ if(o===D){ const a=Math.atan2(o.x,o.y)/rad; if((a<A0+4&&p.dogDir<0)||(a>A1-4&&p.dogDir>0)) p.dogDir*=-1;   /* he takes off along the hill, weaving */
             const q=(a+p.dogDir*5)*rad, R=Math.hypot(p.px,p.py)+Math.sin((t-p.pick)*4)*7; go(o,R*Math.sin(q),R*Math.cos(q),21,dt,0); } else go(o,D.x,D.y,o.top,dt,6); }
@@ -68,7 +71,7 @@
       o.x+=o.vx*dt; o.y+=o.vy*dt; keepOn(o); o.sp=Math.hypot(o.vx,o.vy); if(o.sp>1.5) turn(o,Math.atan2(o.vx,o.vy),Math.min(1,dt*12));
       o.ph+=dt*(o.dog?(o.sp*0.62):(o.sp*1.9/o.h*1.35)); o.run+=(clamp(o.sp/(o.dog?14:9),0,1)-o.run)*Math.min(1,dt*10); o.up+=(cheer-o.up)*Math.min(1,dt*9);
       if(on||o.sp>0.5) o.sit=Math.max(0,(o.sit||0)-dt*3.2); o.jump=o.up>0.4?Math.abs(Math.sin((t+(o.i||0)*0.21)*6.2))*0.85*o.up:0; }
-    if(!picked && t>p.tL+0.3 && N.h-gnd(N.x,N.y)<2.4){ let best=null, bd=3.4; for(const o of all){ if(o===D ? !p.dogWins : (p.dogWins && t<p.tL+1.8)) continue;   /* the dog's ball: the kids only get it if he is late */ const d=Math.hypot(o.x-N.x,o.y-N.y)-(o===D?0.8:0); if(d<bd){ bd=d; best=o; } }
+    if(!picked && t>p.tL+0.55 && N.h-gnd(N.x,N.y)<2.4){ let best=null, bd=3.4; for(const o of all){ if(o===D ? !p.dogWins : (p.dogWins && t<p.tL+1.8)) continue;   /* the dog's ball: the kids only get it if he is late */ const d=Math.hypot(o.x-N.x,o.y-N.y)-(o===D?0.8:0); if(d<bd){ bd=d; best=o; } }
       if(best){ p.pick=t; p.by=best; p.px=N.x; p.py=N.y; p.bark.push(t+0.35,t+0.62,t+1.15); cur.goneT=1e9;   /* they keep it: no ball is left lying on the hill */ if(p.keep0!=null) cur.critUntil=t+SHOW; } }
     while(p.bark.length && t>=p.bark[0]){ const b=p.bark.shift(); if(t-b<0.3 && !(p.by===D && b>p.pick)) bark(); } }   /* no barking with a ball in his mouth */
 
@@ -130,12 +133,19 @@
     const s=AC.createBufferSource(), nf=AC.createBiquadFilter(), ng=AC.createGain(); s.buffer=nb; nf.type='bandpass'; nf.frequency.value=1500; nf.Q.value=0.8; ng.gain.value=0.35; s.connect(nf); nf.connect(ng); ng.connect(out); s.start(t); }catch(e){} }
 
   /* called by the 3D park (js/field3d.js): once when it is built, before every field-view frame, and before a batter-screen picture is made */
-  window.__hkBuild=function(){ try{ build(); }catch(e){ console.error('hillkids',e); K=null; } };
-  window.__hkTick=function(now){ if(!K) return; const fl=X.flight; wall=now/1000;
-    if(fl){ const t=fl.lastT!=null?fl.lastT:0; if(fl!==cur || t<simT-0.5){ fl.goneT=fl.goneT===1e9?null:fl.goneT; start(fl); }
+  const set=()=>{ on=want(); try{ if(on && ready && !K) build(); }catch(e){ console.error('hillkids',e); ready=false; K=null; } if(K && K.grp.visible!==on){ K.grp.visible=on; if(on){ home(); draw(); } } };
+  window.__hkBuild=function(){ ready=true; set(); };
+  /* a game kept open between turns can become (or stop being) the championship matchup: looked at once a second, never while a ball is in the air */
+  (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(ready && want()!==on && !(window.__F3X&&window.__F3X.flight)) set(); },1000);
+  window.__hkTick=function(now){ if(!K || !on) return; const fl=X.flight; wall=now/1000;
+    if(fl){ const t=fl.lastT!=null?fl.lastT:0; if(fl!==cur || t<simT-0.5){ fl.goneT=fl.goneT===1e9?null:fl.goneT; trails(true); start(fl); }
+      if(plan && t>plan.tL+0.3) trails(false);
       if(plan){ if(t>plan.tL-3.2){ simT=Math.max(simT,plan.tL-3.2); let n=0; while(simT+STEP<=t && n++<400){ simT+=STEP; sim(simT,STEP); } }
-        if(plan.pick!=null){ draw(); const h=plan.by.hand, b=X.ball; if(h && b){ const k=clamp((t-plan.pick)/0.28,0,1), e=k*k*(3-2*k), p=b.position; p.set(mix(p.x,h[0],e),mix(p.y,h[1],e),mix(p.z,h[2],e)); }   /* scooped up, not snapped */ return; } } else simT=t; }
+        if(plan.pick!=null){ draw(); const h=plan.by.hand, b=X.ball; if(h && b){ const k=clamp((t-plan.pick)/0.28,0,1), e=k*k*(3-2*k), p=b.position; p.set(mix(p.x,h[0],e),mix(p.y,h[1],e),mix(p.z,h[2],e)); }   /* scooped up, not snapped */ return; } } else simT=t; } else trails(true);
     draw(); };
-  window.__hkStill=function(){ if(!K || X.flight) return; home(); draw(); };
+  /* Follow the ball only: as the ball comes down on the hill the chase camera glides in on the kids (the locked field view is never touched) */
+  window.__hkCam=function(){ if(!K || !on || !plan || cur!==X.flight || simT<plan.tL-0.7 || window.__hkNoCam) return null; const o=plan.pick!=null?plan.by:plan.L, r=Math.hypot(o.x,o.y), u=1-38/r, g=gnd(o.x,o.y);
+    return [X.W(o.x*u,o.y*u,g+9), X.W(o.x,o.y,g+3)]; };
+  window.__hkStill=function(){ if(!K || !on || X.flight) return; home(); draw(); };
   window.__hk=()=>({K,plan,cur,simT});   /* for testing */
 })();
