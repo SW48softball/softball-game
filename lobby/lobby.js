@@ -3834,3 +3834,19 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   document.addEventListener('mousemove', e => { if (!curEl) return; const el = e.target && e.target.closest && e.target.closest('[data-u],[data-n]'); if (!el) { curEl = null; tip.style.display = 'none'; } else pos(e); }, true);   /* the chat redraws its lines, so hide on moving off any name, not on mouseout */
   document.addEventListener('mouseleave', () => { curEl = null; tip.style.display = 'none'; });
 })();
+
+/* 12-21 (Bcourty28 via DW): "Is there a way to mute the crowd ... It makes it harder for those on mobile".
+   A Crowd on/off button in the lobby's top bar, for this player on this device, phones included. It sets the game's own
+   crowd volume (localStorage sbVol.crowd, the same one as the game's Crowd slider), so every turn after it uses it too. */
+(function () {
+  const rd = () => { try { return JSON.parse(localStorage.getItem('sbVol') || '{}') || {}; } catch (e) { return {}; } };
+  const on = () => { const v = rd(); return v.crowd == null || +v.crowd > 0; };
+  const draw = () => { const b = document.getElementById('crowdTgl'); if (!b) return; const o = on(); b.textContent = (o ? '🔊' : '🔇') + ' Crowd: ' + (o ? 'On' : 'Off'); b.setAttribute('aria-pressed', o ? 'true' : 'false'); };
+  const flip = () => { const v = rd(), o = on();
+    if (o) { v.crowdWas = v.crowd == null ? 1 : +v.crowd; v.crowd = 0; } else { v.crowd = +v.crowdWas > 0 ? +v.crowdWas : 1; delete v.crowdWas; }
+    try { localStorage.setItem('sbVol', JSON.stringify(v)); } catch (e) { }
+    try { const gw = document.getElementById('game') && document.getElementById('game').contentWindow; if (gw && gw.__VOL) { gw.__VOL.crowd = v.crowd; if (gw.__sndRefresh) gw.__sndRefresh(); } } catch (e) { }
+    draw(); };
+  const wire = () => { const b = document.getElementById('crowdTgl'); if (!b) return setTimeout(wire, 300); b.onclick = e => { flip(); e.currentTarget.blur(); }; draw(); };
+  wire(); window.addEventListener('storage', e => { if (e.key === 'sbVol') draw(); });
+})();
