@@ -1,13 +1,13 @@
 /* DW 2026-12-22: Pure Swing (Hit Now only for now, moderators test it first; the check box is in the lobby's Hit Now window).
    - A home run only when BOTH are right: the swing fits the strike (inside 7, middle 8, outside 9 for a righty; lefties mirrored)
-     and the timing is within 34 ms (two screens). Both right = always a home run, at every field; closer to 0 ms = farther.
+     and the timing is within 39 ms (DW 12-22; was 34). Both right = always a home run, at every field; closer to 0 ms = farther.
    - No wind. The hitter is the user's own (Build My Hitter, js/pure-hitter.js): height, weight and muscles are looks only.
    - Swings are counted here and kept in localStorage sbPureQ; the lobby adds them to users/<uid>/timing/pure. They never go in the regular Hit Now totals. */
 (function(){
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   if(!window.__derbyOn || ls('sbPracPure')!=='1' || !/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)) return;
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=JSON.parse(ls('sbMyHitter')||'{}')||{}; }catch(e){} if(!who) return;
-  const WIN=34, lefty=build.hand==='L';
+  const WIN=39, lefty=build.hand==='L';
   const P=window.__PURE={WIN, log:[], cur:null, streak:0, best:0};
 
   /* ---- the user's own hitter ---- */
@@ -29,26 +29,27 @@
   P.verdict=(b,l)=>b?Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)):1;   /* 0 right, 1 wrong, 2 bad */
   const fly=b=>FIELD3D.quick(b.ev,b.la,b.spray,{spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle||0,seed:P.seed,gustT0:0,wMph:0,wDir:0});
   /* A pure swing's flight for d ms off with key b. Written as a generator so it can be worked out a little at a time (one try each step).
-     Early pull and late push go down the line. At 34 ms off it just clears the fence that way (DW 12-22: about 325 to right at Champ is a homer), at 0 ms it goes FAR,
-     evenly in between, so closer to 0 ms is farther at every field. */
+     The swing and the timing pick the direction (like the regular swings: pull and push to their side, early more to the pull side, late more the other way).
+     At 0 ms it goes FAR; the farther off, the shorter, and at 39 ms it just clears the fence in the direction it was hit (DW 12-22), at every field. */
   /* the ball matters for distance only (DW 12-22): 445 ft at 0 ms with the Stadium ball, more or less by the ball's own carry; a pure swing is a home run with any ball */
   const FAR=445+Math.round(((((window.BALLS||{})[window.ballKind?ballKind():'']||{}).carry||1)-1)*430);
-  const near={};
-  function* solve(d,b,w0){ const H=HAND(), nk=b+(d<0?'E':'L'); let n0=w0||near[nk]; if(!n0) n0=near[nk]=(yield* solve(d<0?-34:34,b,1)).dist||400;
-    const want=w0||n0+(Math.max(FAR,n0+25)-n0)*(1-Math.min(1,Math.abs(d)/WIN)), ev0=w0?94:Math.round(98+(want-360)*.27), s0=Math.round(clamp({'7':H*32,'8':0,'9':-H*32}[b]-H*d*.36+gauss()*(w0?0:1),-43,43));
-    const o={spin:2,cut:0,knuckle:0,la:24+Math.round((w0?1:Math.random()*2)+Math.abs(d)*.35),spray:s0,ev:ev0,dist:0}; let re=0, best=null;
-    for(let i=0;i<(w0?70:90);i++){ yield; const f=fly(o), out=f.hr&&!f.foul;
-      if(w0){ if(out){ best=Object.assign({},o,{dist:f.dist}); o.ev-=1; } else { if(best) break; o.ev+=4; if(o.ev>134&&re<4){ o.ev=100; o.spray=s0+[8,-8,16,-16][re++]*(s0>25?-1:1); } } continue; }   /* the shortest one that still goes out */
+  const near={};   /* the shortest home run in each direction (every 6 degrees), found once */
+  function* solve(d,b,w0){ const H=HAND(), s0=w0!=null?w0:Math.round(clamp({'7':H*32,'8':0,'9':-H*32}[b]-H*d*(b==='8'?.3:.2)+gauss()*3,-43,43)), nk=clamp(Math.round(s0/6)*6,-42,42); let n0=0;
+    if(w0==null){ if(!near[nk]) near[nk]=(yield* solve(WIN,b,nk)).dist||400; n0=near[nk]; }
+    const want=n0+(Math.max(FAR,n0+25)-n0)*(1-Math.min(1,Math.abs(d)/WIN)), ev0=w0!=null?94:Math.round(98+(want-360)*.27);
+    const o={spin:2,cut:0,knuckle:0,la:24+Math.round((w0!=null?1:Math.random()*2)+Math.abs(d)*.3),spray:s0,ev:ev0,dist:0}; let re=0, best=null;
+    for(let i=0;i<(w0!=null?70:90);i++){ yield; const f=fly(o), out=f.hr&&!f.foul;
+      if(w0!=null){ if(out){ best=Object.assign({},o,{dist:f.dist}); o.ev-=1; } else { if(best) break; o.ev+=4; if(o.ev>134&&re<4){ o.ev=100; o.spray=s0+[8,-8,16,-16][re++]*(s0>25?-1:1); } } continue; }   /* the shortest one that still goes out */
       if(out){ if(!best||Math.abs(f.dist-want)<Math.abs(best.dist-want)) best=Object.assign({},o,{dist:f.dist}); if(Math.abs(f.dist-want)<=8) break; if(f.dist>want){ const n=o.ev-Math.max(1,Math.round((f.dist-want)/4)); if(best.ev===n||best.low>=n) break; o.ev=n; best.low=n; } else o.ev+=Math.max(1,Math.round((want-f.dist)/4)); continue; }
       if(best) break;   /* any softer does not go out */
-      if(re<3?o.ev>=ev0+8:o.ev>=132&&re<9){ o.ev=re<3?ev0:Math.max(ev0,104); o.spray=Math.round(clamp(s0+[6,-6,11,-13,18,-20,27,-30,38][re]*(s0>25?-1:1),-43,43)); re++; }   /* a board, a pole or a very deep fence is in the way: aim more and more to the side instead of hitting it harder */
+      if(re<3?o.ev>=ev0+8:o.ev>=132&&re<9){ o.ev=re<3?ev0:Math.max(ev0,104); if(re>2) o.la=Math.min(o.la,28); o.spray=Math.round(clamp(s0+[6,-6,11,-13,18,-20,27,-30,38][re]*(s0>25?-1:1),-43,43)); re++; }   /* a board, a pole or a very deep fence is in the way: aim more and more to the side instead of hitting it harder */
       else o.ev+=re<3?4:5; }
     return best||o; }
   const run=g=>{ let x; do x=g.next(); while(!x.done); return x.value; };
   P.make=(r,d,b)=>Object.assign({},r,{mishit:null},run(solve(d,b)));
   /* worked out ahead, one step every 30 ms while nothing is moving (before the pitch), so contact itself costs nothing:
      one for each swing key and each 3 ms of timing; a used one is worked out again */
-  P.T={}; const slot=d=>Math.max(-33,Math.min(33,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=33;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
+  P.T={}; const slot=d=>Math.max(-39,Math.min(39,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=39;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
   let job=null; P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
     if(!job){ const k=SL.find(k=>!P.T[k]); if(!k) return; job={k,seed:(Math.random()*4294967296)>>>0,g:solve(+k.slice(1),k[0])}; }
     P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ P.T[job.k]={seed:job.seed,ev:x.value.ev,la:x.value.la,spray:x.value.spray}; job=null; } };
@@ -72,7 +73,7 @@
   const add=c=>{ P.cur=c; P.log.push(c); };
 
   /* ---- counting ---- */
-  const RG=P.RANGES=[['a',10,'0 to 10'],['b',20,'11 to 20'],['c',34,'21 to 34'],['d',50,'35 to 50'],['e',75,'51 to 75'],['f',1e9,'over 75']], rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
+  const RG=P.RANGES=[['a',10,'0 to 10'],['b',20,'11 to 20'],['c',39,'21 to 39'],['d',50,'40 to 50'],['e',75,'51 to 75'],['f',1e9,'over 75']], rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
   function done(c){ if(c.fin) return; c.fin=1; const h=c.r==='H'; P.streak=h?P.streak+1:0; P.best=Math.max(P.best,P.streak);
     try{ const q=JSON.parse(ls('sbPureQ')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('z_'+c.l+'/h',1); }
       q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ',JSON.stringify(q)); }catch(e){}
@@ -98,7 +99,7 @@
     const L=P.log.filter(c=>c.fin), n=L.length, hr=L.filter(c=>c.r==='H'), pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', row=(a,b,c)=>'<div class="r"><span>'+a+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+b+'</b></div>', av=n?Math.round(L.reduce((a,c)=>a+Math.min(400,Math.abs(c.d)),0)/n):null, phone=document.documentElement.classList.contains('phoneUI');
     let h='<div class="t">PURE SWING '+(mini?'▸':'▾')+'</div>'+row('Home runs',hr.length+' of '+n+(n?' ('+pc(hr.length,n)+')':''))+row('Average off',av==null?'-':av+' ms');
     if(!mini){ const v=i=>L.filter(c=>c.v===i).length; h+=row('In a row',P.streak+' (best '+P.best+')')+'<div class="r" title="Right, wrong and bad swings for the pitch"><span>Swings</span><span><b style="color:#6dff8a">'+v(0)+' right</b> <b style="color:#ffd13a">'+v(1)+' wrong</b> <b style="color:#ff6b5e">'+v(2)+' bad</b></span></div>';
-      if(!phone){ h+='<div class="h r"><span>ms off</span><span>HR / swings</span></div>'+[['a','0 to 10',1],['b','11 to 20',1],['c','21 to 34',1],['d','35 to 50'],['ef','over 50']].map(r=>{ const q=L.filter(c=>r[0].includes(rg(c.d))); return row(r[1],q.filter(c=>c.r==='H').length+' / '+q.length,r[2]?'#6dff8a':'#fff'); }).join(''); }
+      if(!phone){ h+='<div class="h r"><span>ms off</span><span>HR / swings</span></div>'+[['a','0 to 10',1],['b','11 to 20',1],['c','21 to 39',1],['d','40 to 50'],['ef','over 50']].map(r=>{ const q=L.filter(c=>r[0].includes(rg(c.d))); return row(r[1],q.filter(c=>c.r==='H').length+' / '+q.length,r[2]?'#6dff8a':'#fff'); }).join(''); }
       const Z=lefty?'OMI':'IMO'; h+='<div class="z" title="Home run % on inside, middle and outside pitches">'+[...Z].map(z=>{ const q=L.filter(c=>c.l===z), k=q.length?q.filter(c=>c.r==='H').length/q.length:0; return '<div style="background:'+(q.length?'rgba('+Math.round(190-150*k)+','+Math.round(50+110*k)+',60,.85)':'rgba(255,255,255,.1)')+'">'+({I:'In',M:'Mid',O:'Out'})[z]+' '+pc(k,q.length?1:0)+'</div>'; }).join('')+'</div>'; }
     if(h!==last){ last=h; bx.innerHTML=h; } }
   P.box=box;
