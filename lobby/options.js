@@ -286,6 +286,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
 [
+ "cin",
+ "Mid America Ballyard Day (LF-300, LC-305, CF-320, RC-305, RF-300)"
+],
+[
+ "cin2",
+ "Mid America Ballyard Night (LF-300, LC-305, CF-320, RC-305, RF-300)"
+],
+[
 "osc",
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
 ],
