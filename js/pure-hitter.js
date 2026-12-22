@@ -14,10 +14,18 @@ const HAIR_STYLES=['Bald','Buzz cut','Short','Long'], BEARDS=['None','Stubble','
 const PLAIN={ 'Black':[34,34,38], 'White':[236,236,236], 'Red':[206,24,36], 'Royal blue':[30,74,196], 'Navy':[24,34,84], 'Lime':[156,220,40], 'Orange':[250,120,20], 'Pink':[240,96,164], 'Gold':[222,170,50], 'Silver':[176,180,188] };
 const PHOTO={ 'Badman (mint)':'mint', 'Victus (lime)':'lime', 'Hype Fire':'hype', 'MR-3 (white/black)':'cuff', 'Wet-N-Wild':'anarchy', 'MR-2 (purple)':'mr2', 'Axe':'axe' };
 
+/* uniform (DW 2026-12-22: the game's own uniform picker, js/salary-cap.js): colours as #RRGGBB, 0 to 3 pipes down the legs and how wide they are.
+   {team, colors, shirt, letters, cap, pants, belt, nPipe, pipes:[middle, next], pipeW}. A hitter saved before this has colour names (shirt, pants, hat). */
+const hx=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(), rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), isHex=h=>/^#[0-9a-f]{6}$/i.test(h||''), BELT='#1C1C20';
+const inkFor=c=>c[0]*.3+c[1]*.59+c[2]*.11>150?'#181A24':'#F6F6F4';
+function normUni(u,r){ const sh=hx(COLORS[r.shirt]), D0={team:null,colors:[],shirt:sh,letters:inkFor(COLORS[r.shirt]),cap:hx(COLORS[r.hat]),pants:hx(COLORS[r.pants]),belt:BELT,nPipe:0,pipes:[sh,'#F4F4F4'],pipeW:1}; if(!u||typeof u!=='object') return D0;
+  const c=(v,d)=>isHex(v)?v.toUpperCase():d, P=Array.isArray(u.pipes)?u.pipes:[]; return { team:u.team?String(u.team).slice(0,40):null, colors:(Array.isArray(u.colors)?u.colors:[]).filter(isHex).slice(0,6), shirt:c(u.shirt,D0.shirt), letters:c(u.letters,D0.letters), cap:c(u.cap,D0.cap), pants:c(u.pants,D0.pants), belt:c(u.belt,BELT),
+    nPipe:Math.max(0,Math.min(3,u.nPipe|0)), pipes:[c(P[0],D0.pipes[0]),c(P[1],D0.pipes[1])], pipeW:Math.max(.5,Math.min(2.5,+u.pipeW||1)) }; }
+
 function norm(o){ const r={...DEF,...(o||{})}; const n=(v,a,b,d)=>{ v=Math.round(+v); return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d; };
   r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2);
   if(!SKINS[r.skin]) r.skin=DEF.skin; if(!HAIRS[r.hair]) r.hair=DEF.hair; if(!HAIR_STYLES.includes(r.hairStyle)) r.hairStyle=DEF.hairStyle; if(!BEARDS.includes(r.beard)) r.beard=DEF.beard;
-  for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; return r; }
+  for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; r.uni=normUni(r.uni,r); return r; }
 
 /* ---- pictures ---- */
 let A=null, loading=null, batImg={};
@@ -66,6 +74,17 @@ function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB*s*s*s), e=Math.sqrt(Mat
   let x0=bx-pad, x1=bx+bw+pad, y0=by, y1=by+bh; if(bat) for(const t of [0,1]){ const X=bat.kx+bat.ux*bat.L*t, Y=bat.ky+bat.uy*bat.L*t; x0=Math.min(x0,X-20); x1=Math.max(x1,X+20); y0=Math.min(y0,Y-20); y1=Math.max(y1,Y+20); }
   return {row,fwd,ax,bat,x0:Math.floor(x0),y0:Math.floor(y0),x1:Math.ceil(x1),y1:Math.ceil(y1),e}; }
 
+/* bald (DW 2026-12-22): the hair becomes plain skin with no edge or patches. Every hair pixel, and a thin rim of the skin and stray dark hairs
+   around it, is filled smoothly from the skin it touches (each one = the average of its neighbours, over and over), a little darker under the cap */
+function baldHead(D,PD,w,h,q,skin,dim){ const at=p=>(PD[p*4]+8)>>4, N=w*h, m=new Uint8Array(N); let x0=w,x1=0,y0=h,y1=0; for(let p=0;p<N;p++) if(at(p)===5&&D[p*4+3]>2){ m[p]=1; const x=p%w,y=(p/w)|0; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x1<x0) return;
+  const rim=Math.max(2,Math.round(5*q)); x0=Math.max(1,x0-rim-1); x1=Math.min(w-2,x1+rim+1); y0=Math.max(1,y0-rim-1); y1=Math.min(h-2,y1+rim+1);
+  for(let n=1;n<=rim;n++) for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const p=y*w+x; if(m[p]||at(p)!==4||D[p*4+3]<3) continue; if(m[p-1]===n||m[p+1]===n||m[p-w]===n||m[p+w]===n) m[p]=n+1; }
+  const L=[]; for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) if(m[y*w+x]) L.push(y*w+x);
+  let a=0,b=0,c=0,k=0; for(const p of L) for(const e of [p-1,p+1,p-w,p+w]) if(!m[e]&&at(e)===4&&D[e*4+3]>200){ a+=D[e*4]; b+=D[e*4+1]; c+=D[e*4+2]; k++; } const M=k>6?[a/k,b/k,c/k]:skin.map(v=>v*.95*dim); for(const p of L) for(let j=0;j<3;j++) D[p*4+j]=M[j];
+  const F=new Float32Array(N*3); for(let y=y0-1;y<=y1+1;y++) for(let x=x0-1;x<=x1+1;x++){ const p=y*w+x; for(let j=0;j<3;j++) F[p*3+j]=D[p*4+j]; }
+  const ok=p=>m[p]||(at(p)===4&&D[p*4+3]>200); for(let it=0;it<70;it++) for(let n=0;n<L.length;n++){ const p=L[it&1?L.length-1-n:n]; let r=0,g=0,u=0,t=0; for(const e of [p-1,p+1,p-w,p+w]) if(ok(e)){ r+=F[e*3]; g+=F[e*3+1]; u+=F[e*3+2]; t++; } if(t){ F[p*3]=r/t; F[p*3+1]=g/t; F[p*3+2]=u/t; } }
+  for(const p of L){ let s=1; for(let d=1;d<=7*q;d++) if(p-d*w>=0&&at(p-d*w)===3){ s=.86+.02*d/q; break; } for(let j=0;j<3;j++) D[p*4+j]=F[p*3+j]*s; } }
+
 let T1,T2,T3,T4; const reuse=(c,w,h)=>{ if(!c) c=mk(w,h); c.width=w; c.height=h; return c; };
 /* paints frame fr on ctx g; film point FOOT lands at (fx,fy); out = output px per film px; q = working detail (1 or .5) */
 function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w=Math.ceil(bw*q), h=Math.ceil(bh*q);
@@ -78,20 +97,28 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
     if(o.num){ g2.font='900 106px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.save(); const tw=g2.measureText(o.num).width, W=Math.min(96,tw); g2.translate(0,422); g2.scale(W/tw,1); g2.fillText(o.num,0,0); g2.restore(); }
     g2.restore(); ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
   if(fr.hd && R.beard){ g2.imageSmoothingQuality='high'; g2.drawImage(R.beard,(490+fr.hd[0]-bx)*q,(255+fr.hd[1]-by)*q,110*q,110*q); BD=g2.getImageData(0,0,w,h).data; }
-  const {shirt,pants,hat,skin,hair,ink,dim}=R, N=w*h, GL=new Uint8Array(N), hs=o.hairStyle, bald=hs==='Bald', buzz=hs==='Buzz cut';
+  /* piping: nested stripes down the outside seam of the leg he shows (fr.pl: how much of it faces us, then its x at six heights), on the pants only */
+  let LD=null; const un=o.uni; if(un.nPipe&&fr.pl&&fr.pl.length){ g2.clearRect(0,0,w,h); g2.save(); g2.scale(q,q); g2.translate(-bx,-by); g2.lineJoin='round'; g2.lineCap='butt'; const PY=[515,600,680,740,820,900], bw1=4.4*un.pipeW;
+    for(const l of fr.pl){ const X=l.slice(1), n=PY.length; for(let k=un.nPipe-1;k>=0;k--){ g2.strokeStyle=un.pipes[k%2]; g2.lineWidth=Math.max(1.2,bw1*(2*k+1)*l[0]); g2.beginPath(); g2.moveTo(X[0]-(X[1]-X[0])*.35,PY[0]-30); g2.lineTo(X[0],PY[0]); for(let i=1;i<n-1;i++) g2.quadraticCurveTo(X[i],PY[i],i===n-2?X[n-1]:(X[i]+X[i+1])/2,i===n-2?PY[n-1]:(PY[i]+PY[i+1])/2); g2.lineTo(X[n-1]+(X[n-1]-X[n-2])*.3,PY[n-1]+24); g2.stroke(); } }
+    g2.restore(); LD=g2.getImageData(0,0,w,h).data; }
+  const {shirt,pants,hat,belt,skin,hair,ink,dim}=R, N=w*h, GL=new Uint8Array(N), hs=o.hairStyle, bald=hs==='Bald', buzz=hs==='Buzz cut';
   const cloth=(i,T,s,hi)=>{ const lt=(T[0]+T[1]+T[2])/765, k=1-.42*lt, a=1-k+k*s, b=(1-lt)*(1-lt)*Math.max(0,s-.55)*hi; D[i]=(T[0]*a+b)*dim; D[i+1]=(T[1]*a+b)*dim; D[i+2]=(T[2]*a+b)*dim; };
+  if(bald&&fr.f>=59&&fr.f<=65){ let a=w,b=0,c=0; for(let p=0,i=0;p<N;p++,i+=4) if((PD[i]+8)>>4===3&&D[i+3]>200){ const x=p%w; if(x<a)a=x; if(x>b)b=x; c=(p/w)|0; } c=Math.min(h,c+34*q);   /* dark hair that was taken for skin or cap, close to the cap: it's hair too (only around contact, where the film is blurred) */
+    for(let y=0;y<c;y++) for(let x=Math.max(0,a-6*q|0);x<=b+12*q&&x<w;x++){ const i=(y*w+x)*4, P=(PD[i]+8)>>4; if((P===4&&D[i]*.5+D[i+1]*.35+D[i+2]*.15<76)||(P===3&&D[i+2]<D[i]*1.25+14)) PD[i]=80; } }
   const low=hs==='Long'?new Int16Array(w).fill(-1):null, colMin=fr.hd?(554+fr.hd[0]-bx)*q:0;
   for(let y=0,p=0,i=0;y<h;y++) for(let x=0;x<w;x++,p++,i+=4){ if(D[i+3]<3){ continue; } const P=(PD[i]+8)>>4;
     const tone=P===1||P===4?Math.max(0,Math.min(1,(D[i+1]/(D[i]+1)-.17)/.25)):1;   /* shirt (red) to skin, blended where the film blurs them */
     if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); for(let k=0;k<3;k++) D[i+k]+=(ink[k]*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
       if(tone>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)), r=r0/(L+1); D[i]=a*(1-tone)+tone*Math.min(255,skin[0]*s*(.8+.2*r/1.26))*dim; D[i+1]=b*(1-tone)+tone*Math.min(255,skin[1]*s)*dim; D[i+2]=c*(1-tone)+tone*Math.min(255,skin[2]*s)*dim; } }
-    else if(P===2) cloth(i,pants,Math.min(1.15,D[i+2]/156),30);
+    else if(P===2){ const s=Math.min(1.15,D[i+2]/156), la=LD?LD[i+3]/255:0; if(la>.02){ cloth(i,[LD[i],LD[i+1],LD[i+2]],Math.max(.5,Math.min(1.05,s)),20); const a=D[i],b=D[i+1],c=D[i+2]; if(la<.98){ cloth(i,pants,s,30); D[i]+=(a-D[i])*la; D[i+1]+=(b-D[i+1])*la; D[i+2]+=(c-D[i+2])*la; } } else cloth(i,pants,s,30); }
+    else if(P===8&&belt){ const L=(D[i]+D[i+1]+D[i+2])/3; if(L<120) cloth(i,belt,Math.max(.55,Math.min(1.25,.62+L/110)),26); else { D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; } }
     else if(P===3) cloth(i,hat,Math.min(1.2,D[i+2]/172),34);
-    else if(P===5&&bald){ const s=Math.pow((100+(D[i]+D[i+1]+D[i+2])/6)/132,.8); D[i]=Math.min(255,skin[0]*s)*dim; D[i+1]=Math.min(255,skin[1]*s)*dim; D[i+2]=Math.min(255,skin[2]*s)*dim; }
+    else if(P===5&&bald){ D[i]=skin[0]*dim; D[i+1]=skin[1]*dim; D[i+2]=skin[2]*dim; }   /* baldHead() makes it one with the skin around it */
     else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
     else { if(P===6) GL[p]=1; D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; }
   }
   if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
+  if(bald) baldHead(D,PD,w,h,q,skin,dim);
   if(BD) for(let p=0,i=0;p<N;p++,i+=4){ const ba=BD[i+3]; if(!ba) continue; const P=(PD[i]+8)>>4; if(P===6||P===3||P===1&&false) continue; const a=ba/255, na=a+D[i+3]/255*(1-a); for(let c=0;c<3;c++) D[i+c]=(BD[i+c]*dim*a+D[i+c]*(D[i+3]/255)*(1-a))/na; D[i+3]=na*255; }
   /* reshape */
   const x0=G.bx0, x1=G.bx1, W2=Math.ceil((x1-x0)*q), O=new ImageData(W2,h), od=O.data, O2=new ImageData(W2,h), o2=O2.data, F=A.arms.data, FW=A.arms.width, fi=M.fr.indexOf(fr.src), fox=(fi%M.cols)*M.fw, foy=((fi/M.cols)|0)*M.fh, fs=M.fs*q, ka=G.ax/(1+G.ax), useA=Math.abs(ka)>.004;
@@ -107,7 +134,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   const bat=()=>{ if(!B||!R.bat) return; const n=B.blur>.05?7:1; for(let i=0;i<n;i++){ g.save(); g.globalAlpha=n===1?1:1/(i+1); g.translate(B.hx,B.hy); g.rotate(B.ang+(n===1?0:(i/(n-1)-.5)*B.blur)); g.translate(-Math.hypot(B.hx-B.kx,B.hy-B.ky),0); if(o.hand==='R') g.scale(1,-1); g.drawImage(R.bat,0,-B.w/2,B.L,B.w); g.restore(); } g.globalAlpha=1; };
   if(B&&B.behind) bat(); g.drawImage(T3,x0,by,W2/q,h/q); if(B&&!B.behind){ bat(); g.drawImage(T4,x0,by,W2/q,h/q); } g.restore(); }
 
-async function prep(o,user,dim){ const sh=COLORS[o.shirt], lum=(sh[0]*.3+sh[1]*.59+sh[2]*.11); return { shirt:sh, pants:COLORS[o.pants], hat:COLORS[o.hat], skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:lum>150?[24,26,36]:[246,246,244], dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
+async function prep(o,user,dim){ const u=o.uni; return { shirt:rgbOf(u.shirt), pants:rgbOf(u.pants), hat:rgbOf(u.cap), belt:u.belt===BELT?null:rgbOf(u.belt), skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:rgbOf(u.letters), dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
 function frames(o){ const L=A.M.fr.map(src=>{ const fr=Object.assign({},src); fr.src=src; fr.G=geom(fr,o); return fr; }); for(let i=0;i<L.length;i++){ const G=L[i].G; let pad=3; const b=L[i].b; for(let y=b[1];y<b[1]+b[3];y+=16){ const R=G.row(y); pad=Math.max(pad,(R.K-1)*R.r+4); } pad+=Math.max(0,G.ax)*34; G.bx0=Math.floor(b[0]-pad); G.bx1=Math.ceil(b[0]+b[2]+pad); G.x0=Math.min(G.x0,G.bx0); G.x1=Math.max(G.x1,G.bx1);
     if(G.bat){ G.bat.blur=0; const p=L[i-1]&&L[i-1].G.bat, n=L[i+1]&&L[i+1].G.bat, f=L[i].f; if(f>=56&&f<=73){ const df=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; }; const v=[]; if(p) v.push(Math.abs(df(p.ang,G.bat.ang))); if(n) v.push(Math.abs(df(G.bat.ang,n.ang))); G.bat.blur=Math.min(.16,(v.length?Math.min(...v):0)*.3); } } } return L; }
 
@@ -120,5 +147,5 @@ async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0); await load(); 
 
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
-window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, TIMING, KEY:'mine' };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, TIMING, inkFor, rgbOf, KEY:'mine' };
 })();
