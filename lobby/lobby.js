@@ -464,6 +464,7 @@ $('pwGo').onclick = async () => {
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
+  try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
   const vCarry = V.on ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the lobby -> start on voice in the event */
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
@@ -1114,7 +1115,7 @@ $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
 function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
-  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); $('chat').scrollTop = 1e6; }
+  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
 const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbDist'];
@@ -2157,7 +2158,7 @@ function drawLChat() { if (window.__phOn) return; const cut = chatCut(), c = lCh
   if (Math.floor(Date.now() / 14400e3) > shSlot) html += shareLine();
   while (hrN.length) html += hrN.shift().html;
   if (hk && Math.floor(Date.now() / 1800e3) > hkSlot) html += hkHtml();
-  const lc = $('lChat'), atEnd = !lc.dataset.drawn || lc.scrollHeight - lc.scrollTop - lc.clientHeight < 80; lc.innerHTML = html; lc.dataset.drawn = '1'; if (atEnd) lc.scrollTop = 1e6; }   /* a day of chat: someone scrolled up reading older lines is not pulled back down */
+  const lc = $('lChat'), atEnd = !lc.dataset.drawn || lc.scrollHeight - lc.scrollTop - lc.clientHeight < 80; lc.innerHTML = html; lc.dataset.drawn = '1'; if (atEnd && lc.__stick !== false) lc.__stick = true; chatStick(lc); }   /* a day of chat: someone scrolled up reading older lines is not pulled back down */
 /* DW 12-20: "Make a post at 10 til that the hourly is an OFFICIAL. Not a qualifier but an OFFICIAL for official rating." A line in the lobby chat
    10 minutes before each hourly derby (worked out in every lobby, like the 9 PM reminder; nothing is written to the database). */
 function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T = Math.ceil((Math.max(cut, now - 3 * 3600e3) + 600e3) / 3600e3) * 3600e3; T - 600e3 <= now; T += 3600e3) { const p = hrPlanFor(T); if (!p) continue;
@@ -3925,4 +3926,17 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   }
   const wire = () => { const b = document.getElementById('sndBtn'); if (!b) return setTimeout(wire, 300); b.onclick = e => { open(); e.currentTarget.blur(); }; };
   wire(); window.__sndBox = open;
+})();
+
+/* DW 12-21: "The event chat and the regular chat should always be scrolled down to the most recent message unless the person scrolled up."
+   Each chat box remembers whether the player is at the bottom (a scroll he makes up turns it off, scrolling back down turns it on).
+   While it is on, the box is kept at the newest line: after every redraw, when the box first shows (phone tabs, back from an event),
+   and when its size changes. */
+function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__stick = true; if (el.__stick && el.clientHeight > 0) { const want = el.scrollHeight - el.clientHeight; if (want - el.scrollTop > 1) { el.__auto = true; el.scrollTop = want; } } }
+(function () {
+  const wire = () => { ['chat', 'lChat'].forEach(id => { const el = document.getElementById(id); if (!el || el.__stW) return; el.__stW = 1; if (el.__stick === undefined) el.__stick = true;
+      el.addEventListener('scroll', () => { if (el.__auto) { el.__auto = false; return; } if (el.clientHeight > 0) el.__stick = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }, { passive: true });
+      try { new ResizeObserver(() => chatStick(el)).observe(el); } catch (e) { } }); };
+  wire(); setTimeout(wire, 1500);
+  setInterval(() => { ['chat', 'lChat'].forEach(id => { const el = document.getElementById(id); if (el && el.__stick && el.clientHeight > 0 && el.scrollHeight - el.scrollTop - el.clientHeight > 2) chatStick(el); }); }, 400);
 })();
