@@ -750,7 +750,7 @@ try{
    var SL=typeof softLine==='function'?softLine(b):null, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
    var h='<h3>Home Run Derby ratings</h3><div class="abil">'
      +bar('Power, baseball fields',window.__fieldPower(b,false),'How hard he hits it (exit speed and distance) at baseball fields: Champ Stadium, the big league parks and the rest')
-     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance) at softball fields: Deaconess, Las Vegas, Softball World')
+     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance) at softball fields: Deaconess, Las Vegas, Mid America Ballyard, Softball World')
      +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
      +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
      +'<div class="note">Each power rating = 70% Power + 30% Hitting, blended 40/60 with real home runs per at-bat on that kind of field'+(SL&&Number(SL.AB)>=1?'':' (no softball-field stats yet, so ratings only there)')+'.</div>';
