@@ -52,6 +52,9 @@ stale+=phone_stale()
 H={}
 for sub in ['players','players/photos','media','phone/players','phone/parks','phone/media']:
     for p in sorted(glob.glob(os.path.join(ROOT,*sub.split('/'),'*.js'))): H[sub+'/'+os.path.basename(p)]=h8(sub+'/'+os.path.basename(p))
+# pure 2026-12-22: files the pages load on demand (Build My Hitter): the renderer and its pictures
+H['js/pure-hitter.js']=h8('js/pure-hitter.js')
+for p in sorted(glob.glob('players/pure/**/*.*',root_dir=ROOT,recursive=True)): H[p.replace(os.sep,'/')]=h8(p.replace(os.sep,'/'))
 blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
 if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
