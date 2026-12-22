@@ -358,7 +358,7 @@ let editEid = null;
 const RULE_IDS = ['cPitches', 'cTurn', 'cCls', 'cPer', 'cFmt', 'cSize', 'cCut2', 'cCutF', 'cRounds', 'cPark', 'cBall', 'cPitcher', 'cWind', 'cDir', 'cMph', 'cChg', 'cDate', 'cSame', 'cStrikes', 'cMoney', 'cExtra', 'cBonus', 'cMac', 'cMacBy'];
 function lockRules(on) { document.querySelectorAll('#cCutsBox .cCut').forEach(x => x.disabled = on); RULE_IDS.forEach(id => { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'Locked: the wind and the rules cannot change now.' : (e.title || '').replace(/^Locked:.*$/, ''); } });
   let n = $('cLockNote'); if (!n) { n = document.createElement('div'); n.id = 'cLockNote'; n.className = 'muted'; n.style.cssText = 'font-size:13px;margin:0 0 8px;color:#f5c26b'; $('cName').parentNode.insertAdjacentElement('afterend', n); }
-  n.textContent = on ? 'The wind and the rules are locked now. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
+  n.textContent = on ? 'The hitters are picked, so the wind and the rules are locked now. You can still change the name, password and hitter list.' : ''; n.style.display = on ? '' : 'none'; }
 /* DW 2026-12-16: Round by Round = pick how many rounds, then how many move on after each round */
 function cutsOf(cfg) { return Array.isArray(cfg.cuts) ? cfg.cuts.map(x => x | 0) : [cfg.cut2 | 0, cfg.cutF | 0]; }
 function planFor(cfg, n) { const p = [n]; for (const c of cutsOf(cfg)) if (c > 0 && c < p[p.length - 1]) p.push(c); return p; }
@@ -2202,10 +2202,14 @@ setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 function exitAll() { try { if (playing) { playing = null; LS('sbLobbyRound', null); } stopPlay(); } catch (e) { } try { voiceLeave(); } catch (e) { } const go = () => { try { $('game').src = 'about:blank'; } catch (e) { } try { window.close(); } catch (e) { } setTimeout(() => { location.href = 'left.html'; }, 250); };   /* DW 2026-12-13: Exit closes the game and the tab (browsers only allow it when the tab was opened by a link from the game; otherwise the goodbye page) */ try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } }
 $('lobbyExit').onclick = exitAll; $('evExit').onclick = exitAll; $('playExit').onclick = exitAll;
 /* ---------- DW 2026-12-09: Edit event (host, before any hitters are handed out) ---------- */
-/* 2026-12-22 (DNGRZ): the maker can change everything, wind and rules too, until another player joins. false = locked as soon as the event is made (DW 2026-12-11). */
-const EDIT_ALONE = true;
+/* 2026-12-22 (DNGRZ, twice): the maker can change everything, wind and rules too, until the hitters are picked. In a busy lobby players join within
+   seconds, so locking at the first join left nothing to edit. Every change is posted in the event chat so nobody is surprised. */
 let editFree = false;
-const editAlone = d => EDIT_ALONE && !(d || {}).assign && !(d || {}).draft && !Object.keys((d || {}).realPlayers || (d || {}).players || {}).some(u => own(u) !== me.uid);
+const canEditAll = d => !(d || {}).assign && !(d || {}).draft;
+/* the settings lines that are different now, for the event chat */
+function editDiff(a, b, ev) { const L = c => { const x = document.createElement('div'); return rulesHtml(c, ev).split(/<br\s*\/?>/).map(h => { x.innerHTML = h; return x.textContent.replace(/^[•\s]+/, '').trim(); }).filter(t => t && !/^(Hitters \(|Host)/.test(t)); };
+  const A = L(a), B = L(b), k = t => t.split(':')[0], out = B.filter(t => !A.includes(t)); A.filter(t => !B.includes(t) && !out.some(o => k(o) === k(t))).forEach(t => { if (t.length < 60 && !/:/.test(t) && !/pitches a hitter|outs a hitter|clock/.test(t)) out.push('no more ' + t); });
+  if ((a.hitters || []).slice().sort().join() !== (b.hitters || []).slice().sort().join()) out.push('Hitter list'); return out.map(t => t.length > 90 ? t.slice(0, 88) + '…' : t); }
 /* Edit buttons outside the event page (events list, My leagues): open the event, then its edit form */
 async function editFrom(eid) { await tryJoin(eid);
   for (let i = 0; i < 60 && !(cur && cur.eid === eid && (cur.data || {}).config); i++) { if (cur && cur.eid !== eid) return; await new Promise(r => setTimeout(r, 100)); }
@@ -2224,8 +2228,8 @@ function openEdit() {
   $('cPlay').checked = !!cfg.hostPlays; $('cHitPick').value = cfg.hitPick === 'draft' ? 'draft' : 'random'; $('cMac').checked = !!cfg.mac; $('cFmt').onchange(); $('cMac').onchange();
   const keep = LS('sbLobbySetup2'); LS('sbLobbySetup2', JSON.stringify(cfg.setup || {})); fillSetup(); LS('sbLobbySetup2', keep); put('cPitches', cfg.pitches);   /* 12-22: it filled in the last event made on this computer, not this event */
   { const su = cfg.setup || {}; if (su.temp != null) $('cTemp').value = su.temp; if (su.hum != null) $('cHum').value = su.hum; $('cTemp').oninput(); $('cHum').oninput(); }   /* again: the first try is held to the last field's lowest temperature and humidity */
-  editFree = editAlone(d); lockRules(!editFree);
-  if (editFree) { const n = $('cLockNote'); n.textContent = 'Nobody else has joined yet, so you can change everything. The wind and the rules lock as soon as another player joins.'; n.style.display = ''; }
+  editFree = canEditAll(d); lockRules(!editFree);
+  if (editFree) { const n = $('cLockNote'); n.textContent = 'You can change everything until the hitters are picked. Players already in the event see what you changed in the event chat.'; n.style.display = ''; }
   /* DW 2026-12-17: before the start the maker can still change the format, rounds and cut-offs (not enough people showed up) */
   ['cFmt', 'cSize', 'cRounds', 'cCut2', 'cCutF', 'cMac', 'cMacBy'].forEach(id => { const e = $(id); if (e) { e.disabled = false; e.title = ''; } }); document.querySelectorAll('#cCutsBox .cCut').forEach(x => x.disabled = false);
   $('cPwOn').value = ev.hasPw ? '1' : '0'; $('cPwRow').style.display = ev.hasPw ? '' : 'none'; $('cPw').value = ''; $('cPw').placeholder = ev.hasPw ? 'Leave empty to keep the same password' : 'Players type this to join';
@@ -2239,8 +2243,8 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   if (((d.state || {}).round ?? -1) >= 0 || (ev.status && ev.status !== 'open')) { $('cErr').textContent = 'The event has started, so it can no longer be changed.'; return; }
   $('cGo').disabled = true;
   try {
-    if (editFree) { const [p, a, dr] = await Promise.all(['players', 'assign', 'draft'].map(k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val())));
-      if (!editAlone({ players: p || {}, assign: a, draft: dr })) { cur.data = { ...cur.data, players: p || {}, realPlayers: p || {}, assign: a, draft: dr }; openEdit(); $('cErr').textContent = 'Another player just joined, so the wind and the rules are locked now. Nothing was saved. Check the form and save again.'; $('cGo').disabled = false; return; } }
+    if (editFree) { const [a, dr] = await Promise.all(['assign', 'draft'].map(k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val())));
+      if (!canEditAll({ assign: a, draft: dr })) { cur.data = { ...cur.data, assign: a, draft: dr }; openEdit(); $('cErr').textContent = 'The hitters were just picked, so the wind and the rules are locked now. Nothing was saved. Check the form and save again.'; $('cGo').disabled = false; return; } }
     if (wantPw && pw.trim()) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
     await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
@@ -2249,7 +2253,10 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     let su = { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd, ...dx };
     if (editFree) { su = { ...ns, ...(DST ? dx : {}) };
       if (os.wind === 'pick' && ns.wind === 'pick' && !ns.rand && os.dir === ns.dir && (os.mph | 0) === (ns.mph | 0) && (os.chg | 0) === (ns.chg | 0)) { delete su.shift; if (os.rand) su.rand = true; if (os.shift) su.shift = os.shift; } }   /* wind left alone = the same wind as before */
-    await set(ref(db, 'eventData/' + eid + '/config'), clean({ ...old, ...(editFree ? { pitches, per: Math.max(1, parseInt($('cPer').value) || 1) } : {}), ...(DST ? { pitches: 10 } : {}), hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: DST ? [] : cutsVal(), cut2: DST ? 0 : cut2, cutF: DST ? 0 : cutF, mac: $('cMac').checked && !DST, macBy: $('cMacBy').value, setup: su, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value }));
+    const nc = clean({ ...old, ...(editFree ? { pitches, per: Math.max(1, parseInt($('cPer').value) || 1) } : {}), ...(DST ? { pitches: 10 } : {}), hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: DST ? [] : cutsVal(), cut2: DST ? 0 : cut2, cutF: DST ? 0 : cutF, mac: $('cMac').checked && !DST, macBy: $('cMacBy').value, setup: su, hostPlays: $('cPlay').checked, hitPick: $('cHitPick').value });
+    await set(ref(db, 'eventData/' + eid + '/config'), nc);
+    if (Object.keys(d.realPlayers || d.players || {}).some(u => u !== me.uid)) { let df = []; try { df = editDiff(old, nc, ev); } catch (e) { console.warn('edit diff', e); }
+      if (df.length) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: 'The host changed the event. ' + df.join(' · '), at: serverTimestamp() }).catch(() => { }); }
     LS('sbLobbyHitters', JSON.stringify(hitters));
     show('mCreate', false); editEid = null;
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
@@ -3140,7 +3147,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 403, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 404, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
