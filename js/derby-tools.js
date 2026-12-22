@@ -745,15 +745,17 @@ try{
    /* bio list: the in-game hitter line becomes the Hitting rating below */
    card.querySelectorAll('.top dt').forEach(function(dt){ if(/In-game hitter/.test(dt.textContent)){ var dd=dt.nextElementSibling; dt.remove(); if(dd) dd.remove(); } });
    card.querySelectorAll('.top label').forEach(function(l){ if(/^Glove colour/.test(l.textContent)) l.remove(); });
-   var AB=Number(bf.AB)||0, H=Number(bf.H)||0, HR=Number(bf.HR)||0, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
+   var SL=typeof softLine==='function'?softLine(b):null, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
    var h='<h3>Home Run Derby ratings</h3><div class="abil">'
-     +bar('Power',ab.Power,'How hard he hits it: exit speed and distance')
+     +bar('Power, baseball fields',window.__fieldPower(b,false),'How hard he hits it (exit speed and distance) at baseball fields: Champ Stadium, the big league parks and the rest')
+     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance) at softball fields: Deaconess, Las Vegas, Sandy Springs, Softball World')
      +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
      +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
-     +'<div class="note">Derby power = 70% Power + 30% Hitting, blended 40/60 with his baseball-field HR rate.</div>';
-   if(b.bf){ h+='<h3>Real 2023-2026 on baseball fields</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr><tr><td>Baseball fields</td><td>'+AB+'</td><td>'+H+'</td><td>'+(AB?f3(H/AB):'—')+'</td><td>'+HR+'</td><td>'+(AB?(Math.round(1000*HR/AB)/10)+'%':'—')+'</td></tr></table>'
-     +'<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
-   else h+='<div class="note">No baseball-field line for him yet.</div>';
+     +'<div class="note">Each power rating = 70% Power + 30% Hitting, blended 40/60 with real home runs per at-bat on that kind of field'+(SL&&Number(SL.AB)>=1?'':' (no softball-field stats yet, so ratings only there)')+'.</div>';
+   var row=function(l,x){ var a=Number(x.AB)||0, hh=Number(x.H)||0, r=Number(x.HR)||0; return '<tr><td>'+l+'</td><td>'+a+'</td><td>'+hh+'</td><td>'+(a?f3(hh/a):'—')+'</td><td>'+r+'</td><td>'+(a?(Math.round(1000*r/a)/10)+'%':'—')+'</td></tr>'; };
+   if(b.bf||(SL&&SL.AB)) h+='<h3>Real stats by field</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr>'+(b.bf?row('Baseball fields, 2023-2026',b.bf):'')+(SL&&SL.AB?row(SL.whole?'Softball fields (whole 2026 season)':'Softball fields, 2026',SL):'')+'</table>';
+   if(b.bf){ h+='<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
+   else h+='<div class="note">No baseball-field stats yet.</div>';
    var d=document.createElement('div'); d.className='dbCardOnly'; d.innerHTML=h; top.after(d);
  }catch(e){ console.warn('dbcard',e); } return r; };
 })();
