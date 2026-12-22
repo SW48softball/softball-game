@@ -6257,7 +6257,7 @@ async function cinPaint(t,ext){ const tw=await cinPix('tw'), to=await cinPix('to
       const red=cov(s), tf=cov(off>PW-0.01?150-r:RO-rm);                // turf inside the band and in foul ground, grass beyond
       let e=Math.max(0,Math.min(1,(r-12)/28)); e=1+0.095*e*e*(3-2*e);   // his bases are 68.5 ft, ours 75
       if(tf>0.5||red>0.5) wear(tw,(X/e+56)*8-0.5,(110-Y/e)*8-0.5); else wear(to,(X/1.055+230)*2-0.5,(330-Y/1.055)*2-0.5);
-      const gm=tf>=1?1:0.93+0.07*vn(X/38+40,Y/38+40)+0.05*vn(X/9+80,Y/9+80)+0.03*vn(X/2.2+300,Y/2.2+300), f=0.985+0.03*hs(x,y);
+      const gm=tf>=1?1:0.93+0.07*vn(X/38+40,Y/38+40)+0.05*vn(X/9+80,Y/9+80)+0.03*vn(X/2.2+300,Y/2.2+300)-(Y>ax&&r>296?Math.max(0,Math.min(1,(r-CIN.R(Math.atan2(X,Y)*57.29578))/3))*(0.04+0.17*vn(X/17+11,Y/17+11)+0.10*vn(X/4+50,Y/4+50)):0), f=0.985+0.03*hs(x,y);
       for(let q=0;q<3;q++){ const G=GRASS[q]*gm, U=G+(TURF[q]-G)*tf; d[i+q]=(U+(RED[q]-U)*red)*wr[q]*f; } d[i+3]=255; } }
   g.putImageData(im,0,0); t.image=c; t.needsUpdate=true; }
 /* a painted logo lying on the ground */
@@ -6295,7 +6295,10 @@ function cinPosts(){ const mat=new THREE.MeshLambertMaterial({color:0x23282a}), 
 /* the shade under the trees in right */
 function cinShade(){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(513); g.clearRect(0,0,1024,512);
   for(let k=0;k<900;k++){ const x=r()*1024, y=60+r()*400, q=8+r()*34; g.fillStyle=`rgba(14,26,12,${0.10+r()*0.22})`; g.beginPath(); g.ellipse(x,y,q*1.6,q*0.7,r()*3,0,Math.PI*2); g.fill(); }
-  const t=rTex(c,{rep:false}); const N=40, pos=[], uv=[], idx=[]; for(let i=0;i<=N;i++){ const a=7+(56-7)*i/N; for(const [q,v] of [[4,0],[100,1]]){ const [x,y]=f65P(a,CIN.R(a)+q); pos.push(...W(x,y,0.12).toArray()); uv.push(i/N,v); } if(i<N){ const k=i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
+  // the shade starts gradually: patchy at the center field end, soft along the fence and at the back
+  g.globalCompositeOperation='destination-out'; for(const [x0,y0,x1,y1] of [[0,0,210,0],[0,512,0,455],[0,0,0,110]]){ const q=g.createLinearGradient(x0,y0,x1,y1); q.addColorStop(0,'rgba(0,0,0,1)'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,0,1024,512); }
+  for(let k=0;k<70;k++){ const x=r()*260, y=r()*512, q=10+r()*30; g.fillStyle=`rgba(0,0,0,${0.25+r()*0.4})`; g.beginPath(); g.ellipse(x,y,q*1.5,q*0.8,r()*3,0,Math.PI*2); g.fill(); } g.globalCompositeOperation='source-over';
+  const t=rTex(c,{rep:false}); const N=40, pos=[], uv=[], idx=[]; for(let i=0;i<=N;i++){ const a=1+(56-1)*i/N; for(const [q,v] of [[4,0],[100,1]]){ const [x,y]=f65P(a,CIN.R(a)+q); pos.push(...W(x,y,0.12).toArray()); uv.push(i/N,v); } if(i<N){ const k=i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } }
   const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); m.renderOrder=1; scene.add(m); }
 /* a light pole like the picture's: a slim steel pole with a crossarm of four round floodlights (off in the daytime, lit at night) */
 function cinLight(a,off,H,glow){ const [x,y]=f65P(a,CIN.R(a)+off), steel=new THREE.MeshLambertMaterial({color:0x8b9298,emissive:0x101214}), dark=new THREE.MeshLambertMaterial({color:0x4d545a}), lens=glow?new THREE.MeshBasicMaterial({color:0xfffcf2,fog:false}):new THREE.MeshLambertMaterial({color:0xdfe6ea,emissive:0x30363a}), lit=(s,w,h,o)=>{ const q=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xf4f7ff,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); q.position.set(s,H+0.4,2.2); q.scale.set(w,h,1); G.add(q); return q; };
