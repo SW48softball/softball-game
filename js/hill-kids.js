@@ -49,7 +49,7 @@
   function ballAt(t){ const S=plan.S; if(t>=plan.tE) return S[S.length-1]; let i=plan.bi||0; if(S[i].t>t) i=0; while(i<S.length-2 && S[i+1].t<=t) i++; plan.bi=i; const a=S[i], b=S[i+1], u=b.t>a.t?clamp((t-a.t)/(b.t-a.t),0,1):0; return {x:mix(a.x,b.x,u), y:mix(a.y,b.y,u), h:mix(a.h,b.h,u)}; }
   function start(fl){ home(); cur=fl; simT=0; plan=null; const S=fl.samples; if(!fl.hr || fl.foul || !S || S.length<3) return;
     if(!fl.hillRest) return; const E=S[S.length-1], hit=S.find(q=>q.h<=gnd(q.x,q.y)+0.02 && gnd(q.x,q.y)>0.5); if(!hit) return; const tL=hit.t;   /* when it first comes down on the hill */ plan={S, tL, tE:E.t, pick:null, by:null};
-    const L=ballAt(tL), r=rng(Math.round(L.x*37)*7919+Math.round(L.y*53)); plan.r=r; plan.L=L; plan.dogWins=r()<0.35; if(window.__hkDog!=null) plan.dogWins=!!window.__hkDog;   /* __hkDog: for testing */ plan.dogDir=r()<0.5?-1:1;
+    const L=ballAt(tL), r=rng(Math.round(L.x*37)*7919+Math.round(L.y*53)); plan.r=r; plan.L=L; plan.dogWins=r()<0.35; if(window.__hkDog!=null) plan.dogWins=!!window.__hkDog;   /* __hkDog: for testing */ plan.dogDir=r()<0.5?-1:1; plan.say=rng(Math.round(L.x*61)*3571+Math.round(L.y*29)+17)()<1/3; if(window.__hkSay!=null) plan.say=!!window.__hkSay;   /* DW 12-22: 1 time in 3 that the dog gets it, Brodie says so (__hkSay: for testing) */
     /* the half nearest to where it comes down go for it; the others take a few steps, see they won't get there, and pull up to watch */
     const near=K.who.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.y-L.y)-Math.hypot(b.x-L.x,b.y-L.y)), half=Math.ceil(near.length/2);
     near.forEach((w,i)=>{ w.stop=i<half?null:0; w.re=tL-2.3+r()*0.8+(w.sit?0.35:0); if(w.stop!=null){ w.re+=0.25; w.stop=w.re+0.55+r()*0.45; } }); K.dog.re=tL-(plan.dogWins?2.1:1.0);
@@ -73,7 +73,8 @@
       o.ph+=dt*(o.dog?(o.sp*0.62):(o.sp*1.9/o.h*1.35)); o.run+=(clamp(o.sp/(o.dog?14:9),0,1)-o.run)*Math.min(1,dt*10); o.up+=(cheer-o.up)*Math.min(1,dt*9);
       if(on||o.sp>0.5) o.sit=Math.max(0,(o.sit||0)-dt*3.2); o.jump=o.up>0.4?Math.abs(Math.sin((t+(o.i||0)*0.21)*6.2))*0.85*o.up:0; }
     if(!picked && t>p.tL+0.55 && N.h-gnd(N.x,N.y)<2.4){ let best=null, bd=3.4; for(const o of all){ if(o===D ? !p.dogWins : (p.dogWins && t<p.tL+1.8)) continue;   /* the dog's ball: the kids only get it if he is late */ const d=Math.hypot(o.x-N.x,o.y-N.y)-(o===D?0.8:0); if(d<bd){ bd=d; best=o; } }
-      if(best){ p.pick=t; p.by=best; p.px=N.x; p.py=N.y; p.bark.push(t+0.35,t+0.62,t+1.15); cur.goneT=1e9;   /* they keep it: no ball is left lying on the hill */ if(p.keep0!=null) cur.critUntil=t+SHOW; } }
+      if(best){ p.pick=t; p.by=best; p.px=N.x; p.py=N.y; p.bark.push(t+0.35,t+0.62,t+1.15); if(p.keep0!=null) cur.critUntil=t+SHOW; if(best===D && p.say) dogCall(t); } }
+    if(t>p.tL && cur.goneT==null) cur.goneT=1e9;   /* DW 12-22: they keep it, so no ball is left lying on the hill once the batter/pitcher screen is back */
     while(p.bark.length && t>=p.bark[0]){ const b=p.bark.shift(); if(t-b<0.3 && !(p.by===D && b>p.pick)) bark(); } }   /* no barking with a ball in his mouth */
 
   /* ---------- drawing: joints worked out here, then one matrix per part ---------- */
@@ -125,6 +126,10 @@
   function draw(){ for(const M of [K.limb,K.torso,K.ball,K.dome,K.sh]) M.__n=0; K.S=size(); K.rs=1; for(const o of K.who) kid(o); K.rs=K.S; dog(K.dog);
     for(const M of [K.limb,K.torso,K.ball,K.dome,K.sh]){ M.count=M.__n; M.instanceMatrix.needsUpdate=true; if(K.paint && M.instanceColor) M.instanceColor.needsUpdate=true; } K.paint=false; }
 
+  /* Brodie, after the distance call if he is still on it (never cuts it, never in a Timed derby); once per homer, not again in a replay. The hit view waits for him. */
+  function dogCall(t){ try{ const B=window.__BR; if(!B || !B.active() || cur.dogSaid || (window.__DBX&&window.__DBX.timed&&window.__DBX.timed())) return; cur.dogSaid=true; const w=B.busy()?clamp((B.endsAt-performance.now())/1000,0,3):0;
+    B.play(['dog_got'],{text:'The dog got that one!', prot:true}); if(plan.keep0!=null) cur.critUntil=t+Math.max(SHOW,w+1.9); }catch(e){} }
+
   /* two quick woofs: a rough voice that drops in pitch through a throat filter, with a breath of noise */
   let nb=null;
   function bark(){ try{ const AC=window.__sbAudio?window.__sbAudio():null; if(!AC || AC.state!=='running') return; const t=AC.currentTime+0.01, p=0.94+Math.random()*0.12, o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(), out=AC.createGain(); out.gain.value=0.3; out.connect(AC.destination);
@@ -136,8 +141,9 @@
   /* called by the 3D park (js/field3d.js): once when it is built, before every field-view frame, and before a batter-screen picture is made */
   const set=()=>{ on=want(); try{ if(on && ready && !K) build(); }catch(e){ console.error('hillkids',e); ready=false; K=null; } if(K && K.grp.visible!==on){ K.grp.visible=on; if(on){ home(); draw(); } } };
   window.__hkBuild=function(){ ready=true; set(); };
+  const clip=()=>{ try{ const B=window.__BR; if(on && B && B.addKeys && !B.buf.dog_got){ B.addKeys(['dog_got']); B.preload(['dog_got']); } }catch(e){} };   /* loaded ahead, between pitches */
   /* a game kept open between turns can become (or stop being) the championship matchup: looked at once a second, never while a ball is in the air */
-  (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(ready && want()!==on && !(window.__F3X&&window.__F3X.flight)) set(); },1000);
+  (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(ready && want()!==on && !(window.__F3X&&window.__F3X.flight)) set(); if(on && ready) clip(); },1000);
   window.__hkTick=function(now){ if(!K || !on) return; const fl=X.flight; wall=now/1000;
     if(fl){ const t=fl.lastT!=null?fl.lastT:0; if(fl!==cur || t<simT-0.5){ fl.goneT=fl.goneT===1e9?null:fl.goneT; trails(true); start(fl); }
       if(plan && t>plan.tL+0.3) trails(false);

@@ -3276,9 +3276,10 @@ function chBuildHill(){ const A0=-52, A1=-18.5, NA=90, ND=40, pos=[], uv=[], idx
   const nr=geo.attributes.normal.array, col=[]; for(let i=0;i<nr.length;i+=3){ const k=0.62+0.38*Math.max(0,Math.min(1,nr[i+1]*0.9-nr[i+2]*0.25*0)); const v=Math.floor(i/3), j=Math.floor(v/(NA+1)), far=Math.min(1,Math.max(0,(j/ND*140-90)/50)); const q=(0.78+0.22*k)*(1-0.4*far); col.push(q,q,q); }
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const t=chGrassTex(); t.wrapS=t.wrapT=THREE.RepeatWrapping; const mat=new THREE.MeshBasicMaterial({map:t,vertexColors:true,fog:false,side:THREE.DoubleSide}); const m=new THREE.Mesh(geo,mat); scene.add(m);
-  /* DW: the hill's grass looks like the outfield grass: a patch of right-center grass from the field picture, mirrored so it repeats without seams */
+  /* DW: the hill's grass looks like the outfield grass: a patch of right-center grass from the field picture, mirrored so it repeats without seams
+     (12-22: moved in from the fence, whose shadow in the corner of the patch showed as a dark star on the hill) */
   try{ const src=(PKD()||{}).field; if(src){ const im=new Image(); im.onload=()=>{ const pf=im.width/(FIELD_X1-FIELD_X0), X=(x)=>(x-FIELD_X0)*pf, Yp=(y)=>(FIELD_Y1-y)*pf, gw=80, gh=40;
-      const c=rCanvas(Math.round(gw*pf),Math.round(gh*pf)); c.getContext('2d').drawImage(im,X(70),Yp(330),gw*pf,gh*pf,0,0,c.width,c.height); const tx=chTex(c); tx.wrapS=tx.wrapT=THREE.MirroredRepeatWrapping;
+      const c=rCanvas(Math.round(gw*pf),Math.round(gh*pf)); c.getContext('2d').drawImage(im,X(55),Yp(316),gw*pf,gh*pf,0,0,c.width,c.height); const tx=chTex(c); tx.wrapS=tx.wrapT=THREE.MirroredRepeatWrapping;
       const uv=geo.attributes.uv.array; for(let i=0;i<uv.length;i+=2){ uv[i]=uv[i]*18/gw; uv[i+1]=uv[i+1]*18/gh; } geo.attributes.uv.needsUpdate=true; mat.map=tx; mat.needsUpdate=true; }; im.src=src; } }catch(e){ console.warn('hill grass',e); }
   chBuildPennants(); }
 /* pennants: DW's photo shows two staggered rows of sponsor pennants on tall poles */
