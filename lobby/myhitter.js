@@ -3,7 +3,7 @@
    MyHitter.open({user, build, first}) -> the saved build, or null when he backs out. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure). */
 (function () {
   window.__PURE_BASE = '../';
-  const V = '6', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const V = '7', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let lib = null; const load = () => lib || (lib = new Promise((ok, no) => { if (window.PureHitter) return ok(PureHitter); window.__PURE_V = V; const s = document.createElement('script'); s.src = '../js/pure-hitter.js?v=' + V; s.onload = () => ok(window.PureHitter); s.onerror = () => { lib = null; no(new Error('pure-hitter.js')); }; document.head.appendChild(s); }));
   let teams = null; const loadTeams = () => teams || (teams = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'teamcolors.js?v=' + V; s.onload = () => ok(window.__TEAMCOL || []); s.onerror = () => { teams = null; no(new Error('teamcolors.js')); }; document.head.appendChild(s); }));
   /* the uniform maker's own way of dressing a team (preset in js/salary-cap.js) */
@@ -30,16 +30,19 @@
     const seg = (k, L, tip, val) => '<div class="sg" data-k="' + k + '">' + L.map((n, i) => { const v = val ? val(i) : n; return '<button class="' + (String(o[k]) === String(v) ? 'on' : '') + '" data-v="' + esc(v) + '" title="' + tip + ': ' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
     const cIn = (k, l, v, tip) => '<label class="uc"><span>' + l + '</span><input type="color" data-u="' + k + '" value="' + v + '" title="' + tip + '" aria-label="' + tip + '"></label>';
     const cBtns = (k, L) => L.map(([c, n]) => '<button class="sw' + (o.uni[k] === c ? ' on' : '') + '" data-uc="' + k + '" data-c="' + c + '" title="' + esc(n) + '" aria-label="' + esc(n) + '" style="background:' + c + '"></button>').join('');
+    const asFilmed = (k, n, c, tip) => '<button class="sw' + (o.uni[k] ? '' : ' on') + '" data-uc="' + k + '" data-c="" title="' + tip + '" aria-label="' + tip + '" style="background:' + c + '"></button>';   /* gloves and shoes the way they were filmed */
     function uniform() { const u = o.uni, tc = u.colors.filter(c => !NEU.some(n => n[0] === c)).map(c => [c, 'Team color']), np = u.nPipe;
       return '<h3 class="cond">Uniform</h3><label for="mhTeam">Start from a team, or pick your own colors</label><select id="mhTeam" title="NFL, MLB and college team colors, or your own"><option value="">My own colors</option>'
         + ['NFL', 'MLB', 'SEC', 'Big Ten', 'ACC', 'Big 12', 'Independent'].map(g => '<optgroup label="' + (/^(NFL|MLB)$/.test(g) ? g : 'College: ' + g) + '">' + TC.filter(x => x[0] === g).map(x => '<option' + (u.team === x[1] ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</optgroup>').join('') + '</select>'
         + '<div class="ur"><b>Shirt</b>' + cBtns('shirt', tc.concat(NEU)) + cIn('shirt', 'Any', u.shirt, 'Shirt: any color') + '</div>'
         + '<div class="ur"><b>Hat</b>' + cBtns('cap', tc.concat(NEU)) + cIn('cap', 'Any', u.cap, 'Hat: any color') + '</div>'
         + '<div class="ur"><b>Pants</b>' + cBtns('pants', NEU.concat(tc)) + cIn('pants', 'Any', u.pants, 'Pants: any color') + '</div>'
+        + '<div class="ur"><b>Gloves</b>' + asFilmed('gloves', 'White', '#F4F4F4', 'Batting gloves: white with black palms') + cBtns('gloves', tc.concat(NEU.slice(1))) + cIn('gloves', 'Any', u.gloves || '#F4F4F4', 'Batting gloves: any color') + '</div>'
+        + '<div class="ur"><b>Shoes</b>' + asFilmed('shoes', 'Tan', '#C9AE82', 'Shoes: tan and brown') + cBtns('shoes', tc.concat(NEU)) + cIn('shoes', 'Any', u.shoes || '#C9AE82', 'Shoes: any color') + '</div>'
         + '<div class="ur"><b>Others</b>' + '<button class="' + (u.ink ? '' : 'on') + '" id="mhInk" title="White name and number (dark on a white or very light shirt)" style="padding:7px 10px">White letters</button>' + cIn('ink', 'Any', u.ink || '#FFFFFF', 'Name and number: any color') + cIn('belt', 'Belt', u.belt, 'Belt color') + '</div>'
         + '<div class="ur"><b>Piping</b><select id="mhPipe" title="Stripes down the side of the pants">' + ['None', '1 pipe', '2 pipes', '3 pipes'].map((l, k) => '<option value="' + k + '"' + (k === np ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
         + (np ? '<label class="uc"><span>Width</span><input type="range" id="mhPw" min="0.5" max="2.5" step="0.1" value="' + u.pipeW + '" title="How wide the piping is"></label>' + cIn('p0', np > 2 ? 'Middle and outside' : np > 1 ? 'Middle' : 'Color', u.pipes[0], 'Piping color') + (np > 1 ? cIn('p1', np > 2 ? 'Between' : 'Outside', u.pipes[1], 'Second piping color') : '') : '') + '</div>'; }
-    function setU(k, c) { c = c.toUpperCase(); if (k === 'p0' || k === 'p1') o.uni.pipes[+k[1]] = c; else o.uni[k] = c; }
+    function setU(k, c) { c = c ? c.toUpperCase() : null; if (k === 'p0' || k === 'p1') o.uni.pipes[+k[1]] = c; else o.uni[k] = c; }
     function panel() { const top = Rr.scrollTop; Rr.innerHTML = '<div style="color:#93a3b8;margin-top:8px">These are looks only. They never change how far you hit it.</div>'
       + '<h3 class="cond">Body</h3><label>Hitter: two different swings</label>' + seg('body', ['Hitter 1', 'Hitter 2'], 'Swing', i => i + 1) + '<label>Bats</label>' + seg('hand', ['Righty', 'Lefty'], 'Bats', i => 'RL'[i])
       + '<label for="mhH">Height: <span class="val" id="mhHv">' + ft(o.h) + '</span></label><input type="range" id="mhH" min="' + P.LIM.hMin + '" max="' + P.LIM.hMax + '" value="' + o.h + '" title="His height, 5 foot 4 to 6 foot 10">'
@@ -51,7 +54,7 @@
       + '<h3 class="cond">Bat</h3><label for="mhBr">Real bats: pick a brand</label><select id="mhBr" title="Bat brand">' + P.BATS.map(b => '<option value="' + esc(b[0]) + '"' + (b[0] === brand ? ' selected' : '') + '>' + esc(b[0]) + ' (' + b[1].length + ')</option>').join('') + '</select><div class="sg" data-k="bat" style="margin-top:8px">' + (P.BATS.find(b => b[0] === brand) || P.BATS[0])[1].map(([n, f, k]) => { const v = k || brand + ' ' + n; return '<button class="bt' + (o.bat === v ? ' on' : '') + '" data-v="' + esc(v) + '" title="Bat: ' + esc(brand + ' ' + n) + '"><img alt="" src="../players/pure/bats/' + f + '.webp?v=' + V + '">' + esc(n) + '</button>'; }).join('') + '</div><label>Plain bats</label>' + sws('bat', P.PLAIN, 'Plain bat');
       Rr.scrollTop = top;
       Rr.querySelectorAll('.sg button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.k, v = b.dataset.v; o[k] = k === 'mus' || k === 'body' ? +v : k === 'name' ? v === 'true' : v; panel(); k === 'name' ? back() : draw(); });
-      q('#mhTeam').onchange = e => { const v = e.target.value; o.uni = P.norm({ ...o, uni: v ? preset(TC, v) : { ...o.uni, team: null } }).uni; panel(); draw(); };
+      q('#mhTeam').onchange = e => { const v = e.target.value; o.uni = P.norm({ ...o, uni: v ? { ...preset(TC, v), gloves: o.uni.gloves, shoes: o.uni.shoes } : { ...o.uni, team: null } }).uni; panel(); draw(); };
       Rr.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { setU(b.dataset.uc, b.dataset.c); panel(); draw(); });
       Rr.querySelectorAll('[data-u]').forEach(i => { i.oninput = () => { setU(i.dataset.u, i.value); draw(); }; i.onchange = () => { setU(i.dataset.u, i.value); panel(); draw(); }; });
       q('#mhPipe').onchange = e => { o.uni.nPipe = +e.target.value; panel(); draw(); }; if (q('#mhPw')) q('#mhPw').oninput = e => { o.uni.pipeW = +e.target.value; draw(); };
