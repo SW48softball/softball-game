@@ -12,18 +12,32 @@ const SKINS={ 'Light':[232,186,158], 'Fair':[218,166,134], 'Tan':[190,138,102], 
 const HAIRS={ 'Black':[30,27,26], 'Dark brown':[60,43,32], 'Brown':[96,66,44], 'Light brown':[136,100,66], 'Dark blond':[160,126,80], 'Blond':[204,170,110], 'Red':[156,70,36], 'Grey':[132,130,128], 'White':[214,212,208] };
 const HAIR_STYLES=['Bald','Buzz cut','Short','Long'], BEARDS=['None','Stubble','Short beard','Full beard','Long beard'], MUSCLES=['Slim','Average','Strong','Big','Huge'];
 const PLAIN={ 'Black':[34,34,38], 'White':[236,236,236], 'Red':[206,24,36], 'Royal blue':[30,74,196], 'Navy':[24,34,84], 'Lime':[156,220,40], 'Orange':[250,120,20], 'Pink':[240,96,164], 'Gold':[222,170,50], 'Silver':[176,180,188] };
-const PHOTO={ 'Badman (mint)':'mint', 'Victus (lime)':'lime', 'Hype Fire':'hype', 'MR-3 (white/black)':'cuff', 'Wet-N-Wild':'anarchy', 'MR-2 (purple)':'mr2', 'Axe':'axe' };
+const BATS=[   /* DW 2026-12-22: every 2026 slowpitch bat that is not a senior bat, plus the bats our players sent pictures of. [brand, [[model, file, name saved before brands]...]] */
+  ["Anarchy",[["Wet-N-Wild","anarchy","Wet-N-Wild"]]],
+  ["Axe",[["Red and blue","axe","Axe"]]],
+  ["Pure",[["Black","pu_black"]]],
+  ["Combat",[["Badman (mint)","mint","Badman (mint)"],["Big Barrels","cb_bigbarrels"],["Coastal","cb_coastal"],["Cookie Jar","cb_cookie"],["Country Club","cb_country"],["Mint Militia","cb_militia"],["Shooters Shoot","cb_shooters"]]],
+  ["DeMarini",[["Corndog","dm_corndog"],["El Mero Mero","dm_mero"],["Island Kings","dm_island"],["Lady Cartel","dm_cartel"],["Merciless","dm_merciless"],["Mercy","dm_mercy"],["Stadium","dm_stadium"],["The Culture","dm_culture"],["The Standard","dm_standard"],["Twisted Mistress (black)","dm_tm_black"],["Twisted Mistress (blue)","dm_tm_blue"],["Twisted Mistress (orange)","dm_tm_orange"],["Twisted Mistress V2 (silver)","dm_tm2_silver"],["Twisted Mistress V2 (white)","dm_tm2_white"],["Uprising","dm_uprising"]]],
+  ["Easton",[["Alpha","ea_alpha"],["Hype Fire","hype","Hype Fire"],["Hype Fire 2-piece","ea_hype2"],["Marsh (blue)","ea_marsh_blue"],["Marsh (lime)","ea_marsh_lime"],["Marsh (mint)","ea_marsh_mint"],["Mint Tantrum","ea_tan_mint"],["Power Brigade","ea_brigade"],["Rival","ea_rival"],["Ronin","ea_ronin"],["Stealth Camo","ea_stealth"],["Synergy (black)","ea_syn_black"],["Synergy (white)","ea_syn_white"],["Tantrum (black)","ea_tan_black"],["Tantrum (black/blue)","ea_tan_bblue"],["Tantrum (white)","ea_tan_white"],["Thing","ea_thing"]]],
+  ["Juno",[["MR-2 (purple)","mr2","MR-2 (purple)"],["MR-3 (red)","ju_mr3red"],["MR-3 (white/black)","cuff","MR-3 (white/black)"],["Red","ju_red"],["White and gold","ju_gold"]]],
+  ["Marucci",[["Block Party","ma_block"],["Cypher V2 (blue)","ma_cy_blue"],["Cypher V2 (red)","ma_cy_red"],["Gridlock (light blue)","ma_gr_blue"],["Gridlock (red)","ma_gr_red"],["Gridlock (royal)","ma_gr_royal"]]],
+  ["Miken",[["Freak Black","mk_fk_black"],["Freak Splatter","mk_fk_splat"],["Freak Whiteout","mk_fk_white"],["KP23 (teal)","mk_kp_teal"],["KP23 (white/purple)","mk_kp_white"],["KP23 14-inch (purple grip)","mk_kp_14"],["KP23 Neon (blue)","mk_kp_neonb"],["KP23 Neon (pink)","mk_kp_neonp"],["MV1","mk_mv1"],["Psycho (black)","mk_psy_black"],["Psycho (orange)","mk_psy_orange"],["Super Freak Highlighter","mk_sf_high"]]],
+  ["Short Porch",[["BombPop Jawbreaker","sp_bombpop"]]],
+  ["Suncoast",[["Ruckus Resurgence (black/red)","sc_red"],["Ruckus Resurgence (blue)","sc_blue"],["Ruckus Resurgence (gold)","sc_gold"],["Ruckus Resurgence (silver)","sc_silver"]]],
+  ["Victus",[["Beacon","vi_beacon"],["Nox","vi_nox"],["Obsession (blue/red)","vi_ob_blue"],["Obsession (red)","vi_ob_red"],["Obsession (white)","vi_ob_white"],["Vandalized (lime)","lime","Victus (lime)"],["Vandalized (red)","vi_va_red"],["Vandalized (royal)","vi_va_royal"],["Vandalized (white)","vi_va_white"],["Vibe 14","vi_vibe14"],["Vibe 36","vi_vibe36"]]],
+  ["Worth",[["2 Legit (blue)","wo_2l_blue"],["2 Legit (pink)","wo_2l_pink"],["2 Legit (silver)","wo_2l_silver"],["Bedlam (lime/blue)","wo_be_lime"],["Bedlam (red/gold)","wo_be_red"],["Bedlam Black","wo_be_black"],["Bedlam Black (blue)","wo_be_bblue"],["Legit Highlighter","wo_legit"],["Thumper","wo_thumper"],["Watermelon (black)","wo_wm_black"],["Watermelon (green)","wo_wm_green"]]] ];
+const PHOTO={}; BATS.forEach(([b,L])=>L.forEach(([n,f,k])=>PHOTO[k||b+' '+n]=f));
 
 /* uniform (DW 2026-12-22: the game's own uniform picker, js/salary-cap.js): colours as #RRGGBB, 0 to 3 pipes down the legs and how wide they are.
-   {team, colors, shirt, letters, cap, pants, belt, nPipe, pipes:[middle, next], pipeW}. A hitter saved before this has colour names (shirt, pants, hat). */
+   {team, colors, shirt, ink, cap, pants, belt, nPipe, pipes:[middle, next], pipeW}. A hitter saved before this has colour names (shirt, pants, hat). */
 const hx=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(), rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), isHex=h=>/^#[0-9a-f]{6}$/i.test(h||''), BELT='#1C1C20';
-const inkFor=c=>c[0]*.3+c[1]*.59+c[2]*.11>150?'#181A24':'#F6F6F4';
-function normUni(u,r){ const sh=hx(COLORS[r.shirt]), D0={team:null,colors:[],shirt:sh,letters:inkFor(COLORS[r.shirt]),cap:hx(COLORS[r.hat]),pants:hx(COLORS[r.pants]),belt:BELT,nPipe:0,pipes:[sh,'#F4F4F4'],pipeW:1}; if(!u||typeof u!=='object') return D0;
-  const c=(v,d)=>isHex(v)?v.toUpperCase():d, P=Array.isArray(u.pipes)?u.pipes:[]; return { team:u.team?String(u.team).slice(0,40):null, colors:(Array.isArray(u.colors)?u.colors:[]).filter(isHex).slice(0,6), shirt:c(u.shirt,D0.shirt), letters:c(u.letters,D0.letters), cap:c(u.cap,D0.cap), pants:c(u.pants,D0.pants), belt:c(u.belt,BELT),
+const inkFor=c=>c[0]*.3+c[1]*.59+c[2]*.11>168?'#181A24':'#F6F6F4';
+function normUni(u,r){ const sh=hx(COLORS[r.shirt]), D0={team:null,colors:[],shirt:sh,ink:null,cap:hx(COLORS[r.hat]),pants:hx(COLORS[r.pants]),belt:BELT,nPipe:0,pipes:[sh,'#F4F4F4'],pipeW:1}; if(!u||typeof u!=='object') return D0;
+  const c=(v,d)=>isHex(v)?v.toUpperCase():d, P=Array.isArray(u.pipes)?u.pipes:[]; return { team:u.team?String(u.team).slice(0,40):null, colors:(Array.isArray(u.colors)?u.colors:[]).filter(isHex).slice(0,6), shirt:c(u.shirt,D0.shirt), ink:isHex(u.ink)?u.ink.toUpperCase():null   /* null = white, or dark on a light shirt (DW 2026-12-22) */, cap:c(u.cap,D0.cap), pants:c(u.pants,D0.pants), belt:c(u.belt,BELT),
     nPipe:Math.max(0,Math.min(3,u.nPipe|0)), pipes:[c(P[0],D0.pipes[0]),c(P[1],D0.pipes[1])], pipeW:Math.max(.5,Math.min(2.5,+u.pipeW||1)) }; }
 
 function norm(o){ const r={...DEF,...(o||{})}; const n=(v,a,b,d)=>{ v=Math.round(+v); return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d; };
-  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2);
+  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2); if(r.num) r.num=String(+r.num);
   if(!SKINS[r.skin]) r.skin=DEF.skin; if(!HAIRS[r.hair]) r.hair=DEF.hair; if(!HAIR_STYLES.includes(r.hairStyle)) r.hairStyle=DEF.hairStyle; if(!BEARDS.includes(r.beard)) r.beard=DEF.beard;
   for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; r.uni=normUni(r.uni,r); return r; }
 
@@ -44,7 +58,7 @@ async function batStrip(name,dim){ if(PHOTO[name]){ const p='bats/'+PHOTO[name]+
   const path=(a,b)=>{ g.beginPath(); for(let x=a;x<=b;x+=2) g.lineTo(x,m-half(x)); for(let x=b;x>=a;x-=2) g.lineTo(x,m+half(x)); g.closePath(); }; const css=(c,k)=>`rgb(${c.map(v=>Math.min(255,v*k)|0)})`;
   path(0,W); g.fillStyle=css(col,1); g.fill(); path(0,300); g.fillStyle='#1c1c1f'; g.fill(); g.save(); path(20,300); g.clip(); g.strokeStyle='rgba(255,255,255,.13)'; g.lineWidth=2; for(let x=10;x<320;x+=15){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+14,H); g.stroke(); } g.restore();
   path(745,W); g.fillStyle='#151517'; g.fill(); const lt=(col[0]+col[1]+col[2])>480; g.fillStyle=lt?'rgba(20,20,24,.9)':'rgba(255,255,255,.92)'; g.fillRect(312,0,5,H); g.fillRect(722,0,4,H); g.globalCompositeOperation='destination-in'; path(0,W); g.fillStyle='#000'; g.fill(); g.globalCompositeOperation='source-over';
-  g.font='italic 900 30px "Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillStyle=lt?'rgba(20,20,24,.92)':'rgba(255,255,255,.94)'; g.fillText('PURE SWING',610,m+1,196);
+  g.font='italic 900 30px "Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillStyle=lt?'rgba(20,20,24,.92)':'rgba(255,255,255,.94)'; g.fillText('PERFECT SWING',610,m+1,214);
   shade(g,W,H,dim,1); return c; }
 function shade(g,W,H,dim,k){ g.globalCompositeOperation='source-atop'; const L=g.createLinearGradient(0,0,0,H); L.addColorStop(0,`rgba(0,0,0,${.30*k})`); L.addColorStop(.28,`rgba(255,255,255,${.30*k})`); L.addColorStop(.5,'rgba(0,0,0,0)'); L.addColorStop(1,`rgba(0,0,0,${.5*k})`); g.fillStyle=L; g.fillRect(0,0,W,H); if(dim<1){ g.fillStyle=`rgba(0,0,0,${1-dim})`; g.fillRect(0,0,W,H); } g.globalCompositeOperation='source-over'; }
 
@@ -93,7 +107,8 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   /* name, number and beard go on before the body is reshaped, so they stretch with him */
   let ND=null, BD=null; T2=reuse(T2,w,h); const g2=T2.getContext('2d',{willReadFrequently:true});
   if(fr.nm && (R.name||o.num)){ g2.save(); g2.scale(q,q); g2.translate(-bx,-by); const m=fr.nm; g2.transform(m[0],m[3],m[1],m[4],m[2],m[5]); g2.translate(477.5,0); if(o.hand==='R') g2.scale(-1,1); g2.textAlign='center'; g2.fillStyle='#fff';
-    if(R.name){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; g2.save(); g2.translate(o.hand==='R'?-7:7,o.num?337:353); const W=Math.min(86,Math.max(tw*.9,n*10)); g2.scale(W/tw,1); g2.fillText(R.name,0,0); g2.restore(); }
+    if(R.name&&fr.f!==60){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; const W=Math.min(88,Math.max(tw*.92,n*10)), sx=W/tw, RR=74, side=o.hand==='R'?-1:1; g2.save(); g2.translate(side*5,o.num?333:347);   /* DW 2026-12-22: the name curves over the shoulders: each letter sits on an arc, turned with it and a little narrower toward the sides */
+      let at=0; for(const ch of R.name){ const cw=g2.measureText(ch).width, u=(at+cw/2-tw/2)*sx, a=u/RR; at+=cw; g2.save(); g2.translate(RR*Math.sin(a),RR*(1-Math.cos(a))); g2.rotate(a*.85); g2.scale(sx*Math.cos(a*.6),1); g2.fillText(ch,0,0); g2.restore(); } g2.restore(); }
     if(o.num){ g2.font='900 106px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.save(); const tw=g2.measureText(o.num).width, W=Math.min(96,tw); g2.translate(0,422); g2.scale(W/tw,1); g2.fillText(o.num,0,0); g2.restore(); }
     g2.restore(); ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
   if(fr.hd && R.beard){ g2.imageSmoothingQuality='high'; g2.drawImage(R.beard,(490+fr.hd[0]-bx)*q,(255+fr.hd[1]-by)*q,110*q,110*q); BD=g2.getImageData(0,0,w,h).data; }
@@ -108,7 +123,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   const low=hs==='Long'?new Int16Array(w).fill(-1):null, colMin=fr.hd?(554+fr.hd[0]-bx)*q:0;
   for(let y=0,p=0,i=0;y<h;y++) for(let x=0;x<w;x++,p++,i+=4){ if(D[i+3]<3){ continue; } const P=(PD[i]+8)>>4;
     const tone=P===1||P===4?Math.max(0,Math.min(1,(D[i+1]/(D[i]+1)-.17)/.25)):1;   /* shirt (red) to skin, blended where the film blurs them */
-    if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); for(let k=0;k<3;k++) D[i+k]+=(ink[k]*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
+    if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); const sh=.7+.3*Math.min(1.05,r0/215); for(let k=0;k<3;k++) D[i+k]+=(ink[k]*sh*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
       if(tone>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)), r=r0/(L+1); D[i]=a*(1-tone)+tone*Math.min(255,skin[0]*s*(.8+.2*r/1.26))*dim; D[i+1]=b*(1-tone)+tone*Math.min(255,skin[1]*s)*dim; D[i+2]=c*(1-tone)+tone*Math.min(255,skin[2]*s)*dim; } }
     else if(P===2){ const s=Math.min(1.15,D[i+2]/156), la=LD?LD[i+3]/255:0; if(la>.02){ cloth(i,[LD[i],LD[i+1],LD[i+2]],Math.max(.5,Math.min(1.05,s)),20); const a=D[i],b=D[i+1],c=D[i+2]; if(la<.98){ cloth(i,pants,s,30); D[i]+=(a-D[i])*la; D[i+1]+=(b-D[i+1])*la; D[i+2]+=(c-D[i+2])*la; } } else cloth(i,pants,s,30); }
     else if(P===8&&belt){ const L=(D[i]+D[i+1]+D[i+2])/3; if(L<120) cloth(i,belt,Math.max(.55,Math.min(1.25,.62+L/110)),26); else { D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; } }
@@ -134,7 +149,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   const bat=()=>{ if(!B||!R.bat) return; const n=B.blur>.05?7:1; for(let i=0;i<n;i++){ g.save(); g.globalAlpha=n===1?1:1/(i+1); g.translate(B.hx,B.hy); g.rotate(B.ang+(n===1?0:(i/(n-1)-.5)*B.blur)); g.translate(-Math.hypot(B.hx-B.kx,B.hy-B.ky),0); if(o.hand==='R') g.scale(1,-1); g.drawImage(R.bat,0,-B.w/2,B.L,B.w); g.restore(); } g.globalAlpha=1; };
   if(B&&B.behind) bat(); g.drawImage(T3,x0,by,W2/q,h/q); if(B&&!B.behind){ bat(); g.drawImage(T4,x0,by,W2/q,h/q); } g.restore(); }
 
-async function prep(o,user,dim){ const u=o.uni; return { shirt:rgbOf(u.shirt), pants:rgbOf(u.pants), hat:rgbOf(u.cap), belt:u.belt===BELT?null:rgbOf(u.belt), skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:rgbOf(u.letters), dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
+async function prep(o,user,dim){ const u=o.uni, shirt0=rgbOf(u.shirt); return { shirt:rgbOf(u.shirt), pants:rgbOf(u.pants), hat:rgbOf(u.cap), belt:u.belt===BELT?null:rgbOf(u.belt), skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:rgbOf(u.ink||inkFor(shirt0)), dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
 function frames(o){ const L=A.M.fr.map(src=>{ const fr=Object.assign({},src); fr.src=src; fr.G=geom(fr,o); return fr; }); for(let i=0;i<L.length;i++){ const G=L[i].G; let pad=3; const b=L[i].b; for(let y=b[1];y<b[1]+b[3];y+=16){ const R=G.row(y); pad=Math.max(pad,(R.K-1)*R.r+4); } pad+=Math.max(0,G.ax)*34; G.bx0=Math.floor(b[0]-pad); G.bx1=Math.ceil(b[0]+b[2]+pad); G.x0=Math.min(G.x0,G.bx0); G.x1=Math.max(G.x1,G.bx1);
     if(G.bat){ G.bat.blur=0; const p=L[i-1]&&L[i-1].G.bat, n=L[i+1]&&L[i+1].G.bat, f=L[i].f; if(f>=56&&f<=73){ const df=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; }; const v=[]; if(p) v.push(Math.abs(df(p.ang,G.bat.ang))); if(n) v.push(Math.abs(df(G.bat.ang,n.ang))); G.bat.blur=Math.min(.16,(v.length?Math.min(...v):0)*.3); } } } return L; }
 
@@ -147,5 +162,5 @@ async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0); await load(); 
 
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
-window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, TIMING, inkFor, rgbOf, KEY:'mine' };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
 })();
