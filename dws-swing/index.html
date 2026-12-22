@@ -4,13 +4,13 @@
 <style>html,body{margin:0;height:100%;background:#0b1118;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #m{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:5;background:#1c2b3c;color:#fff;border:1px solid #ffd13a;border-radius:8px;padding:6px 14px;font:600 15px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .5s}</style></head>
 <body><iframe id="L" allow="autoplay; fullscreen; microphone; gamepad; screen-wake-lock"></iframe><div id="m" role="status">DW's Swing: checking who is signed in...</div>
-<!-- DW 2026-12-22: DW's own practice page. It opens the normal lobby and, for the usernames in WHO only (DW; WW added by DW 12-22), adds DW's Swing to Hit Now. The game and lobby files don't know about it. -->
+<!-- DW 2026-12-22: DW's own practice page. It opens the normal lobby and, for the usernames in WHO only (DW; WW, DW2 and DirtGoerdt added by DW 12-22), adds DW's Swing to Hit Now. The game and lobby files don't know about it. -->
 <script type="module">
 import { initializeApp } from '../lobby/fb/firebase-app.js';
 import { getAuth, onAuthStateChanged, connectAuthEmulator } from '../lobby/fb/firebase-auth.js';
 import { getDatabase, ref, get, set, connectDatabaseEmulator } from '../lobby/fb/firebase-database.js';
 import { FIREBASE_CONFIG } from '../lobby/config.js?v=119';
-const V = '1', WHO = ['dw', 'ww'], L = document.getElementById('L'), m = document.getElementById('m');
+const V = '2', WHO = ['dw', 'ww', 'dw2', 'dirtgoerdt'], L = document.getElementById('L'), m = document.getElementById('m');
 let hideT = 0; const say = (t, ms) => { m.textContent = t; m.style.opacity = 1; clearTimeout(hideT); if (ms) hideT = setTimeout(() => { m.style.opacity = 0; }, ms); };
 const app = initializeApp(FIREBASE_CONFIG), auth = getAuth(app), db = getDatabase(app);
 const emu = new URLSearchParams(location.search).get('emu'); if (emu) { connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); connectDatabaseEmulator(db, emu, 9000); }
@@ -18,7 +18,7 @@ L.src = '../lobby/' + (emu ? '?emu=' + encodeURIComponent(emu) : '');
 let uid = null, ok = false;
 onAuthStateChanged(auth, async u => { ok = false; uid = u ? u.uid : null; if (!u) return say("DW's Swing: sign in to the lobby first");
   try { for (const k of WHO) if ((await get(ref(db, 'usernames/' + k))).val() === u.uid) ok = true; } catch (e) { console.warn(e); }
-  say(ok ? "DW's Swing is ready. Click Hit Now." : "DW's Swing is only for DW and WW", ok ? 9000 : 0); });
+  say(ok ? "DW's Swing is ready. Click Hit Now." : "DW's Swing is only for DW, WW, DW2 and DirtGoerdt", ok ? 9000 : 0); });
 /* Hit Now only: never an event turn or the Daily Challenge */
 const gameWin = () => { try { const w = L.contentWindow; if (/[?&]evname=Hit(%20|\+)Now/.test(w.location.search)) return w; const g = w.document.getElementById('game'); return g && /[?&]evname=Hit(%20|\+)Now/.test(g.contentWindow.location.search) ? g.contentWindow : null; } catch (e) { return null; } };
 let cur = null, sess = null, sent = '', busy = false;
