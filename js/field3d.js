@@ -6700,7 +6700,7 @@ function warmUp(){ // compile every shader (ball, shadow and trail included) bef
 /* smooth 2026-12-20 (DW jitter): 3D players, gloves and park extras that load after warmUp() had their shaders built in the middle of the first hit's flight
    (2 shader builds ~0.9 s after contact, measured). Anything added to the scene marks it; when no ball is in the air the new shaders are built in the background. */
 { const OP=THREE.Object3D.prototype; if(!OP.__wAdd){ const add0=OP.add; OP.add=function(){ window.__f3dDirty=true; return add0.apply(this,arguments); }; OP.__wAdd=1; } }
-(window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(!window.__f3dDirty || ACTIVE || flight) return; window.__f3dDirty=false;
+(window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(!ACTIVE && !flight) try{ lampWarm(); }catch(e){} if(!window.__f3dDirty || ACTIVE || flight) return; window.__f3dDirty=false;
   try{ const p=renderer.compileAsync?renderer.compileAsync(scene,camera):(renderer.compile(scene,camera),null); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }, 1500);
 function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let SHADOWS_ALL=false;   /* DW: one ball shadow by default; option for one per light bank */
@@ -7003,6 +7003,16 @@ function lampStep(dt){ for(let bi=BURSTS.length-1;bi>=0;bi--){ const b=BURSTS[bi
     for(const m of b.smoke){ const a=T-m.at, u=a/2.6; m.s.visible=u>=0&&u<1; if(m.s.visible){ m.s.position.copy(W(b.p.x+b.X*m.dx-b.o.ux*2,b.p.y+b.Y*m.dx-b.o.uy*2,b.p.h+a*5)); m.s.scale.setScalar(7+a*8); m.s.material.opacity=0.3*Math.min(1,a*4)*(1-u); } }
     const G=b.o.glow; if(G) G.material.opacity=G.userData.op0*(T<1.3?(Math.sin(T*61)+Math.sin(T*37+1)>0.2?0.25:0.9):1);   // the lights flicker, then steady
     if(T>3){ for(const m of [b.pts,b.lin]){ scene.remove(m); m.geometry.dispose(); m.material.dispose(); } for(const q of b.fl2.concat(b.smoke)){ scene.remove(q.s); q.s.material.dispose(); } if(G) G.material.opacity=G.userData.op0; BURSTS.splice(bi,1); } } }
+/* smooth 2026-12-22: build the spark shaders and glow texture between pitches. A burst made them mid-flight (2 new shaders + a texture upload right as the ball hits the lights), and disposing each burst threw them away again. These kept materials hold the shaders for every later burst. */
+let __lampWarm=false;
+function lampWarm(){ if(__lampWarm || !LAMPS.length) return; __lampWarm=true;
+  const tex=__lampTex||(__lampTex=makeGlow()), lite=!!(window.__phone||window.__XLITE), day=!!PARK.day;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(4),4));
+  const base={vertexColors:true,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:day?THREE.NormalBlending:THREE.AdditiveBlending};
+  const keep=[new THREE.Points(g,new THREE.PointsMaterial(Object.assign({map:tex,size:lite?6:8,sizeAttenuation:false},base))), new THREE.LineSegments(g,new THREE.LineBasicMaterial(base)),
+    new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false,toneMapped:false}))];
+  const tmp=new THREE.Scene(); for(const m of keep){ m.frustumCulled=false; tmp.add(m); }
+  renderer.compile(tmp,camera,scene); renderer.initTexture(tex); window.__lampKeep=keep; }
 window.__lamps=LAMPS; window.__lampTest=(i,dx)=>{ const o=LAMPS[i||0]; if(!o) return 'no lights here'; const p={x:o.x-o.ux*o.d/2+o.uy*(dx||0),y:o.y-o.uy*o.d/2-o.ux*(dx||0),h:(o.h0+o.h1)/2,o}; lampBurst(p,null,0); impactSound('lamp',40); return p; };   /* for testing */
 function clearHrBalls(){ KICKS.length=0;  while(HRBALLS.length){ scene.remove(HRBALLS.pop()); } }
 let DEFTAG=null;
