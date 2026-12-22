@@ -6726,7 +6726,9 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const spinCl=(opts.spin||0)*0.09, rng=opts.seed!=null?mulberry(opts.seed):Math.random;
   // returns samples in feet: {t,x,y,h} until it comes to rest, plus the outcome
   const k=0.5*BALL.rho*BALL.area/BALL.mass*((window.ballP&&ballP().air)||1), dt=1/240, s=sprayDeg*Math.PI/180, l=laDeg*Math.PI/180;
-  const evE=evMph*(opts.noWeather?1:weatherMul())*(window.ballP?ballP().carry:1)*((/^cs/.test(PARK_ID||'')&&!opts.noPark&&!window.__derbyOn)?(1-0.035*Math.max(0,Math.min(1,(26-Math.abs(sprayDeg))/8))):1);   /* DW 2026-11-22: Champions, 380 to 380 plays big */   /* DW 2026-11-21: the non-baseball-field ball flies about 40 ft less */   // heat, humidity and daylight take some life out of the ball
+  /* menball 2026-12-22 (DW): the women's 11 inch ball jumps when a man hits it (carryM); a woman hits it at its normal carry. Who hit it stays on opts, so the shown distance always matches the flight */
+  const BP_=window.ballP?ballP():{carry:1}; if(BP_.carryM && opts.wm==null) opts.wm=!!(window.__brShe&&window.__brShe());
+  const evE=evMph*(opts.noWeather?1:weatherMul())*(BP_.carryM&&!opts.wm?BP_.carryM:BP_.carry)*((/^cs/.test(PARK_ID||'')&&!opts.noPark&&!window.__derbyOn)?(1-0.035*Math.max(0,Math.min(1,(26-Math.abs(sprayDeg))/8))):1);   /* DW 2026-11-22: Champions, 380 to 380 plays big */   /* DW 2026-11-21: the non-baseball-field ball flies about 40 ft less */   // heat, humidity and daylight take some life out of the ball
   let p=[0,1.5*FT,0.9*FT], v=[evE*MPH*Math.cos(l)*Math.sin(s), evE*MPH*Math.sin(l), evE*MPH*Math.cos(l)*Math.cos(s)]; // x right, up, forward (m)
   const wd=windDir*Math.PI/180, sp0=sprayDeg*Math.PI/180, against=Math.cos(wd-sp0)<0;
   // DW: wind should visibly push the ball, more the softer it's hit and the higher it goes.

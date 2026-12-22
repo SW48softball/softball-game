@@ -1754,7 +1754,7 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
 const BDEF = pk => /^tgt/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium */   /* same as the game's ballDefault */
-const BALL_CARRY = { evil: 3, b650: 3, cw11: 2.5, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
+const BALL_CARRY = { evil: 3, b650: 3, cw11: 4, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
 const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2, d = BDEF(st.park); return n(st.ball || d) > n(d); };   /* the picked ball is hotter than this field's own ball */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
@@ -2401,7 +2401,7 @@ const pureLate = () => { try { if ($('mPrac') && !$('mPrac').classList.contains(
 const pureOn = () => pureOK() && $('prPure').checked;
 function pureRow() { const ok = pureOK(); show('prPureRow', ok);
   { let n = $('prPureDws'); if (!n && onDws() && amMod()) { n = document.createElement('div'); n.id = 'prPureDws'; n.style.cssText = 'margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px'; n.innerHTML = '<b style="color:#6dff8a">Perfect Swing is not on this page.</b> This is the swing test page, which has its own swing rules. <a href="/lobby/" target="_top" style="color:#ffd13a" title="Opens the regular lobby, where Hit Now has the Perfect Swing box">Open the regular lobby</a>'; $('prPureRow').after(n); } }   /* DW 2026-12-22 looked for it here twice */ $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
-const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, cw11: 2.5, b650: 3, evil: 3 };   /* how lively each ball is */
+const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, cw11: 4, b650: 3, evil: 3 };   /* how lively each ball is */
 /* DW 12-22: Perfect Swing never offers a ball worse than the field's own */
 function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = on && (BCARRY[o.value] ?? 9) < lo; o.hidden = o.disabled = bad; }); const c = $('prBall').selectedOptions[0]; if (on && (!c || c.disabled)) $('prBall').value = d; }
 $('prPark').addEventListener('change', () => setTimeout(pureBalls, 0));
