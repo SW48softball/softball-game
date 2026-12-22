@@ -51,3 +51,39 @@ export function eloChanges(us, R, pairs, k = 1) {
   for (const u of us) out[u] = Math.max(-cap, Math.min(cap, Math.round(eloK(R[u].n) * k * sum[u]))) || 0;
   return out;
 }
+
+/* DW 2026-12-22: "+/- on the event chart as soon as their round is complete". The event as it stands right now, with everything already decided filled in,
+   so nobody waits for the host's next step. sc = this round's scores, rank = best first, pts = a row's points, gone = did he forfeit.
+   Same tests as hostAdvance1 in lobby.js: a finished round makes the cut, a bracket game both hitters finished has its winner. */
+export function eloNow(st, sc, rank, pts, gone) {
+  if (st.status !== 'hitting' || st.mac) return st;
+  const r = st.round | 0;
+  if (st.cp) {
+    const ids = st.tb ? st.tb.mids || [] : (st.cp.waves || [])[r] || [], m2 = Object.values(st.cp.m || {}).map(m => {
+      if (!m || m.w != null || !ids.includes(m.id) || !m.A || !m.B) return m;
+      const a = sc[m.A] || {}, b = sc[m.B] || {}, e = !st.tb && (st.eh || {})[m.id];
+      if (a.done && b.done && pts(a) !== pts(b)) return { ...m, w: pts(a) > pts(b) ? 0 : 1 };
+      return e && e.w != null && a.done && b.done ? { ...m, w: e.w, ff: e.ff } : m; });
+    return { ...st, cp: { ...st.cp, m: m2 } };
+  }
+  const al = st.alive || [], cut = (st.plan || [])[r + 1] | 0;
+  if (!cut || !al.length || st.tb || !al.every(u => (sc[u] || {}).done || gone(u))) return st;
+  return { ...st, round: r + 1, hist: { ...st.hist, [r + 1]: rank(al.map(u => ({ u, ...(sc[u] || {}) }))).slice(0, cut).map(x => x.u) } };
+}
+
+/* changes so far. er = {player: [rating, rated events]} as they stood when round 1 started; place = final places, once the event is decided (else {}).
+   -> {d: {player: change}, had: players with a result, by: Round by Round only, {round: {player: that round's part}}} */
+export function eloSoFar(st, er, own, place, k) {
+  const us = Object.keys(er), R = {}; for (const u of us) R[u] = { r: +er[u][0], n: er[u][1] | 0 };
+  const ok = u => u in R, calc = (s, p) => { const P = eloPairs(s, own, ok, p); return { P, d: eloChanges(us, R, P, k) }; };
+  const all = calc(st, place), had = new Set(all.P.flatMap(p => [p[0], p[1]])), by = {};
+  if (!st.cp) {
+    const last = Math.min(st.round | 0, Math.max(0, (st.plan || []).length - 1)); let prev = {};
+    for (let i = 0; i <= last; i++) {
+      const c = i < last ? calc({ ...st, round: i + 1 }, {}) : all; if (i === last && !Object.keys(place).length) break;
+      const inR = new Set(Object.values((st.hist || {})[i] || {}).map(own)); by[i] = {};
+      for (const u of us) { if (inR.has(u)) by[i][u] = c.d[u] - (prev[u] || 0); prev[u] = c.d[u]; }
+    }
+  }
+  return { us, R, d: all.d, had, by };
+}
