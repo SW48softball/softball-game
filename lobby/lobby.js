@@ -3187,7 +3187,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 408, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 410, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3204,7 +3204,17 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 21)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 22)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<ul style="margin:0 0 0 18px;padding:0">' +
+    '<li><b>Rounds by percent:</b> a new Round by Round choice. 20% are out after round 1, 35% after round 2, then half each round until 6 or fewer are left for the final (74 players: 59, 38, 19, 10, 5).</li>' +
+    '<li><b>Championship at Champions:</b> kids and a dog chase home runs on the hill during a bracket\'s championship matchup.</li>' +
+    '<li><b>Field lights:</b> the crowd lets out an "ohhh" when a ball breaks a light bank.</li>' +
+    '<li><b>Results:</b> home runs over 520 ft now keep their real distance, and hit-off ties match each home run\'s feet to the right home run (phones too).</li>' +
+    '<li><b>Making events:</b> settings stay editable until the hitters are picked, and league creators can rename their league and edit its event before it starts.</li>' +
+    '<li><b>Player cards:</b> the newest cards play first in the lobby.</li>' +
+    '<li><b>Mason Farmer</b> now wears batting gloves.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 21</h2>' +
     '<div><b>New fields:</b> <b>Las Vegas</b>, day and night (274-303-308-297-256, with a 25-foot green wall in left and a tall net all the way around), and the <b>Polo Grounds</b> in 3D (279-450-483-449-258: short down the lines, a mile to center). Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["lv", "Las Vegas Day (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["lv2", "Las Vegas Night (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["polo", "Polo Grounds (LF-279, LC-450, CF-483, RC-449, RF-258)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
