@@ -11,7 +11,7 @@ import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=485';
 import * as CP from './compass.js?v=11';
-import { ELO0, isNine, NINE_K, eloPairs, eloChanges } from './elo.js?v=1';
+import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=2';
 import { BATS } from './bats.js?v=4';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
@@ -619,10 +619,11 @@ function drawEvent0() {
   const DST = isDistEv(d);   /* distchal 2026-12-21: Total ft in the Points column, Avg ft in the $ column */
   $('boardT').classList.toggle('noMb', !DST && !((cfg.setup || {}).money || (st.tb && st.tb.big) || rows.some(x => x.mb)));
   { const th = $('boardT').querySelectorAll('thead th'); if (th.length >= 8) { const want = DST ? ['Total ft', 'Avg ft'] : ['Points', '$']; if (th[3].textContent !== want[0]) { th[3].textContent = want[0]; th[5].textContent = want[1]; th[3].title = DST ? 'Total distance: the feet of all his home runs added up' : ''; th[5].title = DST ? 'Average home run distance' : 'Moneyball home run (worth 2)'; } } }   /* mbcol 2026-12-20 (DW): $ column only in events with a moneyball */
-  $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="8" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="8" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + (wOK && x.alive && !x.done && x.u !== MACU && own(x.u) !== me.uid ? ' <button class="wBtn" data-w="' + esc(x.u) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '" title="Watch this hitter (host and moderators). It never slows him down.">👁 Watch</button>' : '') + '</td><td>' + (x.hitter ? pl(x.hitter) + bh(x.hitter) : x.picks && x.picks.some(Boolean) ? x.picks.filter(Boolean).map(h => pl(h) + bh(h)).join(', ') : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
-    '<td class="n">' + (r >= 0 && x.alive ? (DST ? hdOf(x).toLocaleString('en-US') : (x.pts ?? x.hr ?? 0)) : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.hr | 0) : '') + '</td><td class="n mbC">' + (DST ? (r >= 0 && x.alive && avgFt(x) ? avgFt(x) : '') : r >= 0 && x.alive && x.mb ? '<b class="mbD" title="Hit the moneyball out (worth 2)">' + '$'.repeat(Math.min(3, x.mb | 0)) + '</b>' : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : pitchesNow === '⏱' ? (x.sw | 0) + ' pitches' : pitchesNow === 'outs' ? progTxt(turnOf(cfg.setup), x) : (x.sw | 0) + '/' + pitchesNow) : '') + '</td></tr>').join('') ||
-    '<tr><td colspan="8" class="muted">Nobody has joined yet.</td></tr>';
+  const eL = eloLive(d, st); $('boardT').classList.toggle('noRt', !(eL && eL.had.size));   /* rating +/- column once a round or game is decided */
+  $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="9" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="9" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + (wOK && x.alive && !x.done && x.u !== MACU && own(x.u) !== me.uid ? ' <button class="wBtn" data-w="' + esc(x.u) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '" title="Watch this hitter (host and moderators). It never slows him down.">👁 Watch</button>' : '') + (x.u !== MACU && eL ? '<div class="rtP">' + eloCell(eL, x.u) + '</div>' : '') + '</td><td>' + (x.hitter ? pl(x.hitter) + bh(x.hitter) : x.picks && x.picks.some(Boolean) ? x.picks.filter(Boolean).map(h => pl(h) + bh(h)).join(', ') : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
+    '<td class="n">' + (r >= 0 && x.alive ? (DST ? hdOf(x).toLocaleString('en-US') : (x.pts ?? x.hr ?? 0)) : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.hr | 0) : '') + '</td><td class="n mbC">' + (DST ? (r >= 0 && x.alive && avgFt(x) ? avgFt(x) : '') : r >= 0 && x.alive && x.mb ? '<b class="mbD" title="Hit the moneyball out (worth 2)">' + '$'.repeat(Math.min(3, x.mb | 0)) + '</b>' : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : pitchesNow === '⏱' ? (x.sw | 0) + ' pitches' : pitchesNow === 'outs' ? progTxt(turnOf(cfg.setup), x) : (x.sw | 0) + '/' + pitchesNow) : '') + '</td><td class="n rtC">' + (x.u === MACU ? '' : eloCell(eL, x.u)) + '</td></tr>').join('') ||
+    '<tr><td colspan="9" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
@@ -683,7 +684,7 @@ function drawEvent0() {
     + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + esc(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done)]) + '</button>' : '') +
     (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
   { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
-  $('myBar').innerHTML = mine ? myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
+  $('myBar').innerHTML = mine ? eloMine(d, st) + myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + myStatus(d, st, sc, alive, players, e)).join('') +
     (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
@@ -698,6 +699,7 @@ function drawEvent0() {
   /* DW 2026-12-18: "make the winner before the Macenko Challenge the winner and count it as a completed tournament. The Macenko Challenge part is just extra."
      Ratings and results are saved as soon as the bracket ends (Macenko stage starts), not when the challenge ends. Needs the rules clause (state/mac); without it they still save at the end. */
   const macCount = ev.status === 'running' && st.mac && st.champU && !macCountFail[cur.eid];
+  if (isHost && ev.status === 'running' && r >= 0 && !st.er && !st.mac && !ev.pracEv && !cfg.pracEv) eloSnap(d, st, cfg);
   if (isHost && (ev.status === 'done' || macCount) && !d.elo && !ev.pracEv && !cfg.pracEv) eloSave(d, st, cfg);
   if (isHost && (ev.status === 'done' || macCount) && !d.resSaved && !ev.pracEv && !cfg.pracEv && !isPureCfg(cfg)) resSave(d, st, cfg, ev);
   { let mr = $('macRem'); if (!mr) { mr = document.createElement('div'); mr.id = 'macRem'; $('evRules').after(mr); }   /* DW 12-18: remind the event maker he hits as Macenko */
@@ -1954,6 +1956,8 @@ function roundRows(d, st, r) {
   if (st.mac && r >= (st.plan || []).length && who[0] && !who.includes(MACU)) rows.push({ u: MACU, ...(((sc[who[0]] || {}).mac) || {}) });
   return rankRows(rows);
 }
+/* this round's part of the rating change, for a round's results table */
+const eloRd = (d, st, i, e) => { const L = eloLive(d, st), b = L && L.by[i], u = own(e); return !b || e === MACU ? '' : '<td class="n rtC" title="Rating change from this round">' + (b[u] != null ? eloPM(b[u]) : '') + '</td>'; };
 function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
@@ -1966,7 +1970,7 @@ function drawBracket(d, st, players, assign, cfg) {
   for (let i = st.status === 'done' ? r : r - 1; i >= 0; i--) { /* finished rounds, newest first */
     const rows = roundRows(d, st, i), adv = i < r ? (((st.hist || {})[i + 1]) || []) : [];
     html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><table><tbody>' +
-      rows.map((x, k) => '<tr' + (own(x.u) === me.uid ? ' class="me"' : '') + '><td>' + (k + 1) + '</td><td>' + nm(x.u) + '</td><td class="n">' + (isDistEv(d) ? '<b>' + ftTxt(hdOf(x)) + '</b> total' : (x.pts ?? x.hr ?? 0) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td><td>' + (adv.includes(x.u) ? '<b style="color:var(--green)">moved on</b>' : i < r ? '<span class="muted">out</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
+      rows.map((x, k) => '<tr' + (own(x.u) === me.uid ? ' class="me"' : '') + '><td>' + (k + 1) + '</td><td>' + nm(x.u) + '</td><td class="n">' + (isDistEv(d) ? '<b>' + ftTxt(hdOf(x)) + '</b> total' : (x.pts ?? x.hr ?? 0) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td><td>' + (adv.includes(x.u) ? '<b style="color:var(--green)">moved on</b>' : i < r ? '<span class="muted">out</span>' : '') + '</td>' + eloRd(d, st, i, x.u) + '</tr>').join('') + '</tbody></table>';
   }
   box.innerHTML = html;
 }
@@ -2101,13 +2105,13 @@ function bracketView(cp, players, assign, curWave, hitting) {
   return html + '</div>';
 }
 /* DW 2026-12-17: "in the final standings list everyone and what position they finished" (places from finalPlaces: everyone, shared places for the same round out) */
-function standHtml(d, st, players, assign) { try { const fin = finalPlaces(d, st), tot = {};
+function standHtml(d, st, players, assign) { try { const fin = finalPlaces(d, st), tot = {}, L = eloLive(d, st);
       for (const [k, R] of Object.entries(d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0, mb: 0 }; t.pts += PTS(x); t.hr += x.hr | 0; t.mb += x.mb | 0; t.long = Math.max(t.long, x.long | 0); } }
       const us = Object.keys(fin).filter(u => u !== CP.BYE && u !== MACU && fin[u]).sort((a, b) => fin[a] - fin[b] || (tot[b] || {}).pts - (tot[a] || {}).pts);
       const cnt = {}; us.forEach(u => cnt[fin[u]] = (cnt[fin[u]] || 0) + 1);
       if (!us.length) return ''; const anyMb = us.some(u => (tot[u] || {}).mb);
-      return '<h3 class="cond" style="font-size:21px;margin:0 0 6px">Final standings (' + us.length + ' players)</h3><table style="margin-bottom:14px"><thead><tr><th>Place</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">HR</th>' + (anyMb ? '<th class="n" title="Moneyball home runs (worth 2)">$</th>' : '') + '<th class="n">Longest</th></tr></thead><tbody>' +
-        us.map(u => { const t = tot[u] || {}; return '<tr' + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (cnt[fin[u]] > 1 ? 'T-' : '') + CP.ordinal(fin[u]) + '</td><td><span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span></td><td>' + pl(assign[u]) + '</td><td class="n">' + (t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + '</td>' + (anyMb ? '<td class="n">' + (t.mb ? '<b class="mbD">' + '$'.repeat(Math.min(3, t.mb)) + '</b>' : '') + '</td>' : '') + '<td class="n">' + (t.long ? t.long + ' ft' : '') + '</td></tr>'; }).join('') + '</tbody></table>'; } catch (e) { return ''; } }
+      return '<h3 class="cond" style="font-size:21px;margin:0 0 6px">Final standings (' + us.length + ' players)</h3><table style="margin-bottom:14px"><thead><tr><th>Place</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n">HR</th>' + (anyMb ? '<th class="n" title="Moneyball home runs (worth 2)">$</th>' : '') + '<th class="n">Longest</th>' + (L ? '<th class="n" title="Rating change in this event, and the new rating">Rating</th>' : '') + '</tr></thead><tbody>' +
+        us.map(u => { const t = tot[u] || {}; return '<tr' + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (cnt[fin[u]] > 1 ? 'T-' : '') + CP.ordinal(fin[u]) + '</td><td><span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span></td><td>' + pl(assign[u]) + '</td><td class="n">' + (t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + '</td>' + (anyMb ? '<td class="n">' + (t.mb ? '<b class="mbD">' + '$'.repeat(Math.min(3, t.mb)) + '</b>' : '') + '</td>' : '') + '<td class="n">' + (t.long ? t.long + ' ft' : '') + '</td>' + (L ? '<td class="n">' + eloCell(L, u) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>'; } catch (e) { return ''; } }
 function compassHtml(d, st, players, assign, cfg) {
   const r = st.round ?? -1;
   if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div><h3 class="cond" style="font-size:19px;margin:10px 0 6px">Bracket</h3>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
@@ -2177,12 +2181,12 @@ function popResults(d, st, players, assign, cfg, ev) {
     body = stand + '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
   } else {
     const rows = roundRows(d, st, r), nCut = r < plan.length - 1 ? (plan[r + 1] | 0) : 0;   /* DW 2026-12-16: how many made it, and the line */
-    body = (nCut && rows.length > nCut ? '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-bottom:6px">Top ' + nCut + ' made ' + roundName(plan, r + 1) + '</div>' : '') + '<table><tbody>' + rows.map((x, k) => '<tr' + (nCut && k === nCut - 1 && rows.length > nCut ? ' data-cut="1"' : '') + '><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + (isDistEv(d) ? ftTxt(hdOf(x)) : PTS(x) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td></tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
+    body = (nCut && rows.length > nCut ? '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-bottom:6px">Top ' + nCut + ' made ' + roundName(plan, r + 1) + '</div>' : '') + '<table><tbody>' + rows.map((x, k) => '<tr' + (nCut && k === nCut - 1 && rows.length > nCut ? ' data-cut="1"' : '') + '><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + (isDistEv(d) ? ftTxt(hdOf(x)) : PTS(x) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td>' + eloRd(d, st, r, x.u) + '</tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
   }
   if (st.cutBy && !st.cp && st.cutBy.r === r) body += '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-top:8px">' + esc(tieTxt(st.cutBy)) + '</div>';
   if (st.tieBy && ev.status === 'done' && !st.cp) body += '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-top:8px">' + esc(tieTxt(st.tieBy)) + '</div>';
   const macNext = !st.mac && cfg.mac && r >= plan.length - 1 && ev.status !== 'done';
-  $('mResT').innerHTML = title; $('mResB').innerHTML = body;
+  $('mResT').innerHTML = title; $('mResB').innerHTML = (st.mac && ev.status !== 'done' ? '' : eloMine(d, st)) + body;
   $('mResN').textContent = ev.status === 'done' ? '' : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : (r >= plan.length - 1 && !st.tb) ? 'That was the last game: the champion is crowned next' : 'Next round starts in a few seconds';   /* DW 12-19: it said next round with the Crown button up */
   show('mRes');
 }
@@ -2659,17 +2663,46 @@ async function rateTop(K) {
     const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
     const el = $('mRateTop'); if (el) el.outerHTML = '<div class="muted" style="margin-bottom:4px">Players in the lobby right now:</div>' + (rows.length ? '<table><tbody>' + rows.map(([u, p], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + cuN(u, p.name) + '</td><td class="n"><b>' + Math.round(p.rd) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">No rated players here yet.</div>'); }
 }
+/* eloLive 2026-12-22 (DW): "Can each hitter get their rating as soon as they are eliminated and +/- on the event chart as soon as their round is complete".
+   The host's lobby writes everyone's rating and event count once, right after the start (state/er = {uid: [rating, events]}). Every browser then works out the same +/- from the
+   rounds and games already decided. The rating itself is saved to each profile when the event finishes (the database rules only allow it then). */
+const eloKind = cfg => cfg.kind === 'game' ? 'game' : isPureCfg(cfg) ? 'pure' : (cur.ev && cur.ev.official) ? 'off' : 'derby';
+const eloKf = kind => kind === 'off' && isNine(cur.ev) ? NINE_K : 1;
+function eloBest(d, st) { const best = {}; for (const [e, p] of Object.entries(finalPlaces(d, st))) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (best[u] == null || p < best[u]) best[u] = p; } return best; }
+async function eloSnap(d, st, cfg) {
+  const eid = cur.eid; if (eloSnap.busy === eid) return; eloSnap.busy = eid;
+  try { const real = d.realPlayers || d.players || {}, us = [...new Set(Object.values(st.cp ? st.cp.seeds || {} : (st.hist || {})[0] || {}).map(own))].filter(u => real[u]); if (us.length < 2) return;
+    const kind = eloKind(cfg), er = {}; await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind))).val() || {}; er[u] = [x.r != null ? +x.r : ELO0, x.n | 0]; }));
+    if (cur && cur.eid === eid) await update(ref(db, 'eventData/' + eid + '/state'), { er }); }
+  catch (e) { console.warn('rating start', e); setTimeout(() => { if (eloSnap.busy === eid) eloSnap.busy = null; }, 15e3); }
+}
+const cpHas = (cp, m, e) => !m.A && CP.cpVal(cp, m.a) === e || !m.B && CP.cpVal(cp, m.b) === e;   /* a round robin game further on, not filled in yet */
+let eloLiveC = { k: '' };
+function eloLive(d, st) { try {
+  const er = st.er; if (!er || (st.round ?? -1) < 0 || !cur) return null;
+  const sc = (d.scores || {})[skOf(st)] || {}, done = st.status === 'done' || (cur.ev || {}).status === 'done' || !!st.mac;
+  const k = [cur.eid, skOf(st), st.t, st.status, done, Object.keys(er).length, Object.values(st.gf || {}).length, Object.values(st.eh || {}).filter(e => e && e.w != null).length, Object.values(sc).filter(x => x && x.done).length].join('/');
+  if (eloLiveC.k !== k) eloLiveC = { k, v: eloSoFar(done ? st : eloNow(st, sc, rankRows, PTS, u => gfIs(st, u)), er, own, done ? eloBest(d, st) : {}, eloKf(eloKind(d.config || {}))) };
+  return eloLiveC.v; } catch (e) { console.warn('rating live', e); return null; } }
+const eloPM = n => '<b style="color:' + (n > 0 ? '#5fd38a' : n < 0 ? '#ff6b6b' : '#ccc') + '">' + (n > 0 ? '+' : '') + n + '</b>';
+const eloCell = (L, e) => { const u = own(e); return L && L.had.has(u) ? '<span style="white-space:nowrap" title="Rating change in this event, and the new rating">' + eloPM(L.d[u]) + ' <small class="muted">' + Math.round(L.R[u].r + L.d[u]).toLocaleString('en-US') + '</small></span>' : ''; };
+/* my own line: his new rating the moment he is out */
+function eloMine(d, st) { const L = eloLive(d, st), u = me.uid; if (!L || !L.had.has(u)) return '';
+  const kind = eloKind(d.config || {}), nm = kind === 'off' ? 'Official rating' : kind === 'pure' ? 'Perfect Swing rating' : 'Unofficial rating', fin = (cur.ev || {}).status === 'done' || !!st.mac, es = myEntries(d);
+  const s2 = st.cp || fin ? st : eloNow(st, (d.scores || {})[skOf(st)] || {}, rankRows, PTS, x => gfIs(st, x)), out = fin || (st.cp ? es.every(e => st.cp.kind === 'rr' ? !st.cp.m.some(m => m.w == null && (m.A === e || m.B === e || cpHas(st.cp, m, e))) : CP.cpFinal(st.cp)[e] || (st.cp.kind && outIn(st.cp, e))) : es.every(e => !Object.values((s2.hist || {})[s2.round] || {}).includes(e)));
+  return '<div style="margin-top:6px;font-size:17px">' + (out ? 'Your new ' : 'Your ') + nm + (out ? '' : ' so far') + ': <b style="color:var(--gold)">' + Math.round(L.R[u].r + L.d[u]).toLocaleString('en-US') + '</b> (' + eloPM(L.d[u]) + ')' + (out && !fin ? ' <span class="muted" style="font-size:13px">It is saved to your profile when the event finishes.</span>' : '') + '</div>'; }
 /* host: work out everyone's rating change once the event is over */
 async function eloSave(d, st, cfg) {
-  if (eloSave.busy === cur.eid) return; eloSave.busy = cur.eid; const eid = cur.eid, kind = cfg.kind === 'game' ? 'game' : isPureCfg(cfg) ? 'pure' : (cur.ev && cur.ev.official) ? 'off' : 'derby';
+  if (eloSave.busy === cur.eid) return; eloSave.busy = cur.eid; const eid = cur.eid, kind = eloKind(cfg);
   try {
-    const places = finalPlaces(d, st), best = {};
-    for (const [e, p] of Object.entries(places)) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (!(d.realPlayers || d.players || {})[u]) continue; if (best[u] == null || p < best[u]) best[u] = p; }
-    const us = Object.keys(best), N = us.length;
-    if (N < 2) { await update(ref(db, 'eventData/' + eid), { elo: { kind, none: true, at: serverTimestamp() } }); return; }
-    const R = {}; await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind)).catch(() => null))?.val() || {}; R[u] = { r: x.r != null ? +x.r : ELO0, n: x.n | 0 }; }));
-    const rows = {};
-    const pl = d.realPlayers || d.players || {}, ch = eloChanges(us, R, eloPairs(st, own, u => best[u] != null, best), kind === 'off' && isNine(cur.ev) ? NINE_K : 1);
+    const real = d.realPlayers || d.players || {}, all = eloBest(d, st), er = st.er, best = {};
+    for (const u in all) if (real[u]) best[u] = all[u];
+    const us = Object.keys(best), N = er ? Math.max(us.length, Object.keys(er).length) : us.length;
+    if (us.length < 2) { await update(ref(db, 'eventData/' + eid), { elo: { kind, none: true, at: serverTimestamp() } }); return; }
+    const R = {}, rows = {}, pl = real; let ch;
+    if (er) { const L = eloSoFar(st, er, own, all, eloKf(kind)); ch = L.d; for (const u of us) R[u] = L.R[u] || { r: ELO0, n: 0 }; for (const u of us) if (ch[u] == null) ch[u] = 0; }   /* the same numbers everyone saw during the event */
+    else { await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind)).catch(() => null))?.val() || {}; R[u] = { r: x.r != null ? +x.r : ELO0, n: x.n | 0 }; }));
+      ch = eloChanges(us, R, eloPairs(st, own, u => best[u] != null, best), eloKf(kind)); }
     for (const a of us) rows[a] = { b: Math.round(R[a].r), d: ch[a], p: best[a], n: (pl[a] || {}).name || '' };
     await update(ref(db, 'eventData/' + eid), { elo: { kind, at: serverTimestamp(), N, rows } });
     await update(ref(db, 'events/' + eid), { elo: true }).catch(() => { });
@@ -3318,7 +3351,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 428, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 429, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
