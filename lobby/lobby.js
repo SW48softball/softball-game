@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=483';
+import { OPTS } from './options.js?v=484';
 import * as CP from './compass.js?v=11';
 import { BATS } from './bats.js?v=4';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
@@ -1642,7 +1642,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fod', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'mai', 'melDay', 'osc', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'deaReal', 'dea2Real', 'dea', 'fod', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'night', 'mai', 'melDay', 'osc', 'polo', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tok', 'tor', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -2973,7 +2973,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['tgtk', 'lv', 'lv2', 'fod', 'mai', 'ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
+const FIELD_PICS = new Set(['tgtk', 'lv', 'lv2', 'fod', 'mai', 'ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'polo', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
 const FPV = { ana: 2, arl: 2, cle: 2, wvc: 2, hou: 2, houReal: 2, tgtk: 2 };   /* fieldpics 2026-12-18: re-shot pictures get a new number */
 const fPic = v => 'fields/' + v + '.webp?v=' + (FPV[v] || 1);
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
