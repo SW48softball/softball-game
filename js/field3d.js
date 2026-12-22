@@ -5163,7 +5163,7 @@ async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
     scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false})));
     if(PKD().cmask){   /* DW 12-21 "crowd is still crazy blurry, make a new crowd without blur": our own sharp crowd (Fenway's people, full resolution, repeated) drawn as its own layer
                           over every crowd area of his picture; cmask: red = the picture's light and shade, green = where the crowd is */
-      const cm=await loadTex(PKD().cmask), crowd=f65CrowdTex(false,31), S=0.30, uv0=g.getAttribute('uv').array, uv1=new Float32Array(uv0.length);
+      const cm=await loadTex(PKD().cmask), crowd=f65CrowdTex(false,31), S=0.42, uv0=g.getAttribute('uv').array, uv1=new Float32Array(uv0.length);
       for(let i=0;i<uv0.length;i+=2){ uv1[i]=uv0[i]*2220/(1024*S); uv1[i+1]=uv0[i+1]*1242/(512*S); }
       const g2=g.clone(); g2.setAttribute('uv1',new THREE.Float32BufferAttribute(uv1,2));
       crowd.wrapS=crowd.wrapT=THREE.RepeatWrapping; crowd.channel=1; crowd.needsUpdate=true; cm.channel=0;
