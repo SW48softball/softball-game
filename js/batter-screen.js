@@ -1135,7 +1135,7 @@ function battedBall(res, dMs, batterValue){
     else if(mishit==='popup'){ la=54+Math.random()*18; evMul=0.6+0.2*Math.random(); spray=spray*0.5+gauss()*14; }
     else if(mishit==='weakfly'){ la=30+Math.random()*16; evMul=0.68+0.16*Math.random(); }
     else if(mishit==='blooper'){ la=20+Math.random()*14; evMul=0.55+0.15*Math.random(); spray+=gauss()*8; }
-    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime: the CONTACT box says why */
+    else { const sd=Math.sign(spray)||HAND(); spray=sd*(48+Math.random()*24); la=Math.max(-5,la+gauss()*14); evMul=0.7+0.3*Math.random(); try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; window.__swFoul&&window.__swFoul(); }catch(e){} }   /* fairtime: the CONTACT box says why */
     la=Math.round(Math.max(-8,Math.min(75,la))); }
   /* timecurve4 2026-12-17 (DW: +5 -> 75/65/50/40/30/25/15; sim tops out ~70 at perfect, ~42% on tonight's timing). timecurve3 (DW's chart 70/60/45/35/25/20/10 at 0-20/30/45/60/75/90/120 ms; ~38% on tonight's timing). timecurve2: ~50% HR overall with no wind on tonight's real timing; full chance out to 20 ms early or late. timecurve: perfect is best and every ms off costs more, early or late (derby + Hit Now). TF = share of the perfect-timing HR chance kept */
   if(!mishit && window.__derbyOn && CURVE_KEYS[swingType]){ const TF=(dT>0&&SW.aim==='pp'&&KP>0)?(window.__TFPL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[120,1],[150,0]]):(dT>0&&swingType==='power')?(window.__TFL||[[0,1],[20,1],[30,1],[45,.77],[60,.73],[75,1],[150,1]]):(window.__TF||[[0,1],[20,1],[30,1],[45,.77],[60,.62],[75,.47],[90,.4],[120,.28],[150,.5],[400,.5]]), a=Math.abs(dT)*(swingType==='cut'?2:1); let f=0;   /* backspin: half the window */   /* late side: the ball already slices foul past 60 ms, so it keeps more of what is left */
@@ -1161,7 +1161,7 @@ function battedBall(res, dMs, batterValue){
     else if(SW.aim==='pp'){ const PS=SW.side||HAND(); spray=PS*cl(35+gauss()*5,25,42); }
     else if(SW.aim==='gap'){ const gs=KP<0?HAND():-HAND(); spray=gs*cl(22+gauss()*4,15,30); } }
   spray = Math.round(Math.max(-75, Math.min(75, spray)));
-  if(Math.abs(spray)>45 && mishit){ try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; }catch(e){} }   /* fairtime 2026-12-20: any missed swing that goes foul says so in the CONTACT box */
+  if(Math.abs(spray)>45 && mishit){ try{ if(window.__lastTiming) window.__lastTiming.lbl='fouled it off'; window.__swFoul&&window.__swFoul(); }catch(e){} }   /* fairtime 2026-12-20: any missed swing that goes foul says so in the CONTACT box */
   // DW: top hitters can put extra backspin on it (~+20 ft) and cut it through a wind blowing in
   const skill=batterValue/99;
   const spin = (q>0.6 && Math.random() < Math.min(0.95,0.45*skill*skill*(SW.spin||1))) ? 0.6+0.4*Math.random() : 0;

@@ -464,6 +464,7 @@ try{
       if (o.n) LS('sbDbN', String(o.n));
       document.querySelectorAll('#teamPick').forEach(function (e) { e.remove(); });   /* last turn's end card / "Now up" card */
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+      window.__swL = [];   /* swinglog: a new turn starts a new list */
       window.__dbTurnN = (window.__dbTurnN | 0) + 1;   /* turnpb: a new turn in a game kept open = a new "Play ball" */
       DB.on = true; window.__derbyOn = true; DB.st = null; DB.setup = false; DB.swung = null; DB.wait = 0; DB.strike = null; DB.contact = null; DB.liveDone = false; DB.moneyNow = false;
       window.__derbySetup();
@@ -686,13 +687,21 @@ try{
   window.__tmQ=window.__tmQ||[];
   window.__tmB=window.__tmB||[];
   function tmFin(){ var p=window.__tmP; if(!p) return; window.__tmP=null; clearTimeout(p.to); window.__tmB.push({d:p.d, h:p.h|0, x:p.x|0, s:p.s}); if(window.__tmB.length>500) window.__tmB.shift(); }
-  window.__tmOut=function(hr){ var p=window.__tmP; if(p){ p.h=hr?1:0; tmFin(); } };
+  window.__tmOut=function(hr){ var p=window.__tmP; if(p){ p.h=hr?1:0; if(hr && p.e) p.e.r='H'; tmFin(); } };
+  /* swinglog 2026-12-21 (DW: "for the 9 pm official can you record all swings ... what button was pushed, milliseconds off, and was it an inside, middle or outside strike"):
+     this turn's swings, kept in memory only: k button, d ms off that button's perfect (- = early), l I/M/O = inside/middle/outside third of the zone to the hitter (small letter = not a strike),
+     r H home run / N no / F fouled it off / X miss, p top of the pitch in feet (flatter / normal / higher). The lobby and lobby/phoneturn.js send them once, with the finished score, in the nightly Official only. */
+  window.__swL=[];
+  window.__swFoul=function(){ var p=window.__tmP; if(p && p.e && p.e.r==='N') p.e.r='F'; };
+  window.__swStr=function(){ return window.__swL.map(function(e){ return e.k+','+e.d+','+e.l+','+e.r+','+e.p; }).join(';'); };
+  function swAdd(r, res, reason){ var t=typeof swingType!=='undefined'?swingType:'', ins=-res.offsetIn*HAND(), w=(res.tolerance||10.4)/3, l=ins>w?'I':ins<-w?'O':'M';
+    var e={k:(SWINGS[t]||{}).key, d:r.d, l:res.isStrike?l:l.toLowerCase(), r:reason?'X':'N', p:Math.round((res.peakHeight||0)*10)/10}; window.__swL.push(e); if(window.__swL.length>300) window.__swL.shift(); return e; }
   window.__tmRecord=function(d, res, reason, b){ if(b && b.__wu) return; if(/[?&]watch=1/.test(location.search)) return;   /* replay viewers replay someone else's swings */ var dT=d;
     try{ var loc=((window.__SPR||{}).loc??4), insIn=-res.offsetIn*HAND(); dT=d+insIn*loc; if(window.__keyPerfect) dT-=window.__keyPerfect(dT); }catch(e){}   /* keyperfect 2026-12-17 (DW): measured from each swing key's own perfect */
     var k = (reason && !/^way (early|late)$/.test(reason)) ? 'x' : Math.abs(dT)<=15 ? 'O' : Math.abs(dT)<=45 ? (dT<0?'e':'l') : (dT<0?'E':'L');
     var r={k:k, d:Math.round(dT), m:reason?1:0, t:Date.now()}; window.__tmQ.push(r); if(window.__tmQ.length>500) window.__tmQ.shift();
     /* DW 2026-12-17 "give me real numbers": each swing's ms + whether it went out, finished when the ball's result is known (next swing or 15 s = no HR) */
-    try{ tmFin(); var P=window.__tmP={d:r.d, x:k==='x'?1:0, h:0, s:(typeof swingType!=='undefined'?swingType:'')}; if(reason) tmFin(); else P.to=setTimeout(tmFin,15000); }catch(e){}
+    try{ tmFin(); var P=window.__tmP={d:r.d, x:k==='x'?1:0, h:0, s:(typeof swingType!=='undefined'?swingType:'')}; try{ P.e=swAdd(r,res,reason); }catch(e){} if(reason) tmFin(); else P.to=setTimeout(tmFin,15000); }catch(e){}
     try{ var T=JSON.parse(localStorage.getItem('sbTiming')||'{}'); T[k]=(T[k]|0)+1; if(r.m) T.m=(T.m|0)+1; T.n=(T.n|0)+1; localStorage.setItem('sbTiming', JSON.stringify(T)); }catch(e){} };
 })();
 }catch(e){ console.error("[js/derby-tools.js #135]",e); }

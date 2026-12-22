@@ -63,15 +63,22 @@
       if (live) return; done = true;
       try { const b = document.createElement('div'); b.textContent = 'The host ended this round. Your score so far counts. Back to the event...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
       const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
-      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name })).catch(() => { }) : Promise.resolve();
+      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name, ...(swList() ? { sl: swList() } : {}) })).catch(() => { }) : Promise.resolve();
       save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back('', 'notLive'), 3500); }); });
     /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
     if (T && T.eid && !T.mac) { try { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid); M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(n => { if (!n.val()) return; M.onDisconnect(pr).remove(); return M.set(pr, { name: n.val(), t: M.serverTimestamp(), ev: T.eid, h: 't' }); }).catch(e => console.warn('phpres', e)); } catch (e) { } }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
+  /* swinglog 2026-12-21 (DW): the nightly 9 PM Official keeps every swing; sent once with the finished score (see lobby.js swList) */
+  let swPre = null, swLast = '';
+  function swList() { if (!T.swl) return ''; const k = T.eid + '/' + T.round + '/' + T.slot; let now = ''; try { now = (window.__swStr && window.__swStr()) || ''; } catch (e) { }
+    if (swPre == null) { swPre = ''; if (T.base && (T.base.sw | 0)) try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k) swPre = o.s || ''; } catch (e) { } }
+    const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s })); } catch (e) { } }
+    return s; }
   function post(row) {
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
     const B = T.base, tl = row.tl; if (B) { row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (tl != null) row.tl = tl; }
+    try { const sl = swList(); if (sl && row.done) row.sl = sl; } catch (e) { }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
     try { if (!T.hitnow && !T.daily) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
@@ -80,7 +87,7 @@
     return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }))
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
-  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? post({ ...lastRow, done: false }) : null).catch(() => { }) : Promise.resolve(); }
+  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? Promise.resolve(post({ ...lastRow, done: false })).then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
