@@ -2661,7 +2661,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
   sync(dt){ if(!this.ready){ if(!this.tried && typeof scene!=='undefined') this.load(); return; }
     { const now=performance.now(), rdt=this.t0?Math.max(0.001,Math.min(0.3,(now-this.t0)/1000)):dt; this.t0=now; dt=rdt; }   /* real time between frames: the game's own step is capped, the runners' movement is not */
     if(this.skinKey!==uniKey3D()) this.reskin();
-    for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
+    for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(this.back){ const nm=this.nameOf(f,I); this.back(I,nm,nm?((I.fld&&f.r&&f.r.no)||(window.__jerseyNo&&window.__jerseyNo(nm))||''):'',UNI_COLORS[UNI[I.fld?'fldShirt':'batShirt']]||[200,0,20]); }   /* his own name and number */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
     const PL=FIELDERS.play, fld3=!!this.mv && !window.__noFld3D;
     for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
       if(isF){ this.fielder(f,I,dt,PL); continue; }
@@ -2721,7 +2721,7 @@ RUN3D.reskin=function(){ this.skinKey=uniKey3D(); try{
       else if(hv>0.915 && !skin && ((sat<0.22 && mx>110) || (b>=r && mx<110 && mx>15))){ const k=Math.max(0.35,(0.3*r+0.59*gg+0.11*b)/236); px[i]=Math.min(255,hc[0]*k); px[i+1]=Math.min(255,hc[1]*k); px[i+2]=Math.min(255,hc[2]*k); } }
     g2.putImageData(d,0,0); const tx=new THREE.CanvasTexture(cv); tx.flipY=mat.map.flipY; tx.colorSpace=mat.map.colorSpace; tx.wrapS=mat.map.wrapS; tx.wrapT=mat.map.wrapT; tx.anisotropy=4; const m=mat.clone(); m.map=tx; return (this.skins[name]=m); };
   this.fmat=mk('fld'); this.rmat=mk('bat');
-  const put=I=>{ const m=I.fld?this.fmat:this.rmat; I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=m; }); };
+  const put=I=>{ const m=I.fld?this.fmat:this.rmat; I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=m; }); };
   for(const I of this.inst.values()) put(I); for(const I of (this.spare||[])) put(I);
   }catch(e){ console.error('3D reskin',e); } };
 window.__DW_MOVES=window.__DW_MOVES||{};   /* DW's own moves, filmed in his driveway: players/dw_moves.js */

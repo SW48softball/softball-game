@@ -3,7 +3,7 @@
    ht: inches, measured against Arlis's real 6 ft 1. skin: brightness of the skin, per r/g/b. shave: beard painted out (players/look_shave.js). */
 window.__fielderLooks=function(R,THREE){   /* js/field3d.js calls this once its 3D players (RUN3D) exist */
 const LOOKS=R.LOOKS={
-  'Brandon Yoder':{ht:71, w:{chest:0.88, waist:0.77, hips:0.80, thigh:0.77, calf:0.79, arm:0.77, forearm:0.83, neck:0.86, jaw:0.86, head:0.96}, skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
+  'Brandon Yoder':{ht:71, w:{chest:0.82, waist:0.69, hips:0.73, thigh:0.69, calf:0.72, arm:0.70, forearm:0.76, neck:0.80, jaw:0.83, head:0.95}, skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
 };
 const ARLIS_HT=73, geos=new Map(), mats=new Map(); let shave=null;
 R.look=name=>(name && !window.__noLooks && LOOKS[name]) || null;
@@ -48,8 +48,31 @@ function paint(base,L){ let M=mats.get(L); if(!M) mats.set(L,M=new Map()); if(M.
 
 /* called for every 3D player each frame: does work only when who he is, or his uniform, changes */
 R.dress=function(I,name,base){ const L=R.look(name); if(L && L.shave && !shave) loadShave();
-  if(I.look!==L){ let g=null; try{ g=L?shape(L):skinned().geometry; }catch(e){ console.error('look',e); g=skinned().geometry; } I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.geometry=g; }); I.look=L; }
+  if(I.look!==L){ let g=null; try{ g=L?shape(L):skinned().geometry; }catch(e){ console.error('look',e); g=skinned().geometry; } I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.geometry=g; }); I.look=L; }
   if(!L || !base) return base; try{ return paint(base,L); }catch(e){ console.error('look',e); return base; } };
+/* DW 2026-12-22: "always put the actual number on his back". The model's own back is blank; every 3D player gets his last name and number
+   on a thin see-through patch that sits on the shirt and moves with it (sharp letters, and no big picture per player). */
+const BX=0.105, BY0=0.575, BY1=0.795; let backG=null; const backGeos=new Map();
+function backGeo(L){ if(backGeos.has(L)) return backGeos.get(L); const g=skinned().geometry, P=g.attributes.position, N=g.attributes.normal, X=g.index;
+  if(!backG){ const keep=[], uv=new Float32Array(P.count*2); for(let v=0;v<P.count;v++){ uv[v*2]=0.5-(P.getX(v)-0.002)/(2*BX); uv[v*2+1]=(P.getY(v)-BY0)/(BY1-BY0); }   /* seen from behind, his left is on the left */
+    for(let t=0;t<X.count;t+=3){ const a=X.getX(t), b=X.getX(t+1), c=X.getX(t+2), m=f=>(f(a)+f(b)+f(c))/3; if(m(v=>P.getZ(v))<-0.02 && m(v=>N.getZ(v))<-0.1 && [a,b,c].some(v=>uv[v*2]>0&&uv[v*2]<1&&uv[v*2+1]>0&&uv[v*2+1]<1)) keep.push(a,b,c); }
+    backG={index:new THREE.BufferAttribute(new Uint16Array(keep),1), uv:new THREE.BufferAttribute(uv,2)}; }
+  const src=L?shape(L):g, n=new THREE.BufferGeometry(); for(const k of ['position','normal','skinIndex','skinWeight']) n.setAttribute(k,src.attributes[k]); n.setAttribute('uv',backG.uv); n.setIndex(backG.index); backGeos.set(L,n); return n; }
+const lastName=n=>{ const w=String(n).trim().split(/\s+/), k=/^(jr|sr|ii|iii|iv)\.?$/i.test(w[w.length-1])&&w.length>2?2:1; return w.slice(-k).join(' ').toUpperCase(); };
+function backArt(name,no,rgb){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'), dark=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2]<95, ink=dark?'#f4f4f2':'#151b3d', edge=dark?'rgba(0,0,0,.55)':'#f4f4f2';
+  g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; const F='"Arial Black","Arial Bold",Arial,sans-serif';
+  const put=(t,y,px,maxW,lw)=>{ g.font='900 '+px+'px '+F; const k=Math.min(1,maxW/(g.measureText(t).width||1)); g.save(); g.translate(256,y); g.scale(k,1); g.lineWidth=lw; g.strokeStyle=edge; g.strokeText(t,0,0); g.fillStyle=ink; g.fillText(t,0,0); g.restore(); };
+  put(lastName(name),92,58,350,5); if(no) put(no,290,250,290,18);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
+R.back=function(I,name,no,rgb){ no=String(no==null?'':no).trim(); const key=name?name+'|'+no+'|'+rgb.join():''; const L=R.look(name);
+  if(I.bkKey===key && I.bkL===L) return; I.bkL=L;
+  let main=null; I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back && !main) main=o; });
+  if(!I.bk){ if(!name){ I.bkKey=key; return; }
+    const m=new THREE.MeshStandardMaterial({metalness:0, roughness:0.85, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4});
+    I.bk=new THREE.SkinnedMesh(backGeo(L),m); I.bk.userData.back=true; I.bk.frustumCulled=false; I.bk.layers.mask=main.layers.mask; main.parent.add(I.bk); I.bk.position.copy(main.position); I.bk.quaternion.copy(main.quaternion); I.bk.scale.copy(main.scale); I.bk.bind(main.skeleton,main.bindMatrix); }
+  I.bk.visible=!!name; I.bk.geometry=backGeo(L);
+  if(name && I.bkKey!==key){ const o=I.bk.material.map; I.bk.material.map=backArt(name,no,rgb); I.bk.material.needsUpdate=true; if(o) o.dispose(); }
+  I.bkKey=key; };
 let asked=false;
 function loadShave(){ if(asked) return; asked=true; const go=()=>{ const im=new Image(); im.onload=()=>{ shave=im; mats.clear(); }; im.src=window.__LOOK_SHAVE; }; if(window.__LOOK_SHAVE) return go();
   window.__loadJS && window.__loadJS('players/look_shave.js',go,()=>console.warn('look file missing: players/look_shave.js (he keeps the beard)')); }
