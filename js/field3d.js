@@ -2618,6 +2618,10 @@ function bareRightHand(inner,side='Right',fixed=null){ const V3=THREE.Vector3;
    const MD=mx.getImageData(0,0,W,H).data,ID=x.getImageData(0,0,W,H),d=ID.data,sc=[med(0),med(1),med(2)];
    for(let i=0;i<d.length;i+=4){if(!MD[i])continue;const r=d[i],g2=d[i+1],b2=d[i+2],mxv=Math.max(r,g2,b2),mn=Math.min(r,g2,b2);if(mn>150&&mxv-mn<40){d[i]=sc[0];d[i+1]=sc[1];d[i+2]=sc[2];}}
    x.putImageData(ID,0,0);}
+  /* DW 2026-12-22: the paint ran over onto neighbouring pieces of the picture (brown specks on the pants and cap). Every piece that isn't the hand gets its own pixels back */
+  {const k=document.createElement('canvas');k.width=W;k.height=H;const kx=k.getContext('2d');kx.fillStyle='#fff';kx.beginPath();
+   for(let t=0;t<tri;t++){const v=[0,1,2].map(q=>idx?idx.getX(3*t+q):3*t+q);if(wOn(v[0],isR)+wOn(v[1],isR)+wOn(v[2],isR)>=0.3)continue;const [A,B,C]=v.map(P);kx.moveTo(...A);kx.lineTo(...B);kx.lineTo(...C);kx.closePath();}
+   kx.fill('nonzero');const K=kx.getImageData(0,0,W,H).data,ID=x.getImageData(0,0,W,H),d=ID.data;for(let i=0;i<d.length;i+=4)if(K[i+3]>40){d[i]=D[i];d[i+1]=D[i+1];d[i+2]=D[i+2];}x.putImageData(ID,0,0);}
   const tex=new THREE.CanvasTexture(c);tex.flipY=o.material.map.flipY;tex.colorSpace=o.material.map.colorSpace;tex.wrapS=o.material.map.wrapS;tex.wrapT=o.material.map.wrapT;tex.needsUpdate=true;
   o.material=o.material.clone();o.material.map=tex;console.log(side+' hand painted',nt,'triangles',col);});
 }
@@ -2657,7 +2661,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
   sync(dt){ if(!this.ready){ if(!this.tried && typeof scene!=='undefined') this.load(); return; }
     { const now=performance.now(), rdt=this.t0?Math.max(0.001,Math.min(0.3,(now-this.t0)/1000)):dt; this.t0=now; dt=rdt; }   /* real time between frames: the game's own step is capped, the runners' movement is not */
     if(this.skinKey!==uniKey3D()) this.reskin();
-    for(const I of this.inst.values()){ const want=I.fld?this.fmat:this.rmat; if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
+    for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
     const PL=FIELDERS.play, fld3=!!this.mv && !window.__noFld3D;
     for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
       if(isF){ this.fielder(f,I,dt,PL); continue; }
@@ -2691,6 +2695,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
           if(Math.hypot(ex,ez)<6){ I.bo[0]+=ex*k; I.bo[1]+=ez*k; } }
         else { I.bo[0]*=1-k; I.bo[1]*=1-k; } }
       } } };
+RUN3D.nameOf=function(f,I){ if(I.fld) return f.r&&f.r.name; const P=FIELDERS.play, r=P&&P.runners&&P.runners.find(q=>q.f===f); return r?(r.name||(r.batter&&ROSTER._batter&&ROSTER._batter.name)):null; };
 /* one fielder: ready stance (infield ready for everyone), run to the ball, then the move that fits: infield field-and-throw, hard shot quick throw, outfield high fly, missed catch on a bobble */
 /* DW 2026-11-20: the teams switch sides, so the shirts switch too: fielders wear the fielding team's colour, runners the batting team's */
 /* DW 2026-11-22: body height (0 feet .. 1 top of head) for every texel of the 3D player's texture, from the model's own triangles, so pants, stripes and cap can be told apart */
@@ -2816,6 +2821,7 @@ RUN3D.loadSlide=function(){ if(this.sTried) return; this.sTried=true; const sc=w
       const hp=c.tracks.find(t=>/Hips\.position$/.test(t.name)); if(hp && hip){ const v=hp.values; for(let i=0;i<v.length;i+=3){ v[i]=hip.position.x; v[i+2]=hip.position.z; } }   /* in place: the game moves him */
       this.slideClip=c; this.slideDur=d.dur; const z=d.z; this.slideZ=t=>{ const f=Math.max(0,Math.min(z.length-1.001,t*60)), i=f|0; return z[i]+(z[i+1]-z[i])*(f-i); }; }catch(e){ console.error('slide',e); } };
   sc.onerror=()=>console.warn('slide file missing: players/arlis_slide.js (runners do not slide)'); window.document.head.appendChild(sc); };
+try{ if(window.__fielderLooks) window.__fielderLooks(RUN3D,THREE); }catch(e){ console.error('looks',e); }
 window.__RUN3D=RUN3D; RUN3D._dbg=()=>({scene,camera,renderer,FIELDERS});
 function pit3D(){ return !!(RUN3D.ready && RUN3D.mv && !window.__noFld3D && (flight || DEF.on)); }   /* once the ball is hit (or in defense practice) the pitcher is a 3D fielder like the rest */
 function updateFielders(dt,t){
@@ -6778,7 +6784,7 @@ function setDefense(o){ try{ o=o||{}; const r=o.roster||{}; for(const p in r){ R
   if(window.__uniHalf!==h){ window.__uniHalf=h; reUniform(); }
   if(VB.cardData) drawBoardCard(VB.cardData); }catch(e){ console.error('setDefense',e); } }
 const BODYK=new Map();
-function bodyK(name){ if(!name) return [1,1]; let k=BODYK.get(name); if(k) return k; try{ const z=window.__pbSize?window.__pbSize({name}):null; if(z){ const sh=z.h/71, wx=Math.sqrt(z.w/(200*sh*sh*sh)); k=[sh, Math.max(0.88,Math.min(1.3,wx))]; } }catch(e){} k=k||[1,1]; BODYK.set(name,k); return k; }   /* [height scale, extra width] vs the Arlis model (5 ft 11, 200 lb) */
+function bodyK(name){ if(!name) return [1,1]; try{ const L=RUN3D.lookK&&RUN3D.lookK(name); if(L) return L; }catch(e){} let k=BODYK.get(name); if(k) return k; try{ const z=window.__pbSize?window.__pbSize({name}):null; if(z){ const sh=z.h/71, wx=Math.sqrt(z.w/(200*sh*sh*sh)); k=[sh, Math.max(0.88,Math.min(1.3,wx))]; } }catch(e){} k=k||[1,1]; BODYK.set(name,k); return k; }   /* [height scale, extra width] vs the Arlis model (5 ft 11, 200 lb) */
 const HRBALLS=[]; window.__hrBalls=HRBALLS;
 /* DW 2026-11-23 home run derby L-screen: 7 x 7 ft, 6 ft in front of the rubber, square to home. Its arm-side edge sits just inside his throwing hand
    (a righty, hand 0.7 ft to the 3rd base side), so the pitch goes by it and his body is covered. A batted ball that reaches it drops at its foot. */
