@@ -839,7 +839,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
     if(E && (p!==who || at(p)!==E.at)) E=null;
     if(E){ if(typeof ball!=='undefined' && ball) bl=ball;
       if(!E.sg && bl && (DB.swung===bl || DB.contact===bl)){ E.sg=1; put(); }
-      const fl=window.__lastFl; if(E.sg && !E.w && !E.fl && fl && fl!==fl0){ E.fl=1; const bo=(fl.hr||fl.wall)&&!window.__tgOn?window.__dbChBonus(fl):null;
+      const fl=window.__lastFl; if(E.sg && !E.w && fl && fl!==fl0){ fl0=fl; delete E.hr; delete E.ft; delete E.pts;   /* the newest flight wins: Perfect Swing tries a few before the real one */ const bo=(fl.hr||fl.wall)&&!window.__tgOn?window.__dbChBonus(fl):null;
         if(fl.hr){ E.hr=1; E.ft=(window.__flDist&&window.__flDist(fl))|0; E.pts=window.__tgOn?(fl.tg?fl.tg.pts|0:0):(E.m?2:1)+(bo?bo.pts:0); } else if(bo) E.pts=bo.pts; put(); }
       return; }
     const s=sig(p); if(p!==who || s!==last){ who=p; last=s; snap=JSON.stringify(p); put(); } }catch(e){} },40); })();
