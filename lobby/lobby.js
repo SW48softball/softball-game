@@ -574,7 +574,7 @@ function drawEvent0() {
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
     const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
     for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (st.tb.big ? ' (then the longest home run)' : st.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : '') }); out.push({ ...(byU[m.A] || { u: m.A }), alive: true }, { ...(byU[m.B] || { u: m.B }), alive: true }); }
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (st.tb.big ? ' (then the longest home run)' : st.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : '') }); { const ab = m.w === 1 ? [m.B, m.A] : [m.A, m.B]; out.push(...ab.map(u => ({ ...(byU[u] || { u }), alive: true }))); } }   /* DW 12-21: a decided game lists its winner first (DW2 won the final 9-8 but safetdawgmd was on top) */
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? rankRows(rows.filter(x => x.alive)).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
