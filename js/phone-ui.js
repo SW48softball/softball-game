@@ -116,7 +116,7 @@
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
       if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */
-  /* phlag 2026-12-22 (Cody Johnson, iPhone: "constantly lags"): phones never ran the smoothness check. Now the frame times of each pitch are watched; if they are
+  /* phlag 2026-12-22, v775 (Cody Johnson, iPhone: "constantly lags"): phones never ran the smoothness check. Now the frame times of each pitch are watched; if they are
      choppy, the batter screen draws a little smaller (2 steps at most), always between pitches. If a step doesn't help (Low Power Mode holds an
      iPhone at 30 frames a second) it goes straight back to sharp and stays there. */
   (function(){ if(window.__XLITE) return; var K=[1,0.8,0.67], lv=0, prev=0, lock=false, D=[], pt=0;
