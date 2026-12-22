@@ -570,7 +570,7 @@ try{
         const b0 = ball; RP.seed = null;
         const pre = { fm: [F3D.mph, F3D.dir], tgt: S.target, b: S.balls, s: S.strikes, pa: S.paPitches | 0, pw: J(PITCH_WIND), w: wind(), st: dbState() };
         const r = _tp.apply(this, arguments);
-        try { if (RP.seed != null && ball && ball !== b0 && !ball.done) { publish(); cur = Object.assign(pre, { seed: RP.seed, n: LOG.length, ball, res: pendingResult ? J(pendingResult.result) : null, dbg: dbg(), at: Date.now() }); } } catch (e) { console.error('rp pitch', e); }
+        try { if (RP.seed != null && ball && ball !== b0 && !ball.done) { publish(); cur = Object.assign(pre, { tgt: S.target, seed: RP.seed, n: LOG.length, ball, res: pendingResult ? J(pendingResult.result) : null, dbg: dbg(), at: Date.now() }); } } catch (e) { console.error('rp pitch', e); }
         return r; }; }
     const _sk = swingKey;
     swingKey = function (type) {

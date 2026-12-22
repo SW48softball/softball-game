@@ -1118,7 +1118,7 @@ function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Obje
   const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
-const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbDist'];
+const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbSet', 'sbDbDist'];
 let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
@@ -1226,21 +1226,22 @@ function startPlay(key, hitter, pitches, round, slot) {
   const heldOver = w => { try { const s = w && w.__DB && w.__DB.st; return !s || !!s.over; } catch (e) { return false; } };
   const hw0 = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && !bigTb && held.ws === windPart(st0.round) ? gameWin() : null, hw = hw0 && heldOver(hw0) ? hw0 : null;
   if (hw) { heldDrop(); preDrop();
-    LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round); turnLS();
+    LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, 0);
     rpSendStart(slot, key, hw);
     try { hw.__wuOff = !!playing.noWU; } catch (e) { }   /* a held game: warm-ups again after a hit-off */
     let ok = false; try { ok = hw.__dbTurn({ names: [hitter], n: left }); } catch (e) { } if (ok) gateNow();
     if (ok) { show('mRes', false); show('play'); stayOn(); stayMode(); tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) : roundName(st0.plan || [], st0.round);
       $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
   heldDrop();
-  const usePre = !!(pre && !SIM && !isMac && !onAir && !base && !bigTb && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
+  pitchSet(round, slot, pitches, 0);   /* the preloaded game is only good if it loaded this turn's pitches */
+  const usePre = !!(pre && pre.ps === LS('sbDbSet') && !SIM && !isMac && !onAir && !base && !bigTb && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
   if (usePre) { turnLS(); rpSendStart(slot, key, null); show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; gateNow(); preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
-  applySetup((cur.data.config || {}).setup, round); turnLS(); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
+  applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, base ? base.sw : 0); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
   show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
@@ -1345,9 +1346,11 @@ const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pt
    they go up once, as scores/<round>/<slot>/sl, with the finished row. sbSwL keeps this turn's swings on the device so a reload mid-turn loses nothing. */
 const swOn = p => !!(p && !p.practice && !p.mac && !SIM && cur && cur.ev && cur.ev.official && !cur.ev.hourly);
 function swList(p) { if (!swOn(p)) return ''; const k = cur.eid + '/' + p.round + '/' + p.slot; let now = '';
-  if (p.fresh) try { const w = $('game').contentWindow; now = (w && w.__swStr && w.__swStr()) || ''; } catch (e) { }
-  if (p.swPre == null) { p.swPre = ''; if (p.base && (p.base.sw | 0)) try { const o = JSON.parse(LS('sbSwL') || 'null'); if (o && o.k === k) p.swPre = o.s || ''; } catch (e) { } }
-  const s = [p.swPre, now].filter(Boolean).join(';'); if (now && s !== p.swLast) { p.swLast = s; LS('sbSwL', JSON.stringify({ k, s })); }
+  p.swId = p.swId || Math.random();   /* never read this turn's own list back as the earlier part */
+  let more = false;   /* the page reloaded mid-turn and the game picked its turn back up: more swings counted than listed */
+  if (p.fresh) try { const w = $('game').contentWindow; now = (w && w.__swStr && w.__swStr()) || ''; more = (w.__DB.st.list[0].sw | 0) > (now ? now.split(';').length : 0); } catch (e) { }
+  if (!p.swPre && ((p.base && (p.base.sw | 0)) || more)) { p.swPre = ''; try { const o = JSON.parse(LS('sbSwL') || 'null'); if (o && o.k === k && o.id !== p.swId) p.swPre = p.base && (p.base.sw | 0) ? String(o.s || '').split(';').slice(0, p.base.sw).join(';') : o.s || ''; } catch (e) { } }
+  const s = [p.swPre, now].filter(Boolean).join(';'); if (now && s !== p.swLast) { p.swLast = s; LS('sbSwL', JSON.stringify({ k, s, id: p.swId })); }
   return s; }
 function postScore(row) {
   if (playing.ending && playing.last) return;   /* the finished row is saved and locked: nothing more to post while Brodie finishes */
@@ -1424,8 +1427,8 @@ function preload() {
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([nx.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
-  applySetup((cur.data.config || {}).setup, nx.round);
-  pre = { sig: nx.sig, eid: cur.eid, t: Date.now() };
+  applySetup((cur.data.config || {}).setup, nx.round); pitchSet(nx.round, nx.e, nx.pitches, 0);
+  pre = { ps: LS('sbDbSet'), sig: nx.sig, eid: cur.eid, t: Date.now() };
   $('game').src = '../index.html?home=0&mp=1&dbn=' + nx.pitches + '&v=' + Date.now().toString(36);
   clearInterval(preIv); preIv = setInterval(() => { if (!pre || playing) { clearInterval(preIv); preIv = 0; return; } preHold(true); }, 200);
   return true; }
@@ -1731,6 +1734,15 @@ function windRandom(st) {
     st.shift = { round: 2 + Math.floor(Math.random() * 2), dir: pick(far), mph: Math.max(0, Math.min(20, st.mph + (Math.random() < 0.5 ? -1 : 1) * (4 + Math.floor(Math.random() * 7)))) };
   }
 }
+/* samepitch 2026-12-21 (DW: "Same pitches for everyone" was checked, but every player's game rolled its own): the round's shared pitches, the same for
+   every player in the event. The counted ones come in each player's own order, so nobody can copy an earlier hitter; the ones after that (free takes,
+   earned extra pitches) come in the same order for all. A rejoined turn starts after the pitches it already used. */
+function pitchSet(round, slot, pitches, done) {
+  const st = ((cur && cur.data && cur.data.config) || {}).setup || {}; if (!cur || st.same === false || st.seed) { LS('sbDbSet', null); return; }
+  const long = /^\d+$/.test(String(round)) && turnOf(st), B = long ? 10 : Math.max(1, pitches | 0), n = long ? 60 : B + 12, k = cur.eid + '|' + round + '|';
+  const all = Array.from({ length: n }, (_, i) => 1 + dcHash(k + 'p' + i) % 2000000000), out = [];
+  for (let b = 0; b < n; b += B) { const a = all.slice(b, b + B); if (long || !b) { const R = dcRng(dcHash(k + slot + '|' + b)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } } out.push(...a); }
+  LS('sbDbSet', JSON.stringify(out.slice(done | 0))); }
 function applySetup(st, round) {
   if (!st) return;
   if (st.shift && st.wind !== 'city' && (parseInt(round) || 0) >= st.shift.round) st = Object.assign({}, st, { dir: st.shift.dir, mph: st.shift.mph });
@@ -1743,7 +1755,7 @@ function applySetup(st, round) {
   LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbStrikes', st.strikes ? '1' : null); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
   if (st.same === false) LS('sbDbSame', '0');
   LS('sbAnnBrodie', st.ann === 'browser' ? '0' : '1'); LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
-  LS('sbDbOuts', st.outs ? String(st.outs | 0) : null); LS('sbDbTimed', st.timed ? String(st.timed | 0) : null); LS('sbDbSeed', st.seed ? String(st.seed | 0) : null);   /* formats 2026-12-20 */
+  LS('sbDbOuts', st.outs ? String(st.outs | 0) : null); LS('sbDbTimed', st.timed ? String(st.timed | 0) : null); LS('sbDbSeed', st.seed ? String(st.seed | 0) : null); LS('sbDbSet', null);   /* formats 2026-12-20 */
   LS('sbDbDist', st.dist ? '1' : null);   /* distchal 2026-12-21: the game's box shows total and average feet */
 }
 

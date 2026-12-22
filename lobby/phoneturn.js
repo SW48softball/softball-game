@@ -70,10 +70,11 @@
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   /* swinglog 2026-12-21 (DW): the nightly 9 PM Official keeps every swing; sent once with the finished score (see lobby.js swList) */
-  let swPre = null, swLast = '';
+  let swPre = null, swLast = ''; const swId = Math.random();   /* swId: never read this page's own list back as the earlier part */
+  const swMore = (w, now) => { try { return (w.__DB.st.list[0].sw | 0) > (now ? now.split(';').length : 0); } catch (e) { return false; } };   /* the page reloaded mid-turn and the game picked its turn back up: more swings counted than listed */
   function swList() { if (!T.swl) return ''; const k = T.eid + '/' + T.round + '/' + T.slot; let now = ''; try { now = (window.__swStr && window.__swStr()) || ''; } catch (e) { }
-    if (swPre == null) { swPre = ''; if (T.base && (T.base.sw | 0)) try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k) swPre = o.s || ''; } catch (e) { } }
-    const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s })); } catch (e) { } }
+    if (!swPre && ((T.base && (T.base.sw | 0)) || swMore(window, now))) { swPre = ''; try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k && o.id !== swId) swPre = o.s || ''; } catch (e) { } }
+    const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s, id: swId })); } catch (e) { } }
     return s; }
   function post(row) {
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
