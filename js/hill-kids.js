@@ -2,13 +2,14 @@
    Champions Stadium (Built) only, the left field hill with the pennants. Kids and a golden retriever hang out on the grass; when a home run
    is coming down on the hill they take off after it. One kid comes up with the ball and holds it up, or the dog gets there first and runs off with it.
    DW 2026-12-22: "make only half the kids most near it run after it and the others sort of start to then stop" and "only for championship matchups at
-   champions": ON only while the lobby marks this turn as the championship matchup or final round (window.__frOn, js/final-round.js).
+   champions": ON only while the lobby marks this turn as a bracket's championship matchup (window.__frOn, js/final-round.js, and sbFinal.m).
    ?kids=1 / ?kids=0 on the address forces it on or off (previews, tests).
    Smoothness: everything is built once with the park (4 shapes + a shadow, 5 draw calls in all) and only moves while the 3D field view is drawn,
    so the batter screen has nothing extra to do. What happens comes from where the ball lands, so a replay shows the same chase. */
 (function(){
   const Q=new URLSearchParams(location.search);
-  const want=()=>{ const q=Q.get('kids'); return q==='1' ? true : q==='0' ? false : !!window.__frOn; };
+  const want=()=>{ const q=Q.get('kids'); return q==='1' ? true : q==='0' ? false : !!window.__frOn && match(); };
+  const match=()=>{ try{ return !!(JSON.parse(localStorage.getItem('sbFinal')||'null')||{}).m; }catch(e){ return false; } };   /* a bracket's championship game, not the last round of a rounds derby (DW: "only for championship matchups") */
 
   const A0=-50, A1=-20.5, D0=4, D1=122, STEP=1/60, HOLD=4, SHOW=1.7;   /* the part of the hill they use (degrees, feet behind the fence); longest wait after the ball lands; how long the winner is shown */
   let X=null, K=null, ready=false, on=false, cur=null, plan=null, simT=0, wall=0;

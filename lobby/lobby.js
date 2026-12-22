@@ -1217,7 +1217,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
   /* finalround 2026-12-20 (DW): the final round (last round of the plan, or the bracket's championship game, hit-offs included) gets the gold look, Brodie's welcome and the bunting (js/final-round.js) */
-  LS('sbFinal', !isMac && !onAir && isFinalSt(st0, slot) ? JSON.stringify({ k: key, e: cur.eid + '/' + slot }) : null);
+  LS('sbFinal', !isMac && !onAir && isFinalSt(st0, slot) ? JSON.stringify({ k: key, e: cur.eid + '/' + slot, ...(st0.cp ? { m: 1 } : {}) }) : null);   /* m: a bracket's championship matchup (kids and dog on the Champions hill, js/hill-kids.js) */
   /* DW 2026-12-10: the game is still open from my last turn: start this turn in it, no reload */
   const bigTb = !!(st0.tb && st0.tb.big);
   /* DW 12-19 (DW2's hit-off at Sandy Springs saved 0 pitches, done, 1.5 s after it started): he was the last of his game to finish, so the hit-off
@@ -2136,7 +2136,7 @@ function rpGame(w, r, v) { w.k = v.k; w.q = []; w.ready = false;
   Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
   $('wMsg').textContent = ' · loading the game…';
   let frW = false; try { frW = !!(cur && cur.eid === w.eid && isFinalSt((cur.data || {}).state, w.slot)); } catch (e) { }   /* finalround: watching the final shows its look too */
-  w.ifr.src = '../index.html?home=0&mp=1&watch=1' + (frW ? '&final=1' : '') + '&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
+  w.ifr.src = '../index.html?home=0&mp=1&watch=1' + (frW ? '&final=1' + (cur.data.state.cp ? '&kids=1' : '') : '') + '&dbn=' + n + '&evname=' + encodeURIComponent((lobbyEvents[w.eid] || (cur && cur.ev) || {}).name || '') + '&rpls=' + encodeURIComponent(JSON.stringify(ls)) + '&v=' + Date.now().toString(36); }
 function rpUnwatch() { const w = RW; RW = null; const m = $('hwWatch'); if (m) m.style.display = 'none'; if (!w) return;
   clearInterval(w.iv); try { w.unsub && w.unsub(); } catch (e) { } try { removeEventListener('resize', w.fit); } catch (e) { }
   try { w.ifr.contentWindow.__rpMute && w.ifr.contentWindow.__rpMute(true); } catch (e) { } w.ifr.src = 'about:blank'; }
@@ -3095,7 +3095,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 399, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 400, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
