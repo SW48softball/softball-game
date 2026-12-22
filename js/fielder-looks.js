@@ -3,7 +3,7 @@
    ht: inches, measured against Arlis's real 6 ft 1. skin: brightness of the skin, per r/g/b. shave: beard painted out (players/look_shave.js). */
 window.__fielderLooks=function(R,THREE){   /* js/field3d.js calls this once its 3D players (RUN3D) exist */
 const LOOKS=R.LOOKS={
-  'Brandon Yoder':{ht:71, w:{chest:0.82, waist:0.69, hips:0.73, thigh:0.69, calf:0.72, arm:0.70, forearm:0.76, neck:0.80, jaw:0.83, head:0.95}, skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
+  'Brandon Yoder':{ht:71, w:{chest:0.88, waist:0.77, hips:0.80, thigh:0.77, calf:0.79, arm:0.77, forearm:0.83, neck:0.86, jaw:0.86, head:0.96}, skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
 };
 const ARLIS_HT=73, geos=new Map(), mats=new Map(); let shave=null;
 R.look=name=>(name && !window.__noLooks && LOOKS[name]) || null;
