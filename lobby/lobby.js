@@ -11,6 +11,7 @@ import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=484';
 import * as CP from './compass.js?v=11';
+import { ELO0, isNine, NINE_K, eloPairs, eloChanges } from './elo.js?v=1';
 import { BATS } from './bats.js?v=4';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
@@ -2496,12 +2497,9 @@ import { SK } from './stance_keys.js?v=11';
    users/<uid>/timing/<derby|prac|game> = counts: O right on time (within 15 ms of what that pitch needed), e/l a hair early/late (16-45 ms, still good timing),
      E/L early/late (more than 45 ms), x missed for location, m misses, n swings. The game queues every swing in window.__tmQ (v494 pulltime patch).
    users/<uid>/elo/<derby|game> = {r rating, n rated events, hi best, seen:{eid:1}}. Start 1500.
-   Rating change for one event: K x sum over every other real player of (score - expected) / sqrt(players - 1).
-     score = 1 if I finished ahead of him, 0.5 same place, 0 behind; expected = 1 / (1 + 10^((his - mine) / 400)).
-     K = 40 for a player's first 10 rated events, 24 up to 30, then 16. One on one this is plain chess Elo.
+   Rating change for one event: see elo.js (DW 2026-12-22: each round = moved on or went out, places count only in the final).
    The host's browser works out everyone's change when the event finishes (eventData/<eid>/elo); each player's own browser adds his change to his rating once. */
 let myR = {}, presEv = null;
-const ELO0 = 1500, eloK = n => n < 10 ? 40 : n < 30 ? 24 : 16;
 const RTIP = 'Ratings: official / unofficial. Official = DW\'s Official Home Run Derby events only. Unofficial = HR Derby events anyone makes. Practice events count for neither. Everyone starts at 1,500; beating higher-rated players moves you up more.';
 /* DW 2026-12-16: players who left the lobby have no presence row, so read their ratings once from users/<uid>/elo (1500 / 1500 when they have none) */
 const boardRC = {};
@@ -2569,7 +2567,7 @@ async function ratingsOpen() {
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
     (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3><div>Perfect Swing rating: <b style="color:var(--gold)">' + rLine(myR.pure) + '</b> <span class="muted">(moves in Perfect Swing events only)</span></div>' + MyHitter.stats((myR.tm || {}).pure) + '<div style="margin-top:8px"><b>Perfect Swing leaders</b> <span class="muted">(10 swings or more)</span></div><div id="pureTop" class="muted">Loading…</div>' : '') +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Open events (not official)">Open events</button><button id="rtOff" class="rtTab" title="Official Wednesday derbies only">Official derbies</button></h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. After each finished event you gain for every player you finished ahead of and lose for every player who finished ahead of you; beating higher-rated players counts more. New players move faster for their first 10 events.</div>';
+    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off');
   rateTop('derby'); if (pureOK()) pureTop();
@@ -2594,8 +2592,8 @@ async function eloSave(d, st, cfg) {
     if (N < 2) { await update(ref(db, 'eventData/' + eid), { elo: { kind, none: true, at: serverTimestamp() } }); return; }
     const R = {}; await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind)).catch(() => null))?.val() || {}; R[u] = { r: x.r != null ? +x.r : ELO0, n: x.n | 0 }; }));
     const rows = {};
-    for (const a of us) { let sum = 0; for (const b of us) { if (a === b) continue; const S = best[a] < best[b] ? 1 : best[a] === best[b] ? 0.5 : 0, E = 1 / (1 + Math.pow(10, (R[b].r - R[a].r) / 400)); sum += S - E; }
-      rows[a] = { b: Math.round(R[a].r), d: Math.round(eloK(R[a].n) * sum / Math.sqrt(N - 1)), p: best[a], n: ((d.realPlayers || d.players || {})[a] || {}).name || '' }; }
+    const pl = d.realPlayers || d.players || {}, ch = eloChanges(us, R, eloPairs(st, own, u => best[u] != null, best), kind === 'off' && isNine(cur.ev) ? NINE_K : 1);
+    for (const a of us) rows[a] = { b: Math.round(R[a].r), d: ch[a], p: best[a], n: (pl[a] || {}).name || '' };
     await update(ref(db, 'eventData/' + eid), { elo: { kind, at: serverTimestamp(), N, rows } });
     await update(ref(db, 'events/' + eid), { elo: true }).catch(() => { });
   } catch (e) { console.warn('rating save', e); eloSave.busy = null; if (cur && cur.ev && cur.ev.status !== 'done') macCountFail[eid] = 1; }
@@ -3243,7 +3241,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 417, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 418, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
