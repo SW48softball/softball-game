@@ -74,7 +74,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   /* name, number and beard go on before the body is reshaped, so they stretch with him */
   let ND=null, BD=null; T2=reuse(T2,w,h); const g2=T2.getContext('2d',{willReadFrequently:true});
   if(fr.nm && (R.name||o.num)){ g2.save(); g2.scale(q,q); g2.translate(-bx,-by); const m=fr.nm; g2.transform(m[0],m[3],m[1],m[4],m[2],m[5]); g2.translate(477.5,0); if(o.hand==='R') g2.scale(-1,1); g2.textAlign='center'; g2.fillStyle='#fff';
-    if(R.name){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; g2.save(); g2.translate(o.hand==='R'?-7:7,o.num?337:353); const W=Math.min(98,Math.max(tw*.9,n*11)); g2.scale(W/tw,1); g2.fillText(R.name,0,0); g2.restore(); }
+    if(R.name){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; g2.save(); g2.translate(o.hand==='R'?-7:7,o.num?337:353); const W=Math.min(86,Math.max(tw*.9,n*10)); g2.scale(W/tw,1); g2.fillText(R.name,0,0); g2.restore(); }
     if(o.num){ g2.font='900 106px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.save(); const tw=g2.measureText(o.num).width, W=Math.min(96,tw); g2.translate(0,422); g2.scale(W/tw,1); g2.fillText(o.num,0,0); g2.restore(); }
     g2.restore(); ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
   if(fr.hd && R.beard){ g2.imageSmoothingQuality='high'; g2.drawImage(R.beard,(490+fr.hd[0]-bx)*q,(255+fr.hd[1]-by)*q,110*q,110*q); BD=g2.getImageData(0,0,w,h).data; }

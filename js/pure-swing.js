@@ -1,0 +1,86 @@
+/* DW 2026-12-22: Pure Swing (Hit Now only for now, moderators test it first; the check box is in the lobby's Hit Now window).
+   - A home run only when BOTH are right: the swing fits the strike (inside 7, middle 8, outside 9 for a righty; lefties mirrored)
+     and the timing is within 34 ms (two screens). Both right = always a home run, at every field; closer to 0 ms = farther.
+   - No wind. The hitter is the user's own (Build My Hitter, js/pure-hitter.js): height, weight and muscles are looks only.
+   - Swings are counted here and kept in localStorage sbPureQ; the lobby adds them to users/<uid>/timing/pure. They never go in the regular Hit Now totals. */
+(function(){
+  const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
+  if(!window.__derbyOn || ls('sbPracPure')!=='1' || !/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)) return;
+  let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=JSON.parse(ls('sbMyHitter')||'{}')||{}; }catch(e){} if(!who) return;
+  const WIN=34, FAR=445, NEAR=360, lefty=build.hand==='L';
+  const P=window.__PURE={WIN, log:[], cur:null, streak:0, best:0};
+
+  /* ---- the user's own hitter ---- */
+  const R=window.__RW.mine={name:who, lefty, stance:12, from:12, real:39, n:69, contact:45, meta:[[0,0,1,1,0,0]]};
+  SPR.mine={stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45};   /* = PureHitter.TIMING */
+  HITTERS.mineR={sheet:'mine',hand:-1}; HITTERS.mineL={sheet:'mine',hand:1};
+  { const s=document.getElementById('hitterSelect'); if(s) for(const v of ['mineR','mineL']) if(![...s.options].some(o=>o.value===v)) s.add(new Option('My Hitter',v)); }
+  const ph=new Promise((ok,no)=>{ const s=document.createElement('script'), p='js/pure-hitter.js'; s.src=p+(window.__AV?window.__AV(p):''); s.onload=ok; s.onerror=()=>no(new Error('pure-hitter.js')); document.head.appendChild(s); });
+  const LITE=typeof PHONE_LITE!=='undefined'&&PHONE_LITE||window.__XLITE;
+  R.bake=function(){ const k=LITE?0.5:1; ph.then(()=>PureHitter.bake(build,{user:who.trim(), scale:k, dim:NIGHT?.86:1, maxW:LITE?2000:4000})).then(b=>{ R.meta=k===1?b.meta:b.meta.map(m=>m.map(v=>v/k)); const c=b.canvas; if(k!==1) c.__s=k; c.src='rw:mine:'+c.width; R.img=c; }).catch(e=>{ console.error('my hitter',e); setTimeout(()=>{ R.ld=0; },1500); }); };
+  const inch=Math.round(+build.h||72), lb=Math.round(+build.lb||200), bt=lefty?'L':'R', A='Major', ab={}; ['Power','Line Drive','Gap and Go','Cut/Backspin','Pull/Push','Hit a Hole','Keep It In',"Batter's Eye",'Placement','On Base %','Range','Arm','Error %','Speed','Control','Deception','Experience'].forEach(k=>ab[k]=A);
+  window.__GUESTS=(window.__GUESTS||[]).filter(g=>g.name!==who); window.__GUESTS.push({name:who, lefty, speed:75, power:85, eye:85, bat:85, pos:'EH', htIn:inch, wt:lb, grp:'My Hitter', prof:{team:'My Hitter','class':'',first:who.trim(),last:'',ht:Math.floor(inch/12)+"' "+inch%12+'"',wt:String(lb),prv:'',pos1:'',pos2:'',no:String(build.num||''),tourn:'',bats:bt,throws:bt}, abil:ab, teamName:'My Hitter', guest:true});
+
+  /* ---- rules ---- */
+  let ins=0, W=10.4/3;
+  const loc=()=>ins>W?'I':ins<-W?'O':'M', FIT={I:'7',M:'8',O:'9'}, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const btn=()=>swingType==='power'?'8':swingType==='ppL'||swingType==='ppR'?(((swingType==='ppL'?-1:1)===HAND())?'7':'9'):'';   /* 7 = pull, 9 = push, whatever side he bats */
+  const setPitch=res=>{ ins=-res.offsetIn*HAND(); W=(res.tolerance||10.4)/3; };
+  P.verdict=(b,l)=>b?Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)):1;   /* 0 right, 1 wrong, 2 bad */
+  const fly=b=>FIELD3D.quick(b.ev,b.la,b.spray,{spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle||0,seed:P.seed,gustT0:0,wMph:0,wDir:0});
+  P.make=function(r,d,b){ const H=HAND(), o=Object.assign({},r), want=FAR-(FAR-NEAR)*Math.min(1,Math.abs(d)/WIN);
+    o.mishit=null; o.knuckle=0; o.cut=0; o.spin=2; o.la=24+Math.round(Math.random()*3); const dir={'7':H*30,'8':0,'9':-H*30}[b];
+    o.spray=Math.round(clamp(dir-H*d*.25+gauss()*3,-41,41)); o.ev=Math.round(98+(want-NEAR)*.27);
+    for(let i=0;i<14;i++){ const f=fly(o), out=f.hr&&!f.foul; if(out && f.dist>=want-6 && f.dist<=want+14) return o; if(out && f.dist>want+14){ const lo=Object.assign({},o,{ev:o.ev-Math.max(1,Math.round((f.dist-want)/6))}), g=fly(lo); if(g.hr&&!g.foul&&g.dist<f.dist){ o.ev=lo.ev; if(g.dist<=want+14) return o; continue; } return o; }
+      if(!out && f.dist>=want-6 && i>5) o.spray=Math.round(o.spray*.8); o.ev+=out||f.dist<want?Math.max(1,Math.round((want-f.dist)/6)):4; }
+    return o; };
+  P.stay=function(r){ const o=Object.assign({},r); if(Math.abs(o.spray)>45||o.la<5) return o; for(let i=0;i<14;i++){ if(!fly(o).hr) return o; if(i<8) o.ev-=3; else o.la=Math.max(4,o.la-5); } o.la=4; return o; };
+  const install=()=>{
+    const bb0=battedBall; battedBall=function(res,dMs){ setPitch(res); const r=bb0.apply(this,arguments); try{ if(ball&&ball.__wu) return r; const t=window.__lastTiming, d=Math.round(t.d), b=btn(); P.seed=(Math.random()*4294967296)>>>0; if(!window.FIELD3D||!FIELD3D.quick) return r;
+        const pure=b===FIT[loc()]&&Math.abs(d)<=WIN, o=pure?P.make(r,d,b):P.stay(r); P.armed=true; if(pure) t.lbl='pure swing'; else if(/fouled/.test(t.lbl)&&Math.abs(o.spray)<=45) t.lbl=''; if(P.cur){ P.cur.p=pure?1:0; if(Math.abs(o.spray)>45) P.cur.r='F'; } return o; }catch(e){ console.warn('pure',e); return r; } };
+    const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(P.armed && !(opts&&opts.__rs)){ P.armed=false; return h0.call(this,ev,la,spray,Object.assign({},opts,{seed:P.seed,gustT0:0,wMph:0,wDir:0})); } return h0.apply(this,arguments); };
+    const sk0=swingKey; swingKey=function(t){ if(t==='cut'||t==='gap') return; return sk0.apply(this,arguments); };   /* only 7, 8 and 9 */
+    const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
+    const hide=()=>document.querySelectorAll('#touch button[data-key="4"],#touch button[data-key="5"]').forEach(b=>{ if(/^(Cut|Gap)/.test(b.textContent.trim())) b.style.setProperty('display','none','important'); }); hide(); setInterval(hide,700);
+    for(const k of ['__tmQ','__tmB']){ const a=[]; a.push=()=>0; window[k]=a; }
+    const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ setPitch(res); P.cur=null; const r=tr0.apply(this,arguments); try{ if(b&&b.__wu) return r; let dT=d+ins*((window.__SPR||{}).loc??4); if(window.__keyPerfect) dT-=window.__keyPerfect(dT);
+        const k=btn(), l=loc(); add({k, d:Math.round(dT), l, v:P.verdict(k,l), r:reason?'X':'N', ft:0, hd:me().hd|0}); if(reason) done(P.cur); }catch(e){ console.warn('pure log',e); } return r; };
+    const to0=window.__tmOut; window.__tmOut=function(hr){ const c=P.cur; try{ if(c&&!c.fin){ if(hr){ c.r='H'; c.ft=Math.max(0,(me().hd|0)-c.hd)||(window.__lastFl&&window.__flDist?window.__flDist(window.__lastFl):0); } done(c); } }catch(e){} return to0.apply(this,arguments); };
+    card(); box();
+    if(window.__BR&&__BR.addKeys){ __BR.addKeys(CLIPS); setTimeout(()=>__BR.preload(CLIPS),2500); } };
+  const me=()=>{ try{ const s=__DB.st; return s.list[s.i|0]||s.list[0]||{}; }catch(e){ return {}; } };
+  const add=c=>{ P.cur=c; P.log.push(c); };
+
+  /* ---- counting ---- */
+  const RG=P.RANGES=[['a',10,'0 to 10'],['b',20,'11 to 20'],['c',34,'21 to 34'],['d',50,'35 to 50'],['e',75,'51 to 75'],['f',1e9,'over 75']], rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
+  function done(c){ if(c.fin) return; c.fin=1; const h=c.r==='H'; P.streak=h?P.streak+1:0; P.best=Math.max(P.best,P.streak);
+    try{ const q=JSON.parse(ls('sbPureQ')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('z_'+c.l+'/h',1); }
+      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ',JSON.stringify(q)); }catch(e){}
+    box(); say(c); }
+  /* why it wasn't a home run, in words (the box) and Brodie's voice */
+  const LN={I:'inside',M:'middle',O:'outside'}, KN={'7':'Pull power','8':'Middle power','9':'Push power'};
+  P.why=c=>{ const a=Math.abs(c.d), t=c.d<0?'early':'late', ok=a<=WIN; if(!c.v) return ok?['PURE SWING!','#6dff8a','p']:a<=60?['Right swing, just '+t+'!','#ffd13a','j'+t[0]]:['Right swing, too '+t,'#ffd13a',t[0]];
+    return ok?['On time, '+(c.v>1?'bad':'wrong')+' swing',c.v>1?'#ff6b5e':'#ffd13a','w'+c.l]:[(c.v>1?'Bad':'Wrong')+' swing and '+t,'#ff6b5e','b'+t[0]]; };
+  const CLIPS=['pure_je','pure_jl','pure_e','pure_l','pure_wI','pure_wM','pure_wO','pure_be','pure_bl','pure_s3','pure_s5','pure_s10'];
+  function say(c){ const B=window.__BR; if(!B||!B.active||!B.active()) return; const k=c.r==='H'?({3:'pure_s3',5:'pure_s5',10:'pure_s10'})[P.streak]:'pure_'+P.why(c)[2]; if(!k||k==='pure_p') return; setTimeout(()=>{ try{ if(B.buf[k]&&(c.r==='H'||!B.busy())) B.play([k]); P.said=(P.said||[]).concat(k); }catch(e){} },c.r==='H'?900:250); }
+
+  /* the CONTACT box: what the pitch was, which swing it wanted and why it did or didn't go */
+  function card(){ const ct=document.getElementById('ctBox'); if(!ct) return void setTimeout(card,300); const put=()=>{ const c=P.cur; if(!c||ct.querySelector('.pure')||!ct.firstChild) return; const w=P.why(c), e=document.createElement('div'); e.className='pure';
+      e.innerHTML='<div style="font-size:21px;line-height:1.1;margin-top:3px;color:'+w[1]+'">'+w[0]+'</div><div class="l">'+KN[c.k||'8']+' on '+(c.l==='M'?'a middle':'an '+LN[c.l])+' pitch</div>'+(c.v?'<div class="l">It wanted '+KN[FIT[c.l]].toLowerCase()+'</div>':'');
+      const m=ct.querySelector('.m'), a=Math.abs(c.d), l=ct.querySelector('.l'); if(m){ m.textContent=a?a+' ms '+(c.d<0?'early':'late'):'0 ms, perfect'; m.style.color=a<=WIN?'#6dff8a':a<=60?'#ffd13a':'#ff6b5e'; } if(l&&!e.contains(l)) l.style.display='none'; ct.appendChild(e); };
+    new MutationObserver(put).observe(ct,{childList:true}); }
+
+  /* stats box for this session */
+  let bx=null, last='', mini=ls('sbPureMini')==='1';
+  function box(){ if(!bx){ bx=document.createElement('div'); bx.id='pureBox'; bx.title='Your Pure Swing stats this time. Click to shrink or open.'; bx.onclick=e=>{ e.stopPropagation(); mini=!mini; lset('sbPureMini',mini?'1':'0'); last=''; box(); }; (document.getElementById('stage')||document.body).appendChild(bx);
+      const s=document.createElement('style'); s.textContent="#pureBox{position:absolute;left:10px;top:46px;z-index:60;cursor:pointer;user-select:none;-webkit-user-select:none;background:rgba(8,14,22,.88);border:2px solid #6dff8a;border-radius:9px;padding:6px 11px 7px;color:#fff;font:700 clamp(11px,1.05vw,16px)/1.28 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}#pureBox .t{color:#6dff8a;letter-spacing:.06em}#pureBox .r{display:flex;justify-content:space-between;gap:14px}#pureBox .h{color:#9fb4c8;margin-top:3px;border-top:1px solid rgba(255,255,255,.18);padding-top:2px}#pureBox .z{display:flex;gap:4px;margin-top:2px}#pureBox .z div{flex:1;text-align:center;border-radius:4px;padding:1px 5px;line-height:1.15}html.phoneUI #pureBox{left:auto;right:8px;top:70px;padding:3px 8px 4px;line-height:1.16;font-size:11px}"; document.head.appendChild(s); }
+    const L=P.log.filter(c=>c.fin), n=L.length, hr=L.filter(c=>c.r==='H'), pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', row=(a,b,c)=>'<div class="r"><span>'+a+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+b+'</b></div>', av=n?Math.round(L.reduce((a,c)=>a+Math.min(400,Math.abs(c.d)),0)/n):null, phone=document.documentElement.classList.contains('phoneUI');
+    let h='<div class="t">PURE SWING '+(mini?'▸':'▾')+'</div>'+row('Home runs',hr.length+' of '+n+(n?' ('+pc(hr.length,n)+')':''))+row('Average off',av==null?'-':av+' ms');
+    if(!mini){ const v=i=>L.filter(c=>c.v===i).length; h+=row('In a row',P.streak+' (best '+P.best+')')+'<div class="r" title="Right, wrong and bad swings for the pitch"><span>Swings</span><span><b style="color:#6dff8a">'+v(0)+' right</b> <b style="color:#ffd13a">'+v(1)+' wrong</b> <b style="color:#ff6b5e">'+v(2)+' bad</b></span></div>';
+      if(!phone){ h+='<div class="h r"><span>ms off</span><span>HR / swings</span></div>'+[['a','0 to 10',1],['b','11 to 20',1],['c','21 to 34',1],['d','35 to 50'],['ef','over 50']].map(r=>{ const q=L.filter(c=>r[0].includes(rg(c.d))); return row(r[1],q.filter(c=>c.r==='H').length+' / '+q.length,r[2]?'#6dff8a':'#fff'); }).join(''); }
+      const Z=lefty?'OMI':'IMO'; h+='<div class="z" title="Home run % on inside, middle and outside pitches">'+[...Z].map(z=>{ const q=L.filter(c=>c.l===z), k=q.length?q.filter(c=>c.r==='H').length/q.length:0; return '<div style="background:'+(q.length?'rgba('+Math.round(190-150*k)+','+Math.round(50+110*k)+',60,.85)':'rgba(255,255,255,.1)')+'">'+({I:'In',M:'Mid',O:'Out'})[z]+' '+pc(k,q.length?1:0)+'</div>'; }).join('')+'</div>'; }
+    if(h!==last){ last=h; bx.innerHTML=h; } }
+  P.box=box;
+
+  (function wait(){ if(document.readyState==='complete' && window.FIELD3D && FIELD3D.quick && window.__tmRecord && window.__tmOut && typeof __DB!=='undefined' && __DB) return void setTimeout(()=>{ try{ install(); P.on=true; }catch(e){ console.error('pure install',e); } },80); setTimeout(wait,100); })();
+})();
