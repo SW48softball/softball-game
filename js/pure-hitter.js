@@ -1,0 +1,124 @@
+/* DW 2026-12-22: Build My Hitter. Draws a user's own hitter from one clean filmed swing (Cody Herring's), so any height, weight,
+   muscles, hair, beard, uniform colours, bat and jersey name can go on him. Used by the lobby (Build My Hitter screen) and the game (Pure Swing).
+   players/pure/: body*.webp = the swing in code colours, part*.webp = which part each pixel is (value/16), arms.webp = how arms swell,
+   meta.json = per-frame boxes, body centre line, bat line, head offset and jersey-name placement. The film is a lefty as seen from behind the plate. */
+(function(){
+const BASE_H=76, BASE_LB=210, PX=0.99, FOOT=[545,951];
+const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340 };
+const DEF={ h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown', hairStyle:'Short', beard:'None', shirt:'Navy', pants:'Grey', hat:'Navy', bat:'Black', name:true, num:'' };
+const COLORS={ 'Red':[214,22,40], 'Scarlet':[186,16,42], 'Maroon':[116,22,38], 'Orange':[250,116,14], 'Gold':[250,180,30], 'Yellow':[250,222,46], 'Lime':[150,214,40], 'Kelly green':[22,146,68], 'Forest green':[20,80,44], 'Teal':[0,126,126],
+  'Light blue':[120,176,228], 'Carolina blue':[86,156,214], 'Royal blue':[34,72,184], 'Navy':[22,32,74], 'Purple':[84,42,140], 'Pink':[240,112,170], 'Tan':[196,170,130], 'Grey':[158,161,166], 'Charcoal':[72,74,80], 'Black':[30,30,33], 'White':[240,240,238] };
+const SKINS={ 'Light':[232,186,158], 'Fair':[218,166,134], 'Tan':[190,138,102], 'Olive':[172,124,86], 'Brown':[138,92,64], 'Dark brown':[104,68,48], 'Dark':[78,52,40] };
+const HAIRS={ 'Black':[30,27,26], 'Dark brown':[60,43,32], 'Brown':[96,66,44], 'Light brown':[136,100,66], 'Dark blond':[160,126,80], 'Blond':[204,170,110], 'Red':[156,70,36], 'Grey':[132,130,128], 'White':[214,212,208] };
+const HAIR_STYLES=['Bald','Buzz cut','Short','Long'], BEARDS=['None','Stubble','Short beard','Full beard','Long beard'], MUSCLES=['Slim','Average','Strong','Big','Huge'];
+const PLAIN={ 'Black':[34,34,38], 'White':[236,236,236], 'Red':[206,24,36], 'Royal blue':[30,74,196], 'Navy':[24,34,84], 'Lime':[156,220,40], 'Orange':[250,120,20], 'Pink':[240,96,164], 'Gold':[222,170,50], 'Silver':[176,180,188] };
+const PHOTO={ 'Badman (mint)':'mint', 'Victus (lime)':'lime', 'Hype Fire':'hype', 'MR-3 (white/black)':'cuff', 'Wet-N-Wild':'anarchy', 'MR-2 (purple)':'mr2', 'Axe':'axe' };
+
+function norm(o){ const r={...DEF,...(o||{})}; const n=(v,a,b,d)=>{ v=Math.round(+v); return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d; };
+  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2);
+  if(!SKINS[r.skin]) r.skin=DEF.skin; if(!HAIRS[r.hair]) r.hair=DEF.hair; if(!HAIR_STYLES.includes(r.hairStyle)) r.hairStyle=DEF.hairStyle; if(!BEARDS.includes(r.beard)) r.beard=DEF.beard;
+  for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; return r; }
+
+/* ---- pictures ---- */
+let A=null, loading=null, batImg={};
+const mk=(w,h)=>{ const c=document.createElement('canvas'); c.width=Math.max(1,w|0); c.height=Math.max(1,h|0); return c; };
+const base=()=>window.__PURE_BASE||window.__PARKS_BASE||'';
+const url=p=>base()+'players/pure/'+p+(window.__AV?window.__AV('players/pure/'+p):window.__PURE_V?('?v='+window.__PURE_V):'');
+const img=p=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('picture missing: '+p)); i.src=url(p); });
+function load(){ if(A) return Promise.resolve(A); if(loading) return loading;
+  loading=fetch(url('meta.json')).then(r=>{ if(!r.ok) throw new Error('meta '+r.status); return r.json(); }).then(async M=>{ const g=[]; for(let i=0;i<M.pages;i++) g.push(img('body'+i+'.webp'),img('part'+i+'.webp')); g.push(img('arms.webp')); const I=await Promise.all(g);
+    const f=I.pop(), c=mk(f.width,f.height), x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(f,0,0); return A={M, body:I.filter((_,i)=>i%2===0), part:I.filter((_,i)=>i%2===1), arms:x.getImageData(0,0,f.width,f.height)}; }).catch(e=>{ loading=null; throw e; });
+  return loading; }
+
+/* ---- bats: the real bat's photo, or a plain painted bat ---- */
+async function batStrip(name,dim){ if(PHOTO[name]){ const p='bats/'+PHOTO[name]+'.webp', i=batImg[p]||(batImg[p]=await img(p)), c=mk(i.width,i.height), g=c.getContext('2d'); g.drawImage(i,0,0); shade(g,c.width,c.height,dim,0.35); return c; }
+  const W=760,H=54,c=mk(W,H),g=c.getContext('2d'), col=PLAIN[name]||PLAIN.Black, m=H/2; const half=x=>{ const T=[[0,20],[8,21],[16,19],[24,10],[270,10.5],[400,14],[500,21],[560,25],[735,26],[752,24],[760,17]]; for(let i=1;i<T.length;i++) if(x<=T[i][0]){ const a=T[i-1],b=T[i],t=(x-a[0])/(b[0]-a[0]); return a[1]+(b[1]-a[1])*t; } return 17; };
+  const path=(a,b)=>{ g.beginPath(); for(let x=a;x<=b;x+=2) g.lineTo(x,m-half(x)); for(let x=b;x>=a;x-=2) g.lineTo(x,m+half(x)); g.closePath(); }; const css=(c,k)=>`rgb(${c.map(v=>Math.min(255,v*k)|0)})`;
+  path(0,W); g.fillStyle=css(col,1); g.fill(); path(0,300); g.fillStyle='#1c1c1f'; g.fill(); g.save(); path(20,300); g.clip(); g.strokeStyle='rgba(255,255,255,.13)'; g.lineWidth=2; for(let x=10;x<320;x+=15){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+14,H); g.stroke(); } g.restore();
+  path(745,W); g.fillStyle='#151517'; g.fill(); const lt=(col[0]+col[1]+col[2])>480; g.fillStyle=lt?'rgba(20,20,24,.9)':'rgba(255,255,255,.92)'; g.fillRect(312,0,5,H); g.fillRect(722,0,4,H); g.globalCompositeOperation='destination-in'; path(0,W); g.fillStyle='#000'; g.fill(); g.globalCompositeOperation='source-over';
+  g.font='italic 900 30px "Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillStyle=lt?'rgba(20,20,24,.92)':'rgba(255,255,255,.94)'; g.fillText('PURE SWING',610,m+1,196);
+  shade(g,W,H,dim,1); return c; }
+function shade(g,W,H,dim,k){ g.globalCompositeOperation='source-atop'; const L=g.createLinearGradient(0,0,0,H); L.addColorStop(0,`rgba(0,0,0,${.30*k})`); L.addColorStop(.28,`rgba(255,255,255,${.30*k})`); L.addColorStop(.5,'rgba(0,0,0,0)'); L.addColorStop(1,`rgba(0,0,0,${.5*k})`); g.fillStyle=L; g.fillRect(0,0,W,H); if(dim<1){ g.fillStyle=`rgba(0,0,0,${1-dim})`; g.fillRect(0,0,W,H); } g.globalCompositeOperation='source-over'; }
+
+/* ---- body shape ---- */
+const cur=(T,t)=>{ if(t<=T[0][0]) return T[0][1]; for(let i=1;i<T.length;i++) if(t<=T[i][0]){ const a=T[i-1],b=T[i]; return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]); } return T[T.length-1][1]; };
+const FAT=[[-.3,0],[0,.8],[.25,1.1],[.6,1.35],[.85,1.4],[1,1.3],[1.25,1.05],[1.5,.75],[1.8,.4],[1.95,.1],[2,0]], MUS=[[-.25,0],[.02,.9],[.3,1],[.6,.35],[.9,0],[1.1,.15],[1.35,.45],[1.6,.2],[1.9,0]];
+const MK=[-.12,0,.15,.30,.46], MS=[-.03,0,.035,.075,.12];
+const hash=(x,y)=>{ let n=(x*374761393+y*668265263)|0; n=(n^(n>>>13))*1274126177|0; return ((n^(n>>>16))>>>0)/4294967296; };
+
+/* beard, drawn once on the head (the head keeps its shape through the load) */
+function beardArt(o,q){ const lv=BEARDS.indexOf(o.beard); if(lv<1) return null; const c=mk(110*q,110*q), g=c.getContext('2d'); g.scale(q,q); g.translate(-490,-255); const col=HAIRS[o.hair];
+  const P=lv<3?[[527,281],[530,268],[536,270],[544,286],[552,297],[556,304],[549,308.5],[541,309],[534,302],[529,291]]:[[524,279],[529,267],[537,268],[545,284],[554,296],[559,306],[555,314],[546,318],[536,315],[529,303],[525,290]];
+  const blob=(pts,al,bl)=>{ g.save(); g.filter='none'; g.shadowColor=`rgba(${col},${al})`; g.shadowBlur=bl*q; g.shadowOffsetX=1000*q; g.translate(-1000,0); g.beginPath(); pts.forEach(p=>g.lineTo(p[0],p[1])); g.closePath(); g.fillStyle='#000'; g.fill(); g.restore(); };
+  if(lv===4) blob([[528,300],[558,304],[556,320],[550,336],[543,342],[537,334],[530,318]],1,3);
+  blob(P,lv===1?.42:lv===2?.8:1,lv===1?5:3.2); if(lv>1) blob(P,lv===2?.35:.9,2);
+  /* strands */ const n=lv===1?170:lv===2?240:360; g.lineWidth=.7; for(let i=0;i<n;i++){ const a=hash(i,3),b=hash(i,7),k=.62+hash(i,11)*.9; const y=lv===4?276+a*60:276+a*(lv===3?38:31), xl=y<309?526+(y-281)*.5:530+(y-309)*.4, xr=y<309?536+(y-276)*.68:558-(y-309)*.45, x=xl+b*(xr-xl); if(x<xl) continue; g.strokeStyle=`rgba(${col.map(v=>Math.min(255,v*k+6)|0)},${lv===1?.5:.75})`; g.beginPath(); g.moveTo(x,y); g.lineTo(x-1+hash(i,5)*2,y+(lv===1?1.3:3.5)); g.stroke(); }
+  return c; }
+
+/* ---- one frame ---- */
+function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB*s*s*s), e=Math.sqrt(Math.max(.5,w))-1, ms=MS[o.mus], [bx,by,bw,bh]=fr.b, n=fr.cx.length;
+  const at=(T,y)=>{ const t=(y-by)/16, i=Math.max(0,Math.min(n-2,Math.floor(t))), f=Math.max(0,Math.min(1,t-i)); return T[i]+(T[i+1]-T[i])*f; };
+  const row=y=>{ const t=y<fr.wa?(y-fr.st)/Math.max(1,fr.wa-fr.st):1+(y-fr.wa)/Math.max(1,fr.fe-fr.wa); return {c:at(fr.cx,y), r:at(fr.hw,y), K:1+e*.8*cur(FAT,t)+ms*cur(MUS,t)}; };
+  const fwd=(x,y)=>{ const {c,r,K}=row(y), d=x-c, a=Math.abs(d); return c+(a<=r?d*K:Math.sign(d)*(a-r+r*K)); };
+  let pad=3; for(let y=by;y<by+bh;y+=16){ const R=row(y); pad=Math.max(pad,(R.K-1)*R.r+4); }
+  const ax=MK[o.mus]+Math.max(-.2,Math.min(.5,e))*.5; let bat=null;
+  if(fr.bat){ const [ex,ey,tx,ty,ww]=fr.bat, sx=fwd(ex,ey)-ex, L=Math.hypot(tx-ex,ty-ey), ux=(tx-ex)/L, uy=(ty-ey)/L, full=Math.min(352,fr.f>=71?L/.93:L/.76); bat={kx:tx-ux*full+sx, ky:ty-uy*full, ux, uy, L:full, hx:ex+sx, hy:ey, w:Math.max(21,Math.min(27,ww*.75)), behind:fr.f===65, ang:Math.atan2(uy,ux)}; }
+  let x0=bx-pad, x1=bx+bw+pad, y0=by, y1=by+bh; if(bat) for(const t of [0,1]){ const X=bat.kx+bat.ux*bat.L*t, Y=bat.ky+bat.uy*bat.L*t; x0=Math.min(x0,X-20); x1=Math.max(x1,X+20); y0=Math.min(y0,Y-20); y1=Math.max(y1,Y+20); }
+  return {row,fwd,ax,bat,x0:Math.floor(x0),y0:Math.floor(y0),x1:Math.ceil(x1),y1:Math.ceil(y1),e}; }
+
+let T1,T2,T3,T4; const reuse=(c,w,h)=>{ if(!c) c=mk(w,h); c.width=w; c.height=h; return c; };
+/* paints frame fr on ctx g; film point FOOT lands at (fx,fy); out = output px per film px; q = working detail (1 or .5) */
+function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w=Math.ceil(bw*q), h=Math.ceil(bh*q);
+  T1=reuse(T1,w,h); const g1=T1.getContext('2d',{willReadFrequently:true}); g1.imageSmoothingQuality='high'; g1.drawImage(A.body[fr.p],fr.x,fr.y,bw,bh,0,0,bw*q,bh*q); const ID=g1.getImageData(0,0,w,h), D=ID.data;
+  g1.clearRect(0,0,w,h); g1.imageSmoothingEnabled=false; g1.drawImage(A.part[fr.p],fr.x,fr.y,bw,bh,0,0,bw*q,bh*q); const PD=g1.getImageData(0,0,w,h).data;
+  /* name, number and beard go on before the body is reshaped, so they stretch with him */
+  let ND=null, BD=null; T2=reuse(T2,w,h); const g2=T2.getContext('2d',{willReadFrequently:true});
+  if(fr.nm && (R.name||o.num)){ g2.save(); g2.scale(q,q); g2.translate(-bx,-by); const m=fr.nm; g2.transform(m[0],m[3],m[1],m[4],m[2],m[5]); g2.translate(477.5,0); if(o.hand==='R') g2.scale(-1,1); g2.textAlign='center'; g2.fillStyle='#fff';
+    if(R.name){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; g2.save(); g2.translate(o.hand==='R'?-7:7,o.num?337:353); const W=Math.min(98,Math.max(tw*.9,n*11)); g2.scale(W/tw,1); g2.fillText(R.name,0,0); g2.restore(); }
+    if(o.num){ g2.font='900 106px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.save(); const tw=g2.measureText(o.num).width, W=Math.min(96,tw); g2.translate(0,422); g2.scale(W/tw,1); g2.fillText(o.num,0,0); g2.restore(); }
+    g2.restore(); ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
+  if(fr.hd && R.beard){ g2.imageSmoothingQuality='high'; g2.drawImage(R.beard,(490+fr.hd[0]-bx)*q,(255+fr.hd[1]-by)*q,110*q,110*q); BD=g2.getImageData(0,0,w,h).data; }
+  const {shirt,pants,hat,skin,hair,ink,dim}=R, N=w*h, GL=new Uint8Array(N), hs=o.hairStyle, bald=hs==='Bald', buzz=hs==='Buzz cut';
+  const cloth=(i,T,s,hi)=>{ const lt=(T[0]+T[1]+T[2])/765, k=1-.42*lt, a=1-k+k*s, b=(1-lt)*(1-lt)*Math.max(0,s-.55)*hi; D[i]=(T[0]*a+b)*dim; D[i+1]=(T[1]*a+b)*dim; D[i+2]=(T[2]*a+b)*dim; };
+  const low=hs==='Long'?new Int16Array(w).fill(-1):null, colMin=fr.hd?(554+fr.hd[0]-bx)*q:0;
+  for(let y=0,p=0,i=0;y<h;y++) for(let x=0;x<w;x++,p++,i+=4){ if(D[i+3]<3){ continue; } const P=(PD[i]+8)>>4;
+    const tone=P===1||P===4?Math.max(0,Math.min(1,(D[i+1]/(D[i]+1)-.17)/.25)):1;   /* shirt (red) to skin, blended where the film blurs them */
+    if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); for(let k=0;k<3;k++) D[i+k]+=(ink[k]*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
+      if(tone>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)), r=r0/(L+1); D[i]=a*(1-tone)+tone*Math.min(255,skin[0]*s*(.8+.2*r/1.26))*dim; D[i+1]=b*(1-tone)+tone*Math.min(255,skin[1]*s)*dim; D[i+2]=c*(1-tone)+tone*Math.min(255,skin[2]*s)*dim; } }
+    else if(P===2) cloth(i,pants,Math.min(1.15,D[i+2]/156),30);
+    else if(P===3) cloth(i,hat,Math.min(1.2,D[i+2]/172),34);
+    else if(P===5&&bald){ const s=Math.pow((100+(D[i]+D[i+1]+D[i+2])/6)/132,.8); D[i]=Math.min(255,skin[0]*s)*dim; D[i+1]=Math.min(255,skin[1]*s)*dim; D[i+2]=Math.min(255,skin[2]*s)*dim; }
+    else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
+    else { if(P===6) GL[p]=1; D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; }
+  }
+  if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
+  if(BD) for(let p=0,i=0;p<N;p++,i+=4){ const ba=BD[i+3]; if(!ba) continue; const P=(PD[i]+8)>>4; if(P===6||P===3||P===1&&false) continue; const a=ba/255, na=a+D[i+3]/255*(1-a); for(let c=0;c<3;c++) D[i+c]=(BD[i+c]*dim*a+D[i+c]*(D[i+3]/255)*(1-a))/na; D[i+3]=na*255; }
+  /* reshape */
+  const x0=G.bx0, x1=G.bx1, W2=Math.ceil((x1-x0)*q), O=new ImageData(W2,h), od=O.data, O2=new ImageData(W2,h), o2=O2.data, F=A.arms.data, FW=A.arms.width, fi=M.fr.indexOf(fr.src), fox=(fi%M.cols)*M.fw, foy=((fi/M.cols)|0)*M.fh, fs=M.fs*q, ka=G.ax/(1+G.ax), useA=Math.abs(ka)>.004;
+  for(let y=0;y<h;y++){ const R0=G.row(by+(y+.5)/q), c=(R0.c-bx)*q, r=R0.r*q, K=R0.K, kr=K*r, fy0=y/fs, fyi=Math.min(M.fh-2,fy0|0), fyf=fy0-fyi;
+    for(let x=0;x<W2;x++){ const d=x+.5+(x0-bx)*q-c, a=Math.abs(d); let sx=c+(a<=kr?d/K:Math.sign(d)*(a-kr+r))-.5, sy=y; if(sx<=-1||sx>=w) continue;
+      if(useA){ const u=Math.max(0,sx)/fs, ui=Math.min(M.fw-2,u|0), uf=u-ui, j=((foy+fyi)*FW+fox+ui)*4, j2=j+FW*4; const vx=(F[j]*(1-uf)+F[j+4]*uf)*(1-fyf)+(F[j2]*(1-uf)+F[j2+4]*uf)*fyf-128, vy=(F[j+1]*(1-uf)+F[j+5]*uf)*(1-fyf)+(F[j2+1]*(1-uf)+F[j2+5]*uf)*fyf-128; if(vx>1||vx<-1||vy>1||vy<-1){ sx-=vx/3*ka*q; sy-=vy/3*ka*q; } }
+      const xi=Math.floor(sx), yi=Math.floor(sy), ux=sx-xi, uy=sy-yi; let r1=0,g_=0,b_=0,a_=0,gl=0;
+      for(let k=0;k<4;k++){ const X=xi+(k&1), Y=yi+(k>>1); if(X<0||Y<0||X>=w||Y>=h) continue; const wt=((k&1)?ux:1-ux)*((k>>1)?uy:1-uy); if(wt<.001) continue; const p=Y*w+X, i=p*4, wa=wt*D[i+3]; r1+=D[i]*wa; g_+=D[i+1]*wa; b_+=D[i+2]*wa; a_+=wa; if(GL[p]) gl+=wa; }
+      if(a_<1) continue; const i=(y*W2+x)*4; od[i]=o2[i]=r1/a_; od[i+1]=o2[i+1]=g_/a_; od[i+2]=o2[i+2]=b_/a_; od[i+3]=a_; if(gl>0) o2[i+3]=gl; } }
+  T3=reuse(T3,W2,h); T3.getContext('2d').putImageData(O,0,0); T4=reuse(T4,W2,h); T4.getContext('2d').putImageData(O2,0,0);
+  /* put together: the game's picture is the film mirrored */
+  g.save(); g.translate(fx,fy); g.scale(-out,out); g.translate(-FOOT[0],-FOOT[1]); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; const B=G.bat;
+  const bat=()=>{ if(!B||!R.bat) return; const n=B.blur>.05?7:1; for(let i=0;i<n;i++){ g.save(); g.globalAlpha=n===1?1:1/(i+1); g.translate(B.hx,B.hy); g.rotate(B.ang+(n===1?0:(i/(n-1)-.5)*B.blur)); g.translate(-Math.hypot(B.hx-B.kx,B.hy-B.ky),0); if(o.hand==='R') g.scale(1,-1); g.drawImage(R.bat,0,-B.w/2,B.L,B.w); g.restore(); } g.globalAlpha=1; };
+  if(B&&B.behind) bat(); g.drawImage(T3,x0,by,W2/q,h/q); if(B&&!B.behind){ bat(); g.drawImage(T4,x0,by,W2/q,h/q); } g.restore(); }
+
+async function prep(o,user,dim){ const sh=COLORS[o.shirt], lum=(sh[0]*.3+sh[1]*.59+sh[2]*.11); return { shirt:sh, pants:COLORS[o.pants], hat:COLORS[o.hat], skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:lum>150?[24,26,36]:[246,246,244], dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
+function frames(o){ const L=A.M.fr.map(src=>{ const fr=Object.assign({},src); fr.src=src; fr.G=geom(fr,o); return fr; }); for(let i=0;i<L.length;i++){ const G=L[i].G; let pad=3; const b=L[i].b; for(let y=b[1];y<b[1]+b[3];y+=16){ const R=G.row(y); pad=Math.max(pad,(R.K-1)*R.r+4); } pad+=Math.max(0,G.ax)*34; G.bx0=Math.floor(b[0]-pad); G.bx1=Math.ceil(b[0]+b[2]+pad); G.x0=Math.min(G.x0,G.bx0); G.x1=Math.max(G.x1,G.bx1);
+    if(G.bat){ G.bat.blur=0; const p=L[i-1]&&L[i-1].G.bat, n=L[i+1]&&L[i+1].G.bat, f=L[i].f; if(f>=56&&f<=73){ const df=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; }; const v=[]; if(p) v.push(Math.abs(df(p.ang,G.bat.ang))); if(n) v.push(Math.abs(df(G.bat.ang,n.ang))); G.bat.blur=Math.min(.16,(v.length?Math.min(...v):0)*.3); } } } return L; }
+
+/* One picture sheet of the whole swing: {canvas, meta:[[x,y,w,h,ox,oy]...]}. opt: {user, scale (1 = game size), dim, step(ms per slice), progress, dead()} */
+async function bake(o0,opt){ opt=opt||{}; const o=norm(o0); await load(); const R=await prep(o,opt.user,opt.dim||1), k=opt.scale||1, out=PX*o.h/BASE_H*k, q=out<.6?.5:1, L=frames(o), MW=opt.maxW||4000; let x=0,y=0,rh=0; const cells=L.map(fr=>{ const G=fr.G, w=Math.ceil((G.x1-G.x0)*out)+2, h=Math.ceil((G.y1-G.y0)*out)+2; if(x+w>MW){ x=0; y+=rh+2; rh=0; } const c={x,y,w,h,fx:Math.round((G.x1-FOOT[0])*out)+1,fy:Math.round((FOOT[1]-G.y0)*out)+1}; x+=w+2; rh=Math.max(rh,h); return c; });
+  const S=mk(MW,y+rh), g=S.getContext('2d'); let t=performance.now(); for(let i=0;i<L.length;i++){ const c=cells[i]; g.save(); g.beginPath(); g.rect(c.x,c.y,c.w,c.h); g.clip(); paint(g,L[i],o,R,c.x+c.fx,c.y+c.fy,out,q); g.restore(); if(performance.now()-t>(opt.step||24)){ if(opt.progress) opt.progress((i+1)/L.length); await new Promise(r=>setTimeout(r,0)); if(opt.dead&&opt.dead()) return null; t=performance.now(); } }
+  T1=T2=T3=T4=null; return {canvas:S, meta:cells.map(c=>[c.x,c.y,c.w,c.h,-c.fx,-c.fy]), n:L.length, scale:k}; }
+/* One still for the builder: draws frame f (film number) with his feet at (fx,fy) */
+async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0); await load(); const R=await prep(o,user,1), L=frames(o), fr=L.find(q=>q.f===f)||L[0], out=PX*o.h/BASE_H*k; g.save(); if(flip){ g.translate(2*fx,0); g.scale(-1,1); } paint(g,fr,o,R,fx,fy,out,out<.45?.5:1); g.restore(); }
+
+/* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
+const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, TIMING, KEY:'mine' };
+})();
