@@ -271,7 +271,7 @@ let lobbyEvents = {}, lobbyPeople = {}; const emptySince = {};
 let amOwner = false;
 function enterLobby() {
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
-  isOwner().then(v => { amOwner = v; drawLobby(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
+  isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
@@ -2345,11 +2345,14 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
 /* pure 2026-12-22 (DW): Perfect Swing in Hit Now, moderators only while it is tested. Ticked = his own hitter, no wind, practice pitches; the rules are in js/pure-swing.js.
    Build My Hitter opens by itself only the first time; after that the button changes him. The hitter is kept with the user (users/<uid>/timing/myhit) and in this browser. */
 if (!$('prPure')) { const d = document.createElement('div'); d.className = 'hide'; d.innerHTML = '<div id="prPureRow"><input type="checkbox" id="prPure"><button id="prPureB"></button><div id="prPureNote"></div></div>'; document.body.appendChild(d); }   /* a browser holding the page from before Perfect Swing */
-const pureOK = () => { try { if (parent !== window && /dws-swing/.test(parent.location.pathname)) return false; } catch (e) { } return !!(amMod() && window.MyHitter); };
+const onDws = () => { try { return parent !== window && /dws-swing/.test(parent.location.pathname); } catch (e) { return false; } };   /* DW's Swing test page: it has its own swing rules */
+const pureOK = () => { if (onDws()) return false; return !!(amMod() && window.MyHitter); };
 function myHitter() { let h = null; try { h = JSON.parse((myR.tm || {}).myhit || 'null'); } catch (e) { } if (!h) try { const l = JSON.parse(LS('sbMyHitter') || 'null'); if (l && me && l.uid === me.uid) h = l; } catch (e) { } return h; }
 /* pureDraw does nothing until Hit Now has been opened once; its window draws itself then */
+const pureLate = () => { try { if ($('mPrac') && !$('mPrac').classList.contains('hide') && !isTg($('prPark').value) && ($('prPureRow').classList.contains('hide') && !$('prPureDws'))) pureRow(); } catch (e) { } };   /* Hit Now opened before the moderator list came in */
 const pureOn = () => pureOK() && $('prPure').checked;
-function pureRow() { const ok = pureOK(); show('prPureRow', ok); $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
+function pureRow() { const ok = pureOK(); show('prPureRow', ok);
+  { let n = $('prPureDws'); if (!n && onDws() && amMod()) { n = document.createElement('div'); n.id = 'prPureDws'; n.style.cssText = 'margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px'; n.innerHTML = '<b style="color:#6dff8a">Perfect Swing is not on this page.</b> This is the swing test page, which has its own swing rules. <a href="/lobby/" target="_top" style="color:#ffd13a" title="Opens the regular lobby, where Hit Now has the Perfect Swing box">Open the regular lobby</a>'; $('prPureRow').after(n); } }   /* DW 2026-12-22 looked for it here twice */ $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
 const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, b650: 3, evil: 3 };   /* how lively each ball is */
 /* DW 12-22: Perfect Swing never offers a ball worse than the field's own */
 function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = on && (BCARRY[o.value] ?? 9) < lo; o.hidden = o.disabled = bad; }); const c = $('prBall').selectedOptions[0]; if (on && (!c || c.disabled)) $('prBall').value = d; }
@@ -2624,7 +2627,7 @@ async function eloCatchUp() {
 let MODS = {}, BANS = {}, MUTES = {}, modOn = false;
 function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch(): these stay on when the lobby re-enters (unwatchAll) */
   const watch = (r, fn) => onValue(r, fn, () => { });
-  watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); });
+  watch(ref(db, 'mods'), s => { MODS = s.val() || {}; drawLobby(); pureLate(); });
   watch(ref(db, 'bans'), s => { BANS = s.val() || {}; if (BANS[me.uid]) bannedScreen(); });
   watch(ref(db, 'mutes'), s => { MUTES = s.val() || {}; });
   watch(ref(db, 'siteConfig/stats'), s => { SITE0 = s.val() || null; sitePick(); });
@@ -3241,7 +3244,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 418, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 419, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
