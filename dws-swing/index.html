@@ -10,7 +10,7 @@ import { initializeApp } from '../lobby/fb/firebase-app.js';
 import { getAuth, onAuthStateChanged, connectAuthEmulator } from '../lobby/fb/firebase-auth.js';
 import { getDatabase, ref, get, set, connectDatabaseEmulator } from '../lobby/fb/firebase-database.js';
 import { FIREBASE_CONFIG } from '../lobby/config.js?v=119';
-const V = '4', WHO = ['dw', 'ww', 'dw2', 'dirtgoerdt'], L = document.getElementById('L'), m = document.getElementById('m');
+const V = '5', WHO = ['dw', 'ww', 'dw2', 'dirtgoerdt'], L = document.getElementById('L'), m = document.getElementById('m');
 let hideT = 0; const say = (t, ms) => { m.textContent = t; m.style.opacity = 1; clearTimeout(hideT); if (ms) hideT = setTimeout(() => { m.style.opacity = 0; }, ms); };
 const app = initializeApp(FIREBASE_CONFIG), auth = getAuth(app), db = getDatabase(app);
 const emu = new URLSearchParams(location.search).get('emu'); if (emu) { connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); connectDatabaseEmulator(db, emu, 9000); }
