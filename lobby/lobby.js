@@ -1878,7 +1878,7 @@ function finalPlaces(d, st) {
          The rest are placed by how late they went out (the later their last game, the better); players out in the same wave share a place. */
       const last = {}; (cp.m || []).forEach((m, i) => { if (m.bye || m.w == null) return; const wv = m.wv != null ? m.wv : i; [m.A, m.B].forEach(u => { if (u && u !== CP.BYE && !String(u).startsWith('~')) last[u] = Math.max(last[u] ?? -1, wv); }); });
       const rest = Object.keys(last).filter(u => out[u] == null).sort((a, b) => last[b] - last[a]);
-      let p = Math.max(0, ...Object.values(out)) + 1, i = 0;
+      let p = Math.max(1, ...Object.values(out)) + 1, i = 0;   /* DW 12-22: 1st is only ever the bracket's champion. With the final not decided yet, the finalist who played last (WW) was put 1st */
       while (i < rest.length) { let j = i; while (j < rest.length && last[rest[j]] === last[rest[i]]) j++; for (let k = i; k < j; k++) out[rest[k]] = p; p += j - i; i = j; }
     } catch (e) { } }
   else { let p = 1; const plan = st.plan || [];
@@ -3318,7 +3318,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 427, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 428, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3630,7 +3630,10 @@ setInterval(() => { try {
   if (st.mac && once('mac')) brSay(champMe ? 'lg_mac_you' : 'lg_mac');
   if (st.cutBy && !st.cp && st.cutBy.i >= 2 && once('cutby' + st.cutBy.r) && Date.now() - brEv.at > 3000) brSay('lg_tie_next');   /* DW 12-21 */
   if (ev.status === 'done' && st.tieBy && !st.cp && once('tieby') && Date.now() - brEv.at > 3000) brSay('lg_tie_next');   /* DW 12-21 */
-  if (ev.status === 'done' && once('done') && Date.now() - brEv.at > 3000) { brSay(champMe && !st.mac ? 'lg_champ' : 'lg_over'); try { champFireworks(d, st); } catch (e) { } }
+  /* DW 12-22: "it showed WW as winner with the fireworks but he finished 2nd": right after a turn the event says done up to a second before its
+     results arrive (evSnap), so wait for the saved champion. After 15 s without one, only 'derby over' is said. */
+  if (ev.status === 'done') { S.doneAt = S.doneAt || Date.now(); const ok = st.status === 'done' && st.champ != null;
+    if ((ok || Date.now() - S.doneAt > 15000) && once('done') && Date.now() - brEv.at > 3000) { brSay(ok && champMe && !st.mac ? 'lg_champ' : 'lg_over'); try { if (ok) champFireworks(d, st); } catch (e) { } } }
 } catch (e) { } }, 1000);
 
 /* ---------- DW 2026-12-18: "For the official 9 pm eastern tournaments that I host can you make it so I can talk to everyone in the lobby?" + "just me".
