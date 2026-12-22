@@ -41,7 +41,7 @@
       return o; }catch(e){ console.warn('dws',e); return r; } };
   D.best=best;
   /* cut switch: Del (or the keypad's Del), the old Cut button, a controller's cut button */
-  D.toggle=function(){ D.cut=!D.cut; draw(); };
+  D.toggle=function(){ D.cut=!D.cut; draw(); if(D.box) D.box(); };
   const sk0=swingKey; swingKey=function(t){ if(t==='cut'){ if(!D.lastT || performance.now()-D.lastT>250){ D.lastT=performance.now(); D.toggle(); } return; } return sk0.apply(this,arguments); };
   /* the derby's key filter (index.html "dbkeys") runs first and swallows Del with stopImmediatePropagation, so catch it there */
   const isDel=e=>e.code==='Delete'||e.code==='NumpadDecimal', sip=Event.prototype.stopImmediatePropagation;
@@ -65,6 +65,14 @@
   const ct=document.getElementById('ctBox'); if(ct){ const put=()=>{ const c=D.cur; if(!c || ct.querySelector('.dws') || !ct.firstChild) return; const v=vd[c.v], e=document.createElement('div'); e.className='dws'; e.style.cssText='font-size:22px;line-height:1.1;margin-top:3px;color:'+v[1]; e.textContent=v[0]; const n=document.createElement('div'); n.className='l'; n.textContent=c.k+' on '+(c.v2==='M'?'a ':'an ')+LN[c.v2]+' pitch'; e.appendChild(n);
     const h=document.createElement('div'); h.className='l'; h.textContent={L:'LOW',M:'MEDIUM',H:'HIGH'}[c.ht]+' pitch ('+c.p.toFixed(1)+' ft)'; e.appendChild(h);   /* DW 12-22: pitch height, and always the ms (the game says "Right on time" within 15) */
     const m=ct.querySelector('.m'), a=Math.abs(c.d); if(m) m.textContent=a+' ms'+(c.d<0?' early':c.d>0?' late':''); ct.appendChild(e); }; new MutationObserver(put).observe(ct,{childList:true}); }
+  /* temporary test box (DW 12-22): this session's right / wrong / bad swings, right %, home run %, average ms off */
+  const bx=document.createElement('div'); bx.id='dwsBox'; bx.style.cssText="position:absolute;left:10px;top:46px;z-index:60;pointer-events:none;background:rgba(8,14,22,.88);border:2px solid #ffd13a;border-radius:9px;padding:6px 12px 7px;color:#fff;font:700 clamp(11px,1.15vw,17px)/1.32 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap"; (document.getElementById('stage')||document.body).appendChild(bx);
+  let bxH=''; const box=()=>{ const L=D.log, n=L.length, c=v=>L.filter(e=>e.v===v).length, pc=x=>n?Math.round(100*x/n)+'%':'-', hr=L.filter(e=>e.r==='H').length, row=(a,b,col)=>'<div style="display:flex;justify-content:space-between;gap:16px"><span>'+a+'</span><b style="color:'+(col||'#fff')+'">'+b+'</b></div>';
+    const h='<div style="color:#ffd13a;letter-spacing:.06em">TEST STATS \u00b7 '+n+' swing'+(n===1?'':'s')+'</div>'+row('Right swings',c(0),vd[0][1])+row('Wrong swings',c(1),vd[1][1])+row('Bad swings',c(2),vd[2][1])+row('Right swing %',pc(c(0)))+row('Home run %',pc(hr)+(n?' ('+hr+')':''))+row('Average ms off',n?Math.round(L.reduce((a,e)=>a+Math.abs(e.d),0)/n):'-');
+    const ph=document.documentElement.classList.contains('phoneUI');   /* phones: upper right, off the swing keys, with the cut light inside it */
+    tag.style.display=ph?'none':''; if(ph){ bx.style.left='auto'; bx.style.right='8px'; bx.style.top='70px'; bx.style.padding='3px 9px 4px'; bx.style.lineHeight='1.2'; }
+    const H=h+(ph?'<div style="text-align:center;border-radius:5px;margin-top:2px;background:'+(D.cut?'#c8281e">CUT ON (+20 ft, -15%)':'#14283f">DW\'S SWING \u00b7 CUT OFF')+'</div>':'');
+    if(H!==bxH){ bxH=H; bx.innerHTML=H; } }; D.box=box; box(); setInterval(box,500);
   D.out=function(){ const p=me(); return {n:D.log.length, tk:p?(p.tkAll|0):0, hr:D.log.filter(e=>e.r==='H').length, park:String(localStorage.getItem('sbPracPark')||''), wind:String(localStorage.getItem('sbPracWind')||'')+' '+String(localStorage.getItem('sbPracMph')||''), ball:String(localStorage.getItem('sbPracBall')||''), hit:p?p.name:'', hand:(()=>{ try{ return HAND(); }catch(e){ return 0; } })(),
     s:D.log.map(e=>[e.k,e.d,e.l,e.p,e.c,e.r,e.ev,e.la,e.sp,e.ft,'RWB'[e.v]].join(',')).join(';')}; };
 })();
