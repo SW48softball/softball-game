@@ -128,7 +128,7 @@
 
   /* Brodie, after the distance call if he is still on it (never cuts it, never in a Timed derby); once per homer, not again in a replay. The hit view waits for him. */
   function dogCall(t){ try{ const B=window.__BR; if(!B || !B.active() || cur.dogSaid || (window.__DBX&&window.__DBX.timed&&window.__DBX.timed())) return; cur.dogSaid=true; const w=B.busy()?clamp((B.endsAt-performance.now())/1000,0,3):0;
-    B.play(['dog_got'],{text:'The dog got that one!', prot:true}); if(plan.keep0!=null) cur.critUntil=t+Math.max(SHOW,w+1.9); }catch(e){} }
+    B.play(['dog_got_it'],{text:'The dog got that one!', prot:true}); if(plan.keep0!=null) cur.critUntil=t+Math.max(SHOW,w+1.9); }catch(e){} }
 
   /* two quick woofs: a rough voice that drops in pitch through a throat filter, with a breath of noise */
   let nb=null;
@@ -141,7 +141,7 @@
   /* called by the 3D park (js/field3d.js): once when it is built, before every field-view frame, and before a batter-screen picture is made */
   const set=()=>{ on=want(); try{ if(on && ready && !K) build(); }catch(e){ console.error('hillkids',e); ready=false; K=null; } if(K && K.grp.visible!==on){ K.grp.visible=on; if(on){ home(); draw(); } } };
   window.__hkBuild=function(){ ready=true; set(); };
-  const clip=()=>{ try{ const B=window.__BR; if(on && B && B.addKeys && !B.buf.dog_got){ B.addKeys(['dog_got']); B.preload(['dog_got']); } }catch(e){} };   /* loaded ahead, between pitches */
+  const clip=()=>{ try{ const B=window.__BR; if(on && B && B.addKeys && !B.buf.dog_got_it){ B.addKeys(['dog_got_it']); B.preload(['dog_got_it']); } }catch(e){} };   /* loaded ahead, between pitches */
   /* a game kept open between turns can become (or stop being) the championship matchup: looked at once a second, never while a ball is in the air */
   (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ if(ready && want()!==on && !(window.__F3X&&window.__F3X.flight)) set(); if(on && ready) clip(); },1000);
   window.__hkTick=function(now){ if(!K || !on) return; const fl=X.flight; wall=now/1000;
