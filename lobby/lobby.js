@@ -9,9 +9,9 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=482';
+import { OPTS } from './options.js?v=483';
 import * as CP from './compass.js?v=11';
-import { BATS } from './bats.js?v=3';
+import { BATS } from './bats.js?v=4';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -2319,7 +2319,7 @@ function drawDraft(d, isHost, players) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
-import { SK } from './stance_keys.js?v=10';
+import { SK } from './stance_keys.js?v=11';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
@@ -2666,8 +2666,9 @@ async function resSave(d, st, cfg, ev) {
 const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
 function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-const WP_MIN = 5, WP_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, 5 or more events.</div>';
-const AVG_MIN = 10, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Average home run distance, 10 or more home runs.</div>';
+/* DW 2026-12-21 (DNGRZ's suggestions): 20+ events for Win % and 100+ home runs for Average distance. Official has far fewer events (nobody had 20 yet), so its Win % stays at 5 for now. */
+const WP_MIN = { derby: 20, off: 5 }, WP_NOTE = K => '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, ' + WP_MIN[K] + ' or more events.</div>';
+const AVG_MIN = 100, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Average home run distance, ' + AVG_MIN + ' or more home runs.</div>';
 async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial leaders, each with top 10 wins, home runs and rating */
   let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
   /* DW 2026-12-16: opens on Unofficial, except from 9 PM to midnight Eastern (the official nightly derby) when it opens on Official */
@@ -2695,10 +2696,10 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
   const LONG = {}; for (const [, r] of RR) for (const [u, x] of Object.entries(r.rows || {})) { if (!(x.lg > 0)) continue; if (!LONG[u] || x.lg > LONG[u].lg) LONG[u] = { lg: x.lg, n: x.n, h: x.lh || '', w: x.lw || '', pk: r.pk || '', ev: r.name || '' }; }
   const lgTable = N => { const top = Object.entries(LONG).sort((a, b) => b[1].lg - a[1].lg).slice(0, N);
     return '<h3 class="cond ldT" data-k="lg" title="Click for the top 100" style="margin:14px 0 4px;cursor:pointer">Longest home run <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><thead><tr><th></th><th class="n">Distance</th><th>Player</th><th>Hitter used</th><th>Wind</th><th>Field</th></tr></thead><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td class="n"><b>' + t.lg + ' ft</b></td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n || '?') + '</span></td><td>' + esc(t.h || '–') + '</td><td>' + esc(t.w || '–') + '</td><td class="muted" title="' + esc(t.ev) + '">' + esc(t.pk || '–') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
-  for (const [, t] of all) t.wp = t.e4 >= WP_MIN ? Math.round(t.w / t.e4 * 1000) / 10 : 0;   /* DW 12-19: win % = wins / events with 4+ players */
+  for (const [, t] of all) t.wp = t.e4 >= WP_MIN[K] ? Math.round(t.w / t.e4 * 1000) / 10 : 0;   /* DW 12-19: win % = wins / events with 4+ players */
   for (const [u, t] of all) { const q = T2[u]; t.ad = q && q.hr >= AVG_MIN ? Math.round(q.hd / q.hr) : 0; t.adn = q ? q.hr : 0; }
   const table = (rows, key, lab, N = 10) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, N);
-    return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n) + '</span></td><td class="n"><b>' + t[key] + (key === 'ad' ? ' ft' : key === 'wp' ? '%' : '') + '</b></td><td class="n muted">' + (key === 'ad' ? t.adn + ' HR' : key === 'wp' ? t.w + ' of ' + t.e4 + ' won' : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+    return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td style="overflow-wrap:anywhere"><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + esc(t.n) + '</span></td><td class="n" style="white-space:nowrap"><b>' + t[key] + (key === 'ad' ? ' ft' : key === 'wp' ? '%' : '') + '</b></td><td class="n muted" style="white-space:nowrap">' + (key === 'ad' ? t.adn + ' HR' : key === 'wp' ? t.w + ' of ' + t.e4 : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   const rateHtml = async N => { let rate = '<div class="muted">Nobody yet.</div>';
   try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(N))); const rows = []; s.forEach(x => { const v = x.val() || {}; if (v.elo && v.elo[K] && v.elo[K].r != null && v.name) rows.push({ u: x.key, n: v.name, r: v.elo[K].r, e: v.elo[K].n | 0 }); });
     rows.sort((a, b) => b.r - a.r); if (rows.length) rate = '<table><tbody>' + rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n muted">' + x.e + ' event' + (x.e === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>'; } catch (e) { }
@@ -2707,8 +2708,8 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
   const LAB = { wp: 'Win %', w: 'Most wins (events with 4+ players)', hr: 'Most home runs', ad: 'Average distance', r: 'Top rating' };
   const hook = () => document.querySelectorAll('#mLead .ldT').forEach(h => h.onclick = async () => { const k = h.dataset.k, box = h.closest('.ldGrid');   /* DW 2026-12-16: click a title for its top 100 */
     const body = k === 'r' ? '<h3 class="cond" style="margin:10px 0 4px">Top rating</h3>' + await rateHtml(100) : k === 'lg' ? lgTable(100) : table(all, k, LAB[k], 100);
-    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
-  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
+    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE(K) : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
+  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE(K) + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
   if (K === 'derby') { $('mLeadB').outerHTML = '<h2 class="cond" style="color:var(--gold)">Unofficial leaders (HR Derby events, all season)</h2>' + grid +
       '<div class="muted" style="font-size:12px;margin-top:6px">HR Derby events with 2 or more players. Practice events don\'t count. Everyone\'s rating starts at 1,500.</div>'; hook(); return; }
   const off = RR.filter(([, r]) => r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -3060,7 +3061,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 385, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 389, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3088,6 +3089,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Trees come alive:</b> hit a tree and sometimes birds fly out squawking (about 1 in 10) or a squirrel drops out (about 1 in 20).</li>' +
     '<li><b>Daily Challenge:</b> if a reload or update cut off your shot before the first pitch, you can start it again.</li>' +
     '<li><b>Macenko Challenge</b> now works when the host is on a phone (it used to bounce back).</li>' +
+    '<li><b>Leaders</b> (thanks DNGRZ!): <b>Average distance</b> now takes 100 or more home runs, and unofficial <b>Win %</b> takes 20 or more events (Official stays at 5 for now).</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 20</h2>' +
     '<div><b>📅 Daily Challenge:</b> one shot a day! Everyone gets the same field, wind, hitter and pitches (twice the usual pitches). Hit the pulsing <b>Daily Challenge</b> button next to Hit Now. Brodie tells you your place when you finish, and the <b>Leaders</b> box shows today\'s top scores and the <b>best average finish</b>.</div>' +
@@ -3854,4 +3856,41 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
     draw(); };
   const wire = () => { const b = document.getElementById('crowdTgl'); if (!b) return setTimeout(wire, 300); b.onclick = e => { flip(); e.currentTarget.blur(); }; draw(); };
   wire(); window.addEventListener('storage', e => { if (e.key === 'sbVol') draw(); });
+})();
+
+/* 12-21 (Bcourty28's suggestion, DW OK'd): "Sound & view" box, works on phones. Volume sliders write the game's own
+   localStorage sbVol (same as the game's top-bar sliders, which phones don't show); ball trail (sbTrail) and camera
+   (sbFollowCam) are what the game reads when a turn loads. Changes also reach a game that is open right now. */
+(function () {
+  const rd = () => { try { return JSON.parse(localStorage.getItem('sbVol') || '{}') || {}; } catch (e) { return {}; } };
+  const DEF = { master: 0.5, music: 0, crowd: 1, ann: 1, fx: 1 };
+  const val = (v, k) => { const x = +v[k]; return v[k] != null && isFinite(x) ? Math.max(0, Math.min(1, x)) : DEF[k]; };
+  const gw = () => { try { const g = document.getElementById('game'); return g && g.contentWindow; } catch (e) { return null; } };
+  const ROWS = [['master', '🔊 All sound'], ['ann', '🎙 Announcer (Brodie)'], ['crowd', '👥 Crowd'], ['music', '🎵 Music'], ['fx', '⚾ Bat and ball sounds']];
+  function open() {
+    let m = document.getElementById('mSnd');
+    if (!m) { m = document.createElement('div'); m.id = 'mSnd'; m.className = 'modal hide'; document.body.appendChild(m);
+      m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }); }
+    const v = rd(), cam = (() => { try { return localStorage.getItem('sbFollowCam') || '0'; } catch (e) { return '0'; } })(),
+      tr = (() => { try { return localStorage.getItem('sbTrail') === '1'; } catch (e) { return false; } })();
+    m.innerHTML = '<div class="card" style="width:min(460px,100%)"><h2 class="cond" style="margin:0 0 8px">🎚 Sound &amp; view</h2>'
+      + '<div class="muted" style="font-size:13px;margin-bottom:8px">Saved on this device for every turn. Works on phones too.</div>'
+      + ROWS.map(([k, l]) => '<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><label for="snd_' + k + '" style="flex:0 0 46%">' + l + '</label><input type="range" id="snd_' + k + '" data-k="' + k + '" min="0" max="100" step="5" value="' + Math.round(val(v, k) * 100) + '" style="flex:1"><span id="sndv_' + k + '" style="width:40px;text-align:right">' + Math.round(val(v, k) * 100) + '%</span></div>').join('')
+      + '<h3 class="cond" style="margin:14px 0 4px">On a computer</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Phones show the batter screen only, so these two are for computers.</div>'
+      + '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="sndTrail" style="width:auto;flex:0 0 auto;margin:0"' + (tr ? ' checked' : '') + '><span style="flex:1">Ball trail (a line behind the ball in the field view)</span></label>'
+      + '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><label for="sndCam">Field camera on a hit</label><select id="sndCam"><option value="0">Stays home</option><option value="1">Follows the ball</option><option value="zoom">Zooms on the ball</option></select></div>'
+      + '<div style="text-align:right;margin-top:12px"><button id="sndDone" class="go">Done</button></div></div>';
+    m.querySelector('#sndCam').value = cam === '1' || cam === 'zoom' ? cam : '0';
+    m.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { const k = r.dataset.k, x = (+r.value) / 100, v2 = rd(); v2[k] = x; if (k === 'crowd') delete v2.crowdWas;
+      try { localStorage.setItem('sbVol', JSON.stringify(v2)); } catch (e) { } document.getElementById('sndv_' + k).textContent = r.value + '%';
+      try { const w = gw(); if (w && w.__VOL) { w.__VOL[k] = x; if (w.__sndRefresh) w.__sndRefresh(); } } catch (e) { }
+      const cb = document.getElementById('crowdTgl'); if (cb) { const on = rd().crowd == null || +rd().crowd > 0; cb.textContent = (on ? '🔊' : '🔇') + ' Crowd: ' + (on ? 'On' : 'Off'); } });
+    m.querySelector('#sndTrail').onchange = e => { const on = e.target.checked; try { localStorage.setItem('sbTrail', on ? '1' : '0'); } catch (x) { }
+      try { const w = gw(); if (w && w.FIELD3D && w.FIELD3D.setTrail) w.FIELD3D.setTrail(on); } catch (x) { } };
+    m.querySelector('#sndCam').onchange = e => { try { localStorage.setItem('sbFollowCam', e.target.value); } catch (x) { } };
+    m.querySelector('#sndDone').onclick = () => m.classList.add('hide');
+    m.classList.remove('hide');
+  }
+  const wire = () => { const b = document.getElementById('sndBtn'); if (!b) return setTimeout(wire, 300); b.onclick = e => { open(); e.currentTarget.blur(); }; };
+  wire(); window.__sndBox = open;
 })();
