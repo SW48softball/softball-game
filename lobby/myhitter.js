@@ -3,7 +3,7 @@
    MyHitter.open({user, build, first}) -> the saved build, or null when he backs out. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure). */
 (function () {
   window.__PURE_BASE = '../';
-  const V = '3', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const V = '4', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let lib = null; const load = () => lib || (lib = new Promise((ok, no) => { if (window.PureHitter) return ok(PureHitter); window.__PURE_V = V; const s = document.createElement('script'); s.src = '../js/pure-hitter.js?v=' + V; s.onload = () => ok(window.PureHitter); s.onerror = () => { lib = null; no(new Error('pure-hitter.js')); }; document.head.appendChild(s); }));
   let teams = null; const loadTeams = () => teams || (teams = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'teamcolors.js?v=' + V; s.onload = () => ok(window.__TEAMCOL || []); s.onerror = () => { teams = null; no(new Error('teamcolors.js')); }; document.head.appendChild(s); }));
   /* the uniform maker's own way of dressing a team (preset in js/salary-cap.js) */
@@ -41,7 +41,7 @@
         + (np ? '<label class="uc"><span>Width</span><input type="range" id="mhPw" min="0.5" max="2.5" step="0.1" value="' + u.pipeW + '" title="How wide the piping is"></label>' + cIn('p0', np > 2 ? 'Middle and outside' : np > 1 ? 'Middle' : 'Color', u.pipes[0], 'Piping color') + (np > 1 ? cIn('p1', np > 2 ? 'Between' : 'Outside', u.pipes[1], 'Second piping color') : '') : '') + '</div>'; }
     function setU(k, c) { c = c.toUpperCase(); if (k === 'p0' || k === 'p1') o.uni.pipes[+k[1]] = c; else o.uni[k] = c; }
     function panel() { const top = Rr.scrollTop; Rr.innerHTML = '<div style="color:#93a3b8;margin-top:8px">These are looks only. They never change how far you hit it.</div>'
-      + '<h3 class="cond">Body</h3><label>Bats</label>' + seg('hand', ['Righty', 'Lefty'], 'Bats', i => 'RL'[i])
+      + '<h3 class="cond">Body</h3><label>Hitter: two different swings</label>' + seg('body', ['Hitter 1', 'Hitter 2'], 'Swing', i => i + 1) + '<label>Bats</label>' + seg('hand', ['Righty', 'Lefty'], 'Bats', i => 'RL'[i])
       + '<label for="mhH">Height: <span class="val" id="mhHv">' + ft(o.h) + '</span></label><input type="range" id="mhH" min="' + P.LIM.hMin + '" max="' + P.LIM.hMax + '" value="' + o.h + '" title="His height, 5 foot 4 to 6 foot 10">'
       + '<label for="mhL">Weight: <span class="val" id="mhLv">' + o.lb + ' lb</span></label><input type="range" id="mhL" min="' + P.LIM.lbMin + '" max="' + P.LIM.lbMax + '" step="5" value="' + o.lb + '" title="His weight, 140 to 340 pounds">'
       + '<label>Muscles</label>' + seg('mus', P.MUSCLES, 'Arms and shoulders', i => i)
@@ -50,7 +50,7 @@
       + '<div class="two"><div><label>Name on the back</label>' + seg('name', [user || 'Username', 'No name'], 'Back of the jersey', i => i === 0) + '</div><div><label for="mhN">Number</label><select id="mhN" title="Jersey number: pick 0 to 99, or no number"><option value="">No number</option>' + Array.from({ length: 100 }, (_, i) => '<option' + (o.num === String(i) ? ' selected' : '') + '>' + i + '</option>').join('') + '</select></div></div>'
       + '<h3 class="cond">Bat</h3><label for="mhBr">Real bats: pick a brand</label><select id="mhBr" title="Bat brand">' + P.BATS.map(b => '<option value="' + esc(b[0]) + '"' + (b[0] === brand ? ' selected' : '') + '>' + esc(b[0]) + ' (' + b[1].length + ')</option>').join('') + '</select><div class="sg" data-k="bat" style="margin-top:8px">' + (P.BATS.find(b => b[0] === brand) || P.BATS[0])[1].map(([n, f, k]) => { const v = k || brand + ' ' + n; return '<button class="bt' + (o.bat === v ? ' on' : '') + '" data-v="' + esc(v) + '" title="Bat: ' + esc(brand + ' ' + n) + '"><img alt="" src="../players/pure/bats/' + f + '.webp?v=' + V + '">' + esc(n) + '</button>'; }).join('') + '</div><label>Plain bats</label>' + sws('bat', P.PLAIN, 'Plain bat');
       Rr.scrollTop = top;
-      Rr.querySelectorAll('.sg button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.k, v = b.dataset.v; o[k] = k === 'mus' ? +v : k === 'name' ? v === 'true' : v; panel(); k === 'name' ? back() : draw(); });
+      Rr.querySelectorAll('.sg button').forEach(b => b.onclick = () => { const k = b.parentElement.dataset.k, v = b.dataset.v; o[k] = k === 'mus' || k === 'body' ? +v : k === 'name' ? v === 'true' : v; panel(); k === 'name' ? back() : draw(); });
       q('#mhTeam').onchange = e => { const v = e.target.value; o.uni = P.norm({ ...o, uni: v ? preset(TC, v) : { ...o.uni, team: null } }).uni; panel(); draw(); };
       Rr.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { setU(b.dataset.uc, b.dataset.c); panel(); draw(); });
       Rr.querySelectorAll('[data-u]').forEach(i => { i.oninput = () => { setU(i.dataset.u, i.value); draw(); }; i.onchange = () => { setU(i.dataset.u, i.value); panel(); draw(); }; });
