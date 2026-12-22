@@ -1214,15 +1214,26 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
   let st0 = cur.data.state || {}; { const em = /e(\d+)_(\d+)$/.exec(String(round)); if (em) st0 = { ...st0, tb: { level: +em[2], big: ((st0.eh || {})[em[1]] || {}).big || null, mids: [+em[1]] } }; }   /* earlyhit: an early hit-off plays like a hit-off */
   const isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
-  const was = (((cur.data.scores || {})[round] || {})[slot]) || null, base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.tl != null ? { tl: was.tl | 0 } : {}), ...(was.hl ? { hl: String(was.hl) } : {}) } : null;
+  const was = (((cur.data.scores || {})[round] || {})[slot]) || null; let base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.tl != null ? { tl: was.tl | 0 } : {}), ...(was.hl ? { hl: String(was.hl) } : {}) } : null;
   /* formats 2026-12-20: 10 Outs / Timed turns (never hit-offs or Macenko): the game ends the turn itself; a rejoined turn gets only the outs or time that are left */
+  const xtra = !!(((cur.data.config || {}).setup) || {}).extra, tg = isMac || SIM ? null : tgPrev(key, hitter), usedTk = tg ? Math.min(2, tg.tk) : 0;
+  if (tg && tg.tot.sw > 0 && tg.tot.sw >= ((base && base.sw) | 0)) { const l = hlOf(base).slice(0, tg.tot.hr); if (tg.ft && l.length < tg.tot.hr) l.push(tg.ft);
+    if (tg.tot.sw > ((base && base.sw) | 0)) { base = { ...tg.tot, ...(base && base.tl != null ? { tl: base.tl } : {}), ...(l.length ? { hl: l.join(',') } : {}) };
+      base.pts = Math.max(base.pts, (was && was.pts) | 0); base.hr = Math.max(base.hr, (was && was.hr) | 0);   /* the board never goes down (its rules refuse a lower count) */
+      const T0 = st0.tb || onAir ? null : turnOf(((cur.data || {}).config || {}).setup);
+      if (T0 && T0.o ? base.sw - base.hr >= T0.o : tg.over) {   /* the pitch in the air was his last one: the turn is over, nothing left to hit */
+        const row = fitRow({ ...base, done: true }); if (!row.mb) delete row.mb; dismissed = key;
+        set(ref(db, 'eventData/' + cur.eid + '/scores/' + round + '/' + slot), { ...row, name: me.name }).then(() => { LS('sbTurnG', null); LS('sbTurnB', null); }).catch(() => { dismissed = null; });
+        toast('Your last pitch counted before the page closed. Your round is finished.'); return; } } }
   const TR = (() => { const T = st0.tb || isMac || onAir ? null : turnOf(((cur.data || {}).config || {}).setup); if (!T) return null;
     return T.o ? { outs: Math.max(1, T.o - (base ? Math.max(0, (base.sw | 0) - (base.hr | 0)) : 0)) } : { timed: Math.max(5, base && base.tl != null ? base.tl : T.t) }; })();
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
+  LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
+  LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
-  { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
+  { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!base || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
   if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) upCall(key);
   const gateIt = !SIM && !isMac && !onAir && ((st0.round | 0) >= 1 || !!st0.tb);   /* startgate: every round after the first, hit-offs too */
   if (gateIt && !window.__lbMob) setTimeout(() => { if (playing && playing.key === key && !(gate && gate.key === key)) gateOn(key); }, 0);
@@ -1237,7 +1248,7 @@ function startPlay(key, hitter, pitches, round, slot) {
      began while his game was still wrapping up his round. The new turn went into that game, its round-end step then ran on the new turn and ended it
      at 0. A kept-open game is reused only once its last turn is really over; otherwise a fresh game loads. */
   const heldOver = w => { try { const s = w && w.__DB && w.__DB.st; return !s || !!s.over; } catch (e) { return false; } };
-  const hw0 = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && !bigTb && held.ws === windPart(st0.round) ? gameWin() : null, hw = hw0 && heldOver(hw0) ? hw0 : null;
+  const hw0 = held && held.eid === cur.eid && !SIM && !isMac && !onAir && !base && !tg && !bigTb && held.ws === windPart(st0.round) ? gameWin() : null, hw = hw0 && heldOver(hw0) ? hw0 : null;
   if (hw) { heldDrop(); preDrop();
     LS('sbDerbyTarget', null); applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, 0);
     rpSendStart(slot, key, hw);
@@ -1247,14 +1258,14 @@ function startPlay(key, hitter, pitches, round, slot) {
       $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; } }
   heldDrop();
   pitchSet(round, slot, pitches, 0);   /* the preloaded game is only good if it loaded this turn's pitches */
-  const usePre = !!(pre && pre.ps === LS('sbDbSet') && !SIM && !isMac && !onAir && !base && !bigTb && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
+  const usePre = !!(pre && pre.ps === LS('sbDbSet') && !SIM && !isMac && !onAir && !base && !tg && !bigTb && pre.eid === cur.eid && pre.sig === preSig(hitter, left, st0.round)); preDrop();
   if (usePre) { turnLS(); rpSendStart(slot, key, null); show('mRes', false); show('play'); stayOn(); stayMode(); if (!SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid); $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) : roundName(st0.plan || [], st0.round);
     $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>'; gateNow(); preHold(false); setTimeout(() => preHold(false), 300); focusGame(); return; }
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify(isMac ? [hitter, MAC] : [hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null);
   LS('sbDerbyState', null); LS('sbDerbySave1', null);
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
-  applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, base ? base.sw : 0); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
+  applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, (base ? base.sw : 0) + usedTk); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
   show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
@@ -1754,6 +1765,17 @@ function windRandom(st) {
 /* samepitch 2026-12-21 (DW: "Same pitches for everyone" was checked, but every player's game rolled its own): the round's shared pitches, the same for
    every player in the event. The counted ones come in each player's own order, so nobody can copy an earlier hitter; the ones after that (free takes,
    earned extra pitches) come in the same order for all. A rejoined turn starts after the pitches it already used. */
+/* turnguard 2026-12-22 (DW: "someone could exploit it as a cheat"): leaving or reloading mid-turn never gives a pitch back. The game keeps the turn and the pitch in
+   the air in sbTurnG (js/home-screen.js, same tgRes); here a reopened turn starts from that count when it is ahead of the board. sbTurnB = {k key, b score before this launch, n pitches given}. */
+const tgRes = (p, e) => { if(e.w){ p.wu=Math.max(p.wu|0,(e.wu|0)+1); return p; } p.pn=e.pn; p.pts=(p.pts|0)+(e.pts|0);
+    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; } }
+    else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
+    return p; };
+const tgSame = (x, y) => { const a = String(x || '').split('/'), b = String(y || '').split('/'); return x === y || (a.length === b.length && a.length > 3 && a.every((v, i) => i === 3 ? Math.abs((+v || 0) - (+b[3] || 0)) < 15000 : v === b[i])); };
+function tgPrev(key, hitter) { try { const g = JSON.parse(LS('sbTurnG') || 'null'), t = JSON.parse(LS('sbTurnB') || 'null'); if (!g || !t || !g.p || g.k !== t.k || !tgSame(t.k, key) || g.h !== hitter) return null;
+  const p = g.p, e = g.e, n0 = t.n | 0; if (e) { tgRes(p, e); if (t.x && e.hr && (p.sw | 0) >= n0 + (p.ext | 0)) p.ext = (p.ext | 0) + 1; }
+  const B = t.b || { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, mb: 0 }, tot = { pts: B.pts + (p.pts | 0), hr: B.hr + (p.hr | 0), sw: B.sw + (p.sw | 0), long: Math.max(B.long, p.long | 0), hd: B.hd + Math.round(p.hd || 0), mb: (B.mb | 0) + (p.mb | 0) };
+  return { p, tot, ft: (e && e.hr && e.ft) | 0, tk: p.tk | 0, wu: tot.sw > 0 ? 2 : p.wu | 0, over: !t.l && (p.sw | 0) >= n0 + (p.ext | 0) }; } catch (e) { return null; } }
 function pitchSet(round, slot, pitches, done) {
   const st = ((cur && cur.data && cur.data.config) || {}).setup || {}; if (!cur || st.same === false || st.seed) { LS('sbDbSet', null); return; }
   const long = /^\d+$/.test(String(round)) && turnOf(st), B = long ? 10 : Math.max(1, pitches | 0), n = long ? 60 : B + 12, k = cur.eid + '|' + round + '|';
@@ -2991,7 +3013,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '176';
+const PTV = '177';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3959,6 +3981,8 @@ async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave w
     if (ex && (ex.done || (ex.sw | 0) > 0 || (ex.hr | 0) > 0)) { toast('You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.'); dcLoad(true); return; }
     if (!ex) await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
   catch (e) { toast('Could not start the Daily Challenge' + (/permission/i.test(String(e)) ? ' (the new database rules are not published yet).' : '.')); return; }
+  { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = tgPrev(k, P.hitter); if (tg) delete tg.p.ord;   /* turnguard: a reload during the first pitch doesn't give it back */
+    LS('sbTurnG', null); LS('sbTurnC', tg ? JSON.stringify({ k, p: tg.p }) : null); LS('sbTurnB', JSON.stringify({ k, b: null, n: P.pitches })); }
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }); LS('sbDbDist', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([P.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);

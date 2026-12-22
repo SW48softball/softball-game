@@ -76,13 +76,13 @@
     if (!swPre && ((T.base && (T.base.sw | 0)) || swMore(window, now))) { swPre = ''; try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k && o.id !== swId) swPre = o.s || ''; } catch (e) { } }
     const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s, id: swId })); } catch (e) { } }
     return s; }
-  let hlP = null;
+  let hlP = null, lastRaw = null;
   /* DW 2026-12-22: each home run's distance, for ties. The game counts the homer first and adds its feet 0.3 s later, so feet are matched when they arrive
      (before, one homer was saved as 0 and the next as two added together: 987). n = homers with feet matched. Same code in lobby.js. */
   const hlAdd = (H, row) => { const hr = row.hr | 0, hd = row.hd | 0, k = hr - H.n, d = hd - H.hd;
     if (k > 0 && d > 0) { for (let i = 0; i < k; i++) H.l.push(Math.round(d / k)); H.n = hr; H.hd = hd; }
     if (H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); };
-  function post(row) {
+  function post(row) { lastRaw = row;
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
     const B = T.base, tl = row.tl; if (B) { const mb = (B.mb | 0) + (row.mb | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (tl != null) row.tl = tl; }
     if (!T.daily) hlAdd(hlP || (hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? (B.hl ? String(B.hl).split(',').map(Number).filter(x => x > 0) : (B.long | 0) ? [B.long | 0] : []).slice(0, B.hr | 0) : [] }), row);
@@ -95,7 +95,7 @@
     return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }))
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
-  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? Promise.resolve(post({ ...lastRow, done: false })).then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
+  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
