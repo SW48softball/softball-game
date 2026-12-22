@@ -491,8 +491,8 @@ tr.me td{background:rgba(255,210,63,.07)}
   <h2 class="cond" style="font-size:28px">⚾ Hit Now</h2>
   <div class="muted" style="margin-bottom:10px">Practice one hitter as long as you want, or play a whole derby by yourself, hitting for every hitter you tick. Nothing is saved and no ratings change. Click <b>✕ Close game</b> (or Exit) when you are done.</div>
   <div><label for="prType">Type</label><select id="prType" title="Practice one hitter, or play a whole derby by yourself, hitting for every hitter"><option value="prac">Practice, one hitter (endless pitches)</option><option value="rounds">Derby by myself: Rounds (top hitters move on)</option><option value="bracket">Derby by myself: Bracket (head to head)</option><option value="compass">Derby by myself: Compass bracket (everyone keeps hitting)</option></select></div>
-  <div id="prPureRow" class="hide" style="margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label for="prPure" style="display:flex;gap:9px;align-items:center;margin:0;cursor:pointer;color:#6dff8a;font-size:18px;font-weight:700;flex:1" title="A home run only when you pick the right swing and hit it within 34 ms. No wind."><input type="checkbox" id="prPure" style="width:22px;height:22px;min-width:0;margin:0;flex:none"><span>Pure Swing</span></label><button id="prPureB" title="Pick his size, muscles, hair, beard, uniform and bat">Build My Hitter</button></div>
-    <div id="prPureNote" class="muted hide" style="margin-top:4px">You hit with your own hitter and there is no wind. It's a home run only when you pick the right swing (7 inside, 8 middle, 9 outside; lefties the other way around) and your timing is within 39 ms. Your Pure Swing stats are kept; click your ratings at the top of the lobby to see them.</div></div>
+  <div id="prPureRow" class="hide" style="margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label for="prPure" style="display:flex;gap:9px;align-items:center;margin:0;cursor:pointer;color:#6dff8a;font-size:18px;font-weight:700;flex:1" title="A home run only when you pick the right swing and hit it within 39 ms. No wind."><input type="checkbox" id="prPure" style="width:22px;height:22px;min-width:0;margin:0;flex:none"><span>Perfect Swing</span></label><button id="prPureB" title="Pick his size, muscles, hair, beard, uniform and bat">Build My Hitter</button></div>
+    <div id="prPureNote" class="muted hide" style="margin-top:4px">You hit with your own hitter and there is no wind. It's a home run only when you pick the right swing (7 inside, 8 middle, 9 outside; lefties the other way around) for the right strike location (inside, middle, outside) and your timing is within 39 ms. Your Perfect Swing stats are kept; click your ratings at the top of the lobby to see them.</div></div>
   <div id="prOneRow" style="margin-top:8px"><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
   <div id="prMultiRow" class="hide" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label for="prN">Pitches per hitter</label><select id="prN"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div><button id="prClear" style="padding:4px 10px;font-size:13px">Clear all</button></div>
     <label style="margin-top:6px">Hitters (you hit for every ticked hitter)</label><div class="teams" id="prTeams" style="max-height:38vh;overflow:auto"></div></div>
@@ -544,7 +544,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=2"></script><script src="tips.js?v=5"></script>
+<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=4"></script><script src="tips.js?v=5"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -560,8 +560,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 409</div>
-<script src="../js/brphrases.js?v=4"></script><script src="../js/padnav.js?v=1"></script><script type="module" src="lobby.js?v=409"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 413</div>
+<script src="../js/brphrases.js?v=4"></script><script src="../js/padnav.js?v=1"></script><script type="module" src="lobby.js?v=413"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
