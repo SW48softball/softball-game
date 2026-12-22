@@ -316,7 +316,7 @@ function placeFielders(){ const ff=window.__fielderFeed; if(!NIGHT || !ff || !ff
   // DW (smoothness): fielders are drawn straight onto this picture from the 3D park's sprite list (no copying pictures out of the 3D view)
   const kx=1920/ff.W, ky=1080/ff.H, aff=(q,w,h)=>ctx.transform((q.a[0]-q.o[0])*kx/w,(q.a[1]-q.o[1])*ky/w,(q.b[0]-q.o[0])*kx/h,(q.b[1]-q.o[1])*ky/h,q.o[0]*kx,q.o[1]*ky);
   try{ for(const q of ff.shadows){ ctx.save(); aff(q,q.img.width,q.img.height); ctx.drawImage(q.img,0,0); ctx.restore(); }
-    if(ff.gl && ff.gl.canvas.width>1){ ctx.drawImage(ff.gl.canvas, ff.gl.x*kx, ff.gl.y*ky, ff.gl.w*kx, ff.gl.h*ky); }   /* the 3D players, drawn by the park from this camera */
+    if(ff.gl && !ff.gl.off && ff.gl.canvas.width>1){ ctx.drawImage(ff.gl.canvas, ff.gl.x*kx, ff.gl.y*ky, ff.gl.w*kx, ff.gl.h*ky); }   /* the 3D players, drawn by the park from this camera */
     for(const q of ff.sprites){ ctx.save(); aff(q,q.sw,q.sh); ctx.drawImage(fTint(q.img),q.sx,q.sy,q.sw,q.sh,0,0,q.sw,q.sh); ctx.restore(); } }catch(e){} }
 function placeFlag(){ const ff=window.__flagFeed, el=ff&&ff.canvas;
   if(FLAG_STILL){ ctx.drawImage(FLAG_STILL.c, FLAG_STILL.x, FLAG_STILL.y, FLAG_STILL.w, FLAG_STILL.h); return; }
@@ -898,7 +898,7 @@ function swingKey(type){
     if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
+  if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); if(performance.now()-swingAt>40) batterSwingStart=swingAt;   /* lagswing 2026-12-22: the press came through late, so the swing picture catches up to it */ }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
 }
 
 
@@ -1469,11 +1469,18 @@ function drawBallShadow(X,Y,Z){
   ctx.beginPath(); ctx.arc(0,0,r*1.05,0,Math.PI*2); ctx.fillStyle=`rgba(0,0,0,${fade})`; ctx.fill(); ctx.restore();
 }
 
+/* lagswing 2026-12-22 (Cody Johnson, iPhone): when the phone falls behind, the ball could land and be called a take before a press that was already
+   waiting got its turn, so the swing never counted. After a slow stretch the landing waits a moment (2 frames, 60 ms) for a waiting press, and a swing that reaches
+   the ball before it lands is always settled before the landing. Nothing changes while frames are on time. */
+function landNow(now){ if(swingAt!==null && !S.contactDone){ const due=swingAt+SWING_CONTACT_MS+SWING_LAG_MS; if(due<=now && due<ball.t0+ball.flight.T*1000){ resolveContact(due); if(!ball || ball.hit || ball.done) return false; } }
+  if(!S.swung && (ball.__lw || window.__slowAgo()<150)){ const n0=performance.now(); if(!ball.__lw){ ball.__lw=1; ball.__lt=n0; return false; } if(++ball.__lw<=2 || n0-ball.__lt<60) return false; }
+  return true; }
 function frame(ts){
   if(window.__pzSkip && window.__pzSkip('bat')){ requestAnimationFrame(frame); return; }   /* cleanup1 2026-12-14 */
   if(F3D.shownAt && performance.now()-F3D.shownAt>450){ meterFrame(performance.now()); requestAnimationFrame(frame); return; }   // DW (smoothness): the 3D view covers this screen, so give it the whole frame
+  window.__pitchAir=!!(ball && !ball.done && !ball.hit && performance.now()>=ball.t0);   /* phlag 2026-12-22: phones rest the fielders layer while the pitch is in the air */
   if(window.__XLITE){ const n0=performance.now(); if(n0-(frame.__xl||0)<29){   /* xlite 2026-12-18: draw 30 times a second, but the pitch landing and swing contact are still checked every frame (same timing as full graphics) */
-      try{ if(ball && !ball.hit && !ball.done && ball.holdT==null && (n0-ball.t0)/1000>=ball.flight.T){ ball.done=true; onLanded(); } }catch(e){}
+      try{ if(ball && !ball.hit && !ball.done && ball.holdT==null && (n0-ball.t0)/1000>=ball.flight.T && landNow(n0)){ ball.done=true; onLanded(); } }catch(e){}
       if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
       requestAnimationFrame(frame); return; }
     frame.__xl=n0; }
@@ -1551,9 +1558,9 @@ function frame(ts){
   if(ball){
     const t=(now-ball.t0)/1000;
     if(t>=0){
-      const f=ball.flight; ballPos = ball.hit ? null : f.at(ball.holdT!=null?Math.min(t,ball.holdT):t);
+      const f=ball.flight, land=t>=f.T && !ball.done && !ball.hit && ball.holdT==null && landNow(now); ballPos = ball.hit ? null : f.at(ball.holdT!=null?Math.min(t,ball.holdT):ball.__lw?Math.min(t,f.T):t);
       if(ballPos) drawBallShadow(ballPos.X,liftY(ballPos.Y,ballPos.u),ballPos.Z);
-      if(t>=f.T && !ball.done && !ball.hit && ball.holdT==null){ ball.done=true; onLanded(); }   /* DW 2026-11-22: lands even if the frame came late */
+      if(land){ ball.done=true; onLanded(); }   /* DW 2026-11-22: lands even if the frame came late */
     }
   }
   const ballBehindBatter = ballPos && ballPos.Z > BATTER_FEET.Z+0.6;
