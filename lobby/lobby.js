@@ -3879,3 +3879,40 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   const wire = () => { const b = document.getElementById('crowdTgl'); if (!b) return setTimeout(wire, 300); b.onclick = e => { flip(); e.currentTarget.blur(); }; draw(); };
   wire(); window.addEventListener('storage', e => { if (e.key === 'sbVol') draw(); });
 })();
+
+/* 12-21 (Bcourty28's suggestion, DW OK'd): "Sound & view" box, works on phones. Volume sliders write the game's own
+   localStorage sbVol (same as the game's top-bar sliders, which phones don't show); ball trail (sbTrail) and camera
+   (sbFollowCam) are what the game reads when a turn loads. Changes also reach a game that is open right now. */
+(function () {
+  const rd = () => { try { return JSON.parse(localStorage.getItem('sbVol') || '{}') || {}; } catch (e) { return {}; } };
+  const DEF = { master: 0.5, music: 0, crowd: 1, ann: 1, fx: 1 };
+  const val = (v, k) => { const x = +v[k]; return v[k] != null && isFinite(x) ? Math.max(0, Math.min(1, x)) : DEF[k]; };
+  const gw = () => { try { const g = document.getElementById('game'); return g && g.contentWindow; } catch (e) { return null; } };
+  const ROWS = [['master', '🔊 All sound'], ['ann', '🎙 Announcer (Brodie)'], ['crowd', '👥 Crowd'], ['music', '🎵 Music'], ['fx', '⚾ Bat and ball sounds']];
+  function open() {
+    let m = document.getElementById('mSnd');
+    if (!m) { m = document.createElement('div'); m.id = 'mSnd'; m.className = 'modal hide'; document.body.appendChild(m);
+      m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }); }
+    const v = rd(), cam = (() => { try { return localStorage.getItem('sbFollowCam') || '0'; } catch (e) { return '0'; } })(),
+      tr = (() => { try { return localStorage.getItem('sbTrail') === '1'; } catch (e) { return false; } })();
+    m.innerHTML = '<div class="card" style="width:min(460px,100%)"><h2 class="cond" style="margin:0 0 8px">🎚 Sound &amp; view</h2>'
+      + '<div class="muted" style="font-size:13px;margin-bottom:8px">Saved on this device for every turn. Works on phones too.</div>'
+      + ROWS.map(([k, l]) => '<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><label for="snd_' + k + '" style="flex:0 0 46%">' + l + '</label><input type="range" id="snd_' + k + '" data-k="' + k + '" min="0" max="100" step="5" value="' + Math.round(val(v, k) * 100) + '" style="flex:1"><span id="sndv_' + k + '" style="width:40px;text-align:right">' + Math.round(val(v, k) * 100) + '%</span></div>').join('')
+      + '<h3 class="cond" style="margin:14px 0 4px">On a computer</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Phones show the batter screen only, so these two are for computers.</div>'
+      + '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="sndTrail" style="width:auto;flex:0 0 auto;margin:0"' + (tr ? ' checked' : '') + '><span style="flex:1">Ball trail (a line behind the ball in the field view)</span></label>'
+      + '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><label for="sndCam">Field camera on a hit</label><select id="sndCam"><option value="0">Stays home</option><option value="1">Follows the ball</option><option value="zoom">Zooms on the ball</option></select></div>'
+      + '<div style="text-align:right;margin-top:12px"><button id="sndDone" class="go">Done</button></div></div>';
+    m.querySelector('#sndCam').value = cam === '1' || cam === 'zoom' ? cam : '0';
+    m.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { const k = r.dataset.k, x = (+r.value) / 100, v2 = rd(); v2[k] = x; if (k === 'crowd') delete v2.crowdWas;
+      try { localStorage.setItem('sbVol', JSON.stringify(v2)); } catch (e) { } document.getElementById('sndv_' + k).textContent = r.value + '%';
+      try { const w = gw(); if (w && w.__VOL) { w.__VOL[k] = x; if (w.__sndRefresh) w.__sndRefresh(); } } catch (e) { }
+      const cb = document.getElementById('crowdTgl'); if (cb) { const on = rd().crowd == null || +rd().crowd > 0; cb.textContent = (on ? '🔊' : '🔇') + ' Crowd: ' + (on ? 'On' : 'Off'); } });
+    m.querySelector('#sndTrail').onchange = e => { const on = e.target.checked; try { localStorage.setItem('sbTrail', on ? '1' : '0'); } catch (x) { }
+      try { const w = gw(); if (w && w.FIELD3D && w.FIELD3D.setTrail) w.FIELD3D.setTrail(on); } catch (x) { } };
+    m.querySelector('#sndCam').onchange = e => { try { localStorage.setItem('sbFollowCam', e.target.value); } catch (x) { } };
+    m.querySelector('#sndDone').onclick = () => m.classList.add('hide');
+    m.classList.remove('hide');
+  }
+  const wire = () => { const b = document.getElementById('sndBtn'); if (!b) return setTimeout(wire, 300); b.onclick = e => { open(); e.currentTarget.blur(); }; };
+  wire(); window.__sndBox = open;
+})();
