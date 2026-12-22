@@ -6287,7 +6287,11 @@ async function cinSigns(T){ await teamBansReady(); const logo=T.logo&&T.logo.ima
     const lh=Hc-p*0.9, lw=lh*logo.width/logo.height, tx=p*0.8+lw+p*0.4, tw=Wc-tx-p*0.8; g.drawImage(logo,p*0.8,p*0.45,lw,lh); ctFit(g,'MID-AMERICA',tx+tw/2,Hc*0.33,tw,Hc*0.36,'900','#12213f'); ctFit(g,'BALLYARD',tx+tw/2,Hc*0.69,tw,Hc*0.40,'900','#c8102e'); });
   for(const [a,n] of [[-43.4,300],[-22.5,305],[5.6,320],[22.5,305],[43.4,300]]) cinSign(a,7,4.6,3.9,(g,Wc,Hc,p)=>{ g.fillStyle='#12213f'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#b5a36a'; g.lineWidth=p*0.2; g.strokeRect(p*0.2,p*0.2,Wc-p*0.4,Hc-p*0.4); ctFit(g,String(n),Wc/2,Hc*0.54,Wc*0.84,Hc*0.78,'bold','#ffffff'); }); }
 /* fence posts and a top rail like the picture's dark chain link */
-function cinPosts(){ const mat=new THREE.MeshLambertMaterial({color:0x23282a}), H=fenceH(0), g=new THREE.CylinderGeometry(0.14,0.14,H,6), n=58, I=new THREE.InstancedMesh(g,mat,n+1), M=new THREE.Matrix4(); for(let i=0;i<=n;i++){ const a=-45+90*i/n, [x,y]=f65P(a,fenceR(a)+0.15), p=W(x,y,H/2); I.setMatrixAt(i,M.makeTranslation(p.x,p.y,p.z)); } scene.add(I); }
+function cinPosts(){ const mat=new THREE.MeshLambertMaterial({color:0x23282a}), H=fenceH(0), g=new THREE.CylinderGeometry(0.14,0.14,H,6), n=58, I=new THREE.InstancedMesh(g,mat,n+1), M=new THREE.Matrix4(); for(let i=0;i<=n;i++){ const a=-45+90*i/n, [x,y]=f65P(a,fenceR(a)+0.15), p=W(x,y,H/2); I.setMatrixAt(i,M.makeTranslation(p.x,p.y,p.z)); } scene.add(I);
+  // the fence goes on in foul ground: posts every 10 ft and a rail along the top
+  const run=(L,h)=>{ const P=[]; for(let k=1;k<L.length;k++){ const [x0,y0]=L[k-1], [x1,y1]=L[k], d=Math.hypot(x1-x0,y1-y0), m=Math.max(1,Math.round(d/10)); for(let i=k>1?1:0;i<=m;i++) P.push(W(x0+(x1-x0)*i/m,y0+(y1-y0)*i/m,h/2)); const A=W(x0,y0,h), B=W(x1,y1,h), r=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,d,6),mat); r.position.copy(A).add(B).multiplyScalar(0.5); r.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize()); scene.add(r); }
+    const J=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.14,h,6),mat,P.length); P.forEach((p,i)=>J.setMatrixAt(i,M.makeTranslation(p.x,p.y,p.z))); scene.add(J); };
+  run([...WALLS.left,...WALLS.back,...WALLS.right],4); for(const side of [WALLS.left[0],WALLS.right[WALLS.right.length-1]]){ const s=Math.sign(side[0]), p=POLE_D(s)/Math.SQRT2; run([[s*p,p],side],H); } }
 /* the shade under the trees in right */
 function cinShade(){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(513); g.clearRect(0,0,1024,512);
   for(let k=0;k<900;k++){ const x=r()*1024, y=60+r()*400, q=8+r()*34; g.fillStyle=`rgba(14,26,12,${0.10+r()*0.22})`; g.beginPath(); g.ellipse(x,y,q*1.6,q*0.7,r()*3,0,Math.PI*2); g.fill(); }
@@ -6309,7 +6313,7 @@ async function cinBuild(){ const T=await cinMedia();
   /* the cottonwoods in right, left to right as they stand in the picture */
   const F=0.128; for(const [k,a,off,f,fl] of [['t0',10.9,44,F],['t1',18.4,56,F],['t2',25,46,F],['t3',30.6,60,F],['t4',34.8,48,F],['t5',40.4,54,F],['t1',14.4,82,F*0.86,1],['t3',21.6,84,F*0.9,1],['t5',28,86,F*0.86,1],['t0',36.6,84,F*0.95,1],['t2',47.5,52,F,1],['t4',53.5,60,F],['t0',59,66,F,1]]) cinTree(T,k,a,off,f,fl);
   /* the big tree by the left field pole, and three single trees out in front of the tree line */
-  cinTree(T,'big',-42.4,34,0.080); cinTree(T,'big',-54,58,0.074,1); cinTree(T,'m0',-15.5,104,0.105); cinTree(T,'m2',4.6,96,0.105); cinTree(T,'m1',-27,100,0.10,1);
+  cinTree(T,'big',-42.4,34,0.080); cinTree(T,'big',-54,58,0.074,1); cinTree(T,'big',-65,96,0.078); cinTree(T,'m0',-15.5,104,0.105); cinTree(T,'m2',4.6,96,0.105); cinTree(T,'m1',-27,100,0.10,1);
   const glow=PARK.day?null:makeGlow(); cinLight(-24.4,8,76,glow); cinLight(24.8,27,78,glow);   // the right one stands behind the scoreboard
   FOD.board=Object.assign({},FOD.board,{a:23.3,off:13,h0:10.5}); fodScoreboard();
   await cinSigns(T); cinPosts(); sspChainMat().opacity=0.6;   // the picture's chain link is easy to see through
