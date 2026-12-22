@@ -1,7 +1,7 @@
 /* dwslowpitch.com: the same cards as the lobby's banner spot (DW 12-21).
    They come live from siteConfig/cards, the list DW keeps in the lobby's 🛡 Moderators panel > 📣 Lobby cards,
    so a card he adds, turns off or dates there shows here too. Google ad cards are skipped (the website has its own ad spots).
-   The card shown first changes every day at midnight Eastern; the < > arrows and the small cards show the rest.
+   The newest card leads the day it is added, then the first card changes every day at midnight Eastern; the < > arrows and the small cards show the rest.
    If the database can't be reached, the cards saved below show instead. */
 const $c = id => document.getElementById(id);
 const escC = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,16 +18,18 @@ const SAVED = [   /* the lobby's cards on Dec 21 2026 */
   { t: 'iPhone users', src: LOBBY + 'pics/iphone_users.webp', link: 'https://www.youtube.com/watch?v=BLQcQwFaLw8', type: 'img', at: 7 }];
 
 const TZC = 'America/New_York';
-const etDay = () => { const P = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZC, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).forEach(x => P[x.type] = +x.value); return P; };
+const etDay = (d = new Date()) => { const P = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZC, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(d).forEach(x => P[x.type] = +x.value); return P; };
 const dayKey = P => P.year + '-' + String(P.month).padStart(2, '0') + '-' + String(P.day).padStart(2, '0');
 const dayNum = P => Math.round(Date.UTC(P.year, P.month - 1, P.day) / 864e5);
 
 let ALL = SAVED, shown = 0, today = dayKey(etDay());
-/* same rules as the lobby: on, inside its from/to dates (Eastern), oldest first; plus no ads and nothing we can't draw */
+/* same rules as the lobby: on, inside its from/to dates (Eastern), newest first (DW 12-22); plus no ads and nothing we can't draw */
 function active() {
   return ALL.filter(c => c && c.on !== false && c.type !== 'ad' && (!c.from || c.from <= today) && (!c.to || c.to >= today) && (c.type === 'yt' ? ytId(c.src) : c.type === 'img' && okUrl(c.src)))
-    .sort((a, b) => (a.at || 0) - (b.at || 0));
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
+/* DW 12-22: the newest card leads on the day it is added; each day after that the next newest leads, then around again */
+const firstOf = A => Math.max(0, dayNum(etDay()) - dayNum(etDay(new Date(A[0].at || 0)))) % A.length;
 const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim();
 /* where a click goes: YouTube cards and YouTube links open the video, #report / #suggest live in the lobby, a plain picture opens the lobby */
 function linkOf(c) {
@@ -41,7 +43,7 @@ const tipOf = c => { const lk = String(c.link || '').trim(); return lk === '#rep
 function drawCards() {
   const A = active(), box = $c('dayCards'); if (!box) return;
   if (!A.length) { box.hidden = true; return; } box.hidden = false;
-  const first = dayNum(etDay()) % A.length, k = (((first + shown) % A.length) + A.length) % A.length, c = A[k];
+  const first = firstOf(A), k = (((first + shown) % A.length) + A.length) % A.length, c = A[k];
   const ext = !linkOf(c).startsWith(LOBBY);
   $c('dcMain').innerHTML = '<a href="' + escC(linkOf(c)) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' title="' + escC(tipOf(c)) + '">' +
     '<img src="' + escC(pic(c)) + '" alt="' + escC(c.t || 'Lobby card') + '">' + (c.type === 'yt' ? '<span class="dcPlay">▶ ' + escC(c.t || 'Watch') + '</span>' : '') + '</a>';
@@ -52,7 +54,7 @@ function drawCards() {
 }
 $c('dcPrev').addEventListener('click', () => { shown--; drawCards(); });
 $c('dcNext').addEventListener('click', () => { shown++; drawCards(); });
-$c('dcDots').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const A = active(); shown = +b.dataset.i - dayNum(etDay()) % A.length; drawCards(); });
+$c('dcDots').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const A = active(); shown = +b.dataset.i - firstOf(A); drawCards(); });
 /* a new day while the page is open: back to the new card of the day */
 setInterval(() => { const t = dayKey(etDay()); if (t !== today) { today = t; shown = 0; drawCards(); } }, 60e3);
 drawCards();

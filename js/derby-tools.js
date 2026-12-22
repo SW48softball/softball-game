@@ -116,7 +116,9 @@ try{
   var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}';
   document.head.appendChild(st);
   var el=document.createElement('div'); el.id='ctBox'; (document.getElementById('stage')||document.body).appendChild(el);
-  function place(){ try{ if(localStorage.getItem('sbXY_ctBox')) return; }catch(e){} try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv'); if(sg0&&kk){ var kb=kk.getBoundingClientRect(), S0=sg0.getBoundingClientRect(); if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
+  function place(){ try{ if(localStorage.getItem('sbXY_ctBox')) return; }catch(e){} try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
+    if(sg0&&window.__PURE&&__PURE.corner&&!document.documentElement.classList.contains('phoneUI')){ var pq=document.getElementById('pureBox'), z=__PURE.corner(), S1=sg0.getBoundingClientRect(), zt=pq&&pq.__onPad&&pq.offsetHeight?pq.getBoundingClientRect().top-8:z.y; el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(z.x-S1.left)+'px'; el.style.bottom=Math.round(S1.bottom-zt)+'px'; return; }   /* sides 12-22: above the Perfect Swing stats, lower left */
+    if(sg0&&kk){ var kb=kk.getBoundingClientRect(), S0=sg0.getBoundingClientRect(); if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
     if(k){ var b=k.getBoundingClientRect(); if(b.width>0 && getComputedStyle(k).display!=='none' && b.left>R.left+R.width/2 && b.top<R.top+260) r=Math.max(14, vr-b.left+12); } el.style.right=(R.right-vr+r)+'px'; }catch(e){} }
   /* ctvis 2026-12-17 (DW: no ms box in lobby derbies): if the box ends up out of view or under something (a moved swing pad, a saved spot
      from another window size), put it back in a spot that is on screen: lower left of the picture, then upper left. */
@@ -745,15 +747,17 @@ try{
    /* bio list: the in-game hitter line becomes the Hitting rating below */
    card.querySelectorAll('.top dt').forEach(function(dt){ if(/In-game hitter/.test(dt.textContent)){ var dd=dt.nextElementSibling; dt.remove(); if(dd) dd.remove(); } });
    card.querySelectorAll('.top label').forEach(function(l){ if(/^Glove colour/.test(l.textContent)) l.remove(); });
-   var AB=Number(bf.AB)||0, H=Number(bf.H)||0, HR=Number(bf.HR)||0, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
+   var SL=typeof softLine==='function'?softLine(b):null, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
    var h='<h3>Home Run Derby ratings</h3><div class="abil">'
-     +bar('Power',ab.Power,'How hard he hits it: exit speed and distance')
+     +bar('Power, baseball fields',window.__fieldPower(b,false),'How hard he hits it (exit speed and distance) at baseball fields: Champ Stadium, the big league parks and the rest')
+     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance) at softball fields: Deaconess, Las Vegas, Softball World')
      +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
      +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
-     +'<div class="note">Derby power = 70% Power + 30% Hitting, blended 40/60 with his baseball-field HR rate.</div>';
-   if(b.bf){ h+='<h3>Real 2023-2026 on baseball fields</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr><tr><td>Baseball fields</td><td>'+AB+'</td><td>'+H+'</td><td>'+(AB?f3(H/AB):'—')+'</td><td>'+HR+'</td><td>'+(AB?(Math.round(1000*HR/AB)/10)+'%':'—')+'</td></tr></table>'
-     +'<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
-   else h+='<div class="note">No baseball-field line for him yet.</div>';
+     +'<div class="note">Each power rating = 70% Power + 30% Hitting, blended 40/60 with real home runs per at-bat on that kind of field'+(SL&&Number(SL.AB)>=1?'':' (no softball-field stats yet, so ratings only there)')+'.</div>';
+   var row=function(l,x){ var a=Number(x.AB)||0, hh=Number(x.H)||0, r=Number(x.HR)||0; return '<tr><td>'+l+'</td><td>'+a+'</td><td>'+hh+'</td><td>'+(a?f3(hh/a):'—')+'</td><td>'+r+'</td><td>'+(a?(Math.round(1000*r/a)/10)+'%':'—')+'</td></tr>'; };
+   if(b.bf||(SL&&SL.AB)) h+='<h3>Real stats by field</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr>'+(b.bf?row('Baseball fields, 2023-2026',b.bf):'')+(SL&&SL.AB?row('Softball fields, 2023-2026',SL):'')+'</table>';
+   if(b.bf){ h+='<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
+   else h+='<div class="note">No baseball-field stats yet.</div>';
    var d=document.createElement('div'); d.className='dbCardOnly'; d.innerHTML=h; top.after(d);
  }catch(e){ console.warn('dbcard',e); } return r; };
 })();
@@ -990,3 +994,14 @@ try{ (function(){
     window.__pbTurnN=(window.__pbTurnN|0)+1; }catch(e){} }
   if(window.__every) window.__every(tick,100); else setInterval(tick,100);
 })();
+/* ==== hudmin 2026-12-22 (DW) ==== */
+try{
+/* hudmin 2026-12-22 (DW): click the "HOME RUN DERBY" title to shrink the box to its title and points, click again to open it. Remembered per browser (sbHudMin). Dragging works as before. */
+(function(){ var K='sbHudMin', on=false, dn=null; try{ on=localStorage.getItem(K)==='1'; }catch(e){}
+  var st=document.createElement('style'); st.textContent='#derbyHud>h3{cursor:pointer}#derbyHud>h3::after{content:" \\25BE";font-size:.8em}#derbyHud:hover>h3{color:#ff7a85}#derbyHud.min>h3::after{content:" \\25B8"}#derbyHud.min{width:auto!important;min-width:170px}#derbyHud.min>*:not(h3):not(.dbPts){display:none!important}#derbyHud.min>.dbPts{margin:0}'; document.head.appendChild(st);
+  function set(){ var h=document.getElementById('derbyHud'); if(!h) return; if(h.classList.contains('min')!==on) h.classList.toggle('min',on); var t=h.querySelector('h3'), v=on?'Click to open the box. Drag to move it.':'Click to shrink the box. Drag to move it.'; if(t&&t.title!==v) t.title=v; }
+  addEventListener('pointerdown',function(e){ var t=e.target.closest&&e.target.closest('#derbyHud>h3'); dn=t&&!e.button?{x:e.clientX,y:e.clientY}:null; },true);
+  addEventListener('pointerup',function(e){ if(!dn) return; var m=Math.hypot(e.clientX-dn.x,e.clientY-dn.y); dn=null; if(m>5) return; on=!on; try{ localStorage.setItem(K,on?'1':'0'); }catch(_){} set(); setTimeout(function(){ try{ window.__dbPlace(document.getElementById('derbyHud')); }catch(_){} },0); },true);
+  __every(set,300); })();
+
+}catch(e){ console.error("[js/derby-tools.js hudmin]",e); }
