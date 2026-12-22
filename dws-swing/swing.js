@@ -8,7 +8,8 @@
    - Cut is a switch (Del), not a swing: 15 points off every %, about 20 ft more carry. */
 (function(){
   if(window.__DWS) return;
-  const D=window.__DWS={cut:false, log:[], T:window.__DWS_T||null};
+  const D=window.__DWS={EXTRA:false,   /* DW 12-22: Gap and Go Power (5) and cut are out of the test for now; true brings both back */
+    cut:false, log:[], T:window.__DWS_T||null};
   const LOC=w=>x=>x>w?'I':x<-w?'O':'M', HT=p=>p<8?'L':p>9?'H':'M';
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let ins=0, W=10.4/3;
@@ -41,16 +42,18 @@
       return o; }catch(e){ console.warn('dws',e); return r; } };
   D.best=best;
   /* cut switch: Del (or the keypad's Del), the old Cut button, a controller's cut button */
-  D.toggle=function(){ D.cut=!D.cut; draw(); if(D.box) D.box(); };
-  const sk0=swingKey; swingKey=function(t){ if(t==='cut'){ if(!D.lastT || performance.now()-D.lastT>250){ D.lastT=performance.now(); D.toggle(); } return; } return sk0.apply(this,arguments); };
+  D.toggle=function(){ if(!D.EXTRA) return; D.cut=!D.cut; draw(); if(D.box) D.box(); };
+  const sk0=swingKey; swingKey=function(t){ if(!D.EXTRA && (t==='cut'||t==='gap')) return; if(t==='cut'){ if(!D.lastT || performance.now()-D.lastT>250){ D.lastT=performance.now(); D.toggle(); } return; } return sk0.apply(this,arguments); };
   /* the derby's key filter (index.html "dbkeys") runs first and swallows Del with stopImmediatePropagation, so catch it there */
   const isDel=e=>e.code==='Delete'||e.code==='NumpadDecimal', sip=Event.prototype.stopImmediatePropagation;
   KeyboardEvent.prototype.stopImmediatePropagation=function(){ if(isDel(this) && this.type==='keydown' && !this.repeat && D.lastE!==this){ D.lastE=this; D.toggle(); } return sip.call(this); };
   addEventListener('keydown',e=>{ const c=e.code; if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')) return;
     if(isDel(e)){ e.preventDefault(); e.stopImmediatePropagation(); }
     else if((c==='Digit4'||c==='Numpad4') && e.isTrusted){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+  if(!D.EXTRA){ const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
+    const hide=()=>document.querySelectorAll('#touch button[data-key="4"],#touch button[data-key="5"]').forEach(b=>{ if(/^(Cut|Gap)/.test(b.textContent.trim())) b.style.setProperty('display','none','important'); }); hide(); setInterval(hide,700); }
   const tag=document.createElement('div'); tag.id='dwsTag'; tag.style.cssText="position:fixed;left:36%;bottom:10px;transform:translateX(-50%);z-index:70;pointer-events:none;padding:7px 16px;border-radius:9px;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.5)"; document.body.appendChild(tag);
-  function draw(){ tag.textContent=D.cut?"DW'S SWING \u00b7 CUT ON (+20 FT, -15%)":"DW'S SWING \u00b7 CUT OFF (DEL)"; tag.style.background=D.cut?'rgba(200,40,30,.95)':'rgba(20,40,66,.9)';
+  function draw(){ if(!D.EXTRA){ tag.textContent="DW'S SWING"; tag.style.background='rgba(20,40,66,.9)'; return; } tag.textContent=D.cut?"DW'S SWING \u00b7 CUT ON (+20 FT, -15%)":"DW'S SWING \u00b7 CUT OFF (DEL)"; tag.style.background=D.cut?'rgba(200,40,30,.95)':'rgba(20,40,66,.9)';
     document.querySelectorAll('[data-s="cut"]').forEach(b=>{ const v='<b>Del</b>Cut: '+(D.cut?'ON':'off'); if(b.innerHTML!==v){ b.innerHTML=v; b.title='Cut on or off: 15 points off every home run %, about 20 ft farther'; } }); document.querySelectorAll('#touch button[data-key="4"]').forEach(b=>{ if(b.closest('.kg,.row') && !/Stop/.test(b.textContent)){ const v=D.cut?'Cut ON':'Cut off'; if(b.textContent!==v) b.textContent=v; } }); }
   draw(); setInterval(draw,700);
   /* this practice stays out of the regular Hit Now totals; it is kept on its own (index.html saves out()) */
@@ -71,7 +74,7 @@
     const h='<div style="color:#ffd13a;letter-spacing:.06em">TEST STATS \u00b7 '+n+' swing'+(n===1?'':'s')+'</div>'+row('Right swings',c(0),vd[0][1])+row('Wrong swings',c(1),vd[1][1])+row('Bad swings',c(2),vd[2][1])+row('Right swing %',pc(c(0)))+row('Home run %',pc(hr)+(n?' ('+hr+')':''))+row('Average ms off',n?Math.round(L.reduce((a,e)=>a+Math.abs(e.d),0)/n):'-');
     const ph=document.documentElement.classList.contains('phoneUI');   /* phones: upper right, off the swing keys, with the cut light inside it */
     tag.style.display=ph?'none':''; if(ph){ bx.style.left='auto'; bx.style.right='8px'; bx.style.top='70px'; bx.style.padding='3px 9px 4px'; bx.style.lineHeight='1.2'; }
-    const H=h+(ph?'<div style="text-align:center;border-radius:5px;margin-top:2px;background:'+(D.cut?'#c8281e">CUT ON (+20 ft, -15%)':'#14283f">DW\'S SWING \u00b7 CUT OFF')+'</div>':'');
+    const H=h+(ph?'<div style="text-align:center;border-radius:5px;margin-top:2px;background:'+(D.cut?'#c8281e">CUT ON (+20 ft, -15%)':'#14283f">DW\'S SWING'+(D.EXTRA?' \u00b7 CUT OFF':''))+'</div>':'');
     if(H!==bxH){ bxH=H; bx.innerHTML=H; } }; D.box=box; box(); setInterval(box,500);
   D.out=function(){ const p=me(); return {n:D.log.length, tk:p?(p.tkAll|0):0, hr:D.log.filter(e=>e.r==='H').length, park:String(localStorage.getItem('sbPracPark')||''), wind:String(localStorage.getItem('sbPracWind')||'')+' '+String(localStorage.getItem('sbPracMph')||''), ball:String(localStorage.getItem('sbPracBall')||''), hit:p?p.name:'', hand:(()=>{ try{ return HAND(); }catch(e){ return 0; } })(),
     s:D.log.map(e=>[e.k,e.d,e.l,e.p,e.c,e.r,e.ev,e.la,e.sp,e.ft,'RWB'[e.v]].join(',')).join(';')}; };
