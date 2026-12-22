@@ -391,7 +391,10 @@ try{
       const y=kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
       let yy=y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel']){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
         if(x<q.right && x+w>q.left && yy<q.bottom && yy+h>q.top){ yy=(q.top-h-8>=r.top+4)?q.top-h-8:q.bottom+8; } }
-      el.style.left=Math.round(x)+'px'; el.style.top=Math.round(Math.max(0,yy))+'px'; }
+      let xx=x; if(kind==='swing' && window.__PURE && !document.documentElement.classList.contains('phoneUI')){   /* sides 2026-12-22 (DW): Perfect Swing: the pad sits right above the Home Run Derby box and moves with it when that box shrinks */
+        const o=document.getElementById('derbyHud'), q=o&&o.getBoundingClientRect(); if(q&&q.width){ xx=Math.min(q.left,innerWidth-w-8); yy=q.top-h-8; if(yy<r.top+4){ yy=q.bottom+8; if(yy+h>innerHeight-4){ xx=Math.max(8,q.left-w-8); yy=Math.min(q.bottom,innerHeight-8)-h; } } }
+        else { xx=Math.min(r.right,innerWidth)-w-14; yy=Math.min(r.bottom,innerHeight)-h-10; } }
+      el.style.left=Math.round(xx)+'px'; el.style.top=Math.round(Math.max(0,yy))+'px'; }
     side=sd; }
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
