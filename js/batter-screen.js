@@ -1368,7 +1368,7 @@ function finishPlay(res, bb){
     if(!shown || rule) ANN.say(annHit(res,bb,field), true); else S._foulOut=false; } curBatterPrev=null;
   { const el=$('lastHit'), what = res.hrOut?'Home run for out (over the limit)':res.hr?(res.eyeHit?'HR off the eye':'Home run'):res.outAt1st?'Out at 1st':res.safeAt1st?'Single':res.caught?'Caught, out':res.foul?'Foul ball':res.grd?'Ground-rule double':res.hr?(res.eyeHit?'HR off the eye':'Home run'):res.wall?(res.wallBounce?'Off the wall (bounce)':'Off the wall'):'In play';
     const call = PITCH_CALL && pendingResult&&pendingResult.result ? (pendingResult.result.isStrike?'Pitch was a strike':'Pitch was a ball') : '';   // DW: what it would have been if he'd let it go
-    el.textContent = `Last hit: ${res.foul?'':res.dist+' ft · '}${what} · ${bb.swing||'Line drive'}${call?' · '+call:''}`; el.hidden=false; }
+    el.textContent = `Last hit: ${res.foul?'':res.dist+' ft · '}${what} · ${bb.swing||'Line drive'}${call?' · '+call:''}`; el.hidden=false; if(window.__windFit) window.__windFit(); }
   renderCount(); updateStats();
 }
 
@@ -4948,6 +4948,15 @@ function setFill(on){ FILL=on; $('btnFill').textContent='F11 - Fill Screen'; try
 $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(_){} e.target.blur(); }; $('btnFill').title='Fill the whole screen (same as the F11 key). Press again or Esc to go back'; addEventListener('resize',fitFill); setFill(FILL);
 /* wind readout, upper right, on the real (photo) parks: they have no flag to read */
 { const pid=(typeof PARK_ID!=='undefined'?PARK_ID:'night'); if(NIGHT){ const el=document.createElement('div'); el.className='chip windchip'+(/^(tgt|lv)/.test(pid)?' tgwind':'')   /* lv 2026-12-21 (DW): on Las Vegas too, so the net and the scenery show */; el.id='windChip'; $('stage').appendChild(el);   /* DW 12-21: on Target Smash the wind/weather/ball line sat over the flying targets: move it to the bottom right */
+  /* windrow 2026-12-22 (DW): the bottom wind line sits at the same height as the last-hit distance, slid sideways when needed so the two (and the batter box) never overlap; if there is no room it goes one row up. Measures only when something changed */
+  if(el.classList.contains('tgwind')){ let k0=''; const st=$('stage'), fit=()=>{ try{ if(document.documentElement.classList.contains('phoneUI')) return;
+      const lh=$('lastHit'), nb=$('nowBat'), k=[lh.hidden,lh.textContent,nb&&nb.hidden,nb&&nb.textContent,el.textContent,st.className,innerWidth,innerHeight].join('|'); if(k===k0) return;
+      const s=st.getBoundingClientRect(), w=el.offsetWidth; if(!s.width||!w) return; k0=k;
+      const boxes=[lh,nb].filter(Boolean).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0), floor=s.bottom-10, wh=el.offsetHeight; let lo=10, hi=s.width-10;
+      for(const r of boxes){ if(r.top>=floor||r.bottom<=floor-wh) continue; if((r.left+r.right)/2>s.left+s.width/2) hi=Math.min(hi,r.left-s.left-10); else lo=Math.max(lo,r.right-s.left+10); }
+      const room=hi-lo>=w, c=room?Math.max(lo+w/2,Math.min(hi-w/2,s.width/2)):s.width/2, up=room?10:Math.max(34,...boxes.map(r=>s.bottom-r.top+6));
+      el.style.left=c.toFixed(1)+'px'; el.style.bottom=up.toFixed(1)+'px'; }catch(e){} };
+    window.__windFit=fit; __every(fit,250); }
   let last=''; __every(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
     const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
