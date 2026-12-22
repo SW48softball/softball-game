@@ -5160,7 +5160,15 @@ async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
       if(k<GR.A.length-1 && j<NR-1){ const b=k*NR+j; idx.push(b,b+NR,b+1, b+1,b+NR,b+NR+1); } } });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
     tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false}))); }
+    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false})));
+    if(PKD().cmask){   /* DW 12-21 "crowd is still crazy blurry, make a new crowd without blur": our own sharp crowd (Fenway's people, full resolution, repeated) drawn as its own layer
+                          over every crowd area of his picture; cmask: red = the picture's light and shade, green = where the crowd is */
+      const cm=await loadTex(PKD().cmask), crowd=f65CrowdTex(false,31), S=0.30, uv0=g.getAttribute('uv').array, uv1=new Float32Array(uv0.length);
+      for(let i=0;i<uv0.length;i+=2){ uv1[i]=uv0[i]*2220/(1024*S); uv1[i+1]=uv0[i+1]*1242/(512*S); }
+      const g2=g.clone(); g2.setAttribute('uv1',new THREE.Float32BufferAttribute(uv1,2));
+      crowd.wrapS=crowd.wrapT=THREE.RepeatWrapping; crowd.channel=1; crowd.needsUpdate=true; cm.channel=0;
+      const m2=new THREE.Mesh(g2,new THREE.MeshBasicMaterial({map:crowd,aoMap:cm,aoMapIntensity:1,alphaMap:cm,alphaTest:0.5,side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+      m2.renderOrder=1; scene.add(m2); } }
   else if(PG.cols){ const tex=await loadTex(PKD().photo), C=PG.cols, pos=[], uv=[], idx=[];
     C.forEach(([a,u,v,ht],k)=>{ const r=PG.rA(a), th=a*Math.PI/180, X=r*Math.sin(th), Y=r*Math.cos(th);
       const r2=r+PG.lean*ht, X2=r2*Math.sin(th), Y2=r2*Math.cos(th);
