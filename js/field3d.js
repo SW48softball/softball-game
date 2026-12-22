@@ -56,7 +56,7 @@ const PARKS={
   mai:{ name:'Maimonides Park', LF:315, LC:368, CF:412, RC:372, RF:325, fr:a=>maiFr(a), wallH:a=>maiWallH(a), hardWall:()=>false, grass:false, turfDef:'mai', day:true, mai:true, noFile:true, topHex:0x1d5246, homeDirt:[200,154,106] },   /* mai 2026-12-21 (DW "make real 3d"): Maimonides Park, Coney Island, Brooklyn (315-412-325), turf, built in 3D from his picture */
   lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
   lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
-  polo:{ name:'Polo Grounds', LF:279, LC:450, CF:483, RC:449, RF:258, fr:a=>poloFr(a), noWarp:true, wallH:a=>poloWallH(a), hardWall:()=>true, grass:true, fieldY1:510, groundPhoto:true, dirt:[206,113,25], polo3:true, poleEach:true, poleTop:85, topHex:0x1d3d2a, nums:[[-26,450],[0,483],[25,449]] },   /* polo3 2026-12-21 (DW): the Polo Grounds from his night picture: its stands, center field building, grass and dirt; real fences 279-450-483-449-258; tall foul poles */
+  polo:{ name:'Polo Grounds', LF:279, LC:450, CF:483, RC:449, RF:258, fr:a=>poloFr(a), noWarp:true, wallH:a=>poloWallH(a), hardWall:()=>true, grass:true, fieldY1:510, groundPhoto:true, dirt:[206,113,25], polo3:true, poleEach:true, poleTop:85, topHex:0xf2c418, nums:[[-26,450],[0,483],[25,449]] },   /* polo3 2026-12-21 (DW): the Polo Grounds from his night picture: its stands, center field building, grass and dirt; real fences 279-450-483-449-258; tall foul poles */
   cs:{ name:'Champ Stadium (Transformed)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, wallCol:[0.22,0.8,0.75] },   /* DW 2026-11-22: ESPN Wide World of Sports Champions Stadium, our own built park: grass, teal wall, 8 ft (measured against a player at the wall in his left-field photo) */
   csReal:{ name:'Champ Stadium (Real photo)', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, noNumCover:true, grass:true, photo:true, groundPhoto:true, dirt:[182,118,78] },   /* DW 2026-11-22 (grass and clay recoloured from his game-day photos): walls, scoreboards, lights and pennants from his night panorama; grass and dirt from his drone photo (USSSA sign, logos, players and bases taken off; softball pitching circle at 50 ft like his photos) */
   cs3:{ name:'Champ Stadium', LF:335, LC:380, CF:400, RC:380, RF:324, wallH:a=>a< -22.9?8:10, grass:true, groundPhoto:true, dirt:[182,118,78], champ:true, wallCol:[1.5,3.6,4.0], topHex:0x285a63 },   /* DW 2026-11-22: Champions with the fence and everything behind it built in 3D (champ.js) */
@@ -5144,51 +5144,135 @@ function poloFr(a){ const V=poloFr.V||(poloFr.V=[[-45,279],[-28,450],[-8,463],[-
   for(let i=0;i<V.length-1;i++) if(a>=V[i][0]-1e-9 && a<=V[i+1][0]+1e-9){ const x0=V[i][1], y0=V[i][2], ex=V[i+1][1]-x0, ey=V[i+1][2]-y0; return (x0*ey-y0*ex)/(dx*ey-dy*ex); }
   return 258; }
 function poloWallH(a){ return a<=-28?16.8:a>=27?11:9; }
-const PG={ off:0.6, lean:0.7 };   // lean: the stands slope back 0.7 ft per ft up (DW: they don't go straight up)
+/* DW 12-21 "There is nothing straight about this" -> chose "Rebuild them as clean 3D": real sloped double-deck stands, bleachers and the center field
+   clubhouse built along the fence lines (each fence run is straight, so every deck edge is a ruler-straight line), our sharp crowd, his picture's green */
+const PG={ off:0.6, front:17, eye:{a0:-5,a1:5,h:45},
+  // cross-section (d = feet out from the wall line, h = height)
+  low:{d0:1,d1:56,h0:17,k:0.4}, under:44, fac:[28,44,51], up:{d0:29,d1:84,h0:51,k:0.42}, roof:{d:70,b:76,t:81,d1:86,t1:82}, back:85,
+  bl:{d1:66,h0:10,k:0.36,top:40}, club:{d:44,h:45}, tower:{w:30,d0:8,d1:36,h:70}, flag:[70,104] };
 PG.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
-PG.rA=a=>Math.abs(a)<=45?PG.R(a)+PG.off:PG.R(Math.sign(a)*45)+PG.off+(Math.abs(a)-45)*3;   // the picture's surface: just behind the wall, swinging out past the poles
-PG.col=a=>{ const C=PG.cols; if(!C||!C.length) return null; const k=(a-C[0][0])/(C[1][0]-C[0][0]), i=Math.max(0,Math.min(C.length-2,Math.floor(k))), f=Math.max(0,Math.min(1,k-i)), A=C[i], B=C[i+1]; return A.map((v,j)=>v+(B[j]-v)*f); };
-PG.hAt=(c,row)=>c[3]*(1-row/c[2]);    // height (ft) on the picture's surface of picture row (0-1) in that column
-async function poloBuild(){ PG.cols=((PKD()||{}).pj||{}).cols||null;
+PG.kind=a=>{ const x=Math.abs(a); return x<5?'club':x<12.5?'bl':x<=50?'deck':null; };
+PG.lines=()=>PG.L||(PG.L={ deckL:poloLine([-45,-28,-12.5]), blL:poloLine([-12.5,-8,-5]), club:poloLine([-5,5]), blR:poloLine([5,8,12.5]), deckR:poloLine([12.5,27,45]) });
+function poloLine(A){ const P=A.map(a=>f65P(a,PG.R(a)+PG.off)), n=[], N=[], S=[0];
+  for(let i=0;i<P.length-1;i++){ const tx=P[i+1][0]-P[i][0], ty=P[i+1][1]-P[i][1], l=Math.hypot(tx,ty); n.push([-ty/l,tx/l]); S.push(S[i]+l); }
+  for(let k=0;k<P.length;k++){ const a=n[Math.max(0,k-1)], b=n[Math.min(n.length-1,k)]; let mx=a[0]+b[0], my=a[1]+b[1]; const ml=Math.hypot(mx,my); mx/=ml; my/=ml; const c=mx*b[0]+my*b[1]; N.push([mx/c,my/c]); }
+  return {A,P,N,S,n}; }
+/* feet out past the wall line for a plan point (x,y), using the straight fence run it faces */
+function poloD(x,y){ const a=Math.atan2(x,y)*180/Math.PI, L=PG.lines(), ln=Math.abs(a)<5?L.club:Math.abs(a)<12.5?(a<0?L.blL:L.blR):(a<0?L.deckL:L.deckR);
+  let i=0; while(i<ln.A.length-2 && a>ln.A[i+1]) i++; const p=ln.P[i], n=ln.n[i]; return (x-p[0])*n[0]+(y-p[1])*n[1]; }
+/* one straight-edged band along a fence line, from (d0,h0) to (d1,h1) of the cross-section */
+function poloBand(ln,d0,h0,d1,h1,mat,o){ o=o||{}; const pos=[], uv=[], idx=[], vl=Math.hypot(d1-d0,h1-h0);
+  ln.P.forEach((p,k)=>{ const N=ln.N[k]; pos.push(...W(p[0]+N[0]*d0,p[1]+N[1]*d0,h0).toArray(), ...W(p[0]+N[0]*d1,p[1]+N[1]*d1,h1).toArray());
+    const u=(ln.S[k]+(o.u0||0))/(o.us||64); uv.push(u,0, u,vl*(o.vs||1.09)/32); if(k<ln.P.length-1){ const b=k*2; idx.push(b,b+2,b+1, b+1,b+2,b+3); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mat); if(o.ro) m.renderOrder=o.ro; scene.add(m); return m; }
+/* a post or thin box standing at (s along the line, d out) */
+function poloAt(ln,s,d){ let i=0; while(i<ln.S.length-2 && s>ln.S[i+1]) i++; const f=(s-ln.S[i])/(ln.S[i+1]-ln.S[i]), p=[ln.P[i][0]+(ln.P[i+1][0]-ln.P[i][0])*f, ln.P[i][1]+(ln.P[i+1][1]-ln.P[i][1])*f], n=ln.n[i]; return [p[0]+n[0]*d, p[1]+n[1]*d, n]; }
+function poloFaceTex(w,h,draw){ const c=rCanvas(w,h), g=c.getContext('2d'); draw(g,w,h); const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
+async function poloBuild(){
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x101310); }catch(e){}
-  const GR=((PKD()||{}).pj||{}).grid; if(GR){ PG.lean=GR.lean; PG.flag=GR.flag; }
-  if(GR){ const tex=await loadTex(PKD().photo), pos=[], uv=[], idx=[], NR=GR.H[0].length;   /* DW 12-21 "stands look warped": a grid laid out so the field view shows his picture straight and unbent */
-    GR.A.forEach((a,k)=>{ const th=a*Math.PI/180; for(let j=0;j<NR;j++){ const h=GR.H[k][j], r=PG.rA(a)+PG.lean*Math.max(h,0); pos.push(r*Math.sin(th),h,-r*Math.cos(th)); uv.push(GR.U[k][j],GR.V[k][j]);
-      if(k<GR.A.length-1 && j<NR-1){ const b=k*NR+j; idx.push(b,b+NR,b+1, b+1,b+NR,b+NR+1); } } });
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
-    tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false}))); }
-  else if(PG.cols){ const tex=await loadTex(PKD().photo), C=PG.cols, pos=[], uv=[], idx=[];
-    C.forEach(([a,u,v,ht],k)=>{ const r=PG.rA(a), th=a*Math.PI/180, X=r*Math.sin(th), Y=r*Math.cos(th);
-      const r2=r+PG.lean*ht, X2=r2*Math.sin(th), Y2=r2*Math.cos(th);
-      pos.push(X,0,-Y, X2,ht,-Y2); uv.push(u,1-v, u,1); if(k<C.length-1){ const b=k*2; idx.push(b,b+2,b+1, b+1,b+2,b+3); } });
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
-    tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.4,side:THREE.DoubleSide,fog:false}))); }
-  const crowd=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,31), color:0xd8d4ca}), crowd2=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,47), color:0xd0ccc2});
-  PG.fs=[f65FoulStand(-1,crowd2), f65FoulStand(1,crowd)];
-  /* 279 and 258 painted on the wall itself (the corner walls run almost straight out, so a flat number would sink into them) */
+  const L=PG.lines(), glowTex=makeGlow(), r=mulberry(1954);
+  const C1=f65CrowdTex(false,31), C2=f65CrowdTex(false,47), C3=f65CrowdTex(false,59);
+  const crowd=(t,c)=>new THREE.MeshBasicMaterial({map:t,color:c,side:THREE.DoubleSide});
+  const green=new THREE.MeshBasicMaterial({color:0x1f6a35,side:THREE.DoubleSide}), greenD=new THREE.MeshBasicMaterial({color:0x123f21,side:THREE.DoubleSide}),
+        greenR=new THREE.MeshBasicMaterial({color:0x174f2a,side:THREE.DoubleSide}), shade=new THREE.MeshBasicMaterial({color:0x0c1710,side:THREE.DoubleSide});
+  const facTex=poloFaceTex(1024,64,(g,w,h)=>{ g.fillStyle='#1f6a35'; g.fillRect(0,0,w,h); g.fillStyle='#d9d3bd'; g.fillRect(0,h*0.12,w,h*0.07); g.fillStyle='#0f3a1e'; g.fillRect(0,h*0.86,w,h*0.14); });
+  facTex.wrapS=THREE.RepeatWrapping; const facM=new THREE.MeshBasicMaterial({map:facTex,side:THREE.DoubleSide});
+  const P=PG, lo=P.low, up=P.up, rf=P.roof, bl=P.bl;
+  // street / lots behind everything
+  { const pos=[], idx=[], N=120; for(let i=0;i<=N;i++){ const a=-50+100*i/N, R=PG.R(a)+0.25, [x0,y0]=f65P(a,R), [x1,y1]=f65P(a,R+420); pos.push(...W(x0,y0,0.06).toArray(), ...W(x1,y1,0.06).toArray()); if(i<N){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x111312}))); }
+  /* the double decks, left and right */
+  for(const ln of [L.deckL,L.deckR]){
+    poloBand(ln,0.3,0,0.3,P.front,green);                                                                     // green front above the wall
+    const dm=PG.fac[0], hm=lo.h0+lo.k*(dm-lo.d0), he=lo.h0+lo.k*(lo.d1-lo.d0);
+    poloBand(ln,lo.d0,lo.h0,dm,hm,crowd(C1,0xe4e0d6));                                                       // lower deck, out in the light
+    poloBand(ln,dm,hm,lo.d1,he,crowd(C2,0x6d6b64),{u0:13});                                                   // lower deck under the upper deck: shade
+    poloBand(ln,lo.d1,he,lo.d1,P.under,shade);                                                                 // back of the lower deck
+    poloBand(ln,P.fac[0],P.under,lo.d1,P.under,shade);                                                         // underside of the upper deck
+    poloBand(ln,P.fac[0],P.fac[1],P.fac[0],P.fac[2],facM,{us:64,vs:32/10.9});                                 // upper deck facade
+    const dr=rf.d, hr=up.h0+up.k*(dr-up.d0), he2=up.h0+up.k*(up.d1-up.d0);
+    poloBand(ln,up.d0,up.h0,dr,hr,crowd(C3,0xdedad0),{u0:29});                                                 // upper deck
+    poloBand(ln,dr,hr,up.d1,he2,crowd(C1,0x77746c),{u0:41});                                                   // its back rows under the roof
+    poloBand(ln,P.back,0,P.back,rf.t1,greenD);                                                                 // back wall
+    poloBand(ln,rf.d,rf.b,rf.d,rf.t,green);                                                                    // roof fascia
+    poloBand(ln,rf.d,rf.t,rf.d1,rf.t1,greenR);                                                                 // roof
+    poloBand(ln,rf.d,rf.b,P.back,rf.b+1,shade);                                                                // roof underside
+    // steel posts: lower deck (holding the upper deck) and upper deck (holding the roof)
+    const len=ln.S[ln.S.length-1]; for(let s=18;s<len-4;s+=36){ for(const [d,h0,h1,w] of [[42,lo.h0+lo.k*(42-lo.d0),P.under,1.1],[rf.d-1.5,up.h0+up.k*(rf.d-1.5-up.d0),rf.b,0.9]]){
+      const [x,y]=poloAt(ln,s,d), m=new THREE.Mesh(new THREE.BoxGeometry(w,h1-h0,w),green); m.position.copy(W(x,y,(h0+h1)/2)); scene.add(m); } }
+    // light poles along the roof
+    for(let s=10;s<len;s+=26){ const [x,y]=poloAt(ln,s,rf.d1-2), m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,16,6),greenD); m.position.copy(W(x,y,rf.t1+8)); scene.add(m);
+      const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.2,2.2),new THREE.MeshBasicMaterial({color:0xfff4d8})); b.position.copy(W(x,y,rf.t1+16.4)); scene.add(b); }
+    // big light banks on the roof (three a side)
+    for(const f of [0.12,0.5,0.86]){ const [x,y]=poloAt(ln,len*f,rf.d1-3), H=rf.t1+24;
+      const lat=new THREE.Mesh(new THREE.BoxGeometry(3,H-rf.t1,3),new THREE.MeshBasicMaterial({color:0x6c7177})); lat.position.copy(W(x,y,(H+rf.t1)/2)); scene.add(lat);
+      const c=rCanvas(256,160), g=c.getContext('2d'); g.fillStyle='#3a3f45'; g.fillRect(0,0,256,160);
+      for(let j=0;j<3;j++) for(let i=0;i<5;i++){ const cx=28+i*50, cy=28+j*52, gr=g.createRadialGradient(cx,cy,0,cx,cy,22); gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.7,'#fff6d8'); gr.addColorStop(1,'#8a8270'); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,21,0,Math.PI*2); g.fill(); }
+      const st=new THREE.MeshBasicMaterial({color:0x4a4f55}), bank=new THREE.Mesh(new THREE.BoxGeometry(22,13,2),[st,st,st,st,new THREE.MeshBasicMaterial({map:rTex(c,{rep:false}),fog:false}),st]);
+      bank.position.copy(W(x,y,H+6)); bank.lookAt(W(0,40,H-60)); scene.add(bank);
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2d6,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sp.scale.set(80,54,1); sp.position.copy(W(x,y,H+6)); scene.add(sp);
+      f65Ob(x,y,rf.t1,H+13,22,6,'metal','a light tower'); } }
+  /* end walls: the double decks where they meet the bleachers */
+  for(const [ln,k] of [[L.deckL,2],[L.deckR,0]]){ const p=ln.P[k], N=ln.N[k], q=d=>[p[0]+N[0]*d,p[1]+N[1]*d], [x0,y0]=q(0.3), [x1,y1]=q(P.back);
+    const g=new THREE.BufferGeometry().setFromPoints([W(x0,y0,0),W(x1,y1,0),W(x1,y1,rf.t1),W(x0,y0,0),W(x1,y1,rf.t1),W(x0,y0,P.front)]); scene.add(new THREE.Mesh(g,greenD)); }
+  /* the bleachers either side of the clubhouse */
+  for(const ln of [L.blL,L.blR]){
+    poloBand(ln,0.3,0,0.3,bl.h0,green);
+    poloBand(ln,1,bl.h0,bl.d1,bl.h0+bl.k*(bl.d1-1),crowd(C2,0xe0dcd2),{u0:7});
+    poloBand(ln,bl.d1,0,bl.d1,bl.top,greenD); poloBand(ln,bl.d1,bl.top,bl.d1+2,bl.top,greenR); }
+  /* the clubhouse: its whole front is the batter's eye (DW: "the middle thing needs to be a batters eye so we can see the ball") */
+  { const ln=L.club, cd=P.club.d, ch=P.club.h; poloBand(ln,0.3,0,0.3,ch,new THREE.MeshBasicMaterial({color:0x0b1a10,side:THREE.DoubleSide}));
+    poloBand(ln,0.3,ch,cd,ch,greenR); poloBand(ln,0.3,ch,0.3,ch+3,green);
+    for(const s of [-1,1]){ const a=s*5, [x0,y0]=f65P(a,PG.R(a)+PG.off), [x1,y1]=f65P(a,PG.R(a)+PG.off+cd); const g=new THREE.BufferGeometry().setFromPoints([W(x0,y0,0),W(x1,y1,0),W(x1,y1,ch),W(x0,y0,0),W(x1,y1,ch),W(x0,y0,ch)]); scene.add(new THREE.Mesh(g,greenD)); }
+    // the tower in the middle with our sign and a clock
+    const T=P.tower, [tx,ty]=f65P(0,PG.R(0)+PG.off+(T.d0+T.d1)/2), tw=T.w, td=T.d1-T.d0, th=T.h-ch;
+    const face=poloFaceTex(512,512*th/tw|0,(g,w,h)=>{ g.fillStyle='#1d5f31'; g.fillRect(0,0,w,h); g.fillStyle='#d9d3bd'; g.fillRect(w*0.06,h*0.05,w*0.88,h*0.58); g.fillStyle='#15502a'; g.fillRect(w*0.1,h*0.09,w*0.8,h*0.5);
+      g.fillStyle='#f4efe0'; g.textAlign='center'; g.textBaseline='middle'; g.font=`bold ${h*0.15|0}px "Arial Narrow", Arial, sans-serif`; g.fillText('POLO',w/2,h*0.22); g.fillText('GROUNDS',w/2,h*0.38);
+      g.font=`bold ${h*0.07|0}px Arial, sans-serif`; g.fillStyle='#e8c766'; g.fillText('DW\u2019S SLOWPITCH 27',w/2,h*0.52);
+      const cx=w/2, cy=h*0.8, R=h*0.13; g.fillStyle='#f4efe0'; g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.fill(); g.strokeStyle='#15502a'; g.lineWidth=R*0.12; g.stroke(); g.lineWidth=R*0.1; g.lineCap='round';
+      g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+R*0.45,cy-R*0.3); g.moveTo(cx,cy); g.lineTo(cx,cy-R*0.75); g.stroke(); });
+    const sideM=new THREE.MeshBasicMaterial({color:0x1d5f31}), topM=new THREE.MeshBasicMaterial({color:0x123f21});
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(tw,th,td),[sideM,sideM,topM,topM,new THREE.MeshBasicMaterial({map:face}),sideM]); tower.position.copy(W(tx,ty,ch+th/2)); scene.add(tower);
+    f65Ob(tx,ty,ch,T.h,tw,td,'concrete','the clubhouse tower'); }
+  /* brick apartments past left field */
+  { const brick=poloFaceTex(256,256,(g,w,h)=>{ g.fillStyle='#5e2e1f'; g.fillRect(0,0,w,h); for(let y=12;y<h-8;y+=26) for(let x=10;x<w-10;x+=24){ g.fillStyle=r()<0.35?'#f1d58c':'#24160f'; g.fillRect(x,y,12,15); } });
+    for(const [a,dist,wd,dp,h] of [[-49,170,70,40,128],[-41,175,60,40,118]]){ const [x,y]=f65P(a,PG.R(a)+dist), m=new THREE.Mesh(new THREE.BoxGeometry(wd,h,dp),new THREE.MeshBasicMaterial({map:brick})); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); } }
+  const crowdF=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,31), color:0xd8d4ca}), crowdF2=new THREE.MeshBasicMaterial({map:f65CrowdTex(false,47), color:0xd0ccc2});
+  PG.fs=[f65FoulStand(-1,crowdF2), f65FoulStand(1,crowdF)];
   for(const [a0,a1,n] of [[-42.6,-38.6,'279'],[38.6,42.6,'258']]) houFace(a0,a1,-0.45,1.2,8.2,(g,Wc,Hc)=>{ g.clearRect(0,0,Wc,Hc); g.save(); g.translate(Wc/2,Hc/2); g.scale(0.8,1.15); g.font=`bold ${Hc*0.8}px "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#dcd9cf'; g.fillText(n,0,0); g.restore(); },{px:30,emi:0.3,N:12,po:true,alpha:true});
   window.__chCleared=poloCleared; }
-/* our waving flag on the picture's flag pole, on top of the center field tower (the picture's own flag is cut out) */
-function poloFlagO(){ const c=PG.col(0)||[0,0.5,0.5,180,120], [x,y]=f65P(0,PG.R(0)+PG.off+0.8), top=PG.flag?PG.flag[1]:PG.hAt(c,35/414), base=PG.flag?PG.flag[0]:PG.hAt(c,80/414);
-  f65Ob(x,y,base,top,1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:top, noPole:false}; }
-/* which part of the picture a ball meets */
-function poloWhat(c,h){ const x=c[1]*740; if(Math.abs(x-372)<27) return 'the clubhouse'; if(x>285 && x<460) return 'the bleachers'; return h>c[4]*0.5?'the upper deck':'the lower deck'; }
-function poloCleared(path){ if(!path||path.length<2||!PG.cols) return null; let prev=null;
-  for(const q of path){ const a=Math.atan2(q[0],q[1])*180/Math.PI, d=Math.hypot(q[0],q[1])-PG.rA(a); if(prev && prev.d<0 && d>=0 && Math.abs(a)<=45){ const c=PG.col(a); if(c && q[2]>c[4] && poloWhat(c,q[2])!=='the clubhouse') return 'the roof'; } prev={d}; }
+/* our waving flag on top of the clubhouse tower */
+function poloFlagO(){ const T=PG.tower, [x,y]=f65P(0,PG.R(0)+PG.off+(T.d0+T.d1)/2);
+  f65Ob(x,y,PG.flag[0],PG.flag[1],1.3,1.3,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:PG.flag[1], noPole:false}; }
+/* what a ball at d feet past the wall line and h feet up is in (null = still in the air) */
+function poloIn(a,d,h){ const k=PG.kind(a), lo=PG.low, up=PG.up, rf=PG.roof, bl=PG.bl;
+  if(!k || d<=0) return null;
+  if(k==='club') return h<=PG.club.h && d>1.5 && d<=PG.club.d ? 'the clubhouse' : null;
+  if(k==='bl') return (d<=bl.d1 && h<=bl.h0+bl.k*(d-1)) || (d>bl.d1 && d<=bl.d1+2 && h<=bl.top) ? 'the bleachers' : null;
+  if(d<=lo.d1 && h<=lo.h0+lo.k*(d-lo.d0)) return 'the lower deck';
+  if(d>=PG.fac[0] && d<=lo.d1+1 && h<PG.under) return 'the lower deck';
+  if(d>=up.d0 && d<=PG.back && h>=PG.under && h<=up.h0+up.k*(d-up.d0)) return 'the upper deck';
+  if(d>=rf.d && d<=PG.back && h>=rf.b-6 && h<=rf.b) return 'the upper deck';
+  if(d>=rf.d && d<=rf.d1 && h>=rf.b && h<=rf.t+(rf.t1-rf.t)*(d-rf.d)/(rf.d1-rf.d)) return 'the roof';
+  return null; }
+function poloCleared(path){ if(!path||path.length<2) return null; let prev=null;
+  for(const q of path){ const a=Math.atan2(q[0],q[1])*180/Math.PI, d=poloD(q[0],q[1]); if(prev && prev<PG.roof.d1 && d>=PG.roof.d1 && PG.kind(a)==='deck' && q[2]>PG.roof.t1) return 'the roof'; prev=d; }
   return null; }
 function poloGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
-  for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
+  for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
     if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
-    const dA=rA-PG.rA(aA), dB=rB-PG.rA(aB);
-    if(PG.cols && dA<0 && dB>=0 && Math.abs(aB)<=50){ const f=-dA/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f, a=aA+(aB-aA)*f, c=PG.col(a);
-      if(c && h<=c[4]){ const w=poloWhat(c,h); if(w==='the clubhouse') return noObs?lerp(f,w):hit(f,w,'concrete'); return lerp(f,w); } }
-    if(PG.cols && dB>0 && Math.abs(aB)<=50){ const c=PG.col(aB);   // the stands lean back: under their slope = in the seats
-      if(c && dB<=PG.lean*c[4] && B.h<=dB/PG.lean) return lerp(1,poloWhat(c,B.h)); }
-    if(dB>0 && B.h<=0.5 && Math.abs(aB)<=50) return lerp(1,'the street');
+    if(Math.abs(aB)<=50){ const dA=poloD(A.x,A.y), dB=poloD(B.x,B.y), k=PG.kind(aB);
+      if(dB>=0.3 && (dA<0.3 || (!noObs && k==='club' && dA<=PG.club.d))){ const f=Math.max(0,(0.3-dA)/Math.max(1e-6,dB-dA)), h=A.h+(B.h-A.h)*f;   // reaching the wall line
+        if(k==='club' && h<=PG.club.h) return noObs?lerp(f,"the batter's eye"):hit(f,"the batter's eye",'wood');
+        if(k==='deck' && h<=PG.front) return lerp(f,'the lower deck');
+        if(k==='bl' && h<=PG.bl.h0) return lerp(f,'the bleachers'); }
+      if(k==='deck' && dA<PG.fac[0] && dB>=PG.fac[0]){ const f=(PG.fac[0]-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h>=PG.under && h<=PG.fac[2]) return lerp(f,'the upper deck'); }
+      if(k==='deck' && dA<PG.roof.d && dB>=PG.roof.d){ const f=(PG.roof.d-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h>=PG.roof.b && h<=PG.roof.t) return lerp(f,'the roof'); }
+      const w=poloIn(aB,dB,B.h); if(w) return lerp(1,w);
+      if(dB>0 && B.h<=0.5) return lerp(1,'the street'); }
     for(const fs of (PG.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dd=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=F65.foul;
       if(s<0 || s>fs.L) continue;
       if(dd<0.6 && d>=0.6 && A.h+(B.h-A.h)*Math.max(0,Math.min(1,(0.6-dd)/Math.max(1e-6,d-dd)))<4) break;
