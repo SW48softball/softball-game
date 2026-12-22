@@ -28,17 +28,28 @@
   const setPitch=res=>{ ins=-res.offsetIn*HAND(); W=(res.tolerance||10.4)/3; };
   P.verdict=(b,l)=>b?Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)):1;   /* 0 right, 1 wrong, 2 bad */
   const fly=b=>FIELD3D.quick(b.ev,b.la,b.spray,{spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle||0,seed:P.seed,gustT0:0,wMph:0,wDir:0});
-  P.make=function(r,d,b){ const H=HAND(), o=Object.assign({},r), want=FAR-(FAR-NEAR)*Math.min(1,Math.abs(d)/WIN);
-    o.mishit=null; o.knuckle=0; o.cut=0; o.spin=2; o.la=24+Math.round(Math.random()*3); const dir={'7':H*30,'8':0,'9':-H*30}[b];
-    o.spray=Math.round(clamp(dir-H*d*.25+gauss()*3,-41,41)); o.ev=Math.round(98+(want-NEAR)*.27);
-    for(let i=0;i<14;i++){ const f=fly(o), out=f.hr&&!f.foul; if(out && f.dist>=want-6 && f.dist<=want+14) return o; if(out && f.dist>want+14){ const lo=Object.assign({},o,{ev:o.ev-Math.max(1,Math.round((f.dist-want)/6))}), g=fly(lo); if(g.hr&&!g.foul&&g.dist<f.dist){ o.ev=lo.ev; if(g.dist<=want+14) return o; continue; } return o; }
-      if(!out && f.dist>=want-6 && i>5) o.spray=Math.round(o.spray*.8); o.ev+=out||f.dist<want?Math.max(1,Math.round((want-f.dist)/6)):4; }
-    return o; };
-  /* the home runs are worked out ahead, one every 120 ms while nothing is moving (before the pitch), so contact itself costs nothing:
+  /* A pure swing's flight for d ms off with key b. Written as a generator so it can be worked out a little at a time (one try each step).
+     The shortest home run that way at this field comes first (a 400 ft center field needs more than 360), so closer to 0 ms is farther everywhere. */
+  const near={};
+  function* solve(d,b,w0){ const H=HAND(); let n0=w0||near[b]; if(!n0){ n0=NEAR; for(const e of [-33,33]) n0=Math.max(n0,(yield* solve(e,b,NEAR)).dist); near[b]=n0; }
+    const want=w0||n0+(Math.max(FAR,n0+25)-n0)*(1-Math.min(1,Math.abs(d)/WIN)), ev0=Math.round(98+(want-NEAR)*.27), s0=Math.round(clamp({'7':H*30,'8':0,'9':-H*30}[b]-H*d*.25+gauss()*3,-41,41));
+    const o={spin:2,cut:0,knuckle:0,la:24+Math.round(Math.random()*3),spray:s0,ev:ev0,dist:0}; let re=0, best=null;
+    for(let i=0;i<40;i++){ yield; const f=fly(o), out=f.hr&&!f.foul;
+      if(out){ if(!best||Math.abs(f.dist-want)<Math.abs(best.dist-want)) best=Object.assign({},o,{dist:f.dist}); if(Math.abs(f.dist-want)<=8) break; if(f.dist>want){ const n=o.ev-Math.max(1,Math.round((f.dist-want)/4)); if(best.ev===n||best.low>=n) break; o.ev=n; best.low=n; } else o.ev+=Math.max(1,Math.round((want-f.dist)/4)); continue; }
+      if(best) break;   /* any softer does not go out */
+      if(re<3 && o.ev>=ev0+8){ re++; o.ev=ev0; o.spray=Math.round(clamp(s0+[6,-6,11][re-1]*(s0>25?-1:1),-41,41)); }   /* a board or pole is in the way: aim a little to the side instead of hitting it harder */
+      else o.ev+=re<3?4:3; }
+    return best||o; }
+  const run=g=>{ let x; do x=g.next(); while(!x.done); return x.value; };
+  P.make=(r,d,b)=>Object.assign({},r,{mishit:null},run(solve(d,b)));
+  /* worked out ahead, one step every 30 ms while nothing is moving (before the pitch), so contact itself costs nothing:
      one for each swing key and each 3 ms of timing; a used one is worked out again */
   P.T={}; const slot=d=>Math.max(-33,Math.min(33,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=33;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
-  P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const k=SL.find(k=>!P.T[k]); if(!k) return; const sd=P.seed; P.seed=(Math.random()*4294967296)>>>0; const o=P.make({q:1},+k.slice(1),k[0]); P.T[k]={seed:P.seed,ev:o.ev,la:o.la,spray:o.spray}; P.seed=sd; };
-  P.hr=function(r,d,b){ const k=b+slot(d), t=P.T[k]; if(!t) return P.make(r,d,b); delete P.T[k]; P.seed=t.seed; return Object.assign({},r,{mishit:null,knuckle:0,cut:0,spin:2,ev:t.ev,la:t.la,spray:t.spray}); };
+  let job=null; P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
+    if(!job){ const k=SL.find(k=>!P.T[k]); if(!k) return; job={k,seed:(Math.random()*4294967296)>>>0,g:solve(+k.slice(1),k[0])}; }
+    P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ P.T[job.k]={seed:job.seed,ev:x.value.ev,la:x.value.la,spray:x.value.spray}; job=null; } };
+  P.hr=function(r,d,b){ let k=b+slot(d); if(!P.T[k]){ const n=Object.keys(P.T).filter(q=>q[0]===b).sort((x,y)=>Math.abs(x.slice(1)-d)-Math.abs(y.slice(1)-d))[0]; if(!n||Math.abs(n.slice(1)-d)>9) return P.make(r,d,b); k=n; }
+    const t=P.T[k]; delete P.T[k]; P.seed=t.seed; return Object.assign({},r,{mishit:null,knuckle:0,cut:0,spin:2,ev:t.ev,la:t.la,spray:t.spray}); };
   P.stay=function(r){ const o=Object.assign({},r); if(Math.abs(o.spray)>45||o.la<5||o.ev<75) return o; for(let i=0;i<14;i++){ if(!fly(o).hr) return o; if(i<8) o.ev-=3; else o.la=Math.max(4,o.la-5); } o.la=4; return o; };
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs){ setPitch(res); const r=bb0.apply(this,arguments); try{ if(ball&&ball.__wu) return r; const t=window.__lastTiming, d=Math.round(t.d), b=btn(); P.seed=(Math.random()*4294967296)>>>0; if(!window.FIELD3D||!FIELD3D.quick) return r;
@@ -51,7 +62,7 @@
     const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ setPitch(res); P.cur=null; const r=tr0.apply(this,arguments); try{ if(b&&b.__wu) return r; let dT=d+ins*((window.__SPR||{}).loc??4); if(window.__keyPerfect) dT-=window.__keyPerfect(dT);
         const k=btn(), l=loc(); add({k, d:Math.round(dT), l, v:P.verdict(k,l), r:reason?'X':'N', ft:0, hd:me().hd|0}); if(reason) done(P.cur); }catch(e){ console.warn('pure log',e); } return r; };
     const to0=window.__tmOut; window.__tmOut=function(hr){ const c=P.cur; try{ if(c&&!c.fin){ if(hr){ c.r='H'; c.ft=Math.max(0,(me().hd|0)-c.hd)||(window.__lastFl&&window.__flDist?window.__flDist(window.__lastFl):0); } done(c); } }catch(e){} return to0.apply(this,arguments); };
-    card(); box(); setInterval(()=>{ try{ P.ahead(); }catch(e){} },120);
+    card(); box(); setInterval(()=>{ try{ P.ahead(); }catch(e){} },30);
     if(window.__BR&&__BR.addKeys){ __BR.addKeys(CLIPS); setTimeout(()=>__BR.preload(CLIPS),2500); } };
   const me=()=>{ try{ const s=__DB.st; return s.list[s.i|0]||s.list[0]||{}; }catch(e){ return {}; } };
   const add=c=>{ P.cur=c; P.log.push(c); };
@@ -72,7 +83,8 @@
   /* the CONTACT box: what the pitch was, which swing it wanted and why it did or didn't go */
   function card(){ const ct=document.getElementById('ctBox'); if(!ct) return void setTimeout(card,300); const put=()=>{ const c=P.cur; if(!c||ct.querySelector('.pure')||!ct.firstChild) return; const w=P.why(c), e=document.createElement('div'); e.className='pure';
       e.innerHTML='<div style="font-size:21px;line-height:1.1;margin-top:3px;color:'+w[1]+'">'+w[0]+'</div><div class="l">'+KN[c.k||'8']+' on '+(c.l==='M'?'a middle':'an '+LN[c.l])+' pitch</div>'+(c.v?'<div class="l">It wanted '+KN[FIT[c.l]].toLowerCase()+'</div>':'');
-      const m=ct.querySelector('.m'), a=Math.abs(c.d), l=ct.querySelector('.l'); if(m){ m.textContent=a?a+' ms '+(c.d<0?'early':'late'):'0 ms, perfect'; m.style.color=a<=WIN?'#6dff8a':a<=60?'#ffd13a':'#ff6b5e'; } if(l&&!e.contains(l)) l.style.display='none'; ct.appendChild(e); };
+      const m=ct.querySelector('.m'), a=Math.abs(c.d), l=ct.querySelector('.l'); if(m){ m.textContent=a?a+' ms '+(c.d<0?'early':'late'):'0 ms, perfect'; m.style.color=a<=WIN?'#6dff8a':a<=60?'#ffd13a':'#ff6b5e'; } if(l&&!e.contains(l)) l.style.display='none'; ct.appendChild(e); setTimeout(apart,40); setTimeout(apart,250); };
+    const apart=()=>{ if(!bx||ct.style.display==='none') return; const a=ct.getBoundingClientRect(), b=bx.getBoundingClientRect(); if(!a.width||a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom) return; const S=(ct.offsetParent||document.body).getBoundingClientRect(); ct.style.right='auto'; ct.style.left=Math.round((b.left<S.left+S.width/2?b.right+8:b.left-a.width-8)-S.left)+'px'; };   /* the game sometimes puts this box in the upper left: keep it off the stats */
     new MutationObserver(put).observe(ct,{childList:true}); }
 
   /* stats box for this session */
