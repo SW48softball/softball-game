@@ -6,13 +6,14 @@ let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')
 /* dawebats 2026-12-22 (DW): Austyn Dawe comes up with a different Anarchy bat each time, every other one showing the SHOCK side, then the DAWE side.
    Yellow (SHOCK) is in his swing sheet; the others are thin bat-only layers (players/rw_dawe_<colour>_bat.js) laid on top once, when his pictures load. */
 const RW_BAT_ROT={dawe:['','orange','blue','red','green','purple']};
-function rwRotBat(k){ let n=0; try{ n=(+localStorage.getItem('sbBatRot_'+k)||0)%RW_BAT_ROT[k].length; localStorage.setItem('sbBatRot_'+k,String((n+1)%RW_BAT_ROT[k].length)); }catch(e){} const c=RW_BAT_ROT[k][n]; window.__RW[k].batNow=c||'yellow'; if(!c) return Promise.resolve(null);
+const rwRotPick={};   /* this turn's bat: kept if his pictures have to load again before his turn is over */
+function rwRotBat(k){ let n=0; if(rwRotPick[k]!=null) n=rwRotPick[k]; else try{ n=(+localStorage.getItem('sbBatRot_'+k)||0)%RW_BAT_ROT[k].length; localStorage.setItem('sbBatRot_'+k,String((n+1)%RW_BAT_ROT[k].length)); }catch(e){} rwRotPick[k]=n; const c=RW_BAT_ROT[k][n]; window.__RW[k].batNow=c||'yellow'; if(!c) return Promise.resolve(null);
   const id=k+'_'+c, dec=()=>{ const im=new Image(); im.src=window.__RWBAT[id]; return im.decode().then(()=>{ im.__lay=1; return im; }); };
   if(window.__RWBAT && window.__RWBAT[id]) return dec().catch(()=>null);
   return new Promise(res=>{ const sc=document.createElement('script'), f='players/rw_'+id+'_bat.js', bp=window.__PH?window.__PH(f):f; sc.src=(window.__PARKS_BASE||'')+bp+window.__AV(bp); const t=setTimeout(()=>res(null),8000);   /* slow or missing: his yellow bat */
     sc.onload=()=>{ clearTimeout(t); dec().then(res,()=>res(null)); }; sc.onerror=()=>{ clearTimeout(t); res(null); }; document.head.appendChild(sc); }); }
 /* his turn is over: the next time his pictures load, he has the next bat (never swapped while he is batting) */
-{ let last=null; __every(()=>{ try{ const now=HITTER.sheet; if(last!==now && RW_BAT_ROT[last]){ const R=window.__RW[last]; if(R&&R.img){ R.tok=(R.tok||0)+1; R.img=null; R.ld=0; const L=window.__RWLIVE||[], j=L.indexOf(last); if(j>=0) L.splice(j,1); } } last=now; }catch(e){} },500); }
+{ let last=null; __every(()=>{ try{ const now=HITTER.sheet; if(last!==now && RW_BAT_ROT[last]){ delete rwRotPick[last]; const R=window.__RW[last]; if(R&&R.img){ R.tok=(R.tok||0)+1; R.img=null; R.ld=0; const L=window.__RWLIVE||[], j=L.indexOf(last); if(j>=0) L.splice(j,1); } } last=now; }catch(e){} },500); }
 function rwBatMask(k){ if(RW_BAT_ROT[k]) return rwRotBat(k); const R=window.__RW[k], col=R&&BAT_COLORS[BATCOL[R.name]]; if(!col || !window.RW_BAT_KEYS.includes(k)) return Promise.resolve(null);
   const dec=()=>{ const im=new Image(); im.src=window.__RWBAT[k]; return (im.decode?im.decode():new Promise(r=>im.onload=r)).then(()=>im); };
   if(window.__RWBAT && window.__RWBAT[k]) return dec().catch(()=>null);
