@@ -7,7 +7,7 @@
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   if(!window.__derbyOn || ls('sbPracPure')!=='1' || !/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)) return;
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=JSON.parse(ls('sbMyHitter')||'{}')||{}; }catch(e){} if(!who) return;
-  const WIN=34, FAR=445, NEAR=360, lefty=build.hand==='L';
+  const WIN=34, lefty=build.hand==='L';
   const P=window.__PURE={WIN, log:[], cur:null, streak:0, best:0};
 
   /* ---- the user's own hitter ---- */
@@ -29,16 +29,20 @@
   P.verdict=(b,l)=>b?Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)):1;   /* 0 right, 1 wrong, 2 bad */
   const fly=b=>FIELD3D.quick(b.ev,b.la,b.spray,{spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle||0,seed:P.seed,gustT0:0,wMph:0,wDir:0});
   /* A pure swing's flight for d ms off with key b. Written as a generator so it can be worked out a little at a time (one try each step).
-     The shortest home run that way at this field comes first (a 400 ft center field needs more than 360), so closer to 0 ms is farther everywhere. */
+     Early pull and late push go down the line. At 34 ms off it just clears the fence that way (DW 12-22: about 325 to right at Champ is a homer), at 0 ms it goes FAR,
+     evenly in between, so closer to 0 ms is farther at every field. */
+  /* the ball matters for distance only (DW 12-22): 445 ft at 0 ms with the Stadium ball, more or less by the ball's own carry; a pure swing is a home run with any ball */
+  const FAR=445+Math.round(((((window.BALLS||{})[window.ballKind?ballKind():'']||{}).carry||1)-1)*430);
   const near={};
-  function* solve(d,b,w0){ const H=HAND(); let n0=w0||near[b]; if(!n0){ n0=NEAR; for(const e of [-33,33]) n0=Math.max(n0,(yield* solve(e,b,NEAR)).dist); near[b]=n0; }
-    const want=w0||n0+(Math.max(FAR,n0+25)-n0)*(1-Math.min(1,Math.abs(d)/WIN)), ev0=Math.round(98+(want-NEAR)*.27), s0=Math.round(clamp({'7':H*30,'8':0,'9':-H*30}[b]-H*d*.25+gauss()*3,-41,41));
-    const o={spin:2,cut:0,knuckle:0,la:24+Math.round(Math.random()*3),spray:s0,ev:ev0,dist:0}; let re=0, best=null;
-    for(let i=0;i<40;i++){ yield; const f=fly(o), out=f.hr&&!f.foul;
+  function* solve(d,b,w0){ const H=HAND(), nk=b+(d<0?'E':'L'); let n0=w0||near[nk]; if(!n0) n0=near[nk]=(yield* solve(d<0?-34:34,b,1)).dist||400;
+    const want=w0||n0+(Math.max(FAR,n0+25)-n0)*(1-Math.min(1,Math.abs(d)/WIN)), ev0=w0?94:Math.round(98+(want-360)*.27), s0=Math.round(clamp({'7':H*32,'8':0,'9':-H*32}[b]-H*d*.36+gauss()*(w0?0:1),-43,43));
+    const o={spin:2,cut:0,knuckle:0,la:24+Math.round((w0?1:Math.random()*2)+Math.abs(d)*.35),spray:s0,ev:ev0,dist:0}; let re=0, best=null;
+    for(let i=0;i<(w0?70:90);i++){ yield; const f=fly(o), out=f.hr&&!f.foul;
+      if(w0){ if(out){ best=Object.assign({},o,{dist:f.dist}); o.ev-=1; } else { if(best) break; o.ev+=4; if(o.ev>134&&re<4){ o.ev=100; o.spray=s0+[8,-8,16,-16][re++]*(s0>25?-1:1); } } continue; }   /* the shortest one that still goes out */
       if(out){ if(!best||Math.abs(f.dist-want)<Math.abs(best.dist-want)) best=Object.assign({},o,{dist:f.dist}); if(Math.abs(f.dist-want)<=8) break; if(f.dist>want){ const n=o.ev-Math.max(1,Math.round((f.dist-want)/4)); if(best.ev===n||best.low>=n) break; o.ev=n; best.low=n; } else o.ev+=Math.max(1,Math.round((want-f.dist)/4)); continue; }
       if(best) break;   /* any softer does not go out */
-      if(re<3 && o.ev>=ev0+8){ re++; o.ev=ev0; o.spray=Math.round(clamp(s0+[6,-6,11][re-1]*(s0>25?-1:1),-41,41)); }   /* a board or pole is in the way: aim a little to the side instead of hitting it harder */
-      else o.ev+=re<3?4:3; }
+      if(re<3?o.ev>=ev0+8:o.ev>=132&&re<9){ o.ev=re<3?ev0:Math.max(ev0,104); o.spray=Math.round(clamp(s0+[6,-6,11,-13,18,-20,27,-30,38][re]*(s0>25?-1:1),-43,43)); re++; }   /* a board, a pole or a very deep fence is in the way: aim more and more to the side instead of hitting it harder */
+      else o.ev+=re<3?4:5; }
     return best||o; }
   const run=g=>{ let x; do x=g.next(); while(!x.done); return x.value; };
   P.make=(r,d,b)=>Object.assign({},r,{mishit:null},run(solve(d,b)));

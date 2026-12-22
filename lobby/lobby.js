@@ -2305,7 +2305,11 @@ const pureOK = () => { try { if (parent !== window && /dws-swing/.test(parent.lo
 function myHitter() { let h = null; try { h = JSON.parse((myR.tm || {}).myhit || 'null'); } catch (e) { } if (!h) try { const l = JSON.parse(LS('sbMyHitter') || 'null'); if (l && me && l.uid === me.uid) h = l; } catch (e) { } return h; }
 const pureOn = () => pureOK() && $('prPure').checked;
 function pureRow() { const ok = pureOK(); show('prPureRow', ok); $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
-function pureDraw() { const on = pureOn(); $('prPureB').textContent = myHitter() ? 'Change My Hitter' : 'Build My Hitter'; if (!pureOK()) return void show('prPureNote', false);
+const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, b650: 3, evil: 3 };   /* how lively each ball is */
+/* DW 12-22: Pure Swing never offers a ball worse than the field's own */
+function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = on && (BCARRY[o.value] ?? 9) < lo; o.hidden = o.disabled = bad; }); const c = $('prBall').selectedOptions[0]; if (on && (!c || c.disabled)) $('prBall').value = d; }
+$('prPark').addEventListener('change', () => setTimeout(pureBalls, 0));
+function pureDraw() { const on = pureOn(); pureBalls(); $('prPureB').textContent = myHitter() ? 'Change My Hitter' : 'Build My Hitter'; if (!pureOK()) return void show('prPureNote', false);
   if (on) { $('prType').value = 'prac'; $('prType').onchange(); if (isTg($('prPark').value)) { $('prPark').value = 'cs3'; $('prPark').dispatchEvent(new Event('change', { bubbles: true })); } $('prWind').value = 'calm'; $('prWind').onchange(); show('prOneRow', false); show('prRealRow', false); } else $('prType').onchange();
   $('prType').disabled = on || isTg($('prPark').value); $('prWind').disabled = on; [...$('prPark').options].forEach(o => { if (isTg(o.value)) o.disabled = on; }); show('prPureNote', on); }
 async function pureBuild(go) { const had = myHitter(); let b = null; try { b = await MyHitter.open({ user: me.name, build: had, first: !had, go }); } catch (e) { console.warn('my hitter', e); $('prErr').textContent = 'Build My Hitter did not load. Check your internet and try again.'; return false; }
