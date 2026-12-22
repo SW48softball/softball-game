@@ -233,7 +233,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .meP{animation:meP 1.4s ease-in-out infinite;font-weight:800}
 @keyframes gatePulse{0%,100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(255,209,58,.7)}50%{transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 14px rgba(255,209,58,0)}}
 .fLink{color:var(--gold);text-decoration:underline dotted;cursor:help}
-#hwWatch{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}#hwWatch .wBox{width:min(96vw,1400px);background:#0f1722;border:1px solid #2f4a85;border-radius:12px;padding:10px}#hwWatch .wBar{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:18px}#hwWatch .wWrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:8px}#hwWatch iframe{position:absolute;left:0;top:0;width:1680px;height:945px;border:0;background:#000;transform-origin:0 0}.wBtn{padding:1px 7px;font-size:12px;margin-left:6px;border-radius:6px}
+#hwWatch{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}#hwWatch .wBox{width:min(96vw,1400px,calc((100vh - 90px) * 16 / 9));max-height:100vh;overflow:auto;background:#0f1722;border:1px solid #2f4a85;border-radius:12px;padding:10px}#hwWatch .wBar{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:18px}#hwWatch .wWrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:8px}#hwWatch iframe{position:absolute;left:0;top:0;width:1680px;height:945px;border:0;background:#000;transform-origin:0 0}.wBtn{padding:1px 7px;font-size:12px;margin-left:6px;border-radius:6px}
 .macR{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(255,209,58,.1);font-size:16px;color:#ffe9a8}
 #siteStats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(255,209,58,.08);border:1px solid rgba(255,209,58,.35);font-size:18px;color:#e8edf5}#siteStats b{color:var(--gold);font-size:22px}
 #startGate{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;animation:gatePulse 1.2s ease-in-out infinite;font-size:28px;font-weight:800;padding:22px 34px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:manipulation}#startGate small{font-size:14px;font-weight:600;opacity:.85}
@@ -551,8 +551,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 390</div>
-<script src="../js/brphrases.js?v=4"></script><script src="../js/padnav.js?v=1"></script><script type="module" src="lobby.js?v=390"></script>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 397</div>
+<script src="../js/brphrases.js?v=4"></script><script src="../js/padnav.js?v=1"></script><script type="module" src="lobby.js?v=397"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>

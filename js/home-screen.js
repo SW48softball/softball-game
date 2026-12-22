@@ -152,6 +152,8 @@ window.__SPR=Object.assign({},SPR_DEF); try{ Object.assign(window.__SPR, JSON.pa
 /* fold2 2026-12-14: one batted ball layer instead of 3 (hitting direction note, derby boost, BP contact), in the old order */
 { const _bb2=battedBall; battedBall=function(res,dMs){ const r=_bb2.apply(this,arguments); try{ window.__lastSw={dMs, spray:r&&r.spray, hand:HAND(), mis:r&&r.mishit, lt:window.__lastTiming, strike:!!(res&&res.isStrike)}; sprShow(); }catch(e){}
     try{ if(DB.on){ DB.contact=ball; if(r && r.la>=18 && r.la<=42 && r.ev>=80){ r.ev+=2.4; r.derbyBoost=true; } } }catch(e){}   /* derby home run try: about 10 ft more carry */
+    /* pitchheight 2026-12-21 (DW, v771): HR derby only, a medium strike (peak 8 to 9 ft) is the ideal pitch. [launch degrees, mph] by swing (7/9 = pull or push power by the hitter's hand). A flat strike comes off lower and a touch slower; a high one comes off higher but is harder to square up. Clean hits only; a perfect swing never drops into a grounder. */
+    try{ if(DB.on && r && !r.mishit && r.la>=8 && res && res.isStrike){ const H=window.__PHGT||(window.__PHGT={flat:{d:[-3,-1],push:[-4,-1],gap:[-2,-1]},high:{d:[2,-4],power:[3,-2],pullP:[2,-5],push:[2,-5]}}), pk=res.peakHeight, C=pk<8?H.flat:pk>9?H.high:null, sw=swingType==='ppL'||swingType==='ppR'?((swingType==='ppL'?-1:1)===HAND()?'pullP':'push'):swingType, h=C&&(C[sw]||C.d); if(h){ r.la=Math.max(8,r.la+h[0]); r.ev+=h[1]; } } }catch(e){}
     try{ if(BP.on){ BP.contact=ball; BP.hitStrike=!!(res&&res.isStrike); } }catch(e){}
     return r; }; }
 function sprArea(sp,hand){ if(sp==null) return ''; const a=Math.abs(sp); if(a>45) return 'foul'; const pull=sp*hand>0, side=pull?'pull side':'opposite field'; return a<12?'up the middle':a>=34?side+', down the line':side+', gap'; }
@@ -561,9 +563,10 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
 (function(){
   const sec=(t,rows)=>'<div class="kgSec"><h4>'+t+'</h4><table>'+rows.map(r=>'<tr><td class="kgK">'+r[0].split(' ').map(k=>k==='/'||k==='or'?'<i>'+k+'</i>':'<kbd>'+k+'</kbd>').join('')+'</td><td>'+r[1]+'</td></tr>').join('')+'</table></div>';
   function html(){ const L=(()=>{ try{ return HITTER.hand>0; }catch(e){ return false; } })(), IN=L?'outside':'inside', OUT=L?'inside':'outside';
+    const DBK=!!window.__derbyOn;   /* DW 12-21, v774: 0, 2, 3 and 6 are not derby keys */
     return '<div class="kgCard"><div class="kgHd"><b>KEYS</b><span>Press K or Esc to close</span></div><div class="kgCols">'
      +sec('Pitching (when you pitch)',[['Q','High, '+IN+' (to a righty: inside)'],['W','High, middle'],['E','High, '+OUT+' (to a righty: outside)'],['A','Strike, '+IN],['S','Strike, down the middle'],['D','Strike, '+OUT],['Z','Low, '+IN],['X','Low, middle'],['C','Low, '+OUT],['F','Waste pitch (way off on purpose)']])
-     +sec('Hitting (number row or keypad)',[['0','Line drive'],['4','Cut/Backspin Power (perfect = right on time, half the window: off a little = pop-up, grounder or liner)'],['2','Hit a hole'],['3','Keep it in the park'],['8','Middle power (perfect = right on time; 7, 8 and 9 sit in one row)'],['5','Gap and Go (Gap and Go Power in the derby) (perfect = 15 ms early to the pull gap or 15 ms late to the other gap)'],['6','Pull/push for hit (down the line)'],['7','Righty: pull power to left field (perfect 30 ms early) · Lefty: push power to left field (perfect 30 ms late)'],['9','Righty: push power to right field (perfect 30 ms late) · Lefty: pull power to right field (perfect 30 ms early)'],['nothing','Take the pitch: just don\'t swing']])
+     +sec('Hitting (number row or keypad)',[...(DBK?[]:[['0','Line drive']]),['4','Cut/Backspin Power (perfect = right on time, half the window: off a little = pop-up, grounder or liner)'],...(DBK?[]:[['2','Hit a hole'],['3','Keep it in the park']]),['8','Middle power (perfect = right on time; 7, 8 and 9 sit in one row)'],['5',(DBK?'Gap and Go Power':'Gap and Go')+' (perfect = 15 ms early to the pull gap or 15 ms late to the other gap)'],...(DBK?[]:[['6','Pull/push for hit (down the line)']]),['7','Righty: pull power to left field (perfect 30 ms early) · Lefty: push power to left field (perfect 30 ms late)'],['9','Righty: push power to right field (perfect 30 ms late) · Lefty: pull power to right field (perfect 30 ms early)'],['nothing','Take the pitch: just don\'t swing']])
      +sec('Running (after the ball is hit)',[['↑ or 8','Hold: lead runner runs to the next base'],['↓ or 2','Hold: lead runner goes back. Quick tap: runners behind him go back'],['← → or 4 6','Slide into the base he is heading for']])
      +sec('Fielding (when you are on defense)',[['W','Throw to 2nd'],['A','Throw to 3rd'],['D','Throw to 1st'],['S','Throw to the pitcher'],['X','Throw home'],['nothing','The fielder holds the ball']])
      +sec('Game controller, HR Derby',[['X','Power to left field (key 7)'],['Y','Middle power (key 8)'],['B','Power to right field (key 9)'],['A','Gap and Go Power (key 5)'],['LB / RB','Cut/Backspin Power (key 4)'],['Back','Scores and standings'],['Start','Pause, then the menus'],['R-stick','Press: this list']])
@@ -596,7 +599,7 @@ window.showHome=showHome;
    BP and derby swing marks, the computer-side guard, the core swing, then the timing hold below. */
 { const _skL=function(){ try{ if(BP.on && ball && !ball.done) BP.swung=ball; }catch(e){} try{ if(DB.on && ball && !ball.done) DB.swung=ball; }catch(e){}
     if(M.cpuBats() && !cpuSwinging) return; return _swing.apply(this,arguments); };
-  swingKey=function(type){ if(window.__psbOn) return; const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=performance.now()+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
+  swingKey=function(type){ if(window.__psbOn) return; const r=_skL.apply(this,arguments); try{ const p=pendingResult; if(ball && !ball.done && !ball.hit && p && p.flight && S.swung){ const front=ball.t0+p.flight.tFront*1000, at=(swingAt!==null?swingAt:performance.now())+SWING_CONTACT_MS, d=at-front, win=HIT.missTimingMs*((SWINGS[type||'line']||SWINGS.line).win);
       if(d>0 && d<=win && !(typeof wayOff==='function' && wayOff(p.result))){ const b=ball; b.holdT=p.flight.tFront; setTimeout(()=>{ if(!b.hit) b.holdT=null; }, d+400); } } }catch(e){} return r; }; }   /* DW 2026-11-23 */
 /* DW 2026-11-23 'We still need more pitches short and long': twice the short/deep misses, and more front/back-edge pitches */
 try{ EDGE_DEPTH.far=1.0; EDGE_DEPTH.base=0.15; }catch(e){}
@@ -659,8 +662,11 @@ dbRank=function(list){ return [...list].sort((a,c)=>P(c)-P(a)||(c.long|0)-(a.lon
 const _rn=dbRoundName; dbRoundName=function(d,r){ if(d && d.tb) return d.tb.level>1?'Sudden death':'Tiebreaker'; if(d && d.rname) return d.rname; return _rn(d,r); };
 const brName=n=>n<=2?'Finals':n===4?'Semifinals':n===8?'Quarterfinals':'Round of '+n;
 function newQ(d,n,lim){ const q=dbNew(n); q.pts=0; q.pn=0; if(lim) q.lim=lim; const N=dbLim(d,q);
-  q.ord=d.same&&!lim?shuffle([...Array(N).keys()],(+LSg('sbDbSeed'))?rngOf(+LSg('sbDbSeed')+7):Math.random):null; q.mi=d.money&&!lim?Math.floor(Math.random()*N):-1; return q; }
-function newSet(d){ const sd=+LSg('sbDbSeed')||0, R=sd?rngOf(sd):Math.random;   /* formats 2026-12-20: Daily Challenge = the same pitches for everyone that day */ d.set=Array.from({length:d.N},()=>Math.floor(R()*2e9)); d.setMoney=Math.floor(R()*d.N); }
+  q.ord=d.same&&!lim?(netSet()||[]).length?netSet().map((x,k)=>k):shuffle([...Array(N).keys()],(+LSg('sbDbSeed'))?rngOf(+LSg('sbDbSeed')+7):Math.random):null; q.mi=d.money&&!lim?Math.floor(Math.random()*N):-1; return q; }
+/* samepitch 2026-12-21 (DW: "I had same pitches for everyone checked"): online every player's game rolled its own pitches. The lobby now sends this turn's pitch list
+   (sbDbSet: the round's shared pitches, already in this player's own order); past its end, pitches are random as before. */
+const netSet=()=>{ try{ const a=JSON.parse(LSg('sbDbSet')||'null'); return Array.isArray(a)?a:null; }catch(e){ return null; } };
+function newSet(d){ const ns=netSet(); delete d.net; if(ns&&ns.length){ d.net=1; d.set=ns; d.setMoney=0; return; } const sd=+LSg('sbDbSeed')||0, R=sd?rngOf(sd):Math.random;   /* formats 2026-12-20: Daily Challenge = the same pitches for everyone that day */ d.set=Array.from({length:d.N},()=>Math.floor(R()*2e9)); d.setMoney=Math.floor(R()*d.N); }
 function setLineup(d){ const ps=d.list.map(q=>dbPlayer(q.name)).filter(Boolean); TEAMS[0].lineup=ps; LINEUP.splice(0,LINEUP.length,...ps); S.order=d.i; S.balls=1; S.strikes=1; try{ setUpBatter(false); }catch(e){} }
 function startList(d,names,lim){ try{ if(window.__tgReset) window.__tgReset(); }catch(e){} d.list=names.map(n=>newQ(d,n,lim)); d.i=0; if(!lim) newSet(d); setLineup(d); dbSave(); dbHud(); }
 const pitchesTo=(d,q)=>q.pn|0;
@@ -766,9 +772,13 @@ if(DB.on && DB.st && (!DB.st.fmt || (!DB.st.over && !(DB.st.list||[]).length))){
 /* the same pitches: the pitch (where it goes, its arc, his misses) comes from the round's pitch list, in this hitter's own order */
 const _tp=throwPitch; throwPitch=function(){ const d=DB.st; if(!DB.on || !d || d.over || S.pitchInFlight || S.playing) return _tp.apply(this,arguments);
   const q=d.list[d.i]; if(!q) return _tp.apply(this,arguments); const idx=pitchesTo(d,q), N=dbLim(d,q), money=isMoney(d,q,idx);
-  let seed=null; if(d.same && !q.lim && q.ord && idx<N && d.set) seed=d.set[q.ord[idx]];
+  let seed=null; if(d.same && !q.lim && q.ord && (d.net||idx<N) && d.set) seed=d.set[q.ord[idx]];
+  /* samepitch 2026-12-21: his spot, and how the pitcher treats this hitter, used to be rolled outside the shared list, so even a shared pitch came out different.
+     With the lobby's list both come from the list too. Warm-ups are the last two on it (the same for everyone, never the first real pitch). */
+  const net=!!d.net && d.same && !q.lim, wu=!!(net && window.__wuActive && window.__wuActive() && !(window.__wuLive && window.__wuLive())), sb=S.batter, sp=S.paPitches;
+  if(wu) seed=d.set[d.set.length-1-(q.wu|0)];
   const mr=Math.random; if(seed!=null) Math.random=rngOf(seed);
-  let r; try{ r=_tp.apply(this,arguments); } finally { Math.random=mr; }
+  let r; try{ if(net && seed!=null){ S.batter=75; S.paPitches=0; if(!window.__rpWatch) S.target=autoPick(); } r=_tp.apply(this,arguments); } finally { Math.random=mr; S.batter=sb; if(net) S.paPitches=sp+1; }
   if(S.pitchInFlight){ q.pn=idx+1; DB.moneyNow=money; window.__goldBall=!!money; if(money){ try{ ANN.say('Here comes the moneyball!', true); }catch(e){} } dbHud(); }
   return r; };
 const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && res && res.hr) DB.hrNow=true; }catch(e){} return _ar.apply(this,arguments); };
@@ -805,12 +815,17 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
 /* formats 2026-12-20 (DW): Timed rounds, MLB style. Brodie says "Start now!" and the clock runs; a pitch about every 4 s, no field screen (the ball's flight
-   is worked out right away and counts where it lands), Brodie says only "Homer!", counts down the last 20 seconds and says "Time!". Nothing he says holds a pitch.
+   is worked out right away and counts where it lands), Brodie says only "Homer!", "Twenty seconds left!", "Ten seconds left!", 5-4-3-2-1 (DNGRZ, DW 2026-12-22; was every number from 20) and "Time!". Nothing he says holds a pitch.
    At Champions a ball over the clock tower puts 30 more seconds on the clock. The clock sits in the derby box, away from the pitch. */
-(function(){ const T={said:0, lastP:-1e9}, PACE=4000;
-  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30'].concat(Array.from({length:20},(_,i)=>'tm_cd_'+(i+1)));
+(function(){ const T={said:0, lastP:-1e9, busy:0}, PACE=4000;
+  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
   const on=()=>DB.on && DBX.timed()>0, cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
-  function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination); s.start(); }catch(e){} }); }catch(e){} }
+  function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination);
+        /* the numbers and "Time!" play right on the clock; every other line waits for the one before it */
+        const now=performance.now(), w=/^tm_(cd_|time)/.test(k)?0:Math.max(0,T.busy-now); T.busy=Math.max(T.busy,now+w+b.duration*1000+60); s.start(a.currentTime+w/1000); }catch(e){} }); }catch(e){} }
+  function warm(){ try{ const B=window.__BR; if(B&&B.picked()){ if(B.addKeys) B.addKeys(KS); KS.forEach(k=>B.load(k)); } }catch(e){} }   /* clips ready before the clock needs them */
+  /* the clock itself pops at 20, 10 and each of the last 5 (computer box and phone box); nothing covers the pitch */
+  function pop(big){ try{ [document.getElementById('dbClkN'),document.getElementById('phLeft')].forEach(e=>{ if(!e||!e.animate) return; const n=e.id==='dbClkN'; if(n){ e.style.display='inline-block'; e.style.transformOrigin='0 60%'; } e.animate([{transform:'scale(1)'},{transform:'scale('+(n?big:1.1)+')',offset:0.25},{transform:'scale(1)'}],{duration:700,easing:'ease-out'}); }); }catch(e){} }
   window.__tmSay=say;
   const mmss=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
   window.__tmTxt=()=>{ const p=cur(); return p&&p.tEnd?mmss(p.tEnd-Date.now()):mmss(DBX.timed()*1000); };
@@ -828,10 +843,11 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
     const el=document.getElementById('dbClkN');
     if(!p.tEnd){ let ok=true; try{ ok=!window.__lbHold && performance.now()>=DB.wait && (!window.__gameReady || window.__gameReady()); }catch(e){} if(el) el.textContent=window.__tmTxt(); if(!ok) return;
-      p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; say('tm_start'); dbSave(); }
+      p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; warm(); say('tm_start'); dbSave(); }
     const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
-    if(ms>0 && s<=20 && s!==T.said){ T.said=s; say('tm_cd_'+s); }
+    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1; goes back to 0 when the clock tower adds time */
+    if(al!==T.said){ T.said=al; if(al>5){ if(s>=al-1){ say('tm_left'+al); pop(1.35); } } else if(al){ say('tm_cd_'+al); pop(1.35); } }   /* a turn picked up again at 0:15 does not say 20 */
     if(ms<=0 && !p.tOver){ if((typeof ball!=='undefined' && ball) || S.pitchInFlight || S.playing || window.__playLive || DB.cur) return;
       p.tOver=1; say('tm_time'); dbSave(); try{ dbHud(); }catch(e){} DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('tm end',e); } },1500); } }
   if(window.__every) window.__every(tick,100); else setInterval(tick,100);
