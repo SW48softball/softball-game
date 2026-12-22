@@ -45,7 +45,7 @@
 
   const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; };   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
-  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 520) : 0; r.hd = Math.min(r.hd | 0, r.hr * 520); return r; };
+  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
