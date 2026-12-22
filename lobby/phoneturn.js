@@ -45,7 +45,7 @@
 
   const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; };   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
-  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); return r; };
+  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
@@ -76,15 +76,15 @@
     if (!swPre && ((T.base && (T.base.sw | 0)) || swMore(window, now))) { swPre = ''; try { const o = JSON.parse(localStorage.getItem('sbSwL') || 'null'); if (o && o.k === k && o.id !== swId) swPre = o.s || ''; } catch (e) { } }
     const s = [swPre, now].filter(Boolean).join(';'); if (now && s !== swLast) { swLast = s; try { localStorage.setItem('sbSwL', JSON.stringify({ k, s, id: swId })); } catch (e) { } }
     return s; }
-  let hlP = null;
+  let hlP = null, lastRaw = null, seatP = null;
   /* DW 2026-12-22: each home run's distance, for ties. The game counts the homer first and adds its feet 0.3 s later, so feet are matched when they arrive
      (before, one homer was saved as 0 and the next as two added together: 987). n = homers with feet matched. Same code in lobby.js. */
   const hlAdd = (H, row) => { const hr = row.hr | 0, hd = row.hd | 0, k = hr - H.n, d = hd - H.hd;
     if (k > 0 && d > 0) { for (let i = 0; i < k; i++) H.l.push(Math.round(d / k)); H.n = hr; H.hd = hd; }
     if (H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); };
-  function post(row) {
+  function post(row) { lastRaw = row;
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base, tl = row.tl; if (B) { row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (tl != null) row.tl = tl; }
+    const B = T.base, tl = row.tl; if (B) { const mb = (B.mb | 0) + (row.mb | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (tl != null) row.tl = tl; }
     if (!T.daily) hlAdd(hlP || (hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? (B.hl ? String(B.hl).split(',').map(Number).filter(x => x > 0) : (B.long | 0) ? [B.long | 0] : []).slice(0, B.hr | 0) : [] }), row);
     try { const sl = swList(); if (sl && row.done) row.sl = sl; } catch (e) { }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
@@ -92,10 +92,12 @@
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
     if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
     if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
-    return M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }))
+    const save = () => M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
+    return save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || T.slot === 'MACENKO') throw e;   /* seatback 2026-12-22 (Buccobeard_bozo: "It didn't even let me hit"): refused because his spot in the event was gone: take it back once and save again (same as lobby.js) */
+        return (seatP || (seatP = M.set(M.ref(db, 'eventData/' + T.eid + '/players/' + window.__ptUid), { name: T.name, at: M.serverTimestamp() }).then(() => true, () => false))).then(ok => { if (!ok) throw e; return save(); }); })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
-  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done ? Promise.resolve(post({ ...lastRow, done: false })).then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
+  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
@@ -121,6 +123,7 @@
     if (!t0) t0 = Date.now();
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
     if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */

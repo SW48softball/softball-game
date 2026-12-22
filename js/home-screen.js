@@ -814,6 +814,36 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ p.ext=(p.ext|0)+1; dbSave(); dbHud(); setTimeout(()=>{ try{ ANN.say('Home run on his last ball! He keeps swinging until he makes an out.', true); }catch(e){} },1800); dbCard('BONUS PITCH', p.name, 1800); return; }   /* DW 2026-11-24 */
   if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
+/* turnguard 2026-12-22 (DW: "someone could exploit it as a cheat"): the count was saved only after a pitch was over, so reloading while the ball was in the air
+   (graphics menu, F5) gave that pitch back. Lobby turns now keep the pitch being thrown in sbTurnG: swung or not, and the home run as soon as the flight is known.
+   A reload counts it as it was going to end. sbTurnB = this turn's key (the lobby sets it), sbTurnC = takes / warm-ups carried into a reopened turn. Same tgRes in lobby/lobby.js. */
+(function(){ if(!DB.on || !/[?&]mp=1/.test(location.search) || /[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)) return;
+  const J=k=>{ try{ return JSON.parse(LSg(k)||'null'); }catch(e){ return null; } }, K=()=>(J('sbTurnB')||{}).k||'', cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
+  const tgRes=(p,e)=>{ if(e.w){ p.wu=Math.max(p.wu|0,(e.wu|0)+1); return p; } p.pn=e.pn; p.pts=(p.pts|0)+(e.pts|0);
+    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; } }
+    else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
+    return p; };
+  const at=p=>[p.sw|0,p.tkAll|0,p.wu|0].join(), sig=p=>[at(p),p.hr|0,p.pts|0,p.hd|0,p.ext|0,p.mb|0].join();
+  let E=null, who=null, snap='', last='', fl0=null, bl=null;
+  const put=()=>{ const k=K(); if(!k||!who||window.__lbStaleTurn) return; LSs('sbTurnG','{"k":'+JSON.stringify(k)+',"h":'+JSON.stringify(who.name)+',"p":'+snap+',"e":'+JSON.stringify(E)+'}'); };
+  /* back after a reload: the pitch that was in the air counts; or a reopened turn keeps its used takes and warm-ups */
+  try{ const p=cur(), g=J('sbTurnG'), c=J('sbTurnC'), k=K(), d=DB.st;
+    if(p && k && g && g.k===k && g.h===p.name && g.e && g.e.at===at(p)){ tgRes(p,g.e); LSs('sbTurnG',null);
+      if((p.sw|0)>=dbLim(d,p)){ if(d.extra && !p.lim && g.e.hr) p.ext=(p.ext|0)+1; else { DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('turnguard end',e); } },2500); } }
+      dbSave(); }
+    else if(p && k && c && c.k===k && at(p)==='0,0,0'){ if(c.p && c.p.name===p.name){ const o=p.ord; Object.assign(p,c.p); p.ord=o; } else { p.tk=c.tk|0; p.wu=c.wu|0; } dbSave(); }
+    LSs('sbTurnC',null); }catch(e){ console.error('turnguard load',e); }
+  const _tp=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, p=cur(), w=!!(p && window.__wuActive && window.__wuActive() && !(window.__wuLive && window.__wuLive())), a=p&&at(p), s=p&&JSON.stringify(p), r=_tp.apply(this,arguments);
+    try{ if(p && !was && S.pitchInFlight){ E={at:a, w:w?1:0, wu:p.wu|0, pn:p.pn|0, m:DB.moneyNow?1:0}; who=p; snap=s; fl0=window.__lastFl; bl=null; put(); } }catch(e){} return r; };
+  setInterval(()=>{ try{ const p=cur(); if(!p){ E=null; who=null; return; }
+    if(E && (p!==who || at(p)!==E.at)) E=null;
+    if(E){ if(typeof ball!=='undefined' && ball) bl=ball;
+      if(!E.sg && bl && (DB.swung===bl || DB.contact===bl)){ E.sg=1; put(); }
+      const fl=window.__lastFl; if(E.sg && !E.w && fl && fl!==fl0){ fl0=fl; delete E.hr; delete E.ft; delete E.pts;   /* the newest flight wins: Perfect Swing tries a few before the real one */ const bo=(fl.hr||fl.wall)&&!window.__tgOn?window.__dbChBonus(fl):null;
+        if(fl.hr){ E.hr=1; E.ft=(window.__flDist&&window.__flDist(fl))|0; E.pts=window.__tgOn?(fl.tg?fl.tg.pts|0:0):(E.m?2:1)+(bo?bo.pts:0); } else if(bo) E.pts=bo.pts; put(); }
+      return; }
+    const s=sig(p); if(p!==who || s!==last){ who=p; last=s; snap=JSON.stringify(p); put(); } }catch(e){} },40); })();
+
 /* formats 2026-12-20 (DW): Timed rounds, MLB style. Brodie says "Start now!" and the clock runs; a pitch about every 4 s, no field screen (the ball's flight
    is worked out right away and counts where it lands), Brodie says only "Homer!", "Twenty seconds left!", "Ten seconds left!", 5-4-3-2-1 (DNGRZ, DW 2026-12-22; was every number from 20) and "Time!". Nothing he says holds a pitch.
    At Champions a ball over the clock tower puts 30 more seconds on the clock. The clock sits in the derby box, away from the pitch. */
