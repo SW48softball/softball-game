@@ -6542,7 +6542,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
@@ -7004,8 +7004,14 @@ function lampStep(dt){ for(let bi=BURSTS.length-1;bi>=0;bi--){ const b=BURSTS[bi
     const G=b.o.glow; if(G) G.material.opacity=G.userData.op0*(T<1.3?(Math.sin(T*61)+Math.sin(T*37+1)>0.2?0.25:0.9):1);   // the lights flicker, then steady
     if(T>3){ for(const m of [b.pts,b.lin]){ scene.remove(m); m.geometry.dispose(); m.material.dispose(); } for(const q of b.fl2.concat(b.smoke)){ scene.remove(q.s); q.s.material.dispose(); } if(G) G.material.opacity=G.userData.op0; BURSTS.splice(bi,1); } } }
 /* smooth 2026-12-22: build the spark shaders and glow texture between pitches. A burst made them mid-flight (2 new shaders + a texture upload right as the ball hits the lights), and disposing each burst threw them away again. These kept materials hold the shaders for every later burst. */
+/* DW 2026-12-22: the crowd goes "ohhhh" right after the glass breaks. Fetched and decoded between pitches (lampWarm), so nothing loads as the ball hits. Follows the Crowd switch and the Crowd volume. */
+let __ohhBuf=null;
+function ohhLoad(){ try{ const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O) return;
+  fetch('sounds/crowd/ohhh_1.mp3').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>new Promise((ok,no)=>{ const p=new O(1,1,44100).decodeAudioData(b,ok,no); if(p&&p.catch) p.catch(no); })).then(b=>{ __ohhBuf=b; }).catch(()=>{}); }catch(e){} }
+function lampOhh(){ try{ if(!__ohhBuf || (window.__crowdOn && !window.__crowdOn())) return; const a=fAudio(); if(!a) return;
+  const s=a.createBufferSource(), g=a.createGain(); s.buffer=__ohhBuf; g.gain.value=0.9; g.__sndCat='crowd'; s.connect(g).connect(a.destination); s.start(a.currentTime+0.3); }catch(e){} }
 let __lampWarm=false;
-function lampWarm(){ if(__lampWarm || !LAMPS.length) return; __lampWarm=true;
+function lampWarm(){ if(__lampWarm || !LAMPS.length) return; __lampWarm=true; ohhLoad();
   const tex=__lampTex||(__lampTex=makeGlow()), lite=!!(window.__phone||window.__XLITE), day=!!PARK.day;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(4),4));
   const base={vertexColors:true,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:day?THREE.NormalBlending:THREE.AdditiveBlending};
@@ -7013,7 +7019,7 @@ function lampWarm(){ if(__lampWarm || !LAMPS.length) return; __lampWarm=true;
     new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false,toneMapped:false}))];
   const tmp=new THREE.Scene(); for(const m of keep){ m.frustumCulled=false; tmp.add(m); }
   renderer.compile(tmp,camera,scene); renderer.initTexture(tex); window.__lampKeep=keep; }
-window.__lamps=LAMPS; window.__lampTest=(i,dx)=>{ const o=LAMPS[i||0]; if(!o) return 'no lights here'; const p={x:o.x-o.ux*o.d/2+o.uy*(dx||0),y:o.y-o.uy*o.d/2-o.ux*(dx||0),h:(o.h0+o.h1)/2,o}; lampBurst(p,null,0); impactSound('lamp',40); return p; };   /* for testing */
+window.__lamps=LAMPS; window.__ohhReady=()=>!!__ohhBuf; window.__lampTest=(i,dx)=>{ const o=LAMPS[i||0]; if(!o) return 'no lights here'; const p={x:o.x-o.ux*o.d/2+o.uy*(dx||0),y:o.y-o.uy*o.d/2-o.ux*(dx||0),h:(o.h0+o.h1)/2,o}; lampBurst(p,null,0); impactSound('lamp',40); return p; };   /* for testing */
 function clearHrBalls(){ KICKS.length=0;  while(HRBALLS.length){ scene.remove(HRBALLS.pop()); } }
 let DEFTAG=null;
 function defTags(on){ try{ if(on==='flash'){ return; /* DW 2026-11-30: don't pulse Range/Arm */ const D0=DEFTAG; if(D0&&D0.bs&&!D0.fl){ D0.fl=1; let k=0; const iv=setInterval(()=>{ k++; D0.bs.forEach(b=>b.style.visibility=(k%2)?'hidden':''); if(k>=8||DEFTAG!==D0){ clearInterval(iv); D0.bs.forEach(b=>b.style.visibility=''); } },125); } return; } if(DEFTAG){ DEFTAG.els.forEach(e=>e.remove()); DEFTAG=null; } if(!on) return; const c=renderer.domElement, host=c.parentNode; if(!host) return; const els=[], items=[], bs=[], lv=t=>{ const i=RATE_T.indexOf(t); return i<0?'-':String(30-i); };
