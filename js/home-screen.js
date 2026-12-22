@@ -659,8 +659,11 @@ dbRank=function(list){ return [...list].sort((a,c)=>P(c)-P(a)||(c.long|0)-(a.lon
 const _rn=dbRoundName; dbRoundName=function(d,r){ if(d && d.tb) return d.tb.level>1?'Sudden death':'Tiebreaker'; if(d && d.rname) return d.rname; return _rn(d,r); };
 const brName=n=>n<=2?'Finals':n===4?'Semifinals':n===8?'Quarterfinals':'Round of '+n;
 function newQ(d,n,lim){ const q=dbNew(n); q.pts=0; q.pn=0; if(lim) q.lim=lim; const N=dbLim(d,q);
-  q.ord=d.same&&!lim?shuffle([...Array(N).keys()],(+LSg('sbDbSeed'))?rngOf(+LSg('sbDbSeed')+7):Math.random):null; q.mi=d.money&&!lim?Math.floor(Math.random()*N):-1; return q; }
-function newSet(d){ const sd=+LSg('sbDbSeed')||0, R=sd?rngOf(sd):Math.random;   /* formats 2026-12-20: Daily Challenge = the same pitches for everyone that day */ d.set=Array.from({length:d.N},()=>Math.floor(R()*2e9)); d.setMoney=Math.floor(R()*d.N); }
+  q.ord=d.same&&!lim?(netSet()||[]).length?netSet().map((x,k)=>k):shuffle([...Array(N).keys()],(+LSg('sbDbSeed'))?rngOf(+LSg('sbDbSeed')+7):Math.random):null; q.mi=d.money&&!lim?Math.floor(Math.random()*N):-1; return q; }
+/* samepitch 2026-12-21 (DW: "I had same pitches for everyone checked"): online every player's game rolled its own pitches. The lobby now sends this turn's pitch list
+   (sbDbSet: the round's shared pitches, already in this player's own order); past its end, pitches are random as before. */
+const netSet=()=>{ try{ const a=JSON.parse(LSg('sbDbSet')||'null'); return Array.isArray(a)?a:null; }catch(e){ return null; } };
+function newSet(d){ const ns=netSet(); delete d.net; if(ns&&ns.length){ d.net=1; d.set=ns; d.setMoney=0; return; } const sd=+LSg('sbDbSeed')||0, R=sd?rngOf(sd):Math.random;   /* formats 2026-12-20: Daily Challenge = the same pitches for everyone that day */ d.set=Array.from({length:d.N},()=>Math.floor(R()*2e9)); d.setMoney=Math.floor(R()*d.N); }
 function setLineup(d){ const ps=d.list.map(q=>dbPlayer(q.name)).filter(Boolean); TEAMS[0].lineup=ps; LINEUP.splice(0,LINEUP.length,...ps); S.order=d.i; S.balls=1; S.strikes=1; try{ setUpBatter(false); }catch(e){} }
 function startList(d,names,lim){ try{ if(window.__tgReset) window.__tgReset(); }catch(e){} d.list=names.map(n=>newQ(d,n,lim)); d.i=0; if(!lim) newSet(d); setLineup(d); dbSave(); dbHud(); }
 const pitchesTo=(d,q)=>q.pn|0;
@@ -766,9 +769,13 @@ if(DB.on && DB.st && (!DB.st.fmt || (!DB.st.over && !(DB.st.list||[]).length))){
 /* the same pitches: the pitch (where it goes, its arc, his misses) comes from the round's pitch list, in this hitter's own order */
 const _tp=throwPitch; throwPitch=function(){ const d=DB.st; if(!DB.on || !d || d.over || S.pitchInFlight || S.playing) return _tp.apply(this,arguments);
   const q=d.list[d.i]; if(!q) return _tp.apply(this,arguments); const idx=pitchesTo(d,q), N=dbLim(d,q), money=isMoney(d,q,idx);
-  let seed=null; if(d.same && !q.lim && q.ord && idx<N && d.set) seed=d.set[q.ord[idx]];
+  let seed=null; if(d.same && !q.lim && q.ord && (d.net||idx<N) && d.set) seed=d.set[q.ord[idx]];
+  /* samepitch 2026-12-21: his spot, and how the pitcher treats this hitter, used to be rolled outside the shared list, so even a shared pitch came out different.
+     With the lobby's list both come from the list too. Warm-ups are the last two on it (the same for everyone, never the first real pitch). */
+  const net=!!d.net && d.same && !q.lim, wu=!!(net && window.__wuActive && window.__wuActive() && !(window.__wuLive && window.__wuLive())), sb=S.batter, sp=S.paPitches;
+  if(wu) seed=d.set[d.set.length-1-(q.wu|0)];
   const mr=Math.random; if(seed!=null) Math.random=rngOf(seed);
-  let r; try{ r=_tp.apply(this,arguments); } finally { Math.random=mr; }
+  let r; try{ if(net && seed!=null){ S.batter=75; S.paPitches=0; if(!window.__rpWatch) S.target=autoPick(); } r=_tp.apply(this,arguments); } finally { Math.random=mr; S.batter=sb; if(net) S.paPitches=sp+1; }
   if(S.pitchInFlight){ q.pn=idx+1; DB.moneyNow=money; window.__goldBall=!!money; if(money){ try{ ANN.say('Here comes the moneyball!', true); }catch(e){} } dbHud(); }
   return r; };
 const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && res && res.hr) DB.hrNow=true; }catch(e){} return _ar.apply(this,arguments); };
