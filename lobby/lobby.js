@@ -1374,10 +1374,11 @@ function champFireworks(d, st) { if (window.__phOn || $('frFw') || hrPrac) retur
   const burst = (x, y, c) => { const n = 70 + Math.floor(Math.random() * 40), sp = H * (0.28 + Math.random() * 0.12); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.35 + Math.random() * 0.65); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Math.random() < 0.2 ? '#fff' : c, life: 1.3 + Math.random() * 0.6, age: 0 }); } pop(n > 95); };
   let last = performance.now();
   const step = now => { const dt = Math.min(0.05, (now - last) / 1000), el = now - t0; last = now; if (!box.isConnected) return;
+    const k = dt * 60;   /* DW 2026-12-22: slow down by time, not per frame: on a 120-240 Hz screen the rockets stopped halfway up and never burst (WW) */
     if (el < 6000 && now >= nextAt) { rocket(); if (Math.random() < 0.35) rocket(); nextAt = now + 380 + Math.random() * 420; }
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-    R = R.filter(r => { r.y += r.vy * dt; r.vy *= 0.985; g.fillStyle = '#ffe9b0'; g.fillRect(r.x - 2, r.y - 6, 3, 10); if (r.y <= r.ty) { burst(r.x, r.y, r.c); return false; } return true; });
-    P = P.filter(p => { p.age += dt; if (p.age > p.life) return false; p.vx *= 0.975; p.vy = p.vy * 0.975 + H * 0.22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = Math.max(0, 1 - p.age / p.life); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, Math.max(1.6, H * 0.0055), 0, 7); g.fill(); return true; }); g.globalAlpha = 1;
+    R = R.filter(r => { r.y += r.vy * dt; r.vy *= Math.pow(0.985, k); g.fillStyle = '#ffe9b0'; g.fillRect(r.x - 2, r.y - 6, 3, 10); if (r.y <= r.ty || r.vy > -H * 0.12) { burst(r.x, r.y, r.c); return false; } return true; });
+    P = P.filter(p => { p.age += dt; if (p.age > p.life) return false; const q = Math.pow(0.975, k); p.vx *= q; p.vy = p.vy * q + H * 0.22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = Math.max(0, 1 - p.age / p.life); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, Math.max(1.6, H * 0.0055), 0, 7); g.fill(); return true; }); g.globalAlpha = 1;
     if (el > 8500 && !P.length && !R.length) { close(); return; } raf = requestAnimationFrame(step); };
   const close = () => { cancelAnimationFrame(raf); box.remove(); try { if (ac) ac.close(); } catch (e) { } };
   box.addEventListener('click', close); raf = requestAnimationFrame(step); }
@@ -3317,7 +3318,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 425, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 426, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
