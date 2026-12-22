@@ -22,7 +22,7 @@
   let FR=null, built=false;
   const rng=(s=>()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; })(20261220);
   const PTS=[]; for(let i=0;i<90;i++) PTS.push([rng(),rng(),rng(),rng()]);   /* the same stands spots for the 3D view and the batter-screen picture */
-  function spots(X,n,off){ const out=[]; for(let i=0;i<n;i++){ const [u,v,w,p]=PTS[(i+off)%PTS.length], a=-43+86*u, r=X.fenceR(a)+28+v*70, h=X.fenceH(a)+7+w*20, ar=a*Math.PI/180, x=r*Math.sin(ar), y=r*Math.cos(ar); if(window.__chGround && window.__chGround(x,y)>0) continue;   /* DW 12-22 ("what are these other things?"): nobody stands on the Champions hill, so no phone lights or flashes hang over it */
+  function spots(X,n,off){ const out=[]; for(let i=0;i<n;i++){ const [u,v,w,p]=PTS[(i+off)%PTS.length], a=-43+86*u, r=X.fenceR(a)+28+v*70, h=X.fenceH(a)+7+w*20, ar=a*Math.PI/180, x=r*Math.sin(ar), y=r*Math.cos(ar); if(window.__chGround && window.__chGround(x,y)>0) continue;   /* DW 12-22 ("what are these other things?"): nobody stands on the Champions hill (v782), so no phone lights or flashes hang over it */
     out.push([x, y, h, p*6.283]); } return out; }
   function cv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
   function dotCanvas(){ const c=cv(64,64), g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.25,'rgba(255,255,255,.85)'); gr.addColorStop(0.6,'rgba(255,255,255,.18)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return c; }
