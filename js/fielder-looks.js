@@ -52,7 +52,7 @@ R.dress=function(I,name,base){ const L=R.look(name); if(L && L.shave && !shave) 
   if(!L || !base) return base; try{ return paint(base,L); }catch(e){ console.error('look',e); return base; } };
 /* DW 2026-12-22: "always put the actual number on his back". The model's own back is blank; every 3D player gets his last name and number
    on a thin see-through patch that sits on the shirt and moves with it (sharp letters, and no big picture per player). */
-const BX=0.105, BY0=0.575, BY1=0.795; let backG=null; const backGeos=new Map();
+const BX=0.105, BY0=0.585, BY1=0.805; let backG=null; const backGeos=new Map();
 function backGeo(L){ if(backGeos.has(L)) return backGeos.get(L); const g=skinned().geometry, P=g.attributes.position, N=g.attributes.normal, X=g.index;
   if(!backG){ const keep=[], uv=new Float32Array(P.count*2); for(let v=0;v<P.count;v++){ uv[v*2]=0.5-(P.getX(v)-0.002)/(2*BX); uv[v*2+1]=(P.getY(v)-BY0)/(BY1-BY0); }   /* seen from behind, his left is on the left */
     for(let t=0;t<X.count;t+=3){ const a=X.getX(t), b=X.getX(t+1), c=X.getX(t+2), m=f=>(f(a)+f(b)+f(c))/3; if(m(v=>P.getZ(v))<-0.02 && m(v=>N.getZ(v))<-0.1 && [a,b,c].some(v=>uv[v*2]>0&&uv[v*2]<1&&uv[v*2+1]>0&&uv[v*2+1]<1)) keep.push(a,b,c); }
@@ -62,7 +62,7 @@ const lastName=n=>{ const w=String(n).trim().split(/\s+/), k=/^(jr|sr|ii|iii|iv)
 function backArt(name,no,rgb){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'), dark=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2]<95, ink=dark?'#f4f4f2':'#151b3d', edge=dark?'rgba(0,0,0,.55)':'#f4f4f2';
   g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; const F='"Arial Black","Arial Bold",Arial,sans-serif';
   const put=(t,y,px,maxW,lw)=>{ g.font='900 '+px+'px '+F; const k=Math.min(1,maxW/(g.measureText(t).width||1)); g.save(); g.translate(256,y); g.scale(k,1); g.lineWidth=lw; g.strokeStyle=edge; g.strokeText(t,0,0); g.fillStyle=ink; g.fillText(t,0,0); g.restore(); };
-  put(lastName(name),92,58,350,5); if(no) put(no,290,250,290,18);
+  put(lastName(name),84,80,430,3); if(no) put(no,300,250,290,16);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 R.back=function(I,name,no,rgb){ no=String(no==null?'':no).trim(); const key=name?name+'|'+no+'|'+rgb.join():''; const L=R.look(name);
   if(I.bkKey===key && I.bkL===L) return; I.bkL=L;
