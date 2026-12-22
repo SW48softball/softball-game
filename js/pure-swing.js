@@ -34,10 +34,15 @@
     for(let i=0;i<14;i++){ const f=fly(o), out=f.hr&&!f.foul; if(out && f.dist>=want-6 && f.dist<=want+14) return o; if(out && f.dist>want+14){ const lo=Object.assign({},o,{ev:o.ev-Math.max(1,Math.round((f.dist-want)/6))}), g=fly(lo); if(g.hr&&!g.foul&&g.dist<f.dist){ o.ev=lo.ev; if(g.dist<=want+14) return o; continue; } return o; }
       if(!out && f.dist>=want-6 && i>5) o.spray=Math.round(o.spray*.8); o.ev+=out||f.dist<want?Math.max(1,Math.round((want-f.dist)/6)):4; }
     return o; };
-  P.stay=function(r){ const o=Object.assign({},r); if(Math.abs(o.spray)>45||o.la<5) return o; for(let i=0;i<14;i++){ if(!fly(o).hr) return o; if(i<8) o.ev-=3; else o.la=Math.max(4,o.la-5); } o.la=4; return o; };
+  /* the home runs are worked out ahead, one every 120 ms while nothing is moving (before the pitch), so contact itself costs nothing:
+     one for each swing key and each 3 ms of timing; a used one is worked out again */
+  P.T={}; const slot=d=>Math.max(-33,Math.min(33,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=33;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
+  P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const k=SL.find(k=>!P.T[k]); if(!k) return; const sd=P.seed; P.seed=(Math.random()*4294967296)>>>0; const o=P.make({q:1},+k.slice(1),k[0]); P.T[k]={seed:P.seed,ev:o.ev,la:o.la,spray:o.spray}; P.seed=sd; };
+  P.hr=function(r,d,b){ const k=b+slot(d), t=P.T[k]; if(!t) return P.make(r,d,b); delete P.T[k]; P.seed=t.seed; return Object.assign({},r,{mishit:null,knuckle:0,cut:0,spin:2,ev:t.ev,la:t.la,spray:t.spray}); };
+  P.stay=function(r){ const o=Object.assign({},r); if(Math.abs(o.spray)>45||o.la<5||o.ev<75) return o; for(let i=0;i<14;i++){ if(!fly(o).hr) return o; if(i<8) o.ev-=3; else o.la=Math.max(4,o.la-5); } o.la=4; return o; };
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs){ setPitch(res); const r=bb0.apply(this,arguments); try{ if(ball&&ball.__wu) return r; const t=window.__lastTiming, d=Math.round(t.d), b=btn(); P.seed=(Math.random()*4294967296)>>>0; if(!window.FIELD3D||!FIELD3D.quick) return r;
-        const pure=b===FIT[loc()]&&Math.abs(d)<=WIN, o=pure?P.make(r,d,b):P.stay(r); P.armed=true; if(pure) t.lbl='pure swing'; else if(/fouled/.test(t.lbl)&&Math.abs(o.spray)<=45) t.lbl=''; if(P.cur){ P.cur.p=pure?1:0; if(Math.abs(o.spray)>45) P.cur.r='F'; } return o; }catch(e){ console.warn('pure',e); return r; } };
+        const pure=b===FIT[loc()]&&Math.abs(d)<=WIN, o=pure?P.hr(r,d,b):P.stay(r); P.armed=true; if(pure) t.lbl='pure swing'; else if(/fouled/.test(t.lbl)&&Math.abs(o.spray)<=45) t.lbl=''; if(P.cur){ P.cur.p=pure?1:0; if(Math.abs(o.spray)>45) P.cur.r='F'; } return o; }catch(e){ console.warn('pure',e); return r; } };
     const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(P.armed && !(opts&&opts.__rs)){ P.armed=false; return h0.call(this,ev,la,spray,Object.assign({},opts,{seed:P.seed,gustT0:0,wMph:0,wDir:0})); } return h0.apply(this,arguments); };
     const sk0=swingKey; swingKey=function(t){ if(t==='cut'||t==='gap') return; return sk0.apply(this,arguments); };   /* only 7, 8 and 9 */
     const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
@@ -46,7 +51,7 @@
     const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ setPitch(res); P.cur=null; const r=tr0.apply(this,arguments); try{ if(b&&b.__wu) return r; let dT=d+ins*((window.__SPR||{}).loc??4); if(window.__keyPerfect) dT-=window.__keyPerfect(dT);
         const k=btn(), l=loc(); add({k, d:Math.round(dT), l, v:P.verdict(k,l), r:reason?'X':'N', ft:0, hd:me().hd|0}); if(reason) done(P.cur); }catch(e){ console.warn('pure log',e); } return r; };
     const to0=window.__tmOut; window.__tmOut=function(hr){ const c=P.cur; try{ if(c&&!c.fin){ if(hr){ c.r='H'; c.ft=Math.max(0,(me().hd|0)-c.hd)||(window.__lastFl&&window.__flDist?window.__flDist(window.__lastFl):0); } done(c); } }catch(e){} return to0.apply(this,arguments); };
-    card(); box();
+    card(); box(); setInterval(()=>{ try{ P.ahead(); }catch(e){} },120);
     if(window.__BR&&__BR.addKeys){ __BR.addKeys(CLIPS); setTimeout(()=>__BR.preload(CLIPS),2500); } };
   const me=()=>{ try{ const s=__DB.st; return s.list[s.i|0]||s.list[0]||{}; }catch(e){ return {}; } };
   const add=c=>{ P.cur=c; P.log.push(c); };
