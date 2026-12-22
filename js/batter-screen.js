@@ -4808,6 +4808,7 @@ function teamRuns(i){ return i===(S.half?1:0)?S.runs:S.other.runs; }
 function scoreText(){ return `${TEAMS[0].name} ${teamRuns(0)}, ${TEAMS[1].name} ${teamRuns(1)}`; }
 let GLOVES={}; try{ GLOVES=JSON.parse(localStorage.getItem('sbGloves')||'{}')||{}; }catch(e){}
 const GLOVE_NAMES={tan:'Tan', brown:'Brown', dark:'Dark brown', black:'Black', red:'Red', blue:'Blue', grey:'Grey'};
+window.__jerseyNo=n=>{ try{ for(const t of TEAMS){ const p=t.lineup.find(q=>q.name===n); if(p) return (p.prof||{}).no||p.no||''; } }catch(e){} return ''; };   /* DW 2026-12-22: the real number on a runner's back */
 function sendDefense(){ try{ if(typeof F3D==='undefined' || !F3D.ready) return; const r=fldTeam().roster, o={}; for(const k in r) if(k[0]!=='_') o[k]=Object.assign({},r[k],{glove:GLOVES[r[k].name]||'tan', no:((fldTeam().lineup.find(p=>p.name===r[k].name)||{}).prof||{}).no||''}); F3D.call('setDefense',{roster:o, half:S.half?1:0}); }catch(e){} }
 const SPRSETS={};
 function sprBuild(){ const R=window.__RAWSPR; if(!R) return null; let a=uniRecolor(R.a,'bat',MM(META.batterA,R.a)), b=uniRecolor(R.b,'bat',MM(META.batterB,R.b)), b4=uniRecolor(R.b4,'bat',MM(META.batter4,R.b4)), p=uniRecolor(R.p,'fld');

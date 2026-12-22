@@ -2618,6 +2618,10 @@ function bareRightHand(inner,side='Right',fixed=null){ const V3=THREE.Vector3;
    const MD=mx.getImageData(0,0,W,H).data,ID=x.getImageData(0,0,W,H),d=ID.data,sc=[med(0),med(1),med(2)];
    for(let i=0;i<d.length;i+=4){if(!MD[i])continue;const r=d[i],g2=d[i+1],b2=d[i+2],mxv=Math.max(r,g2,b2),mn=Math.min(r,g2,b2);if(mn>150&&mxv-mn<40){d[i]=sc[0];d[i+1]=sc[1];d[i+2]=sc[2];}}
    x.putImageData(ID,0,0);}
+  /* DW 2026-12-22: the paint ran over onto neighbouring pieces of the picture (brown specks on the pants and cap). Every piece that isn't the hand gets its own pixels back */
+  {const k=document.createElement('canvas');k.width=W;k.height=H;const kx=k.getContext('2d');kx.fillStyle='#fff';kx.beginPath();
+   for(let t=0;t<tri;t++){const v=[0,1,2].map(q=>idx?idx.getX(3*t+q):3*t+q);if(wOn(v[0],isR)+wOn(v[1],isR)+wOn(v[2],isR)>=0.3)continue;const [A,B,C]=v.map(P);kx.moveTo(...A);kx.lineTo(...B);kx.lineTo(...C);kx.closePath();}
+   kx.fill('nonzero');const K=kx.getImageData(0,0,W,H).data,ID=x.getImageData(0,0,W,H),d=ID.data;for(let i=0;i<d.length;i+=4)if(K[i+3]>40){d[i]=D[i];d[i+1]=D[i+1];d[i+2]=D[i+2];}x.putImageData(ID,0,0);}
   const tex=new THREE.CanvasTexture(c);tex.flipY=o.material.map.flipY;tex.colorSpace=o.material.map.colorSpace;tex.wrapS=o.material.map.wrapS;tex.wrapT=o.material.map.wrapT;tex.needsUpdate=true;
   o.material=o.material.clone();o.material.map=tex;console.log(side+' hand painted',nt,'triangles',col);});
 }
@@ -2657,7 +2661,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
   sync(dt){ if(!this.ready){ if(!this.tried && typeof scene!=='undefined') this.load(); return; }
     { const now=performance.now(), rdt=this.t0?Math.max(0.001,Math.min(0.3,(now-this.t0)/1000)):dt; this.t0=now; dt=rdt; }   /* real time between frames: the game's own step is capped, the runners' movement is not */
     if(this.skinKey!==uniKey3D()) this.reskin();
-    for(const I of this.inst.values()){ const want=I.fld?this.fmat:this.rmat; if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
+    for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(this.back){ const nm=this.nameOf(f,I); this.back(I,nm,nm?((I.fld&&f.r&&f.r.no)||(window.__jerseyNo&&window.__jerseyNo(nm))||''):'',UNI_COLORS[UNI[I.fld?'fldShirt':'batShirt']]||[200,0,20]); }   /* his own name and number */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
     const PL=FIELDERS.play, fld3=!!this.mv && !window.__noFld3D;
     for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
       if(isF){ this.fielder(f,I,dt,PL); continue; }
@@ -2691,6 +2695,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
           if(Math.hypot(ex,ez)<6){ I.bo[0]+=ex*k; I.bo[1]+=ez*k; } }
         else { I.bo[0]*=1-k; I.bo[1]*=1-k; } }
       } } };
+RUN3D.nameOf=function(f,I){ if(I.fld) return f.r&&f.r.name; const P=FIELDERS.play, r=P&&P.runners&&P.runners.find(q=>q.f===f); return r?(r.name||(r.batter&&ROSTER._batter&&ROSTER._batter.name)):null; };
 /* one fielder: ready stance (infield ready for everyone), run to the ball, then the move that fits: infield field-and-throw, hard shot quick throw, outfield high fly, missed catch on a bobble */
 /* DW 2026-11-20: the teams switch sides, so the shirts switch too: fielders wear the fielding team's colour, runners the batting team's */
 /* DW 2026-11-22: body height (0 feet .. 1 top of head) for every texel of the 3D player's texture, from the model's own triangles, so pants, stripes and cap can be told apart */
@@ -2710,13 +2715,13 @@ RUN3D.reskin=function(){ this.skinKey=uniKey3D(); try{
     const d=g2.getImageData(0,0,cv.width,cv.height), px=d.data, L=c=>{ const m=Math.max(...c); return m<70?c.map(v=>v+(70-m)*0.6):c; }, col=L(UNI_COLORS[UNI[side+'Shirt']]||[0,119,200]), pc=L(UNI_COLORS[UNI[side+'Pants']]||[236,236,232]), hc=L(UNI_COLORS[uniHat(side)]||pc), sc=L(UNI_COLORS[uniStripe(side)]||col), hm=this.heightMap(cv.width,cv.height);
     for(let i=0;i<px.length;i+=4){ const r=px[i], gg=px[i+1], b=px[i+2]; if(r>1.8*gg+4 && r>1.8*b+4 && r>25){ const hv=hm?hm[i>>2]:0, k=r/235, c=hv>0.915?hc:col; px[i]=Math.min(255,c[0]*k); px[i+1]=Math.min(255,c[1]*k); px[i+2]=Math.min(255,c[2]*k); continue; }
       if(!hm) continue; const hv=hm[i>>2]; if(!hv) continue; const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b), sat=(mx-mn)/(mx+1), skin=r>gg && gg>b && r-b>35;
-      if(hv>0.06 && hv<0.52){ if(sat<0.22 && mx>110){ const k=(0.3*r+0.59*gg+0.11*b)/236; px[i]=Math.min(255,pc[0]*k); px[i+1]=Math.min(255,pc[1]*k); px[i+2]=Math.min(255,pc[2]*k); }
+      if(hv>0.06 && hv<0.553){ if(sat<0.22 && mx>110){ const k=(0.3*r+0.59*gg+0.11*b)/236; px[i]=Math.min(255,pc[0]*k); px[i+1]=Math.min(255,pc[1]*k); px[i+2]=Math.min(255,pc[2]*k); }
         else if(b>=r && mx<110 && mx>15 && b>gg*0.9){ if(uniPipe(side)==='None'){ const k=0.92; px[i]=Math.min(255,pc[0]*k); px[i+1]=Math.min(255,pc[1]*k); px[i+2]=Math.min(255,pc[2]*k); continue; } const k=0.55+mx/240; px[i]=Math.min(255,sc[0]*k); px[i+1]=Math.min(255,sc[1]*k); px[i+2]=Math.min(255,sc[2]*k); } }
-      else if(hv>=0.52 && hv<=0.915 && !skin && sat<0.22 && mx>110){ const k=Math.max(0.35,(0.3*r+0.59*gg+0.11*b)/236)*0.9; px[i]=Math.min(255,col[0]*k); px[i+1]=Math.min(255,col[1]*k); px[i+2]=Math.min(255,col[2]*k); }   /* DW 2026-12-01: no white on the shirts */
+      else if(hv>=0.553 && hv<=0.915 && !skin && sat<0.22 && mx>110){ const k=Math.max(0.35,(0.3*r+0.59*gg+0.11*b)/236)*0.9; px[i]=Math.min(255,col[0]*k); px[i+1]=Math.min(255,col[1]*k); px[i+2]=Math.min(255,col[2]*k); }   /* DW 2026-12-01: no white on the shirts */
       else if(hv>0.915 && !skin && ((sat<0.22 && mx>110) || (b>=r && mx<110 && mx>15))){ const k=Math.max(0.35,(0.3*r+0.59*gg+0.11*b)/236); px[i]=Math.min(255,hc[0]*k); px[i+1]=Math.min(255,hc[1]*k); px[i+2]=Math.min(255,hc[2]*k); } }
     g2.putImageData(d,0,0); const tx=new THREE.CanvasTexture(cv); tx.flipY=mat.map.flipY; tx.colorSpace=mat.map.colorSpace; tx.wrapS=mat.map.wrapS; tx.wrapT=mat.map.wrapT; tx.anisotropy=4; const m=mat.clone(); m.map=tx; return (this.skins[name]=m); };
   this.fmat=mk('fld'); this.rmat=mk('bat');
-  const put=I=>{ const m=I.fld?this.fmat:this.rmat; I.inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=m; }); };
+  const put=I=>{ const m=I.fld?this.fmat:this.rmat; I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=m; }); };
   for(const I of this.inst.values()) put(I); for(const I of (this.spare||[])) put(I);
   }catch(e){ console.error('3D reskin',e); } };
 window.__DW_MOVES=window.__DW_MOVES||{};   /* DW's own moves, filmed in his driveway: players/dw_moves.js */
@@ -2796,7 +2801,7 @@ RUN3D.feedDraw=function(){ if(!this.fr || ACTIVE || !window.__fielderFeed) retur
   if(window.__phone && window.__pitchAir) return;   /* phlag 2026-12-22: phones: the far-off fielders hold still while the pitch is in the air, so nothing competes with the ball and the swing */
   if((this.fn=(this.fn+1)%(window.__phone?4:2))!==0) return; const bg=scene.background; scene.background=null; const fL=this.fL||(this.fL=(()=>{ const a=[]; scene.traverse(l=>{ if(l.isLight) a.push(l); }); return a; })()), fg=this.FEED_GAIN||1.5; for(const l of fL) l.intensity*=fg; try{ this.fr.render(scene,this.fc); const dc=this.fr.domElement; dc.__fv=(dc.__fv|0)+1; }catch(e){} for(const l of fL) l.intensity/=fg; scene.background=bg; };
 RUN3D.GLOVE_COL={tan:[1,1,1], brown:[0.62,0.42,0.30], dark:[0.38,0.25,0.19], black:[0.17,0.17,0.18], red:[0.85,0.20,0.20], blue:[0.25,0.42,0.95], grey:[0.62,0.62,0.64]};
-RUN3D.GFIT={size:2.4, up:-0.35, out:0.25, side:0.0, tilt:0, flip:1};   /* in palm lengths (wrist to middle knuckle) */
+RUN3D.GFIT={size:2.4, up:-0.35, out:0.25, side:0.0, tilt:0, flip:0};   /* DW 2026-12-22: pocket on the palm side, facing his left thigh (was turned around) */   /* in palm lengths (wrist to middle knuckle) */
 RUN3D.loadGlove=function(){ if(this.gTried) return; this.gTried=true; const sc=window.document.createElement('script'); sc.src=(window.__PARKS_BASE||'')+'players/glove_mizuno.js';
   sc.onload=()=>{ try{ const bin=atob(window.__GLOVE_GLB), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); window.__GLOVE_GLB=null;
       new THREE.GLTFLoader().parse(u.buffer,'',g=>{ try{ let m=null; g.scene.traverse(o=>{ if(o.isMesh&&!m) m=o; }); if(!m) return; m.geometry.computeBoundingBox(); this.gGeo=m.geometry; this.gMat=m.material; this.gMat.metalness=0; this.gMat.roughness=0.9; this.gBox=m.geometry.boundingBox.clone();
@@ -2816,6 +2821,7 @@ RUN3D.loadSlide=function(){ if(this.sTried) return; this.sTried=true; const sc=w
       const hp=c.tracks.find(t=>/Hips\.position$/.test(t.name)); if(hp && hip){ const v=hp.values; for(let i=0;i<v.length;i+=3){ v[i]=hip.position.x; v[i+2]=hip.position.z; } }   /* in place: the game moves him */
       this.slideClip=c; this.slideDur=d.dur; const z=d.z; this.slideZ=t=>{ const f=Math.max(0,Math.min(z.length-1.001,t*60)), i=f|0; return z[i]+(z[i+1]-z[i])*(f-i); }; }catch(e){ console.error('slide',e); } };
   sc.onerror=()=>console.warn('slide file missing: players/arlis_slide.js (runners do not slide)'); window.document.head.appendChild(sc); };
+try{ if(window.__fielderLooks) window.__fielderLooks(RUN3D,THREE); }catch(e){ console.error('looks',e); }
 window.__RUN3D=RUN3D; RUN3D._dbg=()=>({scene,camera,renderer,FIELDERS});
 function pit3D(){ return !!(RUN3D.ready && RUN3D.mv && !window.__noFld3D && (flight || DEF.on)); }   /* once the ball is hit (or in defense practice) the pitcher is a 3D fielder like the rest */
 function updateFielders(dt,t){
@@ -6778,7 +6784,7 @@ function setDefense(o){ try{ o=o||{}; const r=o.roster||{}; for(const p in r){ R
   if(window.__uniHalf!==h){ window.__uniHalf=h; reUniform(); }
   if(VB.cardData) drawBoardCard(VB.cardData); }catch(e){ console.error('setDefense',e); } }
 const BODYK=new Map();
-function bodyK(name){ if(!name) return [1,1]; let k=BODYK.get(name); if(k) return k; try{ const z=window.__pbSize?window.__pbSize({name}):null; if(z){ const sh=z.h/71, wx=Math.sqrt(z.w/(200*sh*sh*sh)); k=[sh, Math.max(0.88,Math.min(1.3,wx))]; } }catch(e){} k=k||[1,1]; BODYK.set(name,k); return k; }   /* [height scale, extra width] vs the Arlis model (5 ft 11, 200 lb) */
+function bodyK(name){ if(!name) return [1,1]; try{ const L=RUN3D.lookK&&RUN3D.lookK(name); if(L) return L; }catch(e){} let k=BODYK.get(name); if(k) return k; try{ const z=window.__pbSize?window.__pbSize({name}):null; if(z){ const sh=z.h/71, wx=Math.sqrt(z.w/(200*sh*sh*sh)); k=[sh, Math.max(0.88,Math.min(1.3,wx))]; } }catch(e){} k=k||[1,1]; BODYK.set(name,k); return k; }   /* [height scale, extra width] vs the Arlis model (5 ft 11, 200 lb) */
 const HRBALLS=[]; window.__hrBalls=HRBALLS;
 /* DW 2026-11-23 home run derby L-screen: 7 x 7 ft, 6 ft in front of the rubber, square to home. Its arm-side edge sits just inside his throwing hand
    (a righty, hand 0.7 ft to the 3rd base side), so the pitch goes by it and his body is covered. A batted ball that reaches it drops at its foot. */
