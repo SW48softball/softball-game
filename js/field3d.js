@@ -6049,7 +6049,11 @@ LV.netH0=a=>a<LV.mA?LV.mH:LV.top(a);
 /* dirt cut-outs (DW's pictures): a big home circle, the pitcher's circle, a box at each base reaching into fair ground (the foul line runs through 1st and 3rd) */
 const LV_ARC=85;
 const LV_PITS=[[0,0,13,13,0,2],[0,50,8.5,8.5,0,2],[48.5,57.5,14,9.5,-45,5],[0,104.5,22,10,0,1.15],[-48.5,57.5,14,9.5,45,5]];   // x, y, half-length, half-width, turn (deg), squareness
-function lvPit(X,Y){ let m=0; for(const [x,y,a,b,t,p] of LV_PITS){ const c=Math.cos(t*Math.PI/180), s=Math.sin(t*Math.PI/180), dx=X-x, dy=Y-y, u=dx*c-dy*s, v=dx*s+dy*c, q=Math.pow(Math.pow(Math.abs(u/a),p)+Math.pow(Math.abs(v/b),p),1/p), e=(1-q)*Math.min(a,b)/0.7; if(e>m) m=e; }
+const LV_PITQ=LV_PITS.map(([x,y,a,b,t,p])=>[x,y,a,b,Math.cos(t*Math.PI/180),Math.sin(t*Math.PI/180),p,a*a+b*b]);
+/* lvpit 2026-12-22: this runs for every point of the turf picture (it was half of the field's load time). Same answer, but points outside a cut-out stop right away. */
+function lvPit(X,Y){ let m=0; for(let i=0;i<LV_PITQ.length;i++){ const P=LV_PITQ[i], dx=X-P[0], dy=Y-P[1]; if(dx*dx+dy*dy>P[7]) continue; const a=P[2], b=P[3], c=P[4], s=P[5], p=P[6], u=dx*c-dy*s, v=dx*s+dy*c; if(Math.abs(u)>=a || Math.abs(v)>=b) continue;
+    const q=Math.pow(Math.pow(Math.abs(u/a),p)+Math.pow(Math.abs(v/b),p),1/p), e=(1-q)*Math.min(a,b)/0.7; if(e>m) m=e; }
+  if(!m) return 0;
   if(X>Y+0.5 || -X>Y+0.5){ const d=Math.min(Math.abs(X-Y),Math.abs(X+Y))/Math.SQRT2; if(Math.hypot(X,Y)>15) m=Math.min(m,(4.5-d)/0.7); }   // the base boxes reach a few feet past the foul lines
   return Math.max(0,Math.min(1,m)); }
 /* the walls: bright green painted plywood */
