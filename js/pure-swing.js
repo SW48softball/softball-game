@@ -10,7 +10,7 @@
   if(!window.__derbyOn || !(EV || (HN && ls('sbPracPure')==='1'))) return;
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=(EV?EV.build:JSON.parse(ls('sbMyHitter')||'{}'))||{}; }catch(e){} if(!who) return;
   /* freshlook 2026-12-22 (DW asked): once, on DW's own next Perfect Swing load, every box goes back to its first-time spot and size, and Ball flight / Distance to their normal setting. Nobody else's screen is touched. */
-  try{ if(who.trim().toLowerCase()==='dw' && !ls('sbFresh1222')){ lset('sbFresh1222','1'); for(const k of Object.keys(localStorage)) if(/^sbXY_|^sb[A-Za-z]*XY[LR]?$/.test(k) || ['sbPureMini','sbSprMin','sbTrail','sbLiveDist'].includes(k)) localStorage.removeItem(k); if(TRAIL_ON) document.getElementById('btnTrail').click(); } }catch(e){}
+  try{ if(who.trim().toLowerCase()==='dw' && !ls('sbFresh1222b')){ lset('sbFresh1222b','1'); for(const k of Object.keys(localStorage)) if(/^sbXY_|^sb[A-Za-z]*XY[LR]?$/.test(k) || ['sbPureMini','sbHudMin','sbSprMin','sbTrail','sbLiveDist'].includes(k)) localStorage.removeItem(k); if(TRAIL_ON) document.getElementById('btnTrail').click(); } }catch(e){}
   const WIN=39, lefty=build.hand==='L';
   const P=window.__PURE={WIN, log:[], cur:null, streak:0, best:0};
 
@@ -108,13 +108,15 @@
       const Z=lefty?'OMI':'IMO'; h+='<div class="z" title="Home run % on inside, middle and outside pitches">'+[...Z].map(z=>{ const q=L.filter(c=>c.l===z), k=q.length?q.filter(c=>c.r==='H').length/q.length:0; return '<div style="background:'+(q.length?'rgba('+Math.round(190-150*k)+','+Math.round(50+110*k)+',60,.85)':'rgba(255,255,255,.1)')+'">'+({I:'In',M:'Mid',O:'Out'})[z]+' '+pc(k,q.length?1:0)+'</div>'; }).join('')+'</div>'; }
     if(h!==last){ last=h; bx.innerHTML=h; } put(); }
   P.box=box;
-  /* statspot 2026-12-22 (DW): the stats start right above the SWING pad, lower left, and can be dragged anywhere (the spot is remembered). Phones keep their upper right spot until moved. */
+  /* statspot 2026-12-22 (DW): the stats start lower left and can be dragged anywhere (the spot is remembered). Phones keep their upper right spot until moved. */
   const XY='sbXY_pureBox'; let dg=null;
+  /* sides 2026-12-22 (DW): lower left = the stats, then the ms box above them; the swing pad is on the right, above the Home Run Derby box. Gives the left edge and the bottom edge of the free spot, above a swing pad or controller map that sits there. */
+  P.corner=()=>{ const r=document.getElementById('stage').getBoundingClientRect(), x=r.left+Math.max(10,r.width*0.025); let y=Math.min(r.bottom,innerHeight)-10;
+    for(const id of ['keyOv','padMap']){ const o=document.getElementById(id), q=o&&o.getBoundingClientRect(); if(q&&q.width&&getComputedStyle(o).visibility!=='hidden'&&q.left<x+200&&q.bottom>y-180&&q.top>r.top+r.height*0.4) y=Math.min(y,q.top-8); } return {x,y}; };
   function put(){ try{ if(dg||!bx) return; const sg=bx.offsetParent; if(!sg) return; const W=sg.clientWidth, H=sg.clientHeight, w=bx.offsetWidth, h=bx.offsetHeight; if(!W||!H||!w) return; let x,y,v=null; try{ v=JSON.parse(ls(XY)||'null'); }catch(e){}
       bx.__onPad=0;
       if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1])){ x=v[0]*W; y=v[1]*H; }
-      else { if(document.documentElement.classList.contains('phoneUI')) return; const k=document.getElementById('keyOv'); if(!k) return; const b=k.getBoundingClientRect(), S0=sg.getBoundingClientRect(); if(!b.width) return;
-        x=b.left-S0.left; y=b.top-S0.top-h-8; if(y<4) y=b.bottom-S0.top+8+h<H?b.bottom-S0.top+8:4; else bx.__onPad=1; }
+      else { if(document.documentElement.classList.contains('phoneUI')) return; const S0=sg.getBoundingClientRect(), z=P.corner(); x=z.x-S0.left; y=z.y-S0.top-h; bx.__onPad=1; }
       x=Math.round(Math.max(0,Math.min(W-w,x)))+'px'; y=Math.round(Math.max(0,Math.min(H-h,y)))+'px';
       if(bx.style.left!==x||bx.style.top!==y){ bx.style.right='auto'; bx.style.left=x; bx.style.top=y; } }catch(e){} }
   function drag(el){ el.addEventListener('pointerdown',e=>{ if(e.button) return; const r=el.getBoundingClientRect(); dg={x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,on:0}; el.__moved=0; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
