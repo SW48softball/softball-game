@@ -3095,7 +3095,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 398, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 399, NOTE_ID = 'today-2026-12-21b', NOTE_AT = Date.UTC(2026, 11, 21, 17, 5);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3113,7 +3113,24 @@ async function whatsNew(force) { if (playing) return;
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 21)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
-    '<ul style="margin:0 0 0 18px;padding:0">' +
+    '<div><b>New fields:</b> <b>Las Vegas</b>, day and night (274-303-308-297-256, with a 25-foot green wall in left and a tall net all the way around), and the <b>Polo Grounds</b> in 3D (279-450-483-449-258: short down the lines, a mile to center). Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["lv", "Las Vegas Day (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["lv2", "Las Vegas Night (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["polo", "Polo Grounds (LF-279, LC-450, CF-483, RC-449, RF-258)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>New hitter:</b> Marcus "Big Chef" Celestine #33 (Creator Team) with his own swing and his Chef Special bat.</li>' +
+    '<li><b>New swings:</b> John Radich with his Axe bat, and Mason Farmer with his red Juno MR-3.</li>' +
+    '<li><b>Real game bats</b> for Drew "Hendo" Henderson (Juno MR-2) and Billy "Wild Bill" Pearson (Anarchy Wet-N-Wild), and Ryan Harvey\'s bat got a touch-up.</li>' +
+    '<li><b>Derby swing keys:</b> only <b>4, 5, 7, 8 and 9</b> swing in the derby now. Line drive, Hit a hole, Keep it in and Pull/push for hit are only in regular games and batting practice.</li>' +
+    '<li><b>Phones:</b> pick your swing buttons in <b>Menu &gt; Graphics &gt; Swing keys</b>: Pad, Side buttons (two thumbs) or Pick + Swing. The wind and ball line moved down above Points and Pause, out of the way of fly balls.</li>' +
+    '<li><b>Phone fixes:</b> less lag, and swings that didn\'t register when the phone fell behind now count. No more grass patches in the Sandy Springs dirt.</li>' +
+    '<li><b>Game controllers:</b> move through the menus with the stick or D-pad (A picks, B goes back). Derby buttons: <b>X</b> left field, <b>Y</b> middle, <b>B</b> right field, <b>A</b> Gap and Go, <b>LB/RB</b> Cut/Backspin.</li>' +
+    '<li><b>Sound &amp; view</b> button at the top of the lobby: set the music, crowd and announcer volume (phones too), the ball trail and the camera. The <b>Crowd</b> button next to it turns the crowd noise on or off.</li>' +
+    '<li><b>Brodie</b> calls the real distance on homers over 490 feet, says "Final pitch!" when a last-ball homer keeps you hitting, raps the end of the Daily Challenge welcome, and gets to finish your points before you go back to the event.</li>' +
+    '<li><b>Timed derbies</b> (thanks DNGRZ!): Brodie calls 20 seconds, then 10 seconds, then counts down from 5.</li>' +
+    '<li><b>10 Outs</b> derbies show how many outs you have left instead of pitches.</li>' +
+    '<li><b>Same pitches for everyone</b> now really gives every player in the event the same pitches, each in a different order.</li>' +
+    '<li><b>Target Smash (Kids):</b> the standing targets are taller, so they are easier to hit.</li>' +
+    '<li><b>Watching and chat:</b> the watch box fits small screens, stops flashing and closes with Esc or a click outside it. Chats stay at the newest message unless you scroll up, and a finished bracket game lists the winner first.</li>' +
+    '<li><b>Our website is live:</b> <a href="https://dwslowpitch.com/" style="color:var(--gold)" target="_blank" rel="noopener">dwslowpitch.com</a> has the leaders, the Daily Challenge board, the Championship qualifiers and how to play.</li>' +
     '<li><b>Perfect timing goes where you aim:</b> swing within 15 ms of your key\'s perfect and <b>7</b> goes to left, <b>8</b> up the middle, <b>9</b> to right and <b>5</b> into a gap (early = pull gap, late = the other gap). In the derby a perfect swing is never weak.</li>' +
     '<li><b>Softball World:</b> the scoreboard now stands up on its poles behind the fence.</li>' +
     '<li><b>Real game bat</b> for Marc Wik (his Victus Nox).</li>' +
