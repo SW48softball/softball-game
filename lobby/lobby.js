@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=483';
+import { OPTS } from './options.js?v=484';
 import * as CP from './compass.js?v=11';
 import { BATS } from './bats.js?v=4';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
