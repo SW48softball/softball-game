@@ -1708,6 +1708,8 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
 const BDEF = pk => /^tgt/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium */   /* same as the game's ballDefault */
+const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
+const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2, d = BDEF(st.park); return n(st.ball || d) > n(d); };   /* the picked ball is hotter than this field's own ball */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
   let sv = null; try { sv = JSON.parse(LS('sbLobbySetup2') || 'null'); } catch (e) { }
@@ -1740,8 +1742,9 @@ function setupText(st, fmtL, tiesL, turnL) {
   const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
   const ball = BSHORT(nm(OPTS.balls, st.ball || BDEF(st.park)));
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
+  /* DW 12-22: a ball hotter than the field's own ball pulses */
   const pFull = nm(OPTS.parks, st.park), pD = fDims(pFull);   /* DW 2026-12-17: dimensions on the Field line; hover the name = field picture */
-  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + esc(ball), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(st.pitcher || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
+  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(st.pitcher || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
   /* DW 12-21: "move the number of pitches under the ball then the weather under the number of pitches" */
   const wxL = st.wind !== 'city' && st.temp != null ? (() => { const w = wxShow(st); return 'Weather: ' + w[0] + '°F, ' + w[1] + '% humidity'; })() : null;
   { const bi = L.findIndex(x => x.startsWith('Ball: ')) + 1, add = [turnL ? esc(turnL) : null, wxL].filter(Boolean); L.splice(bi, 0, ...add); }   /* DW 12-21: Wind right under Ball */   /* DW 12-19: type of tournament 2nd, pulsing */
@@ -3240,7 +3243,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 416, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 417, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3463,9 +3466,8 @@ function brPlay0(key) { return new Promise(res => { let done = false; const fin 
   const v = brVolOf(); if (!v || SIM) { setTimeout(fin, SIM ? 300 : 50); return; }
   try { const a = brAudio('../sounds/announcer/lobby/' + (BR_FILE[key] || key) + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
-const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
 function brJoinWarn(eid, st) { if (!st) return; const bl = st.ball || BDEF(st.park);
-  if ((BALL_CARRY[bl] ?? 2) > (BALL_CARRY[BDEF(st.park)] ?? 2)) brSay('lg_hotball_' + bl, 'hotb_' + eid);
+  if (hotBall(st)) brSay('lg_hotball_' + bl, 'hotb_' + eid);
   if (st.wind !== 'city' && st.dir && st.dir !== 'calm' && (+st.mph || 0) > 5 && !DOME(st.park)) brSay('lg_wind_' + st.dir, 'hotw_' + eid); }
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
 let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you', 'lg_swing_ff'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
