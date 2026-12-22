@@ -554,7 +554,7 @@ document.addEventListener('keydown', e=>{
   if(e.code==='KeyS' && window.__derbyOn) return;   /* dbstand 2026-12-14: S = standings in the derby */
   const sw=/^(Numpad|Digit)([02-9])$/.exec(e.code);   /* key4cut 2026-12-17 (DW): Cut/Backspin Power moved from 1 to 4; 1 no longer swings */   /* key8 2026-12-17 (DW): Middle power moved from 4 to 8 (7 8 9 in a row); 4 no longer swings */
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
-  if(sw){ e.preventDefault(); swingKey(SWING_BY_KEY[sw[2]]); return; }
+  if(sw){ e.preventDefault(); if(!derbyGone(SWING_BY_KEY[sw[2]])) swingKey(SWING_BY_KEY[sw[2]]); return; }
   if(window.__playLive) return;   // during a play W/A/S/D/X pick the base the defense throws to
   if(map[e.code] && !S.pitchInFlight) selectTarget(map[e.code]);
 });
@@ -854,8 +854,8 @@ if(!window.__derbyOn) SWINGS.pull.ev=0.96;
 if(!window.__derbyOn){ Object.assign(SWINGS.line,{ev:0.90, la:8, sd:5}); Object.assign(SWINGS.pull,{ev:0.865, la:10.2}); Object.assign(SWINGS.gap,{ev:0.97, la:14}); SWINGS.gap.name='Gap and Go'; }
 __every(()=>{ try{ const t=window.__derbyOn?'Gap and Go Power':'Gap and Go';   /* bpkeys: the label says Power only in the derby */
   document.querySelectorAll('.sw[data-s="gap"], #keyOv button[data-s="gap"]').forEach(e=>{ const v='<b>5</b>'+t; if(e.innerHTML!==v){ e.innerHTML=v; e.title=t+': perfect = 15 ms early (pull gap) or 15 ms late (other gap)'+(window.__derbyOn?'':'. Aims for the outfield gap; a homer is a bonus'); } }); }catch(e){} },500);
-__every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17: hide the removed derby swings (3 Keep it in, 6 Pull/push for hit; 0 = Middle power) */
-  document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], .sw[data-s="line"], #touch button[data-key="3"], #touch button[data-key="6"], #touch button[data-key="0"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
+__every(()=>{ try{ const on=!!window.__derbyOn;   /* DW 12-17 + 12-21: hide the removed derby swings (0 Line drive, 2 Hit a hole, 3 Keep it in, 6 Pull/push for hit) */
+  document.querySelectorAll('.sw[data-s="keep"], .sw[data-s="pull"], .sw[data-s="line"], .sw[data-s="hole"], #keyOv button[data-s="keep"], #keyOv button[data-s="pull"], #keyOv button[data-s="line"], #keyOv button[data-s="hole"], #touch button[data-key="2"], #touch button[data-key="3"], #touch button[data-key="6"], #touch button[data-key="0"]').forEach(e=>{ const v=on?'hidden':''; if(e.style.visibility!==v) e.style.visibility=v; });
 }catch(e){} }, 300);
 __every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW): 9 = push power for a righty, pull power for a lefty; 7 the reverse */
   const L7=h<0?'Pull power LF':'Push power LF', L9=h>0?'Pull power RF':'Push power RF', T7=h<0?'Pull power to left field: perfect = 30 ms early':'Push power to left field: perfect = 30 ms late', T9=h>0?'Pull power to right field: perfect = 30 ms early':'Push power to right field: perfect = 30 ms late';
@@ -865,7 +865,9 @@ __every(()=>{ try{ const h=HAND(); if(!h) return;   /* pullpush 2026-12-17 (DW):
 __every(()=>{ try{ const h=HAND(); document.querySelectorAll('.sw[data-s="ppL"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); document.querySelectorAll('.sw[data-s="ppR"]').forEach(e=>{ const v=''; if(e.style.display!==v) e.style.display=v; }); }catch(e){} },250);   /* pphand: show only the batter's own pull-power button */   /* DW 2026-12-05: Pull/push paints the line in a game, so less power (full power in the derby) */
 const SWING_BY_KEY = Object.fromEntries(Object.entries(SWINGS).map(([k,v])=>[String(v.key),k]));
 let swingType='line';
-document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ swingKey(b.dataset.s); b.blur(); });
+/* derbykeys2 2026-12-21 (DW: "remove Line Drive, Push Pull for hit, Keep it in, and hole from derby keys"): in the derby 0, 2, 3 and 6 do nothing (no swing at all); games and BP keep them */
+function derbyGone(t){ return !!window.__derbyOn && (t==='line' || t==='hole' || t==='keep' || t==='pull'); }
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{ if(!derbyGone(b.dataset.s)) swingKey(b.dataset.s); b.blur(); });
 function markSwing(t){ document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('active', b.dataset.s===t)); }
 let PITCH_CALL=true; try{ PITCH_CALL=localStorage.getItem('sbPitchCall')!=='0'; }catch(e){}
 function ballWhy(r){ if(!r||r.isStrike) return []; const w=[];
@@ -893,9 +895,9 @@ setTimeout(()=>{ try{ const on=$('rrOn'), box=$('rrBox'); if(!on) return; on.che
   for(const ev of ['keydown','keyup','keypress']) box.addEventListener(ev,e=>e.stopPropagation()); }catch(e){} },0);   /* DW: you can type in what you want */
 function swingKey(type){
   if(batterMode==='swing') return;
-  if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull')){   /* DW 12-17: no Line drive, Keep it in or Pull/push for hit in the HR derby; 0 swings Middle power */
+  if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull' || type==='hole')){   /* DW 12-17, 12-21: none of these in the HR derby */
     const cpu=!!(window.__cpuSw || window.__RPsk);
-    if(cpu) type='power'; }   /* derbykeys 2026-12-17 (DW: "if they are listed in the derby or hit now they should still swing"): 0, 3 and 6 swing again for players; the computer hitter still uses Middle power */
+    if(cpu) type='power'; }   /* the computer hitter uses Middle power; players' keys and buttons stop at derbyGone() */
   swingType = type || 'line'; markSwing(swingType);
   startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
   if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
