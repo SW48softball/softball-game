@@ -2300,6 +2300,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   $('prErr').textContent = ''; show('mPrac'); };
 /* pure 2026-12-22 (DW): Pure Swing in Hit Now, moderators only while it is tested. Ticked = his own hitter, no wind, practice pitches; the rules are in js/pure-swing.js.
    Build My Hitter opens by itself only the first time; after that the button changes him. The hitter is kept with the user (users/<uid>/timing/myhit) and in this browser. */
+if (!$('prPure')) { const d = document.createElement('div'); d.className = 'hide'; d.innerHTML = '<div id="prPureRow"><input type="checkbox" id="prPure"><button id="prPureB"></button><div id="prPureNote"></div></div>'; document.body.appendChild(d); }   /* a browser holding the page from before Pure Swing */
 const pureOK = () => { try { if (parent !== window && /dws-swing/.test(parent.location.pathname)) return false; } catch (e) { } return !!(amMod() && window.MyHitter); };
 function myHitter() { let h = null; try { h = JSON.parse((myR.tm || {}).myhit || 'null'); } catch (e) { } if (!h) try { const l = JSON.parse(LS('sbMyHitter') || 'null'); if (l && me && l.uid === me.uid) h = l; } catch (e) { } return h; }
 const pureOn = () => pureOK() && $('prPure').checked;
