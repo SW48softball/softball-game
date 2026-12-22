@@ -815,12 +815,17 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
 /* formats 2026-12-20 (DW): Timed rounds, MLB style. Brodie says "Start now!" and the clock runs; a pitch about every 4 s, no field screen (the ball's flight
-   is worked out right away and counts where it lands), Brodie says only "Homer!", counts down the last 20 seconds and says "Time!". Nothing he says holds a pitch.
+   is worked out right away and counts where it lands), Brodie says only "Homer!", "Twenty seconds left!", "Ten seconds left!", 5-4-3-2-1 (DNGRZ, DW 2026-12-22; was every number from 20) and "Time!". Nothing he says holds a pitch.
    At Champions a ball over the clock tower puts 30 more seconds on the clock. The clock sits in the derby box, away from the pitch. */
-(function(){ const T={said:0, lastP:-1e9}, PACE=4000;
-  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30'].concat(Array.from({length:20},(_,i)=>'tm_cd_'+(i+1)));
+(function(){ const T={said:0, lastP:-1e9, busy:0}, PACE=4000;
+  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
   const on=()=>DB.on && DBX.timed()>0, cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
-  function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination); s.start(); }catch(e){} }); }catch(e){} }
+  function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination);
+        /* the numbers and "Time!" play right on the clock; every other line waits for the one before it */
+        const now=performance.now(), w=/^tm_(cd_|time)/.test(k)?0:Math.max(0,T.busy-now); T.busy=Math.max(T.busy,now+w+b.duration*1000+60); s.start(a.currentTime+w/1000); }catch(e){} }); }catch(e){} }
+  function warm(){ try{ const B=window.__BR; if(B&&B.picked()){ if(B.addKeys) B.addKeys(KS); KS.forEach(k=>B.load(k)); } }catch(e){} }   /* clips ready before the clock needs them */
+  /* the clock itself pops at 20, 10 and each of the last 5 (computer box and phone box); nothing covers the pitch */
+  function pop(big){ try{ [document.getElementById('dbClkN'),document.getElementById('phLeft')].forEach(e=>{ if(!e||!e.animate) return; const n=e.id==='dbClkN'; if(n){ e.style.display='inline-block'; e.style.transformOrigin='0 60%'; } e.animate([{transform:'scale(1)'},{transform:'scale('+(n?big:1.1)+')',offset:0.25},{transform:'scale(1)'}],{duration:700,easing:'ease-out'}); }); }catch(e){} }
   window.__tmSay=say;
   const mmss=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
   window.__tmTxt=()=>{ const p=cur(); return p&&p.tEnd?mmss(p.tEnd-Date.now()):mmss(DBX.timed()*1000); };
@@ -838,10 +843,11 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
     const el=document.getElementById('dbClkN');
     if(!p.tEnd){ let ok=true; try{ ok=!window.__lbHold && performance.now()>=DB.wait && (!window.__gameReady || window.__gameReady()); }catch(e){} if(el) el.textContent=window.__tmTxt(); if(!ok) return;
-      p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; say('tm_start'); dbSave(); }
+      p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; warm(); say('tm_start'); dbSave(); }
     const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
-    if(ms>0 && s<=20 && s!==T.said){ T.said=s; say('tm_cd_'+s); }
+    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1; goes back to 0 when the clock tower adds time */
+    if(al!==T.said){ T.said=al; if(al>5){ if(s>=al-1){ say('tm_left'+al); pop(1.35); } } else if(al){ say('tm_cd_'+al); pop(1.35); } }   /* a turn picked up again at 0:15 does not say 20 */
     if(ms<=0 && !p.tOver){ if((typeof ball!=='undefined' && ball) || S.pitchInFlight || S.playing || window.__playLive || DB.cur) return;
       p.tOver=1; say('tm_time'); dbSave(); try{ dbHud(); }catch(e){} DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('tm end',e); } },1500); } }
   if(window.__every) window.__every(tick,100); else setInterval(tick,100);
