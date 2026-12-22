@@ -115,7 +115,16 @@ function watch(r, fn) { onValue(r, fn); watchers.push(r); }
 function unwatchAll() { while (watchers.length) off(watchers.pop()); }
 
 onAuthStateChanged(auth, u => { if (u && (!me || me.uid !== u.uid)) start(u); });
-(auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => { if (!auth.currentUser) signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; }); });
+/* keepin 2026-12-22 (Slickrick10, iPhone: "about to begin a hit off and it kicked me out ... I had to log back in"): an iPhone sometimes can't open its
+   saved sign-in when the page changes between the lobby and the game. The lobby then made him a new guest at once (Sign up screen), or stayed on the
+   loading line. A browser that has a signed-in player's name now loads the page again (twice at most) before it gives up. */
+function keepIn() { if (auth.currentUser || !LS(NAMEKEY)) return false; let n = 9; try { n = +(sessionStorage.getItem('sbAuthTry') || 0); if (n < 2) { sessionStorage.setItem('sbAuthTry', String(n + 1)); if (sessionStorage.getItem('sbAuthTry') !== String(n + 1)) n = 9; } } catch (e) { n = 9; }
+  if (n >= 2) return false; $('loading').textContent = 'Signing you back in...'; setTimeout(() => { if (!auth.currentUser) location.reload(); }, 700 + n * 1500); return true; }
+const keepT = setTimeout(keepIn, 10000);   /* the sign-in never answered at all */
+(auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => { clearTimeout(keepT);
+  if (auth.currentUser) { try { sessionStorage.removeItem('sbAuthTry'); } catch (e) { } return; }
+  if (keepIn()) return;
+  if (!auth.currentUser) signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; }); });
 
 /* DW 2026-12-10: sign up the first time with a username + email (+ password, so the name is yours on any computer).
    A username is yours until you delete it. Names starting with DW, plus Dale Weiser and EW, are reserved (owner passcode).
@@ -214,7 +223,7 @@ async function start(u) {
   me = { uid: u.uid, name: LS(NAMEKEY) || '' };
   if (await acctOn()) {   /* accounts: the username comes from the account, not this browser */
     show('loading', false);
-    if (u.isAnonymous) { me.name = ''; return acShow('up'); }
+    if (u.isAnonymous) { const had = me.name; me.name = ''; return acShow(had ? 'in' : 'up'); }   /* keepin: he has an account on this device: open on Sign in, not Sign up */
     const p = (await get(ref(db, 'users/' + u.uid)).catch(() => null))?.val() || {};
     const okName = p.name && (await get(ref(db, 'usernames/' + ukey(p.name))).catch(() => null))?.val() === u.uid;
     show('acOut');
@@ -3273,7 +3282,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 422, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 423, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
