@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=816'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=823'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -379,7 +379,7 @@ try{
     const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight,(parseFloat(el.style.top)+el.offsetHeight)/innerHeight]); localStorage.setItem('sbXY_keyOv_'+kind+side,v); if(kind==='swing') localStorage.setItem('sbXY_keyOv_'+kind+(side==='L'?'R':'L'),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
     document.body.appendChild(el); }
-  function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; }   /* righty stands on the left of the plate from behind it, so the keys go right */
+  function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; } if(!el.offsetHeight && side===sd && el.style.top) return;   /* padjump 2026-12-23: hidden (the field view is up) = leave it where it is. It was placed with a guessed height, so after every hit it came back too high and dropped a third of a second later, under the thumb */   /* righty stands on the left of the plate from behind it, so the keys go right */
     let v=null; try{ v=JSON.parse(localStorage.getItem('sbXY_keyOv_'+kind+sd)||'null'); }catch(e){}
     /* padfit 2026-12-22 (DW): the swing pad is shorter now, so a pad kept in the lower half is held by its bottom edge (v[2]). Spots saved with the old tall pad (265 px): near the bottom on a computer = back to the normal spot. */
     if(v && v[2]==null && kind==='swing' && window.__derbyOn){ const b=v[1]+265/innerHeight, K='sbXY_keyOv_'+kind; if(b>0.65 && !document.documentElement.classList.contains('phoneUI')) v=null; else v[2]=Math.min(1,b);
@@ -697,7 +697,7 @@ try{
       if(w){ if(!el){ el=document.createElement('div'); el.id='batLoad'; el.style.cssText='position:fixed;z-index:9000;pointer-events:none;background:rgba(10,20,38,.88);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:10px 18px;font:600 16px Inter,system-ui,sans-serif;text-align:center;min-width:240px';
           el.innerHTML='<div class="t"></div><div style="margin-top:8px;height:8px;background:#22324a;border-radius:4px;overflow:hidden"><div class="b" style="height:100%;width:0;background:#2f6fe4;transition:width .2s"></div></div>'; document.body.appendChild(el); t0=performance.now(); }
         const r=cv.getBoundingClientRect(); el.style.left=(r.left+r.width/2-130)+'px'; el.style.top=(r.top+r.height*0.45)+'px';
-        el.querySelector('.t').textContent='Loading '+w+'...'; const p=Math.min(95,(performance.now()-t0)/40); el.querySelector('.b').style.width=p+'%'; el.style.display='block'; }
+        el.querySelector('.t').textContent=performance.now()-t0>12000?'Still loading '+w+'. No pitches until he is here.':'Loading '+w+'...'; const p=Math.min(95,(performance.now()-t0)/40); el.querySelector('.b').style.width=p+'%'; el.style.display='block'; }
       else if(el){ el.remove(); el=null; } }catch(e){} },250); })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #105]",e); }
 /* ==== v518 script 106 ==== */

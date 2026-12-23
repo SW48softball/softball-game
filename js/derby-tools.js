@@ -36,7 +36,7 @@ try{
       if(fl && fl.start>=t0-50 && fl.landed && fl.landed.t>0){ if(now>=fl.start+fl.landed.t*1000-700) say(); return; }
       if(b.done || W.ball!==b){ if(!endAt) endAt=now; else if(now-endAt>(b.hit?4000:250)) say(); } }catch(e){ clearInterval(iv); } },50); }   /* contact: the field view (and its flight) starts ~0.4 s after the hit */
   function look(b){ if(!b || b.done || b.__wu || b.__nwu) return; if(W.ball && b!==W.ball && DB.st && !DB.st.over){ try{ fin(); }catch(e){ console.error('warmup fin',e); } } if(!W.ball && active()){ var q=cur(); b.__wu=(q.wu|0)+1; W.ball=b; if(b.__wu===WN && !window.__dbHitNow) wuGo(b);   /* hitnowwu 2026-12-17 (DW): Hit Now is all practice: no "live round" call */ if(real===b) real=null;
-      SNAP={hr:q.hr, pts:q.pts, hd:q.hd, long:q.long, bon:q.bon}; DB.moneyNow=false; window.__goldBall=false; q.pn=0; } else b.__nwu=1; }
+      SNAP={hr:q.hr, pts:q.pts, hd:q.hd, long:q.long, bon:q.bon, ct:q.ct}; DB.moneyNow=false; window.__goldBall=false; q.pn=0; } else b.__nwu=1; }
   /* a warm-up ball is never handed to the derby's pitch counter: DB.cur reads null while it is live */
   Object.defineProperty(DB,'cur',{configurable:true, get:function(){ return real; }, set:function(v){ try{ look(v); }catch(e){} if(v && v.__wu){ real=null; } else real=v; }});
   setInterval(function(){ try{ if(typeof ball!=='undefined') look(ball); }catch(e){}
@@ -45,8 +45,8 @@ try{
     try{ return _tp.apply(this,arguments); } finally { if(w) d.money=mo; } };
   var _ar=applyRunners; applyRunners=function(){ var d=DB.st, hold=!!(W.ball && d && !d.over); if(hold) d.over=true;
     try{ return _ar.apply(this,arguments); } finally { if(hold) d.over=false; } };
-  if(typeof window.__dbLand==='function'){ var _dl=window.__dbLand; window.__dbLand=function(){ var d=DB.st, q=d&&d.list?d.list[d.i]:null, k=W.ball&&q?{pts:q.pts,bon:q.bon}:null;
-    try{ return _dl.apply(this,arguments); } finally { if(k){ q.pts=k.pts; if(k.bon==null) delete q.bon; else q.bon=k.bon; DB.liveDone=false; } } }; }   /* the live home run call still happens, its points don't */
+  if(typeof window.__dbLand==='function'){ var _dl=window.__dbLand; window.__dbLand=function(){ var d=DB.st, q=d&&d.list?d.list[d.i]:null, k=W.ball&&q?{pts:q.pts,bon:q.bon,ct:q.ct}:null;
+    try{ return _dl.apply(this,arguments); } finally { if(k){ q.pts=k.pts; if(k.bon==null) delete q.bon; else q.bon=k.bon; if(k.ct==null) delete q.ct; else q.ct=k.ct; DB.liveDone=false; } } }; }   /* the live home run call still happens, its points don't */
   var _sk=swingKey; swingKey=function(){ try{ if(ball && ball.__wu && !ball.done) sw=ball; }catch(e){} return _sk.apply(this,arguments); };
   if(typeof battedBall==='function'){ var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ if(ball && ball.__wu) T0=window.__lastTiming; }catch(e){} return r; }; }
   function fin(){ var d=DB.st, now=performance.now(); W.idle=0;
@@ -911,7 +911,7 @@ try{ (function(){
       try{ var u=new SpeechSynthesisUtterance(t.replace(/^[\s,;:]+/,'').trim()); u.__br=1; try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05;
         u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ return fin(); }
       setTimeout(fin, t.length*95+2500); }).then(function(){ return idle(4000); }); }
-  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return sayText(t); } return wait(150).then(function(){ return idle(6000); }); }
+  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */ return wait(150).then(function(){ return idle(6000); }); }
   window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
     return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
       parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };

@@ -298,6 +298,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
 ],
 [
+"pif2",
+"PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"
+],
+[
 "polo",
 "Polo Grounds (LF-279, LC-450, CF-483, RC-449, RF-258)"
 ],
@@ -324,10 +328,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "swe2",
 "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
-],
-[
-"pif2",
-"The Pif Field Night (LF-327, LC-344, CF-360, RC-344, RF-336)"
 ],
 [
 "tok",
