@@ -234,7 +234,9 @@ if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return (DB.on&&!window
     }catch(e){} return r; }; resolvePitch.__mix=1; });
   /* derby contact + home run try boost: see fold2 batted ball */
   const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && window.__tmOut) window.__tmOut(!!(res && res.hr)); }catch(e){} try{ if(DB.on && DB.st && !DB.st.over && res && res.hr){ const q=DB.st.list.find(x=>x.name===(curBatter()||{}).name); if(q){ q.hr=(q.hr|0)+1;
-      setTimeout(()=>{ try{ const m=/HOME RUN[^0-9]*(\d{3}) ft/i.exec($('log').textContent||''); if(m){ const ft=+m[1]; q.hd=(q.hd|0)+ft; q.long=Math.max(q.long|0,ft); } dbSave(); dbHud(); }catch(e){} },300); } } }catch(e){}
+      /* lastfeet 2026-12-23 (Twilliams): the feet used to be added 0.3 s after the home run. On the last pitch the lobby had already saved the finished score, so that homer counted 0 ft. Now both are added together. */
+      const add=ft=>{ if(ft>0){ q.hd=(q.hd|0)+ft; q.long=Math.max(q.long|0,ft); } }, ft0=Math.round(+res.dist||0); add(ft0);
+      setTimeout(()=>{ try{ if(!(ft0>0)){ const m=/HOME RUN[^0-9]*(\d{3}) ft/i.exec($('log').textContent||''); if(m) add(+m[1]); } dbSave(); dbHud(); }catch(e){} },300); } } }catch(e){}
     return _ar.apply(this,arguments); };   /* the home run goes to the hitter who hit it */
   /* derby swing mark: see fold2 swing key */
   /* the batter stays in the box: no outs, no runners, no next hitter until his pitches are used */
