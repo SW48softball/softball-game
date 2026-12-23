@@ -3449,7 +3449,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 445, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 446, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3619,9 +3619,9 @@ function lcHtml(c) { if (c.type === 'yt') { const id = ytId(c.src); if (!id) ret
     return httpsOk(lk) ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + im + '</a>' : im; } return ''; }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('#lbCardRot [data-lcrep]'); if (!r) return; e.preventDefault(); lcAt = Date.now(); try { repOpen(r.dataset.lcrep === '1'); } catch (er) { } });
 /* DW 12-22: "put a 'Tell me when the full game is out' button in the lobby now, and a thumbnail card to click thru to tell me".
-   users/<uid>/timing/fullGame = when he asked (deleted if he takes himself off). He gets ONE email, on release day (Feb 15, 2027), at his sign-up address. The card's click address is #fullgame. */
+   users/<uid>/timing/fullGame = when he asked (deleted if he takes himself off). He gets ONE email, on release day (on or before Feb 15, 2027), at his sign-up address. The card's click address is #fullgame. */
 let fgOn = false, fgUid = '';
-function fgDraw() { const b = $('fgBtn'); if (!b) return; b.classList.toggle('fgOn', fgOn); b.textContent = fgOn ? "✅ You're on the full game list · Feb 15" : '🔔 Tell me when the full game is out'; b.title = fgOn ? 'You will get one email when the full game comes out. Click to see it or take yourself off.' : 'The full game comes out February 15, 2027. Click once and you get an email that day.'; }
+function fgDraw() { const b = $('fgBtn'); if (!b) return; b.classList.toggle('fgOn', fgOn); b.textContent = fgOn ? "✅ You're on the full game list · on or before Feb 15" : '🔔 Tell me when the full game is out · on or before Feb 15'; b.title = fgOn ? 'You will get one email when the full game comes out. Click to see it or take yourself off.' : 'The full game comes out on or before February 15, 2027. Click once and you get an email the day it comes out.'; }
 async function fgLoad() { if (!me || !me.uid || fgUid === me.uid) return; const u = me.uid; fgUid = u; fgOn = false; fgDraw(); try { const v = (await get(ref(db, 'users/' + u + '/timing/fullGame'))).val(); if (me && me.uid === u) { if (v) { fgOn = true; fgDraw(); } fgSheet(); } } catch (e) { if (fgUid === u) fgUid = ''; } }
 /* DW 12-23: "are you listing the notify me ... in the google sheet": each change is also sent to his sheet (tab "Full Game List"). The script reads the answer and the email from the signed-in account itself.
    LS sbFgSheet = what the sheet last confirmed; anything not confirmed is sent again on the next visit. */
@@ -3629,7 +3629,7 @@ async function fgSheet() { const u = me && me.uid, want = u + (fgOn ? ':1' : ':0
   try { const tok = await auth.currentUser.getIdToken(), res = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'fullgame', tok }) }); if ((await res.text()).trim() === 'ok' && me && me.uid === u && want === u + (fgOn ? ':1' : ':0')) LS('sbFgSheet', want); } catch (e) { } }
 async function fgSet(on) { await dbRetry(() => set(ref(db, 'users/' + me.uid + '/timing/fullGame'), on ? serverTimestamp() : null)); fgUid = me.uid; fgOn = on; fgDraw(); fgSheet(); }
 function fgBox(st) { let m = $('mFg'); if (!m) { m = document.createElement('div'); m.id = 'mFg'; m.className = 'modal hide'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mFg', false); }; }
-  const T = { on: ["✅ You're on the list", 'The full game comes out <b>February 15, 2027</b>. You will get one email that day, at the address you signed up with.'], off: ["You're off the list", 'You will not get the full game email. You can click the button again any time.'], err: ['That did not save', DENIED_HELP] }[st];
+  const T = { on: ["✅ You're on the list", 'The full game comes out <b>on or before February 15, 2027</b>. You will get one email the day it comes out, at the address you signed up with.'], off: ["You're off the list", 'You will not get the full game email. You can click the button again any time.'], err: ['That did not save', DENIED_HELP] }[st];
   m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">' + T[0] + '</h2><div style="font-size:16px;line-height:1.45">' + T[1] + '</div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="go" id="fgOk">OK</button>' + (st === 'on' ? '<button id="fgOff" title="Take me off the full game list">Take me off</button>' : '') + '</div></div>';
   $('fgOk').onclick = () => show('mFg', false); const o = $('fgOff'); if (o) o.onclick = async () => { o.disabled = true; try { await fgSet(false); fgBox('off'); } catch (e) { fgBox('err'); } }; show('mFg', true); }
 let fgBusy = false;
