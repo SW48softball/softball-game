@@ -7503,7 +7503,7 @@ function frameBody(now){
   if(!EMBED || ACTIVE) renderer.render(scene,camera);
   try{ slideRec(); }catch(e){}
   if(EMBED && ACTIVE) copyBoardRight();   // DW (smoothness): inside the sandbox the park only draws while a hit is on screen
-  if(FEED && !ACTIVE && (FEED.n=(FEED.n+1)%3)===0){ const bg=scene.background; scene.background=null; try{ FEED.r.render(scene,FEED.cam); }catch(e){} scene.background=bg; }   // 30 fps is plenty for a flag
+  if(FEED && !ACTIVE && (FEED.n=(FEED.n+1)%3)===0){ const bg=scene.background; scene.background=null; try{ FEED.r.render(scene,FEED.cam); const fc=FEED.r.domElement; fc.__fv=(fc.__fv|0)+1; }catch(e){} scene.background=bg; }   // 30 fps is plenty for a flag   /* flagfv 2026-12-23: where the flag is painted into the batter picture (PIF, Polo, Mid America...), it is sent to the graphics card only when it was redrawn, not on every frame */
   requestAnimationFrame(frame);
 }
 // DW's camera controls: height, distance behind home, lens (auto-fit the foul poles or a set width), aim, and "keep poles straight"
