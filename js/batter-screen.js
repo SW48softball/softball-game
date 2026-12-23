@@ -1074,10 +1074,12 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   if(swingType==='power') return A0*(a<=3?1:Math.max(-1,1-(a-3)/4));   /* DW 2026-12-17: Middle power: +6 right down the middle (within 3 in), 0 at 7 in, -6 at the edge (11 in) */
   if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
+/* scottrate 2026-12-23 (DW): home runs per at-bat to use in the HR derby for a hitter with too few baseball-field at-bats. Scott is 5 for 20 (25%); hitters like him drop to about 17.5%. Derby only: his real stats and regular games are unchanged. */
+const DERBY_HR_RATE={'Robbie Scott':0.175};
 function derbyBasePw(b, batterValue, soft){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
   let pw = (b&&b.power!=null) ? TUNE.powW*b.power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(b,soft), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */
-  if(bfOK){ const hrR=Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }
+  if(bfOK){ const fix=window.__derbyOn&&BF===b.bf&&DERBY_HR_RATE[b.name], hrR=fix||Number(BF.HR)/Number(BF.AB); pw = (1-TUNE.bfW)*pw + TUNE.bfW*Math.max(30,Math.min(99, 40+170*hrR)); }
   pw -= 4*Math.max(0,1-Math.abs(pw-70)/20);   /* nocut 2026-12-13: DW removed the temporary Honeycutt/Harris -7% */   /* crosswind 2026-12-07 (DW): mid power hitters slightly less distance */
   return pw; }
 window.__fieldPower=function(b,soft){ return TIERS[tierOf(derbyBasePw(b,TIER_VALUE[TIERS[tierOf(b.bat)]],!!soft))]; };   /* softfields 2026-12-22 (DW): his power level on baseball fields or softball fields, for the player pages */
