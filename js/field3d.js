@@ -6411,13 +6411,23 @@ function pifLight(a,off,H,glow,xy){ const [x,y]=xy||f65P(a,PIF.R(a)+off), wood=n
   add(new THREE.CylinderGeometry(0.42,0.8,H,10),wood,0,H/2,0); for(const v of [0,3.1]) add(new THREE.BoxGeometry(7.4,0.35,0.35),dark,0,H-3.4+v,0.3);
   for(const v of [0,3.1]) for(const s of [-2.9,0,2.9]){ add(new THREE.CylinderGeometry(1.2,0.7,1.4,14),dark,s,H-2.7+v,0.7,Math.PI/2+0.4); add(new THREE.CylinderGeometry(1.08,1.08,0.1,14),lens,s,H-3+v,1.42,Math.PI/2+0.4); lit(s,H-3+v,9,9,0.85); }
   scene.add(G); lampAdd(x,y,H-4.4,H+1.8,9,2.5,'a light pole'); LAMPS[LAMPS.length-1].glow=lit(0,H-1.4,58,50,0.6); f65Ob(x,y,0,H,1.9,1.9,'metal','a light pole',{cyl:true}); f65Ob(x,y,H-4.4,H+1.8,9,2.5,'metal','a light pole'); }
-/* the giant blow-up can: silver, ours */
-function pifCan(a,off){ const [x,y]=f65P(a,PIF.R(a)+off), R=6.2, H=23, c=rCanvas(1024,640), g=c.getContext('2d'); g.fillStyle='#c9ced4'; g.fillRect(0,0,1024,640); const r=mulberry(48);
-  for(let k=0;k<260;k++){ g.fillStyle=`rgba(${r()<0.5?'255,255,255':'120,130,142'},${0.05+r()*0.10})`; g.fillRect(r()*1024,0,1+r()*5,640); } g.fillStyle='#14245c'; g.fillRect(0,26,1024,20); g.fillRect(0,594,1024,20);
-  for(const u of [256,768]){ g.save(); g.translate(u,300); g.rotate(-0.14); ctFit(g,'SW48',0,-40,300,170,'italic 900','#c8102e'); g.restore(); ctFit(g,'SLOWPITCH',u,425,290,80,'900','#14245c'); }
+/* the giant blow-up can: silver, twice the size since DW 12-22, with the Classique Pif logo (no sponsors), held down by guy wires staked in the grass */
+function pifCan(a,off,logo){ const [x,y]=f65P(a,PIF.R(a)+off), R=12.4, H=46, c=rCanvas(2048,1024), g=c.getContext('2d'); g.fillStyle='#c9ced4'; g.fillRect(0,0,2048,1024); const r=mulberry(48);
+  for(let k=0;k<420;k++){ g.fillStyle=`rgba(${r()<0.5?'255,255,255':'120,130,142'},${0.05+r()*0.10})`; g.fillRect(r()*2048,0,1+r()*7,1024); } g.fillStyle='#14245c'; g.fillRect(0,34,2048,30); g.fillRect(0,960,2048,30);
+  if(logo){ const kx=2048/(2*Math.PI*R), ky=1024/(H*0.8), w=26, h=w*logo.height/logo.width; for(const u of [512,1536]) g.drawImage(logo,u-w*kx/2,512-h*ky/2,w*kx,h*ky); }
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const G=new THREE.Group(), side=new THREE.MeshLambertMaterial({map:t,emissive:0x24262a}), sil=new THREE.MeshLambertMaterial({color:0xb4bac1,emissive:0x1c1e22}), put=(ge,m,h)=>{ const q=new THREE.Mesh(ge,m); q.position.y=h; G.add(q); };
-  put(new THREE.CylinderGeometry(R,R,H*0.8,40,1,true),side,H*0.49); put(new THREE.CylinderGeometry(R*0.8,R,H*0.08,40),sil,H*0.93); put(new THREE.CylinderGeometry(R*0.84,R*0.84,H*0.025,40),sil,H*0.98); put(new THREE.CylinderGeometry(R,R*0.86,H*0.09,40),sil,H*0.045);
-  G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y)+Math.PI/2+Math.PI; scene.add(G); f65Ob(x,y,0,H,R*2,R*2,'net','the giant can',{cyl:true}); }
+  put(new THREE.CylinderGeometry(R,R,H*0.8,56,1,true),side,H*0.49); put(new THREE.CylinderGeometry(R*0.8,R,H*0.08,56),sil,H*0.93); put(new THREE.CylinderGeometry(R*0.84,R*0.84,H*0.025,56),sil,H*0.98); put(new THREE.CylinderGeometry(R,R*0.86,H*0.09,56),sil,H*0.045);
+  G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y)+Math.PI/2+Math.PI; scene.add(G); f65Ob(x,y,0,H,R*2,R*2,'net','the giant can',{cyl:true});
+  const wire=new THREE.MeshLambertMaterial({color:0xd5dade,emissive:0x5a5e62}), peg=new THREE.MeshLambertMaterial({color:0x8b9298,emissive:0x1c1e20}), up=new THREE.Vector3(0,1,0), th=Math.atan2(x,y), hw=H*0.86, D=R+20;   /* six wires, none across the logo, all staked behind the boards */
+  for(const q of [-120,-78,-35,35,78,120]){ const b=th+q*Math.PI/180, p0=W(x+R*Math.sin(b),y+R*Math.cos(b),hw), p1=W(x+D*Math.sin(b),y+D*Math.cos(b),0.4), v=p1.clone().sub(p0), m=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,v.length(),6),wire);
+    m.position.copy(p0).addScaledVector(v,0.5); m.quaternion.setFromUnitVectors(up,v.normalize()); scene.add(m); const s=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,1.6,8),peg); s.position.copy(p1); scene.add(s); const l=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,1.1),peg); l.position.copy(p0); scene.add(l); } }
+/* the Classique Pif panel on the center field side of the scoreboard, as tall as the board (DW 12-22), on its own post */
+function pifPanel(logo){ if(!logo) return; const S=FOD.board, w=25, c=rCanvas(1000,1000), g=c.getContext('2d'); g.fillStyle='#fdfdfb'; g.fillRect(0,0,1000,1000); g.strokeStyle='#14245c'; g.lineWidth=16; g.strokeRect(8,8,984,984); const lh=930, lw=Math.min(950,lh*logo.width/logo.height); g.drawImage(logo,500-lw/2,35,lw,lh);
+  const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const [cx,cy]=f65P(S.a,FOD.R(S.a)+S.off), th=Math.atan2(cx,cy), ux=Math.cos(th), uy=-Math.sin(th), nx=Math.sin(th), ny=Math.cos(th), o=S.W/2+0.5+w/2, px=cx+ux*o, py=cy+uy*o, hc=S.h0+S.H/2;
+  const put=(ge,m,d,h)=>{ const q=new THREE.Mesh(ge,m), X=px+nx*d, Y=py+ny*d; q.position.copy(W(X,Y,h)); q.lookAt(W(X-nx*10,Y-ny*10,h)); scene.add(q); };
+  put(new THREE.PlaneGeometry(w,S.H),new THREE.MeshLambertMaterial({map:t,emissive:0x141414}),0,hc); put(new THREE.BoxGeometry(w+1,S.H+1,2),new THREE.MeshLambertMaterial({color:0x16241b}),1.1,hc); put(new THREE.BoxGeometry(w+1,1.2,4),new THREE.MeshLambertMaterial({color:0x1d2a22}),0.8,S.h0+S.H+0.9);
+  put(new THREE.BoxGeometry(1.6,S.h0+S.H,1.6),new THREE.MeshLambertMaterial({color:S.postHex,emissive:0x2c3033}),2,(S.h0+S.H)/2); f65Ob(px+nx*2,py+ny*2,0,S.h0,2,2,'metal','the scoreboard',{cyl:true});
+  for(let k=0;k<5;k++){ const s=((k+0.5)/5-0.5)*w; f65Ob(px+ux*s+nx,py+uy*s+ny,S.h0-0.4,S.h0+S.H+1.6,w/5+1.2,3.4,'wood','the scoreboard'); } }
 /* the scoreboard: black, yellow lamps, a blue board under it, two steel posts. Uses the Dreams board's size, stops and live redraw (FOD.board) */
 function pifScoreDraw(d){ const B=FOD.cv; if(!B) return; { const k=JSON.stringify(d||null); if(k===B.key0) return; B.key0=k; } const g=B.g, Wc=B.c.width, Hc=B.c.height, S=FOD.board, p=Wc/S.W, dby=d&&d.dby, ls=(d&&d.ls)||[];
   g.fillStyle='#0b0d10'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#5b636b'; g.lineWidth=p*0.35; g.strokeRect(p*0.18,p*0.18,Wc-p*0.36,Hc-p*0.36);
@@ -6456,7 +6466,7 @@ async function pifBuild(){ const r=mulberry(1983), M=window.__MEDIA||(window.__M
   for(let a=-56;a<60;a+=1.6+r()*1.6) pifLeaf(T,Math.floor(r()*3),a,300+r()*110,10+r()*7,r);
   for(const [k,a,off,h] of [[4,-37,128,20],[3,-27.6,170,25],[4,-15.5,150,19],[3,-5.2,165,26],[4,5.5,144,20],[3,14.5,186,27],[4,24.5,160,19],[3,34,150,24],[4,43,146,20]]) pifLeaf(T,k,a,off,h,r);
   const glow=makeGlow(); for(const [a,off] of [[-32.5,8],[-10,10],[9,10],[31,9]]) pifLight(a,off,74,glow);
-  pifCan(39.2,17); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard();
+  const logo=M.pif_logo?(await loadTex(M.pif_logo)).image:null; pifCan(38.4,22,logo); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard(); pifPanel(logo);
   { /* pitcher's rubber (DW 12-22): white, 24 x 6 in, front edge 50 ft from the back point of the plate, 2.5 in proud of the dirt so the batter can see it */ const side=new THREE.MeshLambertMaterial({color:0xeae7df,emissive:0x55534e}), top=new THREE.MeshLambertMaterial({color:0xf4f2ec,emissive:0x5c5c5a});
     for(const q of [side,top]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
     const r=new THREE.Mesh(new THREE.BoxGeometry(2,0.24,0.5),[side,side,top,side,side,side]); r.renderOrder=6; r.position.copy(W(0,50.25,0.09)); scene.add(r); }
