@@ -298,7 +298,7 @@ function enterLobby() {
 function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = Object.entries(lobbyPeople);
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = '(' + ppl.length + ')';
-    $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
+    $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + evTag(u) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
 }
 const evTip = { eid: null, cache: {} };
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
@@ -621,7 +621,7 @@ function drawEvent0() {
   { const th = $('boardT').querySelectorAll('thead th'); if (th.length >= 8) { const want = DST ? ['Total ft', 'Avg ft'] : ['Points', '$']; if (th[3].textContent !== want[0]) { th[3].textContent = want[0]; th[5].textContent = want[1]; th[3].title = DST ? 'Total distance: the feet of all his home runs added up' : ''; th[5].title = DST ? 'Average home run distance' : 'Moneyball home run (worth 2)'; } } }   /* mbcol 2026-12-20 (DW): $ column only in events with a moneyball */
   const eL = eloLive(d, st); $('boardT').classList.toggle('noRt', !(eL && eL.show.size));   /* rating +/- column once somebody is out */
   $('board').innerHTML = (bCut && bAlive > bCut ? '<tr><td colspan="9" class="cond" style="color:#ffd23f;font-size:16px;font-weight:700;padding:2px 0 6px">' + esc((advTxt() || {}).txt || ('Top ' + bCut + ' move on')) + ' (thick line)</td></tr>' : '') + rows.map((x, i) => x.head ? '<tr><td colspan="9" style="color:#9fb3d9;font-size:12px;padding-top:8px;border-bottom:1px solid #2f4a85">' + esc(x.head) + '</td></tr>' :
-    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : rTag(boardR(own(x.u)))) + (wOK && x.alive && !x.done && x.u !== MACU && own(x.u) !== me.uid ? ' <button class="wBtn" data-w="' + esc(x.u) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '" title="Watch this hitter (host and moderators). It never slows him down.">👁 Watch</button>' : '') + (x.u !== MACU && eL ? '<div class="rtP">' + eloCell(eL, x.u) + '</div>' : '') + '</td><td>' + (x.hitter ? pl(x.hitter) + bh(x.hitter) : x.picks && x.picks.some(Boolean) ? x.picks.filter(Boolean).map(h => pl(h) + bh(h)).join(', ') : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
+    '<tr class="' + (x.alive ? '' : 'out ') + (own(x.u) === me.uid ? 'me' : '') + '"' + (bCut && bAlive > bCut && x.alive && !cpMode && rank + 1 === bCut ? ' data-cut="1"' : '') + '><td>' + (x.alive && !cpMode ? ++rank : '') + '</td><td><span class="cu" data-u="' + esc(own(x.u)) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '">' + esc(x.name || (players[x.u] || {}).name || '') + '</span>' + (x.u === MACU ? '' : evTag(own(x.u))) + (wOK && x.alive && !x.done && x.u !== MACU && own(x.u) !== me.uid ? ' <button class="wBtn" data-w="' + esc(x.u) + '" data-n="' + esc((players[own(x.u)] || {}).name || x.name || '') + '" title="Watch this hitter (host and moderators). It never slows him down.">👁 Watch</button>' : '') + (x.u !== MACU && eL ? '<div class="rtP">' + eloCell(eL, x.u) + '</div>' : '') + '</td><td>' + (x.hitter ? pl(x.hitter) + bh(x.hitter) : x.picks && x.picks.some(Boolean) ? x.picks.filter(Boolean).map(h => pl(h) + bh(h)).join(', ') : '·') + '</td>' +   /* DW 2026-12-16: ratings in the Hitters list */
     '<td class="n">' + (r >= 0 && x.alive ? (DST ? hdOf(x).toLocaleString('en-US') : (x.pts ?? x.hr ?? 0)) : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.hr | 0) : '') + '</td><td class="n mbC">' + (DST ? (r >= 0 && x.alive && avgFt(x) ? avgFt(x) : '') : r >= 0 && x.alive && x.mb ? '<b class="mbD" title="Hit the moneyball out (worth 2)">' + '$'.repeat(Math.min(3, x.mb | 0)) + '</b>' : '') + '</td><td class="n">' + (x.long ? x.long + ' ft' : '') + '</td><td class="n">' + (r >= 0 && x.alive ? (x.wait ? 'next' : x.done ? 'done' : pitchesNow === '⏱' ? (x.sw | 0) + ' pitches' : pitchesNow === 'outs' ? progTxt(turnOf(cfg.setup), x) : (x.sw | 0) + '/' + pitchesNow) : '') + '</td><td class="n rtC">' + (x.u === MACU ? '' : eloCell(eL, x.u)) + '</td></tr>').join('') ||
     '<tr><td colspan="9" class="muted">Nobody has joined yet.</td></tr>';
   drawBracket(d, st, players, assign, cfg);
@@ -2063,7 +2063,7 @@ addEventListener('resize', () => requestAnimationFrame(bkLines));
 function bracketView(cp, players, assign, curWave, hitting) {
   cp = JSON.parse(JSON.stringify(cp)); try { provWins(cp, curWave, hitting); } catch (e) { } CP.cpResolve(cp);   /* DW 2026-12-11: semifinal winners/losers show by name in the next games as soon as they are decided */
   if (cp.kind === 'rr') { return rrView(cp, players, assign, curWave, hitting); }
-  const offE = !!(cur && cur.ev && cur.ev.official), rOf = u => { if (!u || u === MACU || u === CP.BYE) return ''; const p = boardR(own(u)); return p ? ' <span class="bkR" title="' + (offE ? 'Official' : 'Unofficial') + ' rating">(' + Math.round(offE ? (p.ro != null ? p.ro : ELO0) : (p.rd != null ? p.rd : ELO0)) + ')</span>' : ''; };
+  const rOf = u => { if (!u || u === MACU || u === CP.BYE) return ''; const x = evR(own(u)); return x != null ? ' <span class="bkR" title="' + evRTip() + '">(' + Math.round(x) + ')</span>' : ''; };
   const nameOf = u => who(players, assign, u).replace(/<\/span> <span class="muted"/, '</span>' + rOf(u) + ' <span class="muted"'), fin = CP.cpFinal(cp), K = cp.kind;   /* DW 2026-12-17: rating in ( ) */
   let html = '<div class="bk">';
   for (const br of K === 'double' ? ['E', 'L', 'G'] : K ? ['E', 'C'] : CP.CP_PLACE) {
@@ -2594,6 +2594,16 @@ async function sosLoad(uids, off) { const us = [...new Set((uids || []).map(own)
   const rs = await Promise.all(us.map(u => { const p = (lobbyPeople || {})[u] || boardRC[u]; const r = p ? (off ? p.ro : p.rd) : undefined; if (r != null) return +r;
     return get(ref(db, 'users/' + u + '/elo/' + (off ? 'off' : 'derby') + '/r')).then(x => x.val() != null ? +x.val() : ELO0).catch(() => ELO0); }));
   return Math.round(rs.reduce((a, b) => a + b, 0) / rs.length); }
+/* DW 12-23: inside an event only ONE rating a player, the one he came in with (Official, Unofficial or Perfect Swing, whichever this event counts toward).
+   Once the event has started that is the starting rating the host saved (state/er), so it never moves during the event. */
+const pureRC = {};
+function evR(u) { const d = (cur && cur.data) || {}, er = (d.state || {}).er, w = ((d.elo || {}).rows || {})[u]; if (!u || u === MACU) return null;
+  if (er && er[u]) return +er[u][0]; if (w && w.b != null) return +w.b;
+  const kind = eloKind(d.config || {}); if (kind === 'game') return null;
+  if (kind === 'pure') { if (!(u in pureRC)) { pureRC[u] = null; get(ref(db, 'users/' + u + '/elo/pure/r')).then(s => { pureRC[u] = s.val() != null ? +s.val() : ELO0; if (cur && !playing) try { drawEvent(); } catch (e) { } }).catch(() => { }); } return pureRC[u]; }
+  const p = boardR(u); if (!p) return null; const x = kind === 'off' ? p.ro : p.rd; return x != null ? +x : ELO0; }
+const evRTip = () => { const k = eloKind(((cur && cur.data) || {}).config || {}); return (k === 'off' ? 'Official' : k === 'pure' ? 'Perfect Swing' : 'Unofficial') + ' rating coming into this event'; };
+const evTag = u => { const x = evR(u); return x != null ? ' <b class="rTag" title="' + evRTip() + '" style="color:var(--gold);font-size:12px">' + Math.round(x).toLocaleString('en-US') + '</b>' : ''; };
 const rTag = p => p ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--gold);font-size:12px">' + Math.round(p.ro != null ? p.ro : ELO0) + ' / ' + Math.round(p.rd != null ? p.rd : ELO0) + '</b>' : '';   /* DW 2026-12-15: official / unofficial */
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
@@ -3354,7 +3364,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 433, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 434, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
