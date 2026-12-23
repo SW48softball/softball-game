@@ -519,7 +519,7 @@ async function openEvent(eid, isNew) {
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = maxUsers(cfg);
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
-  if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
       /* two people took the last draft spot at the same moment: the later one watches */
       if (!pl0[me.uid] && isDraftCfg(cfg)) { try { const P = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, L = Object.keys(P).sort((a, b) => (P[a].at || 0) - (P[b].at || 0) || (a < b ? -1 : 1));
@@ -724,7 +724,7 @@ function drawEvent0() {
   if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
     const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
-  { const mb = $('evMyHit'); if (mb) mb.onclick = () => pureBuild(false); }
+  { const mb = $('evMyHit'); if (mb) mb.onclick = () => pureBuild(false, cfg.setup.park); }
   const rj = $('rejoin'); if (rj) rj.onclick = () => { dismissed = null; phNote = ''; LS('sbPhLoop', null); maybePlay(true); };
   const prt = $('phRetry'); if (prt) prt.onclick = () => { dismissed = null; phNote = ''; LS('sbPhLoop', null); maybePlay(true); };
   if (isHost && ev.status === 'done' && cfg.league && !st.lgSaved) lgSave(d, st, cfg);
@@ -2513,11 +2513,11 @@ function pureForm(off) { const o = $('cHitPick').querySelector('option[value="mi
 function pureFormDraw() { const on = $('cHitPick').value === 'mine'; show('cPureNote', on); $('mCreate').classList.toggle('cPure', on); }
 function pureSetup(st) { Object.assign(st, { pure: 1, same: true, bonus: false, wind: 'pick', dir: 'calm', mph: 0, chg: 0 }); delete st.rand; delete st.shift; delete st.cls; const d = BDEF(st.park); if ((BCARRY[st.ball] ?? 9) < (BCARRY[d] ?? 0)) st.ball = d; }
 /* joining a Perfect Swing event: the first time ever, Build My Hitter opens first */
-async function pureJoin(eid) { if (!pureOK()) { toast('Perfect Swing events are for moderators only while we test them. You can watch this one.'); return false; }
+async function pureJoin(eid, park) { if (!pureOK()) { toast('Perfect Swing events are for moderators only while we test them. You can watch this one.'); return false; }
   let mh = myHitter(); if (!mh) { const v = (await get(ref(db, 'users/' + me.uid + '/timing/myhit')).catch(() => null))?.val(); if (v) { (myR.tm = myR.tm || {}).myhit = v; mh = 1; } }
-  if (!mh) await pureBuild(false);   /* closed without saving = the plain 6'0" 200 lb hitter; he can still change him before the start */
+  if (!mh) await pureBuild(false, park);   /* closed without saving = the plain 6'0" 200 lb hitter; he can still change him before the start */
   return !!(cur && cur.eid === eid); }
-async function pureBuild(go) { const had = myHitter(); let b = null; try { b = await MyHitter.open({ user: me.name, build: had, first: !had, go }); } catch (e) { console.warn('my hitter', e); $('prErr').textContent = 'Build My Hitter did not load. Check your internet and try again.'; return false; }
+async function pureBuild(go, park) { const had = myHitter(); let b = null; try { b = await MyHitter.open({ user: me.name, build: had, first: !had, go, park: park || $('prPark').value || LS('sbPracPark') || 'cs3' }); } catch (e) { console.warn('my hitter', e); $('prErr').textContent = 'Build My Hitter did not load. Check your internet and try again.'; return false; }
   if (!b) return false; b.uid = me.uid; const j = JSON.stringify(b); LS('sbMyHitter', j); (myR.tm = myR.tm || {}).myhit = j; update(ref(db, 'users/' + me.uid + '/timing'), { myhit: j }).catch(e => console.warn('my hitter save', e)); pureDraw(); return true; }
 $('prPure').onchange = () => { LS('sbPracPure', $('prPure').checked ? '1' : '0'); pureDraw(); if ($('prPure').checked) brSay('lg_perfect'); };
 $('prPureB').onclick = e => { e.preventDefault(); pureBuild(false); };
@@ -3492,7 +3492,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 467, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 468, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
