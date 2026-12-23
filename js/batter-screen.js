@@ -292,7 +292,7 @@ function setPlateView(h, back){
   fitBoxes(); requestBg(); requestFlagFeed();
 }
 /* If the computer can't hold a smooth frame rate with the live flag, freeze the flag as a picture (one copy) and stop the 3D flag. */
-const PERF={dts:[], last:0, slowChecks:0}; let FLAG_STILL=null;
+const PERF={dts:[], last:0, slowChecks:0}; 
 const BGL={src:null, c:null};
 function bgLeveled(img){ const _S=window.__cvS||1; if(BGL.src===img && BGL.c && BGL.k===_S) return BGL.c;   /* nativeres 2026-12-05: built at the screen's pixel size */
   const c=BGL.c||document.createElement('canvas'); c.width=Math.round(1920*_S); c.height=Math.round(1080*_S); const g=c.getContext('2d'); BGL.k=_S; g.setTransform(_S,0,0,_S,0,0);
@@ -301,9 +301,8 @@ function bgLeveled(img){ const _S=window.__cvS||1; if(BGL.src===img && BGL.c && 
 document.addEventListener('visibilitychange',()=>{ PERF.dts=[]; PERF.last=0; PERF.slowChecks=0; PERF.quietUntil=performance.now()+3000; });   // DW 2026-11-19: frames right after coming back don't count
 function perfTick(now){ if(PERF.quietUntil && now<PERF.quietUntil){ PERF.last=now; return; } if(PERF.last){ PERF.dts.push(now-PERF.last); } PERF.last=now;
   if(PERF.dts.length>=90){ const d=PERF.dts.slice().sort((a,b)=>a-b), med=d[45], p90=d[81]; PERF.dts=[];
-    if(window.__flagFeed && !FLAG_STILL && !S.playing && !(window.F3D&&F3D.shownAt)){ if(med>21||p90>45) PERF.slowChecks++; else PERF.slowChecks=0;
-      if(PERF.slowChecks>=2){ const ff=window.__flagFeed, c=document.createElement('canvas'); c.width=ff.canvas.width; c.height=ff.canvas.height; try{ c.getContext('2d').drawImage(ff.canvas,0,0); }catch(e){}
-        FLAG_STILL={c, x:ff.x*1920/ff.W, y:ff.y*1080/ff.H, w:ff.w*1920/ff.W, h:ff.h*1080/ff.H}; F3D.call('setFlagFeed', null); window.__flagFeed=null; if(placeFlag.el) placeFlag.el.remove(); placeFlag.el=null; } } } }   // safety net only: keeps the game smooth if the live flag ever costs frames
+    if(window.__flagFeed && !window.__flagHold && !window.__LITE && !S.playing && !(window.F3D&&F3D.shownAt)){ if(med>21||p90>45) PERF.slowChecks++; else PERF.slowChecks=0;
+      if(PERF.slowChecks>=2) window.__flagHold=true; } } }   // safety net: a slow computer gets a flag that hangs still and changes only with the wind (flaghold 2026-12-23, field3d.js)
 /* DW 2026-11-17: the video board's two screens play live on the sandbox picture (left = this picture, right = the 3D park) */
 let BOARD_SNAP=null, boardN=0;
 function placeBoard(){ const bf=window.__boardFeed; if(!NIGHT || !bf) return;
@@ -325,7 +324,6 @@ function placeFielders(){ const ff=window.__fielderFeed; if(!NIGHT || !ff || !ff
     if(ff.gl && !ff.gl.off && ff.gl.canvas.width>1){ ctx.drawImage(ff.gl.canvas, ff.gl.x*kx, ff.gl.y*ky, ff.gl.w*kx, ff.gl.h*ky); }   /* the 3D players, drawn by the park from this camera */
     for(const q of ff.sprites){ ctx.save(); aff(q,q.sw,q.sh); ctx.drawImage(fTint(q.img),q.sx,q.sy,q.sw,q.sh,0,0,q.sw,q.sh); ctx.restore(); } }catch(e){} }
 function placeFlag(){ const ff=window.__flagFeed, el=ff&&ff.canvas;
-  if(FLAG_STILL){ ctx.drawImage(FLAG_STILL.c, FLAG_STILL.x, FLAG_STILL.y, FLAG_STILL.w, FLAG_STILL.h); return; }
   if(!NIGHT || !ff){ if(placeFlag.el) placeFlag.el.style.display='none'; return; }
   /* flagball 2026-12-23 (OGHoSquad: "Pitched balls disappear behind flag" at PIF): the live flag's own canvas lies over this picture, so it hid the ball, the bat and the pitcher. A flag in the middle,
      where the pitch travels, is painted into the picture here instead, before any of them are drawn; flags off to the side keep the overlay */
@@ -343,7 +341,7 @@ function requestBg(){ clearTimeout(bgTimer); if(!PV.moved){ IMG_BG_LIVE=null; re
     F3D.still(Object.assign(camO(), { id:++bgReq, w:PHONE_LITE?1920:2560, h:PHONE_LITE?1080:1440, bg:true }));   /* phonemem3 2026-12-13 */ }, 180); }
 function camO(){ const R=CAM.R, c=camCenter0, conv=v=>[v[0],-v[1],-v[2]];   // the batter-screen camera, in the 3D park's terms
   return { pos:[c.X, PV.h, PV.back], xa:conv(R[0]), ya:conv(R[1].map(v=>-v)), za:conv(R[2].map(v=>-v)), fov:2*Math.atan(CAM.cy/CAM.f)*180/Math.PI, w:1920, h:1080, pr:2 }; }
-function requestFlagFeed(){ if(NIGHT && F3D.ready && !FLAG_STILL) F3D.call('setFlagFeed', Object.assign(camO(),{pr:1})); if(NIGHT && F3D.ready){ F3D.call('setFielderFeed', camO()); F3D.call('setBoardFeed', camO()); } }
+function requestFlagFeed(){ if(NIGHT && F3D.ready) F3D.call('setFlagFeed', Object.assign(camO(),{pr:1})); if(NIGHT && F3D.ready){ F3D.call('setFielderFeed', camO()); F3D.call('setBoardFeed', camO()); } }
 function withHitter(fn){ // a righty: mirror the lefty-box drawing across the plate into the other box
   if(HITTER.hand>0){ fn(); return; }
   const p0=project(BATTER_FEET.X,0,BATTER_FEET.Z), p1=project(-BATTER_FEET.X,0,BATTER_FEET.Z), k=p1.s/p0.s;
@@ -1680,7 +1678,7 @@ function meterFrame(t0){ const n=performance.now(); if(METER.last){ METER.dts.pu
   if(!METER.on || (METER.k=(METER.k||0)+1)%15) return;
   const d=METER.dts.slice().sort((a,b)=>a-b), med=d[d.length>>1]||0, p90=d[Math.floor(d.length*.9)]||0, js=METER.js.reduce((a,b)=>a+b,0)/Math.max(1,METER.js.length), g=meterGpu(), fps=1000/Math.max(1,METER.dts.reduce((a,b)=>a+b,0)/Math.max(1,METER.dts.length));
   const col=fps>=50?'#5be37d':fps>=30?'#ffd23f':'#ff6b5e';
-  METER.el.innerHTML='<b style="color:'+col+';font-size:18px">'+fps.toFixed(0)+' fps</b><br>frame '+med.toFixed(1)+' ms (slow ones '+p90.toFixed(0)+' ms)<br>game drawing '+js.toFixed(1)+' ms a frame<br>graphics: '+(g.soft?'<b style="color:#ff6b5e">SOFTWARE (graphics card not used)</b>':'graphics card')+'<br><span style="opacity:.7">'+String(g.s).replace(/[<>&]/g,'').slice(0,70)+'</span><br>window '+innerWidth+'x'+innerHeight+' @'+(devicePixelRatio||1).toFixed(2)+'x &middot; flag '+(FLAG_STILL?'still':window.__flagFeed?'live':'off')+(window.__fieldFps?'<br>3D park detail '+Math.round(window.__fieldFps.pr*100)+'%':'')+'<br>batter screen: '+((window.__gfx&&window.__gfx.name)||'Classic')+' '+cv.width+'x'+cv.height+(ctx.__gl?' &middot; '+Math.round(ctx.__bytes()/1048576)+' MB pictures':'')+'<br>3D picture '+(window.__fieldBuf||'?')+' &middot; replay recording '+(REPLAY_ON?'ON':'off')+(window.__XLITE?' &middot; Extra Light':window.__LITE?' &middot; smooth mode':''); }
+  METER.el.innerHTML='<b style="color:'+col+';font-size:18px">'+fps.toFixed(0)+' fps</b><br>frame '+med.toFixed(1)+' ms (slow ones '+p90.toFixed(0)+' ms)<br>game drawing '+js.toFixed(1)+' ms a frame<br>graphics: '+(g.soft?'<b style="color:#ff6b5e">SOFTWARE (graphics card not used)</b>':'graphics card')+'<br><span style="opacity:.7">'+String(g.s).replace(/[<>&]/g,'').slice(0,70)+'</span><br>window '+innerWidth+'x'+innerHeight+' @'+(devicePixelRatio||1).toFixed(2)+'x &middot; flag '+((window.__flagHold||window.__LITE)&&window.__flagFeed?'still':window.__flagFeed?'live':'off')+(window.__fieldFps?'<br>3D park detail '+Math.round(window.__fieldFps.pr*100)+'%':'')+'<br>batter screen: '+((window.__gfx&&window.__gfx.name)||'Classic')+' '+cv.width+'x'+cv.height+(ctx.__gl?' &middot; '+Math.round(ctx.__bytes()/1048576)+' MB pictures':'')+'<br>3D picture '+(window.__fieldBuf||'?')+' &middot; replay recording '+(REPLAY_ON?'ON':'off')+(window.__XLITE?' &middot; Extra Light':window.__LITE?' &middot; smooth mode':''); }
 addEventListener('keydown',e=>{ if(e.code!=='KeyM' || e.ctrlKey || e.altKey || e.metaKey || (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
   METER.on=!METER.on; if(!METER.el){ METER.el=document.createElement('div'); METER.el.style.cssText='position:absolute;left:10px;top:10px;z-index:50;background:rgba(0,0,0,.72);color:#fff;font:12px/1.45 system-ui,sans-serif;padding:8px 11px;border-radius:8px;pointer-events:none;max-width:360px'; $('stage').appendChild(METER.el); }
   METER.el.style.display=METER.on?'':'none'; if(METER.on) METER.el.textContent='Measuring…'; });
