@@ -10,6 +10,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `players/`, `parks/`, `sounds/`, `balls/`, `logos/`: as before. Player files load with `window.__AV(path)` = content hash, so a new game version re-downloads only pictures that changed.
 - `lobby/`: the online lobby (its own thread owns it).
 - Pure Swing (Hit Now, moderators): rules in `js/pure-swing.js`, the user's own hitter is drawn by `js/pure-hitter.js` from `players/pure/`, the builder screen is `lobby/myhitter.js`. If you change `js/pure-hitter.js` or `players/pure/`, also raise `V` in `lobby/myhitter.js` and its `?v=` in `lobby/index.html`.
+- `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 
 ## Changing the game
 
