@@ -18,10 +18,10 @@ const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
-/* DW 2026-12-12: only pitchers on Major teams, never Andrew Vitcak (permission). DW 2026-12-23: Andy Purcell gave permission: pitcher only, never a hitter */
-const PITCH_OK = new Set(['Andy Purcell', 'Brad Reckart', 'Faron Fry', 'Jeremy Fry', 'Jerry Williams', 'Josh Miron', 'Kyle Center', 'Mason Farmer', 'Travis Clark']);
+/* DW 2026-12-12: only pitchers on Major teams, never Andrew Vitcak (permission). DW 2026-12-23: Andy Purcell gave permission; Mucciarelli and Purcell added */
+const PITCH_OK = new Set(['Andy Purcell', 'Brad Reckart', 'Faron Fry', 'Jeremy Fry', 'Jerry Williams', 'Josh Miron', 'Justin Mucciarelli', 'Kyle Center', 'Mason Farmer', 'Travis Clark']);
 OPTS.pitchers = (OPTS.pitchers || []).filter(n => PITCH_OK.has(n));
-const NO_PLAYER = new Set(['Andy Purcell', 'Andrew Vitcak']);
+const NO_PLAYER = new Set(['Andy Purcell', 'Justin Mucciarelli', 'Andrew Vitcak']);   /* Purcell and Mucciarelli pitch only (DW 2026-12-23) */
 OPTS.teams = (OPTS.teams || []).map(([t, ns]) => [t, ns.filter(n => !NO_PLAYER.has(n))]).filter(([, ns]) => ns.length);
 const TEAMS = OPTS.teams;
 /* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
