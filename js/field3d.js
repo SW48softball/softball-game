@@ -6548,6 +6548,7 @@ async function build(){ await loadParkFile();
   if(PARK.cin){ try{ await cinBuild(); }catch(e){ console.error('cincy build',e); } }
   if(PARK.pif){ try{ await pifBuild(); }catch(e){ console.error('pif build',e); } }
   if(PARK.lv){ try{ await lvBuild(); }catch(e){ console.error('las vegas build',e); } }
+  try{ if(PARK.cin || [].concat(AUB.obs||[],F65.obs||[]).some(o=>o.name==='a tree')) setTimeout(critSheets,2500); }catch(e){}   /* critreal: the bird and squirrel pictures, only where there are trees */
 
   // outfield fence: plain black from the yellow line down, pole to pole
   const blackMat=(PARK.ssp||PARK.cin||PARK.pif)?sspChainMat():PARK.f65?f65Wood():PARK.ct?ctWood():PARK.aub3?aubWood():PARK.hou3?houWall():PARK.tor3?(PARK.tok?tokWall():torWall()):(PARK.grf||PARK.polo3)?grWall():PARK.mai?maiWall():PARK.lv?lvWood():realFenceMat(), PANEL=blackMat.userData.panelFt;   // realism pass: padded vinyl panels
@@ -7179,29 +7180,22 @@ function kickStep(now){ __kickRaf=0; for(let i=KICKS.length-1;i>=0;i--){ const K
   if(KICKS.length) __kickRaf=requestAnimationFrame(kickStep); }
 /* critters 2026-12-21 (DW): "once out of every 10 times a ball hits a tree have a random number from 1 to 3 birds flutter out of the tree or once every
    20 times have a squirrel fall out of the tree and twist around on its way to the ground". The roll comes from where the ball hit the tree, so everyone
-   watching the same swing (online derby, replays) sees the same thing. Birds and the squirrel are camera-facing sprites drawn on canvases, kept at least
+   watching the same swing (online derby, replays) sees the same thing. Birds and the squirrel are camera-facing pictures, kept at least
    a few pixels big so they can be seen from home plate. The squirrel lands, then scurries off. */
-const CRIT={ list:[], tex:null };
-function critTex(){ if(CRIT.tex) return CRIT.tex; const mk=(w,h,draw)=>{ const c=rCanvas(w,h), g=c.getContext('2d'); draw(g); const t=rTex(c,{rep:false}); t.generateMipmaps=true; return t; };
-  const bird=(up,col)=>g=>{ g.fillStyle=col; g.strokeStyle=col; g.lineCap='round'; g.lineJoin='round';
-    g.beginPath(); g.ellipse(64,34,13,7,0,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(78,30,6,0,Math.PI*2); g.fill();   // body + head
-    g.beginPath(); g.moveTo(83,29); g.lineTo(91,31); g.lineTo(83,33); g.fill();   // beak
-    g.beginPath(); g.moveTo(52,33); g.lineTo(36,27); g.lineTo(38,40); g.fill();   // tail
-    g.lineWidth=7; g.beginPath(); if(up){ g.moveTo(60,30); g.quadraticCurveTo(48,12,30,4); g.moveTo(68,30); g.quadraticCurveTo(84,10,100,4); }
-    else { g.moveTo(60,36); g.quadraticCurveTo(46,48,30,58); g.moveTo(68,36); g.quadraticCurveTo(84,50,100,58); } g.stroke(); };
-  const sq=g=>{ g.fillStyle='#7a6550';
-    g.beginPath(); g.moveTo(40,70); g.bezierCurveTo(10,70,4,30,22,14); g.bezierCurveTo(34,2,52,10,46,26); g.bezierCurveTo(40,38,30,44,44,62); g.fill();   // bushy tail
-    g.fillStyle='#8b7560'; g.beginPath(); g.ellipse(66,64,20,13,-0.35,0,Math.PI*2); g.fill();   // body
-    g.beginPath(); g.ellipse(88,48,10,9,0,0,Math.PI*2); g.fill();   // head
-    g.beginPath(); g.moveTo(84,40); g.lineTo(86,31); g.lineTo(90,40); g.fill();   // ear
-    g.fillStyle='#d9c8b0'; g.beginPath(); g.ellipse(70,70,10,6,-0.35,0,Math.PI*2); g.fill();   // belly
-    g.fillStyle='#111'; g.beginPath(); g.arc(91,46,2.2,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(97,50,1.8,0,Math.PI*2); g.fill();   // eye, nose
-    g.strokeStyle='#6a5644'; g.lineWidth=4; g.lineCap='round'; g.beginPath(); g.moveTo(58,74); g.lineTo(52,86); g.moveTo(76,72); g.lineTo(82,84); g.moveTo(80,58); g.lineTo(90,64); g.stroke(); };   // legs
-  const bc=PARK.day?'#1d1a17':'#d8d3ca';   // at night the birds are lit by the park lights, so they show against the black sky
-  return CRIT.tex={ up:mk(128,64,bird(true,bc)), dn:mk(128,64,bird(false,bc)), sq:mk(112,96,sq) }; }
+/* critreal 2026-12-23 (DW: "make the birds that fly out of the tree and the squirrel more realistic"): lifelike picture sheets (media/critters.js, cut from
+   film of a robin and a gray squirrel; loaded only at parks with trees). The robin has a side, a back and a front view of one full wing beat, all starting
+   with the wings up; the squirrel has its tumble (falls, lands on its back) and one bound of its run. ft = how wide one picture is in real feet. */
+const CRIT={ list:[], tex:null, busy:null, S:{ side:{c:4,r:4,n:16,ft:1.2,asp:1}, back:{c:4,r:4,n:16,ft:1.55,asp:192/224}, front:{c:4,r:4,n:16,ft:1.4,asp:1}, run:{c:4,r:4,n:16,ft:1.75,asp:160/256}, fall:{c:6,r:4,n:24,ft:1.5,asp:1} } };
+function critSheets(){ if(CRIT.busy) return CRIT.busy; return CRIT.busy=(async()=>{ try{ const M=window.__MEDIA||(window.__MEDIA={}); if(!M.crit_side) await new Promise(res=>window.__loadJS('media/critters.js'+window.__AV('media/critters.js'),res,res));
+  if(!M.crit_side){ CRIT.busy=null; return; } const T={}; for(const k in CRIT.S){ const t=await loadTex(M['crit_'+k]); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; try{ renderer.initTexture(t); }catch(e){} T[k]=t; } CRIT.tex=T; }catch(e){ CRIT.busy=null; console.error('critters',e); } })(); }
+/* show picture i of a sheet; flip = mirrored (a sprite ignores a negative width, so the picture itself is turned round). Copies share one upload */
+function critPic(c,k,i,flip){ const o=c.o, S=CRIT.S[k]; if(!CRIT.tex){ o.visible=false; return S; } c.maps=c.maps||{}; let t=c.maps[k]; if(!t){ t=c.maps[k]=CRIT.tex[k].clone(); t.version=CRIT.tex[k].version; }
+  const x=i%S.c, y=Math.floor(i/S.c); t.repeat.set((flip?-1:1)/S.c,1/S.r); t.offset.set((x+(flip?1:0))/S.c,1-(y+1)/S.r); if(!o.material.map) o.material.needsUpdate=true; o.material.map=t; return S; }
 function critRoll(p){ const s=Math.sin(p.x*12.9898+p.y*78.233+p.h*37.719)*43758.5453; return s-Math.floor(s); }
 function critPx(pos){ try{ const H=Math.max(200,renderer.domElement.clientHeight||600), fv=(camera.fov||45)*Math.PI/180; return 2*Math.tan(fv/2)*camera.position.distanceTo(pos)/H; }catch(e){ return 0.05; } }
-function critSprite(map){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map, transparent:true, alphaTest:0.1, depthWrite:false, toneMapped:false, color:PARK.day?0xffffff:0xc8c8c8})); scene.add(sp); return sp; }
+/* the smallest size the animals are drawn at, in screen pixels for each real foot: big enough to see from home plate; follows the screen height */
+function critMin(px,k){ let H=900; try{ H=Math.max(200,renderer.domElement.clientHeight||600); }catch(e){} return Math.max(1,px*k*Math.min(1.25,Math.sqrt(H/900))); }
+function critSprite(lit){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:CRIT.tex?CRIT.tex.side:null, transparent:true, alphaTest:0.03, depthWrite:false, toneMapped:false, fog:false})); sp.material.color.setScalar(lit); sp.visible=false; scene.add(sp); return sp; }
 /* critsnd 2026-12-21 (DW): "have them make sqwauk noise like the ball bothered them and this is after the ball makes the hitting tree noise", and the
    squirrel "thump when it hits the ground". Made in the browser like the tree, wall and net sounds: a harsh caw (buzzy pitch that bends down through
    two throat filters) and a soft low thud. */
@@ -7221,31 +7215,41 @@ function critSound(kind,pitch,vol){ try{ const AC=window.__sbAudio?window.__sbAu
     const s=AC.createBufferSource(); s.buffer=b; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420; const ng=AC.createGain(); ng.gain.value=0.8; s.connect(lp); lp.connect(ng); ng.connect(out); s.start(now); }
 }catch(e){} }
 function critTreeTop(p){ let best=null, bd=1e9; try{ for(const o of [].concat(AUB.obs||[],F65.obs||[])){ if(o.name!=='a tree') continue; const d=Math.hypot(o.x-p.x,o.y-p.y); if(d<bd){ bd=d; best=o; } } }catch(e){} return best&&bd<60?best.h1:null; }
-function treeCritters(p,fl,t){ const F=window.__critForce, u=F==='bird'?0.05:F==='sq'?0.12:critRoll(p);   /* __critForce: for testing */ if(u>=0.15) return; const T=critTex(), a0=Math.atan2(p.x,p.y), R=Math.random;
+function treeCritters(p,fl,t){ const F=window.__critForce, u=F==='bird'?0.05:F==='sq'?0.12:critRoll(p);   /* __critForce: for testing */ if(u>=0.15) return; critSheets(); const a0=Math.atan2(p.x,p.y), R=Math.random;
   if(u<0.10){ const n=1+Math.floor(critRoll({x:p.y,y:p.h,h:p.x})*3);   // 1 to 3 birds
     /* critvary 2026-12-21 (DW: "don't have the birds fly out the same way every time"): every bird picks its own way out (any direction), speed, climb,
        curve and flap rate, and leaves at its own moment; each squawks once or twice after the tree sound */
-    for(let k=0;k<n;k++){ const a=a0+(R()<0.5?-1:1)*(0.9+R()*2.24), sp=10+R()*18, d0=0.05+R()*0.55, nq=R()<0.55?2:1, sq=[]; let q=0.42+R()*0.25; for(let j=0;j<nq;j++){ sq.push(q); q+=0.28+R()*0.35; }
-      CRIT.list.push({kind:'bird', o:critSprite(T.up), x:p.x+(R()-0.5)*6, y:p.y+(R()-0.5)*6, h:p.h+(R()-0.3)*8, vx:Math.sin(a)*sp, vy:Math.cos(a)*sp, vz:9+R()*12, turn:(R()-0.5)*2.4, dip:R()*3,
-        age:-d0, T:0, sq, pitch:0.82+R()*0.4, flap:7+R()*5, ph:R()*6, life:3.4}); }
+    for(let k=0;k<n;k++){ const a=a0+(R()<0.5?-1:1)*(0.9+R()*2.24), sp=16+R()*18, d0=0.05+R()*0.55, nq=R()<0.55?2:1, sq=[]; let q=0.42+R()*0.25; for(let j=0;j<nq;j++){ sq.push(q); q+=0.28+R()*0.35; }
+      CRIT.list.push({kind:'bird', o:critSprite(PARK.day?1.25:1.6), x:p.x+(R()-0.5)*6, y:p.y+(R()-0.5)*6, h:p.h+(R()-0.3)*8, vx:Math.sin(a)*sp, vy:Math.cos(a)*sp, vz:9+R()*12, turn:(R()-0.5)*2.4, dip:R()*2,
+        age:-d0, T:0, sq, pitch:0.82+R()*0.4, flap:4.6+R()*1.4, ph:R(), life:3.4}); }
     fl.critUntil=t+2.6; }
   else { const top=p.top||critTreeTop(p), h0=Math.max(p.h+6, (top||p.h+14)-3), r=R(), a=a0+Math.PI+(r-0.5)*1.4;   // critsq 2026-12-21 (DW): "fall from higher up": from near the top of the tree, shaken loose a moment after the hit
-    CRIT.list.push({kind:'sq', o:critSprite(T.sq), x:p.x-Math.sin(a0)*2, y:p.y-Math.cos(a0)*2, h:h0, vx:Math.sin(a)*4, vy:Math.cos(a)*4, vz:2, age:-0.4, spin:(r<0.5?-1:1)*(9+r*5), tw:7+r*4, life:12, st:'fall', dir:R()<0.5?1:-1, nb:0});
-    fl.critUntil=t+0.4+Math.sqrt(2*h0/32.2)+1.5; } }
+    CRIT.list.push({kind:'sq', o:critSprite(PARK.day?1.1:1), x:p.x-Math.sin(a0)*2, y:p.y-Math.cos(a0)*2, h:h0, vx:Math.sin(a)*4, vy:Math.cos(a)*4, vz:2, age:-0.4, life:12, st:'fall', dir:R()<0.5?1:-1, ph:0});
+    fl.critUntil=t+0.4+Math.sqrt(2*h0/32.2)+2.2; } }
 function critStep(dt){ if(!CRIT.list.length) return; for(let i=CRIT.list.length-1;i>=0;i--){ const c=CRIT.list[i], o=c.o; c.age+=dt;
     if(c.kind==='bird' && c.sq){ c.T+=dt; while(c.sq.length && c.T>=c.sq[0]){ c.sq.shift(); critSound('squawk',c.pitch*(0.95+Math.random()*0.1),1.0); } }
     if(c.age<0){ o.visible=false; continue; } o.visible=true;
-    if(c.kind==='bird'){ c.vz=Math.max(2,c.vz-5*dt); const cs=Math.cos(c.turn*dt), sn=Math.sin(c.turn*dt), vx=c.vx*cs-c.vy*sn; c.vy=c.vx*sn+c.vy*cs; c.vx=vx;
-      c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt+Math.sin(c.age*5+c.ph)*c.dip*dt; const fl=Math.floor((c.age*c.flap+c.ph)*2)%2; o.material.map=fl?CRIT.tex.dn:CRIT.tex.up;
-      o.position.copy(W(c.x,c.y,c.h+(fl?0.4:0))); const s=Math.max(1.6, critPx(o.position)*40); o.scale.set(s,s/2,1); o.material.opacity=c.age>c.life-0.6?Math.max(0,(c.life-c.age)/0.6):1; }
+    if(c.kind==='bird'){ c.vz=Math.max(2,c.vz-5*dt); c.turn*=Math.exp(-0.5*dt); const cs=Math.cos(c.turn*dt), sn=Math.sin(c.turn*dt), vx=c.vx*cs-c.vy*sn; c.vy=c.vx*sn+c.vy*cs; c.vx=vx;
+      c.ph+=c.flap*(1+0.5*Math.exp(-c.age*2))*dt; const u=c.ph%1;   // quicker beats as it takes off; the down stroke lifts the body a little
+      c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt+Math.sin(c.age*5+c.pitch*9)*c.dip*dt; o.position.copy(W(c.x,c.y,c.h+0.10*Math.sin((u-0.3)*Math.PI*2)));
+      /* which way it flies on the screen picks the view: across = side (mirrored to the left), away = back, at us = front */
+      const e=camera.matrixWorld.elements, d=W(c.x+c.vx,c.y+c.vy,c.h).sub(W(c.x,c.y,c.h)), L=d.length()||1, ac=(d.x*e[0]+d.y*e[1]+d.z*e[2])/L, to=(d.x*e[8]+d.y*e[9]+d.z*e[10])/L;
+      if(Math.abs(ac)>(c.view==='side'?0.42:0.56)) c.view='side'; else if(c.view==='side'||!c.view||Math.abs(to)>0.3) c.view=to>0?'front':'back';
+      const S=critPic(c,c.view,Math.floor(u*16)%16,c.view==='side'&&ac<0), px=critPx(o.position), s=S.ft*critMin(px,27); o.scale.set(s,s*S.asp,1);
+      const rot=c.view==='side'?Math.sign(ac)*Math.min(0.6,Math.atan2(c.vz,L)*0.8):Math.max(-0.5,Math.min(0.5,c.turn*0.35))*(c.view==='back'?1:-1); c.rot=c.rot==null||c.v0!==c.view?rot:c.rot+(rot-c.rot)*Math.min(1,dt*8); c.v0=c.view; o.material.rotation=c.rot;
+      o.material.opacity=c.age>c.life-0.6?Math.max(0,(c.life-c.age)/0.6):1; }
     else { let g=0; try{ g=window.__chGround?Math.max(0,window.__chGround(c.x,c.y)||0):0; }catch(e){}
-      if(c.st==='fall'){ c.vz-=32.2*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt; o.material.rotation+=c.spin*dt;
-        if(c.h<=g+0.6){ c.h=g+0.6; const v=-c.vz; if(c.nb<2) critSound('thump',1,Math.min(1.3,0.25+v/30)); c.nb++;
-          if(v>14){ c.vz=v*0.22; c.spin*=0.4; } else { c.st='run'; c.t0=c.age; o.material.rotation=0; const a=Math.atan2(c.x,c.y)+c.dir*1.3; c.vx=Math.sin(a)*16; c.vy=Math.cos(a)*16; } } }
-      else { c.x+=c.vx*dt; c.y+=c.vy*dt; c.h=g+0.6+Math.abs(Math.sin((c.age-c.t0)*22))*0.5; if(c.age-c.t0>1.6) c.life=Math.min(c.life,c.age+0.3); }
-      o.position.copy(W(c.x,c.y,c.h)); const s=Math.max(2.2, critPx(o.position)*34), tw=c.st==='fall'?Math.cos(c.age*c.tw):c.dir;   // twisting: the picture turns edge-on and flips as it falls
-      o.scale.set(s*(Math.abs(tw)<0.15?0.15*Math.sign(tw||1):tw),s*96/112,1); o.material.opacity=c.age>c.life-0.3?Math.max(0,(c.life-c.age)/0.3):1; }
-    if(c.age>=c.life){ scene.remove(o); o.material.dispose(); CRIT.list.splice(i,1); } } }
+      const lift=px=>0.33*critMin(px,24);   // half its thickness, so it lies on the grass and not in it
+      let S, cy=0.5; o.position.copy(W(c.x,c.y,c.h)); const px=critPx(o.position), low=g+lift(px);
+      if(c.st==='fall'||c.st==='bounce'){ if(c.Tf==null) c.Tf=(c.vz+Math.sqrt(c.vz*c.vz+64.4*Math.max(1,c.h-low)))/32.2; c.vz-=32.2*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.h+=c.vz*dt;
+        if(c.st==='bounce') c.roll=Math.min(1,c.roll+dt/c.Tb);
+        if(c.h<=low && c.vz<0){ c.h=low; const v=-c.vz; critSound('thump',1,Math.min(1.3,0.25+v/30));
+          if(c.st==='fall'){ c.st='bounce'; c.vz=Math.min(9,v*0.22); c.Tb=Math.max(0.2,2*c.vz/32.2); c.roll=0; }   // lands on its back, bounces, rolls over onto its feet
+          else { c.st='run'; c.t0=c.age; const a=Math.atan2(c.x,c.y)+c.dir*1.3; c.vx=Math.sin(a)*16; c.vy=Math.cos(a)*16; } } }
+      if(c.st==='run'){ const k=Math.min(1,(c.age-c.t0)/0.35); c.x+=c.vx*k*dt; c.y+=c.vy*k*dt; c.h=g; c.ph+=3.4*(0.4+0.6*k)*dt; S=critPic(c,'run',Math.floor((c.ph%1)*16),c.dir<0); cy=0.205; o.material.rotation=0; if(c.age-c.t0>1.6) c.life=Math.min(c.life,c.age+0.3); }
+      else { S=critPic(c,'fall',c.st==='fall'?Math.max(0,Math.min(23,Math.floor(c.age/c.Tf*24))):23,c.dir>0); o.material.rotation=(c.roll||0)*Math.PI*-c.dir; }
+      o.center.set(0.5,cy); o.position.copy(W(c.x,c.y,c.h)); const s=S.ft*critMin(px,24); o.scale.set(s,s*S.asp,1); o.material.opacity=c.age>c.life-0.3?Math.max(0,(c.life-c.age)/0.3):1; }
+    if(c.age>=c.life){ scene.remove(o); if(c.maps) for(const k in c.maps) c.maps[k].dispose(); o.material.dispose(); CRIT.list.splice(i,1); } } }
 window.__critTest=kind=>{ const obs=[].concat(AUB.obs||[],F65.obs||[]).filter(o=>o.name==='a tree').sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)); const o=obs.find(o=>Math.abs(o.x)<120)||obs[0]; if(!o) return 'no trees'; const d=Math.hypot(o.x,o.y), x=o.x*(d-(o.w||10)/2)/d, y=o.y*(d-(o.w||10)/2)/d, h=(o.h0+o.h1)/2;   /* for testing: the nearest tree in center */
   for(let k=0;k<5000;k++){ const q={x:x+k*0.013,y,h}, u=critRoll(q); if(kind==='sq'?(u>=0.10&&u<0.15):u<0.10){ treeCritters(q,{},0); return q; } } };
 /* lampburst 2026-12-22 (DW): a ball into a lamp bank: the glass shatters, the bank blows like a small firework of electrical sparks and its light flickers.
