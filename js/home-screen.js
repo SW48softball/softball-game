@@ -585,7 +585,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
     else if(e.key==='Escape' && document.getElementById('keyGuide')){ toggle(false); e.stopImmediatePropagation(); } },true);
   window.__keyGuide=toggle; })();
 /* ball_choice_2026-11-24 */
-window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
+window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.hidden=o.disabled=!!(window.ballOK&&!ballOK(o.value,pk));   /* softballs 2026-12-23 (DW): no Launch 650 or Evil ball on softball fields */ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
 (function(){ const sortSel=sel=>{ if(!sel||sel.__sorted) return; const v=sel.value; [...sel.options].sort((a,b)=>a.textContent.localeCompare(b.textContent,undefined,{sensitivity:'base'})).forEach(o=>sel.appendChild(o)); sel.value=v; sel.__sorted=1; };
   sortSel(document.getElementById('selPark'));
   let n=0; (function fs(){ try{ const f=document.getElementById('field3d'), r=f&&f.shadowRoot; const sp=r&&r.getElementById('selPark'); if(sp) sortSel(sp); else if(n++<40) setTimeout(fs,500); }catch(e){} })();
