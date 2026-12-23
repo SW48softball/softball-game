@@ -41,7 +41,13 @@ const Q = new URLSearchParams(location.search);
 const NO_WATCH = !Q.get('allowwatch');   /* DW 2026-12-13: "Lets get rid of all watching. It seems to just cause problems." No live picture, replays or watch buttons (?allowwatch=1 brings them back for tests) */
 const SIM = Q.get('sim') === '1';            /* tests: fake rounds instead of loading the game */
 const $ = id => document.getElementById(id);
-const show = (id, on = true) => $(id).classList.toggle('hide', !on);
+/* DW 2026-12-23: a pop-up opened from another pop-up (Leaders > a name > event history) always goes in front of it */
+const show = (id, on = true) => { const m = $(id);
+  if (m.classList.contains('modal')) {
+    if (!on) m.style.zIndex = '';
+    else if (m.classList.contains('hide') || !m.style.zIndex) m.style.zIndex = Math.max(50, ...[...document.querySelectorAll('.modal:not(.hide)')].filter(x => x !== m).map(x => (+x.style.zIndex || 50) + 1));
+  }
+  return m.classList.toggle('hide', !on); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* bgkeep 2026-12-23 (DW: "it randomly goes into an event when I am in the lobby and says sorry you can't join"): his lobby was picked to keep an hourly derby
    moving and opened that event's page over his screen. Now the lobby opens itself a second time in a hidden frame (?bg=<event>) that runs the event: no sound,
@@ -3498,7 +3504,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 471, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 473, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
