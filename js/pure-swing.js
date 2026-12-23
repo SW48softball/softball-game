@@ -1,8 +1,8 @@
 /* DW 2026-12-22: Perfect Swing (Hit Now and Perfect Swing events; moderators test it first). The check box is in the lobby's Hit Now window; an event gets it with "My Hitter" under How players get hitters.
-   - A home run only when BOTH are right: the swing fits the strike (inside 7, middle 8, outside 9 for a righty; lefties mirrored)
-     and the timing is within 39 ms (DW 12-22; was 34). Both right = always a home run, at every field; closer to 0 ms = farther.
+   - Right swing for the strike (inside 7, middle 8, outside 9 for a righty; lefties mirrored) within 39 ms = always a home run, at every field; closer to 0 ms = farther.
+   - Wrong swing (one off) = a home run only within 10 ms. Bad swing (pull on an outside strike, push on an inside one) = never (DW 12-22 7:36 PM).
    - No wind. The hitter is the user's own (Build My Hitter, js/pure-hitter.js): height, weight and muscles are looks only.
-   - Swings are counted here and kept in localStorage sbPureQ; the lobby adds them to users/<uid>/timing/pure. They never go in the regular Hit Now totals. */
+   - Swings are counted here and kept in localStorage sbPureQ2; the lobby adds them to users/<uid>/timing/pure2 (DW 12-22 7:42 PM: everyone starts over with the new home run rule; the old counts stay in timing/pure, not shown). They never go in the regular Hit Now totals. */
 (function(){
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   /* pureev 2026-12-22: also in a Perfect Swing event (the lobby sets sbPureEv = {build} for each turn). A watcher (watch=1) gets the hitter's own hitter, not the rules: the hits come recorded. */
@@ -11,8 +11,8 @@
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=(EV?EV.build:JSON.parse(ls('sbMyHitter')||'{}'))||{}; }catch(e){} if(!who) return;
   /* freshlook 2026-12-22 (DW asked): once, on DW's own next Perfect Swing load, every box goes back to its first-time spot and size, and Ball flight / Distance to their normal setting. Nobody else's screen is touched. */
   try{ if(who.trim().toLowerCase()==='dw' && !ls('sbFresh1222b')){ lset('sbFresh1222b','1'); for(const k of Object.keys(localStorage)) if(/^sbXY_|^sb[A-Za-z]*XY[LR]?$/.test(k) || ['sbPureMini','sbHudMin','sbSprMin','sbTrail','sbLiveDist'].includes(k)) localStorage.removeItem(k); if(TRAIL_ON) document.getElementById('btnTrail').click(); } }catch(e){}
-  const WIN=39, lefty=build.hand==='L';
-  const P=window.__PURE={WIN, log:[], cur:null, streak:0, best:0};
+  const WIN=39, WIN1=10, lefty=build.hand==='L';
+  const P=window.__PURE={WIN, WIN1, log:[], cur:null, streak:0, best:0};
 
   /* ---- the user's own hitter ---- */
   const R=window.__RW.mine={name:who, lefty, stance:12, from:12, real:39, n:69, contact:45, meta:[[0,0,1,1,0,0]]};
@@ -31,6 +31,7 @@
   const btn=()=>swingType==='power'?'8':swingType==='ppL'||swingType==='ppR'?(((swingType==='ppL'?-1:1)===HAND())?'7':'9'):'';   /* 7 = pull, 9 = push, whatever side he bats */
   const setPitch=res=>{ ins=-res.offsetIn*HAND(); W=(res.tolerance||10.4)/3; };
   P.verdict=(b,l)=>b?Math.abs('789'.indexOf(b)-'IMO'.indexOf(l)):1;   /* 0 right, 1 wrong, 2 bad */
+  P.goes=(v,d)=>Math.abs(d)<=(v===0?WIN:v===1?WIN1:-1);   /* is it a home run? */
   const fly=b=>FIELD3D.quick(b.ev,b.la,b.spray,{spin:b.spin,cut:b.cut,hand:HAND(),knuckle:b.knuckle||0,seed:P.seed,gustT0:0,wMph:0,wDir:0});
   /* A pure swing's flight for d ms off with key b. Written as a generator so it can be worked out a little at a time (one try each step).
      The swing and the timing pick the direction (like the regular swings: pull and push to their side, early more to the pull side, late more the other way).
@@ -63,7 +64,7 @@
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching get to see: the hit as decided here, not the one before */
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, d=Math.round(t.d), b=btn(); P.seed=(Math.random()*4294967296)>>>0; if(!window.FIELD3D||!FIELD3D.quick) return r;
-        const pure=b===FIT[loc()]&&Math.abs(d)<=WIN, o=pure?P.hr(r,d,b):P.stay(r); P.armed=true; if(pure) t.lbl='perfect swing'; else if(/fouled/.test(t.lbl)&&Math.abs(o.spray)<=45) t.lbl=''; if(P.cur){ P.cur.p=pure?1:0; if(Math.abs(o.spray)>45) P.cur.r='F'; } const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('pure',e); return r; } };
+        const v=P.verdict(b,loc()), pure=!!b&&P.goes(v,d), o=pure?P.hr(r,d,b):P.stay(r); P.armed=true; if(pure) t.lbl=v?'right on time':'perfect swing'; else if(/fouled/.test(t.lbl)&&Math.abs(o.spray)<=45) t.lbl=''; if(P.cur){ P.cur.p=pure?1:0; if(Math.abs(o.spray)>45) P.cur.r='F'; } const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('pure',e); return r; } };
     const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(P.armed && !(opts&&opts.__rs)){ P.armed=false; const L=window.__RPLOG, q=L&&L[L.length-1]; if(q&&q.ho&&q.bb&&q.bb.ev===ev) Object.assign(q.ho,{seed:P.seed,gustT0:0,wMph:0,wDir:0}); return h0.call(this,ev,la,spray,Object.assign({},opts,{seed:P.seed,gustT0:0,wMph:0,wDir:0})); } return h0.apply(this,arguments); };
     const sk0=swingKey; swingKey=function(t){ if(t==='cut'||t==='gap') return; return sk0.apply(this,arguments); };   /* only 7, 8 and 9 */
     const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
@@ -80,12 +81,14 @@
   /* ---- counting ---- */
   const RG=P.RANGES=[['a',10,'0 to 10'],['b',20,'11 to 20'],['c',39,'21 to 39'],['d',50,'40 to 50'],['e',75,'51 to 75'],['f',1e9,'over 75']], rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
   function done(c){ if(c.fin) return; c.fin=1; const h=c.r==='H'; P.streak=h?P.streak+1:0; P.best=Math.max(P.best,P.streak);
-    try{ const q=JSON.parse(ls('sbPureQ')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('z_'+c.l+'/h',1); }
-      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ',JSON.stringify(q)); }catch(e){}
+    try{ const q=JSON.parse(ls('sbPureQ2')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('rv_'+rg(c.d)+c.v+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('rv_'+rg(c.d)+c.v+'/h',1); a('z_'+c.l+'/h',1); }
+      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ2',JSON.stringify(q)); }catch(e){}
     box(); say(c); }
   /* why it wasn't a home run, in words (the box) and Brodie's voice */
   const LN={I:'inside',M:'middle',O:'outside'}, KN={'7':'Pull power','8':'Middle power','9':'Push power'};
   P.why=c=>{ const a=Math.abs(c.d), t=c.d<0?'early':'late', ok=a<=WIN; if(!c.v) return ok?['PERFECT SWING!','#6dff8a','p']:a<=60?['Right swing, just '+t+'!','#ffd13a','j'+t[0]]:['Right swing, too '+t,'#ffd13a',t[0]];
+    if(c.v===1&&a<=WIN1) return ['Wrong swing, but right on time!','#6dff8a','w'+c.l];   /* a home run anyway */
+    if(c.v===1&&ok) return ['Wrong swing, needs '+WIN1+' ms or less','#ffd13a','w'+c.l];
     return ok?['On time, '+(c.v>1?'bad':'wrong')+' swing',c.v>1?'#ff6b5e':'#ffd13a','w'+c.l]:[(c.v>1?'Bad':'Wrong')+' swing and '+t,'#ff6b5e','b'+t[0]]; };
   const CLIPS=['pure_je','pure_jl','pure_e','pure_l','pure_wI','pure_wM','pure_wO','pure_be','pure_bl','perf_s3','perf_s5','perf_s10'];
   function say(c){ const B=window.__BR; if(!B||!B.active||!B.active()) return; const k=c.r==='H'?({3:'perf_s3',5:'perf_s5',10:'perf_s10'})[P.streak]:'pure_'+P.why(c)[2]; if(!k||k==='pure_p') return; setTimeout(()=>{ try{ if(B.buf[k]&&(c.r==='H'||!B.busy())) B.play([k]); P.said=(P.said||[]).concat(k); }catch(e){} },c.r==='H'?900:250); }
@@ -93,18 +96,20 @@
   /* the CONTACT box: what the pitch was, which swing it wanted and why it did or didn't go */
   function card(){ const ct=document.getElementById('ctBox'); if(!ct) return void setTimeout(card,300); const put=()=>{ const c=P.cur; if(!c||ct.querySelector('.pure')||!ct.firstChild) return; const w=P.why(c), e=document.createElement('div'); e.className='pure';
       e.innerHTML='<div style="font-size:21px;line-height:1.1;margin-top:3px;color:'+w[1]+'">'+w[0]+'</div><div class="l">'+KN[c.k||'8']+' on '+(c.l==='M'?'a middle':'an '+LN[c.l])+' pitch</div>'+(c.v?'<div class="l">It wanted '+KN[FIT[c.l]].toLowerCase()+'</div>':'');
-      const m=ct.querySelector('.m'), a=Math.abs(c.d), l=ct.querySelector('.l'); if(m){ m.textContent=a?a+' ms '+(c.d<0?'early':'late'):'0 ms, perfect'; m.style.color=a<=WIN?'#6dff8a':a<=60?'#ffd13a':'#ff6b5e'; } if(l&&!e.contains(l)) l.style.display='none'; ct.appendChild(e); setTimeout(apart,40); setTimeout(apart,250); };
+      const m=ct.querySelector('.m'), a=Math.abs(c.d), l=ct.querySelector('.l'); if(m){ m.textContent=a?a+' ms '+(c.d<0?'early':'late'):'0 ms, perfect'; m.style.color=P.goes(c.v,a)||c.v>1&&a<=WIN?'#6dff8a':a<=60?'#ffd13a':'#ff6b5e'; } if(l&&!e.contains(l)) l.style.display='none'; ct.appendChild(e); setTimeout(apart,40); setTimeout(apart,250); };
     const apart=()=>{ if(!bx||ct.style.display==='none') return; const a=ct.getBoundingClientRect(), b=bx.getBoundingClientRect(); if(!a.width||a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom) return; const S=(ct.offsetParent||document.body).getBoundingClientRect(); ct.style.right='auto'; ct.style.left=Math.round((b.left<S.left+S.width/2?b.right+8:b.left-a.width-8)-S.left)+'px'; };   /* the game sometimes puts this box in the upper left: keep it off the stats */
     new MutationObserver(put).observe(ct,{childList:true}); }
 
   /* stats box for this session */
   let bx=null, last='', mini=ls('sbPureMini')==='1';
   function box(){ if(!bx){ bx=document.createElement('div'); bx.id='pureBox'; bx.title='Your Perfect Swing stats this time. Click to shrink or open. Drag to move.'; drag(bx); bx.onclick=e=>{ e.stopPropagation(); if(bx.__moved){ bx.__moved=0; return; } mini=!mini; lset('sbPureMini',mini?'1':'0'); last=''; box(); }; (document.getElementById('stage')||document.body).appendChild(bx);
-      const s=document.createElement('style'); s.textContent="#pureBox{position:absolute;left:10px;top:46px;z-index:60;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(8,14,22,.88);border:2px solid #6dff8a;border-radius:9px;padding:6px 11px 7px;color:#fff;font:700 clamp(11px,1.05vw,16px)/1.28 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}#pureBox .t{color:#6dff8a;letter-spacing:.06em}#pureBox .r{display:flex;justify-content:space-between;gap:14px}#pureBox .h{color:#9fb4c8;margin-top:3px;border-top:1px solid rgba(255,255,255,.18);padding-top:2px}#pureBox .z{display:flex;gap:4px;margin-top:2px}#pureBox .z div{flex:1;text-align:center;border-radius:4px;padding:1px 5px;line-height:1.15}html.phoneUI #pureBox{left:auto;right:8px;top:70px;padding:3px 8px 4px;line-height:1.16;font-size:11px}"; document.head.appendChild(s); }
-    const L=P.log.filter(c=>c.fin), n=L.length, hr=L.filter(c=>c.r==='H'), pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', row=(a,b,c)=>'<div class="r"><span>'+a+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+b+'</b></div>', av=n?Math.round(L.reduce((a,c)=>a+Math.min(400,Math.abs(c.d)),0)/n):null, phone=document.documentElement.classList.contains('phoneUI');
+      const s=document.createElement('style'); s.textContent="#pureBox{position:absolute;left:10px;top:46px;z-index:60;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(8,14,22,.88);border:2px solid #6dff8a;border-radius:9px;padding:6px 11px 7px;color:#fff;font:700 clamp(11px,1.05vw,16px)/1.28 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}#pureBox .t{color:#6dff8a;letter-spacing:.06em}#pureBox .r{display:flex;justify-content:space-between;gap:14px}#pureBox .h{color:#9fb4c8;margin-top:3px;border-top:1px solid rgba(255,255,255,.18);padding-top:2px}#pureBox table{width:100%;border-collapse:collapse}#pureBox td{padding:0 0 0 9px;text-align:right}#pureBox td:first-child{padding:0;text-align:left;color:#fff}#pureBox tr:first-child td{padding-top:2px}#pureBox i{font-style:normal;font-size:.72em;opacity:.75;margin-left:3px}#pureBox .z{display:flex;gap:4px;margin-top:2px}#pureBox .z div{flex:1;text-align:center;border-radius:4px;padding:1px 5px;line-height:1.15}html.phoneUI #pureBox{left:auto;right:8px;top:70px;padding:3px 8px 4px;line-height:1.16;font-size:11px}"; document.head.appendChild(s); }
+    const L=P.log.filter(c=>c.fin), n=L.length, hr=L.filter(c=>c.r==='H'), pc=(a,b)=>b?Math.round(100*a/b)+'%':'-', row=(a,b,c)=>'<div class="r"><span>'+a+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+b+'</b></div>', av=n?Math.round(L.reduce((a,c)=>a+Math.min(400,Math.abs(c.d)),0)/n):null;
     let h='<div class="t">PERFECT SWING '+(mini?'▸':'▾')+'</div>'+row('Home runs',hr.length+' of '+n+(n?' ('+pc(hr.length,n)+')':''))+row('Average off',av==null?'-':av+' ms');
     if(!mini){ const v=i=>L.filter(c=>c.v===i).length; h+=row('In a row',P.streak+' (best '+P.best+')')+'<div class="r" title="Right, wrong and bad swings for the pitch"><span>Swings</span><span><b style="color:#6dff8a">'+v(0)+' right</b> <b style="color:#ffd13a">'+v(1)+' wrong</b> <b style="color:#ff6b5e">'+v(2)+' bad</b></span></div>';
-      if(!phone){ h+='<div class="h r"><span>ms off</span><span>HR / swings</span></div>'+[['a','0 to 10',1],['b','11 to 20',1],['c','21 to 39',1],['d','40 to 50'],['ef','over 50']].map(r=>{ const q=L.filter(c=>r[0].includes(rg(c.d))); return row(r[1],q.filter(c=>c.r==='H').length+' / '+q.length,r[2]?'#6dff8a':'#fff'); }).join(''); }
+      /* DW 12-22 7:42 PM: home run % in every ms range, for right, wrong and bad swings; the small number is how many swings */
+      const C=['#6dff8a','#ffd13a','#ff6b5e'], cell=q=>q.length?pc(q.filter(c=>c.r==='H').length,q.length)+'<i>'+q.length+'</i>':'-';
+      h+='<table class="h" title="Home run % by how many ms off you were, for right, wrong and bad swings. The small number is how many swings."><tr><td>ms off</td>'+['Right','Wrong','Bad'].map((t,i)=>'<td style="color:'+C[i]+'">'+t+'</td>').join('')+'</tr>'+[['a','0-10'],['b','11-20'],['c','21-39'],['d','40-50'],['ef','51+']].map(r=>'<tr><td>'+r[1]+'</td>'+[0,1,2].map(i=>'<td style="color:'+C[i]+'">'+cell(L.filter(c=>c.v===i&&r[0].includes(rg(c.d))))+'</td>').join('')+'</tr>').join('')+'</table>';
       const Z=lefty?'OMI':'IMO'; h+='<div class="z" title="Home run % on inside, middle and outside pitches">'+[...Z].map(z=>{ const q=L.filter(c=>c.l===z), k=q.length?q.filter(c=>c.r==='H').length/q.length:0; return '<div style="background:'+(q.length?'rgba('+Math.round(190-150*k)+','+Math.round(50+110*k)+',60,.85)':'rgba(255,255,255,.1)')+'">'+({I:'In',M:'Mid',O:'Out'})[z]+' '+pc(k,q.length?1:0)+'</div>'; }).join('')+'</div>'; }
     if(h!==last){ last=h; bx.innerHTML=h; } put(); }
   P.box=box;
