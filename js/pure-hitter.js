@@ -9,7 +9,13 @@ const DEF={ body:1, h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown
 const COLORS={ 'Red':[214,22,40], 'Scarlet':[186,16,42], 'Maroon':[116,22,38], 'Orange':[250,116,14], 'Gold':[250,180,30], 'Yellow':[250,222,46], 'Lime':[150,214,40], 'Kelly green':[22,146,68], 'Forest green':[20,80,44], 'Teal':[0,126,126],
   'Light blue':[120,176,228], 'Carolina blue':[86,156,214], 'Royal blue':[34,72,184], 'Navy':[22,32,74], 'Purple':[84,42,140], 'Pink':[240,112,170], 'Tan':[196,170,130], 'Grey':[158,161,166], 'Charcoal':[72,74,80], 'Black':[30,30,33], 'White':[240,240,238] };
 const SKINS={ 'Light':[232,186,158], 'Fair':[218,166,134], 'Tan':[190,138,102], 'Olive':[172,124,86], 'Brown':[138,92,64], 'Dark brown':[104,68,48], 'Dark':[78,52,40] };
-const HAIRS={ 'Black':[30,27,26], 'Dark brown':[60,43,32], 'Brown':[96,66,44], 'Light brown':[136,100,66], 'Dark blond':[160,126,80], 'Blond':[204,170,110], 'Red':[156,70,36], 'Grey':[132,130,128], 'White':[214,212,208] };
+const HAIR_GROUPS={   /* DW 2026-12-22: more shades of each hair color. The nine first names (Black, Dark brown, Brown, Light brown, Dark blond, Blond, Red, Grey, White) are saved with hitters: keep them */
+  'Black':{ 'Jet black':[15,14,16], 'Black':[30,27,26], 'Blue black':[24,29,46], 'Soft black':[46,40,38] },
+  'Brown':{ 'Espresso':[48,32,24], 'Dark brown':[60,43,32], 'Chocolate':[80,50,35], 'Brown':[96,66,44], 'Chestnut':[114,64,38], 'Ash brown':[112,97,82], 'Light brown':[136,100,66], 'Caramel':[156,108,62] },
+  'Blond':{ 'Dark blond':[160,126,80], 'Dirty blond':[178,148,104], 'Honey blond':[194,144,74], 'Golden blond':[216,170,84], 'Blond':[204,170,110], 'Strawberry blond':[208,142,94], 'Light blond':[224,198,146], 'Platinum blond':[236,224,192] },
+  'Red':{ 'Dark auburn':[84,36,26], 'Auburn':[120,50,32], 'Red':[156,70,36], 'Bright red':[172,42,28], 'Copper':[184,86,38], 'Ginger':[206,112,54] },
+  'Grey':{ 'Charcoal':[70,69,71], 'Dark grey':[100,98,98], 'Grey':[132,130,128], 'Light grey':[164,163,162], 'Silver':[188,191,196], 'White':[214,212,208], 'Snow white':[238,238,236] } };
+const HAIRS=Object.assign({},...Object.values(HAIR_GROUPS));
 const HAIR_STYLES=['Bald','Buzz cut','Short','Long'], BEARDS=['None','Stubble','Short beard','Full beard','Long beard'], MUSCLES=['Slim','Average','Strong','Big','Huge'];
 const PLAIN={ 'Black':[34,34,38], 'White':[236,236,236], 'Red':[206,24,36], 'Royal blue':[30,74,196], 'Navy':[24,34,84], 'Lime':[156,220,40], 'Orange':[250,120,20], 'Pink':[240,96,164], 'Gold':[222,170,50], 'Silver':[176,180,188] };
 const BATS=[   /* DW 2026-12-22: every 2026 slowpitch bat that is not a senior bat, plus the bats our players sent pictures of. [brand, [[model, file, name saved before brands]...]] */
@@ -140,7 +146,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
     else if(P===8&&belt){ const L=(D[i]+D[i+1]+D[i+2])/3; if(L<120) cloth(i,belt,Math.max(.55,Math.min(1.25,.62+L/110)),26); else { D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; } }
     else if(P===3) cloth(i,hat,Math.min(1.2,D[i+2]/172),34);
     else if(P===5&&bald){ D[i]=skin[0]*dim; D[i+1]=skin[1]*dim; D[i+2]=skin[2]*dim; }   /* baldHead() makes it one with the skin around it */
-    else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
+    else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(o.body===2?1.05:1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
     else if(P===6&&gloves){ GL[p]=1; const r=D[i],g=D[i+1],u=D[i+2],L=r*.5+g*.35+u*.15,t=Math.max(0,Math.min(1,((r-u)/(r+1)-.2)/.2))*Math.min(1,L/60);   /* white leather takes the color, the black palm stays dark, and skin blurred into the edge stays skin */
       if(u>r*1.3+12){ cloth(i,hat,Math.min(1.2,u/172),34); continue; }   /* a bit of cap behind the hands */
       cloth(i,gloves,Math.min(1.12,L/222),26); if(t>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)); for(let k=0;k<3;k++) D[i+k]+=(Math.min(255,skin[k]*s)*dim-D[i+k])*t; } }
@@ -148,7 +154,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
       cloth(i,shoes,Math.min(1.15,.3+L/265),24); const a=D[i],b=D[i+1],c=D[i+2]; D[i]=r*dim+(a-r*dim)*t; D[i+1]=g*dim+(b-g*dim)*t; D[i+2]=u*dim+(c-u*dim)*t; }
     else { if(P===6) GL[p]=1; D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; }
   }
-  if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
+  if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*(o.body===2?Math.min(1,.15+t/.45):1)*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
   if(bald) baldHead(D,PD,w,h,q,skin,dim);
   if(BD) for(let p=0,i=0;p<N;p++,i+=4){ const ba=BD[i+3]; if(!ba) continue; const P=(PD[i]+8)>>4; if(P===6||P===3||P===1&&false) continue; const a=ba/255, na=a+D[i+3]/255*(1-a); for(let c=0;c<3;c++) D[i+c]=(BD[i+c]*dim*a+D[i+c]*(D[i+3]/255)*(1-a))/na; D[i+3]=na*255; }
   /* reshape */
@@ -178,5 +184,5 @@ async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0), S0=await load(
 
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
-window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
 })();
