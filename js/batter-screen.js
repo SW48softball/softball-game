@@ -1082,7 +1082,8 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   if(SW.aim==='pp'){ A=A0; pull=((SW.side||HAND())===HAND())?1:-1; } else if(SW.aim==='gap'){ A=A0/2; pull=KP<0?1:-1; } else return 0;
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
 /* scottrate 2026-12-23 (DW): home runs per at-bat to use in the HR derby for a hitter with too few baseball-field at-bats. Scott is 5 for 20 (25%); hitters like him drop to about 17.5%. Derby only: his real stats and regular games are unchanged. */
-const DERBY_HR_RATE={'Robbie Scott':0.175};
+const DERBY_HR_RATE={'Robbie Scott':0.175,
+  'Chris Seise':0.185 /* DW 2026-12-23: real rate is 7 for 46 (15.2%), "Seise has more raw power, increase him to 18.5%" */};
 function derbyBasePw(b, batterValue, soft){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
   let pw = (b&&b.power!=null) ? TUNE.powW*b.power+(1-TUNE.powW)*batterValue : batterValue;
   const BF=parkLine(b,soft), bfOK=BF&&Number(BF.AB)>=1;   /* realratio 2026-12-13 (DW): real ratios at any number of at-bats (was 30+) */
