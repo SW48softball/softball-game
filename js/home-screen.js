@@ -770,7 +770,7 @@ function initFmt(d){ d.fmt=LSg('sbDbFmt')||'rounds'; d.N=N0(); d.same=LSg('sbDbS
 /* DW 2026-12-02: the derby's own pitcher (righty or lefty) */
 function dbPitcher(){ try{ const pn=LSg('sbDbPitcher')||'', ok=pn && window.__RP && window.__RP[pn]; RPX.sel[TEAMS[1].name]=ok?pn:''; RPX.sel[TEAMS[0].name]=ok?pn:'';
     window.__pitLefty=!!(ok && (window.__RP[pn][0]||{}).lefty); if(ok) rpWarm(); }catch(e){ console.error('dbPitcher',e); } }
-window.__PRATE={"Josh Miron": ["D", "D"], "Austyn Dawe": ["AA-", "A"], "Faron Fry": ["Watch List", "A"], "Jeremy Fry": ["AA", "B"], "Mason Farmer": ["Watch List+", "Major"], "Jerry Williams": ["Major-", "Watch List"], "Travis Clark": ["Elite", "Elite"], "Brad Reckart": ["AA", "Major"], "Kyle Center": ["Major", "Major"]};
+window.__PRATE={"Josh Miron": ["D", "D"], "Austyn Dawe": ["AA-", "A"], "Faron Fry": ["Watch List", "A"], "Jeremy Fry": ["AA", "B"], "Mason Farmer": ["Watch List+", "Major"], "Jerry Williams": ["Major-", "Watch List"], "Travis Clark": ["Elite", "Elite"], "Brad Reckart": ["AA", "Major"], "Kyle Center": ["Major", "Major"], "Justin Mucciarelli": ["Elite", "Elite"], "Andy Purcell": ["Major", "Elite+"]};
 window.__dbRate=function(){ if(!DB.on) return; try{ const pn=rpName(fldTeam()); let R=pn&&window.__PRATE[pn]; if(!R && pn){ const p=window.rpPitcherFor(fldTeam()), A=p&&p.abil; if(A&&A.Control) R=[A.Control,A.Experience]; } const fp=(R && TIERS.indexOf(R[0])>=0) ? {name:pn, control:R[0], accuracy:TV_[R[0]]??85, experience:TV_[R[1]]??TV_[R[0]]??85} : fldTeam().roster._pitcher; applyPitcher(fp); window.__dbPitRate=fp; }catch(e){ console.error('dbRate',e); } };
 if(DB.on){ const _as=applySides; applySides=function(){ const r=_as.apply(this,arguments); try{ window.__dbRate(); }catch(e){} return r; }; }
 if(DB.on){ dbPitcher(); window.__dbRate(); setTimeout(window.__dbRate,600); setTimeout(window.__dbRate,2500); }   /* DW 2026-12-05: derby pitchers use their own ratings */
@@ -778,6 +778,10 @@ const _setup=window.__derbySetup; window.__derbySetup=function(){ const r=_setup
 if(DB.on && DB.st && (!DB.st.fmt || (!DB.st.over && !(DB.st.list||[]).length))){ try{ DB.st.fmt=null; initFmt(DB.st); }catch(e){ console.error('derby2',e); } }
 
 /* the same pitches: the pitch (where it goes, its arc, his misses) comes from the round's pitch list, in this hitter's own order */
+/* mooch 2026-12-23: which shared pitch is next (null when the pitches are not shared), so a pitcher's trick pitch falls on the same pitch for everyone */
+window.__dbNextPitch=function(){ const d=DB.st; if(!DB.on || !d || d.over || !d.same || !d.set || !d.set.length) return null; const q=d.list[d.i]; if(!q || q.lim || !q.ord) return null;
+  if(d.net && window.__wuActive && window.__wuActive() && !(window.__wuLive && window.__wuLive())) return {warm:1};
+  const idx=pitchesTo(d,q); return (d.net || idx<dbLim(d,q)) && d.set[q.ord[idx]]!=null ? {k:q.ord[idx], s:d.set[0]|0} : null; };
 const _tp=throwPitch; throwPitch=function(){ const d=DB.st; if(!DB.on || !d || d.over || S.pitchInFlight || S.playing) return _tp.apply(this,arguments);
   const q=d.list[d.i]; if(!q) return _tp.apply(this,arguments); const idx=pitchesTo(d,q), N=dbLim(d,q), money=isMoney(d,q,idx);
   let seed=null; if(d.same && !q.lim && q.ord && (d.net||idx<N) && d.set) seed=d.set[q.ord[idx]];

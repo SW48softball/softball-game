@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=839'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=840'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -448,7 +448,7 @@ try{
       const F=fr||(clip&&clip.fr)||(typeof META!=='undefined'&&META.pitcher); if(!F||!F.length) return [1,1];
       let p=null; for(const T of TEAMS.concat([{all:window.__GUESTS||[]}])){ p=(T.all||T.lineup||[]).find(x=>x.name===n); if(p) break; }
       const z=window.__pbSize?window.__pbSize(p||{name:n}):{h:72,w:205}, h=z.h||72, w=z.w||Math.round(205*Math.pow(h/72,2));
-      const tallIn=Math.max(...F.map(f=>f[3]))/PITCHER_SPRITE_PX_PER_FT*12, ky=Math.max(0.8,Math.min(1.45,(h*0.97)/tallIn));
+      const tallIn=((clip&&clip.hh)||Math.max(...F.map(f=>f[3])))/PITCHER_SPRITE_PX_PER_FT*12, ky=Math.max(0.8,Math.min(1.45,(h*0.97)/tallIn));
       const kx=ky*Math.max(0.92,Math.min(1.12,Math.sqrt(w/(205*Math.pow(h/72,2)))));
       const r=[kx,ky]; C.set(key,r); return r; }catch(e){ return [1,1]; } };
 })();
