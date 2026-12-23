@@ -961,6 +961,7 @@ try{ (function(){
   function inView(el){ var r=el.getBoundingClientRect(); if(r.width<10||r.top<0||r.left<0||r.bottom>innerHeight||r.right>innerWidth) return false;
     var pe=el.style.pointerEvents; el.style.pointerEvents='auto'; var a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); el.style.pointerEvents=pe; return !!(a && (a===el || el.contains(a))); }
   setInterval(function(){ try{ ['ctBox','wuTag'].forEach(function(id){ var el=document.getElementById(id); if(!el || !shown(el) || inView(el)) return;
+      if(id==='ctBox' && document.documentElement.classList.contains('phField')) return;   /* boxfight 2026-12-23: on phones phone-ui.js places it while the field shows */
       try{ localStorage.removeItem('sbXY_'+id); }catch(e){}
       var home=el.__home||document.getElementById('stage'); if(home && el.parentElement!==home) home.appendChild(el);
       ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';

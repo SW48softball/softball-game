@@ -21,6 +21,7 @@
    +'html.phoneUI #exitBtn{pointer-events:auto!important}'   /* phonefix 2026-12-15: the header is pointer-events none on phones; Close game must still take taps */
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
+   +'html.phoneUI.phClk #pitchCall{top:calc(env(safe-area-inset-top,0px) + 26px)!important}'
    +'html.phoneUI #pauseBanner{cursor:pointer!important}'
    +'html.phoneUI button{touch-action:manipulation}@media (orientation:landscape){html.phoneUI, html.phoneUI body, html.phoneUI button{touch-action:pan-x pan-y}}'   /* nozoom 2026-12-23: held sideways, scrolling only: no two-finger or double-tap zoom. Upright still zooms (v821, Nelzcody49) */
    +'html.phoneUI #keyOv, html.phoneUI #keyOv button{touch-action:none}';   /* paddrag 2026-12-19: manipulation on #keyOv let the phone take a drag as a page pan (pointercancel), so the pad only inched; none = drag follows the finger, taps still instant */   /* fastswing: no double-tap-zoom wait */
@@ -128,14 +129,20 @@
       var ld=ldEl(), ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
       if(ld && !('liveDist' in fSave)) fSave.liveDist=ld.style.cssText;
       if(ldShown){ ld.style.setProperty('transform','none','important'); fixAt(ld,padL,Math.round(y-ldH)); y-=ldH+gap; }
-      var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var ch=c.getBoundingClientRect().height; fixAt(c,padL,Math.round(y-ch)); }
+      var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
+        /* boxfight 2026-12-23 (ngchamp26, iPhone): with the Points box dragged to the bottom left, it covered the ms box, and boxvis (derby-tools.js) kept
+           throwing the ms box to the top right while this put it back, over and over. The ms box now stands just above the Points box when they'd meet. */
+        var hr=hud&&hud.style.display!=='none'?hud.getBoundingClientRect():null;
+        if(hr&&hr.width&&padL<hr.right+gap&&padL+cr.width>hr.left-gap&&cy<hr.bottom+gap&&cy+ch>hr.top-gap){ var ay=Math.round(hr.top-gap-ch); if(ay>=4) cy=ay; }
+        fixAt(c,padL,cy); }
     }catch(e){} }
   if(!document.getElementById('phFieldCss')){ var fc=document.createElement('style'); fc.id='phFieldCss'; fc.textContent='html.phoneUI.phField #keyOv{display:none!important}'; document.head.appendChild(fc); }
   /* hudspot 2026-12-20: nothing may sit under the Menu / Close game buttons. If the Points box ends up there anyway (old saved spot, a turn of
      the phone), it goes back to its bottom-right home; the small pitch chip in the top left of the picture drops just below the buttons. */
   function rx(a,b){ return a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top; }
   var chipDy=0;
-  function clearTop(){ try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
+  function clearTop(){ try{ var ck=document.getElementById('phClock'); R.classList.toggle('phClk',!!(ck&&ck.style.display!=='none')); }catch(e){}   /* boxfight: the turn clock sat on top of the strike call */
+    try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
       if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; try{ localStorage.removeItem('sbXY_phHud'); }catch(e){} }
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
