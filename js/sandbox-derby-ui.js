@@ -697,7 +697,7 @@ try{
       if(w){ if(!el){ el=document.createElement('div'); el.id='batLoad'; el.style.cssText='position:fixed;z-index:9000;pointer-events:none;background:rgba(10,20,38,.88);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:10px 18px;font:600 16px Inter,system-ui,sans-serif;text-align:center;min-width:240px';
           el.innerHTML='<div class="t"></div><div style="margin-top:8px;height:8px;background:#22324a;border-radius:4px;overflow:hidden"><div class="b" style="height:100%;width:0;background:#2f6fe4;transition:width .2s"></div></div>'; document.body.appendChild(el); t0=performance.now(); }
         const r=cv.getBoundingClientRect(); el.style.left=(r.left+r.width/2-130)+'px'; el.style.top=(r.top+r.height*0.45)+'px';
-        el.querySelector('.t').textContent='Loading '+w+'...'; const p=Math.min(95,(performance.now()-t0)/40); el.querySelector('.b').style.width=p+'%'; el.style.display='block'; }
+        el.querySelector('.t').textContent=performance.now()-t0>12000?'Still loading '+w+'. No pitches until he is here.':'Loading '+w+'...'; const p=Math.min(95,(performance.now()-t0)/40); el.querySelector('.b').style.width=p+'%'; el.style.display='block'; }
       else if(el){ el.remove(); el=null; } }catch(e){} },250); })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #105]",e); }
 /* ==== v518 script 106 ==== */
