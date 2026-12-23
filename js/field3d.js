@@ -6386,15 +6386,25 @@ function pifPaint(t,ext){ const img=t.image, w=img.width, h=img.height, c=rCanva
   g.putImageData(im,0,0); t.image=c; t.needsUpdate=true; }
 /* the sponsor boards, pole to pole: mostly white like the real ones, 13 to 14 ft each, the distances among them. Drawn in four long pictures that follow the fence */
 const PIF_WHITE=[['THE PIF|FIELD','#c8102e','the Pif Field banner'],['SW48|on YouTube','#14245c','the SW48 banner'],['DW|Slowpitch.com','#0b2a5c','the Slowpitch 27 banner'],['HR DERBY|9 PM ET','#c8102e','the Home Run Derby banner'],['PLAY|FREE','#1d6fe0','the Play Free banner']];
-async function pifSigns(){ await teamBansReady(); PIF.ads=[]; const r=pifFr, STEP=0.25, n=Math.round(90/STEP), S=[0], pt=a=>f65P(a,r(a)-0.45);
+/* the top Canadian teams (DW 12-22, in place of the Conference teams), logos in media/pif.js: [logo, background, trim, words, word colour, the name Brodie calls] */
+const PIF_TEAM=[['softballcanada','#141414','#d8232a','SOFTBALL|CANADA','#ffffff','the Softball Canada banner'],['horizon','#ffffff','#8a1a20','HORIZON|SANT\u00c9','#17326b','the Team Horizon banner'],
+  ['cardinals','#ffffff','#d3142e','EVOLUTION|CARDINALS','#0b1f3f','the Cardinals banner'],['busdrivers','#000000','#f7c81e','','','the Busdrivers banner'],['titans','#ffffff','#2243a4','','','the Titans banner'],['canucks','#332f30','#e02f44','','','the Canucks banner']];
+function pifTeam(g,x,w,h,k,im){ const [,bg,trim,txt,fg,nm]=PIF_TEAM[k], tb=h*0.075; g.save(); g.beginPath(); g.rect(x,0,w,h); g.clip(); g.imageSmoothingQuality='high'; g.fillStyle=bg; g.fillRect(x,0,w,h); g.fillStyle=trim; g.fillRect(x,0,w,tb); g.fillRect(x,h-tb,w,tb);
+  if(!im){ ctFit(g,nm.replace(/^the | banner$/g,'').toUpperCase(),x+w/2,h*0.52,w*0.88,h*0.5,'900',fg||trim); g.restore(); return nm; }
+  const ar=im.naturalWidth/im.naturalHeight; let lh=(h-tb*2)*0.96, lw=lh*ar; const m=txt?w*0.5:w*0.92; if(lw>m){ lw=m; lh=lw/ar; }
+  if(txt){ const x0=x+w*0.025, tx=x0+lw+w*0.02, tw=x+w*0.975-tx; g.drawImage(im,x0,(h-lh)/2,lw,lh); txt.split('|').forEach((q,j)=>ctFit(g,q,tx+tw/2,h*(j?0.69:0.34),tw,h*0.34,'900',fg)); } else { if(ar>5){ lh*=1.35; g.fillStyle=trim; for(const y of [0.2,0.755]) g.fillRect(x+w*0.12,h*y,w*0.76,h*0.045); } g.drawImage(im,x+(w-lw)/2,(h-lh)/2,lw,lh); }   /* a long word mark: a little taller, between two bars as on the team's own poster */
+  g.restore(); return nm; }
+async function pifSigns(){ await teamBansReady(); PIF.ads=[]; const tIm=await Promise.all(PIF_TEAM.map(async([k])=>{ const src=(window.__MEDIA||{})['pif_t_'+k]; if(!src) return null; const im=new Image(); im.src=src; try{ await im.decode(); return im; }catch(e){ return null; } })); const r=pifFr, STEP=0.25, n=Math.round(90/STEP), S=[0], pt=a=>f65P(a,r(a)-0.45);
   for(let i=1;i<=n;i++){ const A=pt(-45+(i-1)*STEP), B=pt(-45+i*STEP); S.push(S[i-1]+Math.hypot(B[0]-A[0],B[1]-A[1])); }
   const L=S[n], N=Math.round(L/14.2), bw=L/N, H=5.7, z0=0.25, PX=teamBanMaxW()>4096?42:26, sA=s=>{ let i=1; while(i<n && S[i]<s) i++; return -45+(i-1+(s-S[i-1])/(S[i]-S[i-1]))*STEP; }, aS=a=>{ const q=(a+45)/STEP, i=Math.min(n-1,Math.floor(q)); return S[i]+(S[i+1]-S[i])*(q-i); };
   const num={}; for(const [a,t] of [[-43.6,PARK.LF],[-22.5,PARK.LC],[0,PARK.CF],[22.5,PARK.RC],[43.6,PARK.RF]]) num[Math.min(N-1,Math.floor(aS(a)/bw))]=t;
-  const team=[0,5,8,2,13,4,17,1,9,7,16,12,15,14,11], G=4; let wi=0, ti=0;
+  const kC=Math.floor(aS(0)/bw), kL=Math.floor(aS(-22.5)/bw), best={[kC+2]:0,[kC+3]:1,[kL+3]:0,[kL+4]:1};   /* DW: Softball Canada and Team Horizon where the batter sees them best: just right of the 360 and in left center, clear of the batter, the pitcher and the fielders */
+  const G=4; let wi=0, ti=0;
   for(let q=0;q<G;q++){ const b0=Math.round(N*q/G), b1=Math.round(N*(q+1)/G), Wc=Math.round((b1-b0)*bw*PX), Hc=Math.round(H*PX), c=rCanvas(Wc,Hc), g=c.getContext('2d'); g.fillStyle='#d9dcdc'; g.fillRect(0,0,Wc,Hc);
     for(let k=b0;k<b1;k++){ const x=(k-b0)*bw*PX+PX*0.12, w=bw*PX-PX*0.24, a0=sA(k*bw), a1=sA((k+1)*bw); let nm=null;
       if(num[k]){ g.fillStyle='#ffffff'; g.fillRect(x,0,w,Hc); ctFit(g,String(num[k]),x+w/2,Hc*0.54,w*0.7,Hc*0.86,'900','#111820'); }
-      else if((k*7+3)%5<2){ nm=teamBan(g,x,0,w,Hc,team[ti++%team.length],PX); }
+      else if(best[k]!=null) nm=pifTeam(g,x,w,Hc,best[k],tIm[best[k]]);
+      else if((k*7+3)%5<2 || (best[k-1]!=null&&best[k-2]!=null)){ const q2=ti++; if(q2===5) nm=teamBan(g,x,0,w,Hc,0,PX); else { const m=2+(q2>5?q2-1:q2)%4; nm=pifTeam(g,x,w,Hc,m,tIm[m]); } }
       else { const W0=PIF_WHITE[wi++%PIF_WHITE.length]; g.fillStyle='#fbfbf8'; g.fillRect(x,0,w,Hc); g.strokeStyle=W0[1]; g.lineWidth=PX*0.16; g.strokeRect(x+PX*0.22,PX*0.22,w-PX*0.44,Hc-PX*0.44); W0[0].split('|').forEach((q,j)=>ctFit(g,q,x+w/2,Hc*(j?0.71:0.31),w*0.88,Hc*0.42,'900',W0[1])); nm=W0[2]; }
       if(nm) PIF.ads.push([a0,a1,nm]); g.fillStyle='rgba(30,34,38,.55)'; g.fillRect(x+w,0,PX*0.24,Hc); }
     const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
