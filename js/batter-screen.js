@@ -390,12 +390,12 @@ const SUN = {sx:0.60, sz:-0.77};               // shadow offset per foot of heig
 const VIS_LIFT = 0.15; // capped by the frame: at the apex the top of the picture is only ~11.8 ft up
 function liftY(Y,u){ return Y*(1+VIS_LIFT*Math.sin(Math.PI*Math.min(1,Math.max(0,u)))); }
 const ARC_BONUS_FT = {low:0, strike:0, high:0, waste:0}; // no visual-only arc: the drawn apex is the rules apex (10 ft max)
-/* pifrubber 2026-12-23 (DW: "pitcher has to be touching it for it to be a legal pitch"): at PIF, which has a 17 in rubber, he is moved so his throwing-side foot stands on its end.
+/* pifrubber 2026-12-23 (DW: "pitcher has to be touching it for it to be a legal pitch"): at PIF, which has a 17 in rubber, he is moved so his glove-side foot stands on its end (DW: "he usually touches the rubber with his other foot"; the real rubber left in Center's and Jeremy Fry's pictures is under that foot).
    [x, y] = that foot's sole in his pictures, in sprite pixels from the drawing point (measured from his own delivery); anyone not listed uses PIT_FOOT_D. The ball's release point and the derby
    L-screen (window.__pitDX, ft) move over with him, so the pitch still lands where it was aimed. */
-const PIT_FOOT={p09_C0121:[-45,6],p32_C1207:[-20,20],p48_C2622:[34,26],p36_C1396:[-46,20],p39_C1662:[-47,14],p35_C1366:[-45,31],p34_C1323:[-72,23],miron:[-100,20]}, PIT_FOOT_D=[-46,18], PIT_ON=/^pif2?$/.test(PARK_ID);
+const PIT_FOOT={p09_C0121:[31,22],p32_C1207:[15,13],p48_C2622:[-48,15],p36_C1396:[36,23],p39_C1662:[33,22],p35_C1366:[40,25],p34_C1323:[71,17],miron:[42,15]}, PIT_FOOT_D=[36,20], PIT_ON=/^pif2?$/.test(PARK_ID);
 function pitPlant(clip,K){ const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), o={x:pq.x,y:pq.y,s:pq.s,d:pq.d,dX:0,dY:0}; if(!PIT_ON) return o;
-  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?0.42:-0.42,0,49.8), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
+  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?-0.42:0.42,0,49.8), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
   o.x=q.x-F[0]*k*K[0]; o.y=q.y-F[1]*k*K[1]; o.dX=(o.x-pq.x)/pq.s; o.dY=(pq.y-o.y)/pq.s; return o; }
 const PITCH_FRAME_MS = 90, RELEASE_FRAME = 13, DELIVERY_FROM = 8;  // pitcher sheet: 14 frames; ball leaves the hand going into frame 13
 
