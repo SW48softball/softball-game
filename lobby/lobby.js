@@ -4218,9 +4218,18 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
-  return '<div style="margin-top:10px;font-weight:700;color:#cfe6ff;font-size:13px" title="Average place in past Daily Challenges (1 = first). Players with ' + DC_AVG_MIN + '+ days.">🎯 Best average finish</div>' +
+  return '<div style="display:flex;align-items:center;gap:8px;margin:10px 0 4px"><div style="flex:1;font-weight:700;color:#cfe6ff;font-size:13px" title="Average place in past Daily Challenges (1 = first). Players with ' + DC_AVG_MIN + '+ days.">🎯 Best average finish in the Daily Challenge</div>' +
+    (q.length ? '<button id="dcTop" style="flex:none;font-size:12px;padding:3px 9px" title="See the top 100 average finishes in the Daily Challenge">Top 100</button>' : '') + '</div>' +
     (q.length ? q.slice(0, 10).map((x, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(x.u, x.n) + ' <small class="muted">(' + x.d + ' days)</small></span><b>' + x.avg.toFixed(1) + '</b></div>').join('') : '<div class="muted">Shows once players have ' + DC_AVG_MIN + ' days in.</div>') +
     (mine ? '<div class="muted" style="font-size:12px">You: ' + mine.avg.toFixed(1) + ' average over ' + mine.d + ' day' + (mine.d === 1 ? '' : 's') + '</div>' : ''); }
+/* DW 12-23: "best average finish in the daily challenge and also have a top 100 button" */
+function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), my = q.findIndex(x => me && x.u === me.uid);
+  let m = $('mDcTop'); if (!m) { m = document.createElement('div'); m.id = 'mDcTop'; m.className = 'modal hide'; document.body.appendChild(m); }
+  const row = (x, i) => '<tr class="' + (i === my ? 'me' : '') + '"><td>' + (i + 1) + '</td><td style="overflow-wrap:anywhere">' + cuN(x.u, x.n) + '</td><td class="n"><b>' + x.avg.toFixed(1) + '</b></td><td class="n muted" style="white-space:nowrap">' + x.d + ' days</td></tr>';
+  m.innerHTML = '<div class="card" style="max-width:520px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:22px;flex:1">🎯 Best average finish in the Daily Challenge (top 100)</h2><button id="dcTopX" title="Close">Close</button></div>' +
+    '<div class="muted" style="font-size:12px;margin:4px 0 8px">Average place in past Daily Challenges (1 = first), for players with ' + DC_AVG_MIN + ' or more days. Today counts after midnight Eastern.</div>' +
+    '<div style="max-height:65vh;overflow:auto"><table><thead><tr><th></th><th>Player</th><th class="n">Average finish</th><th class="n">Played</th></tr></thead><tbody>' + q.slice(0, 100).map(row).join('') + (my >= 100 ? row(q[my], my) : '') + '</tbody></table></div></div>';
+  $('dcTopX').onclick = () => show('mDcTop', false); show('mDcTop'); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
   const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid; let fresh = false;
   try { const ex = (await get(ref(db, path))).val();   /* DW 12-21: a shot that never got a pitch in (page reloaded while loading) can be started again */
@@ -4259,11 +4268,11 @@ setTimeout(() => { try { if (LS('sbDcSay')) dcSayPlace(); } catch (e) { } }, 600
 { const tabs = $('lbLdTabs'); if (tabs && !tabs.querySelector('[data-k="daily"]')) { const b = document.createElement('button'); b.dataset.k = 'daily'; b.textContent = '📅 Daily Challenge'; b.title = 'Same field, wind, hitter and pitches for everyone today. One shot a day.'; tabs.prepend(b); b.onclick = () => { lbLdK = 'daily'; lbLdDraw(); dcLoad(true); }; }
   lbLdK = 'daily'; }
 { const _d = lbLdDraw; lbLdDraw = function () { if (lbLdK !== 'daily') return _d.apply(this, arguments); const box = $('lbLdRows'); if (!box) return; const h = dcHtml(); if (box.innerHTML !== h) box.innerHTML = h; box.classList.remove('muted');
-    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; }; }
+    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; const t = $('dcTop'); if (t) t.onclick = dcTopOpen; }; }
 __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visibilityState === 'visible') { dcLoad(false); lbLdDraw(); } }, 5000);
 /* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
    Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
-(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel' }; let downOn = null;
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX' }; let downOn = null;
   document.addEventListener('mousedown', e => { downOn = e.target; }, true);
   document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
 
