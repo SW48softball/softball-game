@@ -11,7 +11,7 @@ import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import { OPTS } from './options.js?v=493';
 import * as CP from './compass.js?v=11';
-import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=2';
+import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { BATS, HR_RANK } from './bats.js?v=8';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
@@ -2784,7 +2784,7 @@ async function ratingsOpen() {
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
     (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3><div>Perfect Swing rating: <b style="color:var(--gold)">' + rLine(myR.pure) + '</b> <span class="muted">(moves in Perfect Swing events only)</span></div>' + MyHitter.stats((myR.tm || {}).pure2) + '<div style="margin-top:8px"><b>Perfect Swing leaders</b> <span class="muted">(10 swings or more)</span></div><div id="pureTop" class="muted">Loading…</div>' : '') +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Open events (not official)">Open events</button><button id="rtOff" class="rtTab" title="Official Wednesday derbies only">Official derbies</button></h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
+    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round, which is worth half as much as the others. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off');
   rateTop('derby'); if (pureOK()) pureTop();
@@ -3492,7 +3492,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 468, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 469, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
