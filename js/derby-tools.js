@@ -749,11 +749,11 @@ try{
    card.querySelectorAll('.top label').forEach(function(l){ if(/^Glove colour/.test(l.textContent)) l.remove(); });
    var SL=typeof softLine==='function'?softLine(b):null, f3=function(v){ return v>=1?v.toFixed(3):v.toFixed(3).slice(1); };
    var h='<h3>Home Run Derby ratings</h3><div class="abil">'
-     +bar('Power, baseball fields',window.__fieldPower(b,false),'How hard he hits it (exit speed and distance) at baseball fields: Champ Stadium, the big league parks and the rest')
-     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance) at softball fields: Deaconess, Las Vegas, Mid America Ballyard, Softball World')
+     +bar('Power, baseball fields',window.__fieldPower(b,false),'How hard he hits it (exit speed and distance), from his real baseball-field stats. The derby uses this one on every field for now')
+     +bar('Power, softball fields',window.__fieldPower(b,true),'How hard he hits it (exit speed and distance), from his real softball-field stats. The derby is not using this one for now')
      +bar('Hitting',hit,'How often he squares it up; also his backspin and cutting it through the wind')
      +bar("Batter's Eye",ab["Batter's Eye"],'Only for pitches that touch the edge of the zone')+'</div>'
-     +'<div class="note">Each power rating = 70% Power + 30% Hitting, blended 40/60 with real home runs per at-bat on that kind of field'+(SL&&Number(SL.AB)>=1?'':' (no softball-field stats yet, so ratings only there)')+'.</div>';
+     +'<div class="note">Each power rating = 70% Power + 30% Hitting, blended 40/60 with real home runs per at-bat on that kind of field'+(SL&&Number(SL.AB)>=1?'':' (no softball-field stats yet, so ratings only there)')+'.'+(typeof DERBY_SOFT_STATS!=='undefined'&&!DERBY_SOFT_STATS?' For now, the derby uses the baseball-field rating on every field.':'')+'</div>';
    var row=function(l,x){ var a=Number(x.AB)||0, hh=Number(x.H)||0, r=Number(x.HR)||0; return '<tr><td>'+l+'</td><td>'+a+'</td><td>'+hh+'</td><td>'+(a?f3(hh/a):'—')+'</td><td>'+r+'</td><td>'+(a?(Math.round(1000*r/a)/10)+'%':'—')+'</td></tr>'; };
    if(b.bf||(SL&&SL.AB)) h+='<h3>Real stats by field</h3><table><tr><th></th><th>AB</th><th>H</th><th>AVG</th><th>HR</th><th>HR per AB</th></tr>'+(b.bf?row('Baseball fields, 2023-2026',b.bf):'')+(SL&&SL.AB?row('Softball fields, 2023-2026',SL):'')+'</table>';
    if(b.bf){ h+='<h3>How he hits it</h3><table><tr><th></th><th>Ground</th><th>Line</th><th>Fly</th><th>Pop-up</th></tr><tr><td>Baseball fields</td><td>'+pc(bf['GO%'])+'</td><td>'+pc(bf['LINE%'])+'</td><td>'+pc(bf['OF FLY%'])+'</td><td>'+pc(bf['IF POP%'])+'</td></tr></table>'; }
