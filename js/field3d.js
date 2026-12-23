@@ -3742,7 +3742,8 @@ F65.foul={ slope:0.5, dep:105, roofB:56 };
 /* hittable things behind the walls (DW 2026-12-18 "Is all that stuff hitable?"): boxes standing square to home plate */
 F65.obs=[];
 function f65Ob(x,y,h0,h1,w,d,sound,name,o){ F65.obs.push(Object.assign({x,y,h0,h1,w,d,sound,name},o||{})); }
-function f65ObHit(ob,x,y,h){ const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, rx=x-ob.x, ry=y-ob.y, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
+function f65ObHit(ob,x,y,h){ const rx=x-ob.x, ry=y-ob.y, far=(ob.w+ob.d)/2+0.5; if(h>ob.h1+0.16 || h<ob.h0-0.16 || rx*rx+ry*ry>far*far) return false;   /* quickob 2026-12-23: a ball nowhere near it is ruled out first (same answers, far less math at contact on fields with many poles, palms and trees) */
+  const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
   if(ob.cyl) return Math.hypot(rx,ry)<=ob.w/2+B && h>=ob.h0-B && h<=ob.h1+B;
   return Math.abs(dt)<=ob.w/2+B && Math.abs(dr)<=ob.d/2+B && h>=ob.h0-B && h<=ob.h1+B; }
 function f65P(a,r){ const t=a*Math.PI/180; return [r*Math.sin(t), r*Math.cos(t)]; }
