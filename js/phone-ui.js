@@ -117,7 +117,7 @@
       hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074;'; pb.setAttribute('aria-label',pz?'Resume':'Pause'); }catch(e){} }
   /* phfield 2026-12-19 (DW): while the field screen shows a hit, phones hide the SWING keypad, put the ms box in the bottom left and
-     the live feet counter right under it. Back on the batter screen only the keypad returns (derby-tools skips the ms box re-show on phones). */
+     the live feet counter right under it. Back on the batter screen the keypad and the ms box return. */
   var fOn=false, fSave={};
   function fixAt(el,x,y){ el.style.setProperty('position','fixed','important'); el.style.setProperty('right','auto','important'); el.style.setProperty('bottom','auto','important'); el.style.setProperty('transform','none','important');
     el.style.setProperty('left',x+'px','important'); el.style.setProperty('top',y+'px','important');
@@ -127,7 +127,7 @@
       if(up!==fOn){ fOn=up; R.classList.toggle('phField',up);
         ['ctBox','liveDist'].forEach(function(id){ var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
           if(up) fSave[id]=el.style.cssText; else if(fSave[id]!=null){ el.style.cssText=fSave[id]; delete fSave[id]; } });
-        if(!up){ var c=document.getElementById('ctBox'); if(c){ c.style.opacity='0'; c.style.display='none'; } } }
+        if(!up){ var c=document.getElementById('ctBox'); if(c && window.__ctAgain) window.__ctAgain(); } }   /* ctstay 2026-12-23 (DW): the ms box stays up */
       if(!up) return;
       var sg=document.getElementById('stage'), Q=sg?sg.getBoundingClientRect():{left:0,bottom:innerHeight}, padL=Math.round(Math.max(0,Q.left)+10), gap=6, y=Math.round(Math.min(innerHeight,Q.bottom)-10);   /* bottom left of the field picture */
       var ld=ldEl(), ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
