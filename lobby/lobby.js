@@ -41,7 +41,13 @@ const Q = new URLSearchParams(location.search);
 const NO_WATCH = !Q.get('allowwatch');   /* DW 2026-12-13: "Lets get rid of all watching. It seems to just cause problems." No live picture, replays or watch buttons (?allowwatch=1 brings them back for tests) */
 const SIM = Q.get('sim') === '1';            /* tests: fake rounds instead of loading the game */
 const $ = id => document.getElementById(id);
-const show = (id, on = true) => $(id).classList.toggle('hide', !on);
+/* DW 2026-12-23: a pop-up opened from another pop-up (Leaders > a name > event history) always goes in front of it */
+const show = (id, on = true) => { const m = $(id);
+  if (m.classList.contains('modal')) {
+    if (!on) m.style.zIndex = '';
+    else if (m.classList.contains('hide') || !m.style.zIndex) m.style.zIndex = Math.max(50, ...[...document.querySelectorAll('.modal:not(.hide)')].filter(x => x !== m).map(x => (+x.style.zIndex || 50) + 1));
+  }
+  return m.classList.toggle('hide', !on); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* bgkeep 2026-12-23 (DW: "it randomly goes into an event when I am in the lobby and says sorry you can't join"): his lobby was picked to keep an hourly derby
    moving and opened that event's page over his screen. Now the lobby opens itself a second time in a hidden frame (?bg=<event>) that runs the event: no sound,
@@ -3498,7 +3504,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 471, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 473, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4449,21 +4455,21 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
 
 /* ---------- newswing 2026-12-23 (DW): the banner about the new swing. Once per person, from NS_T on (local flag + users/<uid>/timing/nsSeen); a thin line at the top says it is coming before that. ---------- */
 (function () {
-  const css = document.createElement('style'); css.textContent = '#nsBan{position:fixed;inset:0;z-index:10000;background:rgba(4,9,15,.82);display:flex;align-items:center;justify-content:center;padding:12px}#nsBan>div{width:min(680px,100%);max-height:96vh;overflow:auto;background:linear-gradient(180deg,#14304d,#0c1826);border:3px solid #ffd13a;border-radius:14px;padding:16px 22px 18px;color:#fff;font-size:18px;line-height:1.38;box-shadow:0 12px 50px #000}#nsBan h2{margin:0 0 8px;color:#ffd13a;font-size:clamp(23px,4.6vw,34px);line-height:1.08;text-align:center}#nsBan p{margin:8px 0}#nsBan .k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#nsBan .k div{background:#0a1420;border:1px solid #3b5f86;border-radius:9px;padding:8px 6px;text-align:center;line-height:1.2}#nsBan .k b{display:block;color:#6dff8a;font-size:20px}#nsBan button{display:block;margin:14px auto 0;font-size:20px;padding:11px 28px}@media(max-height:480px){#nsBan>div{font-size:14.5px;padding:8px 16px 10px;line-height:1.25}#nsBan h2{font-size:20px;margin-bottom:4px}#nsBan p{margin:4px 0}#nsBan .k{margin:5px 0}#nsBan .k div{padding:4px}#nsBan .k b{font-size:16px}#nsBan button{margin-top:6px;font-size:16px;padding:7px 22px}}#nsSoon{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:90;max-width:94vw;background:#14304d;color:#fff;border:2px solid #ffd13a;border-radius:9px;padding:6px 16px;font-weight:700;font-size:15px;text-align:center}'; document.head.appendChild(css);
+  const css = document.createElement('style'); css.textContent = '#nsBan{position:fixed;inset:0;z-index:10000;background:rgba(4,9,15,.82);display:flex;align-items:center;justify-content:center;padding:12px}#nsBan>div{width:min(680px,100%);max-height:96vh;overflow:auto;background:linear-gradient(180deg,#14304d,#0c1826);border:3px solid #ffd13a;border-radius:14px;padding:16px 22px 18px;color:#fff;font-size:18px;line-height:1.38;box-shadow:0 12px 50px #000}#nsBan h2{margin:0 0 8px;color:#ffd13a;font-size:clamp(23px,4.6vw,34px);line-height:1.08;text-align:center}#nsBan .gw{color:#6dff8a;font-weight:900;font-size:clamp(28px,6.4vw,50px);line-height:1.05;text-align:center;text-transform:uppercase;letter-spacing:.01em}#nsBan p{margin:8px 0}#nsBan .k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#nsBan .k div{background:#0a1420;border:1px solid #3b5f86;border-radius:9px;padding:8px 6px;text-align:center;line-height:1.2}#nsBan .k b{display:block;color:#6dff8a;font-size:20px}#nsBan button{display:block;margin:14px auto 0;font-size:20px;padding:11px 28px}@media(max-height:480px){#nsBan>div{font-size:14.5px;padding:8px 16px 10px;line-height:1.25}#nsBan h2{font-size:18px;margin-bottom:1px}#nsBan .gw{font-size:22px}#nsBan p{margin:3px 0}#nsBan .k{margin:3px 0}#nsBan .k div{padding:2px 4px}#nsBan .k b{font-size:16px}#nsBan button{margin-top:4px;font-size:15px;padding:5px 22px}}#nsSoon{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:90;max-width:94vw;background:#14304d;color:#fff;border:2px solid #ffd13a;border-radius:9px;padding:6px 16px;font-weight:700;font-size:15px;text-align:center}'; document.head.appendChild(css);
   let known = null, asked = '', el = null;
   const free = () => !!(me && me.uid && me.name) && !playing && !hrPrac && $('play').classList.contains('hide');
   function done() { LS('sbNsSeen', '1'); known = true; if (el) { el.remove(); el = null; } try { set(ref(db, 'users/' + me.uid + '/timing/nsSeen'), Date.now()).catch(() => { }); } catch (e) { } }
   function draw() { el = document.createElement('div'); el.id = 'nsBan'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<div><h2>⚾ THE NEW SWING IS HERE</h2><p>Home runs now depend on two things: <b>swinging on time</b> and <b>picking the right swing for the pitch</b>.</p>' +
+    el.innerHTML = '<div><h2>⚾ THE NEW SWING IS HERE</h2><div class="gw">Go with the pitch!</div><p>Home runs now depend on two things: <b>swinging on time</b> and <b>picking the right swing for the pitch</b>.</p>' +
       '<div class="k"><div>Inside strike<b>Pull Power (7)</b></div><div>Middle strike<b>Middle Power (8)</b></div><div>Outside strike<b>Push Power (9)</b></div></div>' +
-      '<p><b>PERFECT SWING:</b> the right swing within 5 ms of perfect timing always goes out when there is no wind.</p>' +
+      '<p><b>PERFECT SWING:</b> the right swing within 5 ms of perfect timing is always a home run when there is no wind.</p>' +
       '<p><b>Tip:</b> save your two takes for the tougher pitches: outside strikes (harder to time), flat strikes (harder to lift) and very high strikes.</p>' +
       '<p><b>No wind</b> for a while, so we can see how the new swing plays. An event that started before 4:30 PM Eastern finishes with the original swing.</p>' +
       '<p>Questions? Ask in the lobby chat.</p><button class="go" id="nsOk">Yes, I understand</button></div>';
     document.body.appendChild(el); $('nsOk').onclick = done; try { $('nsOk').focus(); } catch (e) { } }
   async function tick() {
     const soon = $('nsSoon'), wantSoon = !nsOn() && free() && !cur;
-    if (wantSoon && !soon) { const b = document.createElement('div'); b.id = 'nsSoon'; b.textContent = '⚾ The swing changes today at 4:30 PM Eastern: swing on time AND go with the pitch. No wind for a while.'; document.body.appendChild(b); } else if (!wantSoon && soon) soon.remove();
+    if (wantSoon && !soon) { const b = document.createElement('div'); b.id = 'nsSoon'; b.textContent = '⚾ The swing changes today at 4:30 PM Eastern. GO WITH THE PITCH, and swing on time! No wind for a while.'; document.body.appendChild(b); } else if (!wantSoon && soon) soon.remove();
     if (!nsOn() || known) return; if (!free()) { if (el) { el.remove(); el = null; } return; } if (el) return;
     if (LS('sbNsSeen') === '1') { known = true; return; }
     if (asked !== me.uid) { const u = me.uid; let v = null; try { v = (await get(ref(db, 'users/' + u + '/timing/nsSeen'))).val(); } catch (e) { } asked = u; if (v) { LS('sbNsSeen', '1'); known = true; return; } if (!free() || el) return; }
