@@ -6499,9 +6499,12 @@ async function pifBuild(){ const r=mulberry(1983), M=window.__MEDIA||(window.__M
   for(const [k,a,off,h] of [[4,-37,128,20],[3,-27.6,170,25],[4,-15.5,150,19],[3,-5.2,165,26],[4,5.5,144,20],[3,14.5,186,27],[4,24.5,160,19],[3,34,150,24],[4,43,146,20]]) pifLeaf(T,k,a,off,h,r);
   const glow=PARK.day?null:makeGlow(); for(const [a,off] of [[-32.5,8],[-10,10],[9,10],[31,9]]) pifLight(a,off,74,glow);
   const logo=M.pif_logo?(await loadTex(M.pif_logo)).image:null; pifCan(38.4,22,logo); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard(); pifPanel(logo);
-  { /* pitcher's rubber (DW 12-22): white, 24 x 6 in, front edge 50 ft from the back point of the plate, 2.5 in proud of the dirt so the batter can see it */ const side=new THREE.MeshLambertMaterial({color:0xeae7df,emissive:0x55534e}), top=new THREE.MeshLambertMaterial({color:0xf4f2ec,emissive:0x5c5c5a});
-    for(const q of [side,top]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
-    const r=new THREE.Mesh(new THREE.BoxGeometry(2,0.24,0.5),[side,side,top,side,side,side]); r.renderOrder=6; r.position.copy(W(0,50.25,0.09)); scene.add(r); }
+  { /* pitcher's rubber (DW 12-22): white, 24 x 6 in, front edge 50 ft from the back point of the plate. DW 12-23: "no mound or circle just a slightly raised rubber": its top is 2.5 in off the dirt, with shaded sides and a soft shadow on the ground so the lift shows */
+    const mk=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e}), top=mk(0xffffff,0x66655f), front=mk(0xd6d0c3,0x4a4740), end=mk(0xc2bcaf,0x3a3832);
+    for(const q of [front,end,top]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
+    const c=rCanvas(128,64), g=c.getContext('2d'); g.filter='blur(6px)'; g.fillStyle='rgba(30,18,8,0.75)'; g.fillRect(22,18,84,30); const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.9,1.3),new THREE.MeshBasicMaterial({map:rTex(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    sh.rotation.x=-Math.PI/2; sh.position.copy(W(0.1,50.1,0.03)); sh.renderOrder=5; scene.add(sh);
+    const r=new THREE.Mesh(new THREE.BoxGeometry(2,0.21,0.5),[end,end,top,end,front,end]); r.renderOrder=6; r.position.copy(W(0,50.25,0.105)); scene.add(r); }
   await pifSigns(); sspChainMat().opacity=0.6; { const post=new THREE.MeshLambertMaterial({color:0x8b9298}), I=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.14,6.2,6),post,61), X=new THREE.Matrix4(); for(let i=0;i<=60;i++){ const a=-45+1.5*i, [x,y]=f65P(a,PIF.R(a)+0.4), p=W(x,y,3.1); I.setMatrixAt(i,X.makeTranslation(p.x,p.y,p.z)); } scene.add(I); }
   cinRails(new THREE.MeshLambertMaterial({color:0x7d858b,emissive:0x16181a}));
   const cm=new THREE.MeshLambertMaterial({map:maiCrowdTex(83,0.86),side:THREE.DoubleSide}); for(const s of [-1,1]) pifStand(s,cm); }
