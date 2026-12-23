@@ -3518,6 +3518,9 @@ function chHitSound(kind,vol){ if(kind==='glass' && window.__impactSound){ windo
   else if(kind==='concrete'){ noise(0.09,700,0.7,2.2); noise(0.04,2400,1.2,0.5); tone(95,0.12,0.6); }                                                                          // a dull, short thud
   else if(kind==='splash'){ noise(0.5,900,0.6,2.4); noise(0.25,2600,0.9,0.9); const o=AC.createOscillator(); o.frequency.setValueAtTime(420,now); o.frequency.exponentialRampToValueAtTime(110,now+0.18); const g=AC.createGain(); g.gain.setValueAtTime(0.0001,now); g.gain.exponentialRampToValueAtTime(0.5,now+0.01); g.gain.exponentialRampToValueAtTime(0.0001,now+0.25); o.connect(g); g.connect(out); o.start(now); o.stop(now+0.3); }   // aub 2026-12-18: a plunk and a splash (the river)
   else if(kind==='net'){ noise(0.22,320,0.7,1.5); noise(0.3,1900,0.6,0.3); tone(68,0.14,0.22); }   // swenet 2026-12-20 DW: 'a tennis ball hitting a net', a soft thwump and a rustle
+  else if(kind==='balloon'){   /* pif 2026-12-22 DW: the blow-up can is "a balloon basically", a soft spongy sound: a deep padded whump that sags in pitch, a rubbery wobble, a puff of air, no click */
+    const soft=(f0,f1,dur,g0,at)=>{ const o=AC.createOscillator(), g=AC.createGain(), s=now+(at||0); o.type='sine'; o.frequency.setValueAtTime(f0,s); o.frequency.exponentialRampToValueAtTime(f1,s+dur*0.7); g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(g0,s+0.018); g.gain.exponentialRampToValueAtTime(0.0001,s+dur); o.connect(g); g.connect(out); o.start(s); o.stop(s+dur+0.05); };
+    const k=0.94+Math.random()*0.12; soft(165*k,78*k,0.34,0.62); soft(248*k,132*k,0.2,0.26); soft(96*k,118*k,0.26,0.2,0.13); soft(112*k,84*k,0.24,0.1,0.27); noise(0.3,240,0.6,1.3); noise(0.42,620,0.5,0.28); }
   else if(kind==='leaves'){ noise(0.45,3400,0.5,1.1); noise(0.3,1500,0.8,0.6); noise(0.08,600,1,0.8); }                                                                       // aub 2026-12-18: crashing through leaves and twigs
   else if(kind==='gong'){ noise(0.06,900,1,0.6); [[98,4.5,0.42],[147.6,3.8,0.3],[211,3.2,0.22],[296,2.6,0.16],[418,2.0,0.1],[99.3,4.5,0.3]].forEach(([f,d,g])=>tone(f,d,g)); }  // a big gong with a slow beat
   }catch(e){} }
@@ -3744,7 +3747,8 @@ F65.foul={ slope:0.5, dep:105, roofB:56 };
 /* hittable things behind the walls (DW 2026-12-18 "Is all that stuff hitable?"): boxes standing square to home plate */
 F65.obs=[];
 function f65Ob(x,y,h0,h1,w,d,sound,name,o){ F65.obs.push(Object.assign({x,y,h0,h1,w,d,sound,name},o||{})); }
-function f65ObHit(ob,x,y,h){ const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, rx=x-ob.x, ry=y-ob.y, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
+function f65ObHit(ob,x,y,h){ const rx=x-ob.x, ry=y-ob.y, far=(ob.w+ob.d)/2+0.5; if(h>ob.h1+0.16 || h<ob.h0-0.16 || rx*rx+ry*ry>far*far) return false;   /* quickob 2026-12-23: a ball nowhere near it is ruled out first (same answers, far less math at contact on fields with many poles, palms and trees) */
+  const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
   if(ob.cyl) return Math.hypot(rx,ry)<=ob.w/2+B && h>=ob.h0-B && h<=ob.h1+B;
   return Math.abs(dt)<=ob.w/2+B && Math.abs(dr)<=ob.d/2+B && h>=ob.h0-B && h<=ob.h1+B; }
 function f65P(a,r){ const t=a*Math.PI/180; return [r*Math.sin(t), r*Math.cos(t)]; }
@@ -3950,6 +3954,7 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
   const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:PARK.lv?lvGone:PARK.cin?cinGone:PARK.pif?pifGone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  if(PARK.pif && g.what==='the giant can'){ pifCanDrop(fl,g); return; }   /* pif 2026-12-22: the can is a balloon */
   if(PARK.lv && g.lv){ lvBounce(fl,g); return; }   /* lv 2026-12-21: the slope, the back wall, the net */
   if(g.eye){ f65Eye(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
@@ -6338,12 +6343,12 @@ async function cinBuild(){ const T=await cinMedia();
 /* cinhop 2026-12-22 (DW "the ball should bounce when it hits the grass outside the fence at mid america once in awhile have it bounce awkwardly"):
    real hops on the grass behind the fence, each lower than the last, then a roll. About 1 in 5 takes a bad hop: kicks sideways, skids low, pops straight up
    or kicks back toward the field. The home run and its distance are already decided (landed stays where it first came down). */
-function cinHop(fl){ if(!fl || !(fl.hr||fl.grd) || fl.foul || fl.goneT!=null || !fl.samples || fl.samples.length<6) return; const S=fl.samples, n=S.length, L=S[n-1];
+function cinHop(fl){ if(!fl || fl.canDrop || !(fl.hr||fl.grd) || fl.foul || fl.goneT!=null || !fl.samples || fl.samples.length<6) return; const S=fl.samples, n=S.length, L=S[n-1];
   const ang=(x,y)=>Math.atan2(x,y)*57.29578, out=(x,y)=>Math.hypot(x,y)-CIN.R(ang(x,y)); if(L.h>0.8 || out(L.x,L.y)<0.5) return;
   const A=S[n-4], B=S[n-2], dt0=Math.max(0.005,B.t-A.t), rnd=(a,b)=>a+(b-a)*Math.random(); let vx=(B.x-A.x)/dt0, vy=(B.y-A.y)/dt0, vz=Math.min(-1,(B.h-A.h)/dt0), x=L.x, y=L.y, h=0, t=L.t;
   const keep=S.slice(0,n-1).concat([Object.assign({},L,{h:0})]), imp=[], dt=0.02, bad=Math.random()<0.2?(Math.random()<0.7?0:1):-1; let kind=null, obN=0;
   const move=()=>{ const nx=x+vx*dt, ny=y+vy*dt, d=out(nx,ny); let ob=null; for(const o of F65.obs) if(f65ObHit(o,nx,ny,Math.max(0.3,h)) && !f65ObHit(o,x,y,Math.max(0.3,h))){ ob=o; break; }
-    if(ob || (d<0.6 && h<fenceH(Math.max(-45,Math.min(45,ang(nx,ny)))))){ const sp=Math.hypot(vx,vy); if(sp>9 && obN++<2) imp.push({t,kind:ob?ob.sound:'fence',v:sp*0.5}); vx*=-0.25; vy*=-0.25; return; }   // a trunk, a pole or the back of the fence
+    if(ob || (d<0.6 && h<fenceH(Math.max(-45,Math.min(45,ang(nx,ny)))))){ const sp=Math.hypot(vx,vy); if(sp>9 && obN++<2) imp.push({t,kind:ob?ob.sound:'fence',v:sp*0.5}); const e=ob&&ob.sound==='balloon'?-0.05:-0.25; vx*=e; vy*=e; return; }   // a trunk, a pole or the back of the fence
     if(d>CIN.line-2){ vx=0; vy=0; return; } x=nx; y=ny; };   // into the tree line
   for(let b=0;b<8;b++){ imp.push({t,kind:'grass',v:Math.abs(vz)*0.68}); let e=b?rnd(0.30,0.40):rnd(0.30,0.38), f=b?rnd(0.68,0.78):rnd(0.56,0.68), turn=rnd(-0.07,0.07);
     if(b===bad){ const q=Math.random(), s=Math.random()<0.5?-1:1; if(q<0.45){ kind='sideways'; turn=s*rnd(0.6,1.25); e=rnd(0.30,0.42); f=rnd(0.55,0.75); } else if(q<0.65){ kind='skid'; e=rnd(0.10,0.15); f=rnd(0.82,0.9); } else if(q<0.85){ kind='pop up'; e=rnd(0.48,0.56); f=rnd(0.22,0.35); turn=s*rnd(0.1,0.5); } else { kind='back'; e=rnd(0.32,0.42); f=-rnd(0.2,0.35); turn=s*rnd(0,0.5); } }
@@ -6417,10 +6422,19 @@ function pifCan(a,off,logo){ const [x,y]=f65P(a,PIF.R(a)+off), R=12.4, H=46, c=r
   if(logo){ const kx=2048/(2*Math.PI*R), ky=1024/(H*0.8), w=26, h=w*logo.height/logo.width; for(const u of [512,1536]) g.drawImage(logo,u-w*kx/2,512-h*ky/2,w*kx,h*ky); }
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const G=new THREE.Group(), side=new THREE.MeshLambertMaterial({map:t,emissive:0x24262a}), sil=new THREE.MeshLambertMaterial({color:0xb4bac1,emissive:0x1c1e22}), put=(ge,m,h)=>{ const q=new THREE.Mesh(ge,m); q.position.y=h; G.add(q); };
   put(new THREE.CylinderGeometry(R,R,H*0.8,56,1,true),side,H*0.49); put(new THREE.CylinderGeometry(R*0.8,R,H*0.08,56),sil,H*0.93); put(new THREE.CylinderGeometry(R*0.84,R*0.84,H*0.025,56),sil,H*0.98); put(new THREE.CylinderGeometry(R,R*0.86,H*0.09,56),sil,H*0.045);
-  G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y)+Math.PI/2+Math.PI; scene.add(G); f65Ob(x,y,0,H,R*2,R*2,'net','the giant can',{cyl:true});
+  G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y)+Math.PI/2+Math.PI; scene.add(G); f65Ob(x,y,0,H,R*2,R*2,'balloon','the giant can',{cyl:true}); PIF.can={x,y,R,H};
   const wire=new THREE.MeshLambertMaterial({color:0xd5dade,emissive:0x5a5e62}), peg=new THREE.MeshLambertMaterial({color:0x8b9298,emissive:0x1c1e20}), up=new THREE.Vector3(0,1,0), th=Math.atan2(x,y), hw=H*0.86, D=R+20;   /* six wires, none across the logo, all staked behind the boards */
   for(const q of [-120,-78,-35,35,78,120]){ const b=th+q*Math.PI/180, p0=W(x+R*Math.sin(b),y+R*Math.cos(b),hw), p1=W(x+D*Math.sin(b),y+D*Math.cos(b),0.4), v=p1.clone().sub(p0), m=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,v.length(),6),wire);
     m.position.copy(p0).addScaledVector(v,0.5); m.quaternion.setFromUnitVectors(up,v.normalize()); scene.add(m); const s=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,1.6,8),peg); s.position.copy(p1); scene.add(s); const l=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,1.1),peg); l.position.copy(p0); scene.add(l); } }
+/* DW 12-22: "it is a balloon basically": the ball stops in the soft side with a spongy thump, drops straight down along it and hops out only a foot or two */
+function pifCanDrop(fl,g){ const C=PIF.can, S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), rnd=(a,b)=>a+(b-a)*Math.random(), out=rnd(1,2), dt=0.02;
+  let nx=g.x-C.x, ny=g.y-C.y, d=Math.hypot(nx,ny); if(d<0.5){ nx=-C.x; ny=-C.y; d=Math.hypot(nx,ny); } nx/=d; ny/=d; let o=Math.min(d-C.R,0)*(g.h>C.H-2?1:0), h=g.h, t=g.t, vz=0; const put=()=>keep.push({x:C.x+nx*(C.R+0.16+o),y:C.y+ny*(C.R+0.16+o),h,t}), imp=[{t,kind:'balloon',v:Math.hypot(g.dir[0],g.dir[1],g.dir[2])/Math.max(0.005,g.dir[3])}];
+  while(o<0){ t+=dt; o=Math.min(0,o+5*dt); h=C.H+0.16; put(); }                                   // landed on top: rolls off the edge first
+  { const s=-0.35; for(let k=1;k<=6;k++){ t+=dt; o=s*Math.sin(Math.PI*k/6); put(); } o=0; }             // pushes into the soft side and is let go
+  const go=(v0,o1)=>{ const o0=o, T=(v0+Math.sqrt(v0*v0+64.4*h))/32.2, h0=h, t0=t; for(let q=dt;q<T;q+=dt){ t=t0+q; h=Math.max(0,h0+v0*q-16.1*q*q); o=o0+(o1-o0)*q/T; put(); } t=t0+T; h=0; o=o1; put(); vz=32.2*T-v0; };
+  go(0,out*0.2); imp.push({t,kind:'grass',v:vz*0.5}); const v1=Math.min(7,vz*0.2); if(v1>1.5){ go(v1,out*0.65); if(v1>4) go(v1*0.35,out*0.85); }
+  { const o0=o, T=0.45; for(let q=dt;q<=T;q+=dt){ const f=q/T; t+=dt; o=o0+(out-o0)*f*(2-f); put(); } }     // the last few inches
+  fl.samples=keep; fl.chStop=g.what; fl.canDrop=out; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t-0.001).concat(imp).sort((a,b)=>a.t-b.t); if(fl.landed) fl.landed=Object.assign({},fl.landed,{t}); fl.hop2=null; }
 /* the Classique Pif panel on the center field side of the scoreboard, as tall as the board (DW 12-22), on its own post */
 function pifPanel(logo){ if(!logo) return; const S=FOD.board, w=25, c=rCanvas(1000,1000), g=c.getContext('2d'); g.fillStyle='#fdfdfb'; g.fillRect(0,0,1000,1000); g.strokeStyle='#14245c'; g.lineWidth=16; g.strokeRect(8,8,984,984); const lh=930, lw=Math.min(950,lh*logo.width/logo.height); g.drawImage(logo,500-lw/2,35,lw,lh);
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const [cx,cy]=f65P(S.a,FOD.R(S.a)+S.off), th=Math.atan2(cx,cy), ux=Math.cos(th), uy=-Math.sin(th), nx=Math.sin(th), ny=Math.cos(th), o=S.W/2+0.5+w/2, px=cx+ux*o, py=cy+uy*o, hc=S.h0+S.H/2;
@@ -6803,7 +6817,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'||kind==='balloon'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
