@@ -23,7 +23,7 @@
     if(x+w/2<W/2) x=Math.max(l,Math.min(gl-w,x)); else x=Math.min(r-w,Math.max(gr,x)); return [x,Math.max(t,Math.min(b-h,y))]; }
   function dims(){ var s=SZ[size()], w=Math.min(innerWidth*0.3,132*s), h=Math.min((innerHeight-top0()-26)/2,92*s); return [Math.round(w),Math.round(h),s]; }
   function hit(a,b,g){ return a[0]<b[0]+b[2]+g&&a[0]+a[2]+g>b[0]&&a[1]<b[1]+b[3]+g&&a[1]+a[3]+g>b[1]; }
-  function boxes(){ var D=dims(), w=D[0], h=D[1], L=LAY[lay()]||LAY.a, sp=spots(), W=innerWidth, H=innerHeight, out={}, b=H-safe('Bottom')-12, stack=2*h+10, mid=b-stack/2;
+  function boxes(){ var D=dims(), w=D[0], h=D[1], L=LAY[lay()]||LAY.a, sp=spots(), W=innerWidth, H=innerHeight, out={}, stack=2*h+10, mid=Math.max(top0()+stack/2,H/2), b=mid+stack/2;   /* DW 12-23: halfway up each side */
     L.forEach(function(col,side){ col.forEach(function(s,i){ var x=side?W-safe('Right')-10-w:safe('Left')+10, y=col.length===2?b-stack+i*(h+10):mid-h/2, v=sp[s];
       if(v&&isFinite(v[0])&&isFinite(v[1])){ x=v[0]*W-w/2; y=v[1]*H-h/2; } var q=fit(x,y,w,h); out[s]=[q[0],q[1],w,h]; }); });
     /* a bigger size or a smaller screen must never put one button on another */
