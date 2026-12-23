@@ -425,7 +425,7 @@ $('cCancel').onclick = () => show('mCreate', false);
 $('cGo').onclick = async () => {
   const name = $('cName').value.trim(), pw = $('cPwOn').value === '1' ? $('cPw').value : '', hitters = [...document.querySelectorAll('.cH:checked')].map(x => x.value).filter(n => $('cLg').value === 'practice' || !PRAC_ONLY.has(n));
   const DST = $('cFmt').value === 'dist', pitches = DST ? 10 : parseInt($('cPitches').value) || 8;
-  const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: $('cAnn').value, music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value, temp: +$('cTemp').value, hum: +$('cHum').value };
+  const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: 'brodie', music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value, temp: +$('cTemp').value, hum: +$('cHum').value };
   { const tv = $('cTurn').value; if (/^o/.test(tv)) setup.outs = +tv.slice(1); if (/^t/.test(tv)) setup.timed = +tv.slice(1); if ($('cCls').value) setup.cls = $('cCls').value; if (setup.outs || setup.timed) { setup.money = false; setup.extra = false; } if (setup.timed) setup.bonus = false; }   /* formats 2026-12-20 */
   if (DST) { setup.dist = 1; delete setup.outs; delete setup.timed; setup.money = false; setup.extra = false; setup.bonus = false; }   /* distchal 2026-12-21 */   /* DW 2026-12-17: temperature + humidity for the event */
   if (DOME(setup.park)) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 });   /* DW 12-20: domes */
@@ -851,7 +851,7 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
   if (!nudgeSince) nudgeSince = Date.now(); if (Date.now() - nudgeSince < (window.__lbNudgeHold || 30e3)) return;
   if (hb) hb.classList.add('pulseGo');
   if (nudgeN < 3 && Date.now() - nudgeAt > 90e3) { nudgeN++; nudgeAt = Date.now(); window.__lbNudge = (window.__lbNudge | 0) + 1;
-    const a = brAudio('../sounds/announcer/brodie/host_moveon.mp3'); brGo(a, () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance('Host, we are waiting on a hitter who is not hitting. You can end the round and move on.')); } catch (e) { } }); }
+    const a = brAudio('../sounds/announcer/brodie/host_moveon.mp3'); brGo(a); }
   } catch (e) { } }, 3000);
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
@@ -1212,7 +1212,7 @@ function maybePlay(force) {
    when the turn starts, and a hidden tab flashes its title until it is looked at. */
 let upSaid = '', upFlash = 0;
 function upCall(key) { try { if (SIM || upSaid === key) return; upSaid = key; window.__lbUp = (window.__lbUp | 0) + 1;
-  const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); brGo(a, () => { try { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('You are up to bat!')); } catch (e) { } });
+  const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); brGo(a);
   if (document.hidden && !upFlash) { const t0 = document.title; let k = 0; upFlash = setInterval(() => { if (!document.hidden || ++k > 600) { clearInterval(upFlash); upFlash = 0; document.title = t0; return; } document.title = k % 2 ? '⚾ YOU ARE UP TO BAT!' : t0; }, 1000); }
   } catch (e) { } }
 /* upcall2 2026-12-17 (DW): "the up to bat is when they are in the lobby asleep at the wheel": a player who joined a running event but sits on the
@@ -1795,7 +1795,7 @@ function fillSetup() {
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   $('cMoney').checked = !!sv.money; $('cStrikes').checked = !!sv.strikes; $('cExtra').checked = !!sv.extra; $('cBonus').checked = !!sv.bonus; put('cPitches', LS('sbLobbyPitches') || '8');   /* DW 2026-12-10: 8 by default, his own pick remembered */
   put('cTurn', sv.timed ? 't' + sv.timed : sv.outs ? 'o' + sv.outs : 'p'); put('cCls', sv.cls || ''); $('cTurn').onchange = () => { const p = $('cTurn').value === 'p'; $('cPitchesBox').style.opacity = p ? '' : '0.35'; }; $('cTurn').onchange(); $('cCls').onchange = () => clsSync(); clsSync();   /* formats 2026-12-20 */
-  $('cSame').checked = sv.same !== false; put('cAnn', sv.ann || 'brodie'); put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
+  $('cSame').checked = sv.same !== false; put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
   put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
@@ -1863,7 +1863,7 @@ function applySetup(st, round) {
   LS('sbDbPitcher', st.pitcher || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
   LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbStrikes', st.strikes ? '1' : null); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
   if (st.same === false) LS('sbDbSame', '0');
-  LS('sbAnnBrodie', st.ann === 'browser' ? '0' : '1'); LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
+  LS('sbAnnBrodie', '1');   /* everyword 2026-12-23 (DW): always Brodie, also in events made with the old 'Browser voice' choice */ LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
   LS('sbDbOuts', st.outs ? String(st.outs | 0) : null); LS('sbDbTimed', st.timed ? String(st.timed | 0) : null); LS('sbDbSeed', st.seed ? String(st.seed | 0) : null); LS('sbDbSet', null);   /* formats 2026-12-20 */
   LS('sbPureEv', st.pure && me ? JSON.stringify({ build: { ...(myHitter() || {}), uid: me.uid } }) : null);   /* pureev 2026-12-22: a Perfect Swing event: the game uses the player's own hitter and the Perfect Swing rules (js/pure-swing.js); goes along to anyone watching */
   LS('sbDbDist', st.dist ? '1' : null);   /* distchal 2026-12-21: the game's box shows total and average feet */
@@ -3235,7 +3235,7 @@ function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.conf
 
 /* brall 2026-12-19 (DW: "I don't want to hear the computer voice announcer unless he is saying someone's username. Every other word should be Brodie."):
    a line the lobby says itself is cut into Brodie clips (phrases, numbers, distances; js/brphrases.js); only the usernames are said in the computer voice, in their turn. */
-const LB_HAS = (() => { const s = new Set(window.__BR_PH_KEYS || []); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 600; n++) s.add('ft_c_' + n); s.add('ft_c_over600');   /* over490 2026-12-21 */ return s; })();
+const LB_HAS = (() => { const s = new Set((window.__BR_PH_KEYS || []).concat(window.__BR_X_KEYS || [], ['name_mike_macenko'])); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 600; n++) s.add('ft_c_' + n); s.add('ft_c_over600');   /* over490 2026-12-21 */ return s; })();
 function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
   annBusy = brQuiet().then(async () => { for (const sg of segs) {
     if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3'); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
@@ -3416,7 +3416,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 438, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 439, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3561,7 +3561,7 @@ function gameTalk() { try { const w = gameWin(); if (!w || w === window) return 
   } catch (e) { } return false; }
 window.__lbGameTalk = gameTalk;
 function brQuiet(cap = 15000) { const t0 = Date.now(); return new Promise(res => { (function f() { if ((!gameTalk() && !window.__lbTalking()) || Date.now() - t0 > cap) return res(); setTimeout(f, 150); })(); }); }
-function brGo(a, fb) { return brQuiet().then(() => { a.volume = brClipV(); const p = a.play(); if (p && p.catch) p.catch(() => { if (fb) try { fb(); } catch (e) { } }); }); }
+function brGo(a) { return brQuiet().then(() => { a.volume = brClipV(); const p = a.play(); if (p && p.catch) p.catch(() => { setTimeout(() => { try { const q = a.play(); if (q && q.catch) q.catch(() => { }); } catch (e) { } }, 500); }); }); }   /* everyword 2026-12-23: try once more, never the computer voice */
 window.__brAudio = brAudio;
 /* DW 12-20: "yes add the tip for smart phone and ipads or pads": Do Not Disturb tip on the event page, touch devices only, while he is in an event that hasn't finished; hidden for the day with the X */
 function touchDev() { try { return !!window.__lbMob || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches) || /iPad|iPhone|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); } catch (e) { return false; } }

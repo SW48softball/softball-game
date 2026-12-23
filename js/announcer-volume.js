@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=816'.slice(2); window.__gameVer=V;
+(function(){ const V='v=817'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -25,7 +25,7 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
 /* hrcalls 2026-12-19 (DW): special home run calls */ window.__BR_KEYS=(window.__BR_KEYS||[]).concat(["hc_ay","hc_boomer","hc_boowoop","hc_buzini","hc_fdc","hc_shapoopie","hc_moon","hc_watch","hc_yahtzee","hc_bangbang","hc_passemout","hc_fore","hc_wayout","hc_siri","hc_gapgone","hc_3ptr","hc_4ptr","hc_shutout"]);
 /* brall2 2026-12-20 (DW): Brodie says what a homer hit at every park ("Off a tree!"), calm and excited */ window.__BR_KEYS=(window.__BR_KEYS||[]).concat(["off_x_a_building", "off_x_the_flag_pole", "off_x_the_chesterfield_sign", "off_x_a_net_pole", "off_x_the_scoreboard_pole", "off_x_the_river", "off_x_a_tree", "off_x_a_light_pole", "off_x_the_water_tower", "off_x_the_warehouse", "off_x_the_suite_windows", "off_x_the_streetcar", "off_x_the_sign", "off_x_the_sign_pole", "off_x_the_right_field_seats", "off_x_the_hotel_windows", "off_x_the_center_field_wall", "off_x_the_shore_ol_sign", "off_x_the_resmondo_sign", "off_x_the_phillips_66_scoreboard", "off_x_the_juno_sign", "off_x_the_houston_bank_trust_scoreboard", "off_x_the_gunther_sign", "off_x_the_creator_team_sign", "off_x_the_cities_service_sign", "off_x_the_calso_sign", "off_x_the_buck_printing_sign", "off_x_a_telephone_pole", "off_x_a_house", "off_x_the_softball_center_sign", "off_x_the_slowpitch_27_sign", "off_x_the_sw48_sign", "off_x_the_dan_smith_sign", "off_x_the_dw_slowpitch_sign", "off_x_the_home_run_derby_sign", "off_x_the_green_monster", "off_x_the_outfield_district", "off_x_the_hotel_roof", "off_x_the_roof", "off_x_the_second_deck", "off_x_the_suites", "off_x_the_concourse", "off_x_the_seats", "off_x_the_bleachers", "off_x_the_back_wall", "off_x_the_bullpen", "off_x_a_window", "off_x_the_upper_deck"]);
 /* finalround 2026-12-20 (DW) */ window.__BR_KEYS=(window.__BR_KEYS||[]).concat(["fr_welcome","fr_bombs_1","fr_bombs_2","fr_bombs_3","fr_bombs_4"]);
-/* brall 2026-12-19 (DW): Brodie for every word but usernames: phrase clips, numbers 41-60, five hitters, seven nicknames */ window.__BR_KEYS=(window.__BR_KEYS||[]).concat(window.__BR_PH_KEYS||[]).concat(Array.from({length:20},(_,i)=>'num_'+(41+i))).concat(["name_drew_henderson","up_drew_henderson","champ_drew_henderson","macbeat_drew_henderson","has_henderson","nm_henderson","nm_hendo","up_hendo","name_brett_helmer","up_brett_helmer","champ_brett_helmer","has_helmer","name_sarah_davis","up_sarah_davis","champ_sarah_davis","has_davis","name_anthony_sebastian_acevedo","up_anthony_sebastian_acevedo","champ_anthony_sebastian_acevedo","has_acevedo","name_andrew_collins","up_andrew_collins","champ_andrew_collins","name_josh_riley","up_josh_riley","champ_josh_riley","has_riley","name_weehoo","name_tigre","name_wiggle","name_ac03","name_mooch","name_riles","name_9r","ball_thunder_zn_stadium","ball_thunder_zn_hard_core","ball_classic_m","ball_thunder_zn_pro_m","ballspec_thunder_zn_stadium","ballspec_thunder_zn_hard_core","ballspec_thunder_zn_pro_m","ballspec_classic_m","ball_launch_650_long_haul_bombers","ballspec_launch_650_long_haul_bombers","ball_evil_long_haul_bombers","ballspec_evil_long_haul_bombers"]);   /* b650 2026-12-21 (DW): Launch 650 Long Haul Bombers ball */
+/* brall 2026-12-19 (DW): Brodie for every word but usernames: phrase clips, numbers 41-60, five hitters, seven nicknames */ window.__BR_KEYS=(window.__BR_KEYS||[]).concat(window.__BR_PH_KEYS||[]).concat(window.__BR_X_KEYS||[]).concat(Array.from({length:20},(_,i)=>'num_'+(41+i))).concat(["name_drew_henderson","up_drew_henderson","champ_drew_henderson","macbeat_drew_henderson","has_henderson","nm_henderson","nm_hendo","up_hendo","name_brett_helmer","up_brett_helmer","champ_brett_helmer","has_helmer","name_sarah_davis","up_sarah_davis","champ_sarah_davis","has_davis","name_anthony_sebastian_acevedo","up_anthony_sebastian_acevedo","champ_anthony_sebastian_acevedo","has_acevedo","name_andrew_collins","up_andrew_collins","champ_andrew_collins","name_josh_riley","up_josh_riley","champ_josh_riley","has_riley","name_weehoo","name_tigre","name_wiggle","name_ac03","name_mooch","name_riles","name_9r","ball_thunder_zn_stadium","ball_thunder_zn_hard_core","ball_classic_m","ball_thunder_zn_pro_m","ballspec_thunder_zn_stadium","ballspec_thunder_zn_hard_core","ballspec_thunder_zn_pro_m","ballspec_classic_m","ball_launch_650_long_haul_bombers","ballspec_launch_650_long_haul_bombers","ball_evil_long_haul_bombers","ballspec_evil_long_haul_bombers"]);   /* b650 2026-12-21 (DW): Launch 650 Long Haul Bombers ball */
 /* brodie 2026-12-07: DW picked Brodie (Runway / ElevenLabs stock voice) as the HR Derby announcer.
    - HR Derby only for now: the regular game keeps the browser voice until it has play-by-play.
    - "Brodie*" in the Announcer voice list (* = HR Derby only for now). On by default in the derby.
@@ -34,20 +34,23 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
    - Excited ONLY for a home run that takes the lead or goes 420 ft or more (same mark as the big crack + cheer).
    - Never says a distance under 300 ft.
    - Clips are played through the game's own Web Audio, so the lobby's live view carries his voice.
-   - Any line with no clip falls back to the browser voice. */
+   - everyword 2026-12-23 (DW: "Brodie should say every word in the game except the username"): the computer voice says ONLY usernames (and names
+     people type in themselves). There is no browser-voice announcer any more; a clip that can't load is retried, then skipped, never read by the computer. */
 (function(){
   const KEYS=new Set((window.__BR_KEYS||[]).concat(window.__BRG_KEYS||[]).concat(window.__BRA_KEYS||[])), BASE='sounds/announcer/brodie/';
   const LS=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, LSs=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   const derby=()=>!!window.__derbyOn;
   const BR={ buf:{}, prom:{}, q:[], cur:null, curProt:false, endsAt:0, gen:0 };
   window.__BR=BR;
-  BR.picked=()=>LS('sbAnnBrodie')!=='0';                  /* default on */
+  BR.picked=()=>true;   /* everyword 2026-12-23: always Brodie (an old 'browser voice' pick or event setting is ignored) */
   BR.active=()=>BR.picked() && KEYS.size>0 && (typeof ANN==='undefined' || ANN.on);
   const ctx=()=>{ try{ return window.__sbAudio?window.__sbAudio():null; }catch(e){ return null; } };
   BR.has=k=>KEYS.has(k);
   BR.load=k=>{ if(BR.buf[k]) return Promise.resolve(BR.buf[k]); if(BR.prom[k]) return BR.prom[k]; const a=ctx(); if(!a||!KEYS.has(k)) return Promise.resolve(null);
     BR.prom[k]=fetch((window.__PARKS_BASE||'')+BASE+k+'.mp3?r='+(k==='name_ac03'?'1223':'1220'))   /* ac03 2026-12-22 (DW): "A C oh three"; the old clip said "Eye see oh three" */   /* r=1220: Matusik re-said "Muhtoosik" (DW 12-20) */   /* brall 2026-12-19: re-recorded clips (Dirby, nicknames), so no browser keeps an old copy */.then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab?new Promise(res=>a.decodeAudioData(ab,b=>res(b),()=>res(null))):null).then(b=>{ if(b) BR.buf[k]=b; else delete BR.prom[k]; return b; }).catch(()=>{ delete BR.prom[k]; return null; });
     return BR.prom[k]; };
+  /* everyword: on a slow connection a clip can fail once; try again before giving up on it */
+  BR.loadSure=(k,n)=>BR.load(k).then(b=>b||(n>=2?null:new Promise(r=>setTimeout(r,400)).then(()=>BR.loadSure(k,(n|0)+1))));
   BR.preload=ks=>{ ks.forEach(k=>{ if(KEYS.has(k)) BR.load(k); }); };
 
   /* ---- words ---- */
@@ -61,8 +64,8 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
   function playNext(){ const it=BR.q.shift(); if(!it){ BR.cur=null; BR.curProt=false; return; }
     try{ if(window.__brShe && window.__brShe()){ it.keys=it.keys.map(k=>KEYS.has(k+'_f')?k+'_f':k); if(it.text) it.text=window.__sheText(it.text); } }catch(e){}   /* she 2026-12-19 (DW): women hitters get she/her */
     const g=BR.gen; if(!it.keys.length){ BR.cur={pending:1}; BR.curProt=false; if(it.text) speakRaw(it.text,it.excited); const ms=String(it.text||'').length*62+300; BR.endsAt=performance.now()+ms; setTimeout(()=>{ if(g===BR.gen){ BR.cur=null; playNext(); } },ms); return; }   /* a line he has no clip for, in the browser voice, in its turn */
-    Promise.all(it.keys.map(BR.load)).then(bs=>{ if(g!==BR.gen) return;
-      if(bs.some(b=>!b)){ if(it.text) speakRaw(it.text,it.excited); BR.cur=null; BR.curProt=false; playNext(); return; }
+    Promise.all(it.keys.map(k=>BR.loadSure(k,0))).then(bs=>{ if(g!==BR.gen) return;
+      bs=bs.filter(Boolean); if(!bs.length){ BR.cur=null; BR.curProt=false; playNext(); return; }   /* everyword: say the clips that did load, never the computer voice */
       const a=ctx(); if(!a){ BR.cur=null; return; } let t=a.currentTime+0.02; const out=a.createGain(); out.gain.value=1; out.__sndCat='ann'; out.connect(a.destination);
       const nodes=[]; bs.forEach((b,i)=>{ const s=a.createBufferSource(); s.buffer=b; s.connect(out); s.start(t); nodes.push(s); t+=b.duration+(i<bs.length-1?0.07:0); });
       BR.cur={nodes,out}; BR.curProt=!!it.prot; const ms=(t-a.currentTime)*1000; BR.endsAt=performance.now()+ms;
@@ -164,14 +167,25 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
 
   /* brall 2026-12-19 (DW): anything with no whole-line clip is cut into Brodie phrases/names/numbers; only the words he has no clip for
      (usernames) are said in the computer voice, in their turn. window.__brMiss lists those words (for checking). */
+  /* everyword 2026-12-23: the game's own lines hold no usernames, only hitters. A word with no clip is said in the computer voice only if it is a name
+     (a hitter someone named himself); anything else is dropped and listed in window.__brMiss. Lines the lobby sends (usernames) go through __annSay, not here. */
+  const rawName=t=>{ const T=' '+String(t||'').toLowerCase()+' ', N=[]; try{ const d=window.__DB&&window.__DB.st; if(d) (d.list||[]).forEach(p=>N.push(p.name)), (d.all||[]).forEach(n=>N.push(n)); }catch(e){}
+    try{ TEAMS.forEach(x=>(x.lineup||[]).concat(Object.values(x.roster||{})).forEach(p=>p&&N.push(p.name))); }catch(e){} try{ N.push(curBatter().name); }catch(e){}
+    const hit=N.filter(n=>typeof n==='string'&&n).sort((a,b)=>b.length-a.length).find(n=>T.includes(n.toLowerCase())); if(hit) return hit;
+    const w=T.replace(/[^a-z0-9' -]+/g,' ').trim(); return w && N.some(n=>typeof n==='string'&&n.toLowerCase().split(/\s+/).includes(w))?w:''; };
+  const miss=t=>{ try{ (window.__brMiss=window.__brMiss||[]).push(t); if(window.__brMiss.length>200) window.__brMiss.shift(); }catch(e){} };
   let BRX=null; const brx=()=>{ if(BRX) return BRX; const X=[]; const G0=window.__BRG||{fix:{}};
       for(const t in G0.fix) X.push([t,G0.fix[t]]); for(const t in FIXED) X.push([t,FIXED[t]]); for(const t in FOUL) X.push([t,FOUL[t]]);
       HR_C_T.forEach((t,i)=>X.push([t,HR_C[i]])); HR_X_T.forEach((t,i)=>X.push([t,HR_X[i]])); for(const n in STK_T) X.push([STK_T[n],'streak_'+n]); X.push(['And he takes the lead!','lead_x']);
+      /* everyword: nicknames, and the pieces around the names in the regular game's lines */
+      try{ Object.values(NICKNAMES).join(',').split(',').map(n=>n.trim()).filter(Boolean).forEach(n=>X.push([n,KEYS.has('name_'+slug(n))?'name_'+slug(n):'nm_'+slug(n)])); }catch(e){}
+      try{ TEAMS.forEach(t=>X.push([t.name,'tm_'+slug(t.name)])); }catch(e){}
+      (G0.tpl||[]).forEach(([re,parts])=>{ const lit=re.replace(/^\^|\$$/g,'').split(/\([^)]*\)/).map(s=>s.replace(/\\(.)/g,'$1').trim()).filter(s=>/[a-z]/i.test(s)), ks=parts.filter(q=>q[0]!=='@'); if(lit.length===ks.length) lit.forEach((t,i)=>X.push([t,ks[i]])); });
       return BRX=X; };
   BR.split=t=>window.__brSplit?window.__brSplit(t,k=>KEYS.has(k),brx()):[{t:String(t||'')}];
   BR.sayAny=function(text,o={}){ const segs=BR.split(text); let run=[];
     const push=it=>{ BR.q.push(it); };
-    segs.forEach(sg=>{ if(sg.k){ run.push(sg.k); return; } if(run.length){ push({keys:run,text:'',excited:o.excited,prot:o.prot}); run=[]; } push({keys:[],text:sg.t,excited:o.excited,prot:o.prot}); try{ (window.__brMiss=window.__brMiss||[]).push(sg.t); if(window.__brMiss.length>200) window.__brMiss.shift(); }catch(e){} });
+    segs.forEach(sg=>{ if(sg.k){ run.push(sg.k); return; } if(run.length){ push({keys:run,text:'',excited:o.excited,prot:o.prot}); run=[]; } miss(sg.t); const n=rawName(sg.t); if(n) push({keys:[],text:n,excited:o.excited,prot:o.prot}); });
     if(run.length) push({keys:run,text:'',excited:o.excited,prot:o.prot});
     if(!BR.cur && BR.q.length){ BR.cur={pending:1}; playNext(); } return segs; };
   /* every derby line passes through speechSynthesis.speak: Brodie takes the ones he has */
@@ -185,9 +199,9 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
         if(!k){ ok=false; break; } out.push(k); }
       if(ok && out.every(k=>KEYS.has(k))) return out; }
     return null; }
-  BR.gmap=t=>(String(t||'').match(/[^.!?]+(?:\.\.\.|[.!?]+)?/g)||[]).map(x=>x.trim()).filter(Boolean).flatMap(x=>{ const k=sentKeys(x); if(k) return [{keys:k,text:x}];   /* brall 2026-12-19: no whole-sentence clip -> phrases + names + numbers, the rest (usernames) in the computer voice */
-    return BR.split(x).map(sg=>sg.k?{keys:[sg.k],text:sg.t}:{keys:[],text:sg.t}); });
-  BR.gplay=function(u){ const it=BR.gmap(u.__orig||u.text); if(!it.length) return false; BR.mood=false;   /* brall: always Brodie (and the computer voice only for words he has no clip for) */
+  BR.gmap=t=>KEYS.has(FIXED[String(t||'').trim()])?[{keys:[FIXED[String(t).trim()]],text:String(t)}]:(String(t||'').replace(/^Testing, testing\. Good evening, everybody\.$/,'Testing, testing, good evening, everybody.').replace(/(Home run), (\d+) feet\./g,(m,h,n)=>+n<300?h+'.':m).replace(/ (\d+) feet\./g,(m,n)=>+n<300?'':m).match(/[^.!?]+(?:\.\.\.|[.!?]+)?/g)||[]).map(x=>x.trim()).filter(Boolean).flatMap(x=>{ const k=sentKeys(x); if(k) return [{keys:k,text:x}];   /* brall 2026-12-19: no whole-sentence clip -> phrases + names + numbers, the rest (usernames) in the computer voice */
+    return BR.split(x).map(sg=>{ if(sg.k) return {keys:[sg.k],text:sg.t}; miss(sg.t); return {keys:[],text:rawName(sg.t)}; }).filter(s=>s.keys.length||s.text); });
+  BR.gplay=function(u){ const it=BR.gmap(u.__orig||u.text); if(!it.length) return true; BR.mood=false;   /* brall: always Brodie (and the computer voice only for words he has no clip for) */
     it.forEach(x=>BR.q.push({keys:x.keys,text:x.text})); if(!BR.cur){ BR.cur={pending:1}; playNext(); } return true; };
   if(SS){
     SS.speak=function(u){ try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){}   /* formats 2026-12-20 (DW): Timed rounds = Brodie only says Start now, Homer, the countdown and Time */
@@ -218,18 +232,12 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
     try{ const d=window.__DB&&window.__DB.st; if(d&&d.list){ const p=d.list[d.i], n=d.list[d.i+1]; [p,n].forEach(q=>{ if(q) BR.preload(['up_'+slug(q.name),'has_'+slug(lastOf(q.name))]); }); } }catch(e){} }
   __every(warm,4000); addEventListener('pointerdown',warm,{once:true}); addEventListener('keydown',warm,{once:true});
 
-  /* ---- Announcer voice list: "Brodie*" ---- */
-  function addOpt(){ const sel=document.getElementById('annVoice'); if(!sel || !KEYS.size) return;
-    let o=sel.querySelector('option[value="__brodie"]'); if(!o){ o=document.createElement('option'); o.value='__brodie'; o.textContent='Brodie'; sel.insertBefore(o,sel.options[1]||null); }
-    sel.title='Brodie’s voice: Powered by Runway.';
-    if(BR.picked() && sel.value!=='__brodie' && !BR.userOther) sel.value='__brodie';
+  /* ---- the voice list in the Menu picks only the voice that says usernames (everyword 2026-12-23) ---- */
+  function hook(){ const sel=document.getElementById('annVoice'); if(!sel||sel.__brHook) return; sel.__brHook=1;
+    const l=sel.closest('label'); if(l){ l.title='Brodie is the announcer. This computer voice only says usernames.'; if(l.firstChild&&l.firstChild.nodeType===3) l.firstChild.nodeValue='Username voice '; } sel.title='Brodie is the announcer. This computer voice only says usernames.';
     let n=document.getElementById('brNote'); if(!n){ n=document.createElement('div'); n.id='brNote'; n.style.cssText='font-size:10px;opacity:.75;margin-top:2px;line-height:1.25';
-      n.innerHTML='Brodie’s voice: Powered by <a href="https://runwayml.com" target="_blank" rel="noopener" style="color:inherit">Runway</a>.'; (sel.closest('label')||sel).after(n); } }
-  function hook(){ const sel=document.getElementById('annVoice'); if(!sel||sel.__brHook) return; sel.__brHook=1; addOpt();
-    new MutationObserver(()=>{ if(!sel.querySelector('option[value="__brodie"]')) addOpt(); }).observe(sel,{childList:true});
-    const prev=sel.onchange; sel.onchange=function(e){ if(sel.value==='__brodie'){ LSs('sbAnnBrodie','1'); BR.userOther=false; sel.blur();
-        if(derby()){ BR.stop(); BR.play(['testing'],{text:'Testing, testing. Good evening, everybody.'}); } else { BR.stop(); BR.play(['testing'],{text:'Testing, testing. Good evening, everybody.'}); } return; }
-      LSs('sbAnnBrodie','0'); BR.userOther=true; return prev&&prev.call(this,e); }; }
+      n.innerHTML='Announcer: Brodie. Powered by <a href="https://runwayml.com" target="_blank" rel="noopener" style="color:inherit">Runway</a>.'; (l||sel).after(n); }
+    sel.onchange=function(){ try{ ANN.userPicked=true; ANN.voice=speechSynthesis.getVoices().find(v=>v.name===sel.value)||null; }catch(e){} sel.blur(); BR.stop(); speakRaw('Slugger 27'); }; }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',hook); else hook(); setTimeout(hook,1500);
 })();
 
