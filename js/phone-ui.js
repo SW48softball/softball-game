@@ -22,9 +22,23 @@
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
    +'html.phoneUI #pauseBanner{cursor:pointer!important}'
-   +'html.phoneUI button{touch-action:manipulation}'
+   +'html.phoneUI, html.phoneUI body, html.phoneUI button{touch-action:pan-x pan-y}'   /* nozoom 2026-12-23: scrolling only, no two-finger or double-tap zoom (was manipulation, which still let two fingers zoom) */
    +'html.phoneUI #keyOv, html.phoneUI #keyOv button{touch-action:none}';   /* paddrag 2026-12-19: manipulation on #keyOv let the phone take a drag as a page pan (pointercancel), so the pad only inched; none = drag follows the finger, taps still instant */   /* fastswing: no double-tap-zoom wait */
   document.head.appendChild(st);
+  /* nozoom 2026-12-23 (Bjsolo8, phone: "loaded into the second round and the camera only showed my knees, couldn't even see the pitch"): two fingers
+     near the swing keys zoomed the whole page in, nothing in the game showed it or put it back, and the zoom even stayed after the page loaded again.
+     1. no zooming by fingers on the game page; 2. if the page is zoomed in anyway (kept from before), it goes back to the full picture. */
+  (function(){ try{ if(window.top!==window) return; var V=window.visualViewport, lw=R.clientWidth||980, base='width='+lw+',user-scalable=no', m=document.querySelector('meta[name=viewport]'), busy=0, tries=0;
+    if(!m){ m=document.createElement('meta'); m.name='viewport'; m.content=base; document.head.appendChild(m); } else base=m.content;
+    ['gesturestart','gesturechange'].forEach(function(n){ document.addEventListener(n,function(e){ e.preventDefault(); },{passive:false}); });   /* iPhone / iPad Safari */
+    document.addEventListener('touchmove',function(e){ if(e.touches.length>1&&e.cancelable) e.preventDefault(); },{passive:false});
+    if(!V) return;
+    function full(){ try{ var a=document.activeElement; if(busy||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;   /* never while typing */
+        var w=R.clientWidth; if(!w||V.width>w*0.97){ tries=0; if(V.width&&getComputedStyle(document.getElementById('stage')||document.body).position==='fixed'&&(window.scrollX>1||window.scrollY>1)) window.scrollTo(0,0); return; }
+        if(tries>=5) return; tries++; busy=1; var f=(V.width*V.scale/w).toFixed(4); m.content=base+',minimum-scale='+f+',maximum-scale='+f; window.scrollTo(0,0);
+        setTimeout(function(){ m.content=base; busy=0; },400); }catch(e){ busy=0; } }
+    V.addEventListener('resize',function(){ setTimeout(full,120); }); window.__phFull=full;
+    (window.__every||setInterval)(full,1000); full(); }catch(e){} })();
   /* fastswing 2026-12-18 (DW: on phones/iPads you had to press way early): the swing keypad used 'click', which a phone only sends
      after the finger LIFTS (plus iOS waits to see if it's a double-tap). Now a finger press swings the instant it touches; the click that
      follows is dropped so it can't swing twice. Mouse clicks (computers) are untouched. */

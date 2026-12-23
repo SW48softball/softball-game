@@ -1890,13 +1890,13 @@ function applySetup(st, round) {
 
 /* ---------- rounds: the bracket line, every finished round's results, and where I stand ---------- */
 /* ---------- leagues (DW 2026-12-10): the creator names a league; each finished league event adds to its standings ---------- */
-let myLeagues = {};
+let myLeagues = {}, lgWant = null;   /* lgWant: the league picked by "New event in this league" */
 async function lgFill() {
   const sel = $('cLg'); let L = {}; try { L = (await get(ref(db, 'userLeagues/' + me.uid))).val() || {}; } catch (e) { }
   myLeagues = L; const own = Object.entries(L).filter(([, v]) => v && v.own);
   sel.innerHTML = '<option value="practice">Practice Event (no ratings)</option><option value="">HR Derby (counts for your unofficial rating)</option>' +
     '<option value="official"' + (amOwner ? '' : ' disabled style="color:#777"') + '>DW\'s Official Home Run Derby (counts for your Official HR Derby Rating)' + (amOwner ? '' : ' (admins only)') + '</option>' + own.map(([k, v]) => '<option value="' + esc(k) + '">League: ' + esc(v.name || '') + '</option>').join('') + '<option value="new">＋ New league…</option>';
-  const last = LS('sbLobbyLg'); sel.value = last === 'practice' ? 'practice' : (last === 'official' && amOwner) ? 'official' : last && L[last] && L[last].own ? last : '';
+  const last = lgWant || LS('sbLobbyLg'); lgWant = null; sel.value = last === 'practice' ? 'practice' : (last === 'official' && amOwner) ? 'official' : last && L[last] && L[last].own ? last : '';
   sel.onchange = () => { try { poSync(); } catch (e) { } $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); }; sel.onchange();
 }
 /* final places for any event type: bracket places, else by the last round each hitter reached */
@@ -1948,22 +1948,36 @@ async function lgSave(d, st, cfg) {
 }
 const FMTN = f => f === 'rounds' ? 'Round by Round Knockout' : CP.KINDS[f] || 'Compass bracket';
 /* 2026-12-22 (DNGRZ): the league's creator can rename it and edit its waiting event from My leagues */
-async function lgMine(lid) { const out = []; await Promise.all(Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.host === me.uid && e.status === 'open' && !e.hourly).map(async ([eid, e]) => {
+async function lgMine(lid, status = 'open') { const out = []; await Promise.all(Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.host === me.uid && e.status === status && !e.hourly).map(async ([eid, e]) => {
   const c = (await get(ref(db, 'eventData/' + eid + '/config')).catch(() => null))?.val() || {}; if (c.league === lid) out.push([eid, e]); })); return out; }
 async function lgRename(lid, name, R) {
   await update(ref(db, 'leagues/' + lid), { name }); await update(ref(db, 'userLeagues/' + me.uid + '/' + lid), { name });
   const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); us.delete(me.uid);
   await Promise.all([...us].map(u => update(ref(db, 'userLeagues/' + u + '/' + lid), { name }).catch(() => { })));
   for (const [eid] of await lgMine(lid)) await update(ref(db, 'eventData/' + eid + '/config'), { leagueName: name }).catch(() => { }); }
+/* 2026-12-23 (DNGRZ): the creator can delete a league. The league itself goes last: the database only lets its owner clear the other rows while it exists */
+async function lgDelete(lid, R) {
+  if ((await lgMine(lid, 'running')).length) throw new Error('an event in this league is being played right now. Try again when it is over.');
+  for (const [eid] of await lgMine(lid)) await update(ref(db, 'eventData/' + eid + '/config'), { league: null, leagueName: null });   /* a waiting event stays, as a normal derby */
+  const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); us.delete(me.uid);
+  await Promise.all([...us].map(u => remove(ref(db, 'userLeagues/' + u + '/' + lid))));
+  await Promise.all(Object.keys(R).map(eid => remove(ref(db, 'leagueResults/' + lid + '/' + eid))));
+  await remove(ref(db, 'leagues/' + lid)); await remove(ref(db, 'userLeagues/' + me.uid + '/' + lid));
+  if (LS('sbLobbyLg') === lid) LS('sbLobbyLg', null); }
 async function lgTools(lid, lg, R) {
   if (lg.owner !== me.uid) return; const evs = await lgMine(lid), box = document.createElement('div'); if ($('mLgB').dataset.l !== lid) return;
   box.id = 'lgTools'; box.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px';
   box.innerHTML = '<label for="lgNm">League name</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgNm" maxlength="40" autocomplete="off" style="flex:1;min-width:180px" value="' + esc(lg.name || '') + '"><button id="lgNmGo">Save name</button></div><div class="err" id="lgErr"></div>' +
     (evs.length ? evs.map(([eid, e]) => '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="flex:1;min-width:160px"><b>' + esc(e.name || '') + '</b> <span class="muted">waiting to start</span></span><button data-lo="' + eid + '">Open</button><button class="go" data-le="' + eid + '">✏ Edit event</button></div>').join('')
-      : '<div class="muted" style="margin-top:8px">No event is waiting to start in this league. To add one, click Create event and pick this league under Kind of event.</div>');
+      : '<div class="muted" style="margin-top:8px">No event is waiting to start in this league.</div>') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="go" id="lgNewEv" title="Create an event that counts in this league\'s standings">➕ New event in this league</button><button id="lgDel" style="color:#ffb3b3" title="Delete this league and its standings">🗑 Delete league</button></div>';
   $('mLgB').prepend(box);
   box.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { show('mLg', false); tryJoin(b.dataset.lo); });
   box.querySelectorAll('[data-le]').forEach(b => b.onclick = () => { show('mLg', false); editFrom(b.dataset.le); });
+  $('lgNewEv').onclick = () => { show('mLg', false); lgWant = lid; $('newEv').onclick({}); if ($('mCreate').classList.contains('hide')) lgWant = null; };
+  $('lgDel').onclick = async () => { const n = Object.keys(R).length;
+    if (!confirm('Delete the league "' + (lg.name || '') + '"? ' + (n ? 'Its standings from ' + n + ' finished event' + (n === 1 ? '' : 's') + ' are erased for everyone. ' : '') + 'This cannot be undone. Player ratings do not change.')) return;
+    $('lgDel').disabled = true; try { await lgDelete(lid, R); toast('League deleted.'); if ($('mLgB').dataset.l === lid && !$('mLg').classList.contains('hide')) lgOpen(null); } catch (e) { $('lgErr').textContent = 'Could not delete it: ' + e.message; $('lgDel').disabled = false; } };
   $('lgNmGo').onclick = async () => { const n = $('lgNm').value.trim();
     if (n.length < 2) { $('lgErr').textContent = 'Name your league (2 letters or more).'; return; }
     if (badWords(n)) { $('lgErr').textContent = 'Please keep swear words and rude words out of the league name.'; return; }
