@@ -693,7 +693,7 @@ function drawEvent0() {
     (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
-    : players[me.uid] ? '<div class="muted">You are in. ' + (cur.ev && cur.ev.hourly ? 'It starts by itself' + (cur.ev.startAt ? ' at ' + new Date(cur.ev.startAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '.' : isPureCfg(cfg) ? 'Waiting for the host to start. You hit with your own hitter.</div><div style="margin-top:8px"><button id="evMyHit" title="Change your hitter: size, looks, uniform, number and bat">Change My Hitter</button>' : isAny(cfg) ? 'Waiting for the host to start.' : 'Waiting for the host to pick hitters.') + '</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
+    : players[me.uid] ? '<div class="muted">You are in. ' + (cur.ev && cur.ev.hourly ? 'It starts by itself' + (cur.ev.startAt ? ' at ' + new Date(cur.ev.startAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '.' : isPureCfg(cfg) ? 'Waiting for the host to start. You hit with your own hitter.</div><div style="margin-top:8px"><button id="evMyHit" title="Change your hitter: size, looks, uniform, number and bat">Change My Hitter</button>' : isAny(cfg) ? 'Waiting for the host to start.' : cfg.hitPick === 'draft' && !Object.keys(assign).length ? (d.draft ? 'The hitter draft is on.' : 'Waiting for the host to start the hitter draft. Once it starts, you can pre-pick your hitter while you wait for your turn.') : 'Waiting for the host to pick hitters.') + '</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : '') + '</div>';
   if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
     const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
@@ -2514,28 +2514,55 @@ function dTick() {
     const h = c.left[Math.floor(Math.random() * c.left.length)];
     set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + c.turn), { pick: h, at: serverTimestamp(), auto: true }).catch(() => { dAutoed = ''; }); }
 }
+/* DW 2026-12-22: "Pre-picking your hitter while waiting in line ... don't show their pick until its their turn and if someone before them picks the same
+   person then they would have to repick." The pre-pick stays on the player's own device (nothing is sent, so nobody can see it) and goes in by itself when
+   his turn comes. A player with 2+ picks left can line up one for each, in order. */
+let preSent = '', preLost = null;
+function preKey(d) { return 'sbPrePick_' + cur.eid + '_' + ((d.draft || {}).t || 0); }
+function preGet(d) { try { const a = JSON.parse(localStorage.getItem(preKey(d)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function preSet(d, a) { try { const k = preKey(d); for (const x of Object.keys(localStorage)) if (x.startsWith('sbPrePick_') && x !== k) localStorage.removeItem(x); if (a.length) localStorage.setItem(k, JSON.stringify(a)); else localStorage.removeItem(k); } catch (e) { } }
+/* the pre-picks still good; one that somebody else took is dropped and remembered so the player is told to pick again */
+function preCheck(d, S) {
+  const a = preGet(d); if (!a.length) return a;
+  const by = h => Object.keys(S.got).find(e => S.got[e] === h), n = S.seq.filter(e => own(e) === me.uid && !S.got[e]).length;
+  const lost = a.find(h => by(h) && own(by(h)) !== me.uid), ok = a.filter(h => S.left.includes(h)).slice(0, n);
+  if (lost) preLost = { key: preKey(d), h: lost, by: by(lost) };
+  if (ok.length !== a.length) preSet(d, ok);
+  return ok;
+}
 function drawDraft(d, isHost, players) {
   let box = $('draftBox'); if (!box) { box = document.createElement('div'); box.id = 'draftBox'; box.style.marginTop = '12px'; $('myBar').before(box); }
   if (isAny(d.config)) return drawAny(d, box);
-  if (box.__h) box.__h = '';
   const S = draftState(d);
-  if (!S || d.assign) { box.innerHTML = ''; return; }
+  if (!S || d.assign) { box.innerHTML = box.__h = ''; return; }
   const nm = e => esc(((players[own(e)] || {}).name) || '?') + (e.includes('~') ? ' #' + e.split('~')[1] : '');
   const myTurn = S.turn && own(S.turn) === me.uid;
-  box.innerHTML = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
+  const pre = preCheck(d, S), wait = S.seq.filter(e => own(e) === me.uid && !S.got[e]).length, canPre = !S.done && !myTurn && wait > 0;
+  const lost = preLost && preLost.key === preKey(d) && !S.done && wait > 0 ? preLost : null;
+  const auto = myTurn && pre.length ? pre[0] : '', aKey = preKey(d) + '|' + S.turn;
+  if (auto && preSent !== aKey) { preSent = aKey; const ref0 = ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn);
+    setTimeout(() => set(ref0, { pick: auto, at: serverTimestamp() }).catch(() => { preSent = ''; }), 0); }
+  const html = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(S.got[e]) : '') + '</span>').join('') + '</div>'
     + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
       /* DW 2026-12-16: flash whose pick it is (on the event page, never over the batter screen) */
-      : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': click a hitter below</div>'
+      : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(auto) + '...' : 'click a hitter below') + '</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
+      + (lost ? '<div class="dLost" style="margin:6px 0;color:#ff8a8a;font-weight:700">' + esc(lost.h) + ' was just taken by ' + nm(lost.by) + '. Pick another hitter.</div>' : '')
+      + (canPre ? '<div class="dPreMsg" style="margin:6px 0">' + (pre.length
+          ? 'Your pre-pick' + (pre.length > 1 ? 's' : '') + ': <b style="color:var(--gold)">' + pre.map((h, i) => (wait > 1 ? (i + 1) + '. ' : '') + esc(h)).join(', ') + '</b> <span class="muted">Only you can see this. ' + (pre.length > 1 ? 'They go' : 'It goes') + ' in automatically when your turn comes, so keep this page open. Click another hitter to change it, or click the same one to clear it. If someone takes him first, you will have to pick again.</span>'
+          : '<b style="color:var(--gold)">You can pre-pick while you wait!</b> Click the hitter you want' + (wait > 1 ? ' (up to ' + wait + ', in order)' : '') + '. Nobody else sees your pick until your turn. If someone takes him before you, you will have to pick again.') + '</div>' : '')
       /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
       + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [...(((d.config || {}).hitters) || [])].sort((a, b) => a.localeCompare(b)).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
           return by ? '<button disabled title="' + esc(h) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(h) + bh(h) + '</button>'
-            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? ' title="Pick ' + esc(h) + '"' : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + esc(h) + bh(h) + '</button>'; }).join('') + '</div>')
+            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(h) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(h) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(h) + bh(h) + '</button>'; }).join('') + '</div>')
     + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
-  box.querySelectorAll('.dPick').forEach(b => b.onclick = () => { box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
+  if (box.__h !== html) { box.__h = html; box.innerHTML = html;   /* only when it changed, so a click is never lost to a redraw */
+  box.querySelectorAll('.dPick').forEach(b => b.onclick = () => {
+    if (!myTurn) { const a = preGet(cur.data), h = b.dataset.h, i = a.indexOf(h); if (i >= 0) a.splice(i, 1); else { if (a.length >= wait) a.pop(); a.push(h); preLost = null; } preSet(cur.data, a); drawDraft(cur.data, isHost, players); return; }
+    preLost = null; box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.querySelectorAll('.dPick').forEach(x => x.disabled = false); box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
   const da = $('dAuto'); if (da) da.onclick = () => { const h = S.left[Math.floor(Math.random() * S.left.length)]; set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: h, at: serverTimestamp(), auto: true }); };
-  const dc = $('dCancel'); if (dc) dc.onclick = () => draftCancel();
+  const dc = $('dCancel'); if (dc) dc.onclick = () => draftCancel(); }
   /* DW 2026-12-17: 15-second pick clock. After 5 s with no pick Brodie tells the picker to pick; at 15 s a random
      hitter left is picked for him (his own computer first, the host's 3 s later as a backup if he is gone). */
   if (!S.done && S.turn) { const i = S.seq.indexOf(S.turn), prev = i > 0 ? (((d.scores || {}).draft || {})[S.seq[i - 1]] || {}).at : 0;
@@ -3486,7 +3513,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>If you leave during your round, you can come back and finish.</b> You forfeit if the round ends or there isn\'t enough time left for your pitches (about 19 seconds a pitch).</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; each extra swing from a last-ball homer adds 20 seconds). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
-    '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you.</li>' +
+    '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
     '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li>' +
     '<li>New <b>💡 Suggestion box</b>, home run and tournament counters at the top, and your own name pulses in events.</li></ul>' +
     '<h2 style="margin:16px 0 8px">⚾ Every swing has its own perfect</h2>' +
