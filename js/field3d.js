@@ -759,6 +759,23 @@ function realPlate(){
   for(const q of [white,black]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }   /* drawn after the dirt decal so far cameras can't lose it */
   const m=new THREE.Mesh(geo,[white,black]); m.renderOrder=6; m.rotation.x=-Math.PI/2; m.position.set(0,-0.03,0); scene.add(m);   // shape y = toward the pitcher (-z in three)
 }
+/* PIF pitcher's rubber (DW 12-23: a third of the size, "attached to the ground like home plate" and as wide as home plate): 17 x 4 in, its top 0.8 in off the dirt, front edge 50 ft
+   from the back point of the plate. Same whitened rubber as realPlate, scuffed in the middle, with infield dirt packed over its edges */
+function pifRubber(){ const w=17/12, dp=4/12, rnd=mulberry(29), DIRT=[192,154,110];
+  const c=rCanvas(340,80), g=c.getContext('2d'), im=g.createImageData(340,80), d=im.data;
+  for(let y=0,i=0;y<80;y++) for(let x=0;x<340;x++,i+=4){ const e=Math.min(x,339-x,y,79-y), n=rFbm(x/22,y/14,57,4), f=rHash(x,y,2)*10;
+    const k=Math.min(0.92,Math.max(0,1-e/(3+22*Math.max(0,n-0.36)))*0.9+Math.max(0,n-0.5)*1.9); for(let q=0;q<3;q++) d[i+q]=[244,242,236][q]*(1-k)+DIRT[q]*k-f; d[i+3]=255; }
+  g.putImageData(im,0,0); g.strokeStyle='rgba(120,84,54,.4)'; for(let n=0;n<16;n++){ g.lineWidth=0.8+rnd()*1.6; const x=60+rnd()*220, y=rnd()*70; g.beginPath(); g.moveTo(x,y); g.lineTo(x+rnd()*26-13,y+8+rnd()*18); g.stroke(); }   // cleat scrapes
+  const sh=new THREE.Shape(); sh.moveTo(-w/2,0); sh.lineTo(w/2,0); sh.lineTo(w/2,dp); sh.lineTo(-w/2,dp); sh.lineTo(-w/2,0);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:0.06,bevelEnabled:true,bevelThickness:0.025,bevelSize:0.018,bevelSegments:2}); geo.computeBoundingBox(); const bb=geo.boundingBox, uv=geo.attributes.uv, p=geo.attributes.position;
+  for(let i=0;i<uv.count;i++) uv.setXY(i,(p.getX(i)-bb.min.x)/(bb.max.x-bb.min.x),(p.getY(i)-bb.min.y)/(bb.max.y-bb.min.y));
+  const white=new THREE.MeshLambertMaterial({map:rTex(c,{rep:false}),emissive:0x5c5c5a}), edge=new THREE.MeshLambertMaterial({color:0xe2dccf,emissive:0x45423c});   /* dusty white sides: a black edge read as a dark line from the plate */
+  for(const q of [white,edge]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
+  const m=new THREE.Mesh(geo,[white,edge]); m.renderOrder=6; m.rotation.x=-Math.PI/2; m.position.copy(W(0,50,-0.018)); scene.add(m);
+  /* the dug-in, darker dirt right round it, fading out unevenly */
+  const c2=rCanvas(256,128), g2=c2.getContext('2d'), i2=g2.createImageData(256,128), e2=i2.data; for(let y=0,i=0;y<128;y++) for(let x=0;x<256;x++,i+=4){ const r=Math.hypot(Math.max(0,Math.abs(x-128)-72)/52,Math.max(0,Math.abs(y-64)-14)/46), a=Math.max(0,1-r)*(0.45+0.9*rFbm(x/18,y/18,83,4)); e2[i]=104; e2[i+1]=74; e2[i+2]=46; e2[i+3]=Math.min(1,a*a)*150; }
+  g2.putImageData(i2,0,0); const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.25),new THREE.MeshBasicMaterial({map:rTex(c2,{rep:false}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+  sm.rotation.x=-Math.PI/2; sm.position.copy(W(0,50+dp/2,0.012)); sm.renderOrder=5; scene.add(sm); }
 /* ---- day sky (Melbourne Day, DW 2026-12-15): Florida afternoon blue, paler at the horizon, a few soft fair-weather clouds ---- */
 function daySky(){
   const w=2048, h=1024, c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data;
@@ -898,7 +915,7 @@ const FT_PX=6.2/640;       // the player is ~6.2 ft tall; ~640 px in the full-si
 const AFPS={ready:10, move_right:15, dive_right:22, getup:9, throw:14};
 const RUN_LOOP=[5,6,7,8,9,10,11,12,13];   // the running stride part of the move
 const BASES={W:[0,106,'2nd'], A:[-53,53,'3rd'], D:[53,53,'1st'], S:[0,50,'the pitcher'], X:[0,0,'home']};
-const SPOTS={ '3B':[-58.5,65.5,'IF']   /* DW 2026-11-25: 5 ft closer to the line */, 'SS':[-42,118,'IF'],   /* DW 2026-11-19: shortstop 4 ft toward third */ 'MI':[8,127,'IF'], '2B':[40,114,'IF'], '1B':[58.5,65.5,'IF'], 'LF':[-157,243,'OF'], 'CF':[0,292,'OF'], 'RF':[157,243,'OF'], 'C':[0,-6,'C'], 'P':[0,50,'P'], 'R':[3,0.7,'R'] , 'R1':[53,53,'BR'], 'R2':[0,106,'BR'], 'R3':[-53,53,'BR']};
+const SPOTS={ '3B':[-58.5,65.5,'IF']   /* DW 2026-11-25: 5 ft closer to the line */, 'SS':[-42,118,'IF'],   /* DW 2026-11-19: shortstop 4 ft toward third */ 'MI':[8,127,'IF'], '2B':[40,114,'IF'], '1B':[58.5,65.5,'IF'], 'LF':[-157,243,'OF'], 'CF':[0,292,'OF'], 'RF':[157,243,'OF'], 'C':[0,-6,'C'], 'P':[PARK.pif?0.8:0,50,'P']   /* PIF: his foot on the rubber */, 'R':[3,0.7,'R'] , 'R1':[53,53,'BR'], 'R2':[0,106,'BR'], 'R3':[-53,53,'BR']};
 const BASE_FT=[70,75,80,85,90].includes(+window.__baseFt)?+window.__baseFt:75, BK=BASE_FT/75; if(BK!==1){ for(const k of ['W','A','D']){ BASES[k][0]*=BK; BASES[k][1]*=BK; } for(const k of ['3B','SS','MI','2B','1B','R1','R2','R3']){ SPOTS[k][0]*=BK; SPOTS[k][1]*=BK; } }   /* the infielders play the same spots relative to the bags */
    // R = the batter running to 1st; DW 2026-11-17: LF/RF 20 ft closer to the lines, then another 20 ft (DW: still too far off)
 const FIELDERS={bases:[null,null,null,null], on:true, list:[], align:{strikes:1, hand:1}, target:null, play:null};
@@ -2948,7 +2965,7 @@ function rwPerson(fin){ try{ const H=(typeof HITTER!=='undefined')?HITTER:null, 
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
   c={mat:new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.35,color:0xd8d8d2,side:THREE.DoubleSide}), d:{w:m[2],h:m[3],ax:-m[4],ay:-m[5],ppf:742/(76/12)}};
   RWP.set(key,c); return c; }catch(e){ return null; } }   /* DW 2026-12-02: the real batter, small, on the field screen */
-function placePerson(who,key,x,y,flip){ const P=PPL[who]; if(!P) return; let d=PEOPLE[key]; P.mesh.material=P.mats[key]; if(who==='b'){ const rp=rwPerson(false);   /* DW: always his still stance */ if(rp){ d=rp.d; P.mesh.material=rp.mat; flip=!flip; } }   /* the swing sheets are drawn as a righty seen from behind home (the generic picture is the other way) */
+function placePerson(who,key,x,y,flip){ const P=PPL[who]; if(!P) return; if(who==='p' && PARK.pif) x+=0.8;   /* pif 2026-12-23: his foot on the rubber */ let d=PEOPLE[key]; P.mesh.material=P.mats[key]; if(who==='b'){ const rp=rwPerson(false);   /* DW: always his still stance */ if(rp){ d=rp.d; P.mesh.material=rp.mat; flip=!flip; } }   /* the swing sheets are drawn as a righty seen from behind home (the generic picture is the other way) */
   const w=d.w/d.ppf, h=d.h/d.ppf; P.mesh.scale.set(w,h,1); P.mesh.position.set(-d.ax/d.ppf, -(d.h-d.ay)/d.ppf, 0);
   P.grp.position.copy(W(x,y,0)); P.grp.scale.x=flip?-1:1; P.grp.rotation.order='YXZ'; P.grp.rotation.y=Math.atan2(camera.position.x-P.grp.position.x, camera.position.z-P.grp.position.z); { const dx=camera.position.x-P.grp.position.x, dz=camera.position.z-P.grp.position.z, dy=camera.position.y-(P.grp.position.y+h*0.5); P.grp.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz)); }   /* DW 2026-12-02: face the camera up and down too */
   const pf=who==='p'&&FIELDERS.list.find(g=>g.kind==='P'); P.grp.visible=FIELDERS.on && !window.__noPeople && !(pf && (Math.hypot(pf.x,pf.y-50)>1.5 || pit3D())); }
@@ -6499,12 +6516,7 @@ async function pifBuild(){ const r=mulberry(1983), M=window.__MEDIA||(window.__M
   for(const [k,a,off,h] of [[4,-37,128,20],[3,-27.6,170,25],[4,-15.5,150,19],[3,-5.2,165,26],[4,5.5,144,20],[3,14.5,186,27],[4,24.5,160,19],[3,34,150,24],[4,43,146,20]]) pifLeaf(T,k,a,off,h,r);
   const glow=PARK.day?null:makeGlow(); for(const [a,off] of [[-32.5,8],[-10,10],[9,10],[31,9]]) pifLight(a,off,74,glow);
   const logo=M.pif_logo?(await loadTex(M.pif_logo)).image:null; pifCan(38.4,22,logo); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard(); pifPanel(logo);
-  { /* pitcher's rubber (DW 12-22): white, 24 x 6 in, front edge 50 ft from the back point of the plate. DW 12-23: "no mound or circle just a slightly raised rubber": its top is 2.5 in off the dirt, with shaded sides and a soft shadow on the ground so the lift shows */
-    const mk=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e}), top=mk(0xffffff,0x66655f), front=mk(0xd6d0c3,0x4a4740), end=mk(0xc2bcaf,0x3a3832);
-    for(const q of [front,end,top]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
-    const c=rCanvas(128,64), g=c.getContext('2d'); g.filter='blur(6px)'; g.fillStyle='rgba(30,18,8,0.75)'; g.fillRect(22,18,84,30); const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.9,1.3),new THREE.MeshBasicMaterial({map:rTex(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
-    sh.rotation.x=-Math.PI/2; sh.position.copy(W(0.1,50.1,0.03)); sh.renderOrder=5; scene.add(sh);
-    const r=new THREE.Mesh(new THREE.BoxGeometry(2,0.21,0.5),[end,end,top,end,front,end]); r.renderOrder=6; r.position.copy(W(0,50.25,0.105)); scene.add(r); }
+  pifRubber();
   await pifSigns(); sspChainMat().opacity=0.6; { const post=new THREE.MeshLambertMaterial({color:0x8b9298}), I=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.14,6.2,6),post,61), X=new THREE.Matrix4(); for(let i=0;i<=60;i++){ const a=-45+1.5*i, [x,y]=f65P(a,PIF.R(a)+0.4), p=W(x,y,3.1); I.setMatrixAt(i,X.makeTranslation(p.x,p.y,p.z)); } scene.add(I); }
   cinRails(new THREE.MeshLambertMaterial({color:0x7d858b,emissive:0x16181a}));
   const cm=new THREE.MeshLambertMaterial({map:maiCrowdTex(83,0.86),side:THREE.DoubleSide}); for(const s of [-1,1]) pifStand(s,cm); }
@@ -7080,7 +7092,7 @@ const HRBALLS=[]; window.__hrBalls=HRBALLS;
 /* DW 2026-11-23 home run derby L-screen: 7 x 7 ft, 6 ft in front of the rubber, square to home. Its arm-side edge sits just inside his throwing hand
    (a righty, hand 0.7 ft to the 3rd base side), so the pitch goes by it and his body is covered. A batted ball that reaches it drops at its foot. */
 const LSCR={y:44, x0:0.0, xu:5.35, x1:7.0, hl:3.5, h:7, g:null};   /* DW 2026-11-23: tall part right beside him, the short part on the pitcher's left; his pitching arm side is open */
-function lsIn(x,h){ if(window.__derbyOn && window.__pitLefty) x=-x; const r=0.16; return h>=-0.1 && x>=LSCR.x0-r && x<=LSCR.x1+r && h<=(x<=LSCR.xu+r?LSCR.h:LSCR.hl)+r; }   /* tall part next to him, the short part on his left (1st base side) */
+function lsIn(x,h){ x-=window.__pitDX||0; if(window.__derbyOn && window.__pitLefty) x=-x; const r=0.16; return h>=-0.1 && x>=LSCR.x0-r && x<=LSCR.x1+r && h<=(x<=LSCR.xu+r?LSCR.h:LSCR.hl)+r; }   /* tall part next to him, the short part on his left (1st base side) */
 function lScreen(on){ if(on && !LSCR.g && typeof scene!=='undefined' && scene){ const g=new THREE.Group(), L=LSCR;
     const red=new THREE.MeshStandardMaterial({color:0xc41e26, roughness:0.45, metalness:0.35});
     const seg=(xa,ha,xb,hb)=>{ const len=Math.hypot(xb-xa,hb-ha), m=new THREE.Mesh(new THREE.BoxGeometry(xa===xb?0.14:len+0.14, xa===xb?len+0.14:0.14, 0.14),red); m.position.set((xa+xb)/2,(ha+hb)/2,0); g.add(m); };
@@ -7104,7 +7116,7 @@ function lScreen(on){ if(on && !LSCR.g && typeof scene!=='undefined' && scene){ 
     { const M=window.__MEDIA||{}; if(M.chad_hefty){ const tx=new THREE.TextureLoader().load(M.chad_hefty); tx.colorSpace=THREE.SRGBColorSpace;   /* hefty 2026-12-18: Too Hefty ball on the screen when Josh Miron pitches */
       const hb=new THREE.Mesh(new THREE.PlaneGeometry(3,3), new THREE.MeshBasicMaterial({map:tx, transparent:true, alphaTest:0.4, side:THREE.DoubleSide})); hb.position.set(3.5,1.75,0.06); hb.visible=false; g.add(hb); LSCR.hb=hb; } }
     g.position.copy(W(0,L.y,0)); scene.add(g); LSCR.g=g; }
-  if(LSCR.g){ LSCR.g.visible=!!on; LSCR.g.scale.x=window.__pitLefty?-1:1; if(LSCR.hb){ LSCR.hb.visible=!!window.__heftyOn; LSCR.hb.scale.x=window.__pitLefty?-1:1; } } }
+  if(LSCR.g){ LSCR.g.visible=!!on; LSCR.g.scale.x=window.__pitLefty?-1:1; LSCR.g.position.x=window.__pitDX||0; if(LSCR.hb){ LSCR.hb.visible=!!window.__heftyOn; LSCR.hb.scale.x=window.__pitLefty?-1:1; } } }
 function lsStop(fl){ if(!LSCR.g || !LSCR.g.visible || !fl || fl.foul || !fl.samples) return; const S=fl.samples;
   for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(!(A.y<LSCR.y && B.y>=LSCR.y)) continue;
     const q=(LSCR.y-A.y)/(B.y-A.y), x=A.x+(B.x-A.x)*q, h=A.h+(B.h-A.h)*q, t=A.t+(B.t-A.t)*q;

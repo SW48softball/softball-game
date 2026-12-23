@@ -390,6 +390,13 @@ const SUN = {sx:0.60, sz:-0.77};               // shadow offset per foot of heig
 const VIS_LIFT = 0.15; // capped by the frame: at the apex the top of the picture is only ~11.8 ft up
 function liftY(Y,u){ return Y*(1+VIS_LIFT*Math.sin(Math.PI*Math.min(1,Math.max(0,u)))); }
 const ARC_BONUS_FT = {low:0, strike:0, high:0, waste:0}; // no visual-only arc: the drawn apex is the rules apex (10 ft max)
+/* pifrubber 2026-12-23 (DW: "pitcher has to be touching it for it to be a legal pitch"): at PIF, which has a 17 in rubber, he is moved so his throwing-side foot stands on its end.
+   [x, y] = that foot's sole in his pictures, in sprite pixels from the drawing point (measured from his own delivery); anyone not listed uses PIT_FOOT_D. The ball's release point and the derby
+   L-screen (window.__pitDX, ft) move over with him, so the pitch still lands where it was aimed. */
+const PIT_FOOT={p09_C0121:[-45,6],p32_C1207:[-20,20],p48_C2622:[34,26],p36_C1396:[-46,20],p39_C1662:[-47,14],p35_C1366:[-45,31],p34_C1323:[-72,23],miron:[-100,20]}, PIT_FOOT_D=[-46,18], PIT_ON=/^pif2?$/.test(PARK_ID);
+function pitPlant(clip,K){ const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), o={x:pq.x,y:pq.y,s:pq.s,d:pq.d,dX:0,dY:0}; if(!PIT_ON) return o;
+  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?0.42:-0.42,0,49.8), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
+  o.x=q.x-F[0]*k*K[0]; o.y=q.y-F[1]*k*K[1]; o.dX=(o.x-pq.x)/pq.s; o.dY=(pq.y-o.y)/pq.s; return o; }
 const PITCH_FRAME_MS = 90, RELEASE_FRAME = 13, DELIVERY_FROM = 8;  // pitcher sheet: 14 frames; ball leaves the hand going into frame 13
 
 /* ===== State ===== */
@@ -1405,7 +1412,7 @@ function mkBounce(L,vx,vz,vyl){ const segs=[]; let t0=0, X=L.X, Z=L.Z, vY=Math.a
     const u=Math.min(Math.max(0,t-t0),tr), dd=sp*u-0.5*dec*u*u; return {X:X+ux*dd, Y:0, Z:Z+uz*dd, u:1}; };
   return t=>{ const o=pos(t); return o.Z<-6?null:o; }; }   /* past -6 ft the catcher has it */   /* DW 2026-11-22 */
 function buildFlight(result){
-  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : {X:RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z}; { const _k=window.__pitK?window.__pitK(RPX.next||null,null):[1,1]; if(_k[1]!==1||_k[0]!==1){ R.X=PITCHER_FEET.X+(R.X-PITCHER_FEET.X)*_k[0]; R.Y=R.Y*_k[1]; } }   /* pitsize: release point follows his size */
+  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : {X:RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z}; { const _k=window.__pitK?window.__pitK(RPX.next||null,null):[1,1]; if(_k[1]!==1||_k[0]!==1){ R.X=PITCHER_FEET.X+(R.X-PITCHER_FEET.X)*_k[0]; R.Y=R.Y*_k[1]; } if(PIT_ON){ const _o=pitPlant(RPX.next||null,_k); R.X+=_o.dX; R.Y+=_o.dY; } }   /* pitsize: release point follows his size */
   const L = { X: -result.offsetIn/12, Z: PLATE_FRONT_Z - result.depthIn/12 }; // inside (toward the lefty) = +X
   const bonus = ARC_BONUS_FT[ZONE_ROW[S.target]] ?? 0;
   const H = Math.max(result.peakHeight + bonus, R.Y+0.05); // drawn apex = calibrated apex + visual arc bonus
@@ -1542,13 +1549,13 @@ function frame(ts){
   let pf = 0;
   pf = pitcherFrameAt(now);
   const _rc=pitcherAnim?pitcherAnim.clip:rpIdle(), _PF=_rc?_rc.fr:META.pitcher, _PI=_rc?RPX.img[_rc.id]:IMG.pitcher;   /* DW 2026-11-26: a real pitcher when picked */
-  const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), ps0=pq.s/PITCHER_SPRITE_PX_PER_FT, _K=window.__pitK?window.__pitK(_rc,_PF):[1,1], ps=ps0*_K[1], psx=ps0*_K[0], pr=_PF[Math.min(pf,_PF.length-1)];
-  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X, PITCHER_FEET.Z);
+  const _K=window.__pitK?window.__pitK(_rc,_PF):[1,1], pq=pitPlant(_rc,_K), ps0=pq.s/PITCHER_SPRITE_PX_PER_FT, ps=ps0*_K[1], psx=ps0*_K[0], pr=_PF[Math.min(pf,_PF.length-1)];
+  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X+pq.dX, PITCHER_FEET.Z);
   else drawShadow(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, 0.22*14.8/pq.d, .5);
   { const pb=pitcherBlendAt(now), P2=pb.nf!=null && pb.f===pf ? _PF[pb.nf] : null;
     drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*psx, pq.y+pr[5]*ps, pr[2]*psx, pr[3]*ps],
               P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*psx, pq.y+P2[5]*ps, P2[2]*psx, P2[3]*ps], pb.a||0); }
-  if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
+  window.__pitDX=pq.dX; if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
 
   // ---- landing marks fade after 1 s
   const PMK=window.__pitchMark||'dot';

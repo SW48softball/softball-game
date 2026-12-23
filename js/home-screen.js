@@ -189,9 +189,9 @@ if(DB.on||window.__bpOn) (function resSetup(){ const fr=$('field3d'), sr=fr&&fr.
     const end=()=>{ if(!dr) return; dr=null; LS(K,JSON.stringify([parseFloat(rs.style.left)/innerWidth, parseFloat(rs.style.top)/innerHeight])); };
     rs.addEventListener('pointerup',end); rs.addEventListener('pointercancel',end); rs.addEventListener('dblclick',()=>{ LS(K,null); put(); }); addEventListener('resize',put); put(); } })();
 /* the L-screen on the pitching view: same spot as in the park (6 ft in front of the rubber, arm side open) */
-window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7, P=(x,y)=>pj(window.__pitLefty?-x:x,y,Z), s=P(xu,0).s;
+window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7, P=(x,y)=>pj((window.__pitLefty?-x:x)+(window.__pitDX||0),y,Z), s=P(xu,0).s;
   const out=[[x0,0],[x1,0],[x1,hl],[xu,hl],[xu,H],[x0,H]].map(([x,y])=>P(x,y)), path=()=>{ g.beginPath(); out.forEach((q,k)=>k?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)); g.closePath(); };
-  const P3=(x,y,z)=>pj(window.__pitLefty?-x:x,y,z), tub=(a,b,w,col)=>{ g.strokeStyle=col; g.lineWidth=Math.max(1,s*w); g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); };
+  const P3=(x,y,z)=>pj((window.__pitLefty?-x:x)+(window.__pitDX||0),y,z), tub=(a,b,w,col)=>{ g.strokeStyle=col; g.lineWidth=Math.max(1,s*w); g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); };
   g.save(); g.lineCap='round';   /* DW 2026-12-05: real stand legs */
   { const a=P3(x0-0.5,0,Z-1.4), b=P3(x1+0.5,0,Z+3.0); g.fillStyle='rgba(0,0,0,.22)'; g.beginPath(); g.ellipse((a.x+b.x)/2,(a.y+b.y)/2+s*0.03,Math.abs(b.x-a.x)/2,Math.max(2,s*0.18),0,0,7); g.fill(); }
   tub(P3(x0,0.08,Z+2.4),P3(x1,0.08,Z+2.4),0.12,'#8e161b');
