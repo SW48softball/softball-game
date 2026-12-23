@@ -326,6 +326,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
 ],
 [
+"pif2",
+"The Pif Field Night (LF-327, LC-344, CF-360, RC-344, RF-336)"
+],
+[
 "tok",
 "Tokyo Dome (LF-328, LC-361, CF-400, RC-361, RF-328)"
 ],
