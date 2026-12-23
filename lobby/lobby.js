@@ -3449,7 +3449,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 449, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 451, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4231,12 +4231,12 @@ function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), 
     '<div style="max-height:65vh;overflow:auto"><table><thead><tr><th></th><th>Player</th><th class="n">Average finish</th><th class="n">Played</th></tr></thead><tbody>' + q.slice(0, 100).map(row).join('') + (my >= 100 ? row(q[my], my) : '') + '</tbody></table></div></div>';
   $('dcTopX').onclick = () => show('mDcTop', false); show('mDcTop'); }
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
-  const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid;
+  const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid; let fresh = false;
   try { const ex = (await get(ref(db, path))).val();   /* DW 12-21: a shot that never got a pitch in (page reloaded while loading) can be started again */
     if (ex && (ex.done || (ex.sw | 0) > 0 || (ex.hr | 0) > 0)) { toast('You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.'); dcLoad(true); return; }
-    if (!ex) await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
+    fresh = !ex; if (!ex) await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
   catch (e) { toast('Could not start the Daily Challenge' + (/permission/i.test(String(e)) ? ' (the new database rules are not published yet).' : '.')); return; }
-  { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = tgPrev(k, P.hitter); if (tg) delete tg.p.ord;   /* turnguard: a reload during the first pitch doesn't give it back */
+  { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = fresh ? null : tgPrev(k, P.hitter); if (tg) delete tg.p.ord;   /* dcreset 2026-12-23: no record = a new shot (or DW reset it): don't bring back the old shot's pitches from this browser */   /* turnguard: a reload during the first pitch doesn't give it back */
     LS('sbTurnG', null); LS('sbTurnC', tg ? JSON.stringify({ k, p: tg.p }) : null); LS('sbTurnB', JSON.stringify({ k, b: null, n: P.pitches })); }
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }); LS('sbDbDist', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
@@ -4250,9 +4250,9 @@ async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave w
   hrPrac = true; $('play').classList.add('hrprac'); show('play');
   $('game').src = '../index.html?home=0&mp=1&dbn=' + P.pitches + '&evname=' + encodeURIComponent('Daily Challenge') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); }
-setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done) update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); lbLdK = 'daily'; dcLoad(true); return; }
+setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); lbLdK = 'daily'; dcLoad(true); return; }
   let s = null; try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; const Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { } if (!s) return;
-  const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = !!s.over || row.sw >= D.N;
+  const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = (!!s.over || row.sw >= D.N) && row.sw > 0;   /* batload 2026-12-23 (Debo'sChickenShack): backing out before the first pitch used to close the day's shot for good */
   if (row.sw < D.maxSw) return; D.maxSw = row.sw; D.best = row; const j = JSON.stringify(row); if (j === D.last || D.done) return; D.last = j;
   update(ref(db, D.path), row).catch(() => { });
   if (row.done) { D.done = true; LS('sbDcSay', dcDay()); setTimeout(dcSayPlace, 1200); setTimeout(() => { if (DC.play === D) { try { $('closeGame').onclick(); } catch (e) { } } }, 7000); } }, 500);
