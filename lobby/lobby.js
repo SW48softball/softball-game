@@ -125,8 +125,8 @@ let cur = null;         /* the event I'm in: {eid, ev, data} */
 let presRef = null;
 let hrPrac = false, pracN = null;   /* Hit Now state (declared early: stopPlay can run before the Hit Now code below) */
 const watchers = [];
-function watch(r, fn) { onValue(r, fn); watchers.push(r); }
-function unwatchAll() { while (watchers.length) off(watchers.pop()); }
+function watch(r, fn) { watchers.push(onValue(r, fn)); }
+function unwatchAll() { while (watchers.length) watchers.pop()(); }   /* evlight: only these watches stop; off(ref) also stopped the ones that must stay on */
 
 onAuthStateChanged(auth, u => { if (u && (!me || me.uid !== u.uid)) start(u); });
 /* keepin 2026-12-22 (Slickrick10, iPhone: "about to begin a hit off and it kicked me out ... I had to log back in"): an iPhone sometimes can't open its
@@ -293,6 +293,31 @@ function setPresence(ev) {
 
 /* ---------- 2. lobby ---------- */
 let lobbyEvents = {}, lobbyPeople = {}; const emptySince = {};
+/* evlight 2026-12-23 (DW: "load only recent events like last 20 immediately ... and open events load those"): every lobby visit, and every step in or out of an
+   event, downloaded the whole list (3,600 events, 840 KB, 500 more a day). Now the newest 20 come first. A moment later come the ones made in the last
+   6 hours (every event under way), plus any older event that somebody is in right now or that I made and is still waiting. Moderators also get the last
+   36 hours, so they can still close old empty events. The watches stay on between the lobby and an event, so nothing is downloaded twice. */
+const EVW = { on: false, parts: {}, one: {}, wide: false }, EVDONE = 20;
+const evNow = () => Date.now() + srvOff;
+function evMerge() { const all = Object.assign({}, EVW.one, ...Object.values(EVW.parts)), o = {};
+  Object.keys(all).filter(k => all[k]).sort((a, b) => (all[a].created || 0) - (all[b].created || 0)).forEach(k => { o[k] = all[k]; }); lobbyEvents = o; }
+function evDrawAll() { evMerge(); if (!me) return; if (cur) drawEvOn(); else { drawLobby(); if (!BG) eloCatchUpSoon(); } }
+function evPart(k, q) { onValue(q, s => { EVW.parts[k] = s.val() || {}; evDrawAll(); }, () => { }); }   /* onValue, not watch(): stays on */
+function evWatch() { if (EVW.on) { evDrawAll(); return; } EVW.on = true;
+  evPart('last', query(ref(db, 'events'), orderByChild('created'), limitToLast(EVDONE)));
+  setTimeout(() => evPart('recent', query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 6 * 3600e3))), 1500);
+  setInterval(evMore, 5000); setTimeout(evMore, 3000); }
+function evMore() { try { if (!me || !me.uid || !EVW.parts.recent) return;
+  if (!EVW.wide && !BG && amMod()) { EVW.wide = true; evPart('wide', query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 36 * 3600e3))); }
+  const want = new Set(evMine()); Object.values(lobbyPeople || {}).forEach(p => { if (p && typeof p.ev === 'string' && /^[\w-]{6,40}$/.test(p.ev)) want.add(p.ev); });
+  for (const id of want) if (!lobbyEvents[id] && !(id in EVW.one)) { EVW.one[id] = null;
+    onValue(ref(db, 'events/' + id), s => { EVW.one[id] = s.val(); evDrawAll(); }, () => { }); }
+} catch (e) { } }
+/* the waiting events I made (this browser), so an older one is still found: Edit, Delete, "you already have an event" */
+function evMine() { let a = []; try { a = JSON.parse(LS('sbMyEvs') || '[]'); } catch (e) { } return Array.isArray(a) ? a : []; }
+function evMineAdd(eid) { LS('sbMyEvs', JSON.stringify([...evMine().filter(x => x !== eid), eid].slice(-5))); }
+/* the last 36 hours, read once (league pages look for waiting league events) */
+async function evOlder() { try { const s = await get(query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 36 * 3600e3))); return { ...(s.val() || {}), ...lobbyEvents }; } catch (e) { return lobbyEvents; } }
 let amOwner = false;
 function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
@@ -304,7 +329,7 @@ function enterLobby() {
   $('meName').textContent = me.name;
   setPresence(null); myStatsLoad();
   if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
-  watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawLobby(); eloCatchUpSoon(); });
+  evWatch();
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawLobby(); try { drawSite(); } catch (e) { } });
   modWatch();
@@ -348,6 +373,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   if (amMod()) for (const [eid, e] of Object.entries(lobbyEvents)) if (e && (e.status === 'open' || e.status === 'running') && empty(eid, e)) closeEmpty(eid, e);
   let evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
     .sort((a, b) => { const mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
+  { let nd = 0; evs = evs.filter(([, e]) => e.status !== 'done' || ++nd <= EVDONE); }   /* evlight: the newest 20 finished events */
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   /* DW 2026-12-17: on phones the finished events fold into one link, so the chat and the people list aren't far down the page */
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
@@ -483,6 +509,7 @@ $('cGo').onclick = async () => {
     LS('sbLobbyLg', isPrac ? 'practice' : isOff ? 'official' : (league || ''));
     const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
     await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(mine ? { pure: true } : {}), ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
+    evMineAdd(eid);
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: mine ? 1 : Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, cutPct: !DST && fmtV() === 'rounds' && isPct() ? true : null, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked && !DST && !mine, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
     show('mCreate', false);
@@ -519,7 +546,7 @@ async function openEvent(eid, isNew) {
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} };
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
-  setPresence(eid);
+  setPresence(eid); eloJoined(eid);
   const ev0 = (await get(ref(db, 'events/' + eid))).val(); if (!ev0) return enterLobby(); if (!cur) return; cur.ev = ev0;
   if (vCarry && cur && cur.eid === eid) voiceJoin().then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   const isHost = ev0.host === me.uid;
@@ -538,7 +565,7 @@ async function openEvent(eid, isNew) {
   watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
   watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
   setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
-  watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
+  evWatch();
   /* DW 12-20 (MSGASports: "practice is very smooth but live is very choppy"): in a busy event every hitter's score lands here twice a second, and
      unpacking the whole event each time ran on the same thread as the game. While I'm hitting it is unpacked at most once a second. */
   let evSnap = null, evSnapT = 0; const evApply = s => { if (!cur || cur.eid !== eid) return; cur.data = expand(s.val() || {}); { const c = cur.data.config; if (c && c.setup) c.setup = nsEv(cur.data, cur.ev) ? nsCalm(c.setup) : { ...c.setup, __o: 1 }; } evDraw(); maybePlay(); };
@@ -2001,7 +2028,7 @@ async function lgSave(d, st, cfg) {
 }
 const FMTN = f => f === 'rounds' ? 'Round by Round Knockout' : CP.KINDS[f] || 'Compass bracket';
 /* 2026-12-22 (DNGRZ): the league's creator can rename it and edit its waiting event from My leagues */
-async function lgMine(lid, status = 'open') { const out = []; await Promise.all(Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.host === me.uid && e.status === status && !e.hourly).map(async ([eid, e]) => {
+async function lgMine(lid, status = 'open') { const out = []; await Promise.all(Object.entries(await evOlder()).filter(([, e]) => e && e.host === me.uid && e.status === status && !e.hourly).map(async ([eid, e]) => {
   const c = (await get(ref(db, 'eventData/' + eid + '/config')).catch(() => null))?.val() || {}; if (c.league === lid) out.push([eid, e]); })); return out; }
 async function lgRename(lid, name, R) {
   await update(ref(db, 'leagues/' + lid), { name }); await update(ref(db, 'userLeagues/' + me.uid + '/' + lid), { name });
@@ -2872,11 +2899,25 @@ async function eloApply(eid, E) {
     LS(key, '1'); myR[kind] = nx; myStatsDraw(); if (presRef) setPresence(presEv);
   } catch (e) { console.warn('rating apply', e); } finally { eloApply.busy = null; }
 }
-/* left before an event finished? pick up its rating change next time (events from the last 36 h) */
+/* left before an event finished? pick up its rating change next time. evlight: the browser keeps a list of the events I opened and looks only at those,
+   however old, instead of at every event on the list. Once, it also looks through the 3 days before this change. */
+function eloOpen() { let a = []; try { a = JSON.parse(LS('sbEloOpen') || '[]'); } catch (e) { } return Array.isArray(a) ? a : []; }
+function eloJoined(eid) { if (BG || LS('sbElo_' + eid)) return; LS('sbEloOpen', JSON.stringify([...eloOpen().filter(x => x[0] !== eid), [eid, Date.now()]].slice(-60))); }
+async function eloOldOnce() { try { if (BG || LS('sbEloOld') || !me || !me.uid || !me.name || cur || playing || hrPrac) return; const cut = Date.UTC(2026, 11, 25);
+  if (evNow() > cut + 14 * 864e5) { LS('sbEloOld', '1'); return; }
+  const at = (await get(ref(db, 'users/' + me.uid + '/at'))).val(); if (!at || evNow() - at < 3600e3) { LS('sbEloOld', '1'); return; }   /* a brand-new player has nothing to look up */
+  const s = await get(query(ref(db, 'events'), orderByChild('created'), startAt(cut - 4 * 864e5), endAt(cut))); LS('sbEloOld', '1');
+  const ids = []; s.forEach(x => { const e = x.val(); if (e && e.elo && !LS('sbElo_' + x.key)) ids.push(x.key); });
+  for (const id of ids) { const mine = (await get(ref(db, 'eventData/' + id + '/elo/rows/' + me.uid)).catch(() => null))?.val(); if (mine) eloJoined(id); else LS('sbElo_' + id, '0'); }
+  if (ids.length) eloCatchUp(); } catch (e) { } }
+setTimeout(eloOldOnce, 40000);
 let eloCU = 0; function eloCatchUpSoon() { if (!me || Date.now() - eloCU < 30000) return; eloCU = Date.now(); setTimeout(eloCatchUp, 1500); }
-async function eloCatchUp() {
-  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.elo || LS('sbElo_' + eid)) continue;
-    try { const r = (await get(ref(db, 'eventData/' + eid + '/elo')).catch(() => null))?.val(); if (r && r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); } catch (e) { } }
+async function eloCatchUp() { if (BG || !me || !me.uid) return;
+  for (const [eid, at] of eloOpen()) { let drop = !!LS('sbElo_' + eid);
+    if (!drop) try { const e = lobbyEvents[eid]; if (e && !e.elo) continue;
+      const r = (await get(ref(db, 'eventData/' + eid + '/elo')))?.val(); if (r) { if (r.rows && r.rows[me.uid]) await eloApply(eid, r); else LS('sbElo_' + eid, '0'); }
+      drop = !!LS('sbElo_' + eid) || Date.now() - at > 7 * 864e5; } catch (e) { drop = Date.now() - at > 7 * 864e5; }
+    if (drop) LS('sbEloOpen', JSON.stringify(eloOpen().filter(x => x[0] !== eid))); }
 }
 
 /* ---------- DW 2026-12-12: chat filter, mute for hosts and moderators, kick for moderators only (DW 12-20), ban for moderators ----------
@@ -3370,7 +3411,7 @@ function lostLongTxt(d, st, m, mySlot) { try { const cp = st.cp, opp = m.A === m
   return myN + ', you lost the tie on the longest home run.'; } catch (e) { return null; } }
 window.__lbLostLongTxt = lostLongTxt;
 async function lostLongCheck() { try { if (!me || !me.uid || cur || playing || window.__phOn || (SIM && !Q.get('lltest'))) return;
-  const evs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && (e.status === 'running' || e.status === 'done')).slice(0, 15);
+  const evs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && (e.status === 'running' || e.status === 'done')).slice(-15);
   for (const [eid, e] of evs) { let inIt = null; try { inIt = (await get(ref(db, 'eventData/' + eid + '/players/' + me.uid))).val(); } catch (x) { } if (!inIt) continue;
     const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}, cp = st.cp; if (!cp || st.mac) continue;
     const ms = (Array.isArray(cp.m) ? cp.m : Object.values(cp.m || {})).filter(m => m && m.w != null && m.tb === 'hitoff' && !m.ff && (own(m.A) === me.uid || own(m.B) === me.uid));
@@ -4011,6 +4052,19 @@ async function oldClean() { try { if (!amOwner || (SIM && !Q.get('cleantest'))) 
     await new Promise(r => setTimeout(r, 150)); }
   window.__lbCleaned = n; LS('sbOldClean', day); } catch (e) { console.warn('oldclean', e); } }
 setTimeout(() => { oldClean(); setInterval(oldClean, 3600e3); }, Q.get('cleantest') ? 8000 : 90000);
+/* rpclean 2026-12-23 (DW: "clear saved pitches whenever you need to"): the saved pitches (rp/<eid>, only for watching a hitter live) were most of the database.
+   The host's browser deletes an event's own 3 minutes after it finishes. The owner's lobby clears whatever is left from events over 12 hours old, 20 at a
+   time and never during a turn. It remembers how far it got, so each one is asked for once. */
+const RPD = { seen: {}, busy: false };
+setInterval(() => { try { if (!me || !me.uid || BG) return; for (const [eid, e] of Object.entries(lobbyEvents)) { if (!e || e.host !== me.uid || (e.status !== 'done' && e.status !== 'closed') || RPD.seen[eid] === 1) continue;
+  if (!RPD.seen[eid]) { RPD.seen[eid] = Date.now(); continue; } if (Date.now() - RPD.seen[eid] < (window.__rpWait || 180e3)) continue; RPD.seen[eid] = 1; remove(ref(db, 'rp/' + eid)).catch(() => { }); } } catch (e) { } }, 20000);
+async function rpClean() { if (RPD.busy || BG || !amOwner || (SIM && !Q.get('cleantest'))) return; RPD.busy = true; let n = 0;
+  try { const cut = evNow() - 12 * 3600e3;
+    for (;;) { if (playing || hrPrac) break; const from = Number(LS('sbRpClean')) || 0, s = await get(query(ref(db, 'events'), orderByChild('created'), startAt(from + 1), endAt(cut), limitToFirst(20)));
+      const up = {}; let last = from; s.forEach(x => { const e = x.val() || {}; last = Math.max(last, e.created || 0); if (e.status !== 'open' && e.status !== 'running') up['rp/' + x.key] = null; }); if (last === from) break;
+      const c = Object.keys(up).length; if (c) await update(ref(db), up); n += c; LS('sbRpClean', String(last)); await new Promise(r => setTimeout(r, 400)); }
+  } catch (e) { console.warn('rpclean', e && e.message); } RPD.busy = false; window.__lbRpCleaned = n; }
+setTimeout(() => { rpClean(); setInterval(rpClean, 900e3); }, Q.get('cleantest') ? 9000 : 60000);
 /* chat line every half hour for the rest of that day (Eastern), shown locally to everyone in the lobby chat */
 function hr100kLine() { return null;   /* DW 12-20: "don't post about the 100,000 anymore" (banner, What's New line and chat line all off) */
   const x = HR100K; if (!x || !x.at) return null;
