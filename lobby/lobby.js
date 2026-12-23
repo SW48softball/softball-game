@@ -3449,7 +3449,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 446, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 447, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3467,7 +3467,25 @@ async function whatsNew(force) { if (playing) return;
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 22)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
-    '<ul style="margin:0 0 0 18px;padding:0">' +
+    '<div><b>New field:</b> <b>Mid America Ballyard</b> in Cincinnati, day and night (300-305-320-305-300), with real trees behind the fence that stop the ball. Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["cin", "Mid America Ballyard Day (LF-300, LC-305, CF-320, RC-305, RF-300)"], ["cin2", "Mid America Ballyard Night (LF-300, LC-305, CF-320, RC-305, RF-300)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Everyone picks their own hitter:</b> a new choice when you make an event. Pick anyone on the event\'s list as soon as you are in and change it until the start. Two players can have the same hitter.</li>' +
+    '<li><b>Pre-pick in the draft:</b> while you wait your turn, click the hitter you want. Nobody sees it until your turn, and if someone takes him first you pick again. A draft now closes when there are no hitters left for more players.</li>' +
+    '<li><b>Brodie says every word now</b> except usernames, with 143 new clips: bracket results, big scores, nicknames and more.</li>' +
+    '<li><b>Clock tower homers:</b> every home run over the Champ Stadium clock tower puts a gold <b>*</b> next to your home runs on the scores.</li>' +
+    '<li><b>New bats:</b> Austyn Dawe swings a different color Anarchy bat each time up (six of them), and Jeremy Fry has his Worth Silverback.</li>' +
+    '<li><b>If you leave during your round,</b> you have 1 minute to come back, or less if there isn\'t enough time left for you to catch up.</li>' +
+    '<li><b>Final standings</b> show everyone\'s total points from all the rounds and fit the screen.</li>' +
+    '<li><b>Longest home run</b> shows in the score list next to the batter when it breaks ties, in gold while you are tied.</li>' +
+    '<li><b>Hotter ball:</b> the ball\'s name pulses in the event info when it is hotter than the field\'s usual ball.</li>' +
+    '<li><b>Home Run Derby box:</b> on a computer, click its title to shrink it and click again to open it.</li>' +
+    '<li><b>Full game:</b> press <b>Tell me when the full game is out</b> in the lobby and you get one email the day it comes out.</li>' +
+    '<li><b>Fenway:</b> the final round bunting follows the wall, and at Fenway 1965 balls off the batter\'s eye roll down behind the fence.</li>' +
+    '<li><b>Fielders</b> wear their own names and numbers, and left-handed throwers wear the glove on the right hand.</li>' +
+    '<li><b>Reloading</b> with the ball in the air no longer gives the pitch back. It counts the way it was going to end.</li>' +
+    '<li><b>Phone fixes:</b> the screen can\'t get stuck zoomed in on your hitter, you stay signed in if the phone loses your sign-in, and moneyball homers show their green <b>$</b>.</li>' +
+    '<li><b>Fixes:</b> if you are in the round you always get to hit, and the champion fireworks burst on fast screens and wait for the real winner.</li>' +
     '<li><b>Rounds by percent:</b> a new Round by Round choice. 20% are out after round 1, 35% after round 2, then half each round until 6 or fewer are left for the final (74 players: 59, 38, 19, 10, 5).</li>' +
     '<li><b>Championship at Champions:</b> kids and a dog chase home runs on the hill during a bracket\'s championship matchup.</li>' +
     '<li><b>Field lights:</b> the crowd lets out an "ohhh" when a ball breaks a light bank.</li>' +
@@ -3545,17 +3563,14 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Hit Now</b> on your own has no warm-up swings: every home run counts.</li>' +
     '<li><b>On a phone?</b> Type play.dwslowpitch.com in your browser (not a Facebook link) and add it to your home screen to play full screen.</li>' +
     '</ul>' +
-    '<h2 style="margin:16px 0 6px">New fields and rules (Dec 17-18)</h2>' +
-    '<div><b>New fields:</b> Osceola County Stadium (330-390-410-390-330), Colt Stadium Real and Transformed (360-395-420-395-360), Fenway 1965 Real (310-379-390-380-302), Auburn Park Real (330-365-400-365-330; hit a window and the glass breaks) and Greenville Park (335-378-400-378-335). Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["osc", "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"], ["coltReal", "Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["colt", "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["fen65Real", "Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"], ["aubReal", "Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)"], ["gvl", "Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<div style="margin-top:6px"><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself. New Softball Center and SW48 banners. 14 new turf colours in Build Field.</div>' +
+    '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself.</li>' +
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; each extra swing from a last-ball homer adds 20 seconds). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
-    '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li>' +
-    '<li>New <b>💡 Suggestion box</b>, home run and tournament counters at the top, and your own name pulses in events.</li></ul>' +
+    '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li></ul>' +
     '<h2 style="margin:16px 0 8px">⚾ Every swing has its own perfect</h2>' +
     '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
     '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
