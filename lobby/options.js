@@ -87,19 +87,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
-"Creator Team",
-[
-"Drew Irvine",
-"Misael Tavarez",
-"Cole Campbell",
-"Cody Anthony",
-"Sarah Davis",
-"Drew Henderson",
-"Billy Pearson",
-"Marcus Celestine"
-]
-],
-[
 "Envy AA",
 [
 "Chris Seise",
@@ -112,6 +99,19 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Orlando Olivera",
 "Adam Ussery",
 "David Yoder"
+]
+],
+[
+"Creator Team",
+[
+"Drew Irvine",
+"Misael Tavarez",
+"Cole Campbell",
+"Cody Anthony",
+"Sarah Davis",
+"Drew Henderson",
+"Billy Pearson",
+"Marcus Celestine"
 ]
 ]
 ],
