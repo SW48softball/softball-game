@@ -376,7 +376,7 @@ const LEVEL_ZOOM = 1.035 + Math.max(0, Math.abs(LEVEL_RAD)-1.0*Math.PI/180)*0.9;
 const BATTER_SHIFT_FT = 0.42;                  // DW 2026-11-16: about 5 in farther from the plate than in the video
 const BATTER_SHIFT_PX = BATTER_SHIFT_FT * (function(){ const R=CAM.R,t=CAM.t; const z=R[2][0]*2.57+R[2][2]*0.67+t[2]; return CAM.f*K/z; })();
 const BATTER_ORIGIN = {x:1591*K + BATTER_SHIFT_PX, y:0};  // batter sprite box origin on the canvas
-const BALL_DIAM_FT = 3.82/12;                  // 12 in circumference softball
+const BALL_DIAM_FT = 3.82/12*((window.ballP&&ballP().size)||1);   // 12 in circumference softball (the women's ball is 11 in)
 const G = 32.17;                               // ft/s^2
 const SUN = {sx:0.60, sz:-0.77};               // shadow offset per foot of height, from the batter's shadow in the video
 /* Visual lift (DW 2026-11-16: pitches looked too flat from the close camera). Drawn height = real height x (1 + VIS_LIFT*sin(pi*u)),
@@ -4962,7 +4962,7 @@ $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFulls
   let last=''; __every(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
     const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
-    let bl=''; try{ const B=window.ballP&&window.ballP(); if(B&&B.name) bl=' <span class="wx ballnm">\u00b7 Ball: '+String(B.name).replace(/\s*\(.*\)\s*$/,'').replace(/[<>&]/g,'')+(B.cor?' ('+B.cor+' COR / '+B.comp+')':'')+'</span>';   /* ballspec 2026-12-20 */ }catch(_){}   /* ballchip 2026-12-16 DW: list the ball being used up by the wind */
+    let bl=''; try{ const B=window.ballP&&window.ballP(); if(B&&B.name) bl=' <span class="wx ballnm">\u00b7 Ball: '+String(B.chip||B.name).replace(/\s*\(.*\)\s*$/,'').replace(/[<>&]/g,'')+(B.cor?' ('+B.cor+' COR / '+B.comp+')':'')+'</span>';   /* ballspec 2026-12-20 */ }catch(_){}   /* ballchip 2026-12-16 DW: list the ball being used up by the wind */
     if(document.documentElement.classList.contains('phoneUI')){ t=t.replace(/, toward the .*$/,''); bl=bl.replace(/\s*\([^)]*COR[^)]*\)/,''); }   /* phwind 2026-12-21 (DW): phones show a shorter line (it sits above Points/Pause, bottom right) */
     const key=t+'|'+Math.round(a/5)+wx+bl; if(key===last) return; last=key; el.innerHTML=(m<3?'':'<span class="warr" style="transform:rotate('+((x)=>{ const v=Math.abs(x), g=v<=11?0:v<=34?22:v<=65?45:v<105?90:v<=130?117:v<=146?135:v<=169?157:180; return x<0?-g:g; })(a)+'deg)">\u2191</span>')+'Wind <b>'+t+'</b>'+wx+bl; /* windarrow 2026-12-07 */ }catch(e){} },500); } }
 /* DW 2026-11-21: the same scorebug on the screen at parks that have no video board (the Real photo parks) */
