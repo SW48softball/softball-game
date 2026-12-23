@@ -1,4 +1,10 @@
 /* ==== v518 script 31 (top-level names, not wrapped) ==== */
+/* everyword 2026-12-23 (DW: "Brodie should say every word in the game except the username"): a derby that starts by itself while the page is still loading
+   spoke its first line before js/announcer-volume.js was there, so the computer voice read it. Lines said that early wait here until the page is ready. */
+(function(){ try{ const SS=window.speechSynthesis; if(!SS) return; const sp=SS.speak.bind(SS), cn=SS.cancel.bind(SS); let wait=[];
+  SS.speak=u=>{ if(wait) wait.push(u); else sp(u); }; SS.cancel=()=>{ if(wait) wait=[]; cn(); };
+  const go=()=>{ const w=wait||[]; wait=null; if(window.__BR) w.forEach(u=>SS.speak(u)); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go(); }catch(e){} })();
 
 /* ===== Assets (cut from DW's own footage; shirt lettering removed) ===== */
 const NIGHT = true;   // night build: the 3D night park rendered from the same solved camera, stadium-light shadows

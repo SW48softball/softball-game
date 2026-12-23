@@ -24,3 +24,4 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - Repeating UI timers use `__every(fn, ms)` (one shared 50 ms ticker). Use plain `setInterval` only for timing under 100 ms or a timer you clear later.
 - While paused, the batter screen and the 3D park redraw 4 times a second (`window.__pzSkip`).
 - The field view camera is locked (v407). Never change it.
+- The announcer is Brodie for every word; the computer voice says only usernames (DW 2026-12-23). A new or reworded announcer line, hitter, nickname, team or obstacle needs a clip in `sounds/announcer/brodie/` and its key in `js/brphrases.js` (or `js/announcer-volume.js`). In the game, words with no clip are skipped and listed in `window.__brMiss`; check a line with `__BR.split("text")`.

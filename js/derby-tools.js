@@ -911,7 +911,7 @@ try{ (function(){
       try{ var u=new SpeechSynthesisUtterance(t.replace(/^[\s,;:]+/,'').trim()); u.__br=1; try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05;
         u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ return fin(); }
       setTimeout(fin, t.length*95+2500); }).then(function(){ return idle(4000); }); }
-  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return sayText(t); } return wait(150).then(function(){ return idle(6000); }); }
+  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */ return wait(150).then(function(){ return idle(6000); }); }
   window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
     return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
       parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
