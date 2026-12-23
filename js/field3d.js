@@ -5791,7 +5791,7 @@ function fodScoreboard(){ const S=FOD.board, PX=40, c=rCanvas(S.W*PX,S.H*PX), g=
   const face=new THREE.Mesh(new THREE.PlaneGeometry(S.W,S.H),new THREE.MeshLambertMaterial({map:t,emissive:0x0a0a0a})); face.position.copy(W(cx,cy,hc)); face.lookAt(W(cx-nx*10,cy-ny*10,hc)); scene.add(face);
   const back=new THREE.Mesh(new THREE.BoxGeometry(S.W+1,S.H+1,2),new THREE.MeshLambertMaterial({color:0x16241b})); back.position.copy(W(cx+nx*1.1,cy+ny*1.1,hc)); back.lookAt(W(cx-nx*10,cy-ny*10,hc)); scene.add(back);
   const cap=new THREE.Mesh(new THREE.BoxGeometry(S.W+3,1.2,4),new THREE.MeshLambertMaterial({color:0x1d2a22})); cap.position.copy(W(cx+nx*0.8,cy+ny*0.8,S.h0+S.H+0.9)); cap.lookAt(W(cx-nx*10,cy-ny*10,S.h0+S.H+0.9)); scene.add(cap);
-  const post=new THREE.MeshLambertMaterial({color:0x2a2f2c}); for(const s of [-0.33,0.33]){ const px=cx+ux*s*S.W+nx*2, py=cy+uy*s*S.W+ny*2, m=new THREE.Mesh(new THREE.BoxGeometry(1.6,S.h0+S.H,1.6),post); m.position.copy(W(px,py,(S.h0+S.H)/2)); scene.add(m); f65Ob(px,py,0,S.h0,2,2,'metal','the scoreboard',{cyl:true}); }
+  const post=new THREE.MeshLambertMaterial(S.postHex?{color:S.postHex,emissive:0x2c3033}:{color:0x2a2f2c}); for(const s of [-0.33,0.33]){ const px=cx+ux*s*S.W+nx*2, py=cy+uy*s*S.W+ny*2, m=new THREE.Mesh(new THREE.BoxGeometry(1.6,S.h0+S.H,1.6),post); m.position.copy(W(px,py,(S.h0+S.H)/2)); scene.add(m); f65Ob(px,py,0,S.h0,2,2,'metal','the scoreboard',{cyl:true}); }
   for(let k=0;k<8;k++){ const s=-0.5+(k+0.5)/8, px=cx+ux*s*S.W+nx, py=cy+uy*s*S.W+ny; f65Ob(px,py,S.h0-0.4,S.h0+S.H+1.6,S.W/8+1.2,3.4,'wood','the scoreboard'); }
   FOD.cv={c,g,t,face}; window.__fodBoard=FOD.cv; fodScoreDraw(window.__LBD||null); }
 /* the white farmhouse with its porch, and the red barn, past right field */
@@ -6456,7 +6456,10 @@ async function pifBuild(){ const r=mulberry(1983), M=window.__MEDIA||(window.__M
   for(let a=-56;a<60;a+=1.6+r()*1.6) pifLeaf(T,Math.floor(r()*3),a,300+r()*110,10+r()*7,r);
   for(const [k,a,off,h] of [[4,-37,128,20],[3,-27.6,170,25],[4,-15.5,150,19],[3,-5.2,165,26],[4,5.5,144,20],[3,14.5,186,27],[4,24.5,160,19],[3,34,150,24],[4,43,146,20]]) pifLeaf(T,k,a,off,h,r);
   const glow=makeGlow(); for(const [a,off] of [[-32.5,8],[-10,10],[9,10],[31,9]]) pifLight(a,off,74,glow);
-  pifCan(39.2,17); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5}); fodScoreboard();
+  pifCan(39.2,17); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard();
+  { /* pitcher's rubber (DW 12-22): white, 24 x 6 in, front edge 50 ft from the back point of the plate, 2.5 in proud of the dirt so the batter can see it */ const side=new THREE.MeshLambertMaterial({color:0xeae7df,emissive:0x55534e}), top=new THREE.MeshLambertMaterial({color:0xf4f2ec,emissive:0x5c5c5a});
+    for(const q of [side,top]){ q.transparent=true; q.polygonOffset=true; q.polygonOffsetFactor=-6; q.polygonOffsetUnits=-6; }
+    const r=new THREE.Mesh(new THREE.BoxGeometry(2,0.24,0.5),[side,side,top,side,side,side]); r.renderOrder=6; r.position.copy(W(0,50.25,0.09)); scene.add(r); }
   await pifSigns(); sspChainMat().opacity=0.6; { const post=new THREE.MeshLambertMaterial({color:0x8b9298}), I=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.14,6.2,6),post,61), X=new THREE.Matrix4(); for(let i=0;i<=60;i++){ const a=-45+1.5*i, [x,y]=f65P(a,PIF.R(a)+0.4), p=W(x,y,3.1); I.setMatrixAt(i,X.makeTranslation(p.x,p.y,p.z)); } scene.add(I); }
   cinRails(new THREE.MeshLambertMaterial({color:0x7d858b,emissive:0x16181a}));
   const cm=new THREE.MeshLambertMaterial({map:maiCrowdTex(83,0.86),side:THREE.DoubleSide}); for(const s of [-1,1]) pifStand(s,cm); }
