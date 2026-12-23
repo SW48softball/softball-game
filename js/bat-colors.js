@@ -1,7 +1,7 @@
 /* ==== v518 script 65 (top-level names, not wrapped) ==== */
 /* DW 2026-11-30: bat colours */
 const BAT_COLORS={'As filmed':null,'Black':[22,22,26],'Silver':[188,194,202],'White':[245,245,245],'Red':[205,22,32],'Royal blue':[32,64,205],'Navy':[22,34,90],'Light blue':[95,175,238],'Green':[22,140,60],'Lime':[155,232,40],'Orange':[247,122,22],'Yellow':[252,218,32],'Gold':[208,168,62],'Pink':[242,92,172],'Purple':[112,52,172],'Natural wood':[208,162,108]};
-window.RW_BAT_KEYS=["greg", "guillen", "herren", "valencia", "nevoso"];   /* DW 2026-12-17: Jerry's new swing has no bat mask yet */
+window.RW_BAT_KEYS=["greg", "herren", "valencia", "nevoso"];   /* DW 2026-12-17: Jerry's new swing has no bat mask yet */
 let BATCOL={}; try{ BATCOL=JSON.parse(localStorage.getItem('sbBatColors')||'{}')||{}; }catch(e){}
 /* dawebats 2026-12-22 (DW): Austyn Dawe comes up with a different Anarchy bat each time, every other one showing the SHOCK side, then the DAWE side.
    Yellow (SHOCK) is in his swing sheet; the others are thin bat-only layers (players/rw_dawe_<colour>_bat.js) laid on top once, when his pictures load. */
