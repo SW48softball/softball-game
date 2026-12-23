@@ -1266,12 +1266,16 @@ setTimeout(function(){ try{ const OC=window.OfflineAudioContext||window.webkitOf
   dec(BIGCRACK_SRC,b=>{ if(!__bigBuf) __bigBuf=b; });
   dec(C450_SRC,b=>{ if(!__c450Buf) __c450Buf=b; });
 }catch(e){} },0);   /* after the whole script has run (__audioCtx is declared further down) */
-function playCrackHit(bb){ let carry=0;
+/* ballcrack 2026-12-23 (DW2: "no good crack of the bat sound on long homers"): the big cracks started at 420 and 450 ft with every ball, but the Pro-M (PIF) and Classic-M (Mid America Ballyard, Deaconess, Softball World) hardly ever fly that far, so nobody heard them there. "Long" now fits the ball in play; the Stadium, Hard Core and hotter balls keep DW's 420 / 450. */
+const CRACK_FT={prom:[395,425],weak:[385,415]};
+function crackFt(){ try{ return CRACK_FT[ballKind()]||[420,450]; }catch(e){ return [420,450]; } }
+function playCrackHit(bb){ let carry=0; const LONG=crackFt();
   try{ const F=window.FIELD3D; if(F && F.simulate){ const o={spin:bb.spin||0,cut:bb.cut||0}, gc=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,o), c=gc&&gc.landed?gc.landed.dist:0;
-      if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
+      if(c>=LONG[1]){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
   try{ const F=window.FIELD3D; if(F && F.simulate){ const g=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,{spin:bb.spin||0,cut:bb.cut||0}); carry=g&&g.landed?g.landed.dist:0; } }catch(e){}   /* bigcrack 2026-12-20 (DW2 "the cool crack never happened"): 420+ is measured like the distance the game shows, WITH the hitter's backspin; the no-spin carry almost never reached 420, so the big crack and big cheer had stopped playing */
   window.__lastCarry=carry;
-  if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
+  if(carry>=420 && window.__bigClip) window.__bigRec=true;
+  if(carry>=LONG[0]){ loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
 /* iphonecrack 2026-12-21 (Zurrk/DW: "weird sound on contact" on iPhone, the 420+/450+ cracks were fine): those big cracks play at normal speed; the normal crack was sped up/slowed down with playbackRate, which Safari on iPhone resamples badly. On touch devices the pitch change is now done here in plain JS (smooth interpolation, cached per speed) and the clip plays at normal speed, so it sounds like it does on a computer. */
 let __crackRs={}; function __crackRsReset(){ __crackRs={}; }
