@@ -690,7 +690,7 @@ function drawEvent0() {
     if (fs.__h !== h) { fs.__h = h; fs.innerHTML = h; } $('boardT').style.display = h ? 'none' : '';
     if (h) { const t = $('boardTitle').firstChild; if (t && t.nodeType === 3) t.nodeValue = 'Final standings' + ($('boardTitle').children.length ? ' ' : ''); } }
   { let k = $('ctKey'); if (!k) { k = document.createElement('div'); k.id = 'ctKey'; k.className = 'muted'; k.style.cssText = 'font-size:13px;margin-top:4px'; $('boardT').after(k); }
-    const h = ctKey(ev.status !== 'done' && r >= 0 && rows.some(x => x.alive && x.ct)); if (k.__h !== h) { k.__h = h; k.innerHTML = h; } }   /* ctstar */
+    const h = ctKey(ev.status !== 'done' && r >= 0 && rows.some(x => x.alive && bonOf(x))); if (k.__h !== h) { k.__h = h; k.innerHTML = h; } }   /* ctstar */
   drawBracket(d, st, players, assign, cfg);
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
@@ -1074,9 +1074,14 @@ async function hostAdvance() {
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && !isAny(cf0) && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
   try { await hostAdvance1(); } finally { advancing = false; }
 }
-/* ctstar 2026-12-23 (DW): "an asterisk every time they go over the clock tower so if we are in the lobby, we know". row.ct = how many this turn (js/home-screen.js ctMark, phones too) */
-const CTT = 'Home run over the clock tower', ctS = q => { const n = ((q || {}).ct) | 0; return n > 0 ? '<b class="ctS" title="' + (n === 1 ? CTT : n + ' home runs over the clock tower') + '">' + (n > 5 ? '*×' + n : '*'.repeat(n)) + '</b>' : ''; };
-const ctKey = any => any ? '<b class="ctS">*</b> = ' + CTT.toLowerCase() : '';
+/* bonstar 2026-12-23 (DW): "If bonuses at champ field are turned off it should not show an asterisk. If bonus points are turned on an asterisk for every bonus point."
+   Replaces the clock tower asterisk. A score is 1 a homer, 1 more for a moneyball homer (mb), and the rest is Champ bonus points, so they need no count of their own.
+   Finished events from before Dec 23 can miss phones' moneyballs (mb), so those with a moneyball show none. */
+const bonOf = (q, su) => { const c = cur || {}; su = su || ((c.data || {}).config || {}).setup || {}; if (!q || !su.bonus || su.dist || !/^cs/.test(su.park || '')) return 0;
+  if (su.money && (c.ev || {}).status === 'done' && (c.ev.created || 0) < Date.UTC(2026, 11, 23, 5)) return 0;
+  return Math.max(0, (q.pts | 0) - (q.hr | 0) - (q.mb | 0)); };
+const ctS = (q, su) => { const n = bonOf(q, su); return n > 0 ? '<b class="ctS" title="' + n + ' Champ Stadium bonus point' + (n === 1 ? '' : 's') + '">' + (n > 10 ? '*×' + n : '*'.repeat(n)) + '</b>' : ''; };
+const ctKey = any => any ? '<b class="ctS">*</b> = Champ Stadium bonus point' : '';
 /* one bracket game: hitter u's stars in it (its round's scores; hit-offs keep their own) */
 const ctG = (cp, m, u) => { try { const w = (cp.waves || []).findIndex(a => (a || []).includes(m.id)); return w < 0 ? '' : ctS(((((cur.data || {}).scores || {})[w]) || {})[u]); } catch (e) { return ''; } };
 const PTS = q => q ? (isDistEv() ? hdOf(q) : (q.pts ?? q.hr ?? 0)) : 0;   /* distchal: in a Total Distance event the score is the total feet */
@@ -1442,7 +1447,7 @@ setInterval(() => {
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0;
   if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left, for a rejoin */
-  if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
+  if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { if (row.sw > playing.maxSw || !playing.swAt) playing.swAt = Date.now(); playing.maxSw = row.sw; playing.best = row; }
   { const act = (p.sw | 0) + (p.tkAll | 0); if (act > (playing.actN | 0)) { playing.actN = act; playing.swAt = Date.now(); } }   /* DW 12-20: a take is activity too (no 'swing or forfeit' while he takes pitches) */
@@ -1544,7 +1549,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
   const tie = Q.get('simtie') && (!/[te]/.test(String(p.round)) || (Q.get('simtieall') && (!Q.get('simtielv') || +((/t(\d+)$/.exec(String(p.round)) || [])[1] || 0) < +Q.get('simtielv')))), slow = Q.get('simslow') && Q.get('simslow').split(',').includes(me.name) ? 1600 : 400;   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
-  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? (row.sw % 2 === 0 || p.pitches === 1) : Math.random() < .45) { const ft = tie ? (Q.get('simhl') && row.hr ? 340 + me.name.charCodeAt(0) % 11 : 350) + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); if (Q.get('simct') && ft > 350) row.ct = (row.ct | 0) + 1; }
+  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? (row.sw % 2 === 0 || p.pitches === 1) : Math.random() < .45) { const ft = tie ? (Q.get('simhl') && row.hr ? 340 + me.name.charCodeAt(0) % 11 : 350) + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); if (Q.get('simct') && ft > 350) row.pts += 2; }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
@@ -2241,12 +2246,12 @@ function bracketView(cp, players, assign, curWave, hitting) {
 }
 /* DW 2026-12-17: "in the final standings list everyone and what position they finished" (places from finalPlaces: everyone, shared places for the same round out) */
 function standHtml(d, st, players, assign, noHead) { try { const fin = finalPlaces(d, st), tot = {}, L = eloLive(d, st);
-      for (const [k, R] of Object.entries(d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0, mb: 0, ct: 0 }; t.pts += PTS(x); t.ct += x.ct | 0; t.hr += x.hr | 0; t.mb += x.mb | 0; t.long = Math.max(t.long, x.long | 0); } }
+      for (const [k, R] of Object.entries(d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0, mb: 0 }; t.pts += PTS(x); t.hr += x.hr | 0; t.mb += x.mb | 0; t.long = Math.max(t.long, x.long | 0); } }
       const us = Object.keys(fin).filter(u => u !== CP.BYE && u !== MACU && fin[u]).sort((a, b) => fin[a] - fin[b] || (tot[b] || {}).pts - (tot[a] || {}).pts);
       const cnt = {}; us.forEach(u => cnt[fin[u]] = (cnt[fin[u]] || 0) + 1);
       if (!us.length) return ''; const anyMb = us.some(u => (tot[u] || {}).mb);
       const DST = isDistEv(d); return (noHead ? '' : '<h3 class="cond" style="font-size:21px;margin:0 0 6px">Final standings (' + us.length + ' players)</h3>') + '<table class="stdT" style="margin-bottom:14px"><thead><tr><th>Place</th><th>Player</th><th>Hitter</th><th class="n" title="' + (DST ? 'Total distance from every round' : 'Total points from every round') + '">' + (DST ? 'Total ft' : '<span class="dkW">Total points</span><span class="phW">Pts</span>') + '</th><th class="n">HR</th>' + (anyMb ? '<th class="n" title="Moneyball home runs (worth 2)">$</th>' : '') + '<th class="n"><span class="dkW">Longest</span><span class="phW">Long</span></th>' + (L ? '<th class="n rtC" title="Rating change in this event, and the new rating">Rating</th>' : '') + '</tr></thead><tbody>' +
-        us.map(u => { const t = tot[u] || {}; return '<tr' + (own(u) === me.uid ? ' class="me"' : '') + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (cnt[fin[u]] > 1 ? 'T-' : '') + CP.ordinal(fin[u]) + '</td><td><span class="cu" data-gu="' + esc(u) + '" data-u="' + esc(own(u)) + '" data-n="' + esc((players[u] || {}).name || '') + '">' + esc((players[u] || {}).name || '?') + '</span>' + (L ? '<div class="rtP">' + eloCell(L, u) + '</div>' : '') + '</td><td>' + pl(assign[u]) + '</td><td class="n">' + (DST ? Math.round(t.pts || 0).toLocaleString('en-US') : t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + ctS(t) + '</td>' + (anyMb ? '<td class="n">' + (t.mb ? '<b class="mbD">' + '$'.repeat(Math.min(3, t.mb)) + '</b>' : '') + '</td>' : '') + '<td class="n">' + (t.long ? t.long + ' ft' : '') + '</td>' + (L ? '<td class="n rtC">' + eloCell(L, u) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' + (us.some(u => (tot[u] || {}).ct) ? '<div class="muted" style="font-size:13px;margin:-8px 0 14px">' + ctKey(true) + '</div>' : ''); } catch (e) { return ''; } }
+        us.map(u => { const t = tot[u] || {}; return '<tr' + (own(u) === me.uid ? ' class="me"' : '') + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (cnt[fin[u]] > 1 ? 'T-' : '') + CP.ordinal(fin[u]) + '</td><td><span class="cu" data-gu="' + esc(u) + '" data-u="' + esc(own(u)) + '" data-n="' + esc((players[u] || {}).name || '') + '">' + esc((players[u] || {}).name || '?') + '</span>' + (L ? '<div class="rtP">' + eloCell(L, u) + '</div>' : '') + '</td><td>' + pl(assign[u]) + '</td><td class="n">' + (DST ? Math.round(t.pts || 0).toLocaleString('en-US') : t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + ctS(t) + '</td>' + (anyMb ? '<td class="n">' + (t.mb ? '<b class="mbD">' + '$'.repeat(Math.min(3, t.mb)) + '</b>' : '') + '</td>' : '') + '<td class="n">' + (t.long ? t.long + ' ft' : '') + '</td>' + (L ? '<td class="n rtC">' + eloCell(L, u) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' + (us.some(u => bonOf(tot[u])) ? '<div class="muted" style="font-size:13px;margin:-8px 0 14px">' + ctKey(true) + '</div>' : ''); } catch (e) { return ''; } }
 function compassHtml(d, st, players, assign, cfg) {
   const r = st.round ?? -1;
   if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div><h3 class="cond" style="font-size:19px;margin:10px 0 6px">Bracket</h3>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
@@ -3317,7 +3322,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '180';
+const PTV = '181';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3546,7 +3551,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 479, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 480, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4352,9 +4357,9 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
-    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
+    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
-    (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
+    (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
   return '<div style="display:flex;align-items:center;gap:8px;margin:10px 0 4px"><div style="flex:1;font-weight:700;color:#cfe6ff;font-size:13px" title="Average place in past Daily Challenges (1 = first). Players with ' + DC_AVG_MIN + '+ days.">🎯 Best average finish in the Daily Challenge</div>' +
     (q.length ? '<button id="dcTop" style="flex:none;font-size:12px;padding:3px 9px" title="See the top 100 average finishes in the Daily Challenge">Top 100</button>' : '') + '</div>' +
