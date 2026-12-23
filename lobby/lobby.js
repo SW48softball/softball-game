@@ -12,7 +12,7 @@ var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, pro
 import { OPTS } from './options.js?v=495';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
-import { BATS, HR_RANK } from './bats.js?v=10';
+import { BATS, HR_RANK } from './bats.js?v=11';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -404,7 +404,7 @@ function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEven
 $('haveX').onclick = () => show('mHave', false);
 /* top picks 2026-12-23 (DW): boxes over a hitter list. A tick picks only those hitters; tick two boxes to get both groups (10 lefties + 10 righties). Any other change to the list clears the boxes.
    Counts only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class. The Legends never count (DW 12-23). */
-const TOP_PICKS = [['t20', 'Top 20', 20, ''], ['l10', 'Top 10 lefties', 10, 'L'], ['r10', 'Top 10 righties', 10, 'R']];
+const TOP_PICKS = [['t20', 'Top 20', 20, ''], ['t30', 'Top 30', 30, ''], ['t40', 'Top 40', 40, ''], ['l10', 'Top 10 lefties', 10, 'L'], ['r10', 'Top 10 righties', 10, 'R']];
 function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
     d.innerHTML = '<b style="color:var(--gold)">Quick picks</b>' + TOP_PICKS.map(([k, t, n, h]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="Picks only the ' + n + ' best home run ' + (h === 'L' ? 'lefties' : h === 'R' ? 'righties' : 'hitters') + '. Tick two boxes to get both groups."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
     before.parentNode.insertBefore(d, before); }
