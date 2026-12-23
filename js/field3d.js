@@ -6795,6 +6795,17 @@ function stepFlag(dt,s){
     for(let j=0;j<=NY;j++){ const k=j*(NX+1); p[k*3]=f.hx; p[k*3+1]=f.top-j*f.H/NY; p[k*3+2]=f.hz; }   // hoist stays on the pole
   }
 }
+/* flaghold 2026-12-23 (DW: "you could make the flag not even move unless it changes speed or direction for slow computers and phones"): in Light and Extra Light graphics
+   (every phone) and on a computer that measured slow (window.__flagHold, perfTick in batter-screen.js) the flag hangs still. When the wind settles 1 mph or 10 degrees away from
+   the wind it was hung for, the cloth is worked out again a little at a time between pitches, then shown once. */
+function flagHold(){ return LITE || !!window.__flagHold; }
+function flagShow(){ const a=flag.mesh.geometry.attributes.position; a.array.set(flag.pos); a.needsUpdate=true; flag.mesh.geometry.computeVertexNormals(); if(FEED) FEED.due=true; }
+function holdFlag(){ const step=()=>{ flag.ts=(flag.ts||0)+(1/120)*FLAG_SPEED.v; stepFlag(1/120,flag.ts); };
+  let h=flag.held; if(!h){ h=flag.held={mph:WIND.mph, dir:WIND.dir, n:0}; if(LITE) for(let i=0;i<240;i++) step(); flagShow(); return; }
+  if(window.__pitchAir || ACTIVE || flight) return;   // nothing extra during a pitch or a hit
+  const off=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+  if(Math.abs(WIND.tMph-WIND.mph)<0.3 && off(WIND.tDir,WIND.dir)<3 && (Math.abs(WIND.mph-h.mph)>=1 || (WIND.mph>=1 && off(WIND.dir,h.dir)>=10))){ h.mph=WIND.mph; h.dir=WIND.dir; h.n=240; }
+  if(h.n>0){ for(let i=0;i<3 && h.n>0;i++,h.n--) step(); if(!h.n) flagShow(); } }
 function updateFlag(now,dt){
   if(!flag) return;   /* liteflag 2026-12-14: wind runs in Light graphics too */
   const s=now/1000;
@@ -6810,7 +6821,7 @@ function updateFlag(now,dt){
   const k=1-Math.exp(-dt*(WIND.mode&&WIND.mode!=='random'?1.5:0.4)); WIND.mph+=(WIND.tMph-WIND.mph)*k; WIND.dir+=(WIND.tDir-WIND.dir)*k;
   // DW (smoothness): the cloth runs in real time (120 steps a second, at most 3 a frame); the speed slider speeds up the gusts and ripples
   // instead of running the whole cloth 5x over, which was eating most of every frame.
-  if(LITE){ if(!flag.liteSet){ flag.liteSet=true; for(let i=0;i<240;i++){ flag.ts=(flag.ts||0)+(1/120)*FLAG_SPEED.v; stepFlag(1/120,flag.ts); } flag.mesh.geometry.attributes.position.array.set(flag.pos); flag.mesh.geometry.attributes.position.needsUpdate=true; flag.mesh.geometry.computeVertexNormals(); } return; }   /* liteflag 2026-12-14: hung once, then still */
+  if(flagHold()){ holdFlag(); return; }
   flag.ts=(flag.ts||0)+Math.min(dt,0.05)*FLAG_SPEED.v; flag.acc+=Math.min(dt,0.05); let nst=0; const mx=dt>0.04?1:3; while(flag.acc>=1/120 && nst<mx){ stepFlag(1/120,flag.ts); flag.acc-=1/120; nst++; } if(nst>=mx) flag.acc=Math.min(flag.acc,1/120);   /* DW 2026-11-19: full-quality cloth again, 120 steps a second, up to 3 a frame */   /* 60 Hz cloth, never more than 2 steps a frame (1 after a slow frame) so a slow frame can't snowball */
   flag.mesh.geometry.attributes.position.array.set(flag.pos); flag.mesh.geometry.attributes.position.needsUpdate=true; flag.mesh.geometry.computeVertexNormals();
 }
@@ -6989,6 +7000,8 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
 /* Flag feed (DW: the flag should wave on the batter screen too). The batter screen's park is a still picture, so this renders just the
    flag's corner of it, live, from the batter-screen camera into a small canvas the batter screen draws over its picture. */
 let FEED=null, ACTIVE=false;
+/* flaghold: a flag that hangs still is drawn once for each new hang, plus every 3 seconds in the first minute (its picture can load late) */
+function feedDue(){ const t=performance.now(); if(!FEED.due && (window.__pitchAir || t-FEED.t0>60000 || t-FEED.tr<3000)) return false; FEED.due=false; FEED.tr=t; return true; }
 function setActive(on){ ACTIVE=!!on; }
 function setFlagFeed(o){ try{
   if(!o || !flag){ FEED=null; window.__flagFeed=null; return; }
@@ -7003,7 +7016,8 @@ function setFlagFeed(o){ try{
   cam.layers.set(1); flag.mesh.layers.enable(1); camera.layers.enable(1); scene.traverse(o2=>{ if(o2.isLight) o2.layers.enable(1); });
   const r=(FEED&&FEED.r) || new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r.setClearColor(0x000000,0); r.outputColorSpace=renderer.outputColorSpace; r.setPixelRatio(o.fpr||1); r.setSize(x1-x0,y1-y0,false);
   cam.setViewOffset(o.w,o.h,x0,y0,x1-x0,y1-y0);
-  FEED={r,cam,n:0}; window.__flagFeed={ver:0, canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0, W:o.w, H:o.h};
+  if(!r.__fh){ r.__fh=1; r.domElement.addEventListener('webglcontextrestored',()=>{ if(FEED) FEED.due=true; }); }
+  FEED={r,cam,n:0,due:true,t0:performance.now(),tr:0}; window.__flagFeed={ver:0, canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0, W:o.w, H:o.h};
 }catch(e){ FEED=null; window.__flagFeed=null; } }
 let TRAIL_ON=false;   /* DW: default off */ function setTrail(on){ TRAIL_ON=!!on; if(trail) trail.visible=TRAIL_ON; }
 function trailPush(v){ if(!TRAIL_ON) return; trailPts.push(v.x,v.y,v.z); if(trailPts.length>90*3) trailPts.splice(0,3);
@@ -7503,7 +7517,7 @@ function frameBody(now){
   if(!EMBED || ACTIVE) renderer.render(scene,camera);
   try{ slideRec(); }catch(e){}
   if(EMBED && ACTIVE) copyBoardRight();   // DW (smoothness): inside the sandbox the park only draws while a hit is on screen
-  if(FEED && !ACTIVE && (FEED.n=(FEED.n+1)%3)===0){ const bg=scene.background; scene.background=null; try{ FEED.r.render(scene,FEED.cam); const fc=FEED.r.domElement; fc.__fv=(fc.__fv|0)+1; }catch(e){} scene.background=bg; }   // 30 fps is plenty for a flag   /* flagfv 2026-12-23: where the flag is painted into the batter picture (PIF, Polo, Mid America...), it is sent to the graphics card only when it was redrawn, not on every frame */
+  if(FEED && !ACTIVE && (flagHold() ? feedDue() : (FEED.n=(FEED.n+1)%3)===0)){ const bg=scene.background; scene.background=null; try{ FEED.r.render(scene,FEED.cam); const fc=FEED.r.domElement; fc.__fv=(fc.__fv|0)+1; }catch(e){} scene.background=bg; }   // 30 fps is plenty for a flag   /* flagfv 2026-12-23: where the flag is painted into the batter picture (PIF, Polo, Mid America...), it is sent to the graphics card only when it was redrawn, not on every frame */
   requestAnimationFrame(frame);
 }
 // DW's camera controls: height, distance behind home, lens (auto-fit the foul poles or a set width), aim, and "keep poles straight"
