@@ -66,7 +66,14 @@
       const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name, ...(swList() ? { sl: swList() } : {}) })).catch(() => { }) : Promise.resolve();
       save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back('', 'notLive'), 3500); }); });
     /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
-    if (T && T.eid && !T.mac) { try { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid); M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(n => { if (!n.val()) return; M.onDisconnect(pr).remove(); return M.set(pr, { name: n.val(), t: M.serverTimestamp(), ev: T.eid, h: 't' }); }).catch(e => console.warn('phpres', e)); } catch (e) { } }
+    /* stayhere 2026-12-23 (mbaker84: "I will be in the middle of a game ... and it will say I left"): that was written once. The lobby page he came from drops off
+       a little later, or his signal blips, and the database then removes the same line; nothing put it back, so the host forfeited a phone hitter who was still
+       swinging. Now it goes back whenever it is missing. */
+    if (T && T.eid && !T.mac) { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid);
+      const here = nm => { M.onDisconnect(pr).remove().catch(() => { }); return M.set(pr, { name: nm, t: M.serverTimestamp(), ev: T.eid, h: 't' }).catch(e => console.warn('phpres', e)); };
+      const start = n => M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(x => { const nm = x.val(); if (!nm) return; let t = 0; here(nm);
+        M.onValue(pr, s => { clearTimeout(t); if (!s.exists() && !closing) t = setTimeout(() => here(nm), 500); }); }).catch(e => { console.warn('phpres', e); if (n < 5) setTimeout(() => start(n + 1), 3000); });
+      start(0); }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   /* swinglog 2026-12-21 (DW): the nightly 9 PM Official keeps every swing; sent once with the finished score (see lobby.js swList) */
