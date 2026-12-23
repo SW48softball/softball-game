@@ -458,7 +458,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Jeremy Fry",
 "Jerry Williams",
 "Josh Miron",
-"Justin Mucciarelli",
 "Kyle Center",
 "Kyle Harmon",
 "Kyle Johnson",
