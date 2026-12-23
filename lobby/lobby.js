@@ -415,7 +415,7 @@ $('newEv').onclick = (clk) => {
     if (raw === 'timed' && $('cTurn') && !/^t/.test($('cTurn').value)) { $('cTurn').value = 't180'; $('cTurn').onchange && $('cTurn').onchange(); }
     if (raw === 'cls' && $('cCls') && !$('cCls').value) { $('cCls').value = 'Major'; $('cCls').onchange && $('cCls').onchange(); }
     if (raw === 'dist') { $('cPitches').value = '10'; if ($('cTurn') && $('cTurn').value !== 'p') { $('cTurn').value = 'p'; $('cTurn').onchange && $('cTurn').onchange(); } $('cMac').checked = false; $('cMac').onchange && $('cMac').onchange(); }   /* distchal: always 10 pitches, one round */
-    fmtPrev = raw; const f = fmtV(); show('cCutRow', f === 'rounds' && raw !== 'dist'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[raw] || FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
+    fmtPrev = raw; const f = fmtV(); show('cCutRow', f === 'rounds' && raw !== 'dist'); if ($('hrCutNote')) show('hrCutNote', f === 'rounds' && raw !== 'dist'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[raw] || FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = hpVal(LS('sbLobbyHitPick')); pureForm(); $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; } { let cs = null; try { cs = JSON.parse(LS('sbLobbyCuts') || 'null'); } catch (e) { } if (!Array.isArray(cs)) { const c2 = parseInt(LS('sbLobbyCut2')) || 4, cf = parseInt(LS('sbLobbyCutF')) || 2; cs = [c2, cf]; } roundsSet(cs, LS('sbLobbyCutPct') === '1'); }
   $('cFmt').onchange(); $('cMac').onchange();
   $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = me.name + (k === 'bp' ? "'s Batting Practice" : k === 'psb' ? "'s Pitching Sandbox" : "'s Derby"); }; $('cKind').onchange();
@@ -578,7 +578,7 @@ function rulesHtml(cfg, ev, sos) {
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL, turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter')) + [(cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
-    ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) ? 'Rounds: the field is cut in half each round until a final 4 (with 4 or fewer, a final 2)' :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
+    ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) && !cfg.cutPct ? 'Rounds: the field is cut in half each round until a final 4 (with 4 or fewer, a final 2)' :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
     !isBr(cfg.fmt) && cfg.cutPct ? 'Rounds: 20% of the hitters are out after round 1, 35% after round 2, then 50% each round until 6 or fewer are left for the final' :
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
@@ -2016,7 +2016,7 @@ function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; $('board').closest('table').after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
   if (isBr(cfg.fmt) || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); requestAnimationFrame(bkLines); return; }
-  if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds') ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
+  if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds' && !cfg.cutPct) ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
@@ -3449,7 +3449,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 443, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 444, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3991,7 +3991,7 @@ function hrLeft(t) { const ms = Math.max(0, t - hrNow()), m = Math.floor(ms / 60
 function hrSub(e) { return 'Starts ' + hrClock(e.startAt) + ' (in <b data-hrt="' + (e.startAt | 0) + '">' + hrLeft(e.startAt) + '</b>) · needs ' + hrCfg().minN + ' players'; }
 function hrFmtTxt(s) { const o = [...($('cFmt') || { options: [] }).options].find(x => x.value === s.fmt); return o ? o.textContent.replace(/\s*\(.*$/, '') : s.fmt || ''; }
 function hrWindTxt(st) { st = st || {}; if (st.wind === 'rand') return 'random wind'; if (st.wind === 'city') return 'real weather'; return windShort(st); }
-function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === (st.ball || BDEF(st.park))) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? (s.hourly !== false ? ' (half the hitters cut each round, final 4)' : ' (' + ((s.cuts || []).length + 1) + ' rounds)') : ''), (st.timed ? Math.round(st.timed / 60) + '-min clock' : st.outs ? st.outs + ' outs' : (s.pitches || 8) + ' pitches'), st.cls ? st.cls + ' only' : '', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
+function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === (st.ball || BDEF(st.park))) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? (s.cutPct ? ' (20%, 35%, then 50% out each round)' : s.hourly !== false ? ' (half the hitters cut each round, final 4)' : ' (' + ((s.cuts || []).length + 1) + ' rounds)') : ''), (st.timed ? Math.round(st.timed / 60) + '-min clock' : st.outs ? st.outs + ' outs' : (s.pitches || 8) + ' pitches'), st.cls ? st.cls + ' only' : '', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
 /* subscribe once signed in */
 setInterval(() => { if (HR.sub || !me || !me.uid) return; HR.sub = true;
   onValue(ref(db, 'hourly'), s => { HR.v = s.val() || null; try { if (!cur) drawLobby(); } catch (e) { } if ($('mHourly') && !$('mHourly').classList.contains('hide') && !HR.editing) hrPage(); }, () => { HR.sub = false; }); }, 1500);
@@ -4014,9 +4014,9 @@ async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if
   if (!(await get(ref(db, 'events/' + p.eid)).catch(() => null))?.exists()) { toast('Could not open the hourly derby (the new database rules may not be published yet).'); if (b) b.disabled = false; return; }
   tryJoin(p.eid); }
 async function hrCreate(p) { const s = p.slot, c = hrCfg(), setup = JSON.parse(JSON.stringify(s.setup || {})); windRandom(setup);
-  const cuts = Array.isArray(s.cuts) ? s.cuts : [];
+  const pct = (s.fmt === 'rounds' && s.cutPct) || null, cuts = !pct && Array.isArray(s.cuts) ? s.cuts : [];   /* DW 12-23: "By percent" hours (planFor works the cuts out at the start) */
   await set(ref(db, 'events/' + p.eid), { name: p.name, host: me.uid, by: me.uid, hostName: me.name, hasPw: false, created: serverTimestamp(), status: 'open', kind: 'derby', hourly: true, startAt: p.t, ...(c.off ? { official: true } : {}) });
-  await set(ref(db, 'eventData/' + p.eid + '/config'), { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true });
+  await set(ref(db, 'eventData/' + p.eid + '/config'), { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, cutPct: pct, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true });
   await set(ref(db, 'eventData/' + p.eid + '/hb'), serverTimestamp()).catch(() => { }); }
 function hrHalves(n) { if (n <= 4) return [2]; const c = []; let k = Math.ceil(n / 2); while (k >= 8) { c.push(k); k = Math.ceil(k / 2); } c.push(4); return c; }   /* 74 -> 37, 19, 10, final 4; 20 -> 10, final 4; 5-15 -> final 4; 4 or fewer -> final 2 */
 /* the host's lobby (from any screen): on the hour start it, or close it when too few joined. Players take over a gone host before the start. */
@@ -4029,8 +4029,8 @@ __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrC
           await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 Only ' + n + ' joined (' + (c.minN | 0 || 4) + ' needed), so this hourly derby was skipped. See you at the top of the next hour!', at: serverTimestamp() }).catch(() => { }); continue; }
         if (!cur || cur.eid !== eid) { if (playing && !playing.practice) continue; if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
         const d = cur.data || {}; if (((d.state || {}).round ?? -1) >= 0) continue;
-        /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 */
-        if ((d.config || {}).fmt === 'rounds' && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
+        /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 (not the By percent ones) */
+        if ((d.config || {}).fmt === 'rounds' && !d.config.cutPct && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
           await update(ref(db, 'eventData/' + eid + '/config'), { cuts, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0 }); continue; }
         const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled);
         if (b) { if (!HR.said[eid]) { HR.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '⏰ It\'s ' + hrClock(e.startAt).replace(' Eastern', '') + ': ' + n + ' players are in, the derby starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
@@ -4066,7 +4066,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
   const balls = OPTS.balls.map(([v, t]) => [v, BSHORT(t)]);
   const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
-  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy' && !FMT_ALIAS[o.value]).map(o => [o.value, o.value === 'rounds' ? 'Rounds (half cut, final 4)' : o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]);
+  const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy' && !FMT_ALIAS[o.value]).flatMap(o => o.value === 'rounds' ? [['rounds', 'Rounds (half cut, final 4)'], ['rpct', 'By percent (20/35/50% out)']] : [[o.value, o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]]);   /* DW 12-23: rpct = rounds + cutPct */
   const pits = [4, 5, 8, 10, 12, 15, 20].map(v => [v, v + ' pitches']).concat([['o10', '10 Outs'], ['t120', '2-min clock'], ['t180', '3-min clock'], ['t240', '4-min clock'], ['t300', '5-min clock']]), mphs = [5, 10, 15, 20].map(v => [v, v + ' mph']);
   const wOf = st => st.wind === 'rand' ? 'rand' : (!st.dir || st.dir === 'calm' || !st.mph) ? 'calm' : st.dir;
   const sel = (k, h, list, v, w, tip) => '<select data-k="' + k + '" data-h="' + h + '" style="width:' + w + 'px;padding:4px 6px;font-size:13px" title="' + tip + '">' + O(list, v) + '</select>';
@@ -4076,7 +4076,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
       '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:210px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
       '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls, st.ball || BDEF(st.park), 190, 'Ball') + '</td>' +
       '<td>' + (DOME(st.park) ? '<span class="muted" title="Dome: no wind, 72°F / 50%">🏟 Dome, no wind</span>' : sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed'))) + '</td>' +
-      '<td>' + sel('fmt', h, fmts, r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, st.timed ? 't' + st.timed : st.outs ? 'o' + st.outs : r.pitches || 8, 112, 'Each turn: pitches, 10 Outs or a Timed clock') + '</td>' +
+      '<td>' + sel('fmt', h, fmts, r.fmt === 'rounds' && r.cutPct ? 'rpct' : r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, st.timed ? 't' + st.timed : st.outs ? 'o' + st.outs : r.pitches || 8, 112, 'Each turn: pitches, 10 Outs or a Timed clock') + '</td>' +
       '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
   m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
     '<div class="muted" style="margin:4px 0 8px;font-size:13px">One line for each hour (Eastern). Tick the hours that run, type the name and pick the rules. Sign-ups open before the hour, the derby starts on the hour by itself, and it is skipped if too few join. Changes save as you make them.' + (c.rot === false ? '' : ' <span style="color:var(--gold)">Shown: the order from 1 AM ' + hrDayTxt(hrNextTop()) + ' to the next 12 AM. After each midnight hourly every setup moves 4 spots later (9 PM skipped); an edit moves with its setup.</span>') + '</div>' +
@@ -4100,7 +4100,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
     else if (k === 'ball') st.ball = x.value;
     else if (k === 'wind') { if (x.value === 'rand') { st.wind = 'rand'; } else if (x.value === 'calm') { st.wind = 'pick'; st.dir = 'calm'; st.mph = 0; st.chg = 0; } else { st.wind = 'pick'; st.dir = x.value; if (!st.mph) st.mph = 10; } }
     else if (k === 'mph') st.mph = +x.value;
-    else if (k === 'fmt') { r.fmt = x.value; if (x.value === 'compass' && !r.size) r.size = 8; if (x.value === 'rounds' && !(r.cuts || []).length) r.cuts = [4, 2]; }
+    else if (k === 'fmt') { r.fmt = x.value === 'rpct' ? 'rounds' : x.value; if (x.value === 'rpct') r.cutPct = true; else delete r.cutPct; if (x.value === 'compass' && !r.size) r.size = 8; if (r.fmt === 'rounds' && !(r.cuts || []).length) r.cuts = [4, 2]; }
     else if (k === 'pitches') { const v = x.value, su = { ...(r.setup || {}) }; delete su.outs; delete su.timed; if (/^o/.test(v)) su.outs = +v.slice(1); else if (/^t/.test(v)) su.timed = +v.slice(1); else r.pitches = +v; if (su.outs || su.timed) { su.money = false; su.extra = false; } if (su.timed) su.bonus = false; r.setup = su; }   /* formats 2026-12-20 */
     redraw(); });
   m.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => hrSlotEdit(W, +b.dataset.ed));
@@ -4110,7 +4110,7 @@ let hrSlotId = null, hrSlotW = null;
 const HR_HIDE = ['cLgRow', 'cPwOn', 'cAuto', 'cPlay', 'cMac'];
 function hrSlotUI(on) { $('mCreate').classList.toggle('hrSlot', !!on);   /* DW 12-20: the round count and cut boxes are not used by hourly derbies (they halve to a final 4), so hide them */
   if (!document.getElementById('hrSlotCss')) { const cs = document.createElement('style'); cs.id = 'hrSlotCss'; cs.textContent = '#mCreate.hrSlot #cCutRow{display:none!important}#mCreate:not(.hrSlot) #hrCutNote{display:none}'; document.head.appendChild(cs); }
-  if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.textContent = 'Round by Round (hourly): cuts the hitters in half each round down to a final of 4, set by how many join. No round or cut numbers to pick.'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
+  if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.innerHTML = '<label for="hrCutSel">Round by Round cuts (set by how many join)</label><select id="hrCutSel"><option value="half">Half out each round, final 4</option><option value="pct">By percent: 20%, 35%, then 50% out (final 6 or fewer)</option></select>'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
   if ($('cMacRow')) $('cMacRow').classList.add('hide'); if (!on) { hrSlotId = null; $('cName').maxLength = 40; } }
 function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourly', false);
   $('newEv').onclick(); hrSlotUI(true); hrSlotId = i; hrSlotW = W; $('cName').maxLength = 30;
@@ -4119,14 +4119,14 @@ function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourl
   document.querySelectorAll('.cH').forEach(x => x.checked = (s.hitters || []).includes(x.value)); poSync();
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   put('cFmt', s.fmt); put('cSize', s.size || 8); put('cPitches', s.pitches || 8); put('cPer', 1); $('cHitPick').value = hpVal(s.hitPick); pureForm(true);
-  { const cs = Array.isArray(s.cuts) && s.cuts.length ? s.cuts : [4, 2]; roundsSet(cs); } $('cFmt').onchange();
+  { const cs = Array.isArray(s.cuts) && s.cuts.length ? s.cuts : [4, 2]; roundsSet(cs); } if ($('hrCutSel')) $('hrCutSel').value = s.cutPct ? 'pct' : 'half'; $('cFmt').onchange();
   const keep = LS('sbLobbySetup2'); LS('sbLobbySetup2', JSON.stringify(s.setup || {})); fillSetup(); LS('sbLobbySetup2', keep); put('cPitches', s.pitches || 8);
   $('cErr').textContent = 'Shown in the lobby as "OFFICIAL: ' + (s.name || '') + '".'; }
 async function hrSlotSave(name, hitters, pitches, setup) {
   if (!name) { $('cErr').textContent = 'Give the slot a name.'; return; } if (badWords(name)) { $('cErr').textContent = 'Please keep rude words out of the name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {};
-  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), hitPick: $('cHitPick').value };
+  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), cutPct: fmtV() === 'rounds' && $('hrCutSel') && $('hrCutSel').value === 'pct' ? true : null, hitPick: $('cHitPick').value };
   hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
 ['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
 
