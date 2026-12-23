@@ -221,7 +221,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .bk .cols{display:flex;gap:34px;overflow-x:auto;align-items:stretch;position:relative}
 .bk .cols>svg.bkSvg{position:absolute;left:0;top:0;pointer-events:none;z-index:0}.bk .cols>svg.bkSvg path{stroke:#6f8fd6;stroke-width:2;fill:none}.bk .col{z-index:1}.bkR{color:#9fb3d9;font-size:11px}
 /* DW 2026-12-17: chat column on the left, narrow live scores */
-@media (min-width:821px){#vEvent .grid{grid-template-columns:340px 1fr}#vEvent .grid>.card:nth-child(2){order:-1}}
+#vEvent .grid>.card{min-width:0}@media (min-width:821px){#vEvent.wrap{max-width:1760px}#vEvent .grid{grid-template-columns:340px minmax(0,1fr)}#vEvent .grid>.card:nth-child(2){order:-1}}
 #vEvent #board{}#vEvent .grid>.card:first-child>table{max-width:720px}
 .bk .gm.bye{border-style:dashed;opacity:.85}
 .bk .col{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:160px;flex:1 1 0;position:relative;padding-top:20px}
@@ -251,7 +251,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .offRem{margin:6px 0;padding:5px 8px;border:1px solid #ffd13a;border-radius:6px;background:rgba(255,209,58,.12);color:#ffe27a;font-size:13px}
 .wnF{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wnF .fLink{width:150px;font-size:11px;line-height:1.25;cursor:zoom-in;text-decoration:none}.wnF img{width:150px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ffd13a;display:block;margin-bottom:2px}
 /* mbcol 2026-12-20 (DW): moneyball $ column */
-#boardT.noMb .mbC{display:none}#boardT.noRt .rtC{display:none}.rtP{display:none}@media (max-width:700px){.rtC{display:none}.rtP{display:block}}
+@media (max-width:1100px){.stdT th,.stdT td{padding-left:5px;padding-right:5px}}#boardT.noMb .mbC{display:none}#boardT.noRt .rtC{display:none}.rtP{display:none}@media (max-width:700px){.rtC{display:none}.rtP{display:block}#boardT th,#boardT td,.stdT th,.stdT td{padding:6px 3px;font-size:13px}#boardT th,.stdT th{font-size:10.5px;letter-spacing:0}.stdT .rtP{white-space:nowrap}.dkW{display:none}.phW{display:inline!important}#vEvent.wrap{padding:14px 6px 40px}#vEvent .grid>.card{padding:12px 8px}}.phW{display:none}
 .mbD{color:#3ddc6b;font-weight:800;letter-spacing:1px}
 #mMods .card>h3{border-top:2px solid #2f4a85;padding-top:12px;margin-top:16px!important}   /* DW 12-20: "put a line between each section of the moderators page" */
 </style>
@@ -360,7 +360,7 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div id="liveBox" class="hide"></div>
       <div id="champBox"></div>
       <div id="bdHead" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="cond" style="font-size:22px" id="boardTitle">Hitters</h2><span id="rndTop" class="hide" style="font-size:18px;font-weight:800;color:#f5c84b;background:#2a2410;border:2px solid #f5c84b;border-radius:8px;padding:3px 10px;margin-left:auto" title="The round ends by itself when this reaches 0:00"></span></div>   <!-- DW 12-20: round timer by the scores, next to the round title and SOF -->
-      <table id="boardT" class="noRt"><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n">Points</th><th class="n" title="Home runs">HR</th><th class="n mbC" title="Moneyball home run (worth 2)">$</th><th class="n">Long</th><th class="n">Pitches</th><th class="n rtC" title="Rating change in this event so far, and the new rating. It moves when a round or a bracket game is decided.">Rating</th></tr></thead><tbody id="board"></tbody></table>
+      <table id="boardT" class="noRt"><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n"><span class="dkW">Points</span><span class="phW">Pts</span></th><th class="n" title="Home runs">HR</th><th class="n mbC" title="Moneyball home run (worth 2)">$</th><th class="n">Long</th><th class="n"><span class="dkW">Pitches</span><span class="phW">Pit</span></th><th class="n rtC" title="Rating change in this event so far, and the new rating. It moves when a round or a bracket game is decided.">Rating</th></tr></thead><tbody id="board"></tbody></table>
       <div id="hostBar" class="hide" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <button id="hAssign">Pick random hitters</button><button id="hDraft" title="A random draft order; each player picks his hitter(s) from your list">Draft hitters</button><button id="hEdit" title="Change the event before it starts: format, rounds, cut-offs, hitters, name, password">Edit event / format</button>
         <button class="go" id="hStart">Start round 1</button>
