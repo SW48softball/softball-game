@@ -450,6 +450,7 @@ $('cGo').onclick = async () => {
   if (DST) { setup.dist = 1; delete setup.outs; delete setup.timed; setup.money = false; setup.extra = false; setup.bonus = false; }   /* distchal 2026-12-21 */   /* DW 2026-12-17: temperature + humidity for the event */
   if (DOME(setup.park)) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 });   /* DW 12-20: domes */
   if (hrSlotId != null) return hrSlotSave(name, hitters, pitches, setup);   /* DW 12-20: hourly derby slot, not an event */
+  if (nsOn()) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0 });   /* newswing: no wind for now */
   windRandom(setup);
   const mine = $('cHitPick').value === 'mine' && pureOK();
   LS('sbLobbySetup2', JSON.stringify(setup));
@@ -533,7 +534,7 @@ async function openEvent(eid, isNew) {
   watch(ref(db, 'events'), s => { lobbyEvents = s.val() || {}; drawEvOn(); });
   /* DW 12-20 (MSGASports: "practice is very smooth but live is very choppy"): in a busy event every hitter's score lands here twice a second, and
      unpacking the whole event each time ran on the same thread as the game. While I'm hitting it is unpacked at most once a second. */
-  let evSnap = null, evSnapT = 0; const evApply = s => { if (!cur || cur.eid !== eid) return; cur.data = expand(s.val() || {}); evDraw(); maybePlay(); };
+  let evSnap = null, evSnapT = 0; const evApply = s => { if (!cur || cur.eid !== eid) return; cur.data = expand(s.val() || {}); { const c = cur.data.config; if (c && c.setup) c.setup = nsEv(cur.data, cur.ev) ? nsCalm(c.setup) : { ...c.setup, __o: 1 }; } evDraw(); maybePlay(); };
   watch(ref(db, 'eventData/' + eid), s => { if (!cur) return; if (playing && !SIM && !peeking && !playing.practice) { evSnap = s; if (!evSnapT) evSnapT = setTimeout(() => { evSnapT = 0; const x = evSnap; evSnap = null; if (x) evApply(x); }, 1000); return; } evApply(s); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
 /* DW 2026-12-16 (first live event "slow and jittery"): the lobby and the game share one browser thread, and the hidden event page was
@@ -1095,10 +1096,10 @@ async function hostAdvance1() {
     if (isBr(cfg.fmt)) {
       let cp = preCpOk(d) ? st.preCp : makeCp(us, cfg.fmt);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
-      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', t: serverTimestamp() }) });
+      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, t: serverTimestamp() }) });
     } else {
       const plan = planFor(cfg, us.length);
-      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', t: serverTimestamp() } });
+      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', nsw: nsOn() ? 1 : 0, t: serverTimestamp() } });
     }
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
     return;
@@ -1235,7 +1236,7 @@ function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Obje
   const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
-const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbSet', 'sbDbDist', 'sbPureEv'];
+const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbSet', 'sbDbDist', 'sbPureEv', 'sbNewSw'];
 let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
@@ -1862,9 +1863,9 @@ function fillSetup() {
   $('cMph').oninput(); $('cChg').oninput(); $('cTemp').oninput(); $('cHum').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { } try { wxPark(sv.temp == null); } catch (e) { }
 }
 function parkName(st) { try { return ((OPTS.parks.find(x => x[0] === (st || {}).park) || [])[1] || (st || {}).park || '').replace(/\s*\(LF.*$/, ''); } catch (e) { return ''; } }
-function windShort(st) { st = st || {}; if (st.wind === 'city') return 'real weather'; if (st.dir === 'calm' || !st.mph) return 'no wind'; return st.mph + ' mph ' + String((OPTS.wind.find(x => x[0] === st.dir) || [])[1] || st.dir).toLowerCase(); }
+function windShort(st) { st = st || {}; if (!st.__o && nsOn()) return 'no wind'; if (st.wind === 'city') return 'real weather'; if (st.dir === 'calm' || !st.mph) return 'no wind'; return st.mph + ' mph ' + String((OPTS.wind.find(x => x[0] === st.dir) || [])[1] || st.dir).toLowerCase(); }
 function setupText(st, fmtL, tiesL, turnL) {
-  if (!st) return fmtL ? fmtL + '<br>' : '';
+  if (!st) return fmtL ? fmtL + '<br>' : ''; if (!st.__o && nsOn()) st = nsCalm(st);
   const nm = (list, v) => ((list.find(x => x[0] === v) || [])[1] || v), park = nm(OPTS.parks, st.park).replace(/\s*\(LF.*$/, '');
   const ball = BSHORT(nm(OPTS.balls, ballOf(st)));
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
@@ -1911,8 +1912,13 @@ function pitchSet(round, slot, pitches, done) {
   const all = Array.from({ length: n }, (_, i) => 1 + dcHash(k + 'p' + i) % 2000000000), out = [];
   for (let b = 0; b < n; b += B) { const a = all.slice(b, b + B); if (long || !b) { const R = dcRng(dcHash(k + slot + '|' + b)); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } } out.push(...a); }
   LS('sbDbSet', JSON.stringify(out.slice(done | 0))); }
-function applySetup(st, round) {
+/* newswing 2026-12-23 (DW): from NS_T on, derbies use the new swing (js/new-swing.js) with no wind. An event that started before then finishes with "The Original Swing" (state.nsw = 0), and so does that day's Daily Challenge. */
+const NS_T = Date.UTC(2026, 11, 23, 21, 30), nsOn = () => hrNow() >= NS_T;
+const nsCalm = st => { const o = Object.assign({}, st, { wind: 'pick', dir: 'calm', mph: 0, chg: 0 }); delete o.shift; delete o.rand; return o; };
+function nsEv(d, ev) { const s = (d && d.state) || {}; if (s.nsw != null) return !!s.nsw; if ((s.round ?? -1) < 0) return nsOn(); return Math.max(+((ev || {}).created) || 0, +((ev || {}).startAt) || 0) >= NS_T; }
+function applySetup(st, round, ns) {
   if (!st) return;
+  if (ns == null) ns = !!(cur && nsEv(cur.data, cur.ev)); if (ns) st = nsCalm(st); LS('sbNewSw', ns && !st.pure ? '1' : null);
   if (st.shift && st.wind !== 'city' && (parseInt(round) || 0) >= st.shift.round) st = Object.assign({}, st, { dir: st.shift.dir, mph: st.shift.mph });
   LS('sbPark', (st.park && !OFFP(st.park)) ? st.park : 'cs3');
   LS('sbBall', st.ball ? ballOf(st) : null);
@@ -2530,7 +2536,7 @@ $('prGo').onclick = async () => { if (playing) return; const pure = pureOn(); if
   LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', wd); LS('sbPracMph', String(mph)); LS('sbPracBall', $('prBall').value); LS('sbPracPit', $('prPit').value); LS('sbPracType', ty); LS('sbPracN', $('prN').value); LS('sbPracReal', solo && !pure && $('prPitch').value === 'real' ? '1' : '0'); LS('sbPracFakes', solo && !pure && $('prFakes').checked ? '1' : '0'); LS('sbPracPure', pure ? '1' : '0'); if (pure) LS('sbMyHitter', JSON.stringify({ ...myHitter(), uid: me.uid })); if (!solo) LS('sbPracHitters', JSON.stringify(many));
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   const rnd = wd === 'random', keys = Object.keys(WDIRS);
-  applySetup({ park: $('prPark').value, ball: $('prBall').value, pitcher: $('prPit').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : wd, mph: rnd ? rndMph() : wd === 'calm' ? 0 : mph, chg: 0, ann: 'brodie', music: false, crowd: true, same: true });
+  applySetup({ park: $('prPark').value, ball: $('prBall').value, pitcher: $('prPit').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : wd, mph: rnd ? rndMph() : wd === 'calm' ? 0 : mph, chg: 0, ann: 'brodie', music: false, crowd: true, same: true }, null, nsOn() && !pure);
   const pureN = pure && pureNm(me.name);
   const list = pure ? [pureN] : solo ? [h] : many.slice().sort(() => Math.random() - 0.5), N = solo ? 999 : (parseInt($('prN').value) || 8);
   if (!solo) LS('sbDbFmt', ty);
@@ -3492,7 +3498,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 469, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 470, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3765,7 +3771,7 @@ function brPlay0(key) { return new Promise(res => { let done = false; const fin 
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
 function brJoinWarn(eid, st) { if (!st) return; const bl = ballOf(st);
   if (hotBall(st)) brSay('lg_hotball_' + bl, 'hotb_' + eid);
-  if (st.wind !== 'city' && st.dir && st.dir !== 'calm' && (+st.mph || 0) > 5 && !DOME(st.park)) brSay('lg_wind_' + st.dir, 'hotw_' + eid); }
+  if (!nsOn() && st.wind !== 'city' && st.dir && st.dir !== 'calm' && (+st.mph || 0) > 5 && !DOME(st.park)) brSay('lg_wind_' + st.dir, 'hotw_' + eid); }
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
 let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you', 'lg_swing_ff'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
 async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k)); if (!BRL.q.length) break; const k = BRL.q.shift(); if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
@@ -4065,7 +4071,7 @@ function hrClock(t) { try { return new Date(t).toLocaleTimeString('en-US', { tim
 function hrLeft(t) { const ms = Math.max(0, t - hrNow()), m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return m + ':' + String(s).padStart(2, '0'); }
 function hrSub(e) { return 'Starts ' + hrClock(e.startAt) + ' (in <b data-hrt="' + (+e.startAt || 0) + '">' + hrLeft(e.startAt) + '</b>) · needs ' + hrCfg().minN + ' players'; }
 function hrFmtTxt(s) { const o = [...($('cFmt') || { options: [] }).options].find(x => x.value === s.fmt); return o ? o.textContent.replace(/\s*\(.*$/, '') : s.fmt || ''; }
-function hrWindTxt(st) { st = st || {}; if (st.wind === 'rand') return 'random wind'; if (st.wind === 'city') return 'real weather'; return windShort(st); }
+function hrWindTxt(st) { st = st || {}; if (hrNextTop() >= NS_T) return 'no wind'; if (st.wind === 'rand') return 'random wind'; if (st.wind === 'city') return 'real weather'; return windShort(st); }
 function hrSummary(s) { const st = s.setup || {}; return [parkName(st), BSHORT(((OPTS.balls.find(x => x[0] === ballOf(st)) || [])[1]) || ''), hrWindTxt(st), hrFmtTxt(s) + (s.fmt === 'compass' ? ' ' + (s.size || 8) : s.fmt === 'rounds' ? (s.cutPct ? ' (20%, 35%, then 50% out each round)' : s.hourly !== false ? ' (half the hitters cut each round, final 4)' : ' (' + ((s.cuts || []).length + 1) + ' rounds)') : ''), (st.timed ? Math.round(st.timed / 60) + '-min clock' : st.outs ? st.outs + ' outs' : (s.pitches || 8) + ' pitches'), st.cls ? st.cls + ' only' : '', (s.hitters || []).length + ' hitters'].filter(Boolean).join(' · '); }
 /* subscribe once signed in */
 setInterval(() => { if (HR.sub || !me || !me.uid) return; HR.sub = true;
@@ -4088,7 +4094,7 @@ async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if
   try { if (!lobbyEvents[p.eid] && !(await get(ref(db, 'events/' + p.eid))).exists()) await hrCreate(p); } catch (e) { console.warn('hourly create', e && e.message); }
   if (!(await get(ref(db, 'events/' + p.eid)).catch(() => null))?.exists()) { toast('Could not open the hourly derby (the new database rules may not be published yet).'); if (b) b.disabled = false; return; }
   tryJoin(p.eid); }
-async function hrCreate(p) { const s = p.slot, c = hrCfg(), setup = JSON.parse(JSON.stringify(s.setup || {})); windRandom(setup);
+async function hrCreate(p) { const s = p.slot, c = hrCfg(); let setup = JSON.parse(JSON.stringify(s.setup || {})); if (p.t >= NS_T) setup = nsCalm(setup); windRandom(setup);
   const pct = (s.fmt === 'rounds' && s.cutPct) || null, cuts = !pct && Array.isArray(s.cuts) ? s.cuts : [];   /* DW 12-23: "By percent" hours (planFor works the cuts out at the start) */
   await set(ref(db, 'events/' + p.eid), { name: p.name, host: me.uid, by: me.uid, hostName: me.name, hasPw: false, created: serverTimestamp(), status: 'open', kind: 'derby', hourly: true, startAt: p.t, ...(c.off ? { official: true } : {}) });
   await set(ref(db, 'eventData/' + p.eid + '/config'), { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, cutPct: pct, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true });
@@ -4263,6 +4269,7 @@ function dcPlan(day) { day = day || dcDay(); let rows = []; try { rows = hrRows(
   if (DOME(su.park)) Object.assign(su, { wind: 'pick', dir: 'calm', mph: 0, temp: 72, hum: 50 });
   su.seed = 1 + dcHash('seed' + day) % 2000000000; su.money = false; su.extra = false;
   const pool = (x.hitters || []).filter(n => !PRAC_ONLY.has(n)), hitter = pool.length ? pool[Math.floor(R() * pool.length)] : 'Ryan Harvey';
+  if (String(day) >= '20261224') Object.assign(su, nsCalm(su)); else su.__o = 1;   /* newswing: the Dec 23 challenge stays as it started for everyone */
   return { day, setup: su, hitter, pitches: 2 * ((x.pitches | 0) || 8) }; }
 async function dcLoad(force) { const day = dcDay(); if (!force && DC.day === day && Date.now() - DC.at < 60e3) return; if (DC.busy || !me || !me.uid) return; DC.busy = true;
   try { const v = (await get(ref(db, 'daily/' + day))).val() || {}; DC.rows = v; DC.day = day; DC.at = Date.now(); } catch (e) { DC.rows = DC.rows || {}; }
@@ -4307,7 +4314,7 @@ async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave w
   { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = fresh ? null : tgPrev(k, P.hitter); if (tg) delete tg.p.ord;   /* dcreset 2026-12-23: no record = a new shot (or DW reset it): don't bring back the old shot's pitches from this browser */   /* turnguard: a reload during the first pitch doesn't give it back */
     LS('sbTurnG', null); LS('sbTurnC', tg ? JSON.stringify({ k, p: tg.p }) : null); LS('sbTurnB', JSON.stringify({ k, b: null, n: P.pitches })); }
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
-  applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }); LS('sbDbDist', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
+  applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }, null, String(P.day) >= '20261224'); LS('sbDbDist', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([P.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   /* DW 12-20: Brodie explains the Daily Challenge when you get in it. PCs: said while the game loads (it never holds the first pitch).
      Phones leave this page for the game, so the line is said first (at most 11 s), then the game opens. */
@@ -4437,4 +4444,31 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
       try { new ResizeObserver(() => chatStick(el)).observe(el); } catch (e) { } }); };
   wire(); setTimeout(wire, 1500);
   setInterval(() => { ['chat', 'lChat'].forEach(id => { const el = document.getElementById(id); if (el && el.__stick && el.clientHeight > 0 && el.scrollHeight - el.scrollTop - el.clientHeight > 2) chatStick(el); }); }, 400);
+})();
+
+/* ---------- newswing 2026-12-23 (DW): the banner about the new swing. Once per person, from NS_T on (local flag + users/<uid>/timing/nsSeen); a thin line at the top says it is coming before that. ---------- */
+(function () {
+  const css = document.createElement('style'); css.textContent = '#nsBan{position:fixed;inset:0;z-index:10000;background:rgba(4,9,15,.82);display:flex;align-items:center;justify-content:center;padding:12px}#nsBan>div{width:min(680px,100%);max-height:96vh;overflow:auto;background:linear-gradient(180deg,#14304d,#0c1826);border:3px solid #ffd13a;border-radius:14px;padding:16px 22px 18px;color:#fff;font-size:18px;line-height:1.38;box-shadow:0 12px 50px #000}#nsBan h2{margin:0 0 8px;color:#ffd13a;font-size:clamp(23px,4.6vw,34px);line-height:1.08;text-align:center}#nsBan p{margin:8px 0}#nsBan .k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#nsBan .k div{background:#0a1420;border:1px solid #3b5f86;border-radius:9px;padding:8px 6px;text-align:center;line-height:1.2}#nsBan .k b{display:block;color:#6dff8a;font-size:20px}#nsBan button{display:block;margin:14px auto 0;font-size:20px;padding:11px 28px}@media(max-height:480px){#nsBan>div{font-size:14.5px;padding:8px 16px 10px;line-height:1.25}#nsBan h2{font-size:20px;margin-bottom:4px}#nsBan p{margin:4px 0}#nsBan .k{margin:5px 0}#nsBan .k div{padding:4px}#nsBan .k b{font-size:16px}#nsBan button{margin-top:6px;font-size:16px;padding:7px 22px}}#nsSoon{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:90;max-width:94vw;background:#14304d;color:#fff;border:2px solid #ffd13a;border-radius:9px;padding:6px 16px;font-weight:700;font-size:15px;text-align:center}'; document.head.appendChild(css);
+  let known = null, asked = '', el = null;
+  const free = () => !!(me && me.uid && me.name) && !playing && !hrPrac && $('play').classList.contains('hide');
+  function done() { LS('sbNsSeen', '1'); known = true; if (el) { el.remove(); el = null; } try { set(ref(db, 'users/' + me.uid + '/timing/nsSeen'), Date.now()).catch(() => { }); } catch (e) { } }
+  function draw() { el = document.createElement('div'); el.id = 'nsBan'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div><h2>⚾ THE NEW SWING IS HERE</h2><p>Home runs now depend on two things: <b>swinging on time</b> and <b>picking the right swing for the pitch</b>.</p>' +
+      '<div class="k"><div>Inside strike<b>Pull Power (7)</b></div><div>Middle strike<b>Middle Power (8)</b></div><div>Outside strike<b>Push Power (9)</b></div></div>' +
+      '<p><b>PERFECT SWING:</b> the right swing within 5 ms of perfect timing always goes out when there is no wind.</p>' +
+      '<p><b>Tip:</b> save your two takes for the tougher pitches: outside strikes (harder to time), flat strikes (harder to lift) and very high strikes.</p>' +
+      '<p><b>No wind</b> for a while, so we can see how the new swing plays. An event that started before 4:30 PM Eastern finishes with the original swing.</p>' +
+      '<p>Questions? Ask in the lobby chat.</p><button class="go" id="nsOk">Yes, I understand</button></div>';
+    document.body.appendChild(el); $('nsOk').onclick = done; try { $('nsOk').focus(); } catch (e) { } }
+  async function tick() {
+    const soon = $('nsSoon'), wantSoon = !nsOn() && free() && !cur;
+    if (wantSoon && !soon) { const b = document.createElement('div'); b.id = 'nsSoon'; b.textContent = '⚾ The swing changes today at 4:30 PM Eastern: swing on time AND go with the pitch. No wind for a while.'; document.body.appendChild(b); } else if (!wantSoon && soon) soon.remove();
+    if (!nsOn() || known) return; if (!free()) { if (el) { el.remove(); el = null; } return; } if (el) return;
+    if (LS('sbNsSeen') === '1') { known = true; return; }
+    if (asked !== me.uid) { const u = me.uid; let v = null; try { v = (await get(ref(db, 'users/' + u + '/timing/nsSeen'))).val(); } catch (e) { } asked = u; if (v) { LS('sbNsSeen', '1'); known = true; return; } if (!free() || el) return; }
+    draw(); }
+  setInterval(() => { tick().catch(() => { }); }, 1000);
+  /* the wind boxes are locked on "no wind" while it is off (not for the hourly slots, which are kept for later) */
+  setInterval(() => { if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev], ['prWind', 'calm', true]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
+      if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
 })();
