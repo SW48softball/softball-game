@@ -327,6 +327,9 @@ function placeFielders(){ const ff=window.__fielderFeed; if(!NIGHT || !ff || !ff
 function placeFlag(){ const ff=window.__flagFeed, el=ff&&ff.canvas;
   if(FLAG_STILL){ ctx.drawImage(FLAG_STILL.c, FLAG_STILL.x, FLAG_STILL.y, FLAG_STILL.w, FLAG_STILL.h); return; }
   if(!NIGHT || !ff){ if(placeFlag.el) placeFlag.el.style.display='none'; return; }
+  /* flagball 2026-12-23 (OGHoSquad: "Pitched balls disappear behind flag" at PIF): the live flag's own canvas lies over this picture, so it hid the ball, the bat and the pitcher. A flag in the middle,
+     where the pitch travels, is painted into the picture here instead, before any of them are drawn; flags off to the side keep the overlay */
+  { const k=1920/ff.W; if(ff.x*k<1240 && (ff.x+ff.w)*k>680){ if(placeFlag.el){ placeFlag.el.remove(); placeFlag.el=null; } try{ ctx.drawImage(el, ff.x*k, ff.y*k, ff.w*k, ff.h*k); }catch(e){} return; } }
   const cv=$('cv');
   if(el.parentNode!==$('stage')){ el.className='flagfeed'; $('stage').insertBefore(el, $('field3d')); if(placeFlag.el && placeFlag.el!==el) placeFlag.el.remove(); }
   placeFlag.el=el; el.style.display='';
