@@ -313,7 +313,7 @@ function bpRecord(res,bb){ const c=bpCallOf(res), q=BP.st; if(!q) return; const 
 function bpTick(){ if(!BP.on||!BP.st) return; window.__autoDef=true; AUTOPITCH=false;
   if(ball && ball!==BP.cur && !ball.done){ BP.cur=ball; BP.strike=null; }
   if(BP.cur && BP.strike===null && ball===BP.cur && pendingResult && pendingResult.flight===ball.flight) BP.strike=!!(pendingResult.result||{}).isStrike;
-  const busy=!PB.ok || S.pitchInFlight || S.playing || ball || window.__playLive || document.hidden || document.querySelector('.intro,.playball,#teamPick,header.open,#recView') || window.__paused || window.__pbWarm || ($('boxWrap') && !$('boxWrap').hidden);
+  const busy=!PB.ok || batMissing() || S.pitchInFlight || S.playing || ball || window.__playLive || document.hidden || document.querySelector('.intro,.playball,#teamPick,header.open,#recView') || window.__paused || window.__pbWarm || ($('boxWrap') && !$('boxWrap').hidden);
   if(busy){ BP.idle=0; return; }
   if(LINEUP.length!==1 || (curBatter()||{}).name!==BP.st.name){ BP.setup=false; window.__bpSetup(); return; }   /* DW 2026-11-23: a game lineup showed up in BP: put the BP hitter back */
   { const tb=$('teamBox'); if(tb && tb.style.display!=='none') tb.style.display='none'; }
