@@ -98,6 +98,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Billy Pearson",
 "Marcus Celestine"
 ]
+],
+[
+"Envy AA",
+[
+"Chris Seise"
+]
 ]
 ],
 "parks": [
@@ -296,6 +302,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "osc",
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
+],
+[
+"pif",
+"PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"
 ],
 [
 "pif2",

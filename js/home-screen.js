@@ -189,9 +189,9 @@ if(DB.on||window.__bpOn) (function resSetup(){ const fr=$('field3d'), sr=fr&&fr.
     const end=()=>{ if(!dr) return; dr=null; LS(K,JSON.stringify([parseFloat(rs.style.left)/innerWidth, parseFloat(rs.style.top)/innerHeight])); };
     rs.addEventListener('pointerup',end); rs.addEventListener('pointercancel',end); rs.addEventListener('dblclick',()=>{ LS(K,null); put(); }); addEventListener('resize',put); put(); } })();
 /* the L-screen on the pitching view: same spot as in the park (6 ft in front of the rubber, arm side open) */
-window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7, P=(x,y)=>pj(window.__pitLefty?-x:x,y,Z), s=P(xu,0).s;
+window.__drawLS=function(g,pj){ const Z=44, x0=0.0, xu=5.35, x1=7.0, hl=3.5, H=7, P=(x,y)=>pj((window.__pitLefty?-x:x)+(window.__pitDX||0),y,Z), s=P(xu,0).s;
   const out=[[x0,0],[x1,0],[x1,hl],[xu,hl],[xu,H],[x0,H]].map(([x,y])=>P(x,y)), path=()=>{ g.beginPath(); out.forEach((q,k)=>k?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)); g.closePath(); };
-  const P3=(x,y,z)=>pj(window.__pitLefty?-x:x,y,z), tub=(a,b,w,col)=>{ g.strokeStyle=col; g.lineWidth=Math.max(1,s*w); g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); };
+  const P3=(x,y,z)=>pj((window.__pitLefty?-x:x)+(window.__pitDX||0),y,z), tub=(a,b,w,col)=>{ g.strokeStyle=col; g.lineWidth=Math.max(1,s*w); g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); };
   g.save(); g.lineCap='round';   /* DW 2026-12-05: real stand legs */
   { const a=P3(x0-0.5,0,Z-1.4), b=P3(x1+0.5,0,Z+3.0); g.fillStyle='rgba(0,0,0,.22)'; g.beginPath(); g.ellipse((a.x+b.x)/2,(a.y+b.y)/2+s*0.03,Math.abs(b.x-a.x)/2,Math.max(2,s*0.18),0,0,7); g.fill(); }
   tub(P3(x0,0.08,Z+2.4),P3(x1,0.08,Z+2.4),0.12,'#8e161b');
@@ -234,7 +234,9 @@ if(DB.on){ const _kr=knuckleRate; knuckleRate=function(){ return (DB.on&&!window
     }catch(e){} return r; }; resolvePitch.__mix=1; });
   /* derby contact + home run try boost: see fold2 batted ball */
   const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && window.__tmOut) window.__tmOut(!!(res && res.hr)); }catch(e){} try{ if(DB.on && DB.st && !DB.st.over && res && res.hr){ const q=DB.st.list.find(x=>x.name===(curBatter()||{}).name); if(q){ q.hr=(q.hr|0)+1;
-      setTimeout(()=>{ try{ const m=/HOME RUN[^0-9]*(\d{3}) ft/i.exec($('log').textContent||''); if(m){ const ft=+m[1]; q.hd=(q.hd|0)+ft; q.long=Math.max(q.long|0,ft); } dbSave(); dbHud(); }catch(e){} },300); } } }catch(e){}
+      /* lastfeet 2026-12-23 (Twilliams): the feet used to be added 0.3 s after the home run. On the last pitch the lobby had already saved the finished score, so that homer counted 0 ft. Now both are added together. */
+      const add=ft=>{ if(ft>0){ q.hd=(q.hd|0)+ft; q.long=Math.max(q.long|0,ft); } }, ft0=Math.round(+res.dist||0); add(ft0);
+      setTimeout(()=>{ try{ if(!(ft0>0)){ const m=/HOME RUN[^0-9]*(\d{3}) ft/i.exec($('log').textContent||''); if(m) add(+m[1]); } dbSave(); dbHud(); }catch(e){} },300); } } }catch(e){}
     return _ar.apply(this,arguments); };   /* the home run goes to the hitter who hit it */
   /* derby swing mark: see fold2 swing key */
   /* the batter stays in the box: no outs, no runners, no next hitter until his pitches are used */
@@ -583,7 +585,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
     else if(e.key==='Escape' && document.getElementById('keyGuide')){ toggle(false); e.stopImmediatePropagation(); } },true);
   window.__keyGuide=toggle; })();
 /* ball_choice_2026-11-24 */
-window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
+window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ o.hidden=o.disabled=!!(window.ballOK&&!ballOK(o.value,pk));   /* softballs 2026-12-23 (DW): no Launch 650 or Evil ball on softball fields */ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
 (function(){ const sortSel=sel=>{ if(!sel||sel.__sorted) return; const v=sel.value; [...sel.options].sort((a,b)=>a.textContent.localeCompare(b.textContent,undefined,{sensitivity:'base'})).forEach(o=>sel.appendChild(o)); sel.value=v; sel.__sorted=1; };
   sortSel(document.getElementById('selPark'));
   let n=0; (function fs(){ try{ const f=document.getElementById('field3d'), r=f&&f.shadowRoot; const sp=r&&r.getElementById('selPark'); if(sp) sortSel(sp); else if(n++<40) setTimeout(fs,500); }catch(e){} })();
