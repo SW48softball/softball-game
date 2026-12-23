@@ -13,6 +13,10 @@
    +'#phHud{flex-direction:column;align-items:flex-end;gap:5px}#phHud .phRow{display:flex;gap:8px;align-items:center}'
    +'html.phoneUI #phHud #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
    +'html.phoneUI #phHud #windChip .warr{margin-right:3px}'
+   /* lessinfo 2026-12-23 (DW: "give less info on a phone since there is less room"): the wind line is only the wind; while the field shows a hit, the wind line, Pause and the
+      last hit leave the picture, so only the ms box, the feet and the score are left */
+   +'html.phoneUI #phHud #windChip .wx{display:none}html.phoneUI #phHud #windChip{width:auto;min-width:0}'
+   +'html.phoneUI.phField #phHud #windChip, html.phoneUI.phField #phPause, html.phoneUI.phField #lastHit{display:none!important}'
    +'html.phoneUI #btnFieldView{display:none!important}'   /* nofv 2026-12-21 (DW): no Field view button on phones, to save space (hits still switch to the field by themselves) */
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
@@ -81,7 +85,7 @@
       n.textContent='NEW: check out the new swing pad drop-down in Menu \u2192 Graphics \u2192 Swing keys'; ld.appendChild(n); } }catch(e){}
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
-    hud.innerHTML='<div class="phRow"><div class="b" id="phPts">POINTS<i>0</i></div><div class="b" id="phLeft">PITCHES LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game">&#10074;&#10074; PAUSE</button></div>';
+    hud.innerHTML='<div class="phRow"><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
     document.body.appendChild(hud);
     /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
@@ -103,7 +107,7 @@
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
          10 Outs = outs used, endless Hit Now = pitches so far, everything else = pitches left */
-      var lab='PITCHES LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
+      var lab='LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
         if(d.over){ lab='FINAL'; left=''; }
         else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
         else if(ous && !p.lim){ lab='OUTS'; left=Math.min(ous,Math.max(0,(p.sw|0)-(p.hr|0)))+' of '+ous; }
@@ -111,7 +115,7 @@
       var pz=!!window.__paused, k=pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;
       hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
-      var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074; PAUSE'; }catch(e){} }
+      var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074;'; pb.setAttribute('aria-label',pz?'Resume':'Pause'); }catch(e){} }
   /* phfield 2026-12-19 (DW): while the field screen shows a hit, phones hide the SWING keypad, put the ms box in the bottom left and
      the live feet counter right under it. Back on the batter screen only the keypad returns (derby-tools skips the ms box re-show on phones). */
   var fOn=false, fSave={};

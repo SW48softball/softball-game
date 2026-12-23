@@ -1386,7 +1386,7 @@ function finishPlay(res, bb){
     if(!shown || rule) ANN.say(annHit(res,bb,field), true); else S._foulOut=false; } curBatterPrev=null;
   { const el=$('lastHit'), what = res.hrOut?'Home run for out (over the limit)':res.hr?(res.eyeHit?'HR off the eye':'Home run'):res.outAt1st?'Out at 1st':res.safeAt1st?'Single':res.caught?'Caught, out':res.foul?'Foul ball':res.grd?'Ground-rule double':res.hr?(res.eyeHit?'HR off the eye':'Home run'):res.wall?(res.wallBounce?'Off the wall (bounce)':'Off the wall'):'In play';
     const call = PITCH_CALL && pendingResult&&pendingResult.result ? (pendingResult.result.isStrike?'Pitch was a strike':'Pitch was a ball') : '';   // DW: what it would have been if he'd let it go
-    el.textContent = `Last hit: ${res.foul?'':res.dist+' ft · '}${what} · ${bb.swing||'Line drive'}${call?' · '+call:''}`; el.hidden=false; if(window.__windFit) window.__windFit(); }
+    el.textContent = `Last hit: ${res.foul?'':res.dist+' ft · '}${what} · ${bb.swing||'Line drive'}${call?' · '+call:''}`; if(document.documentElement.classList.contains('phoneUI')) el.textContent=(res.foul?'':res.dist+' ft · ')+what;   /* lessinfo 2026-12-23 (DW): phones show only how far and what it was */ el.hidden=false; if(window.__windFit) window.__windFit(); }
   renderCount(); updateStats();
 }
 
@@ -3775,7 +3775,7 @@ function onLanded(){
     log(`${fakeTxt}Aimed <b>${aimedLabel}</b>${result.gotAway?` (got away: came in ${result.gotAway.includes('zone')?result.gotAway:'like a '+result.gotAway})`:''}: apex ${flight.H.toFixed(1)} ft${result.peakHeight>10?' (over 10 ft)':result.peakHeight<STRIKE_MIN_APEX_FT?` (under ${STRIKE_MIN_APEX_FT} ft)`:''}, ${depthDesc}, ${Math.abs(result.offsetIn).toFixed(1)} in ${side}, ${flight.mph.toFixed(0)} mph out of the hand, ${flight.T.toFixed(2)} s in the air. <b>${verdict}</b>.`);
   }
   const vd=$('verdict'); vd.textContent=verdict; vd.className='verdict show '+(result.isStrike?'s':'b');
-  $('hudPitch').innerHTML=`${result.knuckle?'Knuckle':'Spinner'} · ${zoneLabel(S.target)} · apex <b>${flight.H.toFixed(1)} ft</b> · ${flight.mph.toFixed(0)} mph`;
+  $('hudPitch').innerHTML=document.documentElement.classList.contains('phoneUI')?`${result.knuckle?'Knuckle':'Spinner'} · <b>${flight.H.toFixed(1)} ft</b>`:`${result.knuckle?'Knuckle':'Spinner'} · ${zoneLabel(S.target)} · apex <b>${flight.H.toFixed(1)} ft</b> · ${flight.mph.toFixed(0)} mph`;   /* lessinfo 2026-12-23 */
   S.pitchInFlight=false; S.totalPitches++; if(result.isStrike) S.strikeCount++;
   S.landingSpots.push({X:flight.L.X, Z:flight.L.Z, strike:result.isStrike, time:performance.now()});
   updateStats();
