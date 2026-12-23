@@ -17,7 +17,7 @@
   function read(){ var g=pick(), now=clock(); if(!g){ if(tm){ clearInterval(tm); tm=0; } prev=[]; wait=true; hideBox(); return; }
     if(!tm) tm=setInterval(read,4);
     var b=g.buttons.map(isOn), p0=prev; prev=b; var ts=g.timestamp, at=(ts>tPrev && ts<=now)?ts:now; tPrev=now;
-    var a=g.axes||[], P={b:b,ax:a[0]||0,ay:a[1]||0,rx:a[2]||0,ry:a[3]||0,at:at,down:function(i){ return b[i]&&!p0[i]; }};
+    var a=g.axes||[], P={b:b,ax:a[0]||0,ay:a[1]||0,rx:a[2]||0,ry:a[3]||0,std:g.mapping==='standard',at:at,down:function(i){ return b[i]&&!p0[i]; }};
     var o=own(); if(!o){ wait=true; hideBox(); return; }
     if(wait){ if(b.some(Boolean)) return; wait=false; }
     try{ if(nav(P)) return; }catch(e){ console.warn('padnav',e); }
@@ -88,15 +88,23 @@
   function sections(L,d){ var S=[], k=[]; L.forEach(function(e){ var c=e.closest('.card,.kgSec,.mgrp,.row,header,.top')||document.body, big=e.closest('.lbL,.lbMid,.lbR')||c, i=S.indexOf(big); if(i<0){ S.push(big); k.push(e); } }); if(k.length<2) return;
     var i=-1; S.forEach(function(s,j){ if(s!==document.body&&s.contains(cur)) i=j; }); set(k[(i+d+k.length)%k.length]); }
   function scroll(root,v,dt){ var p=cur&&cur.isConnected?cur:root; for(;p&&p!==document.documentElement&&p!==document.body;p=p.parentElement) if(p.scrollHeight>p.clientHeight+4&&/auto|scroll/.test(getComputedStyle(p).overflowY)){ p.scrollTop+=v*dt*1.3; return; } (document.scrollingElement||document.documentElement).scrollTop+=v*dt*1.3; }
+  /* padstuck 2026-12-23 (DW: "every page he goes to the event and the lobby auto scrolls down"): a worn stick, or a wheel / pedal / throttle that rests
+     at one end, reads as a stick held down, and the pages scrolled by themselves. In menus a stick now counts only after it has been seen near the middle,
+     and stops counting after 6 s held one way until it goes back to the middle. The right stick scrolls only on a standard controller (on others that number can be a trigger). */
+  var SK={};
+  function live(k,v,min,now){ var s=SK[k]||(SK[k]={ok:false,t:0,d:0}), m=Math.abs(v), d=v<0?-1:1; if(m<0.3) s.ok=true; if(m<min){ s.t=0; return 0; } if(!s.ok) return 0;
+    if(!s.t||s.d!==d){ s.t=now; s.d=d; } if(now-s.t>6000){ s.ok=false; s.t=0; return 0; } return v; }
+  addEventListener('gamepadconnected',function(){ SK={}; });
   var tN=0;
-  function nav(P){ var B=P.b, up=B[12]||P.ay<-0.55, dn=B[13]||P.ay>0.55, lf=B[14]||P.ax<-0.55, rt=B[15]||P.ax>0.55, now=clock(), dt=Math.min(50,now-tN); tN=now;
-    var any=up||dn||lf||rt||B.some(Boolean)||Math.abs(P.ry)>0.25;
+  function nav(P){ var B=P.b, now=clock(), ax=live('x',P.ax,0.55,now), ay=live('y',P.ay,0.55,now), ry=P.std?live('r',P.ry,0.4,now):0;
+    var up=B[12]||ay<0, dn=B[13]||ay>0, lf=B[14]||ax<0, rt=B[15]||ax>0, dt=Math.min(50,now-tN); tN=now;
+    var any=up||dn||lf||rt||B.some(Boolean)||!!ry;
     if(!LOBBY){ var fast=window.__paused||document.querySelector('header.open')||now-(nav.t||0)>100; if(fast){ nav.t=now; nav.root=gameRoot(); } if(!nav.root){ if(nav.was){ nav.was=0; hideBox(); if(any){ wait=true; return true; } } return false; } nav.was=1; }
     if(!any){ rep={}; return true; }
     var root=LOBBY?lobbyRoot():nav.root;
     if(P.down(9)&&!LOBBY&&!root.matches('#phGate,#teamPick')){ if(root.matches('header')){ back(root); return true; } if(window.__setPaused){ window.__setPaused(!window.__paused); wait=true; } return true; }
     if(LOBBY&&P.down(9)){ var pk=document.getElementById('peekBack'); if(seen(pk)){ pk.click(); wait=true; return true; } }
-    if(Math.abs(P.ry)>0.25) scroll(root,P.ry,dt);
+    if(ry) scroll(root,ry,dt);
     var dir=up?'u':dn?'d':lf?'l':rt?'r':'', go=false; if(dir){ if(rep.d!==dir){ rep={d:dir,t:now+380}; go=true; } else if(now>=rep.t){ rep.t=now+110; go=true; } } else rep={};
     var act=go||P.down(0)||P.down(1)||P.down(4)||P.down(5)||P.down(9)||P.down(8); if(!act) return true;
     if(P.down(8)&&!LOBBY){ back(root); wait=true; return true; }
