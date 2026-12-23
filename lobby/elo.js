@@ -1,12 +1,13 @@
 /* DW 2026-12-22: the rating math (DW2's idea, DW approved). Used by eloSave in lobby.js; nothing here touches the page or the database.
    Round by Round: every round is ONE result. Whoever moves on beat the players who went out; where you placed inside a round does not matter.
      Each pair (one in, one out) counts 2 / (players in the round), so what one group gains the other loses, and a harder cut is worth more.
-     Only in the final round do the places count: each pair counts 1 / (finalists - 1), so the final is worth one win or loss too.
+     Only in the final round do the places count: each pair counts 0.5 / (finalists - 1), so the final is worth half a win or loss (DW 2026-12-23: 4th of 4 gave back
+     nearly all he had earned). An event with one round only has nothing before its final, so there it counts in full.
    Brackets: every game is one normal chess result against the hitter you faced. Round robin: every game too, at half K.
    K = 40 for a player's first 10 rated events, then 24. The 9 PM Official = 1.5 x K. Past events are never worked out again. */
 export const ELO0 = 1500;
 export const eloK = n => (n | 0) < 10 ? 40 : 24;
-export const NINE_K = 1.5, RR_K = 0.5;
+export const NINE_K = 1.5, RR_K = 0.5, FIN_K = 0.5;
 
 /* the nightly 9 PM Official: official, not an hourly one, made between 8 and 9:59 PM Eastern (the same test as the Championship qualifier list) */
 export function isNine(ev) {
@@ -34,7 +35,8 @@ export function eloPairs(st, own, ok, place) {
     for (const a of adv) for (const b of gone) add(a, b, 2 / all.length);
   }
   const fin = inR(last).filter(u => place[u] != null).sort((a, b) => place[a] - place[b]);
-  for (let i = 0; i < fin.length; i++) for (let j = i + 1; j < fin.length; j++) add(fin[i], fin[j], 1 / (fin.length - 1));
+  const fw = (last > 0 ? FIN_K : 1) / (fin.length - 1);
+  for (let i = 0; i < fin.length; i++) for (let j = i + 1; j < fin.length; j++) add(fin[i], fin[j], fw);
   return out;
 }
 
