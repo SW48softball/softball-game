@@ -9,10 +9,10 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=494';
+import { OPTS } from './options.js?v=495';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
-import { BATS, HR_RANK } from './bats.js?v=9';
+import { BATS, HR_RANK } from './bats.js?v=10';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -27,7 +27,7 @@ const TEAMS = OPTS.teams;
 /* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
 const PRAC_ONLY = new Set(((OPTS.teams || []).find(([t]) => t === 'Creator Team') || [0, []])[1]);
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Orlando Olivera': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -2698,7 +2698,7 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
-import { SK } from './stance_keys.js?v=15';
+import { SK } from './stance_keys.js?v=16';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
@@ -3525,6 +3525,7 @@ async function whatsNew(force) { if (playing) return;
     '<div><b>New field:</b> <b>PIF Night</b> in Sherbrooke (327-344-360-344-336), in real 3D with its own banners. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
     '<li><b>New hitter and new team:</b> Orlando Olivera #9 is the first I-57 Roofing player, with his own swing and his light blue DeMarini El Mero Mero.</li>' +
     '<li><b>New hitter:</b> Jason Martel #17 joins Envy AA, with his own swing and his green and red DeMarini Kingpin.</li>' +
     '<li><b>New hitter and new team:</b> Chris Seise #6 is the first Envy AA player, with his own swing and his black and gold Boombah Pure Rook.</li>' +
