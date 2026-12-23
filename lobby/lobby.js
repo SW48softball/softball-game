@@ -646,7 +646,7 @@ function drawEvent0() {
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
     const tiePend = between && tieNext(d, st);   /* DW 12-17: it said Crown the champion with a hit-off still to come */
-    $('hStart').textContent = r < 0 ? 'Start round 1' : between && tiePend ? '⚔ Tied: start the hit-off' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : 'Start ' + roundName(plan, r + 1) + ' (top ' + ((plan[r + 1] | 0) || '?') + ' move on)')   /* DW 12-21: "Make the cut" read as if the host made it */ : 'Start';
+    $('hStart').textContent = r < 0 ? 'Start round 1' : between && tiePend ? '⚔ Tied: start the hit-off' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : startTxt(plan, r + 1))   /* DW 12-21: "Make the cut" read as if the host made it */ : 'Start';
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
     $('hStart').disabled = r < 0 ? (nE < needN || (selfPick && Object.keys(players).some(u => !assign[u]))) : false;   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
@@ -3165,6 +3165,8 @@ window.__lbKey = () => (playing && !playing.practice ? playing.key : null);
 setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
    knows one hitter, so the lobby hands it the line as window.__lbAdv (phones: ?adv=), same shape as the game's __dbAdv: {txt, say}. */
+/* DW 12-22 (9 PM Official: "always one banner behind"): the start button said how many hit IN the next round, not how many move on FROM it */
+function startTxt(plan, r) { const n = plan[r] | 0, a = advTxt(r); if (r === plan.length - 1) return 'Start the final round' + (n > 1 ? ' (' + n + ' hitters)' : ''); return 'Start ' + roundName(plan, r) + (a ? ' (' + a.txt[0].toLowerCase() + a.txt.slice(1) + ')' : ''); }
 function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
   if (st.cp) return { txt: 'Winner of each matchup moves on', say: 'In this derby, the winner of each matchup moves on.' };
   const pl = st.plan || [], r = rr != null ? rr : st.round | 0; if (!(r < pl.length - 1)) return null;   /* fix 12-18: the turn's own round (a turn can open before the board moves to it) */ const n = pl[r + 1] | 0; if (n < 1) return null;
@@ -3354,7 +3356,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 433, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 435, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
