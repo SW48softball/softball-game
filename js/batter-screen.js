@@ -11,7 +11,7 @@ const NIGHT = true;   // night build: the 3D night park rendered from the same s
 /* Night lights: shadow offset per foot of height (ft on the ground), and how dark. Two towers behind home plus the two outfield towers you can see. */
 const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:-4.2, a:.06}, {sx:1.87, sz:-4.2, a:.06} ];   // two towers behind home (shadows fall away from you), two in the outfield
 /* DW 2026-11-18: Field drop-down (night build). The park id is shared with the 3D park through window.__PARK */
-const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'pif2', 'cin', 'cin2', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'polo', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor', 'mai', 'lv', 'lv2'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
+const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'pif', 'pif2', 'cin', 'cin2', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'polo', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor', 'mai', 'lv', 'lv2'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
 window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
@@ -390,6 +390,13 @@ const SUN = {sx:0.60, sz:-0.77};               // shadow offset per foot of heig
 const VIS_LIFT = 0.15; // capped by the frame: at the apex the top of the picture is only ~11.8 ft up
 function liftY(Y,u){ return Y*(1+VIS_LIFT*Math.sin(Math.PI*Math.min(1,Math.max(0,u)))); }
 const ARC_BONUS_FT = {low:0, strike:0, high:0, waste:0}; // no visual-only arc: the drawn apex is the rules apex (10 ft max)
+/* pifrubber 2026-12-23 (DW: "pitcher has to be touching it for it to be a legal pitch"): at PIF, which has a 17 in rubber, he is moved so his glove-side foot stands on its end (DW: "he usually touches the rubber with his other foot"; the real rubber left in Center's and Jeremy Fry's pictures is under that foot).
+   [x, y] = that foot's sole in his pictures, in sprite pixels from the drawing point (measured from his own delivery); anyone not listed uses PIT_FOOT_D. The ball's release point and the derby
+   L-screen (window.__pitDX, ft) move over with him, so the pitch still lands where it was aimed. */
+const PIT_FOOT={p09_C0121:[31,22],p32_C1207:[15,13],p48_C2622:[-48,15],p36_C1396:[36,23],p39_C1662:[33,22],p35_C1366:[40,25],p34_C1323:[71,17],miron:[42,15]}, PIT_FOOT_D=[36,20], PIT_ON=/^pif2?$/.test(PARK_ID);
+function pitPlant(clip,K){ const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), o={x:pq.x,y:pq.y,s:pq.s,d:pq.d,dX:0,dY:0}; if(!PIT_ON) return o;
+  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?-0.42:0.42,0,49.8), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
+  o.x=q.x-F[0]*k*K[0]; o.y=q.y-F[1]*k*K[1]; o.dX=(o.x-pq.x)/pq.s; o.dY=(pq.y-o.y)/pq.s; return o; }
 const PITCH_FRAME_MS = 90, RELEASE_FRAME = 13, DELIVERY_FROM = 8;  // pitcher sheet: 14 frames; ball leaves the hand going into frame 13
 
 /* ===== State ===== */
@@ -1413,7 +1420,7 @@ function mkBounce(L,vx,vz,vyl){ const segs=[]; let t0=0, X=L.X, Z=L.Z, vY=Math.a
     const u=Math.min(Math.max(0,t-t0),tr), dd=sp*u-0.5*dec*u*u; return {X:X+ux*dd, Y:0, Z:Z+uz*dd, u:1}; };
   return t=>{ const o=pos(t); return o.Z<-6?null:o; }; }   /* past -6 ft the catcher has it */   /* DW 2026-11-22 */
 function buildFlight(result){
-  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : {X:RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z}; { const _k=window.__pitK?window.__pitK(RPX.next||null,null):[1,1]; if(_k[1]!==1||_k[0]!==1){ R.X=PITCHER_FEET.X+(R.X-PITCHER_FEET.X)*_k[0]; R.Y=R.Y*_k[1]; } }   /* pitsize: release point follows his size */
+  const R = (RPX.next && RPX.next.rel) ? {X:RPX.next.rel.X, Y:RPX.next.rel.Y, Z:RELEASE_3D.Z} : (RPX.next && RPX.next.lefty) ? {X:-RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z} : {X:RELEASE_3D.X, Y:RELEASE_3D.Y, Z:RELEASE_3D.Z}; { const _k=window.__pitK?window.__pitK(RPX.next||null,null):[1,1]; if(_k[1]!==1||_k[0]!==1){ R.X=PITCHER_FEET.X+(R.X-PITCHER_FEET.X)*_k[0]; R.Y=R.Y*_k[1]; } if(PIT_ON){ const _o=pitPlant(RPX.next||null,_k); R.X+=_o.dX; R.Y+=_o.dY; } }   /* pitsize: release point follows his size */
   const L = { X: -result.offsetIn/12, Z: PLATE_FRONT_Z - result.depthIn/12 }; // inside (toward the lefty) = +X
   const bonus = ARC_BONUS_FT[ZONE_ROW[S.target]] ?? 0;
   const H = Math.max(result.peakHeight + bonus, R.Y+0.05); // drawn apex = calibrated apex + visual arc bonus
@@ -1550,13 +1557,13 @@ function frame(ts){
   let pf = 0;
   pf = pitcherFrameAt(now);
   const _rc=pitcherAnim?pitcherAnim.clip:rpIdle(), _PF=_rc?_rc.fr:META.pitcher, _PI=_rc?RPX.img[_rc.id]:IMG.pitcher;   /* DW 2026-11-26: a real pitcher when picked */
-  const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), ps0=pq.s/PITCHER_SPRITE_PX_PER_FT, _K=window.__pitK?window.__pitK(_rc,_PF):[1,1], ps=ps0*_K[1], psx=ps0*_K[0], pr=_PF[Math.min(pf,_PF.length-1)];
-  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X, PITCHER_FEET.Z);
+  const _K=window.__pitK?window.__pitK(_rc,_PF):[1,1], pq=pitPlant(_rc,_K), ps0=pq.s/PITCHER_SPRITE_PX_PER_FT, ps=ps0*_K[1], psx=ps0*_K[0], pr=_PF[Math.min(pf,_PF.length-1)];
+  if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X+pq.dX, PITCHER_FEET.Z);
   else drawShadow(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, 0.22*14.8/pq.d, .5);
   { const pb=pitcherBlendAt(now), P2=pb.nf!=null && pb.f===pf ? _PF[pb.nf] : null;
     drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*psx, pq.y+pr[5]*ps, pr[2]*psx, pr[3]*ps],
               P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*psx, pq.y+P2[5]*ps, P2[2]*psx, P2[3]*ps], pb.a||0); }
-  if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
+  window.__pitDX=pq.dX; if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
 
   // ---- landing marks fade after 1 s
   const PMK=window.__pitchMark||'dot';
