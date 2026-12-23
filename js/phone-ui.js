@@ -82,7 +82,7 @@
   /* swing pad note on the loading screen (DW 12-21: "check out the new swing pad drop down") */
   try{ var ld=document.getElementById('ldBar'); if(ld && !document.getElementById('ldSwNote')){ var n=document.createElement('div'); n.id='ldSwNote';
       n.style.cssText='margin-top:6px;padding:8px 14px;border:1px solid rgba(255,214,0,.6);border-radius:10px;background:rgba(255,214,0,.1);color:#ffd600;font:700 16px/1.35 system-ui,sans-serif;text-align:center;max-width:92vw';
-      n.textContent='NEW: check out the new swing pad drop-down in Menu \u2192 Graphics \u2192 Swing keys'; ld.appendChild(n); } }catch(e){}
+      n.textContent='NEW: move your 7, 8 and 9 buttons! Tap "Move 7 8 9" at the top of the screen'; ld.appendChild(n); } }catch(e){}
   var hud=null, last='';
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="phRow"><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
