@@ -567,7 +567,7 @@ function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by &
 function rulesHtml(cfg, ev, sos) {
   if ((cfg.setup || {}).dist) { const L = '<b class="fmtP">10 Pitch Total Distance: one round, most total home run feet wins</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off';
     return setupText(cfg.setup, L, T) + ['10 pitches a hitter. Only home runs count: the distances of all his home runs are added up. The board shows HR, total feet and average home run feet',
-      'If you leave during your round you can come back, but you forfeit if the round ends or there isn\'t enough time left for your pitches', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
+      'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
       isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
@@ -577,7 +577,7 @@ function rulesHtml(cfg, ev, sos) {
     !isBr(cfg.fmt) && cfg.cutPct ? 'Rounds: 20% of the hitters are out after round 1, 35% after round 2, then 50% each round until 6 or fewer are left for the final' :
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
-    'If you leave during your round you can come back, but you forfeit if the round ends or there isn\'t enough time left for your pitches',
+    'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
     isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
@@ -689,7 +689,7 @@ function drawEvent0() {
     + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e)) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + esc(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e))]) + '</button>' : '') +
     (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e)) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
   { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
-  $('myBar').innerHTML = mine ? eloMine(d, st) + myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + (hitting && alive.includes(e) && !(sc[e] || {}).done && gfOut(st, e) ? '<div style="margin-top:6px;color:#ff6b6b"><b>You forfeited ' + (st.tb ? 'this hit-off' : 'this round') + ':</b> there was not enough time left for your pitches.</div>' : myStatus(d, st, sc, alive, players, e))).join('') +
+  $('myBar').innerHTML = mine ? eloMine(d, st) + myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + (hitting && alive.includes(e) && !(sc[e] || {}).done && gfOut(st, e) ? '<div style="margin-top:6px;color:#ff6b6b"><b>You forfeited ' + (st.tb ? 'this hit-off' : 'this round') + ':</b> you did not get back in time.</div>' : myStatus(d, st, sc, alive, players, e))).join('') +
     (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
@@ -895,20 +895,32 @@ const gfIs = (st, u) => !!(st && st.gf && st.gf[u] === gfTag(st));
 /* gone = not on the event page (phones never are) AND no swing in this round/hit-off lately. A hit-off gets 45 s to load before 0 swings counts. */
 function goneFor(st, u, rk, t0) { const o = own(u); if (!cur || u === MACU || o === me.uid) return 0; const p = (lobbyPeople || {})[o];
   if (p && p.ev === cur.eid) { delete goneAt[u]; return 0; }
-  { let lc = 0; for (const m of Object.values((cur.data && cur.data.chat) || {})) if (m && m.u === o && Number(m.at) > lc) lc = Number(m.at); if (lc && Date.now() + srvOff - lc < 90e3) { delete goneAt[u]; return 0; } }   /* chatting in the event = here */
-  goneAt[u] = goneAt[u] || Date.now();
-  const t1 = (typeof t0 === 'number' ? t0 : st.t) - srvOff, a = ACT[cur.eid + '/' + (rk || skOf(st)) + '/' + u], start = t1 + 45e3;   /* already gone when it started: no load time */   /* DW 12-18: leaving = forfeit right away; 45 s to load before the first swing, 15 s after his last swing */
+  { let lc = 0; for (const m of Object.values((cur.data && cur.data.chat) || {})) if (m && m.u === o && Number(m.at) > lc) lc = Number(m.at); goneAt[u] = Math.max(goneAt[u] || Date.now(), lc ? Math.min(Date.now(), lc - srvOff) : 0); }   /* chatting in the event = here: the minute starts again */
+  const t1 = (typeof t0 === 'number' ? t0 : st.t) - srvOff, a = ACT[cur.eid + '/' + (rk || skOf(st)) + '/' + u], start = t1;   /* already gone when it started: the minute starts with the round */
   return Date.now() - Math.max(goneAt[u], a ? a.last : 0, a ? 0 : start); }
 /* comeback 2026-12-22 (DW): "Players who leave should be able to come back but if their round ends or they don't have enough time to hit their pitches then
    they forfeit." So being gone is not enough by itself any more (it was 1 minute, 90 s once he had swung, 15 s in a hit-off): he forfeits only when the clock
-   has less time left than his remaining pitches need, or the round is over. e = an early hit-off (state/eh). A kicked player can't come back: no wait. */
+   has less time left than his remaining pitches need, or the round is over. e = an early hit-off (state/eh). A kicked player can't come back: no wait.
+   Same evening (DW): "Only wait a minute for someone who leaves or cut it even shorter if he doesn't have enough time to score enough points to win or
+   advance." So 1 minute gone (GONE_MAX) always forfeits; 30 s (hit-offs 15 s) is enough when his pitches don't fit any more or he can't catch up. */
+const GONE_MAX = () => window.__lbGoneFull || 60e3;
 function needMs(st, x, e) { x = x || {}; const cfg = (cur.data || {}).config || {}, T = st.tb || e ? null : turnOf(cfg.setup);
   if (T && T.t) return 1000 * (x.tl != null ? x.tl : T.t);
   const n = e ? (e.big ? BIG_SW : tbSw(e.lv)) : st.tb ? tbN(st) : T ? Math.ceil(Math.max(0, T.o - (x.sw | 0) + (x.hr | 0)) * 2.5) : cfgN(cfg);
   return Math.max(0, T ? n : n - (x.sw | 0)) * 18750; }
 function noTime(st, u, rk, e) { const d = cur.data || {}, x = ((d.scores || {})[rk || skOf(st)] || {})[u] || {}; if (x.done) return false; if ((d.kicked || {})[own(u)] || st.status === 'done') return true;
   const t = e ? e.t : st.t; return typeof t === 'number' && needMs(st, x, e) > t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff); }
-const outU = (st, u, ms, rk, e) => gfIs(st, u) || (noTime(st, u, rk, e) && goneFor(st, u, rk, e && e.t) >= (ms || 30e3));
+/* can't win his game (or make the cut) any more, even with a homer on every pitch that still fits on the clock */
+function cantWin(st, u, rk, e) { const d = cur.data || {}, cfg = d.config || {}, su = cfg.setup || {}, sc = (d.scores || {})[rk || skOf(st)] || {}, x = sc[u] || {}, t = e ? e.t : st.t; if (x.done || typeof t !== 'number') return false;
+  const T = st.tb || e ? null : turnOf(su); if (su.extra && !T) return false;   /* last-ball homers give extra pitches: no telling */
+  const left = Math.max(0, t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff)), pace = T && T.t ? 8e3 : 18750;
+  const fit = Math.floor((T && T.t && x.tl != null ? Math.min(left, x.tl * 1000) : left) / pace), n = T ? fit : Math.min(fit, Math.ceil(needMs(st, x, e) / 18750));
+  const max = PTS(x) + n * (isDistEv(d) ? 800 : su.bonus ? 3 : 1) + (n && !isDistEv(d) ? 1 : 0);   /* +1: the moneyball */
+  if (st.fmt === 'compass' && st.cp) { const m = Object.values(st.cp.m || {}).find(m => m && (m.A === u || m.B === u) && (st.tb ? (st.tb.mids || []) : (st.cp.waves || [])[st.round] || []).includes(m.id)); return !!m && PTS(sc[m.A === u ? m.B : m.A]) > max; }
+  const al = st.alive || [], cut = st.tb ? 1 : ((st.plan || [])[st.round + 1] | 0) || 1; return al.filter(v => v !== u && PTS(sc[v]) > max).length >= cut; }
+/* gone too long: forfeits. A finished player is never out for leaving. */
+const goneOut = (st, u, ms, rk, e) => { if ((((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u] && cur.data.scores[rk || skOf(st)][u].done) return false; const g = goneFor(st, u, rk, e && e.t); return g >= GONE_MAX() || (g >= (ms || 30e3) && (noTime(st, u, rk, e) || cantWin(st, u, rk, e))); };
+const outU = (st, u, ms, rk, e) => gfIs(st, u) || goneOut(st, u, ms, rk, e);
 /* forfeited and not in the middle of hitting (a slow phone that never really left keeps its turn) */
 const gfOut = (st, u) => gfIs(st, u) && !(playing && !playing.practice && playing.slot === u && String(playing.key || '').startsWith(cur.eid + '/' + skOf(st) + '/'));
 window.__lbGoneMs = null;   /* test hook */
@@ -917,7 +929,7 @@ async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' 
   const rows = (d.scores || {})[skOf(st)] || {}, up = {}, names = [], P = d.players || {}; let kickedN = 0;
   const lim = window.__lbGoneMs || (st.tb ? 15e3 : 30e3);
   for (const u of st.alive || []) { const x = rows[u] || {}; if (x.done || gfIs(st, u) || u === MACU) continue;
-    if (!noTime(st, u) || goneFor(st, u) < lim) continue;   /* comeback 12-22: gone, and no longer enough time for the pitches he has left */
+    if (!goneOut(st, u, lim)) continue;   /* comeback 12-22 */
     const kk = (d.kicked || {})[own(u)];   /* DW 12-20 (GeauxTee): a kicked player is no longer in players, so his name showed as "?" */
     up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || (kk && kk.n) || '?'); if (kk) kickedN++; }
   if (!names.length) return; gfWriting = true;
@@ -1222,7 +1234,7 @@ async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || 
 function upLobShow(hit) { let bar = $('upCallBar');
   if (!hit) { if (bar) bar.remove(); upLob = null; return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'upCallBar'; const pr = $('playRow'); if (pr) pr.before(bar); else document.body.prepend(bar); }
-  bar.innerHTML = '<button class="go pulseGo" id="upCallGo" style="width:100%;font-size:20px;padding:14px;margin-bottom:10px">⚾ You are up to bat in "' + esc(hit.name) + '"! Go hit now ▶<div style="font-size:14px;font-weight:600">If there isn\'t enough time left for your pitches, you forfeit</div></button>';
+  bar.innerHTML = '<button class="go pulseGo" id="upCallGo" style="width:100%;font-size:20px;padding:14px;margin-bottom:10px">⚾ You are up to bat in "' + esc(hit.name) + '"! Go hit now ▶<div style="font-size:14px;font-weight:600">You have 1 minute at most to get back, or you forfeit</div></button>';
   $('upCallGo').onclick = () => { upLobShow(null); tryJoin(hit.eid); };
   if (!upLob || upLob.k !== hit.k) { upLob = hit; upLobN = 0; upLobAt = 0; }
   if (upLobN < 6 && Date.now() - upLobAt > 30000) { upLobN++; upLobAt = Date.now(); window.__lbUpLob = (window.__lbUpLob | 0) + 1; upSaid = ''; upCall('lob/' + hit.k + '/' + upLobN); } }
@@ -3409,7 +3421,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 437, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 439, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3510,7 +3522,7 @@ async function whatsNew(force) { if (playing) return;
     '<div class="wnF">' + [["osc", "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"], ["coltReal", "Colt Stadium (Real) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["colt", "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"], ["fen65Real", "Fenway 1965 (Real) (LF-310, LC-379, CF-390, RC-380, RF-302)"], ["aubReal", "Auburn Park (Real) (LF-330, LC-365, CF-400, RC-365, RF-330)"], ["gvl", "Greenville Park (LF-335, LC-378, CF-400, RC-378, RF-335)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<div style="margin-top:6px"><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself. New Softball Center and SW48 banners. 14 new turf colours in Build Field.</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>If you leave during your round, you can come back and finish.</b> You forfeit if the round ends or there isn\'t enough time left for your pitches (about 19 seconds a pitch).</li>' +
+    '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; each extra swing from a last-ball homer adds 20 seconds). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
