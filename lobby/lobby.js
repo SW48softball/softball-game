@@ -2518,7 +2518,7 @@ function preCheck(d, S) {
   const a = preGet(d); if (!a.length) return a;
   const by = h => Object.keys(S.got).find(e => S.got[e] === h), n = S.seq.filter(e => own(e) === me.uid && !S.got[e]).length;
   const lost = a.find(h => by(h) && own(by(h)) !== me.uid), ok = a.filter(h => S.left.includes(h)).slice(0, n);
-  if (lost) preLost = { key: preKey(d), h: lost, by: by(lost) };
+  if (lost) { preLost = { key: preKey(d), h: lost, by: by(lost) }; brSay('lg_pretaken'); }
   if (ok.length !== a.length) preSet(d, ok);
   return ok;
 }
@@ -3401,7 +3401,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 436, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 437, NOTE_ID = 'today-2026-12-22', NOTE_AT = Date.UTC(2026, 11, 22, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3616,6 +3616,7 @@ const BR_TXT = { lg_perfect: "You are going into Perfect Swing mode. The results
   e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
 /* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
 /* DW 12-19: Brodie's clip said "join it from the gold banner at the top" (the banner is under Hit Now); new clip under a new name so no browser plays a cached old one */
+Object.assign(BR_TXT, { lg_prepick: "The draft is on! You can pre-pick your hitter while you wait. Nobody sees your pick until it's your turn. If someone takes him first, you'll have to pick again.", lg_pretaken: "Somebody just took your hitter! Pick another one." });
 Object.assign(BR_TXT, {"lg_hotball_stadium": "Heads up! This Dirby uses the Thunder Z N Stadium ball. That's a hotter ball than this field normally uses.", "lg_hotball_b650": "Heads up! This Dirby uses the Launch 650 Long Haul Bombers ball. That's a hotter ball than this field normally uses.", "lg_hotball_evil": "Heads up! This Dirby uses the Evil Long Haul Bombers ball. That's a hotter ball than this field normally uses.", "lg_hotball_hardcore": "Heads up! This Dirby uses the Thunder Z N Hard Core ball. That's a hotter ball than this field normally uses.", "lg_hotball_prom": "Heads up! This Dirby uses the Thunder Z N Pro M ball. That's a hotter ball than this field normally uses.", "lg_wind_inL": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, in from left field.", "lg_wind_inLC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, in from left center.", "lg_wind_inC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, in from center field.", "lg_wind_inRC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, in from right center.", "lg_wind_inR": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, in from right field.", "lg_wind_rl": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, across from right to left.", "lg_wind_lr": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, across from left to right.", "lg_wind_outL": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, out to left field.", "lg_wind_outLC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, out to left center.", "lg_wind_outC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, out to center field.", "lg_wind_outRC": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, out to right center.", "lg_wind_outR": "Heads up! The wind is blowing over 5 miles an hour in this Dirby, out to right field."});   /* DW 12-21 join warnings */
 const BR_FILE = { lg_official: 'lg_official_d', lg_welcome: 'lg_welcome_d', lg_joined: 'lg_joined_d', lg_start: 'lg_start_d', lg_champ: 'lg_champ_d', lg_over: 'lg_over_d', t3: 't3_d', t5: 't5_d', t15: 't15_d' };   /* DW 12-19: Derby said DUR-bee ("Dirby" for Brodie): re-recorded under new names */
 function brPlay(key) { return brQuiet().then(() => brPlay0(key)); }
@@ -3680,7 +3681,7 @@ setInterval(() => { try {
   if (ev.status === 'open') {
     if (!S.first) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost && !hrAutoHost()) brSay('lg_host'); else if (inEv) brSay('lg_joined'); }   /* DW 12-21: an open event can still be joined, so never "Sorry ... you can't join" here (he heard it right after creating one) */
     if (inEv && once('hotw')) brJoinWarn(eid, (d.config || {}).setup);   /* DW 12-21: warn on entering about a hotter ball than the field's own or wind over 5 mph */
-    if (d.draft && inEv && once('draft')) brSay('lg_draft');
+    if (d.draft && !d.draft.done && !d.assign && inEv && once('draft')) { const D = draftState(d); brSay(D && D.turn && own(D.turn) !== me.uid && D.seq.some(e => own(e) === me.uid && !D.got[e]) ? 'lg_prepick' : 'lg_draft'); }   /* DW 12-22: Brodie tells the players waiting in line they can pre-pick; the one on the clock hears the old line */
     if (inEv && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
     if (inEv && Date.now() - brEv.at > 25000 && once('chat') && brOnceDay('chattip')) brSay('lg_chat_tip');
     return; }
