@@ -64,7 +64,14 @@
       let a=-43; while(a<=43){ const hT=X.fenceH(a), k=Math.max(0.42,Math.min(1,(hT-1.4)/6.2)), w=10*k, h=w*300/512, r=X.fenceR(a)-0.42, ar=a*Math.PI/180;
         const bx=r*Math.sin(ar), clear=Math.max(70,X.EYE_HALF_W||70)+10;   /* DW 12-20: nothing under the batter's eye, the hitter has to see the pitch */
         if(Math.abs(bx)-w/2 < clear){ a+=(w+9)/r*180/Math.PI; continue; }
-        const geo=keep(new T.PlaneGeometry(w,h)), m=new T.Mesh(geo,mat), y0=hT-1.15-h/2; m.position.copy(X.W(r*Math.sin(ar), r*Math.cos(ar), y0)); m.lookAt(0,m.position.y,0); m.renderOrder=4; grp.add(m);
+        const num=(window.__fenceNums||[]).find(([q,pw])=>Math.abs(q-a)*Math.PI/180*r < (w+pw*0.8)/2+1); if(num){ a=Math.max(a+0.1, num[0]+((w+num[1]*0.8)/2+1.2)/r*180/Math.PI); continue; }   /* never over a distance number (Fenway) */
+        /* fullbunt 2026-12-22 (DW: "some of the bunting aren't full width"): each fan follows the wall itself. A flat one facing home had one side buried in the wall wherever the wall runs at an angle (Fenway's right field) */
+        { const n=12, at=q=>{ const b=Math.max(-45,Math.min(45,q)), t=b*Math.PI/180, R=X.fenceR(b)-0.42; return [R*Math.sin(t),R*Math.cos(t),b]; }, A=[at(a)], step=0.02, L=[0], R=[0]; const pL=[A[0]], pR=[A[0]];
+          for(const [P,D,sg] of [[pL,L,-1],[pR,R,1]]) while(D[D.length-1]<w/2 && P.length<600){ const p=P[P.length-1], q=at(a+sg*step*P.length); D.push(D[D.length-1]+Math.max(1e-3,Math.hypot(q[0]-p[0],q[1]-p[1]))); P.push(q); }   /* walk w/2 ft along the wall each way */
+          const spot=u=>{ const [P,D]=u<0?[pL,L]:[pR,R], v=Math.abs(u); let i=1; while(i<P.length-1 && D[i]<v) i++; const f=Math.min(1,(v-D[i-1])/(D[i]-D[i-1])), p=P[i-1], q=P[i]; return [p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f]; };
+          const pos=new Float32Array((n+1)*6), uv=new Float32Array((n+1)*4), idx=[], top=hT-1.15;
+          for(let i=0;i<=n;i++){ const [x,y]=spot(-w/2+w*i/n), lo=X.W(x,y,top-h), hi=X.W(x,y,top); pos.set([lo.x,lo.y,lo.z,hi.x,hi.y,hi.z],i*6); uv.set([i/n,0,i/n,1],i*4); if(i) idx.push(i*2-2,i*2,i*2-1, i*2-1,i*2,i*2+1); }
+          const geo=keep(new T.BufferGeometry()); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('uv',new T.BufferAttribute(uv,2)); geo.setIndex(idx); const m=new T.Mesh(geo,mat); m.renderOrder=4; grp.add(m); }
         a+=(w+9)/r*180/Math.PI; } }
     /* 4. phone lights (night parks) and camera flashes in the stands */
     const dot=keep(tex(dotCanvas()));
