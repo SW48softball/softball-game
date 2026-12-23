@@ -725,6 +725,8 @@ function pitcherFrameAt(now){
 let batterMode = 'stance', batterT0 = performance.now(), batterSwingStart = 0;
 let ball = null;                                    // in-flight ball {t0, T, ...}
 
+/* when a preload hitter starts his leg lift: at film speed his bat then meets the ball at the front of the plate */
+function preStart(P){ const F=ball.flight||{}; return ball.t0+(F.tFront||F.T||2)*1000-(P.contact-P.from)*1000/P.fps; }
 function batterCell(now){
   if(batterMode==='swing'){
     const e = now-batterSwingStart;                     // DW: much less preswing. The leg lift (frames 9-18) flashes by in 0.15 s, then the swing plays at the video's 15 fps
@@ -737,15 +739,19 @@ function batterCell(now){
     if(k < P.n-P.from+12*((P.fps||15)/15)){ const c=sprCell(idx); if(e>=(P.load||LOAD_MS) && idx<P.n-1){ c.nx=sprCell(idx+1); c.a=kf-k; } return c; }
     batterMode='stance'; batterT0=now;
   }
-  /* DW 2026-12-21 (Hendo): stand still with only a slow, small bat move before the pitch (frames 0-1, feet planted). When the pitch is released he lifts his leg ONCE, slowly, and holds there until Keypad 0; with no swing he settles back. */
+  /* DW 2026-12-21 (Hendo): stand still with only a slow, small bat move before the pitch (frames 0-1, feet planted). As the ball comes in he lifts his leg ONCE (preStart), up to frame `hold`; with no swing he settles back. */
   { const P0=SPR[HITTER.sheet];
     if(P0 && P0.preload){ let g=0;
-      if(ball && !ball.done && !ball.hit && now>=ball.t0){ const L=Math.min(1500,Math.max(700,((ball.flight&&ball.flight.T)||2)*1000*0.55)); g=Math.min(1,(now-ball.t0)/L); if(P0.waggle){ const T=((ball.flight&&ball.flight.T)||2)*1000; g=Math.max(0,Math.min(1,(now-ball.t0-T*.42)/Math.max(500,T*.42))); } P0.__plK=g; P0.__plT=now; }
+      if(ball && !ball.done && !ball.hit && now>=ball.t0){ const T=((ball.flight&&ball.flight.T)||2)*1000;
+        g=P0.waggle ? Math.max(0,Math.min(1,(now-ball.t0-T*.42)/Math.max(500,T*.42)))
+          : Math.min(P0.hold-P0.from,Math.max(0,now-preStart(P0))*P0.fps/1000)/(P0.real-P0.from);   /* DW 2026-12-23 (Hendo, Wild Bill): the leg lift waits for the ball and runs at film speed, so a well-timed key flows straight into the swing (it used to finish early and freeze) */
+        P0.__plK=g; P0.__plT=now; }
       else if(P0.__plK>0){ g=P0.__plK*(1-(now-P0.__plT)/500); if(g<=0){ g=0; P0.__plK=0; batterT0=now; if(P0.waggle){ const n1=(P0.idle.length-1)/2, x0=(P0.__x0||0); batterT0=now-Math.asin(Math.max(-1,Math.min(1,x0/n1-1)))/Math.PI*(P0.idleMs||1600); } } }
       P0.__g=g;
       if(g>0){ const kb=P0.waggle?(P0.__x0||0):0, kf=kb+g*(P0.real-P0.from-kb), k=Math.floor(kf), c=sprCell(P0.from+k); if(P0.from+k+1<=P0.real){ c.nx=sprCell(P0.from+k+1); c.a=kf-k; } return c; }
       const per=P0.idleMs||1600, ph=((now-batterT0)%(2*per))/per, u=ph<1?ph:2-ph;   /* slow bat sway, feet still (DW 12-21) */
-      if(P0.idle){ const L=P0.idle, x=(L.length-1)/2*(1+Math.sin(2*Math.PI*(now-batterT0)/(2*per))), j=Math.min(L.length-2,Math.floor(x)), c=sprCell(L[j]); P0.__x0=x; c.nx=sprCell(L[j+1]); c.a=x-j; return c; }
+      if(P0.idle){ const L=P0.idle, am=(!P0.waggle && ball && !ball.done && !ball.hit)?Math.max(0,Math.min(1,(preStart(P0)-now)/400)):1,   /* the sway eases to the middle just before the leg lift, so nothing jumps */
+        x=(L.length-1)/2*(1+am*Math.sin(2*Math.PI*(now-batterT0)/(2*per))), j=Math.min(L.length-2,Math.floor(x)), c=sprCell(L[j]); P0.__x0=x; c.nx=sprCell(L[j+1]); c.a=x-j; return c; }
       const c=sprCell(0); c.nx=sprCell(1); c.a=u; return c; } }
   // stance waggle: ping-pong through the frames before his leg lift at the video's 15 fps
   const m = SPR[HITTER.sheet].stance, nf = Math.max(0,(now-batterT0)/(1000/(SPR[HITTER.sheet].sfps||SPR[HITTER.sheet].fps||15))) % (2*m), n=Math.floor(nf);   /* DW 2026-11-30: a slow bat wiggle */
@@ -821,7 +827,7 @@ const SPR = {   // swing timing per player: stance waggle frames, leg-lift start
   andrews:{ stance:53, from:53, real:65, n:90, fps:30, sfps:12, load:200, contact:71 },
   dezern:{ stance:54, from:54, real:64, n:89, fps:30, sfps:12, load:200, contact:70 },
   wik:{ stance:52, from:52, real:67, n:88, fps:30, sfps:12, load:200, contact:73 },
-  macenko:{ stance:16, from:16, real:26, n:43, fps:24, sfps:12, load:200, contact:29 },   helmer:{ stance:33, from:33, real:43, n:52, fps:24, sfps:12, load:200, contact:46 },   irvine:{ stance:7, from:7, real:48, n:80, fps:30, sfps:12, load:200, contact:52 },   /* Drew Irvine (DW 2026-12-17) */   canthony:{ stance:6, from:6, real:32, n:64, fps:30, sfps:12, load:200, contact:36 },   /* Cody Anthony Creator Team (DW 2026-12-17) */   sdavis:{ stance:4, from:4, real:36, n:62, fps:30, sfps:12, load:200, contact:40 },   /* Sarah Davis Creator Team (DW 2026-12-18) */   hendo:{ stance:1, from:2, real:20, n:55, fps:24, sfps:12, load:200, contact:23, preload:1, idle:[55,56,57,58,59,60,61,62,63], idleMs:2200 },   /* Drew "Hendo" Henderson Creator Team (DW 2026-12-20) */   bpearson:{ stance:2, from:2, real:23, n:52, fps:30, sfps:12, load:200, contact:27, preload:1, idle:[52,53,54,55,56,57,58,59,60], idleMs:2200 },   /* Billy "Wild Bill" Pearson #52 Creator Team, JPS uniform (DW 2026-12-21) */   ccampbell:{ stance:16, from:16, real:36, n:66, fps:30, sfps:12, load:200, contact:40 },   /* Cole Campbell Creator Team (DW 2026-12-17) */   tavarez:{ stance:8, from:8, real:29, n:80, fps:30, sfps:12, load:200, contact:33 },   /* Misael Tavarez Creator Team (DW 2026-12-17) */
+  macenko:{ stance:16, from:16, real:26, n:43, fps:24, sfps:12, load:200, contact:29 },   helmer:{ stance:33, from:33, real:43, n:52, fps:24, sfps:12, load:200, contact:46 },   irvine:{ stance:7, from:7, real:48, n:80, fps:30, sfps:12, load:200, contact:52 },   /* Drew Irvine (DW 2026-12-17) */   canthony:{ stance:6, from:6, real:32, n:64, fps:30, sfps:12, load:200, contact:36 },   /* Cody Anthony Creator Team (DW 2026-12-17) */   sdavis:{ stance:4, from:4, real:36, n:62, fps:30, sfps:12, load:200, contact:40 },   /* Sarah Davis Creator Team (DW 2026-12-18) */   hendo:{ stance:1, from:2, real:20, n:55, fps:24, sfps:12, load:200, contact:23, preload:1, hold:18, idle:[55,56,57,58,59,60,61,62,63], idleMs:2200 },   /* Drew "Hendo" Henderson Creator Team (DW 2026-12-20) */   bpearson:{ stance:2, from:2, real:23, n:52, fps:30, sfps:12, load:200, contact:27, preload:1, hold:21, idle:[52,53,54,55,56,57,58,59,60], idleMs:2200 },   /* Billy "Wild Bill" Pearson #52 Creator Team, JPS uniform (DW 2026-12-21) */   ccampbell:{ stance:16, from:16, real:36, n:66, fps:30, sfps:12, load:200, contact:40 },   /* Cole Campbell Creator Team (DW 2026-12-17) */   tavarez:{ stance:8, from:8, real:29, n:80, fps:30, sfps:12, load:200, contact:33 },   /* Misael Tavarez Creator Team (DW 2026-12-17) */
   tucker:{ stance:56, from:56, real:72, n:99, fps:30, sfps:12, load:200, contact:78 },   celestine:{ stance:2, from:2, real:35, n:51, fps:30, sfps:2, load:200, contact:39 },   /* Marcus "Big Chef" Celestine Creator Team (DW 2026-12-21) */
   seise:{ stance:14, from:3, real:39, n:60, fps:30, sfps:12, load:200, contact:44, preload:1, waggle:1, idle:[3,4,5,6,7,8,9,10,11,12,13,14], idleMs:530 },   /* Chris Seise #6 Envy AA (DW 2026-12-23): his own bat waggle before the pitch and for the first 42% of its flight, then the leg lift */
   gc:{ stance:34, from:36, real:38, n:70, fps:30 },
