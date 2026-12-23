@@ -43,7 +43,12 @@ const SIM = Q.get('sim') === '1';            /* tests: fake rounds instead of lo
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => $(id).classList.toggle('hide', !on);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+/* bgkeep 2026-12-23 (DW: "it randomly goes into an event when I am in the lobby and says sorry you can't join"): his lobby was picked to keep an hourly derby
+   moving and opened that event's page over his screen. Now the lobby opens itself a second time in a hidden frame (?bg=<event>) that runs the event: no sound,
+   no presence, never joins or hits, and writes nothing to this browser's saved settings. */
+const BG = window.top !== window && Q.get('bg') || '';
+if (BG) { window.__inAppStop = true; try { HTMLMediaElement.prototype.play = () => Promise.resolve(); } catch (e) { } }
+const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (BG) return; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
 const NAMEKEY = Q.get('nk') || 'sbLobbyName';  /* nk= lets tests run several players in one browser */
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const pwHash = (eid, pw) => sha('dwsp27|' + eid + '|' + pw.trim());
@@ -137,6 +142,7 @@ const RES_KEY = /^(dw.*|ew|daleweiser)$/;   /* DW 2026-12-11: every username sta
 async function acctOn() { if (ACCT != null) return ACCT; try { await get(ref(db, 'usernames/zz')); ACCT = true; } catch (e) { ACCT = false; } return ACCT; }
 let acMode = 'up';
 function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a username (signed in, no name yet), ren = change name */
+  if (BG) { window.__bgDone = 1; return; }
   acMode = mode; try { show('inAppNote', IN_APP && (mode === 'up' || mode === 'in')); } catch (e) { } ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
   show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
   $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
@@ -272,6 +278,7 @@ setInterval(() => { try { if (presRef && me && me.uid && lobbyPeople && !lobbyPe
 function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e ? (e.name || 'an event') : 'an event';
   return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 function setPresence(ev) {
+  if (BG) return Promise.resolve();   /* the visible lobby says where he is */
   presRef = ref(db, 'presence/' + me.uid);
   onDisconnect(presRef).remove();
   presEv = ev || null; return set(presRef, { name: me.name, t: serverTimestamp(), ev: ev || null, h: presH || null, rd: myR.derby ? myR.derby.r : null, ro: myR.off ? myR.off.r : null, rg: myR.game ? myR.game.r : null });
@@ -281,6 +288,7 @@ function setPresence(ev) {
 let lobbyEvents = {}, lobbyPeople = {}; const emptySince = {};
 let amOwner = false;
 function enterLobby() {
+  if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
   isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
@@ -511,7 +519,7 @@ async function openEvent(eid, isNew) {
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = maxUsers(cfg);
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
-  if (modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
       /* two people took the last draft spot at the same moment: the later one watches */
       if (!pl0[me.uid] && isDraftCfg(cfg)) { try { const P = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, L = Object.keys(P).sort((a, b) => (P[a].at || 0) - (P[b].at || 0) || (a < b ? -1 : 1));
@@ -1231,7 +1239,7 @@ const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 
 let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
 function maybePlay(force) {
-  if (!cur || (playing && playing.practice)) return;
+  if (BG || !cur || (playing && playing.practice)) return;
   if (playing && playing.ending) return;   /* DW 12-21: my last swing is in and Brodie is still talking: endTurn() closes the turn when he is done, then looks for the next one. (The saved score coming back from the database used to close the game here within a second and cut him off.) */
   if (['bp', 'psb'].includes(((cur.data || {}).config || {}).kind)) return;
   const d = cur.data, st = d.state || {}, r = st.round, macTurn = !!(st.mac && st.macStep === 'mac'), isHost = (cur.ev || {}).host === me.uid;
@@ -2739,7 +2747,7 @@ async function tmFlush() {
 }
 setInterval(tmFlush, 4000);
 /* pure 2026-12-22: Perfect Swing swings counted by the game (localStorage sbPureQ2, so a phone's game page can leave them too) go to users/<uid>/timing/pure2 (new 12-22 7:42 PM: DW had everyone start over; timing/pure = the old counts) */
-let pureBusy = false; async function pureFlush() { if (pureBusy || !me || !me.uid || !myR.tm) return; const raw = LS('sbPureQ2'); if (!raw) return; let q = null; LS('sbPureQ2', null); try { q = JSON.parse(raw); } catch (e) { } if (!q || !q.n) return;
+let pureBusy = false; async function pureFlush() { if (BG || pureBusy || !me || !me.uid || !myR.tm) return; const raw = LS('sbPureQ2'); if (!raw) return; let q = null; LS('sbPureQ2', null); try { q = JSON.parse(raw); } catch (e) { } if (!q || !q.n) return;
   pureBusy = true; const T = myR.tm.pure2 = myR.tm.pure2 || {}, u = {}; for (const k in q) { const max = k === 'best' || k === 'long'; if (max) { if (q[k] > (T[k] || 0)) u[k] = q[k]; } else u[k] = increment(q[k]); }
   try { await update(ref(db, 'users/' + me.uid + '/timing/pure2'), u); for (const k in q) { const p = k.split('/'), o = p[1] ? (T[p[0]] = T[p[0]] || {}) : T, f = p[1] || p[0]; o[f] = k === 'best' || k === 'long' ? Math.max(o[f] || 0, q[k]) : (o[f] || 0) + q[k]; } }
   catch (e) { console.warn('pure save', e); try { const n = JSON.parse(LS('sbPureQ2') || '{}'); for (const k in q) n[k] = k === 'best' || k === 'long' ? Math.max(n[k] || 0, q[k]) : (n[k] || 0) + q[k]; LS('sbPureQ2', JSON.stringify(n)); } catch (_) { } }
@@ -3484,7 +3492,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 464, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 465, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3792,7 +3800,7 @@ function evTour(force) { if (!force && LS('sbEvTourDone')) return; LS('sbEvTourD
 /* what's going on: checked every second */
 let brEv = null;
 setInterval(() => { try {
-  if (!me || !me.uid || SIM && !Q.get('brtest')) return;
+  if (BG || !me || !me.uid || SIM && !Q.get('brtest')) return;
   const modalUp = [...document.querySelectorAll('.modal')].some(m => m.offsetParent && !m.classList.contains('hide'));
   const lobbyOn = $('vLobby') && !$('vLobby').classList.contains('hide') && !cur;
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
@@ -4087,13 +4095,14 @@ async function hrCreate(p) { const s = p.slot, c = hrCfg(), setup = JSON.parse(J
 function hrHalves(n) { if (n <= 4) return [2]; const c = []; let k = Math.ceil(n / 2); while (k >= 8) { c.push(k); k = Math.ceil(k / 2); } c.push(4); return c; }   /* 74 -> 37, 19, 10, final 4; 20 -> 10, final 4; 5-15 -> final 4; 4 or fewer -> final 2 */
 /* the host's lobby (from any screen): on the hour start it, or close it when too few joined. Players take over a gone host before the start. */
 __lbEvery(async () => { if (!me || !me.uid) return; const now = hrNow(), c = hrCfg();
-  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'open' || HR.busy[eid]) continue; HR.busy[eid] = 1;
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'open' || HR.busy[eid] || (BG && eid !== BG)) continue; HR.busy[eid] = 1;
     try {
       if (e.host === me.uid) { if (now < (e.startAt || 0)) continue;
         const pl = (cur && cur.eid === eid && cur.data && cur.data.players) || (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, n = Object.keys(pl).length;
         if (n < (c.minN | 0 || 4)) { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Skipped: ' + n + ' joined, ' + (c.minN | 0 || 4) + ' needed' });
           await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 Only ' + n + ' joined (' + (c.minN | 0 || 4) + ' needed), so this hourly derby was skipped. See you at the top of the next hour!', at: serverTimestamp() }).catch(() => { }); continue; }
-        if (!cur || cur.eid !== eid) { if (playing && !playing.practice) continue; if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
+        if (!cur || cur.eid !== eid) { if (!pl[me.uid]) { bgKeep(eid); continue; }   /* bgkeep: he isn't in it, so it starts in the background */
+          if (playing && !playing.practice) continue; if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
         const d = cur.data || {}; if (((d.state || {}).round ?? -1) >= 0) continue;
         /* DW 12-20: Round by Round hourly derbies cut the hitters in half each round until the final has 4 (not the By percent ones) */
         if ((d.config || {}).fmt === 'rounds' && !d.config.cutPct && HR.cut !== eid + ':' + n) { const cuts = hrHalves(n); HR.cut = eid + ':' + n;
@@ -4212,18 +4221,29 @@ __lbEvery(() => { const on = hrAutoHost(); document.documentElement.classList.to
    then a player in that event, then anyone in the lobby who isn't hitting; lowest id in that group, so only one lobby does it.
    (Database rule: anyone signed in may take over a RUNNING hourly event whose heartbeat is 45+ s old.) */
 const HRK = { t: {}, busy: false };
-__lbEvery(async () => { if (HRK.busy || !me || !me.uid || !me.name || playing || hrPrac) return;
+/* the hidden frame that runs an hourly derby for a browser that isn't on its page. Closed when he opens the event himself, bats or practices (another lobby takes over),
+   the host changes, or a minute after it ends (results and ratings are saved by then). */
+const BGK = { eid: null, fr: null, at: 0, end: 0 };
+function bgStop() { if (BGK.fr) try { BGK.fr.remove(); } catch (e) { } BGK.eid = BGK.fr = null; BGK.end = 0; }
+function bgKeep(eid) { if (BG || playing || hrPrac || BGK.eid) return;
+  const u = new URL(location.href); u.hash = ''; ['event', 'u'].forEach(k => u.searchParams.delete(k)); u.searchParams.set('bg', eid);
+  const f = document.createElement('iframe'); f.id = 'bgKeep'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.display = 'none'; f.src = u.toString(); document.body.appendChild(f);
+  BGK.eid = eid; BGK.fr = f; BGK.at = Date.now(); BGK.end = 0; }
+__lbEvery(() => { if (!BGK.eid) return; const e = (lobbyEvents || {})[BGK.eid]; let done = false; try { done = !!BGK.fr.contentWindow.__bgDone; } catch (x) { }
+  if (done || playing || hrPrac || !me || !me.uid || (cur && cur.eid === BGK.eid) || !e || (e.host !== me.uid && Date.now() - BGK.at > 10e3)) return bgStop();
+  if (e.status === 'done' || e.status === 'closed') { BGK.end = BGK.end || Date.now(); if (Date.now() - BGK.end > 60e3) bgStop(); } }, 1000);
+__lbEvery(async () => { if (BG || BGK.eid || HRK.busy || !me || !me.uid || !me.name || playing || hrPrac) return;
   const rn = Date.now() + (typeof srvOff === 'number' ? srvOff : 0);
-  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'running' || e.host === me.uid || rn - (e.created || 0) > 6 * 3600e3) continue;
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.hourly || e.status !== 'running' || (cur && cur.eid === eid) || rn - (e.created || 0) > 6 * 3600e3) continue;
     if (HRK.t[eid] && Date.now() - HRK.t[eid] < 10e3) continue; HRK.t[eid] = Date.now(); HRK.busy = true;
     try { const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && rn - hb < 60e3) continue;
       const rp = (await get(ref(db, 'eventData/' + eid + '/realPlayers')).catch(() => null))?.val() || (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {};
-      const ppl = Object.entries(lobbyPeople || {}).filter(([u, p]) => p && !p.h && u !== e.host), rank = ([u, p]) => MODS[ukey(p.name || '')] || /^dw$/i.test(p.name || '') ? 0 : rp[u] ? 1 : 2;
+      const ppl = Object.entries(lobbyPeople || {}).filter(([u, p]) => p && !p.h && (u !== e.host || u === me.uid)), rank = ([u, p]) => MODS[ukey(p.name || '')] || /^dw$/i.test(p.name || '') ? 0 : rp[u] ? 1 : 2;
       ppl.sort((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1)); if (!ppl.length || ppl[0][0] !== me.uid) continue;
       await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
       /* DW 12-21: silent, nobody is shown as host */
       console.log('hourly keeper: took over', eid);
-      if (!cur || cur.eid !== eid) { await openEvent(eid); }
+      bgKeep(eid);   /* bgkeep: in the background, his screen stays where it is */
     } catch (x) { console.warn('hourly keeper', eid, x && x.message); } finally { HRK.busy = false; } } }, 5000);
 
 /* ---------- formats 2026-12-20 (DW): Daily Challenge ----------
