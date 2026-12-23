@@ -355,10 +355,11 @@ try{
   /* pickswing 2026-12-21 (DW): third choice "Pick + Swing": 7, 8, 9, 4, 5 down the left edge pick the swing type (it stays lit until
      another is picked, remembered in sbPickSwing); the big SWING button on the right swings that type, timed by the tap. */
   const SPLIT_L=['ppL','power','cut'], SPLIT_R=['ppR','gap'], PICK=['ppL','power','ppR','cut','gap'];
-  const split=k=>{ try{ if(k!=='swing' || !document.documentElement.classList.contains('phoneUI')) return 0; const v=localStorage.getItem('sbSplitKeys'); return v==='1'?1:v==='2'?2:0; }catch(e){ return 0; } };
+  const split=k=>{ try{ if(k!=='swing' || !document.documentElement.classList.contains('phoneUI')) return 0; const mk=window.__MK&&window.__MK.mode(); if(mk!=null) return mk; const v=localStorage.getItem('sbSplitKeys'); return v==='1'?1:v==='2'?2:0; }catch(e){ return 0; } };
   function build(k){ if(el) el.remove(); kind=k; side='';
     el=document.createElement('div'); el.className='kOv'; el.id='keyOv'; const sp=split(k); el.__split=sp;
     let src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
+    if(sp===3){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); window.__MK.fill(el,by); document.body.appendChild(el); window.__MK.place(); return; }   /* move-keys 2026-12-23: 7, 8, 9 as movable buttons (js/move-keys.js) */
     if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); if(sp===2) el.classList.add('kPick'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
       const mk=(g,o,s)=>{ const bt=document.createElement('button'); bt.type='button'; bt.dataset.s=s; g.appendChild(bt); return bt; };
       if(sp===1){ [[SPLIT_L,'.kL'],[SPLIT_R,'.kR']].forEach(([ks,c])=>{ const g=el.querySelector(c); ks.forEach(s=>{ const o=by[s]; if(!o) return; const bt=mk(g,o,s); bt.__src=o;

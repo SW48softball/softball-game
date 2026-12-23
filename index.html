@@ -791,7 +791,7 @@ header #annVolTop{padding:2px 6px!important;gap:6px!important;font-size:12px!imp
 header #annVolTop input[type=range]{width:64px!important}
 #stage.fitH{justify-self:center;margin-left:auto;margin-right:auto;width:100%}
 </style>
-<script src="js/fitbar.js?h=58355c5b42"></script><script src="js/phone-ui.js?h=e4e32738a9"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
+<script src="js/fitbar.js?h=58355c5b42"></script><script src="js/phone-ui.js?h=e4e32738a9"></script><script src="js/move-keys.js"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
    The lobby's lobby/phoneturn.js (lobby thread) then writes the score row, runs the turn clock and takes the player back. It sets window.__phTurnOwnsExit.
    Fallback: if that script is missing, "Close game" still goes back to the lobby. */
 (function(){ var q=location.search; if(!/[?&]mpTop=1/.test(q)) return; var v=(q.match(/[?&]ptv=([\w-]+)/)||[])[1]||Date.now().toString(36);
