@@ -18,3 +18,12 @@
 .dayCards #dcDots button.on{opacity:1;border-color:var(--red)}
 .dayCards #dcDots img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 @media (max-width:820px){.dayCards .dcGrid{grid-template-columns:1fr}.dayCards #dcDots{grid-template-columns:repeat(4,1fr)}.dayCards .dcArr{width:34px;height:52px;font-size:28px}}
+/* how-to cards under How to play (DW 12-24) */
+.howGuides{margin-top:clamp(28px,5vw,44px)}
+.howGuides h3{font:700 clamp(26px,3.4vw,34px)/1.1 var(--cd);margin:0 0 14px}
+#howCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#howCards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:#fff;text-decoration:none}
+#howCards a:hover{border-color:var(--red)}
+#howCards img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#howCards b{display:block;font:700 20px/1.2 var(--cd);padding:10px 14px}
+@media(max-width:820px){#howCards{grid-template-columns:1fr 1fr;gap:10px}#howCards b{font-size:17px;padding:8px 10px}}

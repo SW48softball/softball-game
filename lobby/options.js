@@ -16,7 +16,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Brandon Yoder",
 "Andrew Collins",
 "Josh Riley",
-"Anthony Sebastian Acevedo"
+"Anthony Sebastian Acevedo",
+"Jarred Vanderhoof"
 ]
 ],
 [
@@ -57,7 +58,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nicholas Guillen",
 "Erik Nevoso",
 "Michal Rainer",
-"Jerry Williams"
+"Jerry Williams",
+"Mark Carucci"
 ]
 ],
 [
@@ -90,7 +92,13 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Envy AA",
 [
 "Chris Seise",
-"Jason Martel"
+"Jason Martel",
+"Orlando Castillo",
+"Zachary Sterry",
+"Nathan McGray",
+"Joe Boland",
+"Daniel Kirkwood",
+"Carlin Yoder"
 ]
 ],
 [
@@ -99,6 +107,25 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Orlando Olivera",
 "Adam Ussery",
 "David Yoder"
+]
+],
+[
+"WestPoint",
+[
+"Steven Hendrickson",
+"Kyle Pearson (FL)",
+"Ryan Ramirez",
+"Tyler Cowles",
+"Joseph Kampfer",
+"Kyle Miller",
+"Terry Lambright",
+"Canaan Baum"
+]
+],
+[
+"Anarchy",
+[
+"Jake Hathaway"
 ]
 ],
 [
@@ -299,6 +326,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "night",
 "Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
+],
+[
+"met",
+"Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"
 ],
 [
  "cin",
