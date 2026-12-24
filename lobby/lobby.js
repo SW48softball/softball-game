@@ -3637,7 +3637,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 490, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 491, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3722,10 +3722,9 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>New hitter:</b> Marcus "Big Chef" Celestine #33 (Creator Team) with his own swing and his Chef Special bat.</li>' +
     '<li><b>New swings:</b> John Radich with his Axe bat, and Mason Farmer with his red Juno MR-3.</li>' +
     '<li><b>Real game bats</b> for Drew "Hendo" Henderson (Juno MR-2) and Billy "Wild Bill" Pearson (Anarchy Wet-N-Wild), and Ryan Harvey\'s bat got a touch-up.</li>' +
-    '<li><b>Derby swing keys:</b> only <b>4, 5, 7, 8 and 9</b> swing in the derby now. Line drive, Hit a hole, Keep it in and Pull/push for hit are only in regular games and batting practice.</li>' +
     '<li><b>Phones:</b> pick your swing buttons in <b>Menu &gt; Graphics &gt; Swing keys</b>: Pad, Side buttons (two thumbs) or Pick + Swing. The wind and ball line moved down above Points and Pause, out of the way of fly balls.</li>' +
     '<li><b>Phone fixes:</b> less lag, and swings that didn\'t register when the phone fell behind now count. No more grass patches in the Sandy Springs dirt.</li>' +
-    '<li><b>Game controllers:</b> move through the menus with the stick or D-pad (A picks, B goes back). Derby buttons: <b>X</b> left field, <b>Y</b> middle, <b>B</b> right field, <b>A</b> Gap and Go, <b>LB/RB</b> Cut/Backspin.</li>' +
+    '<li><b>Game controllers:</b> move through the menus with the stick or D-pad (A picks, B goes back). Derby buttons: <b>X</b> left field, <b>Y</b> middle, <b>B</b> right field.</li>' +
     '<li><b>Sound &amp; view</b> button at the top of the lobby: set the music, crowd and announcer volume (phones too), the ball trail and the camera. The <b>Crowd</b> button next to it turns the crowd noise on or off.</li>' +
     '<li><b>Brodie</b> calls the real distance on homers over 490 feet, says "Final pitch!" when a last-ball homer keeps you hitting, raps the end of the Daily Challenge welcome, and gets to finish your points before you go back to the event.</li>' +
     '<li><b>Timed derbies</b> (thanks DNGRZ!): Brodie calls 20 seconds, then 10 seconds, then counts down from 5.</li>' +
@@ -3734,7 +3733,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Target Smash (Kids):</b> the standing targets are taller, so they are easier to hit.</li>' +
     '<li><b>Watching and chat:</b> the watch box fits small screens, stops flashing and closes with Esc or a click outside it. Chats stay at the newest message unless you scroll up, and a finished bracket game lists the winner first.</li>' +
     '<li><b>Our website is live:</b> <a href="https://dwslowpitch.com/" style="color:var(--gold)" target="_blank" rel="noopener">dwslowpitch.com</a> has the leaders, the Daily Challenge board, the Championship qualifiers and how to play.</li>' +
-    '<li><b>Perfect timing goes where you aim:</b> swing within 15 ms of your key\'s perfect and <b>7</b> goes to left, <b>8</b> up the middle, <b>9</b> to right and <b>5</b> into a gap (early = pull gap, late = the other gap). In the derby a perfect swing is never weak.</li>' +
     '<li><b>Softball World:</b> the scoreboard now stands up on its poles behind the fence.</li>' +
     '<li><b>Real game bat</b> for Marc Wik (his Victus Nox).</li>' +
     '<li><b>Hourly derbies</b> get a different setup at each hour every night, so the same hour isn\'t always the same field.</li>' +
@@ -3778,19 +3776,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
     '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li></ul>' +
-    '<h2 style="margin:16px 0 8px">⚾ Every swing has its own perfect</h2>' +
-    '<div>The closer you are to <b>your swing\'s perfect</b>, the more home runs. The timing box and your stats measure from your swing\'s own perfect.</div>' +
-    '<table style="margin-top:10px;width:100%"><thead><tr><th>Key</th><th>Swing</th><th>Perfect</th><th>Goes to</th></tr></thead><tbody>' +
-    '<tr><td><b>8</b></td><td>Middle power</td><td>Right on time</td><td>Up the middle</td></tr>' +
-    '<tr><td><b>7</b></td><td>Righty: <b>Pull power</b><br>Lefty: <b>Push power</b></td><td>Pull: 30 ms early<br>Push: 30 ms late</td><td>Left field</td></tr>' +
-    '<tr><td><b>9</b></td><td>Righty: <b>Push power</b><br>Lefty: <b>Pull power</b></td><td>Push: 30 ms late<br>Pull: 30 ms early</td><td>Right field</td></tr>' +
-    '<tr><td><b>5</b></td><td>Gap and Go Power</td><td>15 ms early or 15 ms late</td><td>Early: pull gap · late: other gap</td></tr>' +
-    '<tr><td><b>4</b></td><td>Cut/Backspin Power (was key 1)</td><td>Right on time, half the window</td><td>Miss it a little: pop-up, grounder or liner</td></tr></tbody></table>' +
-    '<div style="margin-top:10px"><b>Home run chance by how far off your perfect</b> for a top power hitter at Champ Stadium with no wind. Full chance out to 20 ms early or late:</div>' +
-    '<table style="width:100%"><thead><tr><th>ms off</th><th>0-20</th><th>30</th><th>45</th><th>60</th><th>75</th><th>90</th><th>120</th></tr></thead><tbody><tr><td>Early</td><td><b>70%</b></td><td>60%</td><td>50%</td><td>40%</td><td>30%</td><td>25%</td><td>16%</td></tr><tr><td>Late</td><td><b>70%</b></td><td>61%</td><td>50%</td><td>42%</td><td>22%</td><td>4%</td><td>1%</td></tr></tbody></table>' +
-    '<div class="wnPulse" style="margin-top:6px;padding:6px 10px;border:2px solid #6cb6ff;border-radius:8px;color:#e6f2ff;font-weight:800">Your real chance also depends on the hitter\'s power, the pitch location, the swing key, wind, temperature and humidity, the fence distances and the ball. These numbers are only a guide.</div>' +
-    '<div class="muted" style="margin-top:6px">Very late swings mostly go foul. Backspin\'s window is half as wide. In the derby, key 1 doesn\'t swing.</div>' +
-    '<div style="margin-top:8px;padding:6px 10px;border:1px solid #ffd13a;border-radius:8px;color:#ffe27a"><b>Go with the pitch:</b> pull inside pitches, push outside ones, and use Middle power (8) on the middle. Up to +6 mph and fewer mishits; going against the pitch costs the same. Gap and Go Power (5) counts half as much: up to +3 mph when an early swing meets an inside pitch or a late swing meets an outside one.</div>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
 setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
