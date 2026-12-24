@@ -4839,7 +4839,7 @@ function torSignAt(s,a,h){ for(const z of TOR.signs) if(z.s===s && a>=z.a0 && a<
 const TOR_ADS=[['DW\u2019S SLOWPITCH 27','#0b2a5c','#ffffff','the Slowpitch 27 sign'],['DWSlowpitch.com','#f4f6fa','#0b2a5c','the DW Slowpitch sign'],['SW48 on YouTube','#e62117','#ffffff','the SW48 sign'],
   ['SOFTBALL CENTER','#18191c','#ffd23f','the Softball Center sign'],['HR DERBY \u00b7 9 PM ET NIGHTLY','#c8102e','#ffffff','the Home Run Derby sign'],['DAN SMITH','#0f2340','#ffffff','the Dan Smith sign'],
   ['RESMONDO','#6cace4','#0b1f4a','the Resmondo sign'],['JUNO ATHLETICS','#141414','#f4c430','the Juno sign'],['SHORE OL','#003a70','#ffffff','the Shore OL sign'],['CREATOR TEAM','#4d2a78','#ffffff','the Creator Team sign']];
-const TOR_WALL_ADS=[TOR_ADS[0],TOR_ADS[1],TOR_ADS[2],TOR_ADS[3],TOR_ADS[4],TOR_ADS[9],['PLAY FREE · DWSlowpitch.com','#1d6fe0','#ffffff'],['OFFICIAL HR DERBY · 9 PM ET','#0b2a5c','#ffd23f']];   /* DW 2026-12-20: no team banners on the wall, only our game and Creator Team banners (team names stay in the stands) */
+const TOR_WALL_ADS=[TOR_ADS[0],TOR_ADS[1],TOR_ADS[2],TOR_ADS[3],TOR_ADS[4],TOR_ADS[9],['PLAY THE HR DERBY FREE','#1d6fe0','#ffffff'],['OFFICIAL HR DERBY · 9 PM ET','#0b2a5c','#ffd23f']];   /* DW 2026-12-20: no team banners on the wall, only our game and Creator Team banners (team names stay in the stands) */
 function torWall(){ if(R_.torw) return R_.torw; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(93);
   g.fillStyle='#14306a'; g.fillRect(0,0,512,512);
   for(let x=0;x<512;x+=64){ const gr=g.createLinearGradient(x,0,x+64,0); gr.addColorStop(0,'rgba(0,0,0,.25)'); gr.addColorStop(0.12,'rgba(255,255,255,.05)'); gr.addColorStop(0.5,'rgba(255,255,255,.09)'); gr.addColorStop(0.88,'rgba(255,255,255,.03)'); gr.addColorStop(1,'rgba(0,0,0,.28)'); g.fillStyle=gr; g.fillRect(x,0,64,512); }
@@ -5062,14 +5062,14 @@ const TEAM_BAN=[
   ['bayarea','#34434f','#c9a24a','BAY AREA LEGENDS','#c9a24a', 'the Bay Area Legends banner'],
   ['behappy','#111111','#8c251e','','', 'the Be Happy banner'],
   ['envy','#ffffff','#f2c230','','', 'the Envy banner'],
-  ['','#1d6fe0','#ffffff','PLAY FREE \u00b7 DWSlowpitch.com','#ffffff','the Play Free banner']];
+  ['','#1d6fe0','#ffffff','PLAY THE HR DERBY FREE','#ffffff','the Home Run Derby banner']];
 const TEAM_BAN_IM={};
 /* sharper banners (DW 12-21 "really blurry"): wider pictures on computers with Full graphics; phones and Light graphics keep 4096 */
 function teamBanMaxW(){ try{ if(window.__phone || (window.__gfxLevel && window.__gfxLevel()>0)) return 4096; return Math.min(8192, renderer.capabilities.maxTextureSize||4096); }catch(e){ return 4096; } }
 function teamBanSrc(k){ const M=window.__MEDIA||{}; return k==='sbc'?M.chad_sbc:k==='sw48'?(M.chad_sw48||(window.__CH_LOGOS||{}).sw48):((window.__CH_LOGOS||{})[k]||(typeof TEAM_LOGO_SRC!=='undefined'&&TEAM_LOGO_SRC[k])||null); }
 function teamBansReady(){ return Promise.all(TEAM_BAN.map(([k])=>{ if(!k||TEAM_BAN_IM[k]) return null; const src=teamBanSrc(k); if(!src) return null; const im=new Image(); im.src=src; return im.decode().then(()=>{ TEAM_BAN_IM[k]=im; }).catch(()=>{}); })); }
 /* one banner: team colour, a trim stripe top and bottom with a thin white pinstripe, the logo as big as fits, the words beside it on a wide banner */
-function teamBan(g,x,y,w,h,k,p){ let B=TEAM_BAN[((k%TEAM_BAN.length)+TEAM_BAN.length)%TEAM_BAN.length]; if(PARK.met && /^PLAY FREE/.test(B[3])) B=['',B[1],B[2],'PLAY THE HR DERBY FREE',B[4],'the Home Run Derby banner'];   /* DW 2026-12-24: "Instead of saying play free. Say play the hr derby free" */
+function teamBan(g,x,y,w,h,k,p){ const B=TEAM_BAN[((k%TEAM_BAN.length)+TEAM_BAN.length)%TEAM_BAN.length];   /* DW 2026-12-24: every sign says "Play the HR Derby free", not "Play free" */
   const [key,bg,trim,txt,fg]=B, im=key&&TEAM_BAN_IM[key];
   g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
   g.fillStyle=bg; g.fillRect(x,y,w,h);
@@ -5092,7 +5092,7 @@ function tokWallBanner(a,h){ const fh=TOK.fH(a); if(h>fh-0.35-2.6) return null; 
 function tokWallFace(nums,seed,a0r,a1r){ return (g,Wc,Hc,p,sOf)=>{ const rec={a0:a0r,a1:a1r,p,H1:Hc/p,ads:[]}; TOK.wallAds.push(rec); const r=mulberry(seed||7); g.fillStyle='#0d3324'; g.fillRect(0,0,Wc,Hc);
   for(let x=0;x<Wc;x+=p*10){ const gr=g.createLinearGradient(x,0,x+p*10,0); gr.addColorStop(0,'rgba(0,0,0,.2)'); gr.addColorStop(0.5,'rgba(255,255,255,.05)'); gr.addColorStop(1,'rgba(0,0,0,.22)'); g.fillStyle=gr; g.fillRect(x,0,p*10,Hc); }
   const rib=p*2.6; g.fillStyle='#04140c'; g.fillRect(0,0,Wc,rib); g.fillStyle='#1c5a3c'; g.fillRect(0,rib,Wc,p*0.25);
-  for(let x=p*1.5,k=0;x<Wc-p*20;x+=p*30,k++) ctFit(g,k%2?'PLAY FREE AT DWSlowpitch.com':'DW\u2019S SLOWPITCH 27 \u00b7 HOME RUN DERBY 9 PM ET NIGHTLY',x+p*14,rib*0.55,p*28,rib*0.62,'bold','#ffffff');
+  for(let x=p*1.5,k=0;x<Wc-p*20;x+=p*30,k++) ctFit(g,k%2?'PLAY THE HR DERBY FREE AT DWSlowpitch.com':'DW\u2019S SLOWPITCH 27 \u00b7 HOME RUN DERBY 9 PM ET NIGHTLY',x+p*14,rib*0.55,p*28,rib*0.62,'bold','#ffffff');
   /* teamban 2026-12-21: full team banners on the padding (logo + team colours), a strip of green padding between them */
   const keep=nums.map(([a])=>sOf(a)), adW=p*20, gap=p*1.2, y0=rib+p*0.9, bh=Hc-y0-p*1.1; let k=seed;
   for(let x=p*1.5;x+adW<Wc-p*1;x+=adW+gap){ if(keep.some(nx=>nx>x-p*7 && nx<x+adW+p*7)) continue; const nm=teamBan(g,x,y0,adW,bh,k++,p); rec.ads.push([x-gap/2,x+adW+gap/2,y0,y0+bh,nm]); }
@@ -5128,7 +5128,7 @@ function tokAdScreen(side){ return (g,Wc,Hc,p)=>{ const L=side<0?[TOR_ADS[0],TOR
   g.fillStyle='#05080f'; g.fillRect(0,0,Wc,Hc); const w=Wc/L.length;
   L.forEach(([t,bg,fg],k)=>{ const x=k*w+p*0.5, ww=w-p, gr=g.createLinearGradient(0,0,0,Hc); gr.addColorStop(0,bg); gr.addColorStop(1,'#05080f'); g.fillStyle=gr; g.fillRect(x,p*0.5,ww,Hc-p);
     g.fillStyle='rgba(255,255,255,.06)'; for(let y=p;y<Hc;y+=p*0.9) g.fillRect(x,y,ww,p*0.12); ctFit(g,t,x+ww/2,Hc*0.42,ww*0.86,Hc*0.18,'bold',fg==='#ffffff'||bg!=='#f4f6fa'?fg:'#0b2a5c');
-    ctFit(g,k===1?'PLAY FREE':'DWSlowpitch.com',x+ww/2,Hc*0.7,ww*0.7,Hc*0.09,'bold','#ffd34a'); }); }; }
+    ctFit(g,k===1?'PLAY THE HR DERBY FREE':'DWSlowpitch.com',x+ww/2,Hc*0.7,ww*0.7,Hc*0.09,'bold','#ffd34a'); }); }; }
 /* the roof: white air-supported fabric, cables both ways (diamonds from below), brighter near the light ring */
 function tokRoofTex(){ const c=rCanvas(512,512), g=c.getContext('2d'); g.fillStyle='#ece6d6'; g.fillRect(0,0,512,512);
   const sag=g.createRadialGradient(256,256,30,256,256,360); sag.addColorStop(0,'rgba(255,255,255,.10)'); sag.addColorStop(1,'rgba(70,60,40,.16)'); g.fillStyle=sag; g.fillRect(0,0,512,512);
@@ -6634,7 +6634,7 @@ function pifPaint(t,ext){ const img=t.image, w=img.width, h=img.height, c=rCanva
       const yel=(n1-0.5)*8; const G=[GR[0]*gm+yel,GR[1]*gm+yel*0.3,GR[2]*gm]; for(let q=0;q<3;q++) d[i+q]=G[q]+(DI[q]*dm-G[q])*e; d[i+3]=255; } }
   g.putImageData(im,0,0); t.image=c; t.needsUpdate=true; }
 /* the sponsor boards, pole to pole: mostly white like the real ones, 13 to 14 ft each, the distances among them. Drawn in four long pictures that follow the fence */
-const PIF_WHITE=[['PIF','#c8102e','the Pif banner'],['SW48|on YouTube','#14245c','the SW48 banner'],['DW|Slowpitch.com','#0b2a5c','the Slowpitch 27 banner'],['HR DERBY|9 PM ET','#c8102e','the Home Run Derby banner'],['PLAY|FREE','#1d6fe0','the Play Free banner']];
+const PIF_WHITE=[['PIF','#c8102e','the Pif banner'],['SW48|on YouTube','#14245c','the SW48 banner'],['DW|Slowpitch.com','#0b2a5c','the Slowpitch 27 banner'],['HR DERBY|9 PM ET','#c8102e','the Home Run Derby banner'],['PLAY THE HR|DERBY FREE','#1d6fe0','the Home Run Derby banner']];
 /* the top Canadian teams (DW 12-22, in place of the Conference teams), logos in media/pif.js: [logo, background, trim, words, word colour, the name Brodie calls] */
 const PIF_TEAM=[['softballcanada','#141414','#d8232a','SOFTBALL|CANADA','#ffffff','the Softball Canada banner'],['horizon','#ffffff','#8a1a20','HORIZON|SANT\u00c9','#17326b','the Team Horizon banner'],
   ['cardinals','#ffffff','#d3142e','EVOLUTION|CARDINALS','#0b1f3f','the Cardinals banner'],['busdrivers','#000000','#f7c81e','','','the Busdrivers banner'],['titans','#ffffff','#2243a4','','','the Titans banner'],['canucks','#332f30','#e02f44','','','the Canucks banner']];
