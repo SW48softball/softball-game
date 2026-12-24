@@ -12,7 +12,7 @@ var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, pro
 import { OPTS } from './options.js?v=498';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
-import { BATS, HR_RANK } from './bats.js?v=11';
+import { BATS, HR_RANK } from './bats.js?v=12';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -435,17 +435,24 @@ function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].ma
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
 function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
-/* top picks 2026-12-23 (DW): boxes over a hitter list. A tick picks only those hitters; tick two boxes to get both groups (10 lefties + 10 righties). Any other change to the list clears the boxes.
-   Counts only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class. The Legends never count (DW 12-23). */
-const TOP_PICKS = [['t20', 'Top 20', 20, ''], ['l10', 'Top 10 lefties', 10, 'L'], ['r10', 'Top 10 righties', 10, 'R']];
-function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
-    d.innerHTML = '<b style="color:var(--gold)">Quick picks</b>' + TOP_PICKS.map(([k, t, n, h]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="Picks only the ' + n + ' best home run ' + (h === 'L' ? 'lefties' : h === 'R' ? 'righties' : 'hitters') + '. Tick two boxes to get both groups."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
+/* top picks 2026-12-23 (DW): the Quick picks box over a hitter list: best home run hitters in the first row, all / Legends / clear in the second. One pick at a time: a tick picks only those hitters and clears the other boxes.
+   Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
+const LEGENDS = () => (TEAMS.find(t => t[0] === 'Legends') || [0, []])[1];
+const topOf = (n, side) => can => HR_RANK.filter(h => can.includes(h) && !LEGENDS().includes(h) && (!side || BATS[h] === side)).slice(0, n);
+const TOP_PICKS = [
+  [['t20', 'Top 20', 'Picks only the 20 best home run hitters', topOf(20)], ['t30', 'Top 30', 'Picks only the 30 best home run hitters', topOf(30)], ['t40', 'Top 40', 'Picks only the 40 best home run hitters', topOf(40)],
+    ['l10', 'Top 10 lefties', 'Picks only the 10 best home run lefties', topOf(10, 'L')], ['r10', 'Top 10 righties', 'Picks only the 10 best home run righties', topOf(10, 'R')]],
+  [['all', 'Pick all', 'Picks every hitter', can => can], ['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
+function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
+    const row = r => r.map(([k, t, tip]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="' + tip + '. Clears the other boxes."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
+    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('');
     before.parentNode.insertBefore(d, before); }
-  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')]; bx.forEach(b => b.checked = false);
-  d.onchange = e => { e.stopPropagation(); const leg = (TEAMS.find(t => t[0] === 'Legends') || [0, []])[1], can = new Set(all().filter(x => !x.disabled && !leg.includes(x.value)).map(x => x.value)), on = new Set();
-    bx.forEach((b, i) => { if (b.checked) HR_RANK.filter(n => can.has(n) && (!TOP_PICKS[i][3] || BATS[n] === TOP_PICKS[i][3])).slice(0, TOP_PICKS[i][2]).forEach(n => on.add(n)); });
-    all().forEach(x => { x.checked = !x.disabled && on.has(x.value); }); if (after) after(); };
-  return () => bx.forEach(b => b.checked = false); }
+  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')], off = () => bx.forEach(b => b.checked = false); off();
+  const put = names => { all().forEach(x => { x.checked = !x.disabled && names.includes(x.value); }); if (after) after(); };
+  d.onchange = e => { e.stopPropagation(); const b = e.target; bx.forEach(o => { if (o !== b) o.checked = false; });
+    put(b.checked ? TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3](all().filter(x => !x.disabled).map(x => x.value)) : []); };
+  d.querySelector('[data-clear]').onclick = e => { e.preventDefault(); off(); put([]); };
+  return off; }
 $('newEv').onclick = (clk) => {
   if (clk && NOCREATE[me.uid]) { toast('A moderator has turned off event making for your account.'); return; }   /* DW 12-18 safeguard */
   if (clk && !amOwner) { const m = myLiveEvent(); if (m) { const [eid, e] = m;
@@ -459,13 +466,9 @@ $('newEv').onclick = (clk) => {
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
     ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => { if (!x.disabled) x.checked = on; }); });
-  /* DW 2026-12-09: remember the hitters picked last time, and a Clear all button */
+  /* DW 2026-12-09: remember the hitters picked last time */
   if (saved && saved.length) document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value)); poSync();
-  $('cLast').classList.remove('hide'); $('cLast').textContent = 'Clear all'; $('cLast').onclick = e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => x.checked = false); };
-  /* DW 12-20: Pick all / Pick all but Legends / Only Legends next to Clear all */
-  { const LEG = new Set(((TEAMS.find(t => t[0] === 'Legends') || [])[1]) || []), pick = f => e => { e.preventDefault(); document.querySelectorAll('.cH').forEach(x => { if (!x.disabled) x.checked = f(x.value); }); try { poSync(); } catch (er) { } };
-    $('cPickAll').onclick = pick(() => true); $('cPickNoLeg').onclick = pick(v => !LEG.has(v)); $('cPickLeg').onclick = pick(v => LEG.has(v)); }
-  { const off = topPicks('cTop', 'cH', $('cTeams'), () => { try { poSync(); } catch (er) { } }); $('cTeams').onchange = off; $('cTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; ['cLast', 'cPickAll', 'cPickNoLeg', 'cPickLeg'].forEach(i => $(i).addEventListener('click', off)); ['cCls', 'cLg'].forEach(i => $(i) && $(i).addEventListener('change', off)); }
+  { const off = topPicks('cTop', 'cH', $('cTeams'), () => { try { poSync(); } catch (er) { } }); $('cTeams').onchange = off; $('cTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; if ($('cPickAll')) $('cPickAll').parentNode.style.display = 'none';   /* the old row of buttons, now in the box */ ['cCls', 'cLg'].forEach(i => $(i) && $(i).addEventListener('change', off)); }
   $('cName').value = me.name + "'s Derby";
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
@@ -2588,7 +2591,6 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
     $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(n) + bh(n) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
-    $('prClear').onclick = e => { e.preventDefault(); document.querySelectorAll('.prH').forEach(x => x.checked = false); };
     $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); show('prRealRow', one); };   /* realpitch 2026-12-19: Pitching + fakes for one-hitter practice */
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champ Stadium and the Stadium ball to start; then whatever he picked last */
@@ -2597,7 +2599,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', LS('sbPracPit') || ''); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
-  { const off = topPicks('prTop', 'prH', $('prTeams')); $('prTop').classList.remove('dOnly'); $('prTeams').onchange = off; $('prTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; $('prClear').addEventListener('click', off); }
+  { const off = topPicks('prTop', 'prH', $('prTeams')); $('prTop').classList.remove('dOnly'); $('prTeams').onchange = off; $('prTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; if ($('prClear')) $('prClear').style.display = 'none'; }
   $('prType').onchange(); $('prWind').onchange();
   pureRow();
   $('prErr').textContent = ''; show('mPrac'); };
