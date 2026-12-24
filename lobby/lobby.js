@@ -9,11 +9,11 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=509';
+import { OPTS } from './options.js?v=510';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=16';
+import { BATS, HR_RANK } from './bats.js?v=17';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -28,7 +28,7 @@ const TEAMS = OPTS.teams;
 /* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
 const PRAC_ONLY = new Set(((OPTS.teams || []).find(([t]) => t === 'Creator Team') || [0, []])[1]);
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -847,7 +847,11 @@ function drawEvent0() {
   /* DW 2026-12-16: players who are already out skip the between-rounds pop-up (they stay on the event page); the final results still pop up for everyone,
      and the pop-up closes itself once the next round starts, so nobody is left looking at "Next round starts in a few seconds". */
   const imIn = (st.alive || []).some(u => u === me.uid || u.startsWith(me.uid + '~'));
-  if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; if (imIn || ev.status === 'done') popResults(d, st, players, assign, cfg, ev); } }
+  /* finpop 2026-12-24 (DW): WW won Flip87's double elimination and the pop-up behind the fireworks said 5th. The event says done up to a second before its results
+     arrive (evSnap), and the pop-up was drawn once, from the round before the final was decided. The final pop-up now waits for the saved result, like the fireworks. */
+  const finWait = ev.status === 'done' && st.status !== 'done';
+  if (finWait) { /* leave the pop-up that is up, if any, until the result is here */ }
+  else if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; if (imIn || ev.status === 'done') popResults(d, st, players, assign, cfg, ev); } }
   else if (resShown && !resShown.endsWith('/done') && $('mRes') && !$('mRes').classList.contains('hide')) show('mRes', false);
   drawLive(ev); drawChampWatch(d, st, players, assign, sc);
   /* my line */
@@ -2148,7 +2152,9 @@ function finalPlaces(d, st) {
       /* DW 2026-12-13 (32-player test): brackets only name the top places, so everyone else got no place, no rating and no Leaders row.
          The rest are placed by how late they went out (the later their last game, the better); players out in the same wave share a place. */
       const last = {}; (cp.m || []).forEach((m, i) => { if (m.bye || m.w == null) return; const wv = m.wv != null ? m.wv : i; [m.A, m.B].forEach(u => { if (u && u !== CP.BYE && !String(u).startsWith('~')) last[u] = Math.max(last[u] ?? -1, wv); }); });
-      const rest = Object.keys(last).filter(u => out[u] == null).sort((a, b) => last[b] - last[a]);
+      /* finpop: two finalists still to play used to land right behind the places already decided (3rd and 4th known = both shown 5th). No place until their game is over. */
+      const still = st.status === 'done' ? [] : (cp.m || []).filter(m => m.w == null && !m.bye).flatMap(m => [m.A, m.B]);
+      const rest = Object.keys(last).filter(u => out[u] == null && !still.includes(u)).sort((a, b) => last[b] - last[a]);
       let p = Math.max(1, ...Object.values(out)) + 1, i = 0;   /* DW 12-22: 1st is only ever the bracket's champion. With the final not decided yet, the finalist who played last (WW) was put 1st */
       while (i < rest.length) { let j = i; while (j < rest.length && last[rest[j]] === last[rest[i]]) j++; for (let k = i; k < j; k++) out[rest[k]] = p; p += j - i; i = j; }
     } catch (e) { } }
@@ -2907,7 +2913,7 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
-import { SK } from './stance_keys.js?v=21';
+import { SK } from './stance_keys.js?v=22';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
@@ -3801,13 +3807,13 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 516, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 519, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
 async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_VER)) return;
   const tried = +(LS('sbUpdTry') || 0), at = +(LS('sbUpdAt') || 0); if (tried >= v && Date.now() - at < 600000) return;
-  let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:95;font-size:17px;padding:8px 18px';
+  let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);z-index:95;font-size:17px;padding:8px 18px';   /* 12-24 (DW): on an upright iPhone it was behind the clock and half off the right side. No transform here: the pulse animation replaces it */
     b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
   b.style.display = updShow() ? '' : 'none'; } catch (e) { } }
 const updShow = () => !playing && !cur;   /* DW 12-20: the update button shows only in the main lobby (not on an event page or during a turn) */
@@ -4215,8 +4221,8 @@ function bcCap(html, stop) { let c = $('bcCap'); if (!html) { if (c) c.remove();
   c.innerHTML = '<div style="flex:1">' + html + '</div>' + (stop ? '<button type="button" id="bcStopB" title="Stop">✕</button>' : '');
   const sb = $('bcStopB'); if (sb) sb.onclick = () => { try { BC.cur && BC.cur.pause(); } catch (e) { } stop(); }; }
 { const st = document.createElement('style'); st.textContent = '.bcCtl{display:inline-flex;gap:4px;margin:0 6px}.bcCtl .bcGo{font-weight:700;background:#1d6b3a;border-color:#3fbf6a}.bcCtl .bcGo.red{background:#b3261e;border-color:#ff6b5e}.bcCtl .bcGo.red::after{--gl:0 0 22px 8px rgba(255,209,58,.55);animation-duration:1s}'
-    + '#bcCap{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9001;max-width:min(640px,92vw);background:#0f1722;border:2px solid #3fbf6a;border-radius:12px;padding:8px 12px 8px 16px;color:#fff;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}#bcCap b{color:#7dffa8}'
-    + '#bcToast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9002;background:#1d6b3a;color:#fff;border-radius:10px;padding:8px 14px;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}';
+    + '#bcCap{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 14px);transform:translateX(-50%);z-index:9001;max-width:min(640px,92vw);background:#0f1722;border:2px solid #3fbf6a;border-radius:12px;padding:8px 12px 8px 16px;color:#fff;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}#bcCap b{color:#7dffa8}'
+    + '#bcToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 14px);transform:translateX(-50%);z-index:9002;background:#1d6b3a;color:#fff;border-radius:10px;padding:8px 14px;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}';
   document.head.appendChild(st); }
 /* DW 2026-12-18: "I only want it inside the OFFICIAL Events that I create": the button shows only on the event page of an Official event he made */
 function bcEid() { const ev = cur && cur.ev; return amOwner && ev && ev.official && (ev.by || ev.host) === me.uid ? cur.eid : null; }
