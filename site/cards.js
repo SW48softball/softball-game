@@ -14,8 +14,8 @@ const SAVED = [   /* the lobby's cards on Dec 21 2026 */
   { t: 'Daily Challenge', src: LOBBY + 'pics/daily_challenge.webp', type: 'img', at: 3 },
   { t: 'Report a problem', src: LOBBY + 'pics/report_problem.webp', link: '#report', type: 'img', at: 4 },
   { t: 'Suggestion box', src: LOBBY + 'pics/suggestion_box.webp', link: '#suggest', type: 'img', at: 5 },
-  { t: 'How to Play', src: LOBBY + 'pics/how_to_play.webp', link: 'https://www.youtube.com/watch?v=E7IXsQeF49s', type: 'img', at: 6 },
-  { t: 'iPhone users', src: LOBBY + 'pics/iphone_users.webp', link: 'https://www.youtube.com/watch?v=BLQcQwFaLw8', type: 'img', at: 7 }];
+  { t: 'How to Play', src: LOBBY + 'pics/how_to_play.webp', link: 'https://www.youtube.com/watch?v=E7IXsQeF49s', type: 'img', at: 6, on: false, how: true },
+  { t: 'iPhone users', src: LOBBY + 'pics/iphone_users.webp', link: 'https://www.youtube.com/watch?v=BLQcQwFaLw8', type: 'img', at: 7, on: false, how: true }];
 
 const TZC = 'America/New_York';
 const etDay = (d = new Date()) => { const P = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZC, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(d).forEach(x => P[x.type] = +x.value); return P; };
@@ -52,12 +52,21 @@ function drawCards() {
   $c('dcDots').innerHTML = A.length > 1 ? A.map((x, i) => '<button type="button" data-i="' + i + '" class="' + (i === k ? 'on' : '') + '" title="' + escC(x.t || 'Card ' + (i + 1)) + '" aria-label="' + escC(x.t || 'Card ' + (i + 1)) + '"><img src="' + escC(pic(x)) + '" alt="" loading="lazy"></button>').join('') : '';
   box.querySelectorAll('.dcArr').forEach(b => b.hidden = A.length < 2);
 }
+/* DW 12-24: cards ticked "How to" in the lobby show under How to play here too, oldest first, on or off in the rotation. The controller picture already has its own spot there. */
+function drawHow() {
+  const box = $c('howCards'); if (!box) return;
+  const H = ALL.filter(c => c && c.how === true && !/\/controller_map/.test(c.src || '') && (c.type === 'yt' ? ytId(c.src) : c.type === 'img' && okUrl(c.src))).sort((a, b) => (a.at || 0) - (b.at || 0));
+  $c('howGuides').hidden = !H.length;
+  box.innerHTML = H.map(c => { const yt = c.type === 'yt' || /youtu/.test(String(c.link || '')), u = yt ? linkOf(c) : pic(c);
+    return '<a href="' + escC(u) + '" target="_blank" rel="noopener" title="' + (yt ? 'Watch on YouTube' : 'See it big') + '"><img src="' + escC(pic(c)) + '" alt="" loading="lazy"><b>' + (yt ? '▶ ' : '') + escC(c.t || 'How to') + '</b></a>'; }).join('');
+}
 $c('dcPrev').addEventListener('click', () => { shown--; drawCards(); });
 $c('dcNext').addEventListener('click', () => { shown++; drawCards(); });
 $c('dcDots').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const A = active(); shown = +b.dataset.i - firstOf(A); drawCards(); });
 /* a new day while the page is open: back to the new card of the day */
 setInterval(() => { const t = dayKey(etDay()); if (t !== today) { today = t; shown = 0; drawCards(); } }, 60e3);
 drawCards();
+addEventListener('DOMContentLoaded', drawHow); drawHow();
 
 (async () => {
   const [{ initializeApp, getApps }, A, B] = await Promise.all([import('./fb/firebase-app.js'), import('./fb/firebase-auth.js'), import('./fb/firebase-database.js')]);
@@ -65,5 +74,5 @@ drawCards();
   const auth = A.getAuth(app);
   if (auth.authStateReady) await auth.authStateReady();
   if (!auth.currentUser) await new Promise(r => { const u = A.onAuthStateChanged(auth, x => { if (x) { u(); r(); } }); });   /* site.js does the guest sign-in; wait for it */
-  B.onValue(B.ref(B.getDatabase(app), 'siteConfig/cards'), s => { const v = s.val(); if (v && typeof v === 'object') { ALL = Object.values(v); drawCards(); } }, () => { });
+  B.onValue(B.ref(B.getDatabase(app), 'siteConfig/cards'), s => { const v = s.val(); if (v && typeof v === 'object') { ALL = Object.values(v); drawCards(); drawHow(); } }, () => { });
 })().catch(() => { });

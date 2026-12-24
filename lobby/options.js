@@ -58,7 +58,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nicholas Guillen",
 "Erik Nevoso",
 "Michal Rainer",
-"Jerry Williams"
+"Jerry Williams",
+"Mark Carucci"
 ]
 ],
 [
@@ -93,7 +94,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Chris Seise",
 "Jason Martel",
 "Orlando Castillo",
-"Zachary Sterry"
+"Zachary Sterry",
+"Nathan McGray",
+"Joe Boland",
+"Daniel Kirkwood",
+"Carlin Yoder"
 ]
 ],
 [
@@ -102,6 +107,19 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Orlando Olivera",
 "Adam Ussery",
 "David Yoder"
+]
+],
+[
+"WestPoint",
+[
+"Steven Hendrickson",
+"Kyle Pearson (FL)",
+"Ryan Ramirez",
+"Tyler Cowles",
+"Joseph Kampfer",
+"Kyle Miller",
+"Terry Lambright",
+"Canaan Baum"
 ]
 ],
 [

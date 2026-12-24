@@ -70,7 +70,7 @@
 <div class="ticker" aria-label="Latest results"><span class="tLab">Latest winners</span><div class="tWrap"><div class="tRun" id="ticker">Loading the latest results…</div></div></div>
 
 <!-- Card of the day: the same cards as the lobby, a new one first every day (cards.js) -->
-<link rel="stylesheet" href="cards.css?h=6b26f7c57d">
+<link rel="stylesheet" href="cards.css?h=3b03699875">
 <section class="dayCards" id="dayCards" aria-label="Card of the day">
   <div class="wrap dcGrid">
     <div class="dcStage">
@@ -86,7 +86,7 @@
     </div>
   </div>
 </section>
-<script type="module" src="cards.js?h=c859ac67bc"></script>
+<script type="module" src="cards.js?h=057890db83"></script>
 
 <section id="watch" class="band">
   <div class="wrap">
@@ -107,7 +107,7 @@
     <div class="ldGrid">
       <article class="card daily">
         <h3>Daily Challenge <small id="dcDay"></small></h3>
-        <p class="fine dcSub" id="dcSub">Same field, wind and pitches for everyone. One shot a day, double pitches.</p>
+        <p class="fine dcSub" id="dcSub">Same field, wind and pitches for everyone. Two warm-up swings first (they don't count), then one shot a day with double pitches.</p>
         <ol class="lb" id="lbDaily"></ol>
         <p class="fine">Take your shot in the lobby. A new challenge starts at midnight Eastern.</p>
       </article>
@@ -128,7 +128,7 @@
       <article class="card">
         <h3>Championship qualifiers</h3>
         <ol class="lb champs" id="lbChamps"></ol>
-        <p class="fine">Every 9 PM Official Derby winner qualifies for the Championship on Feb 10, 2027.</p>
+        <p class="fine">Every 9 PM Official Derby winner qualifies for the Championship on Feb 10, 2027. Winners wear a golden ticket in the lobby. <a href="badges.html">See the new badges</a>.</p>
       </article>
     </div>
     <p class="fine" id="ldStamp"></p>
@@ -174,6 +174,9 @@
         <li>Hit-offs are 3 swings, then 1 swing at a time until someone wins.</li>
       </ul></details>
       <details><summary>Event types</summary><ul>
+        <li><b>No wasted swings:</b> if a homer on your last pitch means nobody can catch you, Brodie says you won and your round ends.</li>
+        <li><b>New home run calls:</b> Brodie has three new ones for homers of 420 feet or more. <a href="new-calls.html">Hear them</a>.</li>
+        <li><b>Scores in the bracket:</b> each player's score shows at the end of their row as soon as they finish hitting. <a href="bracket-scores.html">See a picture</a>.</li>
         <li><b>Round by Round Knockout:</b> everyone hits each round; the top scores make the next round.</li>
         <li><b>Single Elimination:</b> head to head. Lose once and you are out.</li>
         <li><b>Double Elimination:</b> your first loss drops you to the losers bracket. The losers-bracket winner has to beat the winners-bracket champ twice.</li>
@@ -230,6 +233,10 @@
       <p class="fine">Every swing has its own perfect time. Go with the pitch: pull inside pitches, push outside ones, and use Middle power (8) on the middle. In the derby, key 1 doesn't swing.</p>
     </div>
   </div>
+  <div class="wrap howGuides" id="howGuides" hidden>
+    <h3>Quick guides</h3>
+    <div id="howCards"></div>
+  </div>
   <div class="wrap phoneHow">
     <h3>How to play on a phone or iPad</h3>
     <p>Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself (not from a Facebook link). On iPhone, tap Share, then Add to Home Screen to play full screen. Pick how your swing keys sit in <b>Menu → Graphics → Swing keys</b>:</p>
@@ -256,6 +263,15 @@
   </div>
 </section>
 
+<section id="hitters" class="band">
+  <div class="wrap">
+    <h2>New hitters</h2>
+    <p class="intro">Mark Carucci of Juno Athletics is in, with his own real swing and the new blue Juno bat.</p>
+    <p class="intro">WestPoint is a brand new team with eight hitters, and Envy AA has four more. They all hit with their own real swings.</p>
+    <a href="https://play.dwslowpitch.com/lobby/"><img src="img/new-hitters-1224b.webp" width="1600" height="1320" loading="lazy" alt="WestPoint: Ryan Ramirez, Tyler Cowles, Terry Lambright, Kyle Pearson (FL), Kyle Miller, Steven Hendrickson, Canaan Baum, Joseph Kampfer. Envy AA: Daniel Kirkwood, Nathan McGray, Carlin Yoder, Joe Boland." style="display:block;width:100%;max-width:1000px;height:auto;border-radius:14px"></a>
+  </div>
+</section>
+
 <section id="fields" class="band">
   <div class="wrap">
     <h2>The fields</h2>
@@ -274,10 +290,12 @@
       <details><summary>Does it cost anything?</summary><ul><li>No. Make an account and play.</li></ul></details>
       <details><summary>Can I play on my phone or iPad?</summary><ul><li>Yes. Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself. Links opened inside Facebook, Instagram or Messenger use their own browser, which can drop your sign-in.</li><li>On iPhone, use Share, then Add to Home Screen to play full screen. The iPhone video above shows how.</li><li>A computer gives the best picture and timing.</li></ul></details>
       <details><summary>The game is choppy. What can I do?</summary><ul><li>Turn on <b>Use Light Graphics</b> (or Extra Light) in the lobby, on the left side.</li><li>On a computer, make sure graphics (hardware) acceleration is on in your browser settings, and close other tabs.</li><li>Click <b>Check my computer</b> in the lobby to see if your computer is ready.</li></ul></details>
+      <details><summary>Which balls can I use?</summary><ul><li>Every field starts with its own ball, and you can change it when you make an event or use Hit Now.</li><li>Baseball fields allow every ball.</li><li>Softball fields allow the Classic-M and the Pro-M. Sandy Springs and PIF also allow the Hard Core.</li><li><b>New:</b> Hit Now lets you use any ball on any field. The 11 inch and 16 inch balls are not out yet, and Target Smash always uses the Pro-M.</li></ul></details>
+      <details><summary>How do I see my swing timing?</summary><ul><li><b>New:</b> click <b>Your Swings</b> in the lobby, next to How to. It lists every swing from your last Daily Challenge, derby and Hit Now with its exact timing in ms (thousandths of a second), and your average.</li><li>While you hit, click <b>See every swing</b> in the My Swings box. The game pauses while you look.</li></ul></details>
       <details><summary>How do ratings work?</summary><ul><li>Everyone starts at 1,500. Beat players rated above you and you gain more; lose to players rated below you and you drop more.</li><li>Official derbies move your Official rating. Derbies players make move your Unofficial rating. Practice and Hit Now don't count.</li></ul></details>
       <details><summary>How do I qualify for the Championship?</summary><ul><li>Win any 9 PM Official Derby before Feb 10, 2027. The hourly Officials count toward your Official rating but don't qualify you.</li></ul></details>
       <details><summary>I forgot my password.</summary><ul><li>Click <b>Sign in</b>, then <b>Forgot password</b>. Google sends you a reset email. We never see your password.</li></ul></details>
-      <details><summary>Something isn't working. Who do I tell?</summary><ul><li>Click <b>Report a problem</b> in the lobby and tell us what happened. Ideas go in the <b>Suggestion box</b>.</li></ul></details>
+      <details><summary>Something isn't working. Who do I tell?</summary><ul><li>Click <b>Report a problem</b> in the lobby and tell us what happened. Ideas go in the <b>Suggestion box</b>.</li><li><b>New:</b> the answer comes to your email and as a private message in the lobby. It opens the next time you come in, and only you can see it.</li></ul></details>
       <details><summary>Are these real players?</summary><ul><li>Yes. Every hitter swings with their own real swing, filmed from behind the plate, used with permission.</li></ul></details>
     </div>
   </div>
@@ -331,6 +349,6 @@
  {"id":"iphone","tag":"How to","t":"Play on iPhone","d":"Type the address in Safari, add it to your Home Screen, and play full screen.","src":"media/iphone.mp4","p":"img/p-iphone.jpg","len":"1:16"}
 ]</script>
 <script id="fieldData" type="application/json">[["ana", "Anaheim (Transformed)", "LF-333, LC-369, CF-406, RC-369, RF-333"], ["arl", "Arlington (Transformed)", "LF-330, LC-380, CF-400, RC-380, RF-330"], ["aubReal", "Auburn Park (Real)", "LF-330, LC-365, CF-400, RC-365, RF-330"], ["cs3", "Champ Stadium", "LF-335, LC-380, CF-400, RC-380, RF-324"], ["cle", "Cleveland (Transformed)", "LF-325, LC-370, CF-405, RC-375, RF-325"], ["coltReal", "Colt Stadium (Real)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["colt", "Colt Stadium (Transformed)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["dea2Real", "Deaconess (Real, day)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["deaReal", "Deaconess (Real)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["dea", "Deaconess (Transformed)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["fod", "Dreams", "LF-335, LC-380, CF-400, RC-380, RF-335"], ["fen", "Fenway (Transformed)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["fen65Real", "Fenway 1965 (Real)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["gvl", "Greenville Park", "LF-335, LC-378, CF-400, RC-378, RF-335"], ["grif", "Griffith Stadium 1958", "LF-405, LC-391, CF-421, RC-373, RF-320"], ["houReal", "Houston (Real)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["hou", "Houston (Transformed)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["lv", "Las Vegas Day", "LF-274, LC-303, CF-308, RC-297, RF-256"], ["lv2", "Las Vegas Night", "LF-274, LC-303, CF-308, RC-297, RF-256"], ["mai", "Maimonides Park", "LF-315, LC-368, CF-412, RC-372, RF-325"], ["melDay", "Melbourne Day", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["night", "Melbourne Night", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["met", "Metrodome", "LF-343, LC-385, CF-408, RC-367, RF-327"], ["cin", "Mid America Ballyard Day", "LF-300, LC-305, CF-320, RC-305, RF-300"], ["cin2", "Mid America Ballyard Night", "LF-300, LC-305, CF-320, RC-305, RF-300"], ["osc", "Osceola County Stadium", "LF-330, LC-390, CF-410, RC-390, RF-330"], ["pif", "PIF Day", "LF-327, LC-344, CF-360, RC-344, RF-336"], ["pif2", "PIF Night", "LF-327, LC-344, CF-360, RC-344, RF-336"], ["polo", "Polo Grounds", "LF-279, LC-450, CF-483, RC-449, RF-258"], ["ssp", "Sandy Springs Park #3 (Built)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["ssp2Real", "Sandy Springs Park #3 (Real, day)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["sspReal", "Sandy Springs Park #3 (Real, night)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["swe", "Softball World (Euless)", "LF-300, LC-305, CF-310, RC-305, RF-300"], ["swe2", "Softball World (Euless, night)", "LF-300, LC-305, CF-310, RC-305, RF-300"], ["tok", "Tokyo Dome", "LF-328, LC-361, CF-400, RC-361, RF-328"], ["tor", "Toronto", "LF-328, LC-368, CF-400, RC-359, RF-328"], ["wvcReal", "West Valley College (Real)", "LF-310, LC-365, CF-385, RC-365, RF-325"], ["wvc", "West Valley College (Transformed)", "LF-310, LC-365, CF-385, RC-365, RF-325"]]</script>
-<script type="module" src="site.js?h=903159a2ac"></script>
+<script type="module" src="site.js?h=fcdfc1f9c6"></script>
 </body>
 </html>

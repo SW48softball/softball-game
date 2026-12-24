@@ -804,16 +804,32 @@ const _ar=applyRunners; applyRunners=function(res){ try{ if(DB.on && res && res.
 
 /* hrscore 2026-12-10 */ window.__dbMg=function(p,d){ try{ return ''; const o=window.__dbOpp; if(!o||o.pts==null) return ''; const df=P(p)-(o.pts|0), K=Math.max(0,dbLim(d,p)-(p.sw|0));
   return ' '+(df>0?"He's up by "+df+',':df<0?"He's down by "+(-df)+',':"It's all tied,")+' '+(K===0?'with no swings left.':K===1?'with one swing left.':'with '+K+' swings left.'); }catch(e){ return ''; } };
-window.__dbPtsLine=function(p,d){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); if(dbDist()){ const h=p.hr|0; return ln+' has '+h+' home run'+(h===1?'':'s')+'.'; }   /* distchal: the lobby board has the feet */ return ln+' has '+pn+' point'+(pn===1?'':'s')+'.'+window.__dbMg(p,d); };
+window.__dbPtsLine=function(p,d){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv|\(fl\))$/i,'').trim().split(/\s+/).pop(); if(dbDist()){ const h=p.hr|0; return ln+' has '+h+' home run'+(h===1?'':'s')+'.'; }   /* distchal: the lobby board has the feet */ return ln+' has '+pn+' point'+(pn===1?'':'s')+'.'+window.__dbMg(p,d); };
 /* talkhold 2026-12-14 (DW): no next pitch while the announcer is still talking (Brodie clips or browser voice); 8 s cap so a stuck clip can't freeze the game */
 let dbTalkAt=0; function dbTalking(){ let t=false; try{ const B=window.__BR; t=!!(B&&B.busy&&B.busy()) || !!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)) || !!(window.__lbTalk&&window.__lbTalk()); }catch(e){} const n=performance.now(); if(!t){ dbTalkAt=0; return false; } if(!dbTalkAt) dbTalkAt=n; return n-dbTalkAt<8000; }
 /* finalpitch 2026-12-21 (DW): with "Last-ball homer keeps him hitting" on, Brodie explains it right before the final pitch, once the last call is over; the pitch waits for him */
 const dbFinal=(d,p)=>!!(d&&p&&p.name&&d.extra&&!d.over&&!p.lim&&!p.ext&&!DBX.outs()&&!DBX.timed()&&(p.sw|0)===dbLim(d,p)-1);
-function dbFinalSay(d){ const p=d.list&&d.list[d.i]; if(!dbFinal(d,p)||p.fpSaid) return false; if((window.__wuActive&&window.__wuActive())||(window.__wuLive&&window.__wuLive())) return false;   /* one-pitch hit-off: warm-up swings first */
+/* clinch 2026-12-24 (DW): "you get another pitch and the hitter for sure won the round or advanced just say you won and end the round for that hitter".
+   Only on bonus pitches. Lobby turns: the lobby knows the other scores (__lbClinch). A derby in one game: everyone who can still catch him has hit.
+   'win', 'adv' (moves on for sure) or ''. */
+function dbClinch(d,p){ try{ if(!d||!p||d.over||!d.extra||p.lim||DBX.outs()||DBX.timed()||dbDist()) return ''; if(window.__lbClinch) return window.__lbClinch(p)||''; if(/[?&]mp=1/.test(location.search)||d.macRound||d.tb||d.list.length<2) return '';
+  const L=d.list, me=P(p), at=n=>L.findIndex(q=>q.name===n), open=n=>{ const k=at(n); return k>d.i || (k>=0 && P(L[k])>=me); };   /* still to hit, or a tie at least */
+  if(d.fmt==='teams'){ const T=d.teams.findIndex(t=>t.mem.includes(p.name)), tot=t=>t.mem.reduce((s,n)=>s+P(L[at(n)]||{}),0); return T>=0 && d.teams.every((t,k)=>k===T || (t.mem.every(n=>at(n)<d.i) && tot(t)<tot(d.teams[T])))?'win':''; }
+  let c=L.map(q=>q.name), k=1, r='win';
+  if(d.fmt==='compass') c=(d.cpWave||[]).map(id=>[d.cp.m[id].A,d.cp.m[id].B]).find(a=>a.includes(p.name))||[];
+  else if(d.fmt==='bracket') c=(d.pairs||[]).find(a=>a.includes(p.name))||[];
+  else if(d.round<d.plan.length-1){ k=d.plan[d.round+1]|0; r='adv'; }
+  c=c.filter(n=>n&&n!==p.name&&at(n)>=0); return c.length && c.filter(open).length<k?r:''; }catch(e){ console.error('clinch',e); return ''; } }
+function dbClinchEnd(d,p,how){ DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); try{ (ANN.__raw||ANN.say).call(ANN,how==='adv'?"You're moving on! No more swings needed.":'You won! No more swings needed.',false); }catch(e){}
+  dbCard(how==='adv'?'MOVING ON':'YOU WON', p.name, 2500); DB.wait=performance.now()+1e9; dbSave(); dbHud(); setTimeout(()=>{ try{ if(DB.st===d && !d.over && d.list[d.i]===p){ DB.wait=performance.now()+2500; dbNext(); } }catch(e){ console.error('clinch end',e); } },2600); }
+/* the last one who could catch him finished while he was waiting for his bonus pitch */
+function dbClinchHold(d){ const p=d.list&&d.list[d.i]; if(!p||!p.ext||!p.name||(p.sw|0)!==dbLim(d,p)-1||DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__paused) return false;
+  const how=dbClinch(d,p); if(!how) return false; p.ext--; dbClinchEnd(d,p,how); return true; }
+function dbFinalSay(d){ const p=d.list&&d.list[d.i]; if(!dbFinal(d,p)||p.fpSaid||dbClinch(d,p)) return false; if((window.__wuActive&&window.__wuActive())||(window.__wuLive&&window.__wuLive())) return false;   /* one-pitch hit-off: warm-up swings first */
   const n=performance.now(); if(DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__lbHold||window.__pbTurn||window.__paused||window.__dbIntro||n<DB.wait||n<(DB.fpAt||0)||dbTalking()) return true;
   p.fpSaid=1; dbSave(); DB.wait=n+1200;   /* DW 12-21: voice only, no banner over the pitch */
   try{ ANN.say('Final pitch! Hit it out, and you keep hitting until you make an out!', false); }catch(e){} return true; }
-dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; const fpHold=dbFinalSay(d); AUTOPITCH=!fpHold && performance.now()>DB.wait && !(DB.cur && !ball) && (DBX.timed()?window.__tmGo&&window.__tmGo():!dbTalking()) && !window.__lbHold && !window.__pbTurn;   /* DW 2026-12-02: count the last pitch before the next one */   /* formats 2026-12-20: Timed = what Brodie says never slows the next pitch */
+dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; const fpHold=dbClinchHold(d)||dbFinalSay(d); AUTOPITCH=!fpHold && performance.now()>DB.wait && !(DB.cur && !ball) && (DBX.timed()?window.__tmGo&&window.__tmGo():!dbTalking()) && !window.__lbHold && !window.__pbTurn;   /* DW 2026-12-02: count the last pitch before the next one */   /* formats 2026-12-20: Timed = what Brodie says never slows the next pitch */
   if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; DB.hrNow=false; }
   if(DB.cur && DB.strike===null && ball===DB.cur && pendingResult && pendingResult.flight===ball.flight) DB.strike=!!(pendingResult.result||{}).isStrike;
   if(!DB.cur || ball || S.pitchInFlight || S.playing || window.__playLive){ DB.idle=0; return; }
@@ -831,8 +847,9 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
   const noPts=!!(DB.noPtsFl && performance.now()-(DB.noPtsT||0)<20000) || said.length>0; DB.noPtsFl=null;   /* nopts 2026-12-14 */
   if(hrWas && !noPts && !dbDist() && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
-  if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ p.ext=(p.ext|0)+1; dbSave(); dbHud(); setTimeout(()=>{ try{ ANN.say('Home run on his last ball! He keeps swinging until he makes an out.', true); }catch(e){} },1800); dbCard('BONUS PITCH', p.name, 1800); return; }   /* DW 2026-11-24 */
-  if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
+  if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ const how=dbClinch(d,p); if(how){ dbClinchEnd(d,p,how); return; }   /* clinch: no bonus pitch when he has already won */
+    p.ext=(p.ext|0)+1; dbSave(); dbHud(); setTimeout(()=>{ try{ ANN.say('Home run on his last ball! He keeps swinging until he makes an out.', true); }catch(e){} },1800); dbCard('BONUS PITCH', p.name, 1800); return; }   /* DW 2026-11-24 */
+  if((p.sw|0)>=dbLim(d,p)){ const pn=P(p), ln=String(p.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv|\(fl\))$/i,'').trim().split(/\s+/).pop(); DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,window.__dbPtsLine?window.__dbPtsLine(p,d):(ln+' has '+pn+' point'+(pn===1?'':'s')+'.'),false);   /* hrfinish 2026-12-14 */   /* hrscore 2026-12-10 */ DB.wait=performance.now()+2500; setTimeout(dbNext,350); } };   /* DW 2026-12-04 */
 
 /* turnguard 2026-12-22 (DW: "someone could exploit it as a cheat"): the count was saved only after a pitch was over, so reloading while the ball was in the air
    (graphics menu, F5) gave that pitch back. Lobby turns now keep the pitch being thrown in sbTurnG: swung or not, and the home run as soon as the flight is known.
