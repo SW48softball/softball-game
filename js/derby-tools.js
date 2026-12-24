@@ -934,7 +934,7 @@ try{ (function(){
     return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
       parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
 
-  try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,240); }catch(e){}
+  try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,400); }catch(e){}
   var saying=false, seenT=null, seenAt=0;
   function tick(){ try{ var t=window.__dbIntro, D=window.__DB; if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
       if(t!==seenT){ seenT=t; seenAt=Date.now(); }

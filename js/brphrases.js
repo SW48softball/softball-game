@@ -13,7 +13,7 @@
     ["Still tied,","ph_still_tied"],["in the hit-off,","ho_in_the"],["you're up against","ho_up_against"],["This is a hit-off, three swings each.","ho_this_3"],["This is a hit-off, five pitches each.","ho_this_5"],["This is another hit-off, one swing each.","ho_this_1"],["Another hit-off, one swing each.","ho_another"],   /* honames 2026-12-23 */
     ["points each.","ph_points_each"],["point each.","ph_point_each"],
     ["The longest home run breaks the tie.","ph_longest_breaks"],["you lost the tie on the longest home run.","ph_lost_tie_longest"],["you lost the tie.","ph_lost_tie"],["Yours went","ph_yours_went"],["wins with the longest home run,","ph_wins_longest"],
-    ["The farthest hit breaks the tie.","far_breaks"],["wins with the farthest hit","far_wins"],["you lost the tie on the farthest hit.","far_lost"],   /* farhit 2026-12-24 */
+    ["If you're still tied, the farthest hit wins, home run or not. It counts where the ball lands, not the roll.","far_rule"],["The farthest hit breaks the tie.","far_breaks"],["wins with the farthest hit","far_wins"],["you lost the tie on the farthest hit.","far_lost"],   /* farhit 2026-12-24 */
     ["The longest home runs are tied too, so","ph_longest_tied"],["moves on as the higher seed.","ph_higher_seed"],
     ["The wind is blowing","ph_wind_blowing"],["miles per hour","ph_mph"],
     ["out to center.","ph_w_out_to_center"],["out to right center.","ph_w_out_to_right_center"],["out to left center.","ph_w_out_to_left_center"],
