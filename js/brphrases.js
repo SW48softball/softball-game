@@ -10,7 +10,8 @@
     ["you're hitting as","ph_youre_hitting_as"],["and","ph_and"],["against","against"],
     ["You get two warm-up swings before we start pitching.","ph_warmups"],
     ["beat","ph_beat"],["points to","ph_points_to"],["point to","ph_point_to"],
-    ["Still tied,","ph_still_tied"],["points each.","ph_points_each"],["point each.","ph_point_each"],
+    ["Still tied,","ph_still_tied"],["in the hit-off,","ho_in_the"],["This is a hit-off, three swings each.","ho_this_3"],["This is a hit-off, five pitches each.","ho_this_5"],["This is another hit-off, one swing each.","ho_this_1"],["Another hit-off, one swing each.","ho_another"],   /* honames 2026-12-23 */
+    ["points each.","ph_points_each"],["point each.","ph_point_each"],
     ["The longest home run breaks the tie.","ph_longest_breaks"],["you lost the tie on the longest home run.","ph_lost_tie_longest"],["you lost the tie.","ph_lost_tie"],["Yours went","ph_yours_went"],["wins with the longest home run,","ph_wins_longest"],
     ["The longest home runs are tied too, so","ph_longest_tied"],["moves on as the higher seed.","ph_higher_seed"],
     ["The wind is blowing","ph_wind_blowing"],["miles per hour","ph_mph"],
@@ -61,7 +62,7 @@
     if(n>60){ o.push('num_'+Math.floor(n/10)*10); n%=10; } if(n) o.push('num_'+n); return o; }
   function ordKeys(n){ if(n<=20) return ['ord_'+n]; if(n<70) return n%10?['num_'+(n-n%10),'ord_'+n%10]:['ord_'+n]; return null; }
   /* usernames in the lobby's lines are kept whole, so "Home Run King" or "Drew Smith" is never cut into Brodie words */
-  var UL=[/^(.+?), you're hitting as [^,]+?(?:, against (.+) and [^,]+?|, against (.+?))?\.(?= You get|$)/, /^(.+?) beat (.+?), \d+ points? to \d+\.$/, /^(.+?), you lost the tie/, /(?:^|\. )([^.]+(?:\.[^ .][^.]*)*) wins with the longest home run/, /are tied too, so (.+?) moves on as the higher seed/];
+  var UL=[/^(.+?), you're hitting as [^,]+?(?:, against (.+) and [^,]+?|, against (.+?))?\.(?= You get| This is|$)/, /^In the hit-off, (.+) and [^,]+? against (.+) and [^,]+?\.$/, /^(.+) and [^,]+? beat (.+) and [^,]+? in the hit-off, \d+ points? to \d+\.$/, /^(.+?) beat (.+?), \d+ points? to \d+\.$/, /^(.+?), you lost the tie/, /(?:^|\. )([^.]+(?:\.[^ .][^.]*)*) wins with the longest home run/, /are tied too, so (.+?) moves on as the higher seed/];
   function markUsers(t,users,known){ UL.forEach(function(re){ var m=re.exec(t); if(!m) return; for(var g=m.length-1;g>=1;g--){ var n=m[g]; if(!n || n.indexOf('\u0001')>=0 || known(n)) continue;
       var at=m[0].lastIndexOf(n)+m.index; if(g===1) at=m[0].indexOf(n)+m.index; users.push(n.trim()); t=t.slice(0,at)+'\u0001'+(users.length-1)+t.slice(at+n.length); } }); return t; }
   window.__brSplit=function(text, has, extra){ var out=[], buf='';
