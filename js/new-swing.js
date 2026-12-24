@@ -1,7 +1,7 @@
 /* The new swing (DW 2026-12-23; was "DW's Swing" on the test page dws-swing/): derby swings go by the pitch and the timing.
    - 7 pull = inside strike, 8 middle = middle strike, 9 push = outside strike (lefties mirrored). Home run % by swing, strike spot, pitch height and ms off come from
      DW's sheet "Melbourne HR % (DW)": 85% at best on a medium-height strike with the right swing, 80 on a high one, 75 on a flat one.
-   - Perfect swing (DW 12-23) = the right swing within 5 ms: always a home run with no wind, at every field.
+   - Perfect swing (DW 12-23) = the right swing within 5 ms: a home run with no wind unless the weather or a very deep fence keeps it in (DW 12-24).
    - Each number is what the average of 22 hitters does at Melbourne at night with no wind; the hitter, the ball and the field still count.
      How: the game's own hit is moved by a "quality" q from -1 to 1 (TBL, one per ms). Above 0 = closer to that hitter's best exit speed at a 29 degree launch and kept fair;
      below 0 = lower and a little softer. The flight itself is untouched.
@@ -25,12 +25,12 @@
     o.la=Math.round(la*10)/10; o.ev=Math.round(ev); o.spray=Math.round(s);
     if(q>0 && o.mishit && o.la>=14 && o.ev>=85 && Math.abs(o.spray)<=45) o.mishit=null;
     return o; };
-  /* a perfect swing's flight: start from the hitter's best hit; if that stays in (deep fence, a board or a pole in the way), hit it harder, then aim a little to the side. The flight uses this same seed, so what is decided here is what happens */
+  /* a perfect swing's flight: start from the hitter's best hit; if that stays in (deep fence, a board or a pole in the way), hit it harder, or aim up to 6 degrees to the side; if it still can't get out in this heat or at this fence, it stays in. The flight uses this same seed, so what is decided here is what happens */
   const HITNOW=/^Hit Now/.test(new URLSearchParams(location.search).get('evname')||''), windy=()=>{ const w=FIELD3D.wind; return HITNOW && !!w && w.mph>0.05; };
   const PERF=5, fly=o=>{ const f=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); return f.hr&&!f.foul; };
   const perfect=o0=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29}), s0=Math.max(-40,Math.min(40,o.spray)), e0=Math.max(95,o.ev), S1=s0>0?-1:1; D.seed=(Math.random()*4294967296)>>>0;
-    for(const [dv,ds] of [[0,0],[4,0],[8,0],[8,6],[8,-6],[14,0],[14,10],[20,0],[20,14],[26,20],[30,28],[34,36],[38,10],[38,0]]){ o.ev=Math.min(134,Math.round(e0+dv)); o.spray=Math.max(-43,Math.min(43,Math.round(s0+ds*S1))); if(fly(o)) return o; }
-    return o; };
+    for(const [dv,ds] of [[0,0],[4,0],[8,0],[8,6],[8,-6],[14,0],[14,6],[20,0],[20,6],[26,0],[32,0],[38,0],[38,6],[38,-6]]){ o.ev=Math.min(134,Math.round(e0+dv)); o.spray=Math.max(-43,Math.min(43,Math.round(s0+ds*S1))); if(fly(o)) return o; }
+    o.ev=Math.min(134,Math.round(e0+8)); o.spray=Math.round(s0); return o; };   /* keepaim 2026-12-24 (DW: "a perfect ms doesn't have to go out if the wind or conditions make it so it can't"): never turned more than 6 degrees to find a shorter fence (a middle swing used to be pulled up to 36). If nothing gets it out, it is a deep fly where he hit it */
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   const VD=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'}, HN={L:'Flat',M:'Medium',H:'High'}, GR=d=>{ const a=Math.abs(d); return a<=PERF?'Perfect timing':a<=15?'Great timing':a<=45?'Good timing':a<=90?'Average timing':'Less than stellar timing'; };   /* DW 12-23 4:14 PM: perfect 0-5 ms, great 6-15, good 16-45, average 46-90, less than stellar over 90 */
   const install=()=>{
