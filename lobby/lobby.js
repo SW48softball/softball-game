@@ -880,16 +880,25 @@ try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }
    is ACTIVELY hitting (DW 20:20Z): still on this event, and he swung in the last 45 s or his turn started under 60 s ago (loading, warm-ups).
    A player who stopped swinging or left does not hold the round up. */
 const ACT = {};
-setInterval(() => { try { if (!cur || !cur.data) return; const st = cur.data.state || {}; if (st.status !== 'hitting') return; const now = Date.now(), all = cur.data.scores || {};
-  for (const rk of Object.keys(all).filter(k => k === skOf(st) || k.startsWith(st.round + 'e'))) for (const [slot, x] of Object.entries(all[rk] || {})) { if (!x) continue; const k = cur.eid + '/' + rk + '/' + slot, a = ACT[k]; if (!a) ACT[k] = { sw: x.sw | 0, first: now, last: now }; else if ((x.sw | 0) !== a.sw) { a.sw = x.sw | 0; a.last = now; } } } catch (e) { } }, 1000);
-function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
+function actScan() { try { if (!cur || !cur.data) return; const st = cur.data.state || {}; if (st.status !== 'hitting') return; const now = Date.now(), all = cur.data.scores || {};
+  for (const rk of Object.keys(all).filter(k => k === String(skOf(st)) || k.startsWith(st.round + 'e'))   /* String: skOf is a number in a normal round, so no swing there was ever seen and the round clock cut hitters off mid-swing (WW, 12-23) */) for (const [slot, x] of Object.entries(all[rk] || {})) { if (!x) continue; const k = cur.eid + '/' + rk + '/' + slot, a = ACT[k]; if (!a) ACT[k] = { sw: x.sw | 0, first: now, last: now }; else if ((x.sw | 0) !== a.sw) { a.sw = x.sw | 0; a.last = now; } } } catch (e) { } }
+setInterval(actScan, 1000);
+/* bonusclock 2026-12-24 (DW: "if you hit the last pitch out it keeps going you have to add plenty of time for them to be able to finish"): WW's round was ended by
+   the host's page with 15 homers in 18 swings and still hitting. A hitter on his last pitch or a bonus pitch has BONUS_MS after every swing on his own clock,
+   and nobody's page ends the round, or forfeits him for time, while he keeps swinging. The extra 20 s leaves room for his last score to arrive. */
+const BONUS_MS = 90e3;
+function onBonus(rk, slot, n) { if (!cur || !cur.data || !(((cur.data.config || {}).setup) || {}).extra) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
+  return !!(x && !x.done && a && (x.sw | 0) >= n - 1 && Date.now() - a.last < BONUS_MS + 20e3); }
+const rdN = st => st.tb ? tbN(st) : cfgN((cur.data || {}).config);
+function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; actScan();   /* a hidden tab's timers run once a minute: look at the newest swings first */ const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
   /* DW 2026-12-18 (Midnight DERB, phone host + phone hitters): End round went through while everyone was still loading or hitting on phones, because
      phones leave the lobby page (no presence) and nobody had a score row yet. Now: anyone who swung in the last 45 s, on any device, is hitting,
      and in the first 2 minutes of a round anyone without a finished row is still loading in. */
   const age = typeof st.t === 'number' ? now + srvOff - st.t : 0;
   for (const slot of st.alive || Object.keys(sc)) { const x = sc[slot]; if ((x && x.done) || gfIs(st, slot)) continue; const a = ACT[cur.eid + '/' + rk + '/' + slot];
     const pr = (lobbyPeople || {})[own(slot)], here = pr && pr.ev === cur.eid, nm = (x && x.name) || ((cur.data.players || {})[own(slot)] || {}).name || '?';
-    if ((x && a && now - a.last < 45e3) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, n: nm, sw: x ? x.sw | 0 : 0 }); }
+    /* DW 12-23: "Hosts can't end rounds if someone is actively swinging": 60 s since his last swing (was 45) */
+    if ((x && a && now - a.last < 60e3) || onBonus(rk, slot, rdN(st)) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, n: nm, sw: x ? x.sw | 0 : 0 }); }
   if (!st.tb && st.eh && st.cp) for (const [id, e] of Object.entries(st.eh)) { if (!e || e.w != null) continue; const m = st.cp.m[id], k = st.round + 'e' + id + '_' + e.lv, sk = (cur.data.scores || {})[k] || {};
     if (m) for (const slot of [m.A, m.B]) if (!(sk[slot] || {}).done && !out.some(o => o.slot === slot)) out.push({ slot, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: (sk[slot] || {}).sw | 0 }); }
   return out; }
@@ -914,7 +923,7 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
   } catch (e) { } }, 3000);
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
-  if (stillHitting().length && Date.now() + srvOff < g.at + 10 * 60e3) return;   /* wait for him (at most 10 more minutes) */
+  const sh = stillHitting(); if (sh.length && (Date.now() + srvOff < g.at + 10 * 60e3 || sh.some(h => onBonus(skOf(st), h.slot, rdN(st))))) return;   /* wait for him (at most 10 more minutes; a homer streak on bonus pitches as long as it lasts) */
   roundGuardDone = g.key; try { await endRound(); } catch (e) { roundGuardDone = ''; } }, 5000);
 const TIE_MS = 2500;   /* ho2now 2026-12-23 (DW): "if it goes to a second hitoff that should start right away" */
 const AUTO_MS = Q.get('auto') ? +Q.get('auto') : 8000;   /* DW 2026-12-16: next round within 10 s at most */
@@ -974,6 +983,7 @@ function needMs(st, x, e) { x = x || {}; const cfg = (cur.data || {}).config || 
   const n = e ? (e.big ? BIG_SW : tbSw(e.lv)) : st.tb ? tbN(st) : T ? Math.max(0, T.o - (x.sw | 0) + (x.hr | 0)) : cfgN(cfg);   /* stayhere 12-23: 10 Outs = one pitch per out left, the least he needs. It was 2.5 per out, so a hitter on a homer streak looked out of time and forfeited after 30 s */
   return Math.max(0, T ? n : n - (x.sw | 0)) * 18750; }
 function noTime(st, u, rk, e) { const d = cur.data || {}, x = ((d.scores || {})[rk || skOf(st)] || {})[u] || {}; if (x.done) return false; if ((d.kicked || {})[own(u)] || st.status === 'done') return true;
+  if (onBonus(rk || skOf(st), u, e ? (e.big ? BIG_SW : tbSw(e.lv)) : rdN(st))) return false;   /* bonusclock */
   const t = e ? e.t : st.t; return typeof t === 'number' && needMs(st, x, e) > t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff); }
 /* can't win his game (or make the cut) any more, even with a homer on every pitch that still fits on the clock */
 function cantWin(st, u, rk, e) { const d = cur.data || {}, cfg = d.config || {}, su = cfg.setup || {}, sc = (d.scores || {})[rk || skOf(st)] || {}, x = sc[u] || {}, t = e ? e.t : st.t; if (x.done || typeof t !== 'number') return false;
@@ -1027,7 +1037,7 @@ async function ehTick(d, st) { if (ehWriting || !cur || st.status !== 'hitting' 
     if (!e) { const ga = a.done || outU(st, m.A), gb = b.done || outU(st, m.B); if (ga && gb && PTS(a) === PTS(b)) { const G = goneWin(st, cp, m); up['eh/' + id] = G ? { lv: 1, t: Date.now() + srvOff, tbs: [], w: G.w, ff: G.ff } : { lv: 1, t: serverTimestamp(), big: bigDE(cp) ? 1 : null }; } continue; }
     if (e.w != null || typeof e.t !== 'number') continue;
     const k = r + 'e' + id + '_' + e.lv, sk = (d.scores || {})[k] || {}, x = sk[m.A] || {}, y = sk[m.B] || {};
-    const late = now - e.t > roundMaxOf({ tb: { level: e.lv, big: e.big } }) + 20e3;
+    const eN = e.big ? BIG_SW : tbSw(e.lv), late = now - e.t > roundMaxOf({ tb: { level: e.lv, big: e.big } }) + 20e3 && !onBonus(k, m.A, eN) && !onBonus(k, m.B, eN);   /* bonusclock */
     const G = (!x.done || !y.done) ? goneWin(st, cp, m, 15e3, k, e) : null;
     if (!(x.done && y.done) && !late && !G) continue;
     const tbs = (e.tbs || []).concat([[PTS(x), PTS(y)]]); let w = null, ff = null;
@@ -1547,7 +1557,7 @@ function postScore(row) {
   try { const sl = swList(playing); if (sl && row.done) row.sl = sl; } catch (e) { }
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
   if (!cur || !cur.data) return; if (row.done && !SIM) endTurn(playing);   /* before the save: the database calls back at once */
-  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row;
+  const r = playing.round, was = (((cur.data.scores || {})[r] || {})[playing.slot]) || {}; playing.row = row; if (playing.extra && playing.xSw !== row.sw) { playing.xSw = row.sw; if (row.sw >= playing.pitches - 1) playing.xAt = Date.now(); }   /* bonusclock */
   if (!row.done && (was.sw | 0) > row.sw) return;   /* never post a lower count than the board has */
   try { if ((!SIM || Q.get('hrtest')) && !playing.practice) hrCount(cur.eid, r, playing.slot, row.hr | 0, { h: playing.hitter || '', ev: (cur.ev && cur.ev.name) || '' }); } catch (e) { }   /* DW 12-19: the 100,000th home run */
   const sEid = cur.eid, sP = playing, sSlot = playing.slot, save = () => set(ref(db, 'eventData/' + sEid + '/scores/' + r + '/' + sSlot), (sSlot === MACU ? { ...row } : { ...row, name: me.name })   /* DW 12-21 (JPatt2305): the rules check a row's name against the writer's username, so Macenko's row has no name (the board names him) */);
@@ -3282,7 +3292,7 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
 const turnMs = () => playing ? turnFor(playing.pitches, playing.extra ? Math.max(0, ((playing.row || {}).sw | 0) + 1 - (playing.pitches | 0)) : 0) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
-const turnLeft = () => playing && playing.t0 ? turnMs() - (Date.now() - playing.t0) : turnMs();
+const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0) : turnMs();   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
 function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
@@ -3344,7 +3354,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '181';
+const PTV = '182';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3717,7 +3727,7 @@ async function whatsNew(force) { if (playing) return;
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself.</li>' +
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
-    '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; each extra swing from a last-ball homer adds 20 seconds). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
+    '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
     '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li></ul>' +
