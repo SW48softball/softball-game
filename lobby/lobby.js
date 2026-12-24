@@ -2019,7 +2019,7 @@ function pitchSet(round, slot, pitches, done) {
 const NS_T = Date.UTC(2026, 11, 23, 21, 30), nsOn = () => hrNow() >= NS_T;
 const nsCalm = st => { const o = Object.assign({}, st, { wind: 'pick', dir: 'calm', mph: 0, chg: 0 }); delete o.shift; delete o.rand; return o; };
 function nsEv(d, ev) { const s = (d && d.state) || {}; if (s.nsw != null) return !!s.nsw; if ((s.round ?? -1) < 0) return nsOn(); return Math.max(+((ev || {}).created) || 0, +((ev || {}).startAt) || 0) >= NS_T; }
-function applySetup(st, round, ns) {
+function applySetup(st, round, ns) { LS('sbSwU', me && me.uid || null);
   if (!st) return;
   if (ns == null) ns = !!(cur && nsEv(cur.data, cur.ev)); if (ns && !st.hnWind) st = nsCalm(st); LS('sbNewSw', ns && !st.pure ? '1' : '0');
   if (st.shift && st.wind !== 'city' && (parseInt(round) || 0) >= st.shift.round) st = Object.assign({}, st, { dir: st.shift.dir, mph: st.shift.mph });
@@ -4531,7 +4531,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
-    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>' + (mine.done && (dcSwLoad(P.day), dcSwOf(P.day)) ? '<button id="dcSw" style="width:100%;margin-bottom:8px" title="Each swing you took today with its exact ms, and your average">See every swing (exact ms)</button>' : '')
+    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
@@ -4539,15 +4539,23 @@ function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_M
     (q.length ? '<button id="dcTop" style="flex:none;font-size:12px;padding:3px 9px" title="See the top 100 average finishes in the Daily Challenge">Top 100</button>' : '') + '</div>' +
     (q.length ? q.slice(0, 10).map((x, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(x.u, x.n) + ' <small class="muted">(' + x.d + ' days)</small></span><b>' + x.avg.toFixed(1) + '</b></div>').join('') : '<div class="muted">Shows once players have ' + DC_AVG_MIN + ' days in.</div>') +
     (mine ? '<div class="muted" style="font-size:12px">You: ' + mine.avg.toFixed(1) + ' average over ' + mine.d + ' day' + (mine.d === 1 ? '' : 's') + '</div>' : ''); }
-/* swinglist 2026-12-24 (DW: "build exact ms"): his own Daily Challenge swings, each with its exact ms (js/swing-list.js). Saved once, when the shot ends, to
-   users/<uid>/timing/dcSw = {day, s}: only the latest day, and not in daily/ because everybody's lobby reads that whole list every minute.
-   If that record is missing (a shot from before this), the swings still on this device are used. */
-function dcSwSave(day, s) { try { s = s || window.__swList.kept(day); if (!s || !me || !me.uid) return; DC.sw = { day: String(day), s }; update(ref(db, 'users/' + me.uid + '/timing'), { dcSw: DC.sw }).catch(() => { }); } catch (e) { } }
-function dcSwLoad(day) { if (DC.swDay === day || !me || !me.uid) return; DC.swDay = day; get(ref(db, 'users/' + me.uid + '/timing/dcSw')).then(x => { const v = x.val(); if (v && v.day === day && v.s) { DC.sw = v; if (lbLdK === 'daily') lbLdDraw(); } }).catch(() => { DC.swDay = ''; }); }
-const dcSwOf = day => DC.sw && DC.sw.day === day ? DC.sw.s : window.__swList ? window.__swList.kept(day) : '';
-function dcSwOpen() { const s = dcSwOf(dcDay()); if (!s) return; let m = $('mDcSw'); if (!m) { m = document.createElement('div'); m.id = 'mDcSw'; m.className = 'modal hide'; document.body.appendChild(m); }
-  m.innerHTML = '<div class="card" style="max-width:560px;background:#0d1622"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:22px;flex:1">Your Daily Challenge swings</h2><button id="dcSwX" title="Close">Close</button></div>' + window.__swList.html(s) + '</div>';
-  $('dcSwX').onclick = () => show('mDcSw', false); show('mDcSw'); }
+/* yourswings 2026-12-24 (DW: "add just one button next to how to. Your Swings"): the last Daily Challenge, derby and Hit Now, every swing with its exact ms (js/swing-list.js).
+   All three are kept on the device they were hit on. The Daily Challenge is also saved once, when the shot ends, to users/<uid>/timing/dcSw = {day, s, at}, so it shows on his other devices
+   (not in daily/: everybody's lobby reads that whole list every minute). Nothing is read or worked out until the button is clicked. */
+function dcSwSave(day, s) { try { if (!s) { const o = window.__swList.last(me && me.uid).daily; s = o && o.k === 'daily/' + day ? o.s : ''; } if (!s || !me || !me.uid) return; update(ref(db, 'users/' + me.uid + '/timing'), { dcSw: { day: String(day), s, at: Date.now() } }).catch(() => { }); } catch (e) { } }
+let swTab = '', swR = {};
+function swDraw() { const m = $('mSwings'), T = [['daily', 'Daily Challenge'], ['derby', 'Last derby'], ['hit', 'Hit Now']], o = swR[swTab], dt = (t, x) => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', ...x });
+  const when = !o ? '' : swTab === 'daily' ? dt(Date.UTC(+o.k.slice(6, 10), +o.k.slice(10, 12) - 1, +o.k.slice(12, 14)), { timeZone: 'UTC' }) : [swTab === 'derby' ? o.n : '', o.at ? dt(o.at, { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · ');
+  m.querySelector('#swTabs').innerHTML = T.map(([k, n]) => '<button data-sw="' + k + '" style="flex:1' + (k === swTab ? ';border-color:var(--gold);color:var(--gold)' : '') + '" title="Your swings in your latest ' + (k === 'daily' ? 'Daily Challenge' : k === 'derby' ? 'online derby' : 'Hit Now') + '">' + n + '</button>').join('');
+  m.querySelector('#swBody').innerHTML = o ? (when ? '<div class="muted" style="margin-bottom:4px">' + esc(when) + '</div>' : '') + window.__swList.html(o.s)
+    : '<div class="muted" style="padding:14px 2px;line-height:1.5">No swings here yet. ' + (swTab === 'daily' ? 'Take today\'s Daily Challenge shot and they will show here.' : 'Your next ' + (swTab === 'derby' ? 'derby' : 'Hit Now') + ' on this device will show here.') + (swTab === 'hit' ? ' Perfect Swing is not included.' : '') + '</div>';
+  m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { swTab = b.dataset.sw; swDraw(); }); }
+async function swOpen() { if (!window.__swList) return; let m = $('mSwings');
+  if (!m) { m = document.createElement('div'); m.id = 'mSwings'; m.className = 'modal hide'; document.body.appendChild(m);
+    m.innerHTML = '<div class="card" style="max-width:560px;background:#0d1622"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:22px;flex:1">Your Swings</h2><button id="swX" title="Close">Close</button></div><div id="swTabs" style="display:flex;gap:6px;margin:8px 0"></div><div id="swBody"></div></div>'; $('swX').onclick = () => show('mSwings', false); }
+  swR = window.__swList.last(me && me.uid); const best = () => { swTab = ['daily', 'derby', 'hit'].filter(k => swR[k]).sort((a, b) => swR[b].at - swR[a].at)[0] || 'daily'; }; best(); const first = swTab; swDraw(); show('mSwings');
+  if (me && me.uid) try { const v = (await get(ref(db, 'users/' + me.uid + '/timing/dcSw'))).val(), o = swR.daily; if (v && v.s && /^\d{8}$/.test(v.day) && (!o || +v.day > +o.k.slice(6))) { swR.daily = { k: 'daily/' + v.day, at: v.at || 0, s: v.s }; if (swTab === first) best(); swDraw(); } } catch (e) { } }
+$('mySw').onclick = swOpen;
 /* DW 12-23: "best average finish in the daily challenge and also have a top 100 button" */
 function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), my = q.findIndex(x => me && x.u === me.uid);
   let m = $('mDcTop'); if (!m) { m = document.createElement('div'); m.id = 'mDcTop'; m.className = 'modal hide'; document.body.appendChild(m); }
@@ -4597,11 +4605,11 @@ setTimeout(() => { try { if (LS('sbDcSay')) dcSayPlace(); } catch (e) { } }, 600
 { const tabs = $('lbLdTabs'); if (tabs && !tabs.querySelector('[data-k="daily"]')) { const b = document.createElement('button'); b.dataset.k = 'daily'; b.textContent = '📅 Daily Challenge'; b.title = 'Same field, wind, hitter and pitches for everyone today. One shot a day.'; tabs.prepend(b); b.onclick = () => { lbLdK = 'daily'; lbLdDraw(); dcLoad(true); }; }
   lbLdK = 'daily'; }
 { const _d = lbLdDraw; lbLdDraw = function () { if (lbLdK !== 'daily') return _d.apply(this, arguments); const box = $('lbLdRows'); if (!box) return; const h = dcHtml(); if (box.innerHTML !== h) box.innerHTML = h; box.classList.remove('muted');
-    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; const w = $('dcSw'); if (w) w.onclick = dcSwOpen; const t = $('dcTop'); if (t) t.onclick = dcTopOpen; }; }
+    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; const t = $('dcTop'); if (t) t.onclick = dcTopOpen; }; }
 __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visibilityState === 'visible') { dcLoad(false); lbLdDraw(); } }, 5000);
 /* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
    Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
-(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX', mDcSw: 'dcSwX' }; let downOn = null;
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX', mSwings: 'swX' }; let downOn = null;
   document.addEventListener('mousedown', e => { downOn = e.target; }, true);
   document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
 

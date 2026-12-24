@@ -1,5 +1,5 @@
 /* swinglist 2026-12-24 (DW: "build exact ms"): every swing with its exact ms, and the average worked out in the open. Used by the game (MY SWINGS box, js/new-swing.js)
-   and the lobby (today's Daily Challenge, lobby/lobby.js; its ?v= there must go up when this file changes).
+   and the lobby (the Your Swings button, lobby/lobby.js; its ?v= there must go up when this file changes).
    A list is text: "k,d,l,r,p;..." k = button 7/8/9, d = ms off (- = early), l = I/M/O inside/middle/outside (small letter = not a strike), r = H home run / N no / F foul / X miss, p = top of the pitch in feet. */
 (function(){
   const WHERE={I:'inside',M:'middle',O:'outside'}, RES={H:'Home run',F:'Foul',X:'Miss',N:'No'}, CAP=400, one=e=>[e.k,e.d,e.st?e.l:e.l.toLowerCase(),e.r,Math.round((e.p||0)*10)/10].join(',');
@@ -15,6 +15,11 @@
       +L.map((e,i)=>{ const k=kind(e); return '<tr><td style="'+td+';color:#a9b8c8">'+(i+1)+'</td><td style="'+td+';font-weight:700;white-space:nowrap;color:'+col(e.d)+'">'+ms(e.d)+(Math.abs(e.d)>CAP?'*':'')+'</td><td style="'+td+'">'+e.k+' '+WHERE[e.l]+(e.st?'':' (ball)')+'</td><td style="'+td+';color:'+k[1]+'">'+k[0]+'</td><td style="'+td+(e.r==='H'?';color:#6dff8a;font-weight:700':'')+'">'+(e.r==='H'?'Yes':RES[e.r])+'</td></tr>'; }).join('')
       +'</tbody></table></div><div style="margin-top:8px;color:#a9b8c8;font-size:12px;line-height:1.4">Early and late both count as ms off. Misses and fouls count. Warm-ups and pitches you took do not.'+(big?' * counts as '+CAP+' ms.':'')+'</div>'; }
   window.__swList={ str:L=>L.filter(e=>!e.wu).map(one).join(';'), parse, sum, html,
-    /* the swings kept on this device for one day's Daily Challenge (js/new-swing.js, sbNswLog) */
-    kept:day=>{ try{ const o=JSON.parse(localStorage.getItem('sbNswLog')||'null'); return o && o.k==='daily/'+day && Array.isArray(o.l) ? window.__swList.str(o.l) : ''; }catch(e){ return ''; } } };
+    /* The last Daily Challenge, derby and Hit Now hit on this device, for "Your Swings" in the lobby. js/new-swing.js writes sbSw_daily / sbSw_derby / sbSw_hit = {k,n,at,u,s}:
+       k = daily/<day> or the event, n = its name, at = when, u = whose (sbSwU, set by the lobby), s = the swings. */
+    last:uid=>{ const R={}, get=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+      for(const t of ['daily','derby','hit']){ const o=get('sbSw_'+t); if(o && o.s && (!o.u || o.u===uid)) R[t]=o; }
+      const o=get('sbNswLog'), t=o && /^daily\//.test(o.k) ? 'daily' : 'derby';   /* hit before sbSw_ existed */
+      if(o && o.k && Array.isArray(o.l) && o.l.length && !get('sbSw_'+t)) R[t]={k:o.k,n:'',at:0,s:window.__swList.str(o.l)};
+      return R; } };
 })();
