@@ -21,7 +21,7 @@ $('trailerBtn').addEventListener('click', e => { e.preventDefault(); pickVid(VID
 
 /* ---------- fields ---------- */
 const FIELDS = JSON.parse($('fieldData').textContent);
-const SOFTF = id => /^(ssp|dea|swe)/.test(id);   /* same split as the lobby's field picker */
+const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif)/.test(id);   /* same split as the lobby's field picker */
 const fcard = ([id, n, d]) => '<figure class="fc" tabindex="0"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>';
 const SOFT = FIELDS.filter(f => SOFTF(f[0])), BASE = FIELDS.filter(f => !SOFTF(f[0]));
 $('fieldSoft').innerHTML = SOFT.map(fcard).join(''); $('fieldBase').innerHTML = BASE.map(fcard).join('');
