@@ -90,7 +90,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Envy AA",
 [
 "Chris Seise",
-"Jason Martel"
+"Jason Martel",
+"Orlando Castillo",
+"Zachary Sterry"
 ]
 ],
 [
