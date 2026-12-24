@@ -182,11 +182,13 @@ const BAD_SUB = /(fuck|fuk|fck|shit|sh1t|cunt|nigg|nigga|faggot|bitch|biatch|who
 function badWords(t) { const raw = String(t || '').toLowerCase().replace(/[0@4]/g, m => m === '0' ? 'o' : 'a').replace(/1|!|\|/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't');
   if (BAD_SUB.test(raw.replace(/[^a-z]/g, ''))) return true;
   return raw.split(/[^a-z]+/).some(w => w && BAD_WORD.test(w)); }
+/* DW 2026-12-23 (Stephen Huff thought "taken" was wrong, because his next try worked): name the username that is taken, and say when he isn't signed up yet */
+const RUDE = 'Please pick a username without swear words or rude words.', takenTxt = n => 'The username "' + n + '" already belongs to another player. Pick a different one.';
 async function claimName(n) {
   const k = ukey(n); if (k.length < 2) throw new Error('Please use at least 2 letters or numbers.');
-  if (badWords(n)) throw new Error('Please pick a username without swear words or rude words.');
+  if (badWords(n)) throw new Error(RUDE);
   const owner = (await get(ref(db, 'usernames/' + k))).val();
-  if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
+  if (owner && owner !== me.uid) throw new Error(takenTxt(n));
   let invited = false;
   if (RES_KEY.test(k) && !owner && !(await isOwner())) {   /* DW 2026-12-12: DW can let a named person take a reserved name (EW, DW2) by inviting their email */
     try { if (auth.currentUser && auth.currentUser.email) { await auth.currentUser.getIdToken(true); await set(ref(db, 'usernames/' + k), me.uid); invited = true; } } catch (e) { } }
@@ -223,7 +225,10 @@ async function acGo() {
     if (acMode === 'up') {
       const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
-      const k = ukey(n), owner = (await dbRetry(() => get(ref(db, 'usernames/' + k)))).val(); if (owner && owner !== me.uid) throw new Error('That username is taken. Pick another one.');
+      const NOT_YET = ' You are not signed up yet: change the username, then press Sign up and enter again.';
+      if (badWords(n)) throw new Error(RUDE + NOT_YET);   /* checked before the account is made, not after */
+      const k = ukey(n); if (k.length < 2) throw new Error('Please use at least 2 letters or numbers.');
+      const owner = (await dbRetry(() => get(ref(db, 'usernames/' + k)))).val(); if (owner && owner !== me.uid) throw new Error(takenTxt(n) + NOT_YET);
       await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
       try { await dbRetry(() => claimName(n)); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
       sheetSend(n, em, real, mail);
@@ -272,6 +277,7 @@ $('nameGo').onclick = async () => {
   }
   me.name = n; LS(NAMEKEY, me.name); enterLobby();
 };
+$('nameIn').oninput = () => { $('nameErr').textContent = ''; };   /* an old "taken" message never sits next to a new name */
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('rename').onclick = () => ACCT ? acShow('ren') : showName();
