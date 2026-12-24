@@ -17,7 +17,7 @@
     [].forEach.call(sel.options,function(o){ if(o.hidden) return; var r=document.createElement('div'), i=document.createElement('img'), t=document.createElement('span');
       r.className='bpR'+(o.disabled?' off':'')+(o.selected?' on':''); i.src=pic(o.value); i.alt=''; t.textContent=o.textContent; r.dataset.v=o.value; r.appendChild(i); r.appendChild(t);
       r.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(o.disabled) return; var ch=sel.value!==o.value; close(); if(ch){ sel.value=o.value; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); } }); pop.appendChild(r); });
-    (document.fullscreenElement||document.body).appendChild(pop);
+    (sel.closest('#teamPick')||document.fullscreenElement||document.body).appendChild(pop);   /* the game's home screen hides everything outside itself while it is up (html.hsWait) */
     var b=sel.getBoundingClientRect(), W=innerWidth, H=innerHeight, w=Math.min(W-12,Math.max(b.width,Math.min(470,W-12))); pop.style.width=w+'px'; pop.style.left=Math.max(6,Math.min(b.left,W-w-6))+'px';
     var h=pop.offsetHeight, dn=H-b.bottom-8, up=b.top-8; if(h<=dn||dn>=up){ pop.style.top=(b.bottom+2)+'px'; pop.style.maxHeight=Math.max(120,dn)+'px'; } else { pop.style.bottom=(H-b.top+2)+'px'; pop.style.maxHeight=Math.max(120,up)+'px'; }
     addEventListener('resize',close); addEventListener('scroll',onScroll,true); document.addEventListener('pointerdown',onDown,true); addEventListener('keydown',onKey,true); }
