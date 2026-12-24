@@ -6,7 +6,7 @@
      How: the game's own hit is moved by a "quality" q from -1 to 1 (TBL, one per ms). Above 0 = closer to that hitter's best exit speed at a 29 degree launch and kept fair;
      below 0 = lower and a little softer. The flight itself is untouched.
    - The lobby decides who gets it (localStorage sbNewSw, set for each turn in applySetup): never in a Perfect Swing turn, a watcher's copy, or on the dws-swing test page (it has its own copy).
-   - No wind and no Cut or Gap and Go Power for now (DW). */
+   - No Cut or Gap and Go Power for now, and no wind except in Hit Now (DW 12-23 8:08 PM). In wind the swing itself is the same as with no wind, and the wind then moves the ball. */
 (function(){
   let on=false; try{ const v=localStorage.getItem('sbNewSw'); on=v==='1' || (v==null && Date.now()>=Date.UTC(2026,11,23,21,45) && !/[?&]evname=Daily/i.test(location.search)); }catch(e){}   /* no value = a lobby page opened before the change and never reloaded: it gets the new swing too, from 4:45 PM ET Dec 23 */
   if(!on || !window.__derbyOn || window.__PURE || window.__DWS || !/[?&]mp=1/.test(location.search) || /[?&]watch=1/.test(location.search)) return;
@@ -26,6 +26,7 @@
     if(q>0 && o.mishit && o.la>=14 && o.ev>=85 && Math.abs(o.spray)<=45) o.mishit=null;
     return o; };
   /* a perfect swing's flight: start from the hitter's best hit; if that stays in (deep fence, a board or a pole in the way), hit it harder, then aim a little to the side. The flight uses this same seed, so what is decided here is what happens */
+  const HITNOW=/^Hit Now/.test(new URLSearchParams(location.search).get('evname')||''), windy=()=>{ const w=FIELD3D.wind; return HITNOW && !!w && w.mph>0.05; };
   const PERF=5, fly=o=>{ const f=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); return f.hr&&!f.foul; };
   const perfect=o0=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29}), s0=Math.max(-40,Math.min(40,o.spray)), e0=Math.max(95,o.ev), S1=s0>0?-1:1; D.seed=(Math.random()*4294967296)>>>0;
     for(const [dv,ds] of [[0,0],[4,0],[8,0],[8,6],[8,-6],[14,0],[14,10],[20,0],[20,14],[26,20],[30,28],[34,36],[38,10],[38,0]]){ o.ev=Math.min(134,Math.round(e0+dv)); o.spray=Math.max(-43,Math.min(43,Math.round(s0+ds*S1))); if(fly(o)) return o; }
@@ -35,7 +36,7 @@
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t) return r;
         const a=Math.abs(t.d), pf=FIT[LOC(ins)]===b && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
-        if(pf){ o=perfect(o); D.armed=true; t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
+        if(pf){ o=perfect(o); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
@@ -62,7 +63,7 @@
       bx.addEventListener('pointermove',e=>{ if(!dg||(!dg.on&&Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<5)) return; dg.on=1; const R=sg.getBoundingClientRect(); bx.style.right='auto'; bx.style.left=Math.max(0,Math.min(sg.clientWidth-bx.offsetWidth,e.clientX-dg.dx-R.left))+'px'; bx.style.top=Math.max(0,Math.min(sg.clientHeight-bx.offsetHeight,e.clientY-dg.dy-R.top))+'px'; e.stopPropagation(); });
       const end=e=>{ if(!dg) return; const on=dg.on; dg=null; e.stopPropagation(); if(on) set(XY,JSON.stringify([parseFloat(bx.style.left)/sg.clientWidth,parseFloat(bx.style.top)/sg.clientHeight])); else if(e.type==='pointerup'){ mini=!mini; set('sbNswMini',mini?'1':'0'); box(); } };
       bx.addEventListener('pointerup',end); bx.addEventListener('pointercancel',end); bx.addEventListener('click',e=>e.stopPropagation()); box(); __every(box,400); D.box=box; }
-    const calm=()=>{ const w=FIELD3D.wind; if(w && (w.mph>0.05||w.tMph>0.05) && !S.pitchInFlight && !window.__playLive) FIELD3D.setWind('calm',0,0); }; calm(); __every(calm,500);   /* no wind for now, also when an older lobby page asked for some */
+    const calm=()=>{ const w=FIELD3D.wind; if(w && (w.mph>0.05||w.tMph>0.05) && !S.pitchInFlight && !window.__playLive) FIELD3D.setWind('calm',0,0); }; if(!HITNOW){ calm(); __every(calm,500); }   /* no wind in derbies for now, also when an older lobby page asked for some */
     D.on=true; };
   (function wait(){ if(document.readyState==='complete' && window.FIELD3D && window.__tmRecord && window.__tmOut && typeof battedBall==='function' && typeof __DB!=='undefined' && __DB){ try{ install(); }catch(e){ console.error('newswing',e); } return; } setTimeout(wait,60); })();
 })();
