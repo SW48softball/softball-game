@@ -4555,7 +4555,7 @@ async function swOpen() { if (!window.__swList) return; let m = $('mSwings');
     m.innerHTML = '<div class="card" style="max-width:560px;background:#0d1622"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:22px;flex:1">Your Swings</h2><button id="swX" title="Close">Close</button></div><div id="swTabs" style="display:flex;gap:6px;margin:8px 0"></div><div id="swBody"></div></div>'; $('swX').onclick = () => show('mSwings', false); }
   swR = window.__swList.last(me && me.uid); const best = () => { swTab = ['daily', 'derby', 'hit'].filter(k => swR[k]).sort((a, b) => swR[b].at - swR[a].at)[0] || 'daily'; }; best(); const first = swTab; swDraw(); show('mSwings');
   if (me && me.uid) try { const v = (await get(ref(db, 'users/' + me.uid + '/timing/dcSw'))).val(), o = swR.daily; if (v && v.s && /^\d{8}$/.test(v.day) && (!o || +v.day > +o.k.slice(6))) { swR.daily = { k: 'daily/' + v.day, at: v.at || 0, s: v.s }; if (swTab === first) best(); swDraw(); } } catch (e) { } }
-$('mySw').onclick = swOpen;
+{ const b = $('mySw'); if (b) b.onclick = swOpen; }
 /* DW 12-23: "best average finish in the daily challenge and also have a top 100 button" */
 function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), my = q.findIndex(x => me && x.u === me.uid);
   let m = $('mDcTop'); if (!m) { m = document.createElement('div'); m.id = 'mDcTop'; m.className = 'modal hide'; document.body.appendChild(m); }
