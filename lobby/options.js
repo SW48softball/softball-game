@@ -309,6 +309,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Melbourne Night (LF-325, LC-365, CF-385, RC-365, RF-325)"
 ],
 [
+"met",
+"Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"
+],
+[
  "cin",
  "Mid America Ballyard Day (LF-300, LC-305, CF-320, RC-305, RF-300)"
 ],
