@@ -38,8 +38,12 @@
     /* a bigger size or a smaller screen must never put one button on another */
     for(var n=0;n<6;n++) for(var i=0;i<3;i++) for(var j=i+1;j<3;j++){ var A=out[KS[i]], B=out[KS[j]]; if(!A||!B||!hit(A,B,5)) continue; var up=A[1]<=B[1]?A:B, dn=up===A?B:A, need=up[1]+h+6-dn[1], q2=fit(dn[0],dn[1]+need,w,h); dn[1]=q2[1]; if(hit(up,dn,5)) up[1]=fit(up[0],dn[1]-h-6,w,h)[1]; }
     return out; }
-  function place(){ if(!EL||!EL.isConnected) return; var o=boxes(), D=dims(), lm=0, rm=0, H=innerHeight, sg=document.getElementById('stage'), S=sg?sg.getBoundingClientRect():{left:0,width:innerWidth,bottom:H}; EL.querySelectorAll('button').forEach(function(b){ var q=o[b.dataset.s]; if(!q||(dr&&dr.b===b)) return; var c=b.style, L=Math.round(q[0])+'px', T=Math.round(q[1])+'px', w=D[0]+'px', h=D[1]+'px', f=Math.max(11,Math.round(13.5*D[2]))+'px';
-      if(c.left!==L) c.left=L; if(c.top!==T) c.top=T; if(c.width!==w) c.width=w; if(c.height!==h) c.height=h; if(c.fontSize!==f) c.fontSize=f; var n=b.querySelector('b'); if(n){ var nf=Math.round(32*D[2])+'px'; if(n.style.fontSize!==nf) n.style.fontSize=nf; }
+  /* zoom 2026-12-24 (JCarbz19xx, phone: "the daily challenge ... only gave 1 hit option"; all of his 19 saved swings were a 7): held upright, two fingers can make
+     the page bigger, and then the right side, with 8 and 9, is off the screen. The buttons stay where they are on the glass, the same size, however far the page is zoomed. */
+  var V=window.visualViewport;
+  function zm(){ if(!V||open||!V.width) return null; var k=Math.min(1,V.width/innerWidth), x=V.offsetLeft, y=V.offsetTop; return k<0.97||x>2||y>2?[k,x,y]:null; }
+  function place(){ if(!EL||!EL.isConnected) return; var o=boxes(), D=dims(), Z=zm(), lm=0, rm=0, H=innerHeight, sg=document.getElementById('stage'), S=sg?sg.getBoundingClientRect():{left:0,width:innerWidth,bottom:H}; EL.querySelectorAll('button').forEach(function(b){ var q=o[b.dataset.s]; if(!q||(dr&&dr.b===b)) return; var c=b.style, k=Z?Z[0]:1, L=Math.round(q[0]*k+(Z?Z[1]:0))+'px', T=Math.round(q[1]*k+(Z?Z[2]:0))+'px', w=Math.round(D[0]*k)+'px', h=Math.round(D[1]*k)+'px', f=Math.max(11,Math.round(13.5*D[2]))*k+'px';
+      if(c.left!==L) c.left=L; if(c.top!==T) c.top=T; if(c.width!==w) c.width=w; if(c.height!==h) c.height=h; if(c.fontSize!==f) c.fontSize=f; var n=b.querySelector('b'); if(n){ var nf=Math.round(32*D[2])*k+'px'; if(n.style.fontSize!==nf) n.style.fontSize=nf; }
       if(q[0]+q[2]/2<innerWidth/2){ if(q[1]+q[3]>S.bottom-130&&q[1]<S.bottom) lm=Math.max(lm,q[0]+q[2]); } else if(q[1]+q[3]>H-110) rm=Math.max(rm,innerWidth-safe('Right')-q[0]); });
     var T=tall(), low=0; if(T){ for(var z in o) low=Math.max(low,o[z][1]+o[z][3]); low=Math.round(low+34); if(low>H-60) T=false; }   /* 34: the wind chip sits on top of the Points box */
     if(R.classList.contains('kTall')!==T) R.classList.toggle('kTall',T); if(T) R.style.setProperty('--kht',low+'px');
@@ -69,4 +73,5 @@
     if(btn){ var v=act&&!open?'':'none'; if(btn.style.display!==v) btn.style.display=v; } var w=document.getElementById('swKeysWrap'); if(w){ var d=act?'none':''; if(w.style.display!==d) w.style.display=d; }
     if(R.classList.contains('kFreeOn')!==free) R.classList.toggle('kFreeOn',free); if(open&&(!act||!window.__paused)){ mine=false; lock(); } if(free) place(); },200);
   addEventListener('resize',function(){ dr=null; zoom(); place(); });
+  if(V) ['resize','scroll'].forEach(function(n){ V.addEventListener(n,function(){ if(!open) place(); }); });
 }catch(e){ console.error('[js/move-keys.js]',e); } })();
