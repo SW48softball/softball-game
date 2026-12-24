@@ -379,7 +379,7 @@ function drFire(again){ if(!DRILL.on || S.playing || ball || S.pitchInFlight || 
 function drRecord(res){ const q=DRILL.cur, I=window.__drillInfo||{}; if(!q) return; DRILL.cur=null; const nm=p=>String((NAME&&NAME[p])||p||'').replace(/ \(.*\)/,'');
   let play; if(I.kind==='OF') play='Got through to '+I.pos; else if(I.pos && I.pos!==q.pos) play=I.pos+' took it'; else play=I.how==='diving stop'||I.dove?'Diving stop':'Clean';
   if(I.diveMiss) play='Dove, missed'+(I.pos?', '+I.pos+' got it':'');
-  if(I.bob==='ricochet') play='Off his glove, ricocheted away'; else if(I.bob==='whiff') play='Whiffed, it rolled on by'; else if(I.bob) play+=' · bobble ('+I.bob+')'; if(I.wild) play+=' · wild throw'; const err=(I.e||[]).length>0; if(err) play+=' · ERROR';
+  if(I.bob==='body') play='Hit the pitcher and bounced away'; else if(I.bob==='ricochet') play='Off his glove, ricocheted away'; else if(I.bob==='whiff') play='Whiffed, it rolled on by'; else if(I.bob) play+=' · bobble ('+I.bob+')'; if(I.wild) play+=' · wild throw'; const err=(I.e||[]).length>0; if(err) play+=' · ERROR';
   const tm=(I.b1T!=null?'ball at 1st '+I.b1T.toFixed(2)+'s':'no throw to 1st')+(I.t1B!=null?', runner '+I.t1B.toFixed(2)+'s':'');
   const out=res&&res.outAt1st?'OUT':(I.res||(res&&res.safeAt1st?'SAFE':'')); const T=DRILL.tally; if(err) T.err++; if(I.kind==='OF') T.through++; if(out==='OUT') T.out++; else if(out==='SAFE') T.safe++;
   const line='<div style="border-top:1px solid #24364a;padding:3px 0"><b>#'+DRILL.n+'</b> '+q.tname+' '+q.ev+' mph, '+q.dname.toLowerCase()+'<br><span style="color:'+(out==='OUT'?'#9fe39f':'#ffb3a8')+'">'+(out||'-')+'</span> · '+play+'<br><span style="color:#9fb3c8">'+tm+'</span></div>';
