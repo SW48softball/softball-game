@@ -6489,7 +6489,10 @@ async function berBuild(){ const M=await berJs(), T={}; CIN.prof=BER.prof; Objec
   /* downtown Columbus, past a far line of trees */
   /* berskyline 2026-12-24 (DW "lets use more of the skyline in left and left center. I know its off in the distance but its cool"): his wide skyline photo, from left to left
      center, a little bigger and nearer the middle than it really stands, with its own row of trees */
-  { const e=d=>5+1400*Math.tan(d*Math.PI/180), m=cinStrip(PARK.day?T.sky:T.skyn,-28.3,0.8,()=>1400,e(1.21),e(6.97),0.45,0,1); if(!PARK.day) m.material.color.setRGB(0.92,0.92,0.92); }
+  { const e=d=>5+1400*Math.tan(d*Math.PI/180), m=cinStrip(PARK.day?T.sky:T.skyn,-28.3,0.8,()=>1400,e(1.21),e(6.97),0.45,0,1); if(!PARK.day) m.material.color.setRGB(0.92,0.92,0.92);
+    /* DW "move the skyline so it starts at the left edge of the field screen and goes until there is no more buildings": the field view turns it 14 degrees further left.
+       The batter screen's stills (__fixedCam) keep it where the hitter sees the towers. */
+    m.frustumCulled=false; m.onBeforeRender=()=>{ const q=window.__fixedCam?0:14*Math.PI/180; if(m.rotation.y!==q){ m.rotation.y=q; m.updateMatrixWorld(true); } }; }
   for(let k=0,a=-66;a<66;a+=11,k++) cinTint(cinStrip(T.near1,a,a+11,()=>1290,-8,44,0.45,k%2?0.8:0.56,k%2?0.56:0.8),0.95,1,1.06,0.13);
   for(let k=0,a=-70;a<70;a+=10,k++) cinTint(cinStrip(T.near1,a,a+10,()=>1345,18,70,0.45,k%2?0.56:0.8,k%2?0.8:0.56),0.95,1.01,1.03,0.13);   // the wooded ridge downtown stands behind
   for(const [D,H] of [[610,25.5],[800,30]]) for(let k=0,a=-68;a<-8;a+=10,k++) cinTint(cinStrip(T.near1,a,a+10,()=>D,-3,H,0.45,k%2?0.78:0.56,k%2?0.56:0.78),0.98,1.01,0.98,0.18);   // the woods across the other fields, so the high field view has no bare gap under downtown
