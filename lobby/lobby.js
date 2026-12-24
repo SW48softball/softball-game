@@ -1941,6 +1941,7 @@ const HNBALL = (b, pk) => BALLOK(b, pk) || (!SOON(b) && !/^tgt/.test(pk || ''));
 const ballOf = st => st.ball && (st.hn ? HNBALL : BALLOK)(st.ball, st.park) ? st.ball : BDEF(st.park);
 function ballOpts(ballId, parkId) { const pk = $(parkId).value, s = $(ballId); [...s.options].forEach(o => { o.disabled = !BALLOK(o.value, pk); o.hidden = o.disabled && !SOON(o.value); }); if (!BALLOK(s.value, pk)) s.value = BDEF(pk); ballPic(s); }
 const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) > n(BDEF(st.park)); };   /* the picked ball is hotter than this field's own ball */
+const coldBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) < n(BDEF(st.park)); };   /* DW 12-24: a lesser ball than this field's own pulses too (ice blue) */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
   let sv = null; try { sv = JSON.parse(LS('sbLobbySetup2') || 'null'); } catch (e) { }
@@ -1975,7 +1976,7 @@ function setupText(st, fmtL, tiesL, turnL, pickL) {
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
   /* DW 12-22: a ball hotter than the field's own ball pulses */
   const pFull = nm(OPTS.parks, st.park), pD = fDims(pFull);   /* DW 2026-12-17: dimensions on the Field line; hover the name = field picture */
-  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(st.pitcher || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
+  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : coldBall(st) ? '<b class="coldB" title="A lesser ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(st.pitcher || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
   /* DW 12-21: "move the number of pitches under the ball then the weather under the number of pitches" */
   const wxL = st.wind !== 'city' && st.temp != null ? (() => { const w = wxShow(st); return 'Weather: ' + w[0] + '°F, ' + w[1] + '% humidity'; })() : null;
   { const bi = L.findIndex(x => x.startsWith('Ball: ')) + 1, add = [turnL ? esc(turnL) : null, wxL].filter(Boolean); L.splice(bi, 0, ...add); if (pickL) { const k = L.findIndex(x => x.startsWith(wxL ? 'Weather: ' : 'Wind: ')); L.splice(k + 1, 0, pickL); } }   /* DW 12-21: Wind right under Ball */   /* DW 12-19: type of tournament 2nd, pulsing */
@@ -3717,7 +3718,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 512, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 513, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
