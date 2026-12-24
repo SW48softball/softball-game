@@ -1110,7 +1110,8 @@ window.__gwPitch=function(insIn,KP){ if(window.__gwOff) return 0; const SW=SWING
   const m=Math.max(0,Math.min(1,(a-3)/8))*Math.sign(insIn); return A*pull*m; };
 /* scottrate 2026-12-23 (DW): home runs per at-bat to use in the HR derby for a hitter with too few baseball-field at-bats. Scott is 5 for 20 (25%); hitters like him drop to about 17.5%. Derby only: his real stats and regular games are unchanged. */
 /* yoderrate 2026-12-23 (DW): "Give David Yoder half of his softball field home run percentage for his baseball field percentage". Used on every baseball field, derby and regular games; his real stats shown (1 for 99) are unchanged. */
-const BF_HR_RATE={'David Yoder':111/528/2 /* 21.0% on softball fields, so 10.5% */};
+const BF_HR_RATE={'David Yoder':111/528/2 /* 21.0% on softball fields, so 10.5% */,
+  'Jerry Williams':0.09 /* DW 2026-12-24: "make jerry williams 9% power" (real: 3 for 87, 3.4%) */};
 const DERBY_HR_RATE={'Robbie Scott':0.175,
   'Chris Seise':0.185 /* DW 2026-12-23: real rate is 7 for 46 (15.2%), "Seise has more raw power, increase him to 18.5%" */};
 function derbyBasePw(b, batterValue, soft){   /* daypow 2026-12-20: the hitter's power before the daily roll (moved out of battedBall, same math) */
