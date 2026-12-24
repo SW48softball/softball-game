@@ -272,10 +272,10 @@ const B={
  btnOvl:'Show the camera and pitch sliders',btnTrail:'Draw a line behind the ball in flight',btnShadows:'Which balls get a shadow',
  btnReplay:'Play the last replay',btnRec:'Record your next 3 swings to a video file',btnTake:'Take the pitch (no swing)',
  btnFoul:'Test: swing and foul it off',btnContact:'Test: swing and put it in play',btnReset:'New batter with a 1-1 count',btnSim:'Run the test', tierSelect:'Pitcher rating level for the sandbox', hitterSelect:'Which batter picture to use', batSelect:'Batter rating level for the sandbox', windSelect:'Wind: calm, random, a set speed, or the real wind for the park city and date'};
-const T=(el,t)=>{ if(t && !el.title) el.title=t; };
+const T=(el,t)=>{ if(t && !el.title && !el.dataset.tt /* hovertips */) el.title=t; };
 function key(tx){ return String(tx||'').replace(/\s+/g,' ').replace(/[▲▼↑↓]/g,'').trim(); }
 function scan(){ try{
-  document.querySelectorAll('th,.tsTbl td:first-child').forEach(el=>{ if(el.title) return; const k=key(el.textContent); if(G[k]) el.title=G[k]; else if(G[k.toUpperCase()]) el.title=G[k.toUpperCase()]; });
+  document.querySelectorAll('th,.tsTbl td:first-child').forEach(el=>{ if(el.title||el.dataset.tt) return; const k=key(el.textContent); if(G[k]) el.title=G[k]; else if(G[k.toUpperCase()]) el.title=G[k.toUpperCase()]; });
   document.querySelectorAll('button,select,input[type=checkbox],input[type=range]').forEach(el=>{ if(el.title) return;
     if(B[el.id]) return T(el,B[el.id]); const lab=el.closest('label'); if(lab && lab.title) return T(el,lab.title);
     const k=key(el.textContent||el.getAttribute('aria-label')||''); if(k) T(el, k.length<60 ? k+(/:\s/.test(k)?' (click to change)':'') : ''); });
@@ -283,7 +283,7 @@ function scan(){ try{
     gameSS:'Game strike swing: swings at strikes divided by strikes he has seen this game, with his average on swings at strikes and on swings at balls',
     errList:'Every error chance the game rolled on the last play (fielding, catch, throw, off the wall), from each fielder\'s defense rating at his position',
     errFlash:'Chance of an error on this play for this fielder',hrFlash:'Home run distance and how many runs scored'};
-  for(const id in tip){ const el=document.getElementById(id); if(el && !el.title) el.title=tip[id]; }
+  for(const id in tip){ const el=document.getElementById(id); if(el && !el.title && !el.dataset.tt) el.title=tip[id]; }
   document.querySelectorAll('[id*="bug" i],[class*="bug" i]').forEach(el=>T(el,'Scorebug: inning, score with home runs in brackets, count, outs and runners'));
  }catch(e){} }
 let to=0; const later=()=>{ if(to) return; to=setTimeout(()=>{ to=0; scan(); },500); };
