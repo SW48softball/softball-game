@@ -362,7 +362,7 @@ function lbPanel(d){   /* the board's light panel as a picture: 582 x 182 photo 
   const led=(t,x,y,sz,al)=>{ if(t==null||t==='') return; lbLed(q,String(t).toUpperCase(),x*k,y*k,sz*k,al||'center'); };
   if(d && d.dby){ const b=d.dby;   /* DW 2026-11-24: the derby on the Champions board */
     lab('HOME RUN DERBY',150,13,14); lab(b.L,508,13,14); lab(b.lab||'PITCHES LEFT',150,88,13);
-    const nm=String(b.n||'').toUpperCase().slice(0,16), wN=lbLedW(nm,26*k), fit=Math.min(1,((b.L==='PTS'?380:440)*k)/Math.max(1,wN)); q.save(); q.translate(14*k,48*k); q.scale(fit,1); led(nm,0,0,26,'left'); q.restore();
+    const nm=String(b.n||'').toUpperCase().slice(0,17), wN=lbLedW(nm,26*k), fit=Math.min(1,((b.L==='PTS'?380:440)*k)/Math.max(1,wN)); q.save(); q.translate(14*k,48*k); q.scale(fit,1); led(nm,0,0,26,'left'); q.restore();
     led(String(b.pts|0),508,50,40); if(b.L==='PTS'){ lab('HR',440,13,14); led(String(b.hr|0),440,50,40); } if(!b.over) led(b.tot?b.left+' OF '+b.tot:String(b.left),360,88,26);
     lab('EXIT MPH',90,122,13); lab('LAUNCH',250,122,13); lab('LONGEST',420,122,13);
     if(b.ev) led(b.ev,90,152,30); if(b.la!=='' && b.la!=null) led(String(b.la),250,152,30); if(b.long) led(b.long,420,152,30);
