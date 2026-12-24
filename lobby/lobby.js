@@ -3359,6 +3359,10 @@ function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name; l
   let hn = hitter; try { if (w && w.__hitName && slot !== MACU) hn = w.__hitName(hitter); } catch (e) { }   /* DW 12-18: every 3rd load, his nickname */
   const lv = playing && slot !== MACU ? hoLvOf(playing.round) : 0, st = (cur.data || {}).state || {}, big = lv && playing.pitches === BIG_SW;
   if (!mo && lv && !st.cp) { const o = (st.alive || []).filter(u => u !== slot); if (o.length === 1) mo = { name: (((cur.data || {}).players || {})[own(o[0])] || {}).name || '', hit: ((cur.data || {}).assign || {})[o[0]] || '' }; }   /* a tie for the title in a rounds event */
+  /* onceintro 2026-12-23 (DW): "We don't need to hear who our batter is after the 1st round": later rounds and hit-offs say only who he faces (nothing in a rounds event).
+     His first turn of the event (warm-ups on, e.g. after a bye) and players with two or more hitters still hear which one is up. */
+  if (slot !== MACU && playing && playing.noWU && (lv || (st.round | 0) > 0) && myEntries((cur || {}).data).length < 2)
+    return (mo && mo.name ? nm + ", you're up against " + mo.name + (mo.hit ? ' and ' + mo.hit : '') + '.' : '') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '');
   return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
 /* swff 2026-12-19 (DW yes: Blake fraker stopped after 2 swings and was forfeited twice): Brodie warns a hitter who has gone 45 s without a swing
    during his turn (counted from the start box showing, or from his last swing). Once per swing count. */
