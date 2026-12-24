@@ -394,7 +394,8 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   /* DW 2026-12-16: hover an event to see what it's all about before joining */
   $('evList').querySelectorAll('.ev').forEach(row => { const b = row.querySelector('button[data-eid]'); if (!b) return; const eid = b.dataset.eid;
     row.onmouseenter = async () => { if (!evTipOk()) return; evTip.eid = eid; let cfg = evTip.cache[eid]; if (!cfg) { try { cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {}; if (cfg.setup) evTip.cache[eid] = cfg;   /* DW 12-19: don't keep an empty box when hovered before the event's settings were saved */ } catch (e) { return; } }
-      let sos = null; try { const ps = (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {}; sos = await sosLoad(Object.keys(ps), !!(lobbyEvents[eid] || {}).official); } catch (er) { }
+      let sos = null; try { const g = p => get(ref(db, 'eventData/' + eid + '/' + p)).then(x => x.val()).catch(() => null); if ((lobbyEvents[eid] || {}).status !== 'open') { const [er, sof] = await Promise.all([g('state/er'), g('state/sof')]); sos = sofFix({ er, sof }, er || sof ? null : await g('elo')); }   /* DW 12-24: the same fixed number as on the event page */
+        if (!sos) { const ps = (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {}; sos = await sosLoad(Object.keys(ps), !!(lobbyEvents[eid] || {}).official); } } catch (er) { }
       if (evTip.eid !== eid || playing || hrPrac || !row.isConnected || !row.matches(':hover')) return; const t = $('evTip'), r = row.getBoundingClientRect(), e = lobbyEvents[eid] || {};
       t.innerHTML = '<div style="color:var(--gold);font-weight:700;margin-bottom:4px">' + esc(e.name || '') + '</div>' + rulesHtml(cfg, e, sos).replace(/<br\s*\/?>/g, '<br>• ').replace(/^/, '• ');
       { const pk = ((cfg.setup || {}).park); if (pk && FIELD_PICS.has(pk)) t.insertAdjacentHTML('beforeend', '<img src="' + fPic(pk) + '" alt="" style="display:block;width:360px;max-width:100%;margin-top:8px;border-radius:6px;border:1px solid var(--line)">'); }   /* DW 2026-12-18: the field picture right in the hover box (the box can't be hovered itself) */
@@ -656,7 +657,7 @@ function drawEvent0() {
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev, sosOf(Object.keys((cur.data || {}).realPlayers || (cur.data || {}).players || {}), !!ev.official)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
+  { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -673,7 +674,7 @@ function drawEvent0() {
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? ffLast(st, r, rankRows(rows.filter(x => x.alive))).concat(rows.filter(x => !x.alive)) : rows;
   let rank = 0;
-  { const sof = isPureCfg(cfg) ? null : sosOf(Object.keys((cur.data || {}).realPlayers || (cur.data || {}).players || {}), !!ev.official), t = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
+  { const sof = isPureCfg(cfg) ? null : sofEv(cur.data, ev), t = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
     const h = esc(t) + (sof ? ' <span title="Strength of Field: the average rating of the hitters in this event" style="font-size:15px;color:var(--gold);cursor:help">SOF ' + sof + '</span>' : ''); if ($('boardTitle').innerHTML !== h) $('boardTitle').innerHTML = h; }
   const cpMode = st.fmt === 'compass' && !st.mac, wOK = canWatch() && st.status === 'hitting' && ev.status === 'running';   /* hostwatch */
   const pitchesNow = st.tb ? tbN(st) : turnOf(cfg.setup) ? (turnOf(cfg.setup).t ? '⏱' : 'outs') : (cfg.pitches || 10);
@@ -769,6 +770,7 @@ function drawEvent0() {
      Ratings and results are saved as soon as the bracket ends (Macenko stage starts), not when the challenge ends. Needs the rules clause (state/mac); without it they still save at the end. */
   const macCount = ev.status === 'running' && st.mac && st.champU && !macCountFail[cur.eid];
   if (isHost && ev.status === 'running' && r >= 0 && !st.er && !st.mac && !ev.pracEv && !cfg.pracEv) eloSnap(d, st, cfg);
+  if (isHost && ev.status === 'running' && r >= 0 && !st.er && !st.sof && (ev.pracEv || cfg.pracEv)) sofSnap(d, ev);
   if (isHost && (ev.status === 'done' || macCount) && !d.elo && !ev.pracEv && !cfg.pracEv) eloSave(d, st, cfg);
   if (isHost && (ev.status === 'done' || macCount) && !d.resSaved && !ev.pracEv && !cfg.pracEv && !isPureCfg(cfg)) resSave(d, st, cfg, ev);
   { let mr = $('macRem'); if (!mr) { mr = document.createElement('div'); mr.id = 'macRem'; $('evRules').after(mr); }   /* DW 12-18: remind the event maker he hits as Macenko */
@@ -2793,6 +2795,14 @@ function boardR(u) { const p = (lobbyPeople || {})[u]; if (p) return p; if (!u |
 /* DW 12-19: SOS = average rating of the players in an event (official rating for official events, else unofficial) */
 function sosOf(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))]; if (!us.length) return null;
   let t = 0; us.forEach(u => { const p = boardR(u) || {}, r = off ? p.ro : p.rd; t += r != null ? +r : ELO0; }); return Math.round(t / us.length); }
+/* DW 12-24: "SOF should not change during the game". Once the event has started it is the average of the starting ratings the host saved (state/er, the same ones the rating changes use),
+   so nobody leaving or finishing another event moves it. Practice events have no saved ratings, so the host saves only the number (state/sof). */
+function sofFix(st, elo) { st = st || {}; const v = st.er ? Object.values(st.er).map(x => +x[0]) : st.sof ? [+st.sof] : Object.values((elo || {}).rows || {}).map(x => +(x || {}).b).filter(x => x > 0);
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }
+function sofEv(d, ev) { d = d || {}; return sofFix(d.state, d.elo) || sosOf(Object.keys(d.realPlayers || d.players || {}), !!ev.official); }
+async function sofSnap(d, ev) { const eid = cur.eid; if (sofSnap.busy === eid) return; sofSnap.busy = eid;
+  try { const sof = await sosLoad(Object.keys(d.realPlayers || d.players || {}), !!ev.official); if (sof && cur && cur.eid === eid) await update(ref(db, 'eventData/' + eid + '/state'), { sof }); }
+  catch (e) { console.warn('sof start', e); setTimeout(() => { if (sofSnap.busy === eid) sofSnap.busy = null; }, 15e3); } }
 async function sosLoad(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))].slice(0, 200); if (!us.length) return null;
   const rs = await Promise.all(us.map(u => { const p = (lobbyPeople || {})[u] || boardRC[u]; const r = p ? (off ? p.ro : p.rd) : undefined; if (r != null) return +r;
     return get(ref(db, 'users/' + u + '/elo/' + (off ? 'off' : 'derby') + '/r')).then(x => x.val() != null ? +x.val() : ELO0).catch(() => ELO0); }));
@@ -3594,7 +3604,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 485, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 486, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
