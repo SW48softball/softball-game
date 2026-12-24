@@ -1867,9 +1867,12 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
 const BDEF = pk => /^(tgt|pif)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium */   /* same as the game's ballDefault */
 const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
 /* softballs 2026-12-23 (DW): "No more Launch 650's or Evil balls on softball fields." Same rule as the game's ballOK (index.html). ballOf = the ball an event really uses. */
-const BALLOK = (b, pk) => !(/^(b650|evil)$/.test(b || '') && (SOFTF(pk || '') || /^(llp|tgt)/.test(pk || '')));
+/* ballsoon 2026-12-24 (DW): the 11 inch and 16 inch balls show greyed out in every ball list until they are live. To put one live, move it from ballsSoon to balls in options.js. */
+const BSOON = OPTS.ballsSoon || { first: [], last: [] }, SOON = v => BSOON.first.concat(BSOON.last).some(x => x[0] === v), BALLS_ALL = BSOON.first.concat(OPTS.balls, BSOON.last);
+const ballPic = id => { try { const s = typeof id === 'string' ? $(id) : id; window.__ballPick && window.__ballPick(s); } catch (e) { } };
+const BALLOK = (b, pk) => !SOON(b) && !(/^(b650|evil)$/.test(b || '') && (SOFTF(pk || '') || /^(llp|tgt)/.test(pk || '')));
 const ballOf = st => st.ball && BALLOK(st.ball, st.park) ? st.ball : BDEF(st.park);
-function ballOpts(ballId, parkId) { const pk = $(parkId).value, s = $(ballId); [...s.options].forEach(o => { o.hidden = o.disabled = !BALLOK(o.value, pk); }); if (!BALLOK(s.value, pk)) s.value = BDEF(pk); }
+function ballOpts(ballId, parkId) { const pk = $(parkId).value, s = $(ballId); [...s.options].forEach(o => { o.disabled = !BALLOK(o.value, pk); o.hidden = o.disabled && !SOON(o.value); }); if (!BALLOK(s.value, pk)) s.value = BDEF(pk); ballPic(s); }
 const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) > n(BDEF(st.park)); };   /* the picked ball is hotter than this field's own ball */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
@@ -1877,7 +1880,7 @@ function fillSetup() {
   if (!sv) sv = { wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, bonus: true, ann: 'brodie', music: false, crowd: true };   /* DW 2026-12-15 defaults; the user's own picks are kept after that */
   if (!$('cPark').options.length) {
     $('cPark').innerHTML = OPTS.parks.filter(([v]) => !DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3').map(([v, t]) => OFFP(v) ? '<option value="' + esc(v) + '" disabled style="color:#777">' + esc(t) + ' (not ready)</option>' : o(v, t)).join('');
-    $('cBall').innerHTML = OPTS.balls.map(([v, t]) => o(v, BSHORT(t))).join('');   /* ballname 2026-12-18 (DW): list the balls by name; the field's own ball is picked for you */
+    $('cBall').innerHTML = BALLS_ALL.map(([v, t]) => o(v, BSHORT(t))).join('');   /* ballname 2026-12-18 (DW): list the balls by name; the field's own ball is picked for you */
     $('cPark').addEventListener('change', () => { $('cBall').value = BDEF($('cPark').value); ballOpts('cBall', 'cPark'); });
     $('cPitcher').innerHTML = o('', 'Game pitcher (default)') + OPTS.pitchers.map(n => o(n, n)).join('');
     $('cDir').innerHTML = OPTS.wind.filter(([v]) => !/city|random/.test(v)).map(([v, t]) => o(v, t)).join('');
@@ -2510,7 +2513,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prPark').innerHTML += TG_PARKS.map(([v, t]) => '<option value="' + v + '">' + esc(t) + '</option>').join('');   /* tsmash 2026-12-19: Target Smash fields, Hit Now only (no events, no ratings) */
-    $('prBall').innerHTML = (OPTS.balls || []).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
+    $('prBall').innerHTML = BALLS_ALL.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
@@ -2542,7 +2545,7 @@ function pureRow() { const ok = pureOK(); show('prPureRow', ok);
   { let n = $('prPureDws'); if (!n && onDws() && amMod()) { n = document.createElement('div'); n.id = 'prPureDws'; n.style.cssText = 'margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px'; n.innerHTML = '<b style="color:#6dff8a">Perfect Swing is not on this page.</b> This is the swing test page, which has its own swing rules. <a href="/lobby/" target="_top" style="color:#ffd13a" title="Opens the regular lobby, where Hit Now has the Perfect Swing box">Open the regular lobby</a>'; $('prPureRow').after(n); } }   /* DW 2026-12-22 looked for it here twice */ $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
 const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, b650: 3, evil: 3 };   /* how lively each ball is */
 /* DW 12-22: Perfect Swing never offers a ball worse than the field's own */
-function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = (on && (BCARRY[o.value] ?? 9) < lo) || !BALLOK(o.value, $('prPark').value); o.hidden = o.disabled = bad; }); const c = $('prBall').selectedOptions[0]; if (!c || c.disabled) $('prBall').value = d; }
+function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = (on && (BCARRY[o.value] ?? 9) < lo) || !BALLOK(o.value, $('prPark').value); o.disabled = bad; o.hidden = bad && !SOON(o.value); }); const c = $('prBall').selectedOptions[0]; if (!c || c.disabled) $('prBall').value = d; ballPic('prBall'); }
 $('prPark').addEventListener('change', () => setTimeout(pureBalls, 0));
 function pureDraw() { if (!$('prType').onchange) return; const on = pureOn(); pureBalls(); $('prPureB').textContent = myHitter() ? 'Change My Hitter' : 'Build My Hitter'; if (!pureOK()) return void show('prPureNote', false);
   if (on) { $('prType').value = 'prac'; $('prType').onchange(); if (isTg($('prPark').value)) { $('prPark').value = 'cs3'; $('prPark').dispatchEvent(new Event('change', { bubbles: true })); } $('prWind').value = 'calm'; $('prWind').onchange(); show('prOneRow', false); show('prRealRow', false); } else $('prType').onchange();
@@ -4207,9 +4210,9 @@ function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters'
 function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = document.createElement('div'); m.id = 'mHourly'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mHourly', false); }; }
   show('mHourly'); const W = hrWork(), c = W.cfg, defs = hrDefSlots();
   W.rows = W.rows.map((r, h) => r || Object.assign(JSON.parse(JSON.stringify(defs[h % defs.length])), { on: false }));
-  const O = (list, v) => list.map(([k, t]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const O = (list, v) => list.map(([k, t]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + (SOON(k) ? ' disabled' : '') + '>' + esc(t) + '</option>').join('');
   const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
-  const balls = OPTS.balls.map(([v, t]) => [v, BSHORT(t)]);
+  const balls = BALLS_ALL.map(([v, t]) => [v, BSHORT(t)]);
   const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
   const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy' && !FMT_ALIAS[o.value]).flatMap(o => o.value === 'rounds' ? [['rounds', 'Rounds (half cut, final 4)'], ['rpct', 'By percent (20/35/50% out)']] : [[o.value, o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]]);   /* DW 12-23: rpct = rounds + cutPct */
   const pits = [4, 5, 8, 10, 12, 15, 20].map(v => [v, v + ' pitches']).concat([['o10', '10 Outs'], ['t120', '2-min clock'], ['t180', '3-min clock']]), mphs = [5, 10, 15, 20].map(v => [v, v + ' mph']);
@@ -4219,7 +4222,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
     return '<tr' + (nine ? ' style="opacity:.45"' : r.on ? '' : ' style="opacity:.6"') + '><td style="white-space:nowrap"><label style="display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="on" data-h="' + h + '" style="width:auto"' + (r.on && !nine ? ' checked' : '') + (nine ? ' disabled' : '') + '> <b>' + hrHourTxt(h) + '</b></label></td>' +
       (nine ? '<td colspan="8" class="muted">Your nightly Official (you host it)</td></tr>' :
       '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:210px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
-      '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls.filter(([v]) => BALLOK(v, st.park)), ballOf(st), 190, 'Ball') + '</td>' +
+      '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls.filter(([v]) => SOON(v) || BALLOK(v, st.park)), ballOf(st), 215, 'Ball') + '</td>' +
       '<td>' + (DOME(st.park) ? '<span class="muted" title="Dome: no wind, 72°F / 50%">🏟 Dome, no wind</span>' : sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed'))) + '</td>' +
       '<td>' + sel('fmt', h, fmts, r.fmt === 'rounds' && r.cutPct ? 'rpct' : r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, st.timed ? 't' + tCap(st.timed) : st.outs ? 'o' + st.outs : r.pitches || 8, 112, 'Each turn: pitches, 10 Outs or a Timed clock') + '</td>' +
       '<td><button data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
@@ -4233,6 +4236,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
     '<div style="align-self:end"><button id="hrAll" style="padding:6px 10px">Tick all hours</button> <button id="hrNone" style="padding:6px 10px">Untick all</button></div></div>' +
     '<div style="overflow-x:auto"><table class="hrTbl" style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr style="text-align:left;color:#8fa3bf"><th>Hour</th><th>Name</th><th>Field</th><th>Ball</th><th>Wind</th><th>Format</th><th>Pitches</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   if (!document.getElementById('hrTblCss')) { const cs = document.createElement('style'); cs.id = 'hrTblCss'; cs.textContent = '.hrTbl td,.hrTbl th{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}'; document.head.appendChild(cs); }
+  m.querySelectorAll('select[data-k=ball]').forEach(ballPic);   /* ballpick 2026-12-24 */
   const save = () => hrSave(W), redraw = () => { save(); };
   $('hrX').onclick = () => show('mHourly', false);
   $('hrOn').onchange = () => { W.cfg.on = $('hrOn').value === '1'; save(); }; $('hrOff').onchange = () => { W.cfg.off = $('hrOff').value === '1'; save(); };
