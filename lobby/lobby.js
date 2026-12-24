@@ -1973,7 +1973,7 @@ const nsCalm = st => { const o = Object.assign({}, st, { wind: 'pick', dir: 'cal
 function nsEv(d, ev) { const s = (d && d.state) || {}; if (s.nsw != null) return !!s.nsw; if ((s.round ?? -1) < 0) return nsOn(); return Math.max(+((ev || {}).created) || 0, +((ev || {}).startAt) || 0) >= NS_T; }
 function applySetup(st, round, ns) {
   if (!st) return;
-  if (ns == null) ns = !!(cur && nsEv(cur.data, cur.ev)); if (ns) st = nsCalm(st); LS('sbNewSw', ns && !st.pure ? '1' : '0');
+  if (ns == null) ns = !!(cur && nsEv(cur.data, cur.ev)); if (ns && !st.hnWind) st = nsCalm(st); LS('sbNewSw', ns && !st.pure ? '1' : '0');
   if (st.shift && st.wind !== 'city' && (parseInt(round) || 0) >= st.shift.round) st = Object.assign({}, st, { dir: st.shift.dir, mph: st.shift.mph });
   LS('sbPark', (st.park && !OFFP(st.park)) ? st.park : 'cs3');
   LS('sbBall', st.ball ? ballOf(st) : null);
@@ -2595,7 +2595,7 @@ $('prGo').onclick = async () => { if (playing) return; const pure = pureOn(); if
   LS('sbPracHitter', h); LS('sbPracPark', $('prPark').value); LS('sbPracWind', wd); LS('sbPracMph', String(mph)); LS('sbPracBall', $('prBall').value); LS('sbPracPit', $('prPit').value); LS('sbPracType', ty); LS('sbPracN', $('prN').value); LS('sbPracReal', solo && !pure && $('prPitch').value === 'real' ? '1' : '0'); LS('sbPracFakes', solo && !pure && $('prFakes').checked ? '1' : '0'); LS('sbPracPure', pure ? '1' : '0'); if (pure) LS('sbMyHitter', JSON.stringify({ ...myHitter(), uid: me.uid })); if (!solo) LS('sbPracHitters', JSON.stringify(many));
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   const rnd = wd === 'random', keys = Object.keys(WDIRS);
-  applySetup({ park: $('prPark').value, ball: $('prBall').value, pitcher: $('prPit').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : wd, mph: rnd ? rndMph() : wd === 'calm' ? 0 : mph, chg: 0, ann: 'brodie', music: false, crowd: true, same: true }, null, nsOn() && !pure);
+  applySetup({ park: $('prPark').value, ball: $('prBall').value, pitcher: $('prPit').value, wind: 'pick', dir: rnd ? keys[Math.floor(Math.random() * keys.length)] : wd, mph: DOME($('prPark').value) || wd === 'calm' ? 0 : rnd ? rndMph() : mph, chg: 0, ann: 'brodie', music: false, crowd: true, same: true, hnWind: 1 }, null, nsOn() && !pure);   /* hnWind 2026-12-23 (DW): the new swing has wind in Hit Now, not in derbies */
   const pureN = pure && pureNm(me.name);
   const list = pure ? [pureN] : solo ? [h] : many.slice().sort(() => Math.random() - 0.5), N = solo ? 999 : (parseInt($('prN').value) || 8);
   if (!solo) LS('sbDbFmt', ty);
@@ -3578,7 +3578,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 480, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 481, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4553,7 +4553,7 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
       '<div class="k"><div>Inside strike<b>Pull Power (7)</b></div><div>Middle strike<b>Middle Power (8)</b></div><div>Outside strike<b>Push Power (9)</b></div></div>' +
       '<p><b>PERFECT SWING:</b> the right swing within 5 ms of perfect timing is always a home run when there is no wind.</p>' +
       '<p><b>Tip:</b> save your two takes for the tougher pitches: outside strikes (harder to time), flat strikes (harder to lift) and very high strikes.</p>' +
-      '<p><b>No wind</b> for a while, so we can see how the new swing plays. An event that started before 4:30 PM Eastern finishes with the original swing.</p>' +
+      '<p><b>No wind</b> in derbies for a while, so we can see how the new swing plays. An event that started before 4:30 PM Eastern finishes with the original swing.</p>' +
       '<p>Questions? Ask in the lobby chat.</p><button class="go" id="nsOk">Yes, I understand</button></div>';
     document.body.appendChild(el); $('nsOk').onclick = done; try { $('nsOk').focus(); } catch (e) { } }
   async function tick() {
@@ -4565,6 +4565,6 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
     draw(); }
   setInterval(() => { tick().catch(() => { }); }, 1000);
   /* the wind boxes are locked on "no wind" while it is off (not for the hourly slots, which are kept for later) */
-  setInterval(() => { if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev], ['prWind', 'calm', true]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
+  setInterval(() => { if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
 })();
