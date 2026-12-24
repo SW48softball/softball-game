@@ -140,7 +140,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .chat div{margin:2px 0}.chat b{color:var(--gold)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
-.people .bdg{padding:0;background:none}.bdg{display:inline-block;margin-right:4px;cursor:help;white-space:nowrap}.bdg svg{height:1em;font-size:15px;vertical-align:-2px;overflow:visible}   /* DW 12-24: badges in front of names */
+.cu .bdg,#mHistT .bdg{display:inline!important;overflow:visible!important;padding:0!important;margin:0 .3em 0 0;background:none!important;font-size:inherit!important;cursor:help;white-space:nowrap}.bdg svg{height:1em;font-size:1.05em;vertical-align:-.167em;overflow:visible}   /* DW 12-24: badges in front of names, sized from the name's own text and centered on its capitals (.35em above the line): "this needs to show evenly with the username" */
 .people .doing{font-style:normal;font-size:12px;color:#8fb3d0;margin-left:2px}
 #play iframe{flex:1;border:0;height:100%}
 #gameBox{flex:1;position:relative;overflow:hidden;min-width:0}
@@ -577,9 +577,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 506</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 507</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=14"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=1"></script><script type="module" src="lobby.js?v=506"></script>
+<script src="../js/brphrases.js?v=14"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=1"></script><script type="module" src="lobby.js?v=507"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
