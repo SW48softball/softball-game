@@ -66,9 +66,16 @@ const MAC = 'Mike Macenko', MACU = 'MACENKO';
 const own = e => String(e || '').split('~')[0];
 const myEntries = d => { const a = (d && d.assign) || {}, me0 = me && me.uid; return Object.keys(a).filter(e => own(e) === me0).sort(); };
 function expand(d) { const real = d.players || {}, ps = { ...real }; for (const e of Object.keys(d.assign || {})) if (e.includes('~') && real[own(e)]) ps[e] = { ...real[own(e)] }; d.realPlayers = real; d.players = ps; return d; }
-const TB_SWINGS = 3, TB_MAX = 2;   /* hit-offs (DW 12-19): at most 2: 3 swings each, then 1 swing; still tied = the longest home run on that swing */
+const TB_SWINGS = 3, TB_MAX = 2;   /* hit-offs (DW 12-19): 3 swings each, then 1 swing; still tied = farhit */
+/* farhit 2026-12-24 (DW: "whoever hits it further wherever it lands in the field wins on the final tie breaker"): when the last hit-off is still tied (the 1-swing one;
+   round robin's only one; the 5-pitch one of a big double elimination), the farthest fair ball in it wins, homer or not (row.far; a foul or a miss = 0).
+   Level to the foot (or neither put one in play) = another 1-swing hit-off. Never the seed. A row from an old page has no far: then both go by longest home run. */
+const tbLast = (cp, lv, big) => lv >= TB_MAX || !!big || (cp || {}).kind === 'rr';
+const farPair = (a, b) => a && b && a.far != null && b.far != null ? [a.far | 0, b.far | 0] : [((a || {}).long) | 0, ((b || {}).long) | 0];
+const farWin = (a, b) => { const [x, y] = farPair(a, b); return x === y ? null : x > y ? 0 : 1; };
+const farTx = (f, w) => f ? ', ' + f[w ? 1 : 0] + ' ft to ' + f[w ? 0 : 1] + ' ft' : '';
 const tbSw = lv => lv > 1 ? 1 : TB_SWINGS, swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
-/* bigde 2026-12-17 (DW): double elimination with more than 16 players: a tie is ONE 5-pitch hit-off with a moneyball; still tied = the longest home run wins (no second hit-off) */
+/* bigde 2026-12-17 (DW): double elimination with more than 16 players: a tie is ONE 5-pitch hit-off with a moneyball; still tied = the farthest hit wins (farhit) */
 const BIG_SW = 5, bigDE = cp => !!(cp && cp.kind === 'double' && (cp.seeds || []).filter(u => u && u !== CP.BYE).length > 16);
 const tbN = st => st && st.tb ? (st.tb.big ? BIG_SW : tbSw(st.tb.level)) : 0, tbTxt = st => st && st.tb && st.tb.big ? BIG_SW + ' pitches with a moneyball' : swTxt(st && st.tb ? st.tb.level : 1);
 /* DW 2026-12-10 event types. Every head-to-head type runs on the bracket engine (state fmt 'compass' + cp.kind); 'rounds' = Round by Round Knockout */
@@ -652,7 +659,7 @@ function rulesHtml(cfg, ev, sos) {
       'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
       isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
-  const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the longest home run wins (no second hit-off)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the longest home run on that swing' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
+  const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the farthest hit on that swing wins, homer or not (where it lands, not the roll)' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL, turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), pickLine(cfg)) + [(cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
     ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) && !cfg.cutPct ? 'Rounds: ' + cutShort('half') :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
@@ -689,7 +696,7 @@ function drawEvent0() {
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
     const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
     for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (st.tb.big ? ' (then the longest home run)' : st.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : '') }); { const ab = m.w === 1 ? [m.B, m.A] : [m.A, m.B]; out.push(...ab.map(u => ({ ...(byU[u] || { u }), alive: true }))); } }   /* DW 12-21: a decided game lists its winner first (DW2 won the final 9-8 but safetdawgmd was on top) */
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (tbLast(st.cp, st.tb.level, st.tb.big) ? ' (then the farthest hit)' : '') : '') }); { const ab = m.w === 1 ? [m.B, m.A] : [m.A, m.B]; out.push(...ab.map(u => ({ ...(byU[u] || { u }), alive: true }))); } }   /* DW 12-21: a decided game lists its winner first (DW2 won the final 9-8 but safetdawgmd was on top) */
     rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? ffLast(st, r, rankRows(rows.filter(x => x.alive))).concat(rows.filter(x => !x.alive)) : rows;
   /* outstand 2026-12-24 (DW: "Once greyed out this list should just go into the final standings instead of being here at all"): anyone who is out leaves the scores and is listed
@@ -1069,18 +1076,18 @@ async function ehTick(d, st) { if (ehWriting || !cur || st.status !== 'hitting' 
     const eN = e.big ? BIG_SW : tbSw(e.lv), late = now - e.t > roundMaxOf({ tb: { level: e.lv, big: e.big } }) + 20e3 && !onBonus(k, m.A, eN) && !onBonus(k, m.B, eN);   /* bonusclock */
     const G = (!x.done || !y.done) ? goneWin(st, cp, m, 15e3, k, e) : null;
     if (!(x.done && y.done) && !late && !G) continue;
-    const tbs = (e.tbs || []).concat([[PTS(x), PTS(y)]]); let w = null, ff = null;
+    const tbs = (e.tbs || []).concat([[PTS(x), PTS(y)]]); let w = null, ff = null, far = null;
     if (G) { w = G.w; ff = G.ff; }
     else if (PTS(x) !== PTS(y)) w = PTS(x) > PTS(y) ? 0 : 1;
     else if (!(x.sw | 0) || !(y.sw | 0)) { w = (x.sw | 0) !== (y.sw | 0) ? ((x.sw | 0) > (y.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); ff = (x.sw | 0) !== (y.sw | 0) ? 1 : 2; }
-    else if (e.lv >= TB_MAX || e.big || cp.kind === 'rr') w = (x.long | 0) !== (y.long | 0) ? ((x.long | 0) > (y.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
-    up['eh/' + id] = w != null ? { lv: e.lv, t: e.t, big: e.big || null, tbs, w, ff } : { lv: e.lv + 1, t: serverTimestamp(), big: e.big || null, tbs }; }
+    else if (tbLast(cp, e.lv, e.big)) { w = farWin(x, y); if (w != null) far = farPair(x, y); }
+    up['eh/' + id] = w != null ? { lv: e.lv, t: e.t, big: e.big || null, tbs, w, ff, far } : { lv: e.lv + 1, t: serverTimestamp(), big: null, tbs }; }
   if (!Object.keys(up).length) return; ehWriting = true;
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up); } catch (x) { console.warn('earlyhit', x); } finally { ehWriting = false; } }
 function ehLines(d, st) { if (st.tb || !st.eh || !st.cp) return ''; const nm = u => esc(hoWho(d, u));
   return Object.entries(st.eh).map(([id, e]) => { const m = st.cp.m[id]; if (!m || !e) return ''; const k = st.round + 'e' + id + '_' + e.lv, sk = (d.scores || {})[k] || {}, x = sk[m.A] || {}, y = sk[m.B] || {};
     if (e.w != null && !(e.tbs || []).length) return '<div>Game ' + m.g + ': <b>' + nm(e.w ? m.B : m.A) + '</b> wins (' + (e.ff === 3 ? 'nobody: both left, a loss for each' : e.ff === 2 ? 'both left, higher seed' : 'the other player left') + ')</div>';
-    if (e.w != null) { const t = (e.tbs || [])[(e.tbs || []).length - 1] || [0, 0]; return '<div>⚔ Game ' + m.g + ' hit-off: <b>' + nm(e.w ? m.B : m.A) + '</b> wins ' + t[e.w] + '-' + t[1 - e.w] + (e.ff ? ' (forfeit)' : '') + '</div>'; }
+    if (e.w != null) { const t = (e.tbs || [])[(e.tbs || []).length - 1] || [0, 0]; return '<div>⚔ Game ' + m.g + ' hit-off: <b>' + nm(e.w ? m.B : m.A) + '</b> wins ' + t[e.w] + '-' + t[1 - e.w] + (e.ff ? ' (forfeit)' : e.far ? ' (farthest hit' + farTx(e.far, e.w) + ')' : '') + '</div>'; }
     return '<div>⚔ Game ' + m.g + ' tied, hit-off now' + (e.lv > 1 ? ' (#' + e.lv + ')' : '') + ': ' + nm(m.A) + ' ' + PTS(x) + (x.done ? ' ✓' : '') + ', ' + nm(m.B) + ' ' + PTS(y) + (y.done ? ' ✓' : '') + '</div>'; }).join(''); }
 /* hotop 2026-12-18 (DW): "when there is a hitoff others in the event don't know that's what is going on. The hitoff has to be at the top so they
    can see it, put in the chat what is going on, and have the announcer say there is one hitoff or two hitoffs." */
@@ -1098,7 +1105,7 @@ function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d
       const N = o.big ? BIG_SW : tbSw(o.lv), sw = q => (q.done ? 'done, ' + (q.sw | 0) + ' of ' + N + ' pitches' : (q.sw | 0) + ' of ' + N + ' pitches'), pt = q => PTS(q) + ' point' + (PTS(q) === 1 ? '' : 's');   /* DW 12-19: "the 0 should be 0 points and the 2/3 should be pitches" */
       return '<div style="margin-top:4px">Game ' + o.m.g + (o.lv > 1 ? ' (hit-off #' + o.lv + ')' : '') + ': ' + nm(o.m.A) + ' <span class="muted">(' + hit(o.m.A) + ')</span> <b style="color:#f5c84b">' + pt(o.x) + '</b> <span class="muted" style="font-size:12px">(' + sw(o.x) + ')</span>'
         + ' &nbsp;vs&nbsp; ' + nm(o.m.B) + ' <span class="muted">(' + hit(o.m.B) + ')</span> <b style="color:#f5c84b">' + pt(o.y) + '</b> <span class="muted" style="font-size:12px">(' + sw(o.y) + ')</span></div>'; }).join('')
-    + '<div class="muted" style="font-size:12px;margin-top:4px;font-weight:400">' + (L[0].big ? BIG_SW + ' pitches each with a moneyball; still tied = the longest home run wins.' : (st.cp || {}).kind === 'rr' ? 'Round robin hit-off: 3 swings each; still tied = the longest home run wins.' : 'A tied game is settled by a hit-off: ' + swTxt(L[0].lv) + ' each.') + ' The rest of the event waits for it.</div>';
+    + '<div class="muted" style="font-size:12px;margin-top:4px;font-weight:400">' + (L[0].big ? BIG_SW + ' pitches each with a moneyball' : ((st.cp || {}).kind === 'rr' ? 'Round robin hit-off: ' : 'A tied game is settled by a hit-off: ') + swTxt(L[0].lv) + ' each') + (tbLast(st.cp, L[0].lv, L[0].big) ? '; still tied = the farthest hit wins, homer or not.' : '.') + ' The rest of the event waits for it.</div>';
   if (el.innerHTML !== h) el.innerHTML = h; el.style.display = L.length ? '' : 'none';
   const key = L.map(o => o.id).sort().join(',');
   if (!L.length) { hoSaid = ''; return; }
@@ -1118,11 +1125,11 @@ function hoChat(d, t) { t = t.slice(0, 200); if (Object.values(d.chat || {}).som
   push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t, at: serverTimestamp() }).catch(() => { }); }
 function hoDone(d, st) { const out = []; if (!st || !st.cp) return out;   /* decided hit-offs: {m, w, a, b, ff} (a = the winner's points) */
   for (const m of Object.values(st.cp.m || {})) { if (!m) continue; const e = !st.tb && (st.eh || {})[m.id], x = m.w != null && m.tb === 'hitoff' ? m : e && e.w != null ? e : null, l = x && (x.tbs || [])[x.tbs.length - 1];
-    if (l) out.push({ m, w: x.w, a: l[x.w], b: l[1 - x.w], ff: x.ff }); }
+    if (l) out.push({ m, w: x.w, a: l[x.w], b: l[1 - x.w], ff: x.ff, far: x.far || null }); }
   return out; }
 function hoResults(d, st, ev) { if (ev.host !== me.uid || ev.status !== 'running') return; const sk = 'sbHoRes_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
   for (const o of hoDone(d, st)) { if (done.includes(o.m.id)) continue; done.push(o.m.id); LS(sk, JSON.stringify(done.slice(-300)));
-    hoChat(d, '⚔ Game ' + o.m.g + ' hit-off: ' + hoWho(d, o.w ? o.m.B : o.m.A) + ' beat ' + hoWho(d, o.w ? o.m.A : o.m.B) + ', ' + o.a + '-' + o.b + (o.ff ? ' (forfeit)' : o.a === o.b ? ' (longest home run)' : '') + '.'); } }
+    hoChat(d, '⚔ Game ' + o.m.g + ' hit-off: ' + hoWho(d, o.w ? o.m.B : o.m.A) + ' beat ' + hoWho(d, o.w ? o.m.A : o.m.B) + ', ' + o.a + '-' + o.b + (o.ff ? ' (forfeit)' : o.far ? ' (farthest hit' + farTx(o.far, o.w) + ')' : o.a === o.b ? ' (longest home run)' : '') + '.'); } }
 async function hostAdvance() {
   if (advancing) return; advancing = true;
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && !isAny(cf0) && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
@@ -1230,7 +1237,7 @@ async function hostAdvance1() {
         if (G && !(a.done && b.done && PTS(a) !== PTS(b))) { m.w = G.w; m.ff = G.ff; }
         else if (PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1;
         else if (!(a.sw | 0) || !(b.sw | 0)) { m.w = (a.sw | 0) !== (b.sw | 0) ? ((a.sw | 0) > (b.sw | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1); m.ff = (a.sw | 0) !== (b.sw | 0) ? 1 : 2; }   /* DW 2026-12-16: a hit-off is 1 minute; no swing = forfeit (neither swung: the higher seed) */
-        else if (st.tb.level >= TB_MAX || st.tb.big || cp.kind === 'rr') m.w = (a.long | 0) !== (b.long | 0) ? ((a.long | 0) > (b.long | 0) ? 0 : 1) : (cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1);
+        else if (tbLast(cp, st.tb.level, st.tb.big) && farWin(a, b) != null) { m.w = farWin(a, b); m.far = farPair(a, b); }
         else tied.push(id);
         if (m.w != null) m.tb = 'hitoff'; }
     } else for (const id of cp.waves[r] || []) {
@@ -1238,11 +1245,11 @@ async function hostAdvance1() {
       const a = sc[m.A] || {}, b = sc[m.B] || {};
       m.sc = [PTS(a), PTS(b)]; m.hr = [a.hr | 0, b.hr | 0]; m.lg = [a.long | 0, b.long | 0]; m.hd = [a.hd || 0, b.hd || 0];
       const G = goneWin(st, cp, m);
-      if (G && ((st.eh || {})[id] || {}).w == null) { m.w = G.w; m.ff = G.ff; } else if (m.sc[0] === m.sc[1]) { const e = (st.eh || {})[id]; if (e && e.w != null) { m.w = e.w; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; if (m.tbs.length) m.tb = 'hitoff'; } else tied.push(id); } else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
+      if (G && ((st.eh || {})[id] || {}).w == null) { m.w = G.w; m.ff = G.ff; } else if (m.sc[0] === m.sc[1]) { const e = (st.eh || {})[id]; if (e && e.w != null) { m.w = e.w; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; if (e.far) m.far = e.far; if (m.tbs.length) m.tb = 'hitoff'; } else tied.push(id); } else m.w = m.sc[0] > m.sc[1] ? 0 : 1;
     }
     if (tied.length) {   /* DW: ties go to a hit-off, 3 swings each, head to head, until somebody wins */
       const alive = tied.flatMap(id => [cp.m[id].A, cp.m[id].B]);
-      await update(ref(db, E + '/state'), clean({ cp, eh: null, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied, big: bigDE(cp) ? 1 : null }, alive, status: 'hitting', t: serverTimestamp() })); return; }
+      await update(ref(db, E + '/state'), clean({ cp, eh: null, tb: { level: st.tb ? st.tb.level + 1 : 1, mids: tied, big: !st.tb && bigDE(cp) ? 1 : null }, alive, status: 'hitting', t: serverTimestamp() })); return; }
     const R = CP.cpReady(cp);
     if (R.length) { const alive = R.flatMap(m => [m.A, m.B]), plan = (st.plan || []).slice();
       /* the wave that is really next (a double-elimination deciding game only exists if needed): keep waves, game numbers and the plan in step */
@@ -1282,8 +1289,7 @@ function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv 
   if (st.mac) { if (st.macStep === 'champ') return false; const u = st.champU || (st.alive || [])[0], me1 = sc[u] || {}, mc = st.macStep ? (sc[MACU] || {}) : (me1.mac || {}); return PTS(me1) === PTS(mc) && lv < TB_MAX; }
   if (!st.cp && !isBr(st.fmt) && st.plan && (st.round | 0) >= st.plan.length - 1 && !((d.config || {}).mac)) { const rows = (st.alive || []).map(u => sc[u] || {}); if (rows.length < 2) return false; const top = Math.max(...rows.map(PTS)); return rows.filter(q => PTS(q) === top && (!lv || (q.sw | 0))).length > 1 && lv < 30; }   /* DW 12-21: a tied championship in a rounds event goes to a hit-off, not "Crown the champion" */
   if (st.fmt !== 'compass' || !st.cp) return false; const cp = st.cp;
-  if (st.tb && (st.tb.big || cp.kind === 'rr')) return false;
-  if (st.tb) return (st.tb.mids || []).some(id => { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {}; return PTS(a) === PTS(b) && (a.sw | 0) && (b.sw | 0) && lv < TB_MAX; });
+  if (st.tb) return (st.tb.mids || []).some(id => { const m = cp.m[id], a = sc[m.A] || {}, b = sc[m.B] || {}; return PTS(a) === PTS(b) && (a.sw | 0) && (b.sw | 0) && !(tbLast(cp, lv, st.tb.big) && farWin(a, b) != null); });
   return ((cp.waves || [])[st.round] || []).some(id => { const m = cp.m[id]; if (!m || m.w != null || !m.g || !m.A || !m.B || String(m.A).startsWith('~') || String(m.B).startsWith('~')) return false; if (((st.eh || {})[id] || {}).w != null) return false; return PTS(sc[m.A] || {}) === PTS(sc[m.B] || {}) && !goneWin(st, cp, m); });
 } catch (e) { return false; } }
 /* the Macenko Challenge: with "the host hits as Macenko" the champ hits first and then the host, one at a time, live for everyone */
@@ -1417,7 +1423,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
   let st0 = cur.data.state || {}; { const em = /e(\d+)_(\d+)$/.exec(String(round)); if (em) st0 = { ...st0, tb: { level: +em[2], big: ((st0.eh || {})[em[1]] || {}).big || null, mids: [+em[1]] } }; }   /* earlyhit: an early hit-off plays like a hit-off */
   const isMac = !!(st0.mac && !st0.macStep), onAir = !!(st0.mac && st0.macStep);   /* isMac: the computer hits as Macenko in this game */
-  const was = (((cur.data.scores || {})[round] || {})[slot]) || null; let base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.ct ? { ct: was.ct | 0 } : {}), ...(was.tl != null ? { tl: was.tl | 0 } : {}), ...(was.hl ? { hl: String(was.hl) } : {}) } : null;
+  const was = (((cur.data.scores || {})[round] || {})[slot]) || null; let base = !isMac && was && (was.sw | 0) > 0 ? { pts: was.pts | 0, hr: was.hr | 0, sw: was.sw | 0, long: was.long | 0, hd: was.hd | 0, mb: was.mb | 0, ...(was.ct ? { ct: was.ct | 0 } : {}), ...(was.far ? { far: was.far | 0 } : {}), ...(was.tl != null ? { tl: was.tl | 0 } : {}), ...(was.hl ? { hl: String(was.hl) } : {}) } : null;
   /* formats 2026-12-20: 10 Outs / Timed turns (never hit-offs or Macenko): the game ends the turn itself; a rejoined turn gets only the outs or time that are left */
   const xtra = !!(((cur.data.config || {}).setup) || {}).extra, tg = isMac || SIM ? null : tgPrev(key, hitter), usedTk = tg ? Math.min(2, tg.tk) : 0;
   if (tg && tg.tot.sw > 0 && tg.tot.sw >= ((base && base.sw) | 0)) { const l = hlOf(base).slice(0, tg.tot.hr); if (tg.ft && l.length < tg.tot.hr) l.push(tg.ft);
@@ -1468,7 +1474,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* Brodie's "takes the lead" call: Macenko (hitting second) has the champ's score to beat */
   { const cs = slot === MACU && st0.champU ? (((cur.data.scores || {})[round] || {})[st0.champU] || null) : null; LS('sbDerbyTarget', cs && cs.done ? String(cs.pts != null ? cs.pts : (cs.hr | 0)) : null); }
   applySetup((cur.data.config || {}).setup, round); turnLS(); pitchSet(round, slot, pitches, (base ? base.sw : 0) + usedTk); if (bigTb) LS('sbDbMoney', '1');   /* bigde: the 5-pitch hit-off has a moneyball */
-  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : roundName(st0.plan || [], st0.round);
+  show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.top ? '' : st0.mac ? (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : tbLast(st0.cp, st0.tb.level, st0.tb.big) ? ' (then the farthest hit)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
@@ -1502,6 +1508,7 @@ setInterval(() => {
   if (!playing.t0) { playing.t0 = Date.now(); tipSoon(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
+  if (/[te]/.test(String(playing.round))) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit: hit-offs keep the farthest fair ball, homer or not */
   if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0; if (phOf($('game').contentWindow)) row.ph = 1;
   if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left, for a rejoin */
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
@@ -1569,7 +1576,7 @@ function oppScore() {
 }
 let rulesErr = false;
 /* DW 2026-12-22: a 531 ft homer was saved as 520. 800 is only a sanity limit; it must match the database rules (scores + daily) or the score is refused. */
-const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
+const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };   /* DW 2026-12-13: a warm-up home run (hr 1 with sw 0) made Firebase refuse the score and kick the hitter */
 /* swinglog 2026-12-21 (DW): the nightly 9 PM Official keeps every swing (button, ms off, inside/middle/outside, result). The game holds them in memory;
    they go up once, as scores/<round>/<slot>/sl, with the finished row. sbSwL keeps this turn's swings on the device so a reload mid-turn loses nothing. */
 const swOn = p => !!(p && !p.practice && !p.mac && !SIM && cur && cur.ev && cur.ev.official && !cur.ev.hourly);
@@ -1588,7 +1595,7 @@ const hlAdd = (H, row) => { const hr = row.hr | 0, hd = row.hd | 0, k = hr - H.n
 function postScore(row) {
   if (playing.ending && playing.last) return;   /* the finished row is saved and locked: nothing more to post while Brodie finishes */
   row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-  const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, ph = row.ph, mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (lw) row.lw = lw; if (tl != null) row.tl = tl; }
+  const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, ph = row.ph, far = row.far, mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (lw) row.lw = lw; if (tl != null) row.tl = tl; if (far != null) row.far = Math.max(B.far | 0, far); }
   hlAdd(playing.hlP || (playing.hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? hlOf(B).slice(0, B.hr | 0) : [] }), row);
   try { const sl = swList(playing); if (sl && row.done) row.sl = sl; } catch (e) { }
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
@@ -1606,7 +1613,7 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
   const p = playing, row = p.base ? { ...p.base, done: false } : { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false };   /* tests: a rejoined turn carries on from what he had */
   const tie = Q.get('simtie') && (!/[te]/.test(String(p.round)) || (Q.get('simtieall') && (!Q.get('simtielv') || +((/t(\d+)$/.exec(String(p.round)) || [])[1] || 0) < +Q.get('simtielv')))), slow = Q.get('simslow') && Q.get('simslow').split(',').includes(me.name) ? 1600 : 400;   /* tests: every hitter ties, so hit-offs happen */
   if (Q.get('simwu')) postScore({ pts: 2, hr: 1, sw: 0, long: 430, hd: 430, done: false });   /* tests: a warm-up home run still in the count */
-  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? (row.sw % 2 === 0 || p.pitches === 1) : Math.random() < .45) { const ft = tie ? (Q.get('simhl') && row.hr ? 340 + me.name.charCodeAt(0) % 11 : 350) + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); if (Q.get('simct') && ft > 350) row.pts += 2; }
+  const tick = () => { if (playing !== p) return; if (Q.get('simnotb') && /t/.test(String(p.round)) && (Q.get('simnotb') === 'all' || p.slot !== Q.get('simnotb'))) return setTimeout(tick, 400);   /* tests: no swings in a hit-off */ if (Q.get('simstall') === me.name && row.sw >= 2) return;   /* tests: stops after 2 swings (Blake) */ row.sw++; p.swAt = Date.now(); if (tie ? (row.sw % 2 === 0 || p.pitches === 1) : Math.random() < .45) { const ft = tie ? (Q.get('simhl') && row.hr ? 340 + me.name.charCodeAt(0) % 11 : 350) + (/[te]/.test(String(p.round)) ? me.name.length : 0) : 300 + Math.floor(Math.random() * 120); row.hr++; row.pts += ft > 400 ? 2 : 1; row.hd += ft; row.long = Math.max(row.long, ft); row.far = Math.max(row.far | 0, ft); if (Q.get('simct') && ft > 350) row.pts += 2; }
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
@@ -1692,14 +1699,14 @@ function heldDrop() { held = null; clearInterval(heldIv); heldIv = 0; $('play').
    Same tests as hostAdvance1 / ehTick: every cut round of a rounds event, and the hit-off after which the longest home run decides. A title hit-off is not one. */
 function longTb(d, st, ehKey) {
   if (isDistEv(d)) return false;
-  const last = lv => lv >= TB_MAX || bigDE(st.cp) || (st.cp || {}).kind === 'rr';
-  if (ehKey) return last(+ehKey.split('_')[1] || 1);
+  if (ehKey) { const lv = +ehKey.split('_')[1] || 1; return tbLast(st.cp, lv, lv === 1 && bigDE(st.cp)); }
   if (st.mac) return !!st.tb && st.tb.level >= TB_MAX;
-  if (st.cp) return !!st.tb && last(st.tb.level);
+  if (st.cp) return !!st.tb && tbLast(st.cp, st.tb.level, st.tb.big);
   return (st.round | 0) < (st.plan || []).length - 1 || !!(d.config || {}).mac; }
 /* gold while that hitter is tied (points and home runs) with someone on the list: the longest home run is what separates them right now */
 const longTied = (x, all) => (x.hr | 0) > 0 && all.filter(y => PTS(y) === PTS(x) && (y.hr | 0) === (x.hr | 0)).length > 1;
 const longTx = (x, all) => '<div class="lgHr' + (longTied(x, all) ? ' tie' : '') + '" title="Longest home run this round: it breaks a tie">' + ((x.hr | 0) && (x.long | 0) ? (x.long | 0) + ' ft' : '–') + '</div>';
+const farOf = x => Math.max(x.far | 0, x.long | 0), farHt = (x, y) => '<div class="lgHr' + (farOf(x) && (y.sw | 0) && PTS(x) === PTS(y) ? ' tie' : '') + '" title="Farthest hit, homer or not: it breaks a tie">' + (farOf(x) ? farOf(x) + ' ft' : '–') + '</div>';   /* farhit */
 /* DW 12-23: each name here also shows the rating he brought into the event (Official or Unofficial, whichever it counts toward), never the +/- */
 function drawSide() {
   if (!cur || !playing) return;
@@ -1710,7 +1717,7 @@ function drawSide() {
   const TT = st.tb || st.mac ? null : turnOf((d.config || {}).setup), TOf = S => S === scE ? null : TT;   /* outsleft */
   const lgSt = longTb(d, st, null), lgEh = !!ehK && longTb(d, st, ehK), lgOf = S => S === scE ? lgEh : lgSt;
   /* DW 2026-12-09: the current matchup, swings left, home runs and points so far */
-  try { const ME = playing.slot; let my = { ...(sc[ME] || {}), ...(playing.row || {}) }; const N = playing.pitches | 0, line = (nm, hit, x, T, lg, u) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b>' + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + SCV(x) + '</b>' + (isDistEv() ? '' : ' pts') + '<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR' + ctS(x) + ' · ' + (x.done ? 'done' : T && T.o ? '<b style="font-size:14px;color:#fff">' + leftTxt(T, x, N) + '</b>' : leftTxt(T, x, N)) + '</div>' + (lg ? '<div class="muted" style="font-size:11px">Longest: ' + ((x.hr | 0) && (x.long | 0) ? '<b style="color:#fff">' + (x.long | 0) + ' ft</b>' : '–') + '</div>' : '') + '</div></div>';
+  try { const ME = playing.slot; let my = { ...(sc[ME] || {}), ...(playing.row || {}) }; const N = playing.pitches | 0, line = (nm, hit, x, T, lg, u) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b>' + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + SCV(x) + '</b>' + (isDistEv() ? '' : ' pts') + '<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR' + ctS(x) + ' · ' + (x.done ? 'done' : T && T.o ? '<b style="font-size:14px;color:#fff">' + leftTxt(T, x, N) + '</b>' : leftTxt(T, x, N)) + '</div>' + (lg ? '<div class="muted" style="font-size:11px">' + (st.cp && !st.mac ? 'Farthest hit: ' + (farOf(x) ? '<b style="color:#fff">' + farOf(x) + ' ft</b>' : '–') : 'Longest: ' + ((x.hr | 0) && (x.long | 0) ? '<b style="color:#fff">' + (x.long | 0) + ' ft</b>' : '–')) + '</div>' : '') + '</div></div>';
     let opp = null, head = '', scM = sc;
     if (st.cp && !st.mac) { const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), m = ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
       if (m) { opp = m.A === ME ? m.B : m.A; scM = scOf(m.id); head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb || scM !== sc ? ' · hit-off' : ''); } }
@@ -1719,7 +1726,7 @@ function drawSide() {
   } catch (e) { }
   if (st.cp && !st.mac) {   /* DW 2026-12-09 22:03: the side board lists every matchup of this round, like mine */
     const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, rowOf = (u, S) => ({ ...(S[u] || {}), ...(u === playing.slot && (S === scE || !scE) ? playing.row || {} : {}) }), one = (u, S = sc, o = null) => { const x = rowOf(u, S);
-      return '<tr class="' + (own(u) === me.uid ? 'me' : '') + '"><td>' + esc((players[own(u)] || {}).name || '?') + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(assign[u]) + '</div></td><td class="n"><b>' + PTS(x) + '</b>' + ctS(x) + '</td><td class="n muted">' + (x.done ? '✓' : progTxt(TOf(S), x, N)) + (lgOf(S) ? longTx(x, [x, rowOf(o, S)]) : '') + '</td></tr>'; };
+      return '<tr class="' + (own(u) === me.uid ? 'me' : '') + '"><td>' + esc((players[own(u)] || {}).name || '?') + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(assign[u]) + '</div></td><td class="n"><b>' + PTS(x) + '</b>' + ctS(x) + '</td><td class="n muted">' + (x.done ? '✓' : progTxt(TOf(S), x, N)) + (lgOf(S) ? farHt(x, rowOf(o, S)) : '') + '</td></tr>'; };
     $('sideBoard').innerHTML = ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => {
       const S = scOf(m.id);
       return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (S !== sc ? ' · hit-off' : '') + '</td></tr>' + one(m.A, S, m.B) + one(m.B, S, m.A); }).join('');
@@ -2003,13 +2010,13 @@ function windRandom(st) {
 /* turnguard 2026-12-22 (DW: "someone could exploit it as a cheat"): leaving or reloading mid-turn never gives a pitch back. The game keeps the turn and the pitch in
    the air in sbTurnG (js/home-screen.js, same tgRes); here a reopened turn starts from that count when it is ahead of the board. sbTurnB = {k key, b score before this launch, n pitches given}. */
 const tgRes = (p, e) => { if(e.w){ p.wu=Math.max(p.wu|0,(e.wu|0)+1); return p; } p.pn=e.pn; p.pts=(p.pts|0)+(e.pts|0);
-    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; if(e.ct) p.ct=(p.ct|0)+1; } }
+    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; if(e.ct) p.ct=(p.ct|0)+1; } if(e.fd) p.far=Math.max(p.far|0,e.fd|0); }
     else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
     return p; };
 const tgSame = (x, y) => { const a = String(x || '').split('/'), b = String(y || '').split('/'); return x === y || (a.length === b.length && a.length > 3 && a.every((v, i) => i === 3 ? Math.abs((+v || 0) - (+b[3] || 0)) < 15000 : v === b[i])); };
 function tgPrev(key, hitter) { try { const g = JSON.parse(LS('sbTurnG') || 'null'), t = JSON.parse(LS('sbTurnB') || 'null'); if (!g || !t || !g.p || g.k !== t.k || !tgSame(t.k, key) || g.h !== hitter) return null;
   const p = g.p, e = g.e, n0 = t.n | 0; if (e) { tgRes(p, e); if (t.x && e.hr && (p.sw | 0) >= n0 + (p.ext | 0)) p.ext = (p.ext | 0) + 1; }
-  const B = t.b || { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, mb: 0 }, tot = { pts: B.pts + (p.pts | 0), hr: B.hr + (p.hr | 0), sw: B.sw + (p.sw | 0), long: Math.max(B.long, p.long | 0), hd: B.hd + Math.round(p.hd || 0), mb: (B.mb | 0) + (p.mb | 0), ct: (B.ct | 0) + (p.ct | 0) };
+  const B = t.b || { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, mb: 0 }, tot = { pts: B.pts + (p.pts | 0), hr: B.hr + (p.hr | 0), sw: B.sw + (p.sw | 0), long: Math.max(B.long, p.long | 0), hd: B.hd + Math.round(p.hd || 0), mb: (B.mb | 0) + (p.mb | 0), ct: (B.ct | 0) + (p.ct | 0), far: Math.max(B.far | 0, p.far | 0) };
   return { p, tot, ft: (e && e.hr && e.ft) | 0, tk: p.tk | 0, wu: tot.sw > 0 ? 2 : p.wu | 0, over: !t.l && (p.sw | 0) >= n0 + (p.ext | 0) }; } catch (e) { return null; } }
 function pitchSet(round, slot, pitches, done) {
   const st = ((cur && cur.data && cur.data.config) || {}).setup || {}; if (!cur || st.same === false || st.seed) { LS('sbDbSet', null); return; }
@@ -2249,7 +2256,7 @@ function tieNote(m) { if (m.ff && !(m.tbs && m.tbs.length)) return m.ff === 3 ? 
   if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1, sc = m.tbs.map(x => x[k] + '-' + x[1 - k]);   /* DW 12-17: say a forfeit plainly */
   if (m.ff === 3) return ' (both left: double forfeit, a loss for each)';
   if (m.ff) { sc.pop(); const why = m.ff === 2 ? 'neither hitter swung in the 1-minute hit-off, so the higher seed moved on' : 'won by forfeit: the other hitter left or did not swing in the hit-off'; return ' (tied' + (sc.length ? ', hit-off ' + sc.join(', then ') : '') + '; ' + why + ')'; }
-  return ' (tied, won the hit-off ' + sc.join(', then ') + ')'; }
+  return ' (tied, won the hit-off ' + sc.join(', then ') + (m.far ? ' on the farthest hit' + farTx(m.far, m.w) : '') + ')'; }
   return m.tb === 'hr' ? ' (tie on points, more home runs)' : m.tb === 'long' ? ' (tie, longest home run ' + Math.max(...(m.lg || [0])) + ' ft)' : m.tb === 'avg' ? ' (tie, longer average home run)' : m.tb === 'coin' ? ' (dead even, higher seed)' : ''; }
 function gameLine(cp, m, players, assign) {
   const W = m.w === 0 ? m.A : m.B, L = m.w === 0 ? m.B : m.A, ws = (m.sc || [])[m.w], ls = (m.sc || [])[1 - m.w];
@@ -2361,10 +2368,10 @@ function compassMine(d, st, sc, ME = me.uid) {
   const cp = st.cp, r = st.round, m = ((cp.waves || [])[r] || []).map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
   const fin = CP.cpFinal(cp)[ME];
   if (st.tb && st.tb.mids && !st.mac) { const t = st.tb.mids.map(id => cp.m[id]).find(x => x.A === ME || x.B === ME);
-    if (t) { const opp = t.A === ME ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off' + (st.tb.level > 1 ? ' #' + st.tb.level : '') + ' against ' + esc(hoWho(d, opp)) + ': ' + tbTxt(st) + ' each' + (st.tb.big ? '; still tied = the longest home run wins' : '') + '.</b>' + ((sc[ME] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
+    if (t) { const opp = t.A === ME ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off' + (st.tb.level > 1 ? ' #' + st.tb.level : '') + ' against ' + esc(hoWho(d, opp)) + ': ' + tbTxt(st) + ' each' + (tbLast(st.cp, st.tb.level, st.tb.big) ? '; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : '') + '.</b>' + ((sc[ME] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
     if (!fin) return '<div class="muted" style="margin-top:6px">Waiting for a hit-off to break a tie.</div>'; }
   const hoR = hoDone(d, st).filter(o => o.m.A === ME || o.m.B === ME).pop(), hoMine = !hoR ? '' : (() => { const won = (o => (o.w ? o.m.B : o.m.A) === ME)(hoR), opp = hoR.m.A === ME ? hoR.m.B : hoR.m.A;   /* honames: DW lost his hit-off 3-1 and nothing told him, so he waited for a second one */
-    return '<div style="margin-top:6px;color:' + (won ? 'var(--green)' : '#ff6b6b') + '"><b>You ' + (won ? 'won' : 'lost') + ' the Game ' + hoR.m.g + ' hit-off, ' + (won ? hoR.a + '-' + hoR.b : hoR.b + '-' + hoR.a) + ', against ' + esc(hoWho(d, opp)) + (hoR.ff ? ' (forfeit)' : hoR.a === hoR.b ? ' (longest home run)' : '') + '.</b></div>'; })();
+    return '<div style="margin-top:6px;color:' + (won ? 'var(--green)' : '#ff6b6b') + '"><b>You ' + (won ? 'won' : 'lost') + ' the Game ' + hoR.m.g + ' hit-off, ' + (won ? hoR.a + '-' + hoR.b : hoR.b + '-' + hoR.a) + ', against ' + esc(hoWho(d, opp)) + (hoR.ff ? ' (forfeit)' : hoR.far ? ' (farthest hit' + farTx(hoR.far, hoR.w) + ')' : hoR.a === hoR.b ? ' (longest home run)' : '') + '.</b></div>'; })();
   if (fin) return hoMine + '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === ME && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + BACKLB + '</div>';
   if (st.mac) return '';
   if (m) { const opp = m.A === ME ? m.B : m.A, P = (d.players || {})[opp] || {}, e = !st.tb && (st.eh || {})[m.id];
@@ -2395,11 +2402,12 @@ function popResults(d, st, players, assign, cfg, ev) {
     const lines = ms.map(m => { if (m.w != null) return gameLine(cp, m, players, assign);
       if (inTb.includes(m.id)) { const a = tsc[m.A] || {}, b = tsc[m.B] || {}, prev = (m.tbs || []).concat([[PTS(a), PTS(b)]]);
         if (PTS(a) !== PTS(b)) { m.w = PTS(a) > PTS(b) ? 0 : 1; m.tbs = prev; return gameLine(cp, m, players, assign); }
+        if (tbLast(cp, st.tb.level, st.tb.big) && (a.sw | 0) && (b.sw | 0) && farWin(a, b) != null) { m.w = farWin(a, b); m.tbs = prev; m.far = farPair(a, b); return gameLine(cp, m, players, assign); }
         return '<div><span class="muted">Game ' + m.g + ':</span> hit-off ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Still tied: another hit-off, ' + swTxt(st.tb.level + 1) + ' each.</b></div>'; }
       const a = sc[m.A] || {}, b = sc[m.B] || {};
-      { const e = (st.eh || {})[m.id]; if (!st.tb && PTS(a) === PTS(b) && e && e.w != null) { m.w = e.w; m.sc = [PTS(a), PTS(b)]; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; if (m.tbs.length) m.tb = 'hitoff'; return gameLine(cp, m, players, assign); } }
+      { const e = (st.eh || {})[m.id]; if (!st.tb && PTS(a) === PTS(b) && e && e.w != null) { m.w = e.w; m.sc = [PTS(a), PTS(b)]; m.tbs = e.tbs || []; if (e.ff) m.ff = e.ff; if (e.far) m.far = e.far; if (m.tbs.length) m.tb = 'hitoff'; return gameLine(cp, m, players, assign); } }
       { const G = st.tb ? null : goneWin(st, cp, m); if (G) { m.w = G.w; m.ff = G.ff; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); } }
-      if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + (bigDE(cp) ? BIG_SW + ' pitches with a moneyball each; still tied = the longest home run wins' : swTxt(1) + ' each') + '.</b></div>';
+      if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + (bigDE(cp) ? BIG_SW + ' pitches with a moneyball each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : swTxt(1) + ' each') + '.</b></div>';
       if (st.tb) return '<div class="muted">Game ' + m.g + ': waiting for the hit-offs.</div>';
       m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
     if (st.tb) title = 'Hit-off results';
@@ -3475,7 +3483,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '185';
+const PTV = '186';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3491,12 +3499,13 @@ function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.c
 function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name; let mo = matchOf(slot);
   let hn = hitter; try { if (w && w.__hitName && slot !== MACU) hn = w.__hitName(hitter); } catch (e) { }   /* DW 12-18: every 3rd load, his nickname */
   const lv = playing && slot !== MACU ? hoLvOf(playing.round) : 0, st = (cur.data || {}).state || {}, big = lv && playing.pitches === BIG_SW;
+  const farR = lv && st.cp && !st.mac && tbLast(st.cp, lv, big) ? " If you're still tied, the farthest hit wins, home run or not. It counts where the ball lands, not the roll." : '';   /* farhit (DW: "have Brodie announce this so they know"): said before the last hit-off */
   if (!mo && lv && !st.cp) { const o = (st.alive || []).filter(u => u !== slot); if (o.length === 1) mo = { name: (((cur.data || {}).players || {})[own(o[0])] || {}).name || '', hit: ((cur.data || {}).assign || {})[o[0]] || '' }; }   /* a tie for the title in a rounds event */
   /* onceintro 2026-12-23 (DW): "We don't need to hear who our batter is after the 1st round": later rounds and hit-offs say only who he faces (nothing in a rounds event).
      His first turn of the event (warm-ups on, e.g. after a bye) and players with two or more hitters still hear which one is up. */
   if (slot !== MACU && playing && playing.noWU && (lv || (st.round | 0) > 0) && myEntries((cur || {}).data).length < 2)
-    return (mo && mo.name ? nm + ", you're up against " + mo.name + (mo.hit ? ' and ' + mo.hit : '') + '.' : '') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '');
-  return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
+    return (mo && mo.name ? nm + ", you're up against " + mo.name + (mo.hit ? ' and ' + mo.hit : '') + '.' : '') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR;
+  return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
 /* swff 2026-12-19 (DW yes: Blake fraker stopped after 2 swings and was forfeited twice): Brodie warns a hitter who has gone 45 s without a swing
    during his turn (counted from the start box showing, or from his last swing). Once per swing count. */
 /* DW 12-19: "should play in the lobby if they left an event also": a player whose turn is running while he sits on the main lobby, or on the
@@ -3545,7 +3554,7 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const E = !st.tb && (st.eh || {})[mo.m.id], sks = E ? Array.from({ length: E.lv | 0 }, (_, i) => st.round + 'e' + mo.m.id + '_' + (i + 1)) : [skOf(st)];
   const sk = sks.reverse().find(k => { const s = (d.scores || {})[k] || {}; return (s[ME] || {}).done && (s[mo.o] || {}).done; }); if (!sk) return;
   const sc = d.scores[sk], a = sc[ME], b = sc[mo.o], lv = hoLvOf(sk);
-  const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa === pb && (!lv || lv >= TB_MAX || (E ? E.big : st.tb.big) || st.cp.kind === 'rr')) return;   /* a tie goes to a hit-off; the last one: longSay */
+  const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa === pb && (!lv || lv >= TB_MAX || (lv === 1 && bigDE(st.cp)) || st.cp.kind === 'rr')) return;   /* a tie goes to a hit-off; the last one: longSay */
   const k = cur.eid + '|' + sk + '|' + mo.m.g; if (saidRes[k]) return; saidRes[k] = 1;
   const myN = ME === MACU ? MAC : me.name, A = d.assign || {}, wh = (n, u) => n + (hn(A[u]) ? ' and ' + hn(A[u]) : ''), I = wh(myN, ME), O = wh(mo.name, mo.o);
   const txt = lv ? (pa === pb ? 'Still tied, ' + ptsW(pa) + ' each. Another hit-off, one swing each.' : (pa > pb ? I + ' beat ' + O : O + ' beat ' + I) + ' in the hit-off, ' + ptsW(Math.max(pa, pb)) + ' to ' + Math.min(pa, pb) + '.') : (pa > pb ? myN + ' beat ' + mo.name + ', ' + ptsW(pa) + ' to ' + pb : mo.name + ' beat ' + myN + ', ' + ptsW(pb) + ' to ' + pa) + '.';
@@ -3556,14 +3565,15 @@ setInterval(resultSay, 500);
    settled on the longest home run (11th hit-off, the big double-elim hit-off, round robin) gets its own call to both players. */
 function longSay() { try { if (!cur || !cur.data) return; const d = cur.data, st = d.state || {}, cp = st.cp; if (!cp || st.mac) return;
   const ME = (playing && playing.slot) || me.uid, mo = matchOf(ME); if (!mo) return; const id = Object.keys(cp.m).find(k => cp.m[k] === mo.m); if (id == null) return;
-  let sk, lv, big; if (st.tb && (st.tb.mids || []).map(String).includes(String(id))) { sk = skOf(st); lv = st.tb.level | 0; big = st.tb.big; }
-  else { const e = (st.eh || {})[id]; if (!e) return; sk = st.round + 'e' + id + '_' + e.lv; lv = e.lv | 0; big = e.big; }
-  if (!(lv >= TB_MAX || big || cp.kind === 'rr')) return;
-  const sc = (d.scores || {})[sk] || {}, a = sc[ME], b = sc[mo.o]; if (!a || !b || !a.done || !b.done) return;
+  /* farhit: the newest hit-off both have finished (a dead-even one is already followed by the next, so not just the current one) */
+  const inTb = st.tb && (st.tb.mids || []).map(String).includes(String(id)), e = inTb ? null : (st.eh || {})[id]; if (!inTb && !e) return;
+  const kOf = l => inTb ? st.round + 't' + l : st.round + 'e' + id + '_' + l, two = l => { const s = (d.scores || {})[kOf(l)] || {}, a = s[ME], b = s[mo.o]; return a && b && a.done && b.done ? [a, b] : null; };
+  let lv = (inTb ? st.tb.level : e.lv) | 0; while (lv > 0 && !two(lv)) lv--; if (!lv || !tbLast(cp, lv, lv === 1 && bigDE(cp))) return;
+  const sk = kOf(lv), [a, b] = two(lv);
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa !== pb) return;
   const k = cur.eid + '|' + sk + '|' + id + '|long'; if (saidRes[k]) return; saidRes[k] = 1; LS('sbLostLong_' + cur.eid + '_' + id, '1');   /* lostlong: said here, not again in the main lobby */
-  const myN = ME === MACU ? MAC : me.name, la = a.long | 0, lb = b.long | 0, iWin = la !== lb ? la > lb : cp.seeds.indexOf(ME) < cp.seeds.indexOf(mo.o), wn = iWin ? myN : mo.name;
-  const txt = 'Still tied, ' + ptsW(pa) + ' each. ' + (la !== lb ? 'The longest home run breaks the tie. ' + wn + ' wins with the longest home run, ' + Math.max(la, lb) + ' feet.' : 'The longest home runs are tied too, so ' + wn + ' moves on as the higher seed.');
+  const myN = ME === MACU ? MAC : me.name, [la, lb] = farPair(a, b), wn = la > lb ? myN : mo.name, top = Math.max(la, lb);
+  const txt = 'Still tied, ' + ptsW(pa) + ' each. ' + (la !== lb ? 'The farthest hit breaks the tie. ' + wn + ' wins with the farthest hit' + (top >= 300 ? ', ' + top + ' feet.' : '.') : 'Another hit-off, one swing each.');   /* farhit; he never says a distance under 300 (DW) */
   window.__lbLongSaid = txt; if (SIM) return;
   const w = playing ? gameWin() : null;   /* honames: a game kept open between turns is muted */ if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
@@ -3575,9 +3585,10 @@ function lostLongTxt(d, st, m, mySlot) { try { const cp = st.cp, opp = m.A === m
   const myW = (m.w === 0 ? m.A : m.B) === mySlot; if (myW) return null;
   /* the last hit-off's scores: the newest score key where both are done with these points */
   /* hit-off score keys: <round>t<level> or <round>e<game id>_<level>; take the highest level where both are done with these points */
-  let la = 0, lb = 0, n = 0, best = -1; for (const [rk, rr] of Object.entries(d.scores || {})) { if (!rr) continue; const mt = /^\d+t(\d+)$/.exec(rk) || new RegExp('^\\d+e' + m.id + '_(\\d+)$').exec(rk); if (!mt) continue;
-    const a = rr[mySlot], b = rr[opp]; if (!a || !b || !a.done || !b.done || PTS(a) !== last[0] || PTS(b) !== last[0]) continue; const lv = +mt[1]; n = 1; if (lv > best) { best = lv; la = a.long | 0; lb = b.long | 0; } }
+  let la = 0, lb = 0, n = 0, best = -1, isF = false; for (const [rk, rr] of Object.entries(d.scores || {})) { if (!rr) continue; const mt = /^\d+t(\d+)$/.exec(rk) || new RegExp('^\\d+e' + m.id + '_(\\d+)$').exec(rk); if (!mt) continue;
+    const a = rr[mySlot], b = rr[opp]; if (!a || !b || !a.done || !b.done || PTS(a) !== last[0] || PTS(b) !== last[0]) continue; const lv = +mt[1]; n = 1; if (lv > best) { best = lv; [la, lb] = farPair(a, b); isF = a.far != null && b.far != null; } }
   const myN = mySlot === MACU ? MAC : me.name, oN = ((d.players || {})[opp] || {}).name || 'your opponent';
+  if (n === 1 && isF && la !== lb) return myN + ', you lost the tie on the farthest hit. ' + oN + ' wins with the farthest hit' + (lb >= 300 ? ', ' + lb + ' feet.' : '.') + (la >= 300 ? ' Yours went ' + la + ' feet.' : '');   /* farhit */
   if (n === 1 && la !== lb) return myN + ', ' + 'you lost the tie on the longest home run. ' + oN + ' wins with the longest home run, ' + lb + ' feet.' + (la >= 300 ? ' Yours went ' + la + ' feet.' : '');
   if (n === 1 && la === lb) return myN + ', you lost the tie. The longest home runs are tied too, so ' + oN + ' moves on as the higher seed.';
   return myN + ', you lost the tie on the longest home run.'; } catch (e) { return null; } }
@@ -3718,7 +3729,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 514, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 515, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3855,7 +3866,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself.</li>' +
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
-    '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings, then the longest home run. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball, then the longest home run.</li>' +
+    '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball. If the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
     '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */

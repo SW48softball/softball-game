@@ -837,7 +837,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   const p=d.list[d.i], swung=DB.swung===DB.cur, hitIt=DB.contact===DB.cur; DB.cur=null; DB.swung=null; if(!p) return;
   if(swung || hitIt){ p.sws=(p.sws|0)+1; if(DB.strike) p.sws_k=(p.sws_k|0)+1; } DB.strike=null; DB.contact=null;
   if(swung || hitIt || window.__dbReal) p.sw=(p.sw|0)+1; else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }   /* a take on a bonus pitch costs nothing */
-  const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; const live=!!DB.liveDone; DB.liveDone=false;
+  const hrWas=!!DB.hrNow; let g=0; const said=[]; const fl=hitIt?window.__lastFl:null; if(fl && !fl.foul && window.__flDist) p.far=Math.max(p.far|0, window.__flDist(fl)|0);   /* farhit 2026-12-24 (DW): his farthest fair ball, homer or not; it breaks the last hit-off tie */ const live=!!DB.liveDone; DB.liveDone=false;
   if(DB.hrNow && !live){ g+=DB.moneyNow?2:1; if(DB.moneyNow) p.mb=(p.mb|0)+1; /* moneyquiet 2026-12-07 */ }   /* mbcol 2026-12-20 (DW): moneyball home runs counted for the $ column */
   if(fl && hrWas) ctMark(p,fl);   /* ctstar: only if the landing call didn't */
   if(fl){ p.lev=fl.ev|0; p.lla=Math.round(fl.la); const b=(!live)?window.__dbChBonus(fl):null; if(b){ g+=b.pts; p.bon=(p.bon|0)+b.pts; said.push(b.wall?'Bonus point!':(b.pts>1?b.pts+' bonus points, ':'Bonus point, ')+b.what+'!'); }   /* chbonus5: a wall hit (not a home run) scores here if the landing call didn't */ else if(hrWas&&!live&&(function(){ try{ return /^cs/.test(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:'')) && window.__chCleared && fl.samples && window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h]))==="Helmer's Wall"; }catch(e){ return false; } })()) said.push("Over Helmer's Wall!"); }   /* helmcall 2026-12-10 */
@@ -857,7 +857,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
 (function(){ if(!DB.on || !/[?&]mp=1/.test(location.search) || /[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search)) return;
   const J=k=>{ try{ return JSON.parse(LSg(k)||'null'); }catch(e){ return null; } }, K=()=>(J('sbTurnB')||{}).k||'', cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
   const tgRes=(p,e)=>{ if(e.w){ p.wu=Math.max(p.wu|0,(e.wu|0)+1); return p; } p.pn=e.pn; p.pts=(p.pts|0)+(e.pts|0);
-    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; if(e.ct) p.ct=(p.ct|0)+1; } }
+    if(e.sg){ p.sw=(p.sw|0)+1; p.sws=(p.sws|0)+1; if(e.hr){ p.hr=(p.hr|0)+1; p.hd=(p.hd|0)+(e.ft|0); p.long=Math.max(p.long|0,e.ft|0); if(e.m) p.mb=(p.mb|0)+1; if(e.ct) p.ct=(p.ct|0)+1; } if(e.fd) p.far=Math.max(p.far|0,e.fd|0); }
     else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
     return p; };
   const at=p=>[p.sw|0,p.tkAll|0,p.wu|0].join(), sig=p=>[at(p),p.hr|0,p.pts|0,p.hd|0,p.ext|0,p.mb|0,p.ct|0].join();
@@ -876,7 +876,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
     if(E && (p!==who || at(p)!==E.at)) E=null;
     if(E){ if(typeof ball!=='undefined' && ball) bl=ball;
       if(!E.sg && bl && (DB.swung===bl || DB.contact===bl)){ E.sg=1; put(); }
-      const fl=window.__lastFl; if(E.sg && !E.w && fl && fl!==fl0){ fl0=fl; delete E.hr; delete E.ft; delete E.pts; delete E.ct;   /* the newest flight wins: Perfect Swing tries a few before the real one */ const bo=(fl.hr||fl.wall)&&!window.__tgOn?window.__dbChBonus(fl):null;
+      const fl=window.__lastFl; if(E.sg && !E.w && fl && fl!==fl0){ fl0=fl; delete E.hr; delete E.ft; delete E.pts; delete E.ct; delete E.fd; if(!fl.foul && window.__flDist) E.fd=window.__flDist(fl)|0;   /* the newest flight wins: Perfect Swing tries a few before the real one */ const bo=(fl.hr||fl.wall)&&!window.__tgOn?window.__dbChBonus(fl):null;
         if(fl.hr){ E.hr=1; if(overCT(fl)) E.ct=1; E.ft=(window.__flDist&&window.__flDist(fl))|0; E.pts=window.__tgOn?(fl.tg?fl.tg.pts|0:0):(E.m?2:1)+(bo?bo.pts:0); } else if(bo) E.pts=bo.pts; put(); }
       return; }
     const s=sig(p); if(p!==who || s!==last){ who=p; last=s; snap=JSON.stringify(p); put(); } }catch(e){} },40); })();
