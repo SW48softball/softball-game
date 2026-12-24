@@ -1044,6 +1044,28 @@ function planLeap(fl){ const off=!!window.__derbyOn || window.__robOff===true;
       const Q=leapPlan(fl,c); if(Q && !Q.passive && Q.how==='caught'){ Q.note=Q.note.replace(/^Caught by (.*)\.$/, 'Leaping catch at the wall by $1!'); return Q; }
       for(const f of FIELDERS.list) f.task=null; return planPlay0(fl); } }
   return P; }
+/* pithit 2026-12-24 (DW: "he should be able to be hit or catch it depending on his defensive ability"; "in the derby just have it hit him"):
+   a batted ball he doesn't glove no longer goes through the pitcher. pitBody = where it meets his body (or null), bodyPath = how it comes off him. */
+function pitBody(S,f){ if(!S||!f) return null; let k=[1,1]; try{ k=bodyK(f.r&&f.r.name)||k; }catch(e){} const Y=f.y-0.45;
+  for(let i=1;i<S.length;i++){ const A=S[i-1], B=S[i]; if(A.t>1.5) return null; if(!(A.y<Y && B.y>=Y)) continue;
+    const q=(Y-A.y)/(B.y-A.y), h=A.h+(B.h-A.h)*q, x=A.x+(B.x-A.x)*q, H=h/k[0]; if(H>5.7) return null;
+    const half=(H>5.1?0.42:H>2.8?0.95:0.75)*k[0]*k[1]+0.16, off=(x-f.x)/half; if(Math.abs(off)>1) return null;   /* head, chest and arms, legs */
+    const dx=B.x-A.x, dy=B.y-A.y, dt=Math.max(1e-3,B.t-A.t), L=Math.hypot(dx,dy)||1;
+    return {i, t:A.t+(B.t-A.t)*q, x, y:Y, h:Math.max(0.12,h), off, ux:dx/L, uy:dy/L, v:Math.hypot(dx,dy,B.h-A.h)/dt}; }
+  return null; }
+function bodyPath(c,jit){ const n=Math.sqrt(1-c.off*c.off), nx=c.off, ny=-n, d=c.ux*nx+c.uy*ny, a=(jit||0)*0.5, rx=c.ux-2*d*nx, ry=c.uy-2*d*ny, dx=rx*Math.cos(a)-ry*Math.sin(a), dy=rx*Math.sin(a)+ry*Math.cos(a);   /* off a round body: dead center comes back, off the side goes sideways */
+  let v=Math.max(7,Math.min(36,c.v*0.24)), vz=4, h=c.h, x=c.x, y=c.y, t=0, down=c.h<=0.13, tg=down?0:null; const P=[{t:0,x,y,h}], DT=1/60;
+  while(t<4 && v>0){ t+=DT; x+=dx*v*DT; y+=dy*v*DT; if(!down){ vz-=32.2*DT; h+=vz*DT; if(h<=0.12){ h=0.12; if(tg==null) tg=t; vz=Math.abs(vz)*0.38; v*=0.8; if(vz<2) down=true; } } else { h=0.12; v-=17*DT; } P.push({t,x,y,h}); }
+  return {P, dur:t, tg:tg==null?t:tg, E:[x,y], at:e=>{ const u=Math.max(0,Math.min(P.length-1.0001,e/DT)), i=u|0, k=u-i, a0=P[i], b0=P[i+1]; return [a0.x+(b0.x-a0.x)*k, a0.y+(b0.y-a0.y)*k, a0.h+(b0.h-a0.h)*k]; }}; }
+function pitMark(fl,c){ fl.pitHit={t:c.t, h:c.h, off:c.off, v:c.v}; fl.impacts=(fl.impacts||[]).filter(m=>m.t<c.t).concat([{t:c.t, kind:'body', v:c.v}]); }
+/* the derby (and Hit Now): the L-screen covers most of him; a ball that comes by its open side at his body hits him and drops. Same numbers on every screen that replays the swing. */
+function pitStop(fl){ if(!window.__derbyOn || !fl || fl.foul || fl.hr || fl.screen || !fl.samples || !FIELDERS.on) return; const f=FIELDERS.list.find(g=>g.kind==='P'); if(!f) return; const [px,py]=alignSpot('P'), c=pitBody(fl.samples,{x:px,y:py}); if(!c) return;
+  const b=bodyPath(c,0), early=fl.landed&&fl.landed.t<c.t; fl.samples=fl.samples.slice(0,c.i).concat(b.P.map(p=>({t:c.t+p.t,x:p.x,y:p.y,h:p.h}))); const g=b.at(b.tg);
+  fl.grd=false; fl.wall=false; fl.wallAt=null; fl.eyeHit=false; fl.poleHit=false; fl.boardHit=false; fl.chStop=null; if(!early) fl.landed={x:g[0], y:g[1], dist:Math.hypot(g[0],g[1]), t:c.t+b.tg};
+  fl.hop2=null; fl.hop2At=null; fl.apex=Math.max(...fl.samples.map(p=>p.h)); pitMark(fl,c); }
+/* who goes and gets a ball that is loose: the nearest man, but a pitcher who was just hit needs a moment first */
+function looseMan(P,x,y,t,withC){ let g=null, bd=1e9; const up=P.hitBy&&P.catch?P.catch.t+1.1:0; for(const q of FIELDERS.list){ if(!(q.kind==='IF'||q.kind==='OF'||q.kind==='P'||(withC&&q.kind==='C'))) continue; const d=Math.hypot(q.x-x,q.y-y)+(up&&q===P.fielder?Math.max(0,up-t)*18:0); if(d<bd){ bd=d; g=q; } }
+  if(g){ g.task={type:'loose', tx:x, ty:y, from:(up&&g===P.fielder)?up:0}; g.toBag=null; } return g; }
 function planPlay0(fl){
   const S=fl.samples, L=fl.landed, P={t0:0, note:'', events:[], ballHeld:null, done:false};
   if(fl.foul){ P.passive=true; P.chase=true; P.foulLive=true;   /* nobody knows it is foul yet: the two nearest fielders go after it and the runners take off */
@@ -1080,7 +1102,9 @@ function planPlay0(fl){
       const d=Math.hypot(s.x-pf.x,s.y-pf.y), reach=1.8+1.6*rx+0.8*def+Math.max(0,s.t-reactT(pf))*(6+5*rx);
       if(d<=reach){ const air=(!L||s.t<L.t-0.02);
         if(Math.random()<(air?0.18:0.32)+0.25*rx+0.3*def) stab={t:s.t,x:s.x,y:s.y,h:s.h,air}; break; } } }
+  const body=(!stab && pf)?pitBody(S,pf):null;
   if(stab){ fielder=pf; catchPt=stab; how=stab.air?'caught':'fielded'; P.stab=true; }
+  else if(body){ fielder=pf; catchPt=Object.assign(body,{air:false}); how='fielded'; P.stab=true; P.hitBy=true; }   /* pithit: he couldn't get the glove on it, it hits him */
   else if(firstIF && (!firstOF || firstIF[1].t<=firstOF[1].t+0.15 || (popUp && firstIF[1].air && firstOF[1].air))){ fielder=byPos(firstIF[0]); catchPt=firstIF[1]; how=catchPt.air?'caught':'fielded'; }
   else {
     const dv=Object.entries(dive).sort((a,b)=>a[1].mg-b[1].mg)[0];
@@ -1114,7 +1138,8 @@ function planPlay0(fl){
   P.fielder=fielder; P.catch=catchPt; P.how=how; setTimeout(()=>{ if(FIELDERS.play===P) ratePop(fielder,'Range'); },500);
   /* DW 2026-11-18: playing it off the wall: an outfielder can bobble the carom; his position defense decides how often */
   const offWall=fl.wallAt && catchPt && catchPt.t>=fl.wallAt.t && fielder.kind==='OF', wallErr=offWall ? 0.03+0.25*(1-((fielder.r&&(fielder.r.field??fielder.r.fielding))??50)/99)+(fl.wallAt.low?0.04:0) : 0;
-  if(fielder.kind!=='C' && !catchPt.leap && Math.random()<errFlash(fielder,catchPt,(offWall?0:errChance(fielder, catchPt&&catchPt.air, !(catchPt&&catchPt.air) && fielder.kind!=='OF' && (how==='diving stop' || Math.hypot(catchPt.x-fielder.x,catchPt.y-fielder.y)>20 || (fl.ev||0)>=95)))+wallErr, offWall?'wall':null)){ if(!catchPt.air && !offWall){ const k=Math.random()<0.7?'ricochet':'whiff'; P.bobKind=k; P.bobble=99; P.defl={k}; if(how==='caught') how=P.how='fielded'; } else { const air=catchPt.air, ks=air?['juggle','drop']:['juggle','drop','kick'], k=ks[Math.floor(Math.random()*ks.length)];   /* DW 2026-11-18: show it: he juggles it, drops it and picks it up, or kicks it */
+  if(P.hitBy){ P.bobKind='body'; P.bobble=99; P.defl={k:'body'}; }
+  else if(fielder.kind!=='C' && !catchPt.leap && Math.random()<errFlash(fielder,catchPt,(offWall?0:errChance(fielder, catchPt&&catchPt.air, !(catchPt&&catchPt.air) && fielder.kind!=='OF' && (how==='diving stop' || Math.hypot(catchPt.x-fielder.x,catchPt.y-fielder.y)>20 || (fl.ev||0)>=95)))+wallErr, offWall?'wall':null)){ if(!catchPt.air && !offWall){ const k=Math.random()<0.7?'ricochet':'whiff'; P.bobKind=k; P.bobble=99; P.defl={k}; if(how==='caught') how=P.how='fielded'; } else { const air=catchPt.air, ks=air?['juggle','drop']:['juggle','drop','kick'], k=ks[Math.floor(Math.random()*ks.length)];   /* DW 2026-11-18: show it: he juggles it, drops it and picks it up, or kicks it */
     P.bobKind=k; P.bobble=k==='juggle'?0.9+0.4*Math.random():k==='drop'?1.2+0.4*Math.random():1.5+0.5*Math.random(); P.bobDir=Math.random()*Math.PI*2; P.bobDist=k==='kick'?3+2.5*Math.random():1.2+1.5*Math.random(); if(how==='caught') how=P.how='fielded'; } }   // DW: Fielding/Hands ratings: now and then he bobbles it
   // where he is headed: run so he gets there right at the catch (or as soon as he can)
   fielder.task={type:'field', tx:catchPt.x, ty:catchPt.y, at:catchPt.t, dive: P.diver&&P.diver.f===fielder, half: !!(catchPt.back && fielder.kind==='IF')};
@@ -1129,7 +1154,7 @@ function planPlay0(fl){
   const name=NAME; P.name=name; assignCover(P);
   if(P.diver && !P.diver.ok) P.note=`${name[P.diver.f.pos]} dove and couldn't reach it. `;
   if(P.justMissed) P.note+=`${name[fielder.pos]} couldn't quite get to it. `;
-  P.fl=fl; P.wallAt=(fl.wallAt && !(how==='caught' && catchPt && catchPt.t<fl.wallAt.t)) ? fl.wallAt : null; P.S=S;   /* DW: no carom call on a ball that was caught */ P.note+= P.bobble ? `${name[fielder.pos]} ${P.bobKind==='drop'?'dropped it':P.bobKind==='kick'?'kicked it':'bobbled it'}.` : how==='caught' ? `Caught by ${name[fielder.pos]}.` : how==='diving stop' ? `Diving stop by ${name[fielder.pos]}!` : `Fielded by ${name[fielder.pos]}.`;
+  P.fl=fl; P.wallAt=(fl.wallAt && !P.hitBy && !(how==='caught' && catchPt && catchPt.t<fl.wallAt.t)) ? fl.wallAt : null; P.S=S;   /* DW: no carom call on a ball that was caught */ P.note+= P.hitBy ? `Off ${name[fielder.pos]}.` : P.bobble ? `${name[fielder.pos]} ${P.bobKind==='drop'?'dropped it':P.bobKind==='kick'?'kicked it':'bobbled it'}.` : how==='caught' ? `Caught by ${name[fielder.pos]}.` : how==='diving stop' ? `Diving stop by ${name[fielder.pos]}!` : `Fielded by ${name[fielder.pos]}.`;
   return P;
 }
 function chasers(x,y,except,stopShort){   // the outfielder(s) nearest the ball go after it; a second one too when it's between them
@@ -2266,11 +2291,11 @@ function deflectStart(P,t){ const d=P.defl; d.go=true; const c=P.catch, f=P.fiel
   let dx=ux, dy=uy, v0, dur, hops, h0=1.2;
   if(d.k==='whiff'){ v0=vin*0.92; dur=Math.min(2.6,0.5+v0/40); hops=vin>70?0:1; }   /* it goes right on by at the speed it had */
   else { const sd=Math.random()<0.5?-1:1, an=sd*(0.9+Math.random()*1.0), ca=Math.cos(an), sa=Math.sin(an); dx=ux*ca-uy*sa; dy=ux*sa+uy*ca; v0=vin*(0.22+0.2*Math.random()); dur=0.7+0.5*Math.random(); hops=Math.random()<0.5?1:2; h0=2.0; }   /* off his glove or body, left or right */
-  const L=v0*dur*0.55, E=[c.x+dx*L, c.y+dy*L], t0=t;
-  const fn=tt=>{ const u=Math.max(0,Math.min(1,(tt-t0)/dur)), sdist=L*(1-(1-u)*(1-u)), hh=hops?Math.max(0.12,(h0+1.6*hops)*Math.abs(Math.sin(Math.PI*hops*u))*(1-u)+0.12):0.12+Math.max(0,h0*(1-4*u)); return [c.x+dx*sdist, c.y+dy*sdist, hh]; };
+  const L=v0*dur*0.55, t0=t; let E=[c.x+dx*L, c.y+dy*L]; const bp=d.k==='body'?bodyPath(c,Math.random()*2-1):null; if(bp){ E=bp.E; dur=bp.dur; }
+  const fn=bp?tt=>bp.at(tt-t0):tt=>{ const u=Math.max(0,Math.min(1,(tt-t0)/dur)), sdist=L*(1-(1-u)*(1-u)), hh=hops?Math.max(0.12,(h0+1.6*hops)*Math.abs(Math.sin(Math.PI*hops*u))*(1-u)+0.12):0.12+Math.max(0,h0*(1-4*u)); return [c.x+dx*sdist, c.y+dy*sdist, hh]; };
   P.recv=null; P.ballFly={fn, t0, dur, to:E, from:[c.x,c.y], defl:true, wild:{E, said:true, tPast:t0, kind:'defl'}};
-  let g=null, bd=1e9; for(const q of FIELDERS.list){ if(!(q.kind==='IF'||q.kind==='OF'||q.kind==='P')) continue; const dd=Math.hypot(q.x-E[0],q.y-E[1]); if(dd<bd){ bd=dd; g=q; } } if(g){ g.task={type:'loose', tx:E[0], ty:E[1]}; g.toBag=null; }   /* the nearest man goes after it right away */
-  if(f && f!==g){ f.task={type:'none'}; } try{ liveCall(d.k==='whiff'?pickOne(['Right through him!','It goes under the glove!','He misses it, and it rolls on by!']):pickOne(['Off the glove, and it kicks away!','It caroms off him!','Knocked down, but it gets away!'])); }catch(e){} }
+  const g=looseMan(P,E[0],E[1],t);   /* the nearest man goes after it right away */
+  if(f && f!==g){ f.task={type:'none'}; } try{ liveCall(d.k==='body'?'It caroms off him!':d.k==='whiff'?pickOne(['Right through him!','It goes under the glove!','He misses it, and it rolls on by!']):pickOne(['Off the glove, and it kicks away!','It caroms off him!','Knocked down, but it gets away!'])); }catch(e){} }
 function stepPlay(t,dt){ { const P=FIELDERS.play; if(P && P.defl && !P.defl.go && P.catch && t>=P.catch.t && !P.held){ try{ deflectStart(P,t); }catch(e){ console.error('deflect',e); P.defl.go=true; P.bobble=1.2; } } }
   const P=FIELDERS.play; PLAYSTEP++; if(!P || (P.passive && !P.chase)) return;
   if(!P.passive) playCalls(P,t);
@@ -2287,7 +2312,7 @@ function stepPlay(t,dt){ { const P=FIELDERS.play; if(P && P.defl && !P.defl.go &
       if(t>reactT(f) && d>(T.stop||1)){ const step=Math.min(d-(T.stop||1), runStep(f,dt)); f.x+=dx/d*step; f.y+=dy/d*step; if(f.anim!=='move_right') setAnim(f,'move_right',false,screenDir(f,T.tx,T.ty)>0); }
       else if(f.anim==='move_right') setAnim(f,'ready',false);
       continue; }
-    if(T.type==='loose'){ const dx=T.tx-f.x, dy=T.ty-f.y, d=Math.hypot(dx,dy); if(t>reactT(f) && d>1.5){ const step=Math.min(d-1.5, runStep(f,dt)); f.x+=dx/d*step; f.y+=dy/d*step; if(f.anim!=='move_right') setAnim(f,'move_right',false,screenDir(f,T.tx,T.ty)>0); P.idleSince=t; } continue; }   /* DW 2026-11-22: chasing a loose ball */
+    if(T.type==='loose'){ const dx=T.tx-f.x, dy=T.ty-f.y, d=Math.hypot(dx,dy); if(t>reactT(f) && t>=(T.from||0) && d>1.5){ const step=Math.min(d-1.5, runStep(f,dt)); f.x+=dx/d*step; f.y+=dy/d*step; if(f.anim!=='move_right') setAnim(f,'move_right',false,screenDir(f,T.tx,T.ty)>0); P.idleSince=t; } continue; }   /* DW 2026-11-22: chasing a loose ball */
     if(T.type==='field' || T.type==='divemiss'){
       if(T.phase===undefined){ T.phase='run'; }
       if(T.phase==='run'){
@@ -2333,9 +2358,9 @@ function stepPlay(t,dt){ { const P=FIELDERS.play; if(P && P.defl && !P.defl.go &
     if(t>=cp.at && P.ballFly){ P.ballFly=null; P.cutPending=null; c.relayed=true; P.recv=c; P.held={f:c}; P.idleSince=t; P.cutNote=NAME[c.pos]+' cut it off'; (P.throws=P.throws||[]).push('cut'); setAnim(c,'ready',false); } }
   if(P.ballFly && P.ballFly.wild && !P.ballFly.wild.said && t>=P.ballFly.wild.tPast){ const w=P.ballFly.wild; w.said=true; const rn=P.recv&&NAME[P.recv.pos]?String(NAME[P.recv.pos]).replace(/ \(.*\)/,''):'him';
     liveCall(w.kind==='high'?pickOne(['The throw is high! It gets by '+rn+'!','Over his head! The ball is loose!']):w.kind==='low'?pickOne(['The throw is in the dirt and it gets through '+rn+'!','Short hop, and it skips past '+rn+'!']):pickOne(['The throw is wide! It gets past '+rn+'!','Wild throw! It gets away from '+rn+'!'])); }
-  if(P.ballFly && P.ballFly.wild && t>=P.ballFly.t0+P.ballFly.dur){ const E=P.ballFly.wild.E; P.ballFly=null; let g=null, bd=1e9; for(const q of FIELDERS.list){ if(!(q.kind==='IF'||q.kind==='OF'||q.kind==='P'||q.kind==='C')) continue; const d=Math.hypot(q.x-E[0],q.y-E[1]); if(d<bd){ bd=d; g=q; } }
-    P.loose={x:E[0],y:E[1],g}; P.held=null; if(g){ g.task={type:'loose', tx:E[0], ty:E[1]}; g.toBag=null; } }   /* DW 2026-11-22: he goes and gets it */
-  if(P.loose){ const L=P.loose, g=L.g; if(!g || Math.hypot(g.x-L.x,g.y-L.y)<=3.5){ P.loose=null; P.recv=g; P.held={f:g||P.recv}; P.idleSince=t; if(g){ g.task=null; setAnim(g,'ready',false); } } }   /* he runs it down */
+  if(P.ballFly && P.ballFly.wild && t>=P.ballFly.t0+P.ballFly.dur){ const E=P.ballFly.wild.E; P.ballFly=null; const g=looseMan(P,E[0],E[1],t,true);
+    P.loose={x:E[0],y:E[1],g}; P.held=null; }   /* DW 2026-11-22: he goes and gets it */
+  if(P.loose){ const L=P.loose, g=L.g; if(!g || (Math.hypot(g.x-L.x,g.y-L.y)<=3.5 && !(g.task && t<(g.task.from||0)))){ P.loose=null; P.recv=g; P.held={f:g||P.recv}; P.idleSince=t; if(g){ g.task=null; setAnim(g,'ready',false); } } }   /* he runs it down */
   if(P.ballFly && t>=P.ballFly.t0+P.ballFly.dur){ P.ballFly=null; const r=P.recv; P.held={f:r}; if(P.cutDirect && r===P.cutter){ P.cutDirect=0; r.relayed=true; P.cutNote=NAME[r.pos]+' cut it off'; (P.throws=P.throws||[]).push('cut'); setAnim(r,'ready',false); } P.passFrom=P.thrower||null; P.idleSince=t;
     if(P.relayTo && r===P.cutter){ r.relayed=true; const k=P.relayTo; P.relayTo=null; startThrow(P,r,k,t); } }   // the cutoff man relays it straight on to the base you picked
   if(P.held && !P.pending && !P.ballFly && P.idleSince!=null) P.finishAt=(window.__drillOn && P.hbK===1)?P.idleSince+0.5:P.idleSince+((P.how==='caught'&&!P.bobble&&P.fielder&&P.fielder.kind==='OF'&&!(P.runners||[]).some(r=>!r.out&&!r.scored))?1.0:2.0);   /* DW 2026-11-22: caught with nobody on: on to the next batter */   /* DW 2026-11-18: ball held two seconds = next batter (but not while runners are still running) */   // DW: no key, he holds the ball; the play wraps up after a few seconds
@@ -2415,7 +2440,7 @@ function defTrack(P){ try{ const D=P.def||(P.def={po:[],a:[],e:[],chain:[]}), hp
     for(const r of P.runners){ if(!r.out || r._dc) continue; r._dc=1; const who=hp||D.chain[D.chain.length-1]||(P.fielder&&P.fielder.pos); if(!who) continue; D.po.push(who);
       const li=D.chain.lastIndexOf(who), seen=new Set(); for(let i=0;i<(li<0?D.chain.length:li);i++){ const q=D.chain[i]; if(q!==who && !seen.has(q)){ seen.add(q); D.a.push(q); } } } }catch(e){} }
 function defResult(P){ try{ if(!P || P.passive) return null; const D=P.def||{po:[],a:[],e:[]}, o={po:D.po.slice(), a:D.a.slice(), e:[], roe:false};
-    if(P.bobble && P.fielder){ const B=(P.runners||[]).find(r=>r.batter), air=!!(P.catch&&P.catch.air), reached=!!(B && !B.out); if(reached && (air || P.fielder.kind!=='OF')){ o.e.push(P.fielder.pos); o.roe=reached; } }   /* a dropped fly or pop-up, or an infielder's bobble that lets the batter reach */
+    if(P.bobble && P.fielder && !P.hitBy){ const B=(P.runners||[]).find(r=>r.batter), air=!!(P.catch&&P.catch.air), reached=!!(B && !B.out); if(reached && (air || P.fielder.kind!=='OF')){ o.e.push(P.fielder.pos); o.roe=reached; } }   /* a dropped fly or pop-up, or an infielder's bobble that lets the batter reach */
     if(P.wildBy && !o.e.includes(P.wildBy)) o.e.push(P.wildBy);   /* DW 2026-11-22: a throwing error */
     return o; }catch(e){ return null; } }
 const PICKLE={lv:5, ramp:0.35};   /* DW 2026-11-23: rundown = 5 speed levels slower, 0.35 s to get going again after each turn */
@@ -2759,7 +2784,7 @@ RUN3D.fielder=function(f,I,dt,P){
     for(const k in I.acts) if(I.acts[k]!==a && !(I.pa===I.acts[k] && mode==='throw')) I.acts[k].stop(); if(mode!=='throw') I.pa=null; a.reset(); a.play(); a.timeScale=0; a.setEffectiveWeight(0); I.act={clip,a,c,t:Math.max(c.t0,t),mode,yaw}; I.cur=a; a.time=I.act.t; };
   if(P && !P.passive && f.anim!=='dive_right' && f.anim!=='getup'){
     /* the catch or pickup, timed so the glove meets the ball */
-    if(f===P.fielder && T && T.type==='field' && P.catch && !I.got && !P.held){ const air=!!P.catch.air || (P.bobble && P.catch.h>2.5), bob=!!P.bobble, hard=f.kind==='IF' && P.catch.t<1.0;
+    if(f===P.fielder && T && T.type==='field' && P.catch && !I.got && !P.held && !P.hitBy){ const air=!!P.catch.air || (P.bobble && P.catch.h>2.5), bob=!!P.bobble, hard=f.kind==='IF' && P.catch.t<1.0;
       let st=null; if(!air && !bob && f.kind==='IF' && this.mv && I.p0 && !T.dive && window.__dwGround!==false){ const L0=Math.hypot(I.p0[0],I.p0[1])||1, lat=Math.abs(I.p0[0]*T.ty-I.p0[1]*T.tx)/(Math.hypot(T.tx,T.ty)||1), sd=mir*((T.tx-I.p0[0])*(-I.p0[1])+(T.ty-I.p0[1])*I.p0[0])/L0;   /* sd: how far to his right (backhand side) */
         if(lat<4 && this.mv.dw_grounder_straight_on) st='dw_grounder_straight_on'; else if(sd>3 && this.mv.dw_backhand_reach) st='dw_backhand_reach'; else if(sd<-3 && this.mv.dw_glove_side_reach) st='dw_glove_side_reach'; }   /* DW 2026-11-25: his own moves */
       if(!st && f.kind==='P' && P.stab && !bob && (P.catch.h||0)>=4.3 && this.mv && this.mv.dw_pitcher_stab && I.p0 && window.__dwGround!==false){ const L0=Math.hypot(I.p0[0],I.p0[1])||1, sd=mir*((T.tx-I.p0[0])*(-I.p0[1])+(T.ty-I.p0[1])*I.p0[0])/L0; if(sd>0.3 && sd<3.2) st='dw_pitcher_stab'; }   /* DW 2026-11-25: high one at the pitcher, his throwing-hand side */   /* DW 2026-11-25: the ball's line runs right at where he stood (he may still charge it) */
@@ -2793,12 +2818,19 @@ RUN3D.fielder=function(f,I,dt,P){
   I.wa+=((I.act?1:0)-I.wa)*Math.min(1,dt*10); if(I.pa){ I.pw-=dt/0.2; if(I.pw<=0 || I.pa===I.cur){ if(I.pa!==I.cur) I.pa.stop(); I.pa=null; } } for(const k in I.acts){ const a=I.acts[k]; a.setEffectiveWeight(I.cur===a?I.wa*(I.pa?1-I.pw:1):(I.pa===a?I.wa*I.pw:0)); }
   I.aRun.setEffectiveWeight((1-I.wa)*wr); I.aStand.setEffectiveWeight((1-I.wa)*(1-wr));
   const cps=Math.max(I.v,1)/(2*5.2*(0.55+0.45*Math.min(1,I.v/26))); I.aRun.setEffectiveTimeScale(cps*this.runDur/this.cyc);
-  I.mixer.update(dt);
+  I.mixer.update(dt); if(f.kind==='P') try{ this.ouch(I); }catch(e){}
   /* these two moves drift up off the ground in the recording: keep his lower foot on the grass */
   { let lift=0; if(I.cur && I.wa>0.02){ const cn=I.cur.getClip().name.replace(/^mc_/,''), m=M[cn]; if(m && m.gnd){ I.root.updateMatrixWorld(true); const V=this._v||(this._v=new THREE.Vector3()), ly=I.b.LeftToeBase.getWorldPosition(V).y, ry=I.b.RightToeBase.getWorldPosition(V).y; lift=Math.max(0,Math.min(ly,ry)-0.25*sc)*I.wa; } }
     I.lift=(I.lift||0)+(lift-(I.lift||0))*Math.min(1,dt*20); if(I.lift>0.01) I.root.position.y-=I.lift; }
   { const A=I.act; if(A && A.up>0 && /^dw_hr_rob/.test(A.clip)){ const u=(A.t-M[A.clip].pick)/0.42; if(Math.abs(u)<1) I.root.position.y+=A.up*(1-u*u); } }   /* DW 2026-11-26: the rest of the leap, on the same timing as his own jump */
   I.root.scale.x*=mir; try{ this.footFlat(I); }catch(e){} I.root.scale.x*=mir; };   /* the feet are levelled on the unmirrored body (its turns can't be read mirrored); heights are the same */
+/* pithit: a jolt backwards, then doubled over (a shot off the head snaps his head back instead), and he straightens up again */
+RUN3D.ouch=function(I){ const H=flight&&flight.pitHit; if(!H || flight.lastT==null) return; const e=flight.lastT-H.t; if(e<0 || e>1.9) return;
+  const sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, hard=0.7+0.3*Math.min(1,H.v/130), jolt=sm(0,0.09,e)*(1-sm(0.16,0.45,e))*hard, hunch=sm(0.18,0.45,e)*(1-sm(1.15,1.8,e))*hard, head=H.h>5.1*I.root.scale.y;
+  const K=this._ou||(this._ou={q:new THREE.Quaternion(),p:new THREE.Quaternion(),w:new THREE.Quaternion(),a:new THREE.Vector3()}); K.a.set(Math.cos(I.h),0,-Math.sin(I.h));
+  I.root.position.z-=0.9*sm(0,0.25,e)*(1-sm(1.2,1.9,e))*hard; I.root.updateMatrixWorld(true);
+  const bend=(n,r)=>{ const b=I.b[n]; if(!b||!r) return; K.q.setFromAxisAngle(K.a,r); b.parent.getWorldQuaternion(K.p); b.getWorldQuaternion(K.w); K.q.multiply(K.w); b.quaternion.copy(K.p.invert().multiply(K.q)); b.updateMatrixWorld(true); };
+  const lean=-0.5*jolt+(head?0.25:0.75)*hunch; bend('Spine',lean*0.5); bend('Spine1',lean*0.5); bend('Neck',head?-0.8*jolt+0.5*hunch:0.3*hunch); };
 RUN3D.dwGlove=function(I,m){ if(m.gl || !I.gloveGrp) return; const A=I.act, T=THREE; for(const k in I.acts) I.acts[k].setEffectiveWeight(I.acts[k]===A.a?1:0); I.aRun.setEffectiveWeight(0); I.aStand.setEffectiveWeight(0);
   A.a.time=m.pick; I.mixer.update(0); I.root.updateMatrixWorld(true); const p=I.gloveGrp.getWorldPosition(new T.Vector3()); I.root.worldToLocal(p); m.gl=[p.x, p.z]; m.gh=p.y; A.a.time=A.t; I.mixer.update(0); };   /* the glove at the catch frame, in his own body's frame */
 RUN3D.footFlat=function(I){ const T=THREE, K=this._ff||(this._ff={a:new T.Vector3(),b:new T.Vector3(),c:new T.Vector3(),d:new T.Vector3(),q:new T.Quaternion(),p:new T.Quaternion(),w:new T.Quaternion()});
@@ -2970,7 +3002,7 @@ function placePerson(who,key,x,y,flip){ const P=PPL[who]; if(!P) return; if(who=
   P.grp.position.copy(W(x,y,0)); P.grp.scale.x=flip?-1:1; P.grp.rotation.order='YXZ'; P.grp.rotation.y=Math.atan2(camera.position.x-P.grp.position.x, camera.position.z-P.grp.position.z); { const dx=camera.position.x-P.grp.position.x, dz=camera.position.z-P.grp.position.z, dy=camera.position.y-(P.grp.position.y+h*0.5); P.grp.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz)); }   /* DW 2026-12-02: face the camera up and down too */
   const pf=who==='p'&&FIELDERS.list.find(g=>g.kind==='P'); P.grp.visible=FIELDERS.on && !window.__noPeople && !(pf && (Math.hypot(pf.x,pf.y-50)>1.5 || pit3D())); }
 function updatePeople(){ const after=!!flight, lefty=FIELDERS.align.hand>0;
-  placePerson('p', after?'p_fin':'p_set', 0, 50, false);
+  placePerson('p', after?'p_fin':'p_set', 0, 50, false); if(after && flight.pitHit && flight.lastT!=null && PPL.p){ const e=flight.lastT-flight.pitHit.t; if(e>0 && e<1.6) PPL.p.grp.rotation.z=0.22*Math.sin(Math.PI*Math.min(1,e/1.6))*(flight.pitHit.off<0?-1:1); }   /* pithit: the flat picture (no 3D players) rocks to the side */
   placePerson('b', after?'b_fin':'b_stance', lefty?2.99:-2.99, 0.67, !lefty); const rn=FIELDERS.list.find(g=>g.kind==='R'); if(rn&&rn.running) PPL.bGone=true; if(PPL.bGone&&PPL.b) PPL.b.grp.visible=false; }
 function dirtRecolor(t,rgb){ try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data; let sum=0,n=0;
@@ -3977,8 +4009,8 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.eye){ f65Eye(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
-    let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, held=PARK.swe && sweBehind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
-    for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || sweBehind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
+    let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, behind=PARK.lv?lvBehind:sweBehind, held=(PARK.swe||PARK.lv) && behind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
+    for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || behind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
     if(PARK.lv){ const g3=GONE(keep.slice(g.i),true); if(g3 && g3.lv){ g3.i+=g.i; lvBounce(fl,g3); return; } }   /* lv: off a pole onto the slope or into the net */
     const g2=GONE(keep.slice(g.i),true); if(g2 && g2.eye){ g2.i+=g.i; g2.after=true; f65Eye(fl,g2); return; }   /* eyeroll: off a pole or sign onto the eye */ if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
@@ -6088,7 +6120,7 @@ function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    HOME / GUEST scoreboard). A tall black net on poles runs above the top of the walls all the way round: a ball into it drops straight down behind the wall.
    A ball onto the slope or off the back wall bounces like wood and can come back onto the field (it is a home run either way, decided at the 9 ft wall).
    Light poles, palms and desert trees, the brick buildings past right field, the mountains far off past center. Day (lv) and night (lv2). Our own signs only. ==== */
-/* lv v757: re-shipped so the CDN gets a fresh hash */
+/* lv v757, lvnet v857: re-shipped so the CDN gets a fresh hash */
 const LV={ mA:-15.5, mH:25, dep:24, net:82, cA:3, rA:20.5, board:{a:11.5, W:44, H:19.5, h0:27.5}, poles:[[-31,58],[-7,66],[15,64],[37,54]] };
 LV.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 LV.top=a=>a<LV.cA?31:a<LV.rA?49:27;                    // back wall top: left center, the center block (scoreboard), right
@@ -6226,37 +6258,45 @@ function lvCleared(path){ if(!path||path.length<2) return null;
     if(a<LV.mA && a>=-45.5){ const R=LV.R(a)+1; if(r0<R && r1>=R && z0+(z1-z0)*(R-r0)/(r1-r0)>LV.mH) return 'the Green Monster'; } }
   return null; }
 /* where a ball over the wall meets something: a light pole, palm or building (F65.obs); the net (drops behind the wall); the slope or the back wall (bounces) */
+/* lvnet 2026-12-24 (DW: "the giant net blocks the ball from hitting the trees unless it goes over the net ... The regular net slight bounce and fall back should occur"):
+   the tree tops reach out over the net, so a ball could touch a tree before it got to the net. A tree or palm only counts behind the net now (past the ends of the net there is nothing in front of them). */
+function lvBehind(x,y){ const a=Math.atan2(x,y)*180/Math.PI; return Math.abs(a)>46 || Math.hypot(x,y)>=LV.R(a)+LV.netOff(a)+0.6; }
 function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI, rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what, dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
+    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
     if(Math.abs(aB)>46.2) continue;
     const dA=rA-LV.R(aA), dB=rB-LV.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
+    if(aA>=LV.mA && aB<LV.mA && dB>LV.netOff(aB)){ const f=(aA-LV.mA)/(aA-aB), h=hAt(f), d=dA+(dB-dA)*f; if(d>LV.netOff(aB) && d<=LV.dep+0.6 && h>=LV.mH && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',side:true}); }   /* the side panel, where the net steps back from the monster to the back wall */
+    if(aB<LV.mA && aB>=-46 && dB>=0 && dB<=LV.netOff(aB) && B.h<=LV.mH && A.h>LV.mH-0.5) return Object.assign(lerp(1,'the net'),{lv:'net',h:LV.mH});   /* just over the monster: it comes down on top of the wall at the foot of the net (it used to slip through the wall and out behind) */
     if(aB<LV.mA){ const f=cross(LV.netOff(aB)); if(f>=0 && hAt(f)<=LV.net && hAt(f)>=LV.mH-0.5) return Object.assign(lerp(f,'the net'),{lv:'net'}); continue; }
     if(dB>=0.8 && dB<=LV.dep && B.h<=LV.sH(aB,dB)) return Object.assign(lerp(1,'the slope'),{lv:'slope',h:LV.sH(aB,dB)});
     { const f=cross(LV.dep); if(f>=0){ const h=hAt(f), a=aAt(f); if(h<=LV.top(a)){ const S2=LV.board, inB=Math.abs(a-S2.a)<=S2.W/2/LV.R(a)*180/Math.PI && h>=S2.h0 && h<=S2.h0+S2.H; return Object.assign(lerp(f,inB?'the scoreboard':'the back wall'),{lv:'back'}); } } }
-    { const f=cross(LV.dep+0.6); if(f>=0){ const h=hAt(f), a=aAt(f); if(h>LV.top(a)-0.5 && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net'}); } } }
+    { const f=cross(LV.dep+0.6); if(f>=0){ const h=hAt(f), a=aAt(f); if(h>LV.top(a)-3 && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',h:Math.max(h,LV.top(a))}); } } }
   return null; }
 /* the bounce: off the slope or the back wall (wood) the ball springs back and may bounce again on the slope or come back over the low wall onto the field;
-   into the net it loses its speed and drops straight down behind the wall (DW) */
+   into the net it loses its speed, springs back a little and falls: onto the slope, or in left off the monster onto the field (DW 2026-12-24; it used to drop behind the wall) */
 function lvBounce(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, E=0.42, RUB=0.72, net=g.lv==='net';
   let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:net?'net':g.what==='the scoreboard'?'metal':'lvwood', v:Math.hypot(vx,vy,vz)}];
   const radial=()=>{ const r=Math.hypot(x,y)||1; return [x/r,y/r]; };
   const slopeN=a=>{ const s=(LV.sTop(a)-fenceH(Math.max(-45,Math.min(45,a)))-0.4)/(LV.dep-0.8), nl=Math.hypot(s,1); return [-s/nl,1/nl]; };
   const offSlope=a=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, [nr,nz]=slopeN(a), vn=vr*nr+vz*nz; if(vn>=0) return; let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
   const offWall=(k)=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy; if(vr*k<=0) return; vx-=(1+E)*vr*ux; vy-=(1+E)*vr*uy; vx*=0.85; vy*=0.85; };
-  if(net){ const [ux,uy]=radial(); vx=ux*2.5; vy=uy*2.5; vz=Math.min(0,vz*0.1); }
+  if(net){ const [ux,uy]=radial(), sp=Math.hypot(vx,vy), q=Math.abs(Math.sin(g.x*12.9+g.y*78.2+g.h*37.7)), vb=Math.min(sp*0.4,9+6*q), vt=(-vx*uy+vy*ux)*0.12;   /* the same bounce for everyone watching */
+    if(g.side){ const c=Math.cos(LV.mA*Math.PI/180), n=Math.sin(LV.mA*Math.PI/180); x+=c*0.7; y-=n*0.7; vx=c*vb; vy=-n*vb; }   // off the side panel: back toward center
+    else { x-=ux*0.8; y-=uy*0.8; vx=-ux*vb-uy*vt; vy=-uy*vb+ux*vt; } vz=Math.max(-6,Math.min(3,vz*0.1)); }
   else if(g.lv==='slope') offSlope(Math.atan2(x,y)*180/Math.PI); else offWall(1);
   let nB=1, rest=false;
   for(let k=0;k<800 && !rest;k++){ const st=0.02; t+=st; vz-=32.2*st; const px=x, py=y; x+=vx*st; y+=vy*st; h+=vz*st;
     const a=Math.atan2(x,y)*180/Math.PI, R=LV.R(a), d=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
     if(Math.abs(a)>46.2){ if(h<=0){ h=0; rest=true; } keep.push({x,y,h,t}); continue; }
-    if(net){ if(h<=0){ h=0; rest=true; } else if(a>=LV.mA && d<=LV.dep+0.6 && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; } keep.push({x,y,h,t}); continue; }
-    if(dP>=0 && d<0 && h<fenceH(a)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
+    if(net && a<LV.mA && d>=0 && d<=2.3 && h<LV.mH){ h=LV.mH; vz=Math.abs(vz)*0.3; keep.push({x,y,h,t}); continue; }   // touches the top of the monster on its way back
+    if(dP>=0 && d<0 && h<fenceH(a) && !(net && a<LV.mA)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
     else if(d<0){ if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<6){ vz=-vz*0.4; vx*=0.62; vy*=0.62; nB++; imp.push({t,kind:'grass',v:Math.abs(vz)}); } else rest=true; } }
     else if(a>=LV.mA && d>=0 && d<=LV.dep && h<=LV.sH(a,d)){ h=LV.sH(a,d); const sp=Math.hypot(vx,vy,vz); if(sp>7 && nB<6){ imp.push({t,kind:'lvwood',v:sp}); offSlope(a); nB++; } else { const s=slopeN(a); vx*=0.9; vy*=0.9; vz=0; const [ux,uy]=radial(); vx-=ux*1.2; vy-=uy*1.2; if(Math.hypot(vx,vy)<1.5 && k>60) rest=true; } }
     else if(a>=LV.mA && dP<LV.dep && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; offWall(1); imp.push({t,kind:'lvwood',v:Math.hypot(vx,vy)}); nB++; }
     else if(a<LV.mA && dP<0.3 && d>=0 && h<LV.mH){ x=px; y=py; offWall(1); }
+    else if(a>=LV.mA && dP<LV.dep+0.6 && d>=LV.dep && h<=LV.net){ const [ux,uy]=radial(), vr=vx*ux+vy*uy; x=px; y=py; if(vr>0){ vx-=1.3*vr*ux; vy-=1.3*vr*uy; vx*=0.6; vy*=0.6; fl.netHit=true; imp.push({t,kind:'net',v:vr}); } }   // hopped up over the back wall: the net has it
     else if(h<=0){ h=0; rest=true; }
     keep.push({x,y,h,t}); }
   fl.samples=keep; if(net) fl.netHit=true; else if(g.what==='the scoreboard') fl.chStop='the scoreboard';
@@ -6868,7 +6908,7 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
-function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'||kind==='balloon'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
+function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='body'){ padThump(0.6+0.4*Math.min(1,(vel||60)/120)); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'||kind==='balloon'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
@@ -7090,9 +7130,9 @@ addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||
 function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   if(PARK.dome){ opts.wMph=0; WIND.mph=0; }   /* dome 2026-12-20: no wind under the roof, whatever the lobby sends */
-  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv||PARK.cin||PARK.pif) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ lampStop(flight); }catch(e){ console.error('lampStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); } try{ if(PARK.pif) CIN.line=PIF.line; if(PARK.cin||PARK.pif) cinHop(flight); }catch(e){ console.error('cinHop',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
+  flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv||PARK.cin||PARK.pif) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ lampStop(flight); }catch(e){ console.error('lampStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ pitStop(flight); }catch(e){ console.error('pitStop',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); } try{ if(PARK.pif) CIN.line=PIF.line; if(PARK.cin||PARK.pif) cinHop(flight); }catch(e){ console.error('cinHop',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
   try{ const fl=flight; if((window.__derbyOn||window.__bpOn) && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; let tc=null; for(const q of fl.samples){ const ag=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,ag)))){ tc=q.t; break; } } fl.__tc=tc; try{ window.__brHR&&window.__brHR(fl,tc); }catch(e){}   /* brodie 2026-12-07: live HR call */ const L=fl.landed||fl.samples[fl.samples.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), window.__dbCheerMs?window.__dbCheerMs(fl.samples,tc,L):Math.max(700,((tc!=null?tc:L.t)-1.2)*1000)); } }catch(e){ console.error('dbCheer',e); }   /* DW 2026-12-03: cheer as it nears the fence */
-  window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
+  window.__errL=[]; resetFielders(); FIELDERS.play=(FIELDERS.on&&!window.__derbyOn)?planPlay(flight):null; if(FIELDERS.play && FIELDERS.play.hitBy){ const c=FIELDERS.play.catch; pitMark(flight,c); flight.wall=false; flight.wallAt=null; flight.grd=false; flight.hop2=null; flight.hop2At=null; if(!(flight.landed&&flight.landed.t<c.t)) flight.landed={x:c.x, y:c.y, dist:Math.hypot(c.x,c.y), t:c.t+0.1}; } if(window.__bpOn||window.__derbyOn) try{ flight.bp=bpCall(flight,FIELDERS.play); }catch(e){ console.error('bp',e); } window.__playLive=!!(FIELDERS.play&&(!FIELDERS.play.passive||FIELDERS.play.hrLive||FIELDERS.play.foulLive));
   ball.visible=true; ballShadow.visible=true; showResult(null);
 }
 const EMBED = location.hash.includes('embed') || window.__EMBED__===true;
@@ -7171,7 +7211,7 @@ function bpCall(fl,P){ const L=fl.landed, Wa=fl.wallAt, S=fl.samples, last=S[S.l
   let tb=1; if(run(2)+0.6<t2) tb=2; if(tb===2 && run(3)+1.0<t3) tb=3;   /* DW 2026-11-23: more singles; extra bases only when he clearly beats the throw */
   let t=first; if(fl.la<10){ const s=S.find(q=>q.t>=first && Math.hypot(q.x,q.y)>=130); t=s?s.t:Math.max(first,Math.min(c.t,2)); }   /* a grounder: called once it is through the infield */
   return {call:['','SINGLE','DOUBLE','TRIPLE'][tb], t, tb, pos:f.pos}; }
-function bpShow(fl){ const b=fl.bp; if(window.__derbyOn){ resEl.className='result'; b.endAt=b.foul?null:b.t+(b.hr?0.9:0.5); if(fl.tg) b.endAt=Math.max(b.endAt, fl.tg.t+2.2);   /* tsmash: watch the target go down */ if(b.hr && fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4));   /* cinhop: long enough to see it bounce */ try{ window.__dbLand&&window.__dbLand(fl,b); }catch(e){} return; } clearTimeout(bpShow.t); bpShow.t=setTimeout(()=>{ resEl.className='result'; },1500);   /* DW 2026-11-23: the call never stays up over the next pitch */
+function bpShow(fl){ const b=fl.bp; if(window.__derbyOn){ resEl.className='result'; b.endAt=b.foul?null:b.t+(b.hr?0.9:0.5); if(fl.pitHit) b.endAt=Math.max(b.endAt, fl.pitHit.t+1.6);   /* pithit: long enough to see it */ if(fl.tg) b.endAt=Math.max(b.endAt, fl.tg.t+2.2);   /* tsmash: watch the target go down */ if(b.hr && fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4));   /* cinhop: long enough to see it bounce */ try{ window.__dbLand&&window.__dbLand(fl,b); }catch(e){} return; } clearTimeout(bpShow.t); bpShow.t=setTimeout(()=>{ resEl.className='result'; },1500);   /* DW 2026-11-23: the call never stays up over the next pitch */
   if(b.hr){ resEl.className='result'; b.endAt=b.t+1.8; if(fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4)); return; }
   if(b.foul){ resEl.className='result'; b.endAt=null; return; }   /* DW 2026-11-24: the foul keeps flying; the game moves on once it leaves the screen */   /* DW 2026-11-24: BP foul = just say it, next pitch */   /* DW 2026-11-23: a home run is only announced (with the distance), not shown */
   const col=b.hr?'var(--hr)':(b.out||b.foul)?'var(--foul)':'var(--play)';

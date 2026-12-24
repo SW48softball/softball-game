@@ -261,7 +261,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .wnF{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wnF .fLink{width:150px;font-size:11px;line-height:1.25;cursor:zoom-in;text-decoration:none}.wnF img{width:150px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ffd13a;display:block;margin-bottom:2px}
 /* mbcol 2026-12-20 (DW): moneyball $ column */
 @media (max-width:1100px){.stdT th,.stdT td{padding-left:5px;padding-right:5px}}#boardT.noMb .mbC{display:none}#boardT.noRt .rtC{display:none}.rtP{display:none}@media (max-width:700px){.rtC{display:none}.rtP{display:block}#boardT th,#boardT td,.stdT th,.stdT td{padding:6px 3px;font-size:13px}#boardT th,.stdT th{font-size:10.5px;letter-spacing:0}.stdT .rtP{white-space:nowrap}.dkW{display:none}.phW{display:inline!important}#vEvent.wrap{padding:14px 6px 40px}#vEvent .grid>.card{padding:12px 8px}}.phW{display:none}
-.ctS{color:var(--gold);font-weight:800;margin-left:2px;cursor:help}   /* ctstar 2026-12-23 (DW): over the clock tower */
+.ctS{color:var(--gold);font-weight:800;margin-left:2px;cursor:help}   /* bonstar 2026-12-23 (DW): Champ bonus points */
 .mbD{color:#3ddc6b;font-weight:800;letter-spacing:1px}
 #mMods .card>h3{border-top:2px solid #2f4a85;padding-top:12px;margin-top:16px!important}   /* DW 12-20: "put a line between each section of the moderators page" */
 </style>
@@ -466,7 +466,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cExtra" type="checkbox" style="width:auto"> Last-ball homer keeps him hitting</label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink)" id="cBonusRow"><input id="cBonus" type="checkbox" style="width:auto"> Champ Stadium bonus points</label>
   </div>
-  <div class="muted dOnly" id="cBonusNote" style="font-size:13px;margin:-2px 0 8px;line-height:1.45"><b style="color:var(--gold)">Champ Stadium bonus points</b> (Champ Stadium only): hit any part of the wall above the center field fence (the middle scoreboard and its clock tower, the batter's eye, the video board) = <b>+1</b>. Hitting the regular fence is no bonus. Clear one of them = <b>+2</b>. No bonus for the flags or Helmer's Wall.
+  <div class="muted dOnly" id="cBonusNote" style="font-size:13px;margin:-2px 0 8px;line-height:1.45"><b style="color:var(--gold)">Champ Stadium bonus points</b> (Champ Stadium only): hit any part of the wall above the center field fence (the middle scoreboard and its clock tower, the batter's eye, the video board) or the sponsor flags in left field = <b>+1</b>. Hitting the regular fence is no bonus. Clear one of them = <b>+2</b>. No bonus for Helmer's Wall.
   </div>
   <div class="row">
     <div><label for="cMusic">Derby music</label><select id="cMusic"><option value="0" selected>Off</option><option value="1">On</option></select></div>
@@ -557,7 +557,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=10"></script><script src="tips.js?v=6"></script>
+<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=10"></script><script src="tips.js?v=7"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -573,9 +573,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 479</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 492</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=9"></script><script src="../js/padnav.js?v=2"></script><script type="module" src="lobby.js?v=479"></script>
+<script src="../js/brphrases.js?v=11"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script type="module" src="lobby.js?v=492"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
