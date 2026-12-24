@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=502';
+import { OPTS } from './options.js?v=503';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { BATS, HR_RANK } from './bats.js?v=15';
@@ -3421,7 +3421,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '183';
+const PTV = '184';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -3661,7 +3661,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 502, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 503, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4531,7 +4531,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
-    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
+    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>' + (mine.done && (dcSwLoad(P.day), dcSwOf(P.day)) ? '<button id="dcSw" style="width:100%;margin-bottom:8px" title="Each swing you took today with its exact ms, and your average">See every swing (exact ms)</button>' : '')
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
@@ -4539,6 +4539,15 @@ function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_M
     (q.length ? '<button id="dcTop" style="flex:none;font-size:12px;padding:3px 9px" title="See the top 100 average finishes in the Daily Challenge">Top 100</button>' : '') + '</div>' +
     (q.length ? q.slice(0, 10).map((x, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(x.u, x.n) + ' <small class="muted">(' + x.d + ' days)</small></span><b>' + x.avg.toFixed(1) + '</b></div>').join('') : '<div class="muted">Shows once players have ' + DC_AVG_MIN + ' days in.</div>') +
     (mine ? '<div class="muted" style="font-size:12px">You: ' + mine.avg.toFixed(1) + ' average over ' + mine.d + ' day' + (mine.d === 1 ? '' : 's') + '</div>' : ''); }
+/* swinglist 2026-12-24 (DW: "build exact ms"): his own Daily Challenge swings, each with its exact ms (js/swing-list.js). Saved once, when the shot ends, to
+   users/<uid>/timing/dcSw = {day, s}: only the latest day, and not in daily/ because everybody's lobby reads that whole list every minute.
+   If that record is missing (a shot from before this), the swings still on this device are used. */
+function dcSwSave(day, s) { try { s = s || window.__swList.kept(day); if (!s || !me || !me.uid) return; DC.sw = { day: String(day), s }; update(ref(db, 'users/' + me.uid + '/timing'), { dcSw: DC.sw }).catch(() => { }); } catch (e) { } }
+function dcSwLoad(day) { if (DC.swDay === day || !me || !me.uid) return; DC.swDay = day; get(ref(db, 'users/' + me.uid + '/timing/dcSw')).then(x => { const v = x.val(); if (v && v.day === day && v.s) { DC.sw = v; if (lbLdK === 'daily') lbLdDraw(); } }).catch(() => { DC.swDay = ''; }); }
+const dcSwOf = day => DC.sw && DC.sw.day === day ? DC.sw.s : window.__swList ? window.__swList.kept(day) : '';
+function dcSwOpen() { const s = dcSwOf(dcDay()); if (!s) return; let m = $('mDcSw'); if (!m) { m = document.createElement('div'); m.id = 'mDcSw'; m.className = 'modal hide'; document.body.appendChild(m); }
+  m.innerHTML = '<div class="card" style="max-width:560px;background:#0d1622"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:22px;flex:1">Your Daily Challenge swings</h2><button id="dcSwX" title="Close">Close</button></div>' + window.__swList.html(s) + '</div>';
+  $('dcSwX').onclick = () => show('mDcSw', false); show('mDcSw'); }
 /* DW 12-23: "best average finish in the daily challenge and also have a top 100 button" */
 function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), my = q.findIndex(x => me && x.u === me.uid);
   let m = $('mDcTop'); if (!m) { m = document.createElement('div'); m.id = 'mDcTop'; m.className = 'modal hide'; document.body.appendChild(m); }
@@ -4570,12 +4579,12 @@ async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave w
   hrPrac = true; $('play').classList.add('hrprac'); show('play');
   $('game').src = '../index.html?home=0&mp=1&dbn=' + P.pitches + '&evname=' + encodeURIComponent('Daily Challenge') + (wuSay ? '&intro=' + encodeURIComponent(wuSay) : '') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); }
-setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); lbLdK = 'daily'; dcLoad(true); return; }
+setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) { update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); dcSwSave(D.path.split('/')[1], ''); } lbLdK = 'daily'; dcLoad(true); return; }
   let s = null; try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; const Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { } if (!s) return;
   const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ph: phOf($('game').contentWindow), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = (!!s.over || row.sw >= D.N) && row.sw > 0;   /* batload 2026-12-23 (Debo'sChickenShack): backing out before the first pitch used to close the day's shot for good */
   if (row.sw < D.maxSw) return; D.maxSw = row.sw; D.best = row; const j = JSON.stringify(row); if (j === D.last || D.done) return; D.last = j;
   update(ref(db, D.path), row).catch(() => { });
-  if (row.done) { D.done = true; LS('sbDcSay', dcDay()); setTimeout(dcSayPlace, 1200); setTimeout(() => { if (DC.play === D) { try { $('closeGame').onclick(); } catch (e) { } } }, 7000); } }, 500);
+  if (row.done) { D.done = true; let sl = ''; try { sl = $('game').contentWindow.__NSW.str(); } catch (e) { } dcSwSave(D.path.split('/')[1], sl); LS('sbDcSay', dcDay()); setTimeout(dcSayPlace, 1200); setTimeout(() => { if (DC.play === D) { try { $('closeGame').onclick(); } catch (e) { } } }, 7000); } }, 500);
 /* DW 12-20: at the end of his shot Brodie says "You're in the lead!" or "Your score puts you in Nth place" (clips dc_lead, dc_place_2..20, dc_place_more).
    Phones finish on the game page: it leaves sbDcSay set, and the lobby says it when he comes back. */
 async function dcSayPlace() { const day = LS('sbDcSay'); LS('sbDcSay', null); if (!day || day !== dcDay() || !me || !me.uid) return;
@@ -4588,11 +4597,11 @@ setTimeout(() => { try { if (LS('sbDcSay')) dcSayPlace(); } catch (e) { } }, 600
 { const tabs = $('lbLdTabs'); if (tabs && !tabs.querySelector('[data-k="daily"]')) { const b = document.createElement('button'); b.dataset.k = 'daily'; b.textContent = '📅 Daily Challenge'; b.title = 'Same field, wind, hitter and pitches for everyone today. One shot a day.'; tabs.prepend(b); b.onclick = () => { lbLdK = 'daily'; lbLdDraw(); dcLoad(true); }; }
   lbLdK = 'daily'; }
 { const _d = lbLdDraw; lbLdDraw = function () { if (lbLdK !== 'daily') return _d.apply(this, arguments); const box = $('lbLdRows'); if (!box) return; const h = dcHtml(); if (box.innerHTML !== h) box.innerHTML = h; box.classList.remove('muted');
-    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; const t = $('dcTop'); if (t) t.onclick = dcTopOpen; }; }
+    document.querySelectorAll('#lbLdTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === lbLdK)); const g = $('dcGo'); if (g) g.onclick = dcGo; const w = $('dcSw'); if (w) w.onclick = dcSwOpen; const t = $('dcTop'); if (t) t.onclick = dcTopOpen; }; }
 __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visibilityState === 'visible') { dcLoad(false); lbLdDraw(); } }, 5000);
 /* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
    Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
-(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX' }; let downOn = null;
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX', mDcSw: 'dcSwX' }; let downOn = null;
   document.addEventListener('mousedown', e => { downOn = e.target; }, true);
   document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
 

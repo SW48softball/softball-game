@@ -47,6 +47,7 @@
     [/^bad/i,'Two off: pulling an outside pitch, or pushing an inside one.'],
     [/^right swing %/i,'Share of your swings that were the right one for the pitch.'],
     [/^average ms/i,'How far off perfect timing your swings are, in thousandths of a second. Lower is better.'],
+    [/^see every/i,'Lists each swing with its exact ms, and how the average is worked out. The game pauses while you look.'],
     [/^my swings/i,'Your swings this turn, warm-ups left out. Drag to move the box. Click to shrink or open it.'] ];
   /* the Perfect Swing box: lines, the table by its columns and rows, and the In / Mid / Out boxes */
   const PURE=[ [/^home runs/i,'Home runs out of all your swings this time.'],
@@ -79,7 +80,7 @@
     ['#autoLiteUndo',()=>'Go back to the graphics you had.'], ['#autoLiteX, #slowWarnX',()=>'Close this note.'],
     ['#dbPick',()=>'Clear the home run balls lying past the fence.'],
     ['#derbyHud',hudTip],
-    ['#nswBox',e=>{ const r=e.closest('.r,.t'); return pick(NSW,r?txt(r):'')||'Your swings this turn. Drag to move the box. Click to shrink or open it.'; }],
+    ['#nswBox',e=>{ const r=e.closest('.r,.t,.all'); return pick(NSW,r?txt(r):'')||'Your swings this turn. Drag to move the box. Click to shrink or open it.'; }],
     ['#pureBox',pureTip],
     ['#bpHud .big3 span, #bpHud .now, #bpHud .last',e=>{ if(e.closest('.now')) return 'The hitter in batting practice.'; if(e.closest('.last')) return 'What happened on the last pitch.'; const k=txt(e.closest('span').querySelector('i')||e); return {'AVG':'Batting average: hits divided by at bats.','OB%':'On-base percentage: times on base divided by plate appearances.','SLG':'Slugging: total bases divided by at bats.','RP7':'Runs a lineup of nine of this hitter would score in 7 innings.'}[k]||''; }],
     ['#hudPitch',()=>'The last pitch: spinner or knuckleball, where it was aimed, how high the arc went, and its speed.'],
