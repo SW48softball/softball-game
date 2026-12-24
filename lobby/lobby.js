@@ -3637,7 +3637,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 489, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 490, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3655,9 +3655,11 @@ async function whatsNew(force) { if (playing) return;
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 23)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
-    '<div><b>New field:</b> <b>PIF Night</b> in Sherbrooke (327-344-360-344-336), in real 3D with its own banners. Hover the picture to see it big.</div>' +
-    '<div class="wnF">' + [["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<div><b>The new swing is here: go with the pitch!</b> Your best chance for a home run is swinging on time and picking the right swing: <b>Pull</b> an inside strike, <b>Middle (8)</b> on a middle strike, <b>Push</b> an outside strike. Righties pull with <b>7</b> and push with <b>9</b>; lefties pull with <b>9</b> and push with <b>7</b>. The right swing within 5 ms of perfect is always a home run when there is no wind. Gap and Go (5) and Cut (4) are off, and derbies have no wind for a while. Hit Now still has wind.</div>' +
+    '<div style="margin-top:6px"><b>New field:</b> <b>PIF</b> in Sherbrooke, day and night (327-344-360-344-336), in real 3D with its own banners. Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["pif", "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"], ["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>New pitchers:</b> Justin "Mooch" Mucciarelli and Andy Purcell. Watch for Mooch\'s trick pitches, about once every 20 pitches: back turned, from his knees, or the Karate Kid pose.</li>' +
     '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
     '<li><b>New hitter and new team:</b> Orlando Olivera #9 is the first I-57 Roofing player, with his own swing and his light blue DeMarini El Mero Mero.</li>' +
     '<li><b>New hitter:</b> Jason Martel #17 joins Envy AA, with his own swing and his green and red DeMarini Kingpin.</li>' +
@@ -3666,7 +3668,23 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Daily Challenge:</b> new "Best average finish" leaders with a Top 100 button, and a reset shot now gets all of its pitches.</li>' +
     '<li><b>No early pitches:</b> the first pitch waits until your hitter\'s picture has loaded.</li>' +
     '<li><b>iPhone fixes:</b> taps line up after a turn, upright zoom comes back, and the swing pad stays put.</li>' +
-    '<li><b>Robbie Scott</b>\'s derby home run rate on baseball fields is now 17.5%.</li>' +
+    '<li><b>Their own bats:</b> Steele Lewis, Faron Fry, Josh Riley, Joey Miller, Acevedo, Cabell-Washington, Guillen, Valencia, Marshburn, Andrews, Latimore, Streets, Henry Campbell, Honeycutt, Robbie Scott, Branch, Anninos, Abrigo, Storey, Capparelli, Nevoso, Herren, Cayton, Kyle Pearson, Andrew Collins and Joe Bennett now swing the real thing.</li>' +
+    '<li><b>Build My Hitter:</b> 17 new player bats to choose from, and your hitter now stands at home plate on the field you picked.</li>' +
+    '<li><b>7, 8 and 9 on phones and iPads</b> are now big buttons. Press <b>Move 7 8 9</b> at the top of the game to drag them where you want, make them bigger or smaller, and lock them.</li>' +
+    '<li><b>Cleaner phone screen:</b> less writing while you hit, and the timing (ms) box stays up after your swing on every device.</li>' +
+    '<li><b>Tips on a computer:</b> hold the mouse on anything on the batter screen for 1 second and a box tells you what it is.</li>' +
+    '<li><b>Moneyball:</b> it is gold in the pitcher\'s hand now, so you know it is coming.</li>' +
+    '<li><b>Hit-offs:</b> Brodie says who beat whom and the score, and a second hit-off starts right away.</li>' +
+    '<li><b>Bonus pitches:</b> when a last-ball homer keeps you hitting, the round no longer ends while you are still swinging.</li>' +
+    '<li><b>Quick picks:</b> when you make an event or use Hit Now, one tick picks the top 20 hitters, the top 10 lefties or the top 10 righties.</li>' +
+    '<li><b>Balls:</b> every ball list now has pictures and goes from the hottest ball down. Launch 650 and Evil balls are no longer used on softball fields, and Las Vegas now starts with the Classic-M.</li>' +
+    '<li><b>Event info</b> shows how hitters are picked: DRAFT, RANDOM, CHOICE or CUSTOM.</li>' +
+    '<li><b>Timed derbies</b> are now 2 or 3 minutes.</li>' +
+    '<li><b>Leagues:</b> if you made a league, you can start a new event in it or delete it from My leagues.</li>' +
+    '<li><b>Off the pitcher:</b> a line drive that gets by the screen can now hit the pitcher.</li>' +
+    '<li><b>Las Vegas and Softball World:</b> the net now stops balls before they reach the trees.</li>' +
+    '<li><b>Birds and squirrels</b> that come out of the trees look real now.</li>' +
+    '<li><b>Fixes:</b> phone hitters are no longer marked as left while they are hitting, a homer on your last pitch keeps its feet, the lobby no longer jumps into an hourly derby or scrolls by itself, the hourly countdown stays right, and pitches no longer go behind the flags at PIF.</li>' +
     '<li><b>Lobby header:</b> the game\'s page logos with Follow / Subscribe links.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 22</h2>' +
@@ -3751,20 +3769,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Report a problem</b> and <b>Suggestion box</b> are now in gold right after What\'s new.</li>' +
     '<li><b>Smoother</b> pitches, swings and ball flight.</li>' +
     '<li><b>Fixes:</b> "Swing or you\'ll forfeit" only shows when you really haven\'t swung, and every player who joins gets a hitter before round 1. On phones: no more odd contact sound on iPhone, the crack of the bat no longer gets stuck, and the pitch box and Points box stay put.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 19</h2>' +
-    '<div><b>New fields:</b> Houston (Real) is now fully 3D (upper deck in right, the Crawford Boxes, the bullpen in center and a Daikin scoreboard that shows the derby), and Griffith Stadium 1958 (405-391-421-373-320, with a working scoreboard). Remember, Griffith is built for lefties! Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["houReal", "Houston (Real) (LF-315, LC-362, CF-409, RC-373, RF-326)"], ["grif", "Griffith Stadium 1958 (LF-405, LC-391, CF-421, RC-373, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>Brodie\'s new home run calls:</b> big blasts can get "BOOMER!", "YAHTZEE!", "To the moon!", "Hey Siri, find ball!" and more. Over the Champ Stadium center field wall is a "3-pointer!" (a moneyball is a "4-pointer!"), and the first homer on your last two swings is "Nobody shuts us out!"</li>' +
-    '<li><b>Live distance</b> (thanks Rhino2486!): watch the feet climb while the ball is in the air, right up until it lands. Turn it on or off with the <b>Distance</b> box on the <b>Ball flight</b> button at the top of the game.</li>' +
-    '<li><b>Field looks:</b> Houston (Transformed) has a new look, and fields can now get their own fence, fence top and batter\'s eye colors.</li>' +
-    '<li><b>Leaders:</b> new <b>Win %</b> table (events won out of events played with 4+ players, 5 or more events).</li>' +
-    '<li><b>Event details</b> now list every hitter by name.</li>' +
-    '<li><b>Round-by-round ties:</b> points first, then home runs, then the longest home run <b>in that round</b>, then average home run distance.</li>' +
-    '<li><b>Leaving:</b> chatting in the event counts as being there, so you won\'t be forfeited while you chat. Official events never close by themselves.</li>' +
-    '<li><b>Hit Now</b> on your own has no warm-up swings: every home run counts.</li>' +
-    '<li><b>On a phone?</b> Type play.dwslowpitch.com in your browser (not a Facebook link) and add it to your home screen to play full screen.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
