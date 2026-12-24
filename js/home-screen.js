@@ -618,7 +618,7 @@ setTimeout(()=>{ try{ const ng=$('btnNewGame'); if(ng && !$('btnHome')){ const b
 try{ const pw=JSON.parse(sessionStorage.getItem('sbHomeWind')||'null'); if(pw){ sessionStorage.removeItem('sbHomeWind'); setTimeout(()=>{ try{ const wr=$('windRange'), wc=$('wxChange'); wr.value=pw.mph; wr.dispatchEvent(new Event('input')); wc.value=pw.chg; wc.dispatchEvent(new Event('input')); }catch(e){} },300); } }catch(e){}
 /* derby2_2026-11-24 (DW 2026-11-24): Home Run Derby options.
    - Points: a home run = 1 point. Moneyball option: one pitch per hitter is the moneyball; a home run on it = 2 points.
-   - Champions bonus option (Champ Stadium only): hit the flags or the center field wall, or clear Helmer's Wall = +1;
+   - Champions bonus option (Champ Stadium only): hit the left field flags or the center field wall = +1;
      clear the center field wall or the flags = +2.
    - Same pitches option (on by default): every hitter in a round gets the same pitches, in a different order.
    - Pitches per hitter (12 by default).
@@ -638,17 +638,20 @@ window.__dbBonusOn=()=>{ const d=DB.st; return !!(DB.on && d && d.bonus && isCh(
 const flUp=fl=>{ let S=fl.samples; const fR=window.__fenceR; for(let i=3;i<S.length;i++){ const q=S[i], r=Math.hypot(q.x,q.y), a=Math.atan2(q.x,q.y)*180/Math.PI; let R=380; try{ if(fR) R=fR(Math.max(-45,Math.min(45,a))); }catch(e){} if(q.h<=0.6 && r<R){ S=S.slice(0,i+1); break; } } return S; };
 const overCT=fl=>{ try{ return !!(fl && fl.hr && !fl.foul && !fl.chStop && fl.samples && isCh() && window.__chCleared && window.__chCleared(flUp(fl).map(q=>[q.x,q.y,q.h]))==='the clock tower'); }catch(e){ return false; } };
 const ctMark=(p,fl)=>{ if(p && fl && !fl.__ct && overCT(fl)){ fl.__ct=1; p.ct=(p.ct|0)+1; } }; window.__ctMark=ctMark;
+/* bonflags 2026-12-23 (DW): "2 for over the wall, 1 for hitting wall, 1 for hitting the sponsor flags in LF and 2 for going over the sponsor flags in left field". A flag pole counts as the flags. */
+const BON_NAMES=CF_NAMES.concat(["the flags","a flag pole"]);
 /* the Champions bonus for one batted ball: called from the park with the flight */
 window.__dbChBonus=function(fl){ try{ if(!window.__dbBonusOn() || !fl || !fl.samples || !window.__chCleared) return null;
   /* flybonus 2026-12-19 (DW2/DW): a fly ball that landed in the outfield and BOUNCED up into the scoreboard got "Off the scoreboard" +1.
      Only a ball that reaches the wall in the air counts: home runs and wall hits only, and only the flight up to its first bounce inside the park. */
   if(fl.foul || !(fl.hr || fl.wall)) return null;
-  const S=fl.chStop?fl.samples:flUp(fl);
-  const cl=fl.chStop?null:window.__chCleared(S.map(q=>[q.x,q.y,q.h])), ht=fl.chStop?null:(window.__chHit?window.__chHit(S):null), hn=fl.chStop||(ht&&ht.name);   /* chbonus4 2026-12-17 (kingworm/DW): a ball stopped by the wall has its path cut AT the wall, so re-checking it missed ~half the hits; use the stop the flight already found */
-  /* chbonus3 2026-12-16 (DW): bonus ONLY for the middle scoreboard (its clock tower included), the video board and the batter's eye: 1 for hitting any part, 2 for going over. No flags. */
-  if(cl && CF_NAMES.includes(cl)) return {pts:2, what:'over '+cl};
+  const hT=fl.landed&&fl.landed.hillT;   /* bonflags: a homer that lands on the hill and then rolls into a flag pole is no bonus, only the flight counts */
+  const S=fl.chStop?fl.samples:flUp(fl).filter(q=>hT==null||q.t<=hT);
+  const cl=BON_NAMES.includes(fl.chStop)?null:window.__chCleared(S.map(q=>[q.x,q.y,q.h])), ht=fl.chStop?null:(window.__chHit?window.__chHit(S):null), hn=fl.chStop||(ht&&ht.name);   /* chbonus4 2026-12-17 (kingworm/DW): a ball stopped by the wall has its path cut AT the wall, so re-checking it missed ~half the hits; use the stop the flight already found */
+  /* chbonus3 2026-12-16 (DW): the middle scoreboard (its clock tower included), the video board and the batter's eye, and since bonflags the left field sponsor flags: 1 for hitting any part, 2 for going over */
+  if(cl && BON_NAMES.includes(cl)) return {pts:2, what:'over '+cl};
   /* nohelmers 2026-12-09: no bonus for clearing Helmer's Wall (DW) */
-  if(hn && CF_NAMES.includes(hn)) return {pts:1, what:'off '+hn};
+  if(hn && BON_NAMES.includes(hn)) return {pts:1, what:'off '+hn};
   /* chbonus6 2026-12-18 (DW): the regular outfield fence is NOT a bonus; only the wall above it (scoreboard, clock tower, batter's eye, video board). v605's fence rule removed */
   return null; }catch(e){ return null; } };
 
@@ -1107,7 +1110,7 @@ function dbOpts(){ const wrap=$('hsDerby'); if(!wrap || wrap.querySelector('#hsD
    +chk('hsDbSame','Same pitches for everyone',LSg('sbDbSame')!=='0','Every hitter in a round gets the same pitches, just not in the same order')
    +chk('hsDbExtra','Last-ball homer keeps him hitting',LSg('sbDbExtra')==='1','Hit a home run on your last ball and you get another pitch, and another, until you make an out. Moneyball is off when this is on')
    +chk('hsDbMoney','Moneyball (worth 2)',LSg('sbDbMoney')==='1','One pitch to each hitter is the moneyball: a home run on it is worth 2 points')
-   +chk('hsDbBonus','Champ Stadium bonus points',LSg('sbDbBonus')==='1','Champ Stadium only: hit the wall above the center field fence (scoreboard, clock tower, batter\'s eye, video board) = 1 point; clear it = 2 points. The regular fence is no bonus');
+   +chk('hsDbBonus','Champ Stadium bonus points',LSg('sbDbBonus')==='1','Champ Stadium only: hit the wall above the center field fence (scoreboard, clock tower, batter\'s eye, video board) or the sponsor flags in left field = 1 point; clear them = 2 points. The regular fence is no bonus');
   anchor.after(box);
   const note=wrap.querySelector('.hsNote:last-of-type'); const fixNote=()=>{ const n=$('hsDbN').value; wrap.querySelectorAll('.hsNote').forEach(x=>{ x.innerHTML=x.innerHTML.replace(/Each hitter gets \d+ pitches/,'Each hitter gets '+n+' pitches'); }); };
   const sync=()=>{ const f=$('hsDbFmt').value; $('hsDbBrRow').classList.toggle('hide',f!=='bracket'&&f!=='compass'); $('hsDbTmRow').classList.toggle('hide',f!=='teams');
