@@ -379,7 +379,7 @@ function drFire(again){ if(!DRILL.on || S.playing || ball || S.pitchInFlight || 
 function drRecord(res){ const q=DRILL.cur, I=window.__drillInfo||{}; if(!q) return; DRILL.cur=null; const nm=p=>String((NAME&&NAME[p])||p||'').replace(/ \(.*\)/,'');
   let play; if(I.kind==='OF') play='Got through to '+I.pos; else if(I.pos && I.pos!==q.pos) play=I.pos+' took it'; else play=I.how==='diving stop'||I.dove?'Diving stop':'Clean';
   if(I.diveMiss) play='Dove, missed'+(I.pos?', '+I.pos+' got it':'');
-  if(I.bob==='ricochet') play='Off his glove, ricocheted away'; else if(I.bob==='whiff') play='Whiffed, it rolled on by'; else if(I.bob) play+=' · bobble ('+I.bob+')'; if(I.wild) play+=' · wild throw'; const err=(I.e||[]).length>0; if(err) play+=' · ERROR';
+  if(I.bob==='body') play='Hit the pitcher and bounced away'; else if(I.bob==='ricochet') play='Off his glove, ricocheted away'; else if(I.bob==='whiff') play='Whiffed, it rolled on by'; else if(I.bob) play+=' · bobble ('+I.bob+')'; if(I.wild) play+=' · wild throw'; const err=(I.e||[]).length>0; if(err) play+=' · ERROR';
   const tm=(I.b1T!=null?'ball at 1st '+I.b1T.toFixed(2)+'s':'no throw to 1st')+(I.t1B!=null?', runner '+I.t1B.toFixed(2)+'s':'');
   const out=res&&res.outAt1st?'OUT':(I.res||(res&&res.safeAt1st?'SAFE':'')); const T=DRILL.tally; if(err) T.err++; if(I.kind==='OF') T.through++; if(out==='OUT') T.out++; else if(out==='SAFE') T.safe++;
   const line='<div style="border-top:1px solid #24364a;padding:3px 0"><b>#'+DRILL.n+'</b> '+q.tname+' '+q.ev+' mph, '+q.dname.toLowerCase()+'<br><span style="color:'+(out==='OUT'?'#9fe39f':'#ffb3a8')+'">'+(out||'-')+'</span> · '+play+'<br><span style="color:#9fb3c8">'+tm+'</span></div>';
@@ -681,6 +681,8 @@ function setLineup(d){ const ps=d.list.map(q=>dbPlayer(q.name)).filter(Boolean);
 function startList(d,names,lim){ try{ if(window.__tgReset) window.__tgReset(); }catch(e){} d.list=names.map(n=>newQ(d,n,lim)); d.i=0; if(!lim) newSet(d); setLineup(d); dbSave(); dbHud(); }
 const pitchesTo=(d,q)=>q.pn|0;
 function isMoney(d,q,idx){ if(!d.money||q.lim) return false; return (q.sw|0)===(d.N||N0())-1; }   /* DW 2026-11-24: the LAST counted pitch (10th of 10); free takes don't move it */   /* DW 2026-11-24: the moneyball is the last pitch (12th of 12) */
+/* goldhand 2026-12-24: is the pitch he is about to throw the moneyball? (never a warm-up) */
+window.__dbMoneyNext=function(){ const d=DB.st; if(!DB.on||!d||!d.money||d.over||!d.list) return false; if(!window.__GOLDHAND) goldHand(); const q=d.list[d.i]; return !!(q && isMoney(d,q) && !(window.__wuActive && window.__wuActive())); };
 /* DW 2026-11-24: in the derby the announcer only talks home runs and the derby itself: no "ground rule double", no "ground ball to second" */
 
 /* standard bracket order: 1 v 16, 8 v 9, ... so the top two seeds can only meet in the final */
