@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=505';
+import { OPTS } from './options.js?v=506';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { BATS, HR_RANK } from './bats.js?v=15';
@@ -2255,6 +2255,13 @@ function gameLine(cp, m, players, assign) {
   return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> <span class="w">' + nm(W) + ' ' + (ws ?? 0) + ctG(cp, m, W) + '</span>, ' + nm(L) + ' ' + (ls ?? 0) + ctG(cp, m, L) + tieNote(m) +
     '. <b>' + esc(((players[W] || {}).name || '')) + '</b> ' + CP.cpWinnerGoes(cp, m) + '; ' + esc(((players[L] || {}).name || '')) + ' ' + CP.cpLoserGoes(cp, m) + '.</div>';
 }
+/* DW 2026-12-24 (player idea): each player's score at the end of his row in the bracket "not end of round but end of them hitting":
+   the saved score once the round is over, else his live score as soon as his own turn is done */
+function brSc(cp, m, k, curWave, hitting) { const u = k === 0 ? m.A : m.B; if (!u || u === CP.BYE || !m.g) return '';
+  const show = v => (isDistEv() ? ftTxt(v) : v) + ctG(cp, m, u);
+  if (m.sc && m.sc[k] != null) return show(m.sc[k]);
+  const d = (cur && cur.data) || {}, st = d.state || {}; if (!hitting || m.wv !== curWave || st.tb || st.mac) return '';
+  const x = ((d.scores || {})[skOf(st)] || {})[u]; return x && x.done ? show(PTS(x)) : ''; }
 function rrView(cp, players, assign, curWave, hitting) {
   const nameOf = u => who(players, assign, u), T = CP.cpStandings(cp), avg = t => t.hr ? Math.round(t.hd / t.hr) + ' ft' : '';
   let html = '<table style="margin-bottom:10px"><thead><tr><th></th><th>Player</th><th class="n">W</th><th class="n">L</th><th class="n">HR</th><th class="n">Avg HR</th><th class="n">Points</th></tr></thead><tbody>' +
@@ -2262,7 +2269,7 @@ function rrView(cp, players, assign, curWave, hitting) {
   const last = CP.cpLastRd(cp, 'R');
   for (let rd = 1; rd <= last; rd++) { html += '<div class="col"><div class="rh">Round ' + rd + '</div>';
     for (const m of cp.m.filter(m => m.rd === rd)) { if (!m.g) continue; const now = hitting && m.wv === curWave && m.w == null, done = m.w != null;
-      const row = k => { const u = k === 0 ? m.A : m.B; return '<div class="gr ' + (done ? (m.w === k && m.ff !== 3 ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '') + '</span><span class="s">' + (done ? ((m.sc || [])[k] ?? '') + ctG(cp, m, u) : '') + '</span></div>'; };
+      const row = k => { const u = k === 0 ? m.A : m.B; return '<div class="gr ' + (done ? (m.w === k && m.ff !== 3 ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '') + '</span><span class="s">' + brSc(cp, m, k, curWave, hitting) + '</span></div>'; };
       html += '<div class="gm' + (now ? ' now' : '') + '"><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0) + row(1) + '</div>'; }
     html += '</div>'; }
   return html + '</div></div></div>';
@@ -2303,7 +2310,7 @@ function bracketView(cp, players, assign, curWave, hitting) {
           if (pairUp && bu) html += '<div class="gm bye"><div class="gr"><span>' + nameOf(bu) + '</span><span class="s muted">bye</span></div></div>';
           close(); continue; }   /* DW 2026-12-13: otherwise a bye is not shown; that hitter appears in his next game, waiting for the winner */
         const now = hitting && m.wv === curWave && m.w == null, row = (k, src) => { const u = k === 0 ? m.A : m.B, done = m.w != null;
-          return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(String(CP.cpSlot(cp, src, x => x)).replace(/^W(\d+)$/, 'Winner of Game $1').replace(/^L(\d+)$/, 'Loser of Game $1')) + '</span>') + '</span><span class="s">' + (done ? ((m.sc || [])[k] ?? '') + ctG(cp, m, u) : '') + '</span></div>'; };
+          return '<div class="gr ' + (done ? (m.w === k ? 'w' : 'l') : '') + '"><span>' + (u ? nameOf(u) : '<span class="muted">' + esc(String(CP.cpSlot(cp, src, x => x)).replace(/^W(\d+)$/, 'Winner of Game $1').replace(/^L(\d+)$/, 'Loser of Game $1')) + '</span>') + '</span><span class="s">' + brSc(cp, m, k, curWave, hitting) + '</span></div>'; };
         const fromG = [m.a, m.b].map(x => x && x.m != null && x.t === 'W' && cp.m[x.m] && cp.m[x.m].g ? cp.m[x.m].g : null).filter(Boolean);   /* bracket lines: the games whose winners meet here */
         html += '<div class="gm' + (now ? ' now' : '') + '" data-g="' + m.g + '"' + (fromG.length ? ' data-from="' + fromG.join(',') + '"' : '') + '><div class="gh">Game ' + m.g + (now ? ' · hitting now' : '') + '</div>' + row(0, m.a) + row(1, m.b) + '</div>'; close();
       }
