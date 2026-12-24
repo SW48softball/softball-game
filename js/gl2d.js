@@ -78,7 +78,28 @@ function GL2D(cv, phone){
     gl.uniform1i(U.tex,0); gl.viewport(0,0,cv.width,cv.height); W=cv.width; H=cv.height; gl.uniform2f(U.vp,W,H); gl.uniform1f(U.vh,H);
     gl.clearColor(0,0,0,0); gl.clearStencil(0); }
   init();
-  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
+  /* better look 2026-12-24 (DW): the hitters are cut out of video, so their outline had a dark, jagged rim one or two pixels wide. When a swing picture is sent to the
+     graphics card (once, while the game loads) its rim takes the colour from just inside the body and the outline is smoothed. Nothing extra is done per frame. */
+  let CL=null; const CLF=`#version 300 es
+precision highp float; uniform sampler2D t; uniform vec2 px; in vec2 v; out vec4 o;
+float A(vec2 p){ return (texture(t,p+px*vec2(.5,.5)).a+texture(t,p+px*vec2(-.5,.5)).a+texture(t,p+px*vec2(.5,-.5)).a+texture(t,p+px*vec2(-.5,-.5)).a)*0.25; }
+void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7));
+  for(int i=0;i<8;i++){ float a=texture(t,v+D[i]*px*2.2).a; lo=min(lo,a); hi=max(hi,a); }
+  if(lo>0.985 || hi<0.004){ o=c; return; }
+  vec3 s=vec3(0.0); float w=0.0; for(int i=0;i<8;i++) for(int k=2;k<=4;k+=2){ vec2 p=v+D[i]*px*float(k); float q=smoothstep(0.9,1.0,A(p))*(k==2?1.0:0.6); if(q>0.0){ vec4 e=texture(t,p); s+=e.rgb/max(e.a,0.01)*q; w+=q; } }
+  float a=smoothstep(0.30,0.92,A(v)); vec3 own=c.a>0.01?c.rgb/c.a:vec3(0.0); if(w<0.05){ o=c; return; }
+  vec3 b=mix(s/w,own,smoothstep(0.93,1.0,A(v))*smoothstep(0.5,0.985,lo)); a=max(a,0.0); o=vec4(b*a,a); }`;
+  function edgeClean(e,im,w,h){ try{ if(!CL){ const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+        const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 a; out vec2 v; void main(){ v=a; gl_Position=vec4(a*2.0-1.0,0.0,1.0); }')); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,CLF)); gl.bindAttribLocation(p,0,'a'); gl.linkProgram(p);
+        if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); CL={p, px:gl.getUniformLocation(p,'px'), raw:gl.createTexture(), fb:gl.createFramebuffer()}; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,CL.raw); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im);
+      gl.bindTexture(gl.TEXTURE_2D,e.tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,CL.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,0); if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer');
+      gl.useProgram(CL.p); gl.uniform2f(CL.px,1/w,1/h); gl.viewport(0,0,w,h); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,CL.raw); gl.bindSampler(0,smpLin);
+      gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return true; }
+    catch(err){ console.warn('edgeClean',err); edgeClean.off=true; return false; }
+    finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.useProgram(prog); gl.viewport(0,0,W,H); gl.enable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,e.tex); } }
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; CL=null; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
   cv.addEventListener('webglcontextrestored',()=>{ try{ init(); lost=false; }catch(e){ console.warn('gpudraw restore',e); } });
 
   /* ---------- state ---------- */
@@ -119,7 +140,7 @@ function GL2D(cv, phone){
     e.ups++; const mip=!dyn && e.ups<=3 && (w>2 || h>2);   /* pictures that keep changing skip the mipmaps */
     gl.bindTexture(gl.TEXTURE_2D,e.tex);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
-    try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im); }catch(err){ gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0); drop(e); return null; }
+    try{ if(!(im.__cl && !dyn && !edgeClean.off && w<=4096 && h<=4096 && edgeClean(e,im,w,h))) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im); }catch(err){ gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0); drop(e); return null; }
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
     if(mip) gl.generateMipmap(gl.TEXTURE_2D);
     e.mip=mip; bytes-=e.bytes; e.bytes=w*h*4*(mip?1.34:1); bytes+=e.bytes; e.ver=ver; e.used=frameId;

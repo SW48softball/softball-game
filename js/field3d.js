@@ -134,7 +134,7 @@ const PX_BUDGET=1920*1080*1.05; function capPR(pr){ const w=canvas.clientWidth||
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;   /* the sandbox records it for replays */
 renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
 { try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} } if(window.__XLITE) renderer.setPixelRatio(0.6);   /* xlite 2026-12-18: Extra Light draws the 3D park at 0.6x */   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.outputColorSpace = THREE.SRGBColorSpace; if(window.__LOOK&&window.__LOOK.on) window.__LOOK.renderer(renderer);   /* better look 2026-12-24 (js/better-look.js) */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(PARK.day?0xa9c8e8:0x000000);
 scene.fog=new THREE.Fog(PARK.day?0xc9dbea:0x000000, PARK.day?900:700, PARK.day?2400:1600);   /* melDay: light haze, not black */
@@ -204,6 +204,7 @@ function realGroundTextures(){
   for(let y=0;y<M;y++) for(let x=0;x<M;x++){ const v=rFbmT(x/16,y/16,41,M/16,5), w=rFbmT(x/6,y/6,53,M/6,3), i=(y*M+x)*4; d2[i]=v*255; d2[i+1]=w*255; d2[i+2]=128; d2[i+3]=255; }
   g2.putImageData(im2,0,0); R_.big=rTex(c2,{srgb:false});
 }
+const LOOKON=!!(window.__LOOK&&window.__LOOK.on);
 function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was uploaded premultiplied; divide it back out here */
   realGroundTextures();
   mat.onBeforeCompile=sh=>{
@@ -213,14 +214,14 @@ function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was u
      .replace('#include <opaque_fragment>',`
       { vec2 p=vec2(vWP.x,-vWP.z); vec3 col=outgoingLight;${premul?` { float pa=max(diffuseColor.a,0.02); vec3 sc=clamp(col,0.0,1.0); sc=mix(sc*12.92,1.055*pow(sc,vec3(1.0/2.4))-0.055,step(0.0031308,sc))/pa; col=mix(sc/12.92,pow((sc+0.055)/1.055,vec3(2.4)),step(0.04045,sc)); }`:''}
         float dist=length(cameraPosition-vWP), near=1.0-smoothstep(60.0,420.0,dist);
-        vec4 d1=texture2D(tDet,p/3.0), d2=texture2D(tDet,mat2(0.8,-0.6,0.6,0.8)*p/7.7+0.37);
+        vec4 d1=texture2D(tDet,p/3.0), d2=texture2D(tDet,mat2(0.8,-0.6,0.6,0.8)*p/${LOOKON?'19.0':'7.7'}+0.37);   // better look: the second layer is coarser, so grass far away keeps its texture
         vec4 bg=texture2D(tBig,p/120.0), bg2=texture2D(tBig,p/23.0+0.5);
         float lum=dot(col,vec3(0.3,0.59,0.11));
         float grass=smoothstep(0.0,0.05,col.g-max(col.r,col.b));
         float dirt=smoothstep(0.02,0.08,col.r-col.g)*(1.0-grass);${PARK.cin?' float redT=dirt; grass=max(grass,dirt); dirt=0.0;':''}
         float chalk=smoothstep(0.55,0.8,lum);
         // turf: fibre + rubber crumb, slight colour drift, wear patches
-        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*0.55*mix(0.45,1.0,near);
+        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'0.85*mix(0.75,1.0,near)':'0.55*mix(0.45,1.0,near)'};
         vec3 turf=col*tf*(0.93+0.14*bg.r)*(0.96+0.08*bg2.g);
         turf=mix(turf, turf*vec3(1.05,1.0,0.86), (bg.g-0.5)*0.6);        // a few tired, yellower patches
 ${PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42.667).rgb,redT); tc=1.0+(tc-0.5)*0.6667; turf=col*pow(max(tc,0.0),vec3(2.4))*(1.0+(fib-0.5)*0.22*near); }   // cinturf: the real fibres from the picture`:''}
@@ -231,7 +232,7 @@ ${PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42
         ${PARK.cin?'':'turf*=vec3(0.92,1.03,1.0);'}
         if(${(PARK.cin||PARK.pif)?'false':'true'}){ float of=smoothstep(150.0,175.0,p.y+abs(p.x)*0.35); float cb=sign(sin(p.y*3.14159/15.0+0.4)); turf*=1.0+0.055*cb*of; }`:''}
         // clay: grain, pebbles, cleat marks, damp darker spots
-        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/2.6); float gr=mix(c1.g,c2.g,0.4); float cl=(1.0+(gr-0.5)*0.75*mix(0.45,1.0,near))*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
+        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.35*mix(0.5,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
         vec3 clay=col*cl; clay=mix(clay, clay*vec3(0.82,0.8,0.82), smoothstep(0.55,0.75,bg.r)*0.5);
         vec3 o=mix(col, turf, grass); o=mix(o, clay, dirt);
         o=mix(o, col*(1.0+(gr-0.5)*0.3), chalk*(1.0-grass));
@@ -3441,9 +3442,19 @@ function chBuildBleachers(){ const rows=12, a0=46.5, a1=60, alu=new THREE.MeshSt
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,3.4),new THREE.MeshLambertMaterial({map:chTex(c),transparent:true,alphaTest:0.4})); m.position.copy(W(rr*Math.sin(t),rr*Math.cos(t),h+1.6)); m.lookAt(W(0,0,h+1.6)); scene.add(m); }
 }
 /* ===== trees ringing the park, dark at night ===== */
+/* better look 2026-12-24: a painted tree with real-looking leaves (was round green blobs). Same card, same cost to draw: clumps from back to front,
+   each made of hundreds of small leaves, lit from the top left, dark underneath, with gaps at the edge of the crown. */
+function leafTree(seed){ const S=512, c=rCanvas(S,S), g=c.getContext('2d'), r=mulberry(900+seed), P=[];
+  g.strokeStyle='#2b2118'; g.lineCap='round'; for(const [x0,y0,x1,y1,w] of [[256,512,256,300,22],[256,380,180,250,11],[256,360,340,240,11],[256,330,262,150,10]]){ g.lineWidth=w; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); }
+  for(let k=0;k<46;k++){ const a=r()*6.283, q=Math.sqrt(r()), x=256+Math.cos(a)*q*(165+r()*25), y=205+Math.sin(a)*q*(135+r()*20); P.push([x,y,34+r()*30]); }
+  P.sort((a,b)=>(b[1]-a[1])*0.4+(r()-0.5)*160);
+  for(const [x,y,R] of P){ const top=1-(y-60)/300; for(let n=0;n<520;n++){ const a=r()*6.283, q=Math.pow(r(),0.6)*R*1.12, dx=Math.cos(a)*q, dy=Math.sin(a)*q*0.85;
+      const lit=Math.max(0,Math.min(1,0.40-dy/R*0.42-dx/R*0.16+top*0.30-0.12+(r()-0.5)*0.34)), h=96+r()*22-lit*14, L=8+lit*lit*34;
+      g.fillStyle=`hsl(${h|0},${(38+lit*12)|0}%,${L.toFixed(1)}%)`; g.beginPath(); g.ellipse(x+dx,y+dy,2.2+r()*3.2,1.3+r()*1.7,r()*3.14,0,6.283); g.fill(); } }
+  return c; }
 function chBuildTrees(){ const r=mulberry(41), mk=()=>{ const c=rCanvas(256,256), g=c.getContext('2d'); for(let k=0;k<26;k++){ const x=40+r()*176, y=40+r()*130, R=24+r()*34; const gr=g.createRadialGradient(x-R*0.3,y-R*0.3,R*0.1,x,y,R); gr.addColorStop(0,'#2f5a2a'); gr.addColorStop(1,'#16301a'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.fill(); }
     g.fillStyle='#2a2118'; g.fillRect(122,170,12,86); return chTex(c); };
-  const texs=[mk(),mk(),mk()];
+  let texs=[mk(),mk(),mk()]; if(window.__LOOK&&window.__LOOK.on) texs=[1,2,3].map(k=>chTex(leafTree(k)));
   for(let a=-75;a<=75;a+=2.2){ if(a>14 && a<62) continue; const d=(a<-18?560:520)+r()*60, t=a*Math.PI/180, s=45+r()*35, m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshLambertMaterial({map:texs[Math.floor(r()*3)],transparent:true,alphaTest:0.45,color:0x9fb39a}));
     m.position.copy(W(d*Math.sin(t),d*Math.cos(t),s/2-2)); m.lookAt(W(0,0,s/2)); scene.add(m); } }
 
@@ -7197,13 +7208,13 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
       const ang=Math.atan2(py,px), tx=-Math.sin(ang)*sg, ty=Math.cos(ang)*sg, nx=Math.cos(ang), ny=Math.sin(ang), rx=xf-px, ry=yf-py, al=rx*tx+ry*ty, pe=rx*nx+ry*ny;
       if(al>=0.4 && al<=0.6+PARK.poleScrW && Math.abs(pe)<=0.9){ poleHit=true; if(!landed) hr=true; impacts.push({t,kind:'metal',v:Math.hypot(v[0],v[1],v[2])}); const vn=v[0]*nx+v[2]*ny; v=[(v[0]-vn*nx)*0.6-vn*0.35*nx, v[1]*0.6, (v[2]-vn*ny)*0.6-vn*0.35*ny]; q[0]=p[0]; q[2]=p[2]; break; } }
     /* tok3 2026-12-21: a ball that reaches the Tokyo Dome roof thuds off the fabric and drops (it stays in play, like the real ground rule) */
-    if(PARK.tok && !roofHit && v[1]>0 && hf>=TOK.roofAt(xf,yf)-0.3){ roofHit=true; impacts.push({t,kind:'fence',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.45, -Math.abs(v[1])*0.2, v[2]*0.45]; q[1]=p[1]; }
-    if(PARK.met && !roofHit && hf>70){ const up=v[1]>0 && hf>=MET.roofAt(xf,yf)-0.3; if(up || metOffSpk(xf,yf,hf)){ roofHit=true; impacts.push({t,kind:up?'fence':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*(up?0.45:-0.12), -Math.abs(v[1])*0.2, v[2]*(up?0.45:-0.12)]; q[0]=p[0]; q[1]=p[1]; q[2]=p[2]; } }   /* met 2026-12-24: off the roof or a hanging speaker = still in play, the real ground rule */
+    if(PARK.tok && !opts.noRoof && !roofHit && v[1]>0 && hf>=TOK.roofAt(xf,yf)-0.3){ roofHit=true; impacts.push({t,kind:'fence',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.45, -Math.abs(v[1])*0.2, v[2]*0.45]; q[1]=p[1]; }
+    if(PARK.met && !opts.noRoof && !roofHit && hf>70){ const up=v[1]>0 && hf>=MET.roofAt(xf,yf)-0.3; if(up || metOffSpk(xf,yf,hf)){ roofHit=true; impacts.push({t,kind:up?'fence':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*(up?0.45:-0.12), -Math.abs(v[1])*0.2, v[2]*(up?0.45:-0.12)]; q[0]=p[0]; q[1]=p[1]; q[2]=p[2]; } }   /* met 2026-12-24: off the roof or a hanging speaker = still in play, the real ground rule */
     /* DW: and one that reaches the video board clangs off its face and drops */
     if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.cin && !PARK.pif && !PARK.tgt){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
       if(along>=VB.r-0.3 && Math.abs(lat-lat0)<=VB.W/2+1 && hf>=-1 && hf<=VB.bottom+VB.H+2.8+VB.W*0.115){ boardHit=true; impacts.push({t,kind:hf>=VB.bottom-1?'glass':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.15, Math.min(v[1],0)*0.3, v[2]*-0.08]; q[0]=p[0]; q[2]=p[2]; } }
     if(q[1]<=0.12){
-      if(!landed){ landed={x:xf,y:yf,t, dist:Math.hypot(xf,yf)}; foul = Math.abs(a)>45 && Math.hypot(xf,yf)*Math.sin((Math.abs(a)-45)*Math.PI/180)>0.34+0.16; if(foul){ let ok=true; try{ ok=foulRoom({x:xf,y:yf}); }catch(e){} landed.fb=ok?(rng()<0.5?1:2):0; } }   /* DW 2026-11-22: a foul bounces once or twice before it's dead */
+      if(!landed){ landed={x:xf,y:yf,t,t0:t, dist:Math.hypot(xf,yf)}; foul = Math.abs(a)>45 && Math.hypot(xf,yf)*Math.sin((Math.abs(a)-45)*Math.PI/180)>0.34+0.16; if(foul){ let ok=true; try{ ok=foulRoom({x:xf,y:yf}); }catch(e){} landed.fb=ok?(rng()<0.5?1:2):0; } }   /* DW 2026-11-22: a foul bounces once or twice before it's dead */
       if(hr || grd || (foul && (bounces>=(landed.fb||0) || rolling))){ q[1]=0.12; out.push({t,x:q[0]/FT,y:q[2]/FT,h:0.4}); break; }
       // artificial turf: lively, uneven hops; now and then one kicks up high
       if(rolling){ v[1]=0; } else if(v[1]<0){ const vh0=Math.hypot(v[0],v[2]), inf=r<GB_OF_R, GRS=PARK.grass && !(PARK.infTurf && inf), low=-v[1]<vh0*0.6, spd=Math.max(0,Math.min(1,(vh0-15)/20));   /* DW 2026-11-24: spd 0 = a slow roller (34 mph), 1 = a rocket (78+ mph) */
@@ -7239,7 +7250,7 @@ function setFlagFeed(o){ try{
   if(x1-x0<4 || y1-y0<4){ FEED=null; window.__flagFeed=null; return; }
   // only the cloth is drawn (layer 1, transparent): the batter screen's picture already has the pole, sky and towers, rendered without the flag
   cam.layers.set(1); flag.mesh.layers.enable(1); camera.layers.enable(1); scene.traverse(o2=>{ if(o2.isLight) o2.layers.enable(1); });
-  const r=(FEED&&FEED.r) || new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r.setClearColor(0x000000,0); r.outputColorSpace=renderer.outputColorSpace; r.setPixelRatio(o.fpr||1); r.setSize(x1-x0,y1-y0,false);
+  const r=(FEED&&FEED.r) || new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r.setClearColor(0x000000,0); r.outputColorSpace=renderer.outputColorSpace; r.toneMapping=renderer.toneMapping; r.toneMappingExposure=renderer.toneMappingExposure; r.setPixelRatio(o.fpr||1); r.setSize(x1-x0,y1-y0,false);
   cam.setViewOffset(o.w,o.h,x0,y0,x1-x0,y1-y0);
   if(!r.__fh){ r.__fh=1; r.domElement.addEventListener('webglcontextrestored',()=>{ if(FEED) FEED.due=true; }); }
   FEED={r,cam,n:0,due:true,t0:performance.now(),tr:0}; window.__flagFeed={ver:0, canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0, W:o.w, H:o.h};
@@ -7312,7 +7323,7 @@ addEventListener('keyup',e=>{ const a={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',A
 addEventListener('blur',()=>{ DEF.K={}; });
 addEventListener('click',e=>{ if(!DEF.on) return; const P=FIELDERS.play; if(!P||!P.practice||P.pending||P.ballFly) return; const cv=renderer.domElement, rc=cv.getBoundingClientRect(); if(e.clientX<rc.left||e.clientX>rc.right||e.clientY<rc.top||e.clientY>rc.bottom) return;
   let best=null, bd=70; for(const f of FIELDERS.list){ if(f.isRun||f.kind==='R'||f.kind==='BR'||!f.mats) continue; const v=W(f.x,f.y,3).project(camera), px=rc.left+(v.x+1)/2*rc.width, py=rc.top+(1-v.y)/2*rc.height, d=Math.hypot(px-e.clientX,py-e.clientY); if(d<bd){ bd=d; best=f; } } if(best) defGive(best); });
-function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
+function hit(ev,la,spray,opts={}){ if(opts && opts.seed!=null && !opts.__rs && window.__rpMul){ const __mr=Math.random; Math.random=window.__rpMul((opts.seed^0x5bd1e995)|0); try{ return hit(ev,la,spray,Object.assign({},opts,{__rs:1})); } finally{ Math.random=__mr; } }   /* dbreplay 2026-12-11 */ if(!opts || opts.seed==null) opts=Object.assign({},opts,{seed:(Math.random()*4294967296)>>>0, __rs:1});   /* livedist3: the projected distance is worked out on this ball's own flight, not a new random wobble */ PPL.bGone=false; window.__PPL=PPL; try{ if(opts.gustT0==null && typeof flag!=='undefined' && flag && flag.ts!=null) opts=Object.assign({},opts,{gustT0:flag.ts}); }catch(e){}
   if(DEF.on) setPractice(false);
   if(PARK.dome){ opts.wMph=0; WIND.mph=0; }   /* dome 2026-12-20: no wind under the roof, whatever the lobby sends */
   flight=simulate(ev,la,spray,false,opts.wMph!=null?opts.wMph:WIND.mph,opts.wDir!=null?opts.wDir:WIND.dir,opts); window.__lastFl=flight; flight.bspin=+(opts&&opts.spin)||0;   /* realratio 2026-12-13 */ try{ if(!flight.hr && !flight.foul && (WIND.mph||0)>0){ const g0=simulate(ev,la,spray,false,0,0,opts); if(g0 && g0.hr) flight.windHeld=true; } }catch(e){} flight.start=performance.now(); try{ chStop(flight); }catch(e){ console.error('chStop',e); } try{ if(PARK.f65||PARK.ct||PARK.hou3||PARK.tor3||PARK.grf||PARK.swe||PARK.fod||PARK.mai||PARK.polo3||PARK.lv||PARK.cin||PARK.pif) f65Stop(flight); }catch(e){ console.error('f65Stop',e); } try{ if(PARK.aub3) aubStop(flight); }catch(e){ console.error('aubStop',e); } try{ lampStop(flight); }catch(e){ console.error('lampStop',e); } try{ if(PARK.tgt) tgStop(flight); }catch(e){ console.error('tgStop',e); } try{ lScreen(!!window.__derbyOn); lsStop(flight); }catch(e){ console.error('lscreen',e); } try{ pitStop(flight); }catch(e){ console.error('pitStop',e); } try{ hillBounce(flight); }catch(e){ console.error('hillBounce',e); } try{ if(/^ssp/.test(PARK_ID)) sspCourtBounce(flight); }catch(e){ console.error('courts',e); } try{ if(PARK.pif) CIN.line=PIF.line; if(PARK.cin||PARK.pif) cinHop(flight); }catch(e){ console.error('cinHop',e); }   /* DW 2026-11-22: would it have gone out with no wind? */ trailPts=[];
@@ -7396,7 +7407,7 @@ function bpCall(fl,P){ const L=fl.landed, Wa=fl.wallAt, S=fl.samples, last=S[S.l
   let tb=1; if(run(2)+0.6<t2) tb=2; if(tb===2 && run(3)+1.0<t3) tb=3;   /* DW 2026-11-23: more singles; extra bases only when he clearly beats the throw */
   let t=first; if(fl.la<10){ const s=S.find(q=>q.t>=first && Math.hypot(q.x,q.y)>=130); t=s?s.t:Math.max(first,Math.min(c.t,2)); }   /* a grounder: called once it is through the infield */
   return {call:['','SINGLE','DOUBLE','TRIPLE'][tb], t, tb, pos:f.pos}; }
-function bpShow(fl){ const b=fl.bp; if(window.__derbyOn){ resEl.className='result'; b.endAt=b.foul?null:b.t+(b.hr?0.9:0.5); if(fl.pitHit) b.endAt=Math.max(b.endAt, fl.pitHit.t+1.6);   /* pithit: long enough to see it */ if(fl.tg) b.endAt=Math.max(b.endAt, fl.tg.t+2.2);   /* tsmash: watch the target go down */ if(b.hr && fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4));   /* cinhop: long enough to see it bounce */ try{ window.__dbLand&&window.__dbLand(fl,b); }catch(e){} return; } clearTimeout(bpShow.t); bpShow.t=setTimeout(()=>{ resEl.className='result'; },1500);   /* DW 2026-11-23: the call never stays up over the next pitch */
+function bpShow(fl){ const b=fl.bp; if(window.__derbyOn){ resEl.className='result'; b.endAt=b.foul?null:b.t+(b.hr?0.9:0.5); if(fl.pitHit) b.endAt=Math.max(b.endAt, fl.pitHit.t+1.6);   /* pithit: long enough to see it */ if(fl.tg) b.endAt=Math.max(b.endAt, fl.tg.t+2.2);   /* tsmash: watch the target go down */ if(b.hr && fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4));   /* cinhop: long enough to see it bounce */ if(!b.foul && fl.__ld && fl.__ld.proj && window.__ldOn && window.__ldOn()) b.endAt=Math.max(b.endAt, fl.__ld.te+LD_HOLD+0.9);   /* livedist3: long enough to read the projected distance */ try{ window.__dbLand&&window.__dbLand(fl,b); }catch(e){} return; } clearTimeout(bpShow.t); bpShow.t=setTimeout(()=>{ resEl.className='result'; },1500);   /* DW 2026-11-23: the call never stays up over the next pitch */
   if(b.hr){ resEl.className='result'; b.endAt=b.t+1.8; if(fl.cinHop) b.endAt=Math.max(b.endAt, Math.min(fl.cinHop.t1+0.3, fl.cinHop.t0+2.4)); return; }
   if(b.foul){ resEl.className='result'; b.endAt=null; return; }   /* DW 2026-11-24: the foul keeps flying; the game moves on once it leaves the screen */   /* DW 2026-11-24: BP foul = just say it, next pitch */   /* DW 2026-11-23: a home run is only announced (with the distance), not shown */
   const col=b.hr?'var(--hr)':(b.out||b.foul)?'var(--foul)':'var(--play)';
@@ -7659,13 +7670,28 @@ function firstHop(f){ const L=f.landed, H=f.hop2At; if(f.hr||f.foul||!L||!H) ret
 function summary(f){ if(f.wall && !wallReal(f)) f=Object.assign({},f,{wall:false,wallAt:null}); const L=f.landed; return { hop:firstHop(f), eyeHit:!!f.eyeHit, hr:f.hr, grd:f.grd, foul:f.foul, wall:f.wall, wallBounce:!!(f.wallAt&&f.wallAt.bounced), dist: f.hr?Math.round(projectedCarry(f)):(f.wall&&f.wallAt?Math.round(f.wallAt.dist):(L?Math.round(L.dist):0)), x:L?L.x:0, y:L?L.y:0, apex:Math.round(f.apex), hang:L?L.t:0 }; }
 function projectedCarry(f){ // where a home run would have landed on flat ground
   const g=simulate(f.ev,f.la,f.spray,true,f.wind[0],f.wind[1],f.opts); return g.landed?g.landed.dist:0; }
+/* livedist3 2026-12-24 (DW: "the distance counter shouldn't count when the ball rolls, just when it hits the ground. And if it hits an object then it should pause
+   at the distance of the object it hit and then show the projected."): the first thing a ball touches. {t, ft: how far out that was, obj: true = an object
+   (wall, sign, roof, seats, pole, tree...), false = the ground, flat: level ground}. Park code moves fl.landed.t to the end of the drop or the roll; landed.t0 is the real first landing. */
+function firstTouch(fl){ const S=fl.samples, E=S[S.length-1], L=fl.landed, Wa=fl.wallAt; let t=E.t, obj=false, flat=false;
+  const see=(c,o,f)=>{ if(c!=null && c<t+(o?0.02:0)){ t=Math.min(t,c); obj=o; flat=!!f; } };
+  if(L){ see(L.t0!=null?L.t0:L.t,false,true); see(L.hillT,!!fl.eyeHit); }
+  for(let i=2;i<S.length && S[i].t<t+0.02;i++){ const A=S[i-2], B=S[i-1], C=S[i], d0=B.t-A.t, d1=C.t-B.t; if(d0<1e-3 || d1<1e-3) continue;   /* a sudden stop or kick in the flight = it hit something, whatever the park calls it */
+    const v0=Math.hypot(B.x-A.x,B.y-A.y)/d0, v1=Math.hypot(C.x-B.x,C.y-B.y)/d1, up=(C.h-B.h)/d1-(B.h-A.h)/d0; if((up>6 || v0-v1>12) && B.t<t-0.02){ see(B.t,B.h>1.5 && !fl.hillRest && !fl.courtRest); break; } }
+  see(fl.goneT,true); if(Wa) see(Wa.t,true); for(const m of fl.impacts||[]) if(m.kind!=='click' && m.kind!=='grass') see(m.t,true);
+  let j=0; while(j<S.length-1 && S[j+1].t<=t) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(t-A.t)/(B.t-A.t))):0;
+  return {t, obj, flat, ft:Math.max(0,Math.round(Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q)))}; }
+const LD_HOLD=0.6;   /* seconds the counter stands on the object's distance before the projected one */
+function ldPlan(fl){ if(fl.foul || fl.la<10) return null; const P=FIELDERS.play, c=(P&&!P.passive&&P.how==='caught'&&P.catch)?P.catch:null, T=firstTouch(fl);
+  if(c && c.t<=T.t) return {te:c.t, raw:Math.round(Math.hypot(c.x,c.y)), fin:Math.round(Math.hypot(c.x,c.y)), k:1, shown:0};   /* a glove is not an object: no projection */
+  let fin=T.ft; if(fl.hr) fin=Math.round(projectedCarry(fl)); else if(T.obj && !fl.pitHit){ const g=simulate(fl.ev,fl.la,fl.spray,true,fl.wind[0],fl.wind[1],Object.assign({},fl.opts,{noRoof:1})); if(g.landed) fin=Math.round(g.landed.dist); }
+  const k=(fl.hr && T.flat && !T.obj && T.ft>1)?fin/T.ft:1, raw=k!==1?fin:T.ft;   /* a homer that comes down on level ground ends right on its official distance */
+  return {te:T.t, raw, fin, k, shown:0, proj:Math.abs(fin-raw)>2}; }
+window.__firstTouch=firstTouch; window.__ldPlan=ldPlan;
 /* distchal 2026-12-21 (DW): 10 Pitch Total Distance derby. How far a fair ball went: a home run = its official distance (the call's number);
    anything else = how far out it got before it first came down (landing, the wall, or out of the park), the same rule as the live distance counter. Fouls = 0. */
 window.__flDist=function(fl){ try{ if(!fl||fl.foul) return 0; if(fl.hr) return Math.round(projectedCarry(fl)); const S=fl.samples; if(!S||!S.length) return 0;
-  let te=S[S.length-1].t; for(const c of [fl.landed&&fl.landed.t, fl.wallAt&&fl.wallAt.t, fl.goneT]) if(c!=null && c<te) te=c;
-  let j=0; while(j<S.length-1 && S[j+1].t<te) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(te-A.t)/(B.t-A.t))):0;
-  let d=Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q); for(let k=0;k<=j;k++) d=Math.max(d,Math.hypot(S[k].x,S[k].y));
-  return Math.max(0,Math.round(d)); }catch(e){ return 0; } };
+  return firstTouch(fl).ft; }catch(e){ return 0; } };
 
 /* ============ Loop ============ */
 let last=performance.now(), resultShown=false;
@@ -7700,12 +7726,10 @@ function frameBody(now){
     const a=S[i], b=S[Math.min(i+1,S.length-1)], u=b.t>a.t?Math.min(1,(t-a.t)/(b.t-a.t)):0;
     let x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u, h=a.h+(b.h-a.h)*u;
     if(t>S.at(-1).t){ const e=S.at(-1); x=e.x; y=e.y; h=e.h; }
-    if(window.__ldTick) try{ const fl=flight; if(fl.__ld===undefined){ fl.__ld=null; if(!fl.foul && fl.la>=10){ const PLc=FIELDERS.play; let te=S.at(-1).t; for(const c of [fl.landed&&fl.landed.t, fl.wallAt&&fl.wallAt.t, fl.goneT, (PLc&&!PLc.passive&&PLc.how==='caught'&&PLc.catch)?PLc.catch.t:null]) if(c!=null && c<te) te=c;
-        let j=0; while(j<S.length-1 && S[j+1].t<te) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(te-A.t)/(B.t-A.t))):0; let de=Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q);
-        /* livedist2 2026-12-20 (RhiNoTheRep): a homer that hits something behind the fence (CF wall, sign, hill) bounces back toward home before it "lands". Count only out to the farthest point it reached, and stop there */
-        let mi=-1, mr=de; for(let k2=0;k2<=j;k2++){ const r=Math.hypot(S[k2].x,S[k2].y); if(r>mr+0.5){ mr=r; mi=k2; } } if(mi>=0){ de=mr; te=Math.min(te,S[mi].t); }
-        const fin=fl.hr?Math.round(projectedCarry(fl)):Math.round(de); fl.__ld={te, fin, k:(fl.hr&&de>1)?fin/de:1, shown:0}; } }
-      if(fl.__ld){ const L=fl.__ld; if(t>=L.te) window.__ldTick({d:L.fin, done:true, hr:!!fl.hr}); else { L.shown=Math.min(L.fin, Math.max(L.shown, Math.round(Math.hypot(x,y)*L.k))); window.__ldTick({d:L.shown, done:false}); } } else window.__ldTick(null); }catch(e){}   /* livedist 2026-12-19 (DW, idea from Rhino2486): feet climb while the ball is in the air; a home run ends on its official distance */
+    if(window.__ldTick) try{ const fl=flight; if(fl.__ld===undefined) fl.__ld=ldPlan(fl);
+      if(fl.__ld){ const L=fl.__ld; if(t<(L.lt||0)) L.shown=0; L.lt=t;   /* a replay counts up again */
+        if(t<L.te){ L.shown=Math.min(L.raw, Math.max(L.shown, Math.round(Math.hypot(x,y)*L.k))); window.__ldTick({d:L.shown, done:false}); }
+        else if(L.proj && t<L.te+LD_HOLD) window.__ldTick({d:L.raw, done:true}); else window.__ldTick({d:L.fin, done:true, hr:!!fl.hr, proj:!!L.proj}); } else window.__ldTick(null); }catch(e){}   /* livedist 2026-12-19 (DW, idea from Rhino2486): feet climb while the ball is in the air; a home run ends on its official distance */
     if(FIELDERS.play) FIELDERS.play.now=t; { const t0p=flight.lastT!=null?flight.lastT:t, n=Math.max(1,Math.min(60,Math.ceil((t-t0p)/0.05))); for(let k=1;k<=n;k++){ const tk=t0p+(t-t0p)*k/n; if(FIELDERS.play) FIELDERS.play.now=tk; stepPlay(tk, Math.max(0,(t-t0p)/n)); } } flight.lastT=t;   /* DW: fielders never fall behind (or catch up) when a frame is slow: the play is stepped in small slices */ /* play clock: runners and fielders keep real speed even if frames drop */ const pb=playBallPos(t);
     if(pb){ const PLb=FIELDERS.play; if(PLb.ballD==null) PLb.ballD=camera.position.distanceTo(W(x,y,Math.max(0.55,h))); [x,y,h]=pb; }
     { const PLb=FIELDERS.play, d=camera.position.distanceTo(W(x,y,Math.max(0.55,h))); ball.scale.setScalar(pb&&PLb&&PLb.ballD!=null ? ballVis(PLb.ballD)*0.7 : ballVis(d)); }   /* DW 2026-11-18: once fielded the ball keeps one real size (the size it had when he got it, a bit smaller), so a throw in from the outfield grows only because it comes closer, infield throws stay the same, a throw home grows a little */   /* DW: same size rule in the hand and on throws, so it shrinks/grows with distance like a real ball */   // DW: once caught the ball keeps the size it had just before
@@ -7808,7 +7832,7 @@ $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3];
 
 /* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
 window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }, get trail(){ return trail; }};
-build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
+build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__LOOK&&window.__LOOK.on) window.__LOOK.build(); if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames
    (direct window access does not, so the hit view never showed up on the published page). */
@@ -7822,8 +7846,8 @@ if(EMBED){
     const m=new THREE.Matrix4().makeBasis(new THREE.Vector3(...o.xa),new THREE.Vector3(...o.ya),new THREE.Vector3(...o.za));
     window.__fixedCam={pos:o.pos, quat:new THREE.Quaternion().setFromRotationMatrix(m).toArray(), fov:o.fov, aspect:o.w/o.h, near:0.5};
     const fv=flag&&flag.mesh.visible; if(flag && (FEED||o.bg)) flag.mesh.visible=false; const fon=FIELDERS.on; if(FEED2||o.bg) FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=false; if(f.sh) f.sh.visible=false; }); for(const k in PPL) if(PPL[k]&&PPL[k].grp) PPL[k].grp.visible=false;   /* tsmash 2026-12-19: a still asked for after a play no longer trips on a fielder without a shadow */   // the live flag is drawn on top separately
-    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); if(window.__hkStill) try{ window.__hkStill(); }catch(e){} renderer.render(scene,camera);
-    const url=renderer.domElement.toDataURL('image/jpeg',0.9);
+    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); if(window.__hkStill) try{ window.__hkStill(); }catch(e){} renderer.render(scene,camera); if(window.__LOOK&&window.__LOOK.on) window.__LOOK.still(renderer,scene,camera);
+    const url=renderer.domElement.toDataURL('image/jpeg',window.__LOOK&&window.__LOOK.on&&!PHONE?0.95:0.9);
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}

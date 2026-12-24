@@ -58,7 +58,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nicholas Guillen",
 "Erik Nevoso",
 "Michal Rainer",
-"Jerry Williams"
+"Jerry Williams",
+"Mark Carucci"
 ]
 ],
 [
@@ -124,7 +125,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Anarchy",
 [
-"Jake Hathaway"
+"Jake Hathaway",
+"Gary Levesque",
+"Mossy Mueller",
+"Adam Kaminski",
+"Chase Churchill",
+"Francis Fisk",
+"Isaiah Worlow",
+"Kyle Slicker"
 ]
 ],
 [
