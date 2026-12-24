@@ -124,18 +124,29 @@ try{
   function clash(a,L){ return L.some(function(b){ return a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4; }); }
   var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #pureBox, #hudPitch, header .titlebox';
   function saved(){ try{ return !!localStorage.getItem('sbXY_ctBox'); }catch(e){ return false; } }
+  /* leftside 2026-12-24 (Mutalator; DW: "the swing stats need to be on the opposite side for lefties than righties", "but the boxes can't cover the buttons"): a lefty gets the ms box
+     and MY SWINGS (js/new-swing.js) on the other side of the picture. Never over a swing button, the derby box or each other; no room there = the usual side. A box somebody dragged stays where he put it. */
+  var lefty=function(){ try{ return HAND()>0&&!window.__PURE; }catch(e){ return false; } };
+  /* computers: the top right corner under the wind line, right above the derby box when it fits, else beside MY SWINGS */
+  function right(){ var sg=document.getElementById('stage'); if(!sg) return false; if(el.parentElement!==sg) sg.appendChild(el); var S=sg.getBoundingClientRect(), b=el.getBoundingClientRect(), w=Math.max(b.width,215), h=Math.max(b.height,150), R=Math.min(S.right,innerWidth)-10, wc=document.getElementById('windChip'), q=wc&&wc.getBoundingClientRect(), t=(q&&q.width?q.bottom:S.top+40)+6,
+      hd=document.getElementById('derbyHud'), d=hd&&hd.getBoundingClientRect(), L=rects('#keyOv, #derbyHud, #nswBox, #windChip, #hudPitch, header .titlebox'), ok=function(x,y){ return !clash({left:x-w,top:y,right:x,bottom:y+h},L); }, set=function(x,y,up){ el.style.left='auto'; el.style.right=Math.round(S.right-x)+'px'; el.style.top=up?'auto':Math.round(y-S.top)+'px'; el.style.bottom=up?Math.round(S.bottom-y-h)+'px':'auto'; return true; };
+    if(d&&d.width){ var y0=Math.min(d.top,S.bottom)-10-h; if(y0>=t&&ok(R,y0)) return set(R,y0,true); }
+    for(var x=R;x-w>innerWidth*0.55;x-=10) if(ok(x,t)) return set(x,t); return false; }
   function free(){ var sg=document.getElementById('stage'); if(!sg) return; if(el.parentElement!==sg){ sg.appendChild(el); el.style.position=''; } var S=sg.getBoundingClientRect(), k=S.width/(sg.offsetWidth||S.width)||1, b=el.getBoundingClientRect(), w=b.width, h=b.height, L=rects(ALLQ), W=innerWidth, bt=Math.min(innerHeight,S.bottom)-6-h, x0=Math.max(0,S.left)+6, best=null;
     for(var x=x0;x<=Math.max(x0,W*0.36-w)&&!best;x+=10) for(var y=bt;y>=Math.max(4,S.top+4);y-=8) if(!clash({left:x,top:y,right:x+w,bottom:y+h},L)){ best=[x,y]; break; }
+    if(lefty()){ var x1=Math.min(W,S.right)-6-w, c2=null; L=L.concat(rects('#lastHit')); for(var y2=bt;y2>=Math.max(4,S.top+4)&&!c2;y2-=8) for(var x2=x1;x2>=W*0.64;x2-=10) if(!clash({left:x2,top:y2,right:x2+w,bottom:y2+h},L)){ c2=[x2,y2]; break; } if(c2) best=c2; }
     if(!best) best=[Math.max(x0,W*0.36-w),bt]; el.style.right='auto'; el.style.bottom='auto'; el.style.left=Math.round((best[0]-S.left)/k)+'px'; el.style.top=Math.round((best[1]-S.top)/k)+'px';
     var n=el.getBoundingClientRect(); if(Math.abs(n.left-best[0])>1) el.style.left=(parseFloat(el.style.left)+(best[0]-n.left)/k)+'px'; if(Math.abs(n.top-best[1])>1) el.style.top=(parseFloat(el.style.top)+(best[1]-n.top)/k)+'px'; }
   function up(){ return el.style.display==='block'&&el.style.opacity!=='0'; }
+  window.__swBoxes={lefty:lefty,rects:rects,clash:clash};
   function off(){ el.style.opacity='0'; el.style.display='none'; upKey=null; }
   window.__ctAgain=function(){ if(upKey!==turn()||!el.firstChild) return off(); el.style.display='block'; el.style.opacity='1'; place(); };   /* phone-ui.js: back from the field screen */
   __every(function(){ try{ if(!up()) return; if(upKey!==turn()||document.querySelector('#teamPick.home')||!(window.__derbyOn||window.__bpOn||(window.__DB&&window.__DB.on))) return off();
-      if(!phone()||document.documentElement.classList.contains('phField')||(typeof S!=='undefined'&&(S.pitchInFlight||S.playing))||el.matches(':active')) return;
-      if(clash(el.getBoundingClientRect(),rects(saved()?KEYQ:ALLQ))) free(); }catch(e){} },500);
+      if((!phone()&&(!lefty()||saved()))||document.documentElement.classList.contains('phField')||(typeof S!=='undefined'&&(S.pitchInFlight||S.playing))||el.matches(':active')) return;
+      if(!phone()){ if(clash(el.getBoundingClientRect(),rects('#keyOv, #derbyHud, #nswBox'))) place(); return; }
+      if(clash(el.getBoundingClientRect(),rects(saved()?KEYQ:ALLQ+(lefty()?', #lastHit':'')))) free(); }catch(e){} },500);
   var el=document.createElement('div'); el.id='ctBox'; (document.getElementById('stage')||document.body).appendChild(el);
-  function place(){ if(phone()){ if(!saved()||clash(el.getBoundingClientRect(),rects(KEYQ))) free(); return; } if(saved()) return; try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
+  function place(){ if(phone()){ if(!saved()||clash(el.getBoundingClientRect(),rects(KEYQ))) free(); return; } if(saved()) return; if(lefty()&&right()) return; try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
     if(sg0&&window.__PURE&&__PURE.corner&&!document.documentElement.classList.contains('phoneUI')){ var pq=document.getElementById('pureBox'), z=__PURE.corner(), S1=sg0.getBoundingClientRect(), zt=pq&&pq.__onPad&&pq.offsetHeight?pq.getBoundingClientRect().top-8:z.y; el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(z.x-S1.left)+'px'; el.style.bottom=Math.round(S1.bottom-zt)+'px'; return; }   /* sides 12-22: above the Perfect Swing stats, lower left */
     if(sg0&&kk){ var kb=kk.getBoundingClientRect(), S0=sg0.getBoundingClientRect(); if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
     if(k){ var b=k.getBoundingClientRect(); if(b.width>0 && getComputedStyle(k).display!=='none' && b.left>R.left+R.width/2 && b.top<R.top+260) r=Math.max(14, vr-b.left+12); } el.style.right=(R.right-vr+r)+'px'; }catch(e){} }
@@ -148,7 +159,7 @@ try{
       el.style.bottom='auto'; el.style.top='70px'; el.style.zIndex='9050'; }catch(e){} }
   function show(p){ if(!window.__derbyOn && !window.__bpOn && !(window.__DB&&window.__DB.on)) return; place(); var a=Math.abs(Math.round(p.d)), on=a<=15, c=on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';
     el.innerHTML='<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
-    el.style.display='block'; requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()) setTimeout(place,60); }
+    el.style.display='block'; requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()||lefty()) setTimeout(place,60); }
   var missT=0;
   __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(typeof S!=='undefined' && S.pitchInFlight && typeof ball!=='undefined' && ball && !ball.done && performance.now()-M.t<4000) return;   /* wait until the missed pitch is over */
       missT=M.t; pend=null; show({d:M.d, lbl:'Swing and miss', wu:M.wu}); return; }   /* ctmiss 2026-12-17 */
