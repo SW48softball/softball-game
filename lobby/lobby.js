@@ -1864,7 +1864,7 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
   if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '50'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; return; } T.min = String(c[4] ? 50 : c[2]); H.min = String(c[4] ? 10 : c[3]);
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
-const BDEF = pk => /^(tgt|pif)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium */   /* same as the game's ballDefault */
+const BDEF = pk => /^(tgt|pif)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin|lv)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium; 12-23: Las Vegas = Classic-M */   /* same as the game's ballDefault */
 const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
 /* softballs 2026-12-23 (DW): "No more Launch 650's or Evil balls on softball fields." Same rule as the game's ballOK (index.html). ballOf = the ball an event really uses. */
 const BALLOK = (b, pk) => !(/^(b650|evil)$/.test(b || '') && (SOFTF(pk || '') || /^(llp|tgt)/.test(pk || '')));
@@ -4129,7 +4129,7 @@ const hrRowsAt = t => hrRowsN(hrRotN(t));
    elimination (60/40) and 10 or 12 pitches (50/50). Nothing is saved: the picks come from the day and the hour, so every lobby works out the same ones. The hour's
    on/off tick, hitters and other rules stay the moderators', and their own picks are kept for when the box is ticked again.
    Fields: one place per hour from a shuffled list (24 places, 23 hours), so no place comes up twice in a day; then one of its versions (day, night, real...). */
-const HR_UP = { weak: 'prom', prom: 'stadium', hardcore: 'stadium', stadium: 'b650' };   /* the next ball up, by COR */
+const HR_UP = { weak: 'prom', prom: 'stadium', stadium: 'hardcore', hardcore: 'evil', evil: 'b650' };   /* the next ball up in DW's order (12-23), best first: women's 11 inch, Launch 650, Evil, Hard Core, Stadium, Pro-M, Classic-M, 16 inch */
 const hrDayKey = t => hrET(t - 3600e3).key.slice(0, 8);   /* a day runs 1 AM to the next 12 AM */
 function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
 function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), a = Object.keys(hrPlaces()).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
