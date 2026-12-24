@@ -380,23 +380,23 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   voiceSync();
   const now = Date.now();
   /* DW 2026-12-16: waiting events with nobody on them (the host left) clutter the list: hide them after 3 minutes (the host and the owner still see them) */
-  const empty = (eid, e) => { const none = !ppl.some(([, p]) => p.ev === eid); if (!none) { delete emptySince[eid]; return false; }
+  const empty = (eid, e) => { if (schedOpen(e) && evNow() < +e.startAt + 900e3) return false; const none = !ppl.some(([, p]) => p.ev === eid); if (!none) { delete emptySince[eid]; return false; }
     if (e.status === 'open') return !e.hourly && now - (e.created || now) > (window.__lbEmptyOpen || 180e3);   /* hourly: players wait in the main lobby */
     if (e.status === 'running') { emptySince[eid] = emptySince[eid] || Date.now(); return Date.now() - emptySince[eid] > (window.__lbEmptyRun || 300e3); }   /* DW 12-17: everyone left a running event: hide it after 5 minutes with nobody on its page */
     return false; };
   if (amMod()) for (const [eid, e] of Object.entries(lobbyEvents)) if (e && (e.status === 'open' || e.status === 'running') && empty(eid, e)) closeEmpty(eid, e);
   let evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
-    .sort((a, b) => { const mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
+    .sort((a, b) => { const soon = e => schedOpen(e) && evNow() < +e.startAt ? 1 : e.status === 'done' ? 2 : 0, mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (soon(a[1]) - soon(b[1])) || (soon(a[1]) ? a[1].startAt - b[1].startAt : 0) || (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
   { let nd = 0; evs = evs.filter(([, e]) => e.status !== 'done' || ++nd <= EVDONE); }   /* evlight: the newest 20 finished events */
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   /* DW 2026-12-17: on phones the finished events fold into one link, so the chat and the people list aren't far down the page */
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
-    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.pure ? '⚡ PERFECT SWING · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ')   /* DW 12-21: a player never shows as having taken over */ +
+    '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.pure ? '⚡ PERFECT SWING · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') + (schedOpen(e) ? whenHtml(e) + ' · ' : '')   /* DW 12-21: a player never shows as having taken over */ +
     inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
-    '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : { open: 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
+    '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : { open: schedOpen(e) && evNow() < +e.startAt ? 'Scheduled' : 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
     (e.host === me.uid && e.status === 'open' && !e.hourly && !e.drafting ? '<button data-edit="' + eid + '" title="Change your event before it starts">✏ Edit</button>' : '') +
     ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : nDone ? '' : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')
@@ -450,7 +450,7 @@ function roundsSet(cs, pct) { $('cRounds').value = cutKey(pct) ? cutKey(pct) : S
 $('cRounds').onchange = () => cutsDraw();
 function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].map(x => Math.max(0, parseInt(x.value) || 0)); }
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
-function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
+function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
 /* top picks 2026-12-23 (DW): the Quick picks box over a hitter list: best home run hitters in the first row, all / Legends / clear in the second. One pick at a time: a tick picks only those hitters and clears the other boxes.
    Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
@@ -470,26 +470,95 @@ function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = documen
     put(b.checked ? TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3](all().filter(x => !x.disabled).map(x => x.value)) : []); };
   d.querySelector('[data-clear]').onclick = e => { e.preventDefault(); off(); put([]); };
   return off; }
-$('newEv').onclick = (clk) => {
+/* evwhen 2026-12-24 (player suggestion, DNGRZ): the maker can pick the day and time the event starts. events/<eid>.startAt = that time (ms). `created` is set to the same time (`made` = when it
+   was really made) and the event's id is built from it, so everything that goes by an event's age (the Events list, clean-up, the 9 PM winners) counts from the start, and the newest-events
+   query always holds the events still to come. There is no server: the maker's lobby, on any screen, starts it. If he isn't here it is closed 10 minutes after the start time (closeHostGone). */
+const WHEN_DAYS = 30, WHEN_MAX = 5, schedOpen = e => !!(e && !e.hourly && +e.startAt && e.status === 'open'), schedWait = e => schedOpen(e) && evNow() < +e.startAt + 600e3;   /* still to come, or the 10 minutes the maker has to show up */
+const whenTxt = t => { try { return new Date(+t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); } catch (e) { return ''; } };   /* in the viewer's own time zone */
+const whenLeft = t => { const m = Math.ceil((+t - evNow()) / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return m <= 0 ? 'any moment' : 'in ' + (d ? d + (d === 1 ? ' day' : ' days') + (h ? ' ' + h + ' h' : '') : h ? h + ' h ' + m % 60 + ' min' : m + ' min'); };
+const whenHtml = e => 'Starts ' + esc(whenTxt(e.startAt)) + ' (<span data-wht="' + (+e.startAt) + '" style="color:var(--gold)">' + whenLeft(e.startAt) + '</span>)';
+const whenId = t => { let x = +t, o = ''; for (let i = 0; i < 8; i++) { o = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'[x % 64] + o; x = Math.floor(x / 64); } return o + push(ref(db, 'events')).key.slice(8); };
+const dayVal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function whenFill(at) { const T = $('cWTime'); if (!T.options.length) for (let i = 0; i < 96; i++) { const h = Math.floor(i / 4); T.add(new Option((h % 12 || 12) + ':' + String(i % 4 * 15).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'), String(i * 15))); }
+  const now = new Date(evNow()), max = new Date(now); max.setDate(max.getDate() + WHEN_DAYS); $('cWDay').min = dayVal(now); $('cWDay').max = dayVal(max);
+  let d = at ? new Date(+at) : new Date(Math.ceil((+now + 30 * 60e3) / 900e3) * 900e3); const keep = LS('sbLobbyWhenT');
+  if (!at && keep && +keep >= 0 && +keep < 1440) { d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, +keep); if (d < +now + 5 * 60e3) d.setDate(d.getDate() + 1); }   /* the time of day picked last time, the next day it comes around */
+  $('cWhen').value = at ? '1' : '0'; $('cWDay').value = dayVal(d); T.value = String(d.getHours() * 60 + Math.floor(d.getMinutes() / 15) * 15); whenDraw(); }
+function whenVal() { if ($('cWhen').value !== '1') return 0; const m = /^(\d+)-(\d+)-(\d+)$/.exec($('cWDay').value); return m ? +new Date(+m[1], +m[2] - 1, +m[3], 0, +$('cWTime').value) : NaN; }
+function whenDraw() { const on = $('cWhen').value === '1', t = whenVal(); show('cWDayBox', on); show('cWTimeBox', on); show('cWhenNote', on); $('cWhenNote').innerHTML = on && t ? '<b style="color:var(--gold)">' + esc(whenTxt(t)) + '</b>: it starts by itself once 2 or more players are in. Everyone sees the time in their own time zone. <b>Be in the lobby then</b>: your lobby starts it, and if you aren\'t here within 10 minutes it is closed.' : '';
+  const a = $('cAuto'); a.options[0].text = on ? 'No limit' : 'Off (I click Start)'; a.closest('div').querySelector('label').textContent = on ? 'Most players' : 'Auto start at'; }   /* with a start time the number only limits how many can join */
+['cWhen', 'cWDay', 'cWTime'].forEach(i => $(i).addEventListener('change', whenDraw));
+const whenErr = t => Number.isNaN(t) ? 'Pick the day the event starts.' : t && t < evNow() + 60e3 ? 'That start time has passed. Pick a later one.' : t > evNow() + (WHEN_DAYS + 1) * 864e5 ? 'Pick a day in the next ' + WHEN_DAYS + ' days.' : '';
+const WHEN = { busy: {}, said: {}, full: 0 };
+setInterval(() => { try { document.querySelectorAll('[data-wht]').forEach(el => { const t = whenLeft(+el.dataset.wht); if (el.textContent !== t) el.textContent = t; }); } catch (e) { } }, 5000);
+setInterval(async () => { if (BG || !me || !me.uid) return;
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || e.hourly || !+e.startAt || e.host !== me.uid || WHEN.busy[eid]) continue; const run = e.status === 'running' || e.status === 'done';
+    if (run ? !(+e.created > evNow() + 60e3) : e.status !== 'open') continue; WHEN.busy[eid] = 1;
+    try {
+      if (run) { await update(ref(db, 'events/' + eid), { created: serverTimestamp() }); continue; }   /* started early by hand: its age counts from now */
+      const here = cur && cur.eid === eid && cur.data;
+      if (evNow() < +e.startAt) { if (here && Date.now() - WHEN.full > 60e3 && Object.keys(cur.data.players || {}).length >= maxUsers(cur.data.config || {})) { WHEN.full = Date.now(); await dropGone(); } continue; }   /* full early: players who closed the page give their spot back */
+      if (!here) { if ((playing && !playing.practice) || (cur && cur.ev && cur.ev.status === 'running')) continue;   /* busy in another event: this one starts when he is out of it */
+        if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
+      const d = cur.data; if (((d.state || {}).round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) continue;
+      if (await dropGone()) continue;
+      const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled), n = Object.keys(d.players || {}).length;
+      if (b && n >= 2 && !$('mCreate').classList.contains('hide') && editEid === eid) show('mCreate', false);
+      if (b && n >= 2) { if (!WHEN.said[eid]) { WHEN.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '⏰ It\'s time: ' + n + ' players are in, the event starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
+    } catch (x) { console.warn('scheduled start', eid, x && x.message); } finally { setTimeout(() => { delete WHEN.busy[eid]; }, 4000); } } }, 2000);
+/* evkeep 2026-12-24 (player suggestion, DNGRZ): Create an event opens with everything from your last event. The keys below are the form exactly as it was filled in (not the event's
+   own setup, where a field or a turn type switches off choices such as the Champ bonus points or Moneyball). They are saved when you create an event and when you edit your own, on this
+   computer and in users/<uid>/timing/evSet, so another computer or phone has them too. Anyone signed in can read that, so the password is never saved. */
+const EVK = ['sbLobbySetup2', 'sbLobbyFmt3', 'sbLobbyPlay', 'sbLobbyHitPick', 'sbLobbyMac', 'sbLobbyMacBy', 'sbLobbyCutPct', 'sbLobbyCuts', 'sbLobbyPitches', 'sbLobbySize', 'sbLobbyPer', 'sbLobbyAuto', 'sbLobbyWhenT', 'sbLobbyEvName', 'sbLobbyLg', 'sbLobbyHitAll'], EVH = 'sbLobbyHitters';
+const evJ = (k, d) => { try { return JSON.parse(LS(k) || 'null') || d; } catch (e) { return d; } };
+/* 'all' = every hitter who could be picked was ticked, 'noleg' = all but the Legends: hitters added to the game later are ticked too */
+function evHitAll() { const can = [...document.querySelectorAll('.cH')].filter(x => !x.disabled), off = can.filter(x => !x.checked).map(x => x.value), leg = can.filter(x => LEGENDS().includes(x.value)).length; return !can.length ? '' : !off.length ? 'all' : off.length === leg && off.every(n => LEGENDS().includes(n)) ? 'noleg' : ''; }
+function evHitters() { const all = LS('sbLobbyHitAll'), l = evJ(EVH, []); document.querySelectorAll('.cH').forEach(x => x.checked = all === 'all' || (all === 'noleg' ? !LEGENDS().includes(x.value) : l.includes(x.value))); }
+function evSave(o) { o = o || {}; const old = evJ('sbLobbySetup2', {}), v = id => $(id).value, c = id => $(id).checked, tv = v('cTurn'), mine = v('cHitPick') === 'mine';
+  const su = { park: OFFP(v('cPark')) ? 'cs3' : v('cPark'), ball: v('cBall'), pitcher: v('cPitcher'), money: c('cMoney'), strikes: c('cStrikes'), extra: c('cExtra'), bonus: c('cBonus'), same: c('cSame'), ann: 'brodie', music: v('cMusic') === '1', crowd: v('cCrowd') !== '0', wind: o.rand ? 'rand' : v('cWind'), dir: v('cDir'), mph: +v('cMph'), chg: +v('cChg'), date: v('cDate'), temp: +v('cTemp'), hum: +v('cHum') };
+  if (/^o/.test(tv)) su.outs = +tv.slice(1); if (/^t/.test(tv)) su.timed = tCap(tv.slice(1)); if (v('cCls')) su.cls = v('cCls');
+  /* the edit form is filled from the event, where choices that don't fit its field or turn are off: keep the ones from before */
+  if (o.edit) { if (old.bonus != null && (!/^cs/.test(su.park) || su.timed || v('cFmt') === 'dist')) su.bonus = old.bonus; if (old.money != null && (su.outs || su.timed || v('cFmt') === 'dist')) { su.money = old.money; su.extra = !!old.extra; } }
+  const hs = [...document.querySelectorAll('.cH:checked')].map(x => x.value), nm = v('cName').trim(), put = (k, x) => LS(k, x);
+  put('sbLobbySetup2', JSON.stringify(su)); put('sbLobbyFmt3', v('cFmt')); put('sbLobbyPlay', c('cPlay') ? '1' : '0'); if (!mine) put('sbLobbyHitPick', v('cHitPick')); put('sbLobbyMac', c('cMac') ? '1' : '0'); put('sbLobbyMacBy', v('cMacBy'));
+  put('sbLobbyCutPct', isPct() ? v('cRounds') : '0'); if (!isPct()) put('sbLobbyCuts', JSON.stringify(cutsVal())); put('sbLobbyPitches', v('cPitches')); put('sbLobbySize', v('cSize')); put('sbLobbyPer', v('cPer')); put('sbLobbyAuto', v('cAuto')); if (v('cWhen') === '1') put('sbLobbyWhenT', v('cWTime'));
+  put('sbLobbyEvName', nm && nm !== me.name + "'s Derby" ? nm.slice(0, 40) : null); if (o.lg != null) put('sbLobbyLg', o.lg);
+  if (hs.length) { put('sbLobbyHitAll', evHitAll()); put(EVH, JSON.stringify(hs)); }
+  const at = evNow(), k = {}; EVK.forEach(x => { const y = LS(x); if (y) k[x] = y; }); if (!k.sbLobbyHitAll) k[EVH] = LS(EVH);
+  put('sbLobbySetU', me.uid); put('sbLobbySetAt', String(at)); set(ref(db, 'users/' + me.uid + '/timing/evSet'), JSON.stringify({ at, k })).catch(e => console.warn('event settings save', e)); }
+/* before the form opens: the account's settings when they are newer than this computer's, or when someone else used this computer last */
+async function evPull() { if (!me || !me.uid) return; try { const u = me.uid, other = LS('sbLobbySetU') && LS('sbLobbySetU') !== u;
+  const j = await Promise.race([get(ref(db, 'users/' + u + '/timing/evSet')).then(s => s.val() || ''), new Promise(r => setTimeout(() => r(null), 2000))]);
+  let r = null; try { r = JSON.parse(j || 'null'); } catch (e) { }
+  if (r && r.k && (other || +r.at > (+LS('sbLobbySetAt') || 0))) { EVK.concat(EVH).forEach(x => LS(x, typeof r.k[x] === 'string' ? r.k[x] : null)); const a = r.k.sbLobbyHitAll; if (a) LS(EVH, JSON.stringify([...new Set(TEAMS.flatMap(t => t[1]))].filter(n => !PRAC_ONLY.has(n) && (a === 'all' || !LEGENDS().includes(n))))); LS('sbLobbySetAt', String(r.at)); LS('sbLobbySetU', u); }
+  else if (other) { EVK.concat(EVH, 'sbLobbySetAt').forEach(x => LS(x, null)); LS('sbLobbySetU', u); }
+} catch (e) { console.warn('event settings', e); } }
+/* the line at the top of the form. The button fills in the standard settings and keeps the hitter list; what was saved stays saved until an event is made */
+function evNote(on) { let n = $('cKept'); if (!n) { n = document.createElement('div'); n.id = 'cKept'; n.style.cssText = 'display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:6px 0 8px;font-size:14px;color:#6dff8a'; n.innerHTML = '<span>✓ Filled in with the settings from your last event.</span><button type="button" id="cStd" style="padding:3px 10px;font-size:13px" title="Put every setting back to the standard one. Your hitter list stays.">Use standard settings</button>'; $('cLgRow').before(n);
+    $('cStd').onclick = () => { const b = EVK.filter(x => x !== 'sbLobbyHitAll').map(x => [x, LS(x)]); b.forEach(x => LS(x[0], null)); lgWant = '-'; try { $('newEv').onclick({}); } finally { b.forEach(x => LS(x[0], x[1])); } evNote(false); }; }
+  n.style.display = on ? 'flex' : 'none'; }
+$('newEv').onclick = async (clk) => {
   if (clk && NOCREATE[me.uid]) { toast('A moderator has turned off event making for your account.'); return; }   /* DW 12-18 safeguard */
   if (clk && !amOwner) { const m = myLiveEvent(); if (m) { const [eid, e] = m;
     $('haveTxt').textContent = '"' + (e.name || 'Your event') + '" is still ' + (e.status === 'running' ? 'running' : 'open') + '. Finish or close it before making another one.';
     $('haveGo').onclick = () => { show('mHave', false); tryJoin(eid); };
-    $('haveDel').onclick = async () => { show('mHave', false); await deleteEvent(eid, e.name); if (!lobbyEvents[eid] || !myLiveEvent()) $('newEv').onclick({}); };
+    $('haveDel').onclick = async () => { show('mHave', false); await deleteEvent(eid, e.name); await evPull(); if (!lobbyEvents[eid] || !myLiveEvent()) $('newEv').onclick({}); };
     show('haveDel', e.status !== 'running'); show('mHave'); return; } }
+  if (clk && clk.type) await evPull();   /* only a real click waits: the edit and hourly forms below are filled in right after this call */
   hrSlotUI(false); lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create'; $('cGoTop').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
-  let saved = null; try { saved = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
+  evNote(!!clk && !!LS('sbLobbySetup2'));
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
     ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => { if (!x.disabled) x.checked = on; }); });
   /* DW 2026-12-09: remember the hitters picked last time */
-  if (saved && saved.length) document.querySelectorAll('.cH').forEach(x => x.checked = saved.includes(x.value)); poSync();
+  evHitters(); poSync();
   { const off = topPicks('cTop', 'cH', $('cTeams'), () => { try { poSync(); } catch (er) { } }); $('cTeams').onchange = off; $('cTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; if ($('cPickAll')) $('cPickAll').parentNode.style.display = 'none';   /* the old row of buttons, now in the box */ ['cCls', 'cLg'].forEach(i => $(i) && $(i).addEventListener('change', off)); }
-  $('cName').value = me.name + "'s Derby";
+  $('cName').value = LS('sbLobbyEvName') || me.name + "'s Derby";
+  whenFill(); ['cWhen', 'cWDay', 'cWTime'].forEach(i => { $(i).disabled = false; });
   fillSetup(); $('cPw').value = ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none'; $('cPwOn').onchange = () => { const on = $('cPwOn').value === '1'; $('cPwRow').style.display = on ? '' : 'none'; if (on) $('cPw').focus(); }; $('cErr').textContent = '';
   $('cFmt').value = LS('sbLobbyFmt3') || 'single';   /* DW 2026-12-11: Round by Round Knockout is the default (new key, so everyone starts there once) */ $('cPer').value = LS('sbLobbyPer') || '1'; $('cMacBy').value = LS('sbLobbyMacBy') || 'host';
-  $('cSize').value = LS('sbLobbySize') || '8'; $('cAuto').value = '0';
+  $('cSize').value = LS('sbLobbySize') || '8'; $('cAuto').value = LS('sbLobbyAuto') || '0'; if (!$('cAuto').value) $('cAuto').value = '0';
   let fmtPrev = 'rounds'; $('cFmt').onchange = () => { const raw = $('cFmt').value;
     if (raw === 'o10' && $('cTurn')) { $('cTurn').value = 'o10'; $('cTurn').onchange && $('cTurn').onchange(); }
     if (raw === 'timed' && $('cTurn') && !/^t/.test($('cTurn').value)) { $('cTurn').value = 't180'; $('cTurn').onchange && $('cTurn').onchange(); }
@@ -498,7 +567,7 @@ $('newEv').onclick = (clk) => {
     fmtPrev = raw; const f = fmtV(); show('cCutRow', f === 'rounds' && raw !== 'dist'); if ($('hrCutNote')) show('hrCutNote', f === 'rounds' && raw !== 'dist'); $('cSizeRow').style.display = f === 'compass' ? '' : 'none'; $('cFmtNote').textContent = FMT_NOTE[raw] || FMT_NOTE[f] || ''; }; $('cMac').onchange = () => show('cMacRow', $('cMac').checked);
   $('cPlay').checked = LS('sbLobbyPlay') !== '0'; $('cHitPick').value = hpVal(LS('sbLobbyHitPick')); pureForm(); $('cMac').checked = LS('sbLobbyMac') === '1'; { const c2 = LS('sbLobbyCut2'), cf = LS('sbLobbyCutF'); if (c2) $('cCut2').value = c2; if (cf) $('cCutF').value = cf; } { let cs = null; try { cs = JSON.parse(LS('sbLobbyCuts') || 'null'); } catch (e) { } if (!Array.isArray(cs)) { const c2 = parseInt(LS('sbLobbyCut2')) || 4, cf = parseInt(LS('sbLobbyCutF')) || 2; cs = [c2, cf]; } roundsSet(cs, LS('sbLobbyCutPct')); }
   $('cFmt').onchange(); $('cMac').onchange();
-  $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = me.name + (k === 'bp' ? "'s Batting Practice" : k === 'psb' ? "'s Pitching Sandbox" : "'s Derby"); }; $('cKind').onchange();
+  $('cKind').value = 'derby'; $('cKind').onchange = () => { const k = $('cKind').value; $('mCreate').classList.toggle('kPr', k !== 'derby'); $('cName').value = k === 'derby' ? LS('sbLobbyEvName') || me.name + "'s Derby" : me.name + (k === 'bp' ? "'s Batting Practice" : "'s Pitching Sandbox"); }; $('cKind').onchange();
   show('mCreate');
 };
 $('cCancel').onclick = () => show('mCreate', false);
@@ -513,7 +582,6 @@ $('cGo').onclick = async () => {
   if (nsOn()) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0 });   /* newswing: no wind for now */
   windRandom(setup);
   const mine = $('cHitPick').value === 'mine' && pureOK();
-  LS('sbLobbySetup2', JSON.stringify(setup));
   if (mine) pureSetup(setup);
   const cuts = DST ? [] : cutsVal(), cut2 = cuts[0] || 0, cutF = cuts.length > 1 ? cuts[cuts.length - 1] : 0;
   if (!name) { $('cErr').textContent = 'Give the event a name.'; return; }
@@ -523,9 +591,10 @@ $('cGo').onclick = async () => {
   if (editEid) return saveEdit(name, pw, hitters, pitches, setup, cut2, cutF);
   if ($('cPwOn').value === '1' && !pw.trim()) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
+  const when = whenVal(), wErr = whenErr(when); if (wErr) { $('cErr').textContent = wErr; return; }
+  if (when && !amOwner && Object.values(lobbyEvents || {}).filter(e => schedOpen(e) && e.host === me.uid && +e.startAt > evNow()).length >= WHEN_MAX) { $('cErr').textContent = 'You already have ' + WHEN_MAX + ' events waiting for their start time.'; return; }
   const lgVal = $('cLg').value, isPrac = lgVal === 'practice', isOff = lgVal === 'official' && amOwner, lgPick = (isPrac || lgVal === 'official') ? '' : lgVal, lgNew = $('cLgName').value.trim();
   if (lgPick === 'new' && lgNew.length < 2) { $('cErr').textContent = 'Name your league (2 letters or more).'; return; }
-  LS('sbLobbyHitters', JSON.stringify(hitters)); LS('sbLobbyFmt3', $('cFmt').value); LS('sbLobbyPlay', $('cPlay').checked ? '1' : '0'); if (!mine) LS('sbLobbyHitPick', $('cHitPick').value); LS('sbLobbyMac', $('cMac').checked ? '1' : '0'); LS('sbLobbyCutPct', isPct() ? $('cRounds').value : '0'); if (!isPct()) LS('sbLobbyCuts', JSON.stringify(cuts)); LS('sbLobbyPitches', $('cPitches').value); LS('sbLobbySize', $('cSize').value); LS('sbLobbyPer', $('cPer').value); LS('sbLobbyMacBy', $('cMacBy').value);
   $('cGo').disabled = true;
   try {
     let league = null, leagueName = null;   /* DW 2026-12-10: single event or league */
@@ -533,9 +602,9 @@ $('cGo').onclick = async () => {
       await set(ref(db, 'leagues/' + league), { name: leagueName, owner: me.uid, ownerName: me.name, created: serverTimestamp(), kind: 'derby' });
       await set(ref(db, 'userLeagues/' + me.uid + '/' + league), { name: leagueName, own: true }); }
     else if (lgPick) { league = lgPick; leagueName = (myLeagues[lgPick] || {}).name || ''; }
-    LS('sbLobbyLg', isPrac ? 'practice' : isOff ? 'official' : (league || ''));
-    const eid = push(ref(db, 'events')).key, hasPw = !!pw.trim();
-    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: serverTimestamp(), status: 'open', kind, ...(mine ? { pure: true } : {}), ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
+    evSave({ lg: isPrac ? 'practice' : isOff ? 'official' : (league || '') });
+    const eid = when ? whenId(when) : push(ref(db, 'events')).key, hasPw = !!pw.trim();
+    await set(ref(db, 'events/' + eid), { name: name.slice(0, 40), host: me.uid, by: me.uid, hostName: me.name, hasPw, created: when || serverTimestamp(), ...(when ? { startAt: when, made: serverTimestamp() } : {}), status: 'open', kind, ...(mine ? { pure: true } : {}), ...(isOff ? { official: true } : {}), ...(isPrac ? { pracEv: true } : {}) });   /* by = the maker, never changes (takeovers change host) */
     evMineAdd(eid);
     if (hasPw) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     await set(ref(db, 'eventData/' + eid + '/config'), { kind, hitters, per: mine ? 1 : Math.max(1, parseInt($('cPer').value) || 1), pitches, cut2, cutF, cuts, cutPct: !DST && fmtV() === 'rounds' && isPct() ? cutVal($('cRounds').value) : null, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, macBy: $('cMacBy').value, hostPlays: $('cPlay').checked, mac: $('cMac').checked && !DST && !mine, setup, league, leagueName, pracEv: isPrac, hitPick: $('cHitPick').value });
@@ -657,7 +726,7 @@ function rulesHtml(cfg, ev, sos) {
   if ((cfg.setup || {}).dist) { const L = '<b class="fmtP">10 Pitch Total Distance: one round, most total home run feet wins</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off';
     return setupText(cfg.setup, L, T, null, pickLine(cfg)) + ['10 pitches a hitter. Only home runs count: the distances of all his home runs are added up. The board shows HR, total feet and average home run feet',
       'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-      isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
+      isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the farthest hit on that swing wins, homer or not (where it lands, not the roll)' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL, turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), pickLine(cfg)) + [(cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
@@ -669,7 +738,7 @@ function rulesHtml(cfg, ev, sos) {
     'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, (cfg.autoN | 0) > 0 ? 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -681,7 +750,7 @@ function drawEvent0() {
   { let eb = $('ehBox'); const tb = $('board').closest('table'); if (!eb && tb) { eb = document.createElement('div'); eb.id = 'ehBox'; eb.style.cssText = 'margin:8px 0;color:#ffb4a8;font-weight:600'; tb.after(eb); } if (eb) { const h = ehLines(d, st); if (eb.innerHTML !== h) eb.innerHTML = h; } }   /* earlyhit */
   const r = st.round ?? -1;
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
-  $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? 'Waiting to start · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
+  $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
@@ -863,12 +932,12 @@ async function hbTick() { if (!me || !me.uid) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
-  if (ev.status === 'open') { if (!ev.hourly) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
+  if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
 setInterval(hbTick, 5000);   /* fix 12-18 (DW waited on a tie while the host was gone): check every 5 s, so a gone host is replaced 45-50 s after his last beat, not up to 60 s */
 /* DW 2026-12-16: "If creator disconnects then close the event and tell everyone why." (before it starts; a running event is taken over instead) */
 async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
-  const why = hn + ' (who made this event) left before starting it, so the event was closed.';
+  const why = hn + ((cur.ev || {}).startAt ? ' (who made this event) wasn\'t here at the start time, so the event was closed.' : ' (who made this event) left before starting it, so the event was closed.');
   try { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: why });
     await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + why + ' Make a new event or join another one.', at: serverTimestamp() }).catch(() => { });
   } catch (e) { console.warn('close event', e && e.message); } }
@@ -1971,6 +2040,7 @@ function fillSetup() {
   $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
   put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
+  $('cTemp').min = '50'; $('cHum').min = '10';   /* the limits of the field shown before; wxPark below sets this field's */
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
   $('cMph').oninput(); $('cChg').oninput(); $('cTemp').oninput(); $('cHum').oninput(); $('cWind').onchange(); $('cPark').onchange(); try { fieldStrip('cPark'); } catch (e) { } try { wxPark(sv.temp == null); } catch (e) { }
 }
@@ -2056,6 +2126,7 @@ async function lgFill() {
     '<option value="official"' + (amOwner ? '' : ' disabled style="color:#777"') + '>DW\'s Official Home Run Derby (counts for your Official HR Derby Rating)' + (amOwner ? '' : ' (admins only)') + '</option>' + own.map(([k, v]) => '<option value="' + esc(k) + '">League: ' + esc(v.name || '') + '</option>').join('') + '<option value="new">＋ New league…</option>';
   const last = lgWant || LS('sbLobbyLg'); lgWant = null; sel.value = last === 'practice' ? 'practice' : (last === 'official' && amOwner) ? 'official' : last && L[last] && L[last].own ? last : '';
   sel.onchange = () => { try { poSync(); } catch (e) { } $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); }; sel.onchange();
+  if (sel.value === 'practice' && !editEid && hrSlotId == null) { const all = LS('sbLobbyHitAll'), l = evJ(EVH, []); document.querySelectorAll('.cH').forEach(x => { if (PRAC_ONLY.has(x.value) && !x.disabled && (all || l.includes(x.value))) x.checked = true; }); }   /* evkeep: hitters only practice events may use were cleared before the kind of event was known */
 }
 /* final places for any event type: bracket places, else by the last round each hitter reached */
 /* DW 2026-12-16: Export results after an event (CSV for a spreadsheet) */
@@ -2143,7 +2214,7 @@ async function lgTools(lid, lg, R) {
   $('mLgB').prepend(box);
   box.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { show('mLg', false); tryJoin(b.dataset.lo); });
   box.querySelectorAll('[data-le]').forEach(b => b.onclick = () => { show('mLg', false); editFrom(b.dataset.le); });
-  $('lgNewEv').onclick = () => { show('mLg', false); lgWant = lid; $('newEv').onclick({}); if ($('mCreate').classList.contains('hide')) lgWant = null; };
+  $('lgNewEv').onclick = async () => { show('mLg', false); await evPull(); lgWant = lid; $('newEv').onclick({}); if ($('mCreate').classList.contains('hide')) lgWant = null; };
   $('lgDel').onclick = async () => { const n = Object.keys(R).length;
     if (!confirm('Delete the league "' + (lg.name || '') + '"? ' + (n ? 'Its standings from ' + n + ' finished event' + (n === 1 ? '' : 's') + ' are erased for everyone. ' : '') + 'This cannot be undone. Player ratings do not change.')) return;
     $('lgDel').disabled = true; try { await lgDelete(lid, R); toast('League deleted.'); if ($('mLgB').dataset.l === lid && !$('mLg').classList.contains('hide')) lgOpen(null); } catch (e) { $('lgErr').textContent = 'Could not delete it: ' + e.message; $('lgDel').disabled = false; } };
@@ -2524,7 +2595,7 @@ function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T 
 function shareTimes(cut) { const out = [], now = Date.now(); for (let T = (Math.floor(cut / 3600e3) + 1) * 3600e3; T <= now; T += 3600e3) { const h = hrET(T).h; if (h === 11 || h === 20) out.push({ at: T, name: 'share', html: shareLine() }); } return out; }
 function shareLine() { const n = SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') : '6,500+';
   return chatLine({ n: 'DW', t: '📣 We are at ' + n + ' registered users. Please share with your teams, friends, family, and social media. First time you register always type the url into the browser (Edge browser). Edge browser works best. If on iPhone or smartphone type the url into the browser and save to home screen to see full screen.' }).replace('<div>', '<div class="shareRem">'); }
-function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && Date.now() - (e.created || 0) < 6 * 3600e3);
   return '<div class="offRem">🏆 <b>Reminder:</b> the OFFICIAL DW Derby is every night at <b>9 PM Eastern</b>. ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
@@ -2549,7 +2620,7 @@ async function editFrom(eid) { await tryJoin(eid);
 function openEdit() {
   const d = cur.data || {}, cfg = d.config || {}, ev = cur.ev || {};
   $('newEv').onclick(); $('cLgRow').style.display = 'none'; editEid = cur.eid; $('cTitle').textContent = 'Edit the event'; $('cGo').textContent = 'Save changes'; $('cGoTop').textContent = 'Save changes';
-  $('cName').value = ev.name || '';
+  $('cName').value = ev.name || ''; whenFill(+ev.startAt || 0); if (ev.official) ['cWhen', 'cWDay', 'cWTime'].forEach(i => { $(i).disabled = true; });   /* the 9 PM winners go by the event's id, which is made from the start time */
   document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   put('cFmt', (cfg.setup || {}).dist ? 'dist' : cfg.fmt); put('cSize', cfg.size || 8); put('cAuto', String(cfg.autoN | 0)); $('cFmt').onchange(); put('cPer', cfg.per); put('cPitches', cfg.pitches); put('cMacBy', cfg.macBy);
@@ -2571,13 +2642,14 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   if (wantPw && !pw.trim() && !ev.hasPw) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (((d.state || {}).round ?? -1) >= 0 || (ev.status && ev.status !== 'open')) { $('cErr').textContent = 'The event has started, so it can no longer be changed.'; return; }
+  const when = ev.official ? +ev.startAt || 0 : whenVal(), moved = when !== (+ev.startAt || 0), wErr = moved ? whenErr(when) : ''; if (wErr) { $('cErr').textContent = wErr; return; }
   $('cGo').disabled = true;
   try {
     if (editFree) { const [a, dr] = await Promise.all(['assign', 'draft'].map(k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val())));
       if (!canEditAll({ assign: a, draft: dr })) { cur.data = { ...cur.data, assign: a, draft: dr }; openEdit(); $('cErr').textContent = 'The hitters were just picked, so the wind and the rules are locked now. Nothing was saved. Check the form and save again.'; $('cGo').disabled = false; return; } }
     if (wantPw && pw.trim()) await set(ref(db, 'eventSecrets/' + eid + '/hash'), await pwHash(eid, pw));
     if (!wantPw && ev.hasPw) await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { });
-    await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw });
+    await update(ref(db, 'events/' + eid), { name: name.slice(0, 40), hasPw: wantPw, ...(moved ? { startAt: when || null, created: when || serverTimestamp(), ...(ev.made ? {} : { made: ev.created || null }) } : {}) });
     const old = d.config || {}, os = old.setup || {}, ns = setup || {}, DST = $('cFmt').value === 'dist';   /* distchal: switching to or from Total Distance before the start */
     const dx = DST ? { dist: 1, outs: null, timed: null, money: false, extra: false, bonus: false } : { dist: null };
     let su = { ...os, ann: ns.ann, music: ns.music, crowd: ns.crowd, ...dx };
@@ -2587,9 +2659,9 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     await set(ref(db, 'eventData/' + eid + '/config'), nc);
     if (isAny(nc) && !isAny(old)) for (const k of ['assign', 'draft', 'scores/draft']) await remove(ref(db, 'eventData/' + eid + '/' + k));   /* changed to everyone picks: hitters already handed out are taken back so players can pick (and join) */
     if (!!su.pure !== !!ev.pure) await update(ref(db, 'events/' + eid), { pure: su.pure ? true : null }).catch(() => { });
-    if (Object.keys(d.realPlayers || d.players || {}).some(u => u !== me.uid)) { let df = []; try { df = editDiff(old, nc, ev); } catch (e) { console.warn('edit diff', e); }
+    if (Object.keys(d.realPlayers || d.players || {}).some(u => u !== me.uid)) { let df = []; try { df = editDiff(old, nc, ev); } catch (e) { console.warn('edit diff', e); } if (moved) df.unshift(when ? 'It starts at the time picked by the host (see Event settings)' : 'No start time now: the host starts it');
       if (df.length) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: 'The host changed the event. ' + df.join(' · '), at: serverTimestamp() }).catch(() => { }); }
-    LS('sbLobbyHitters', JSON.stringify(hitters));
+    if (!su.pure && (ev.by || ev.host) === me.uid && !ev.hourly) evSave({ edit: 1, rand: !!su.rand });   /* evkeep: your own event only, not one you took over */
     show('mCreate', false); editEid = null;
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
   $('cGo').disabled = false;
@@ -3383,7 +3455,7 @@ function promoEditOpen() { const el = $('offPromo'); if (!el || !amMod()) return
   $('prDef').onclick = e => { e.stopPropagation(); $('prT1').value = PROMO_D1; $('prT2').value = PROMO_D2; };
   $('prSave').onclick = async e => { e.stopPropagation(); const t1 = $('prT1').value.trim().slice(0, 200), t2 = $('prT2').value.trim().slice(0, 200);
     try { await set(ref(db, 'siteConfig/promo'), { t1: t1 || PROMO_D1, t2, by: me.name, at: serverTimestamp() }); done(); } catch (x) { $('prSave').textContent = 'Could not save (rules not published?)'; } }; }
-function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && !e.hourly && e.status !== 'done' && Date.now() - (e.created || 0) < 6 * 3600e3);
+function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
   el.innerHTML = live ? '🏆 <b>Tonight\'s Official Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
     '<div style="font-size:17px">🏆 <b>' + promoMd((PROMO && PROMO.t1) || PROMO_D1) + '</b></div>' + ((PROMO ? PROMO.t2 : PROMO_D2) ? '<div style="margin-top:4px">' + promoMd(PROMO ? PROMO.t2 : PROMO_D2) + '</div>' : '') + '<div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
@@ -3729,7 +3801,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 515, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 516, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4311,7 +4383,7 @@ function provWins(cp, curWave, hitting) { if (!hitting || curWave == null || cur
    Players who left the event page are taken out first (dropGone), so a gone player never holds a spot. */
 let autoStartBusy = false, autoStartSaid = '', autoReadyAt = 0, autoReadyKey = '';
 setInterval(async () => { try { if (autoStartBusy || !cur || !cur.ev || !cur.data || cur.ev.status !== 'open' || cur.ev.host !== me.uid) return;
-  const d = cur.data, cfg = d.config || {}, N = cfg.autoN | 0, st = d.state || {}; if (N <= 0 || (st.round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) return;
+  const d = cur.data, cfg = d.config || {}, N = cfg.autoN | 0, st = d.state || {}; if (N <= 0 || schedOpen(cur.ev) || (st.round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) return;
   const us = Object.keys(d.players || {}); if (us.length < N) { autoReadyAt = 0; return; }
   autoStartBusy = true;
   if (us.some(u => goneU(u) && !(lobbyPeople || {})[own(u)])) { autoReadyAt = 0; await dropGone(); autoStartBusy = false; return; }   /* someone is offline: wait; dropGone frees the spot once he is gone 45 s (DW 12-20: a reload is not leaving) */
@@ -4499,10 +4571,10 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
 }
 /* a slot is edited in the normal Create-an-event window (same fields), saved into the hourly list instead of making an event */
 let hrSlotId = null, hrSlotW = null;
-const HR_HIDE = ['cLgRow', 'cPwOn', 'cAuto', 'cPlay', 'cMac'];
+const HR_HIDE = ['cLgRow', 'cWhenRow', 'cPwOn', 'cAuto', 'cPlay', 'cMac'];
 function hrSlotUI(on) { $('mCreate').classList.toggle('hrSlot', !!on);   /* DW 12-20: the round count and cut boxes are not used by hourly derbies (they halve to a final 4), so hide them */
   if (!document.getElementById('hrSlotCss')) { const cs = document.createElement('style'); cs.id = 'hrSlotCss'; cs.textContent = '#mCreate.hrSlot #cCutRow{display:none!important}#mCreate:not(.hrSlot) #hrCutNote{display:none}'; document.head.appendChild(cs); }
-  if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.innerHTML = '<label for="hrCutSel">Round by Round cuts (set by how many join)</label><select id="hrCutSel">' + Object.keys(CUTS).map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '' + ['half', 'pct'].map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '</select>'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = id === 'cLgRow' ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
+  if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.innerHTML = '<label for="hrCutSel">Round by Round cuts (set by how many join)</label><select id="hrCutSel">' + Object.keys(CUTS).map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '' + ['half', 'pct'].map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '</select>'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = /Row$/.test(id) ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
   if ($('cMacRow')) $('cMacRow').classList.add('hide'); if (!on) { hrSlotId = null; $('cName').maxLength = 40; } }
 function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourly', false);
   $('newEv').onclick(); hrSlotUI(true); hrSlotId = i; hrSlotW = W; $('cName').maxLength = 30;
