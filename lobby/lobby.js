@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=503';
+import { OPTS } from './options.js?v=504';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { BATS, HR_RANK } from './bats.js?v=15';
@@ -3256,14 +3256,26 @@ function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDa
 /* DW 2026-12-21 (DNGRZ's suggestions): 20+ events for Win % and 100+ home runs for Average distance. Official has far fewer events (nobody had 20 yet), so its Win % stays at 5 for now. */
 const WP_MIN = { derby: 20, off: 5 }, WP_NOTE = K => '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, ' + WP_MIN[K] + ' or more events.</div>';
 const AVG_MIN = 100, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Average home run distance, ' + AVG_MIN + ' or more home runs.</div>';
+/* DW 2026-12-24: "In the leaders also show the 8 qualifiers and how many were in their tournament." Only the nightly 9 PM Official derby qualifies: official, not an hourly one
+   (ids H...), and made between 8 and 10 PM Eastern (same rule as the '9 PM Official Winners' sheet tab; DW 12-20: a late-night Official does not qualify). R = the official results. */
+async function qualHtml(R) {
+  const NM = {}, made = id => { let t = 0; for (const c of id.slice(0, 8)) t = t * 64 + '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'.indexOf(c); return t; };   /* an event's id holds the time it was made */
+  const L = Object.entries(R).filter(([id, r]) => r && r.official && r.champ && r.champ.u && !/^H/.test(id));
+  const Q = L.filter(([id]) => [20, 21].includes(ET(made(id)).getHours())).sort((a, b) => made(a[0]) - made(b[0]));
+  await Promise.all(Q.map(async ([, r]) => { try { NM[r.champ.u] = (await get(ref(db, 'users/' + r.champ.u + '/name'))).val(); } catch (e) { } }));   /* today's username, if it was changed */
+  return '<div id="ldQ"><h3 class="cond" style="margin-top:12px;font-size:22px;color:var(--gold)">🎟 Championship qualifiers (' + Q.length + ')</h3><div class="muted" style="margin-bottom:4px">Win the 9 PM Eastern Official derby and you are in the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
+    (Q.length ? '<table><thead><tr><th></th><th>Winner</th><th>Date</th><th class="n" title="How many players were in the derby they won">Players</th></tr></thead><tbody>' + Q.map(([id, r], i) => '<tr class="' + (r.champ.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td style="overflow-wrap:anywhere"><b>' + cuN(r.champ.u, NM[r.champ.u] || r.champ.n) + '</b></td><td style="white-space:nowrap" title="' + esc(r.name || '') + '">' + esc(ET(made(id)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</td><td class="n"><b>' + (r.N | 0) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet. The next one is at 9 PM Eastern.</div>') + '</div>';
+}
 async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial leaders, each with top 10 wins, home runs and rating */
   let m = $('mLead'); if (!m) { m = document.createElement('div'); m.id = 'mLead'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mLead', false); }; }
   /* DW 2026-12-16: opens on Unofficial, except from 9 PM to midnight Eastern (the official nightly derby) when it opens on Official */
   if (!tab) { let h = 0; try { h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); } catch (e) { } tab = 'derby'; }   /* DW 12-17: always Unofficial for now */
-  const K = tab === 'derby' ? 'derby' : 'off';
-  m.innerHTML = '<div class="card" style="max-width:960px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🏅 Leaders</h2><button id="ldOff" class="rtTab' + (K === 'off' ? ' on' : '') + '">🏆 Official</button><button id="ldOpen" class="rtTab' + (K === 'derby' ? ' on' : '') + '">Unofficial</button><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
-  show('mLead'); $('mLeadX').onclick = () => show('mLead', false); $('ldOff').onclick = () => leadersOpen('off'); $('ldOpen').onclick = () => leadersOpen('derby');
+  const K = tab === 'derby' ? 'derby' : 'off', QT = tab === 'qual', tk = leadersOpen.tk = (leadersOpen.tk | 0) + 1, gone = () => tk !== leadersOpen.tk || !$('mLeadB');   /* gone: another tab was pressed while this one loaded */
+  m.innerHTML = '<div class="card" style="max-width:960px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><h2 class="cond" style="font-size:26px;flex:1 0 auto">🏅 Leaders</h2><button id="ldQual" class="rtTab' + (QT ? ' on' : '') + '" title="Everyone who won a 9 PM Official derby and is in the Championship">🎟 Qualifiers</button><button id="ldOff" class="rtTab' + (K === 'off' && !QT ? ' on' : '') + '">🏆 Official</button><button id="ldOpen" class="rtTab' + (K === 'derby' ? ' on' : '') + '">Unofficial</button><button id="mLeadX" title="Close">Close</button></div><div id="mLeadB" class="muted">Loading…</div></div>';
+  show('mLead'); $('mLeadX').onclick = () => show('mLead', false); $('ldOff').onclick = () => leadersOpen('off'); $('ldQual').onclick = () => leadersOpen('qual'); $('ldOpen').onclick = () => leadersOpen('derby');
   let R = {}; try { R = (await get(K === 'off' ? query(ref(db, 'results'), orderByChild('official'), equalTo(true)) : ref(db, 'results'))).val() || {}; } catch (e) { $('mLeadB').textContent = 'Leaders start once the new database rules are published.'; return; }
+  if (gone()) return;
+  if (QT) { const h = await qualHtml(R); if (!gone()) $('mLeadB').outerHTML = h; return; }
   const RR = Object.entries(R).filter(([, r]) => r && (K === 'off' ? r.official : !r.official));
   const tally = () => { const T = {}; for (const [, r] of RR) { for (const [u, x] of Object.entries(r.rows || {})) { const t = T[u] = T[u] || { n: x.n, w: 0, hr: 0, ev: 0, e4: 0 }; t.ev++; if ((r.N | 0) >= 4) t.e4++; t.hr += x.hr | 0; t.n = x.n || t.n; } if (r.champ && T[r.champ.u] && (r.N | 0) >= 4) T[r.champ.u].w++;   /* DW 2026-12-17: a win counts only in events with 4+ players */ } return Object.entries(T); };
   const all = tally();
@@ -3297,13 +3309,11 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
     const body = k === 'r' ? '<h3 class="cond" style="margin:10px 0 4px">Top rating</h3>' + await rateHtml(100) : k === 'lg' ? lgTable(100) : table(all, k, LAB[k], 100);
     box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE(K) : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
   const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE(K) + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
+  const qual = K === 'off' ? await qualHtml(R) : ''; if (gone()) return;
   if (K === 'derby') { $('mLeadB').outerHTML = '<h2 class="cond" style="color:var(--gold)">Unofficial leaders (HR Derby events, all season)</h2>' + grid +
       '<div class="muted" style="font-size:12px;margin-top:6px">HR Derby events with 2 or more players. Practice events don\'t count. Everyone\'s rating starts at 1,500.</div>'; hook(); return; }
-  const off = RR.filter(([, r]) => r.champ).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   $('mLeadB').outerHTML = '<h2 class="cond" style="color:var(--gold)">🏆 Official leaders (DW\'s Official Home Run Derby, all season)</h2>' + grid +
-    '<div class="muted" style="font-size:12px;margin-top:6px">Everyone\'s official rating starts at 1,500.</div>' +
-    '<h3 class="cond" style="margin-top:12px">Official winners</h3><div class="muted" style="margin-bottom:4px">Each winner qualifies for the <b style="color:var(--ink)">Championship on Wednesday, February 10, 2027 at 9 PM Eastern</b>.</div>' +
-    (off.length ? '<table><tbody>' + off.map(([, r]) => '<tr><td>' + esc(ET(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</td><td><b>' + cuN(r.champ.u, r.champ.n) + '</b></td><td class="muted">' + esc(r.name) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">The first official derby is Wednesday at 9 PM Eastern.</div>');
+    '<div class="muted" style="font-size:12px;margin-top:6px">Everyone\'s official rating starts at 1,500.</div>' + qual;
   hook();
 }
 /* the promo banner: the next official derby (every night 9 PM Eastern; DW 2026-12-16, was Wednesdays) */
