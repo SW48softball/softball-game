@@ -3977,8 +3977,8 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.eye){ f65Eye(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
-    let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, held=PARK.swe && sweBehind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
-    for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || sweBehind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
+    let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, behind=PARK.lv?lvBehind:sweBehind, held=(PARK.swe||PARK.lv) && behind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
+    for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || behind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
     if(PARK.lv){ const g3=GONE(keep.slice(g.i),true); if(g3 && g3.lv){ g3.i+=g.i; lvBounce(fl,g3); return; } }   /* lv: off a pole onto the slope or into the net */
     const g2=GONE(keep.slice(g.i),true); if(g2 && g2.eye){ g2.i+=g.i; g2.after=true; f65Eye(fl,g2); return; }   /* eyeroll: off a pole or sign onto the eye */ if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
@@ -6226,37 +6226,45 @@ function lvCleared(path){ if(!path||path.length<2) return null;
     if(a<LV.mA && a>=-45.5){ const R=LV.R(a)+1; if(r0<R && r1>=R && z0+(z1-z0)*(R-r0)/(r1-r0)>LV.mH) return 'the Green Monster'; } }
   return null; }
 /* where a ball over the wall meets something: a light pole, palm or building (F65.obs); the net (drops behind the wall); the slope or the back wall (bounces) */
+/* lvnet 2026-12-24 (DW: "the giant net blocks the ball from hitting the trees unless it goes over the net ... The regular net slight bounce and fall back should occur"):
+   the tree tops reach out over the net, so a ball could touch a tree before it got to the net. A tree or palm only counts behind the net now (past the ends of the net there is nothing in front of them). */
+function lvBehind(x,y){ const a=Math.atan2(x,y)*180/Math.PI; return Math.abs(a)>46 || Math.hypot(x,y)>=LV.R(a)+LV.netOff(a)+0.6; }
 function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI, rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what, dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
+    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
     if(Math.abs(aB)>46.2) continue;
     const dA=rA-LV.R(aA), dB=rB-LV.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
+    if(aA>=LV.mA && aB<LV.mA && dB>LV.netOff(aB)){ const f=(aA-LV.mA)/(aA-aB), h=hAt(f), d=dA+(dB-dA)*f; if(d>LV.netOff(aB) && d<=LV.dep+0.6 && h>=LV.mH && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',side:true}); }   /* the side panel, where the net steps back from the monster to the back wall */
+    if(aB<LV.mA && aB>=-46 && dB>=0 && dB<=LV.netOff(aB) && B.h<=LV.mH && A.h>LV.mH-0.5) return Object.assign(lerp(1,'the net'),{lv:'net',h:LV.mH});   /* just over the monster: it comes down on top of the wall at the foot of the net (it used to slip through the wall and out behind) */
     if(aB<LV.mA){ const f=cross(LV.netOff(aB)); if(f>=0 && hAt(f)<=LV.net && hAt(f)>=LV.mH-0.5) return Object.assign(lerp(f,'the net'),{lv:'net'}); continue; }
     if(dB>=0.8 && dB<=LV.dep && B.h<=LV.sH(aB,dB)) return Object.assign(lerp(1,'the slope'),{lv:'slope',h:LV.sH(aB,dB)});
     { const f=cross(LV.dep); if(f>=0){ const h=hAt(f), a=aAt(f); if(h<=LV.top(a)){ const S2=LV.board, inB=Math.abs(a-S2.a)<=S2.W/2/LV.R(a)*180/Math.PI && h>=S2.h0 && h<=S2.h0+S2.H; return Object.assign(lerp(f,inB?'the scoreboard':'the back wall'),{lv:'back'}); } } }
-    { const f=cross(LV.dep+0.6); if(f>=0){ const h=hAt(f), a=aAt(f); if(h>LV.top(a)-0.5 && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net'}); } } }
+    { const f=cross(LV.dep+0.6); if(f>=0){ const h=hAt(f), a=aAt(f); if(h>LV.top(a)-3 && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',h:Math.max(h,LV.top(a))}); } } }
   return null; }
 /* the bounce: off the slope or the back wall (wood) the ball springs back and may bounce again on the slope or come back over the low wall onto the field;
-   into the net it loses its speed and drops straight down behind the wall (DW) */
+   into the net it loses its speed, springs back a little and falls: onto the slope, or in left off the monster onto the field (DW 2026-12-24; it used to drop behind the wall) */
 function lvBounce(fl,g){ const S=fl.samples, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), [dx,dy,dh,dt]=g.dir, E=0.42, RUB=0.72, net=g.lv==='net';
   let x=g.x, y=g.y, h=g.h, t=g.t, vx=dx/Math.max(0.005,dt), vy=dy/Math.max(0.005,dt), vz=dh/Math.max(0.005,dt); const imp=[{t, kind:net?'net':g.what==='the scoreboard'?'metal':'lvwood', v:Math.hypot(vx,vy,vz)}];
   const radial=()=>{ const r=Math.hypot(x,y)||1; return [x/r,y/r]; };
   const slopeN=a=>{ const s=(LV.sTop(a)-fenceH(Math.max(-45,Math.min(45,a)))-0.4)/(LV.dep-0.8), nl=Math.hypot(s,1); return [-s/nl,1/nl]; };
   const offSlope=a=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy, vtg=-vx*uy+vy*ux, [nr,nz]=slopeN(a), vn=vr*nr+vz*nz; if(vn>=0) return; let r2=(vr-vn*nr)*RUB-E*vn*nr, z2=(vz-vn*nz)*RUB-E*vn*nz; const t2=vtg*RUB; vx=r2*ux-t2*uy; vy=r2*uy+t2*ux; vz=z2; };
   const offWall=(k)=>{ const [ux,uy]=radial(), vr=vx*ux+vy*uy; if(vr*k<=0) return; vx-=(1+E)*vr*ux; vy-=(1+E)*vr*uy; vx*=0.85; vy*=0.85; };
-  if(net){ const [ux,uy]=radial(); vx=ux*2.5; vy=uy*2.5; vz=Math.min(0,vz*0.1); }
+  if(net){ const [ux,uy]=radial(), sp=Math.hypot(vx,vy), q=Math.abs(Math.sin(g.x*12.9+g.y*78.2+g.h*37.7)), vb=Math.min(sp*0.4,9+6*q), vt=(-vx*uy+vy*ux)*0.12;   /* the same bounce for everyone watching */
+    if(g.side){ const c=Math.cos(LV.mA*Math.PI/180), n=Math.sin(LV.mA*Math.PI/180); x+=c*0.7; y-=n*0.7; vx=c*vb; vy=-n*vb; }   // off the side panel: back toward center
+    else { x-=ux*0.8; y-=uy*0.8; vx=-ux*vb-uy*vt; vy=-uy*vb+ux*vt; } vz=Math.max(-6,Math.min(3,vz*0.1)); }
   else if(g.lv==='slope') offSlope(Math.atan2(x,y)*180/Math.PI); else offWall(1);
   let nB=1, rest=false;
   for(let k=0;k<800 && !rest;k++){ const st=0.02; t+=st; vz-=32.2*st; const px=x, py=y; x+=vx*st; y+=vy*st; h+=vz*st;
     const a=Math.atan2(x,y)*180/Math.PI, R=LV.R(a), d=Math.hypot(x,y)-R, dP=Math.hypot(px,py)-R;
     if(Math.abs(a)>46.2){ if(h<=0){ h=0; rest=true; } keep.push({x,y,h,t}); continue; }
-    if(net){ if(h<=0){ h=0; rest=true; } else if(a>=LV.mA && d<=LV.dep+0.6 && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; } keep.push({x,y,h,t}); continue; }
-    if(dP>=0 && d<0 && h<fenceH(a)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
+    if(net && a<LV.mA && d>=0 && d<=2.3 && h<LV.mH){ h=LV.mH; vz=Math.abs(vz)*0.3; keep.push({x,y,h,t}); continue; }   // touches the top of the monster on its way back
+    if(dP>=0 && d<0 && h<fenceH(a) && !(net && a<LV.mA)){ x=px; y=py; const v0=Math.hypot(vx,vy); offWall(-1); if(v0>5 && nB<6){ imp.push({t,kind:'lvwood',v:v0}); nB++; } else { vx=0; vy=0; } }   // dropped down behind the low wall: off its back
     else if(d<0){ if(h<=0){ h=0; if(Math.abs(vz)>6 && nB<6){ vz=-vz*0.4; vx*=0.62; vy*=0.62; nB++; imp.push({t,kind:'grass',v:Math.abs(vz)}); } else rest=true; } }
     else if(a>=LV.mA && d>=0 && d<=LV.dep && h<=LV.sH(a,d)){ h=LV.sH(a,d); const sp=Math.hypot(vx,vy,vz); if(sp>7 && nB<6){ imp.push({t,kind:'lvwood',v:sp}); offSlope(a); nB++; } else { const s=slopeN(a); vx*=0.9; vy*=0.9; vz=0; const [ux,uy]=radial(); vx-=ux*1.2; vy-=uy*1.2; if(Math.hypot(vx,vy)<1.5 && k>60) rest=true; } }
     else if(a>=LV.mA && dP<LV.dep && d>=LV.dep && h<=LV.top(a)){ x=px; y=py; offWall(1); imp.push({t,kind:'lvwood',v:Math.hypot(vx,vy)}); nB++; }
     else if(a<LV.mA && dP<0.3 && d>=0 && h<LV.mH){ x=px; y=py; offWall(1); }
+    else if(a>=LV.mA && dP<LV.dep+0.6 && d>=LV.dep && h<=LV.net){ const [ux,uy]=radial(), vr=vx*ux+vy*uy; x=px; y=py; if(vr>0){ vx-=1.3*vr*ux; vy-=1.3*vr*uy; vx*=0.6; vy*=0.6; fl.netHit=true; imp.push({t,kind:'net',v:vr}); } }   // hopped up over the back wall: the net has it
     else if(h<=0){ h=0; rest=true; }
     keep.push({x,y,h,t}); }
   fl.samples=keep; if(net) fl.netHit=true; else if(g.what==='the scoreboard') fl.chStop='the scoreboard';
