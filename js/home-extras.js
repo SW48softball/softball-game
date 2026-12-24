@@ -9,7 +9,7 @@ try{
   const NOCLOSE=/^(btnMenu|btnNewGame|btnHome)$/;   /* these open the home screen themselves */
   let pickT=0, keepHome=false;
   function resume(){ const hd=document.querySelector('header'); if(hd && hd.classList.contains('open')){ const mb=document.getElementById('btnMenu'); if(mb) mb.click(); }
-    try{ const busy=document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
+    try{ const busy=document.getElementById('phTips') || document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
       if(!busy && window.__paused && window.__setPaused) window.__setPaused(false); }catch(e){} }
   function picked(el){ if(!el || !el.closest) return; const bar=el.closest('header .viewbar'); if(!bar) return; if(el.closest('summary')) return;
     const bt=el.closest('button'); if(bt && (bt.classList.contains('fpBtn') || bt.classList.contains('turfbtn') || bt.id==='btnStadium' || bt.id==='btnParkEdit')) return;   /* bpmenu 2026-12-18 (DW): a button that only OPENS a picker (Field, Turf, Build Field) keeps the game paused and the Menu open */

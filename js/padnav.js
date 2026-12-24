@@ -32,7 +32,7 @@
     return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)!==f; }
 
   /* ---- menus ---- */
-  var GAMEBOX=['#phGate','#gpuPop','#pcardWrap','#boxWrap','#cpView','#dbStand','#keyGuide','#tsWrap','#capWrap','#dbPitAsk','#teamPick'];
+  var GAMEBOX=['#phTips','#phGate','#gpuPop','#pcardWrap','#boxWrap','#cpView','#dbStand','#keyGuide','#tsWrap','#capWrap','#dbPitAsk','#teamPick'];
   var seen=function(e){ if(!e||e.hidden) return false; var r=e.getBoundingClientRect(); if(r.width<2||r.height<2) return false; var s=getComputedStyle(e); return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0'; };
   function gameRoot(){ for(var i=0;i<GAMEBOX.length;i++){ var e=document.querySelector(GAMEBOX[i]); if(seen(e)) return e; }
     var h=document.querySelector('header.open'); if(h) return h; return window.__paused?document.body:null; }

@@ -11,7 +11,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `lobby/`: the online lobby (its own thread owns it).
 - Pure Swing (Hit Now, moderators): rules in `js/pure-swing.js`, the user's own hitter is drawn by `js/pure-hitter.js` from `players/pure/`, the builder screen is `lobby/myhitter.js`. If you change `js/pure-hitter.js` or `players/pure/`, also raise `V` in `lobby/myhitter.js` and its `?v=` in `lobby/index.html`.
 - The new swing (live since 2026-12-23): `js/new-swing.js`. On phones and iPads its 7, 8 and 9 buttons are placed, moved, sized and locked by `js/move-keys.js`.
-- Hover tips on the batter/pitcher screen (computers, after 1 second): `js/hover-tips.js`. A new button or box there needs a line in its `TIPS` list, or a `title` on the element.
+- Hover tips on the batter/pitcher screen (computers, after 1 second): `js/hover-tips.js`. A new button or box there needs a line in its `TIPS` list, or a `title` on the element. Phones and iPads get the same tips as a page in the game's Menu, `js/phone-tips.js` (starts with how to hit): change both.
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 
 ## Changing the game
