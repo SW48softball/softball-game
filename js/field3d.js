@@ -5364,8 +5364,8 @@ async function metBuild(){ const glowTex=makeGlow(); TOR.signs=[]; MET.wallAds=[
   CT.aisleM=concrete; TOR.fs=[ctFoulStand(-1,crowd2,concrete), ctFoulStand(1,crowd,concrete)];
   { const m=new THREE.Mesh(new THREE.CylinderGeometry(MET.roofR-1,MET.roofR-1,MET.roofRim+4,90,1,true),dark); m.position.copy(W(MET.roofC[0],MET.roofC[1],MET.roofRim/2)); scene.add(m); }   // the building's wall under the roof's rim
   metRoof(); metPoles();
-  /* the SW48 logo where the Twins logo was painted, behind home, and again in center field where the game's cameras can see it */
-  const im=TEAM_BAN_IM.sw48; if(im){ const c=rCanvas(1024,1024), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,1024,1024); const t=rTex(c,{rep:false}); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); cinDecal(t,0,-20.5,15,15,0.95); cinDecal(t,0,214,38,50,0.9); }
+  /* the SW48 logo where the Twins logo was painted, behind home (DW 2026-12-24: "no sw48 in center") */
+  const im=TEAM_BAN_IM.sw48; if(im){ const c=rCanvas(1024,1024), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,1024,1024); const t=rTex(c,{rep:false}); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); cinDecal(t,0,-20.5,15,15,0.95); }
   window.__chCleared=()=>null; }
 function metFlagO(){ const a=-44.6, [x,y]=f65P(a,MET.R(a)+MET.D+2), b=MET.fas[1]; f65Ob(x,y,b,b+24,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:b+24,k:0.9}; }
 /* where a ball meets the seats, a sign, a board, the curtain or the roof */
