@@ -681,6 +681,8 @@ function setLineup(d){ const ps=d.list.map(q=>dbPlayer(q.name)).filter(Boolean);
 function startList(d,names,lim){ try{ if(window.__tgReset) window.__tgReset(); }catch(e){} d.list=names.map(n=>newQ(d,n,lim)); d.i=0; if(!lim) newSet(d); setLineup(d); dbSave(); dbHud(); }
 const pitchesTo=(d,q)=>q.pn|0;
 function isMoney(d,q,idx){ if(!d.money||q.lim) return false; return (q.sw|0)===(d.N||N0())-1; }   /* DW 2026-11-24: the LAST counted pitch (10th of 10); free takes don't move it */   /* DW 2026-11-24: the moneyball is the last pitch (12th of 12) */
+/* goldhand 2026-12-24: is the pitch he is about to throw the moneyball? (never a warm-up) */
+window.__dbMoneyNext=function(){ const d=DB.st; if(!DB.on||!d||!d.money||d.over||!d.list) return false; if(!window.__GOLDHAND) goldHand(); const q=d.list[d.i]; return !!(q && isMoney(d,q) && !(window.__wuActive && window.__wuActive())); };
 /* DW 2026-11-24: in the derby the announcer only talks home runs and the derby itself: no "ground rule double", no "ground ball to second" */
 
 /* standard bracket order: 1 v 16, 8 v 9, ... so the top two seeds can only meet in the final */

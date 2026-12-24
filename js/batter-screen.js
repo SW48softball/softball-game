@@ -1506,6 +1506,9 @@ function nightShadows(sil, feet, box, X, Z, noPool){ // faint stadium-light shad
   if(!noPool){ ctx.save(); ctx.translate(feet.ax,feet.ay); ctx.scale(1,.2); const rg=ctx.createRadialGradient(0,0,0,0,0,f.s*1.1);
   rg.addColorStop(0,'rgba(0,0,0,.42)'); rg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(0,0,f.s*1.1,0,Math.PI*2); ctx.fill(); ctx.restore(); }
 }
+/* goldhand 2026-12-24: gold balls laid over the yellow one in the pitchers' pictures (media/gold-hand.js, made by tools/gold_hand.py). Loads once, only when a derby uses the moneyball. */
+function goldHand(){ const G=window.__GOLDHAND; if(G){ if(!G.img){ G.img=new Image(); G.img.src=G.src; } return G.img.complete&&G.img.naturalWidth?G:null; }
+  if(!goldHand.ask){ goldHand.ask=1; const f='media/gold-hand.js'; picScript((window.__PARKS_BASE||'')+f+(window.__AV?window.__AV(f):''), ()=>!!window.__GOLDHAND, goldHand, ()=>{ goldHand.ask=0; }); } return null; }
 function drawBall(p, X,Y,Z, still, bspin){
   const q=project(X,Y,Z);   /* cleanup3 2026-12-14: ball steering removed (DW rejected it 2026-12-06) */
   const r=Math.max(1.2, q.s*BALL_DIAM_FT/2), SP=(window.__goldBall&&window.__goldOf&&window.BALL_SPIN)?window.__goldOf(window.BALL_SPIN):window.BALL_SPIN;
@@ -1582,6 +1585,8 @@ function frame(ts){
   { const pb=pitcherBlendAt(now), P2=pb.nf!=null && pb.f===pf ? _PF[pb.nf] : null;
     drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*psx, pq.y+pr[5]*ps, pr[2]*psx, pr[3]*ps],
               P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*psx, pq.y+P2[5]*ps, P2[2]*psx, P2[3]*ps], pb.a||0); }
+  if(_rc && (pitcherAnim?window.__goldBall:window.__dbMoneyNext&&window.__dbMoneyNext())){ const gh=goldHand(), gb=gh&&gh.at[_rc.id]&&gh.at[_rc.id][pf];   /* goldhand 2026-12-24 (DW): the moneyball is gold in his hand too, from the moment it is the next pitch */
+    if(gb) ctx.drawImage(gh.img,gb[0],gb[1],gb[2],gb[3], pq.x+(pr[4]+gb[4])*psx, pq.y+(pr[5]+gb[5])*ps, gb[2]*psx, gb[3]*ps); }
   window.__pitDX=pq.dX; if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
 
   // ---- landing marks fade after 1 s
