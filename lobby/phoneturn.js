@@ -91,7 +91,7 @@
     if (H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); };
   function post(row) { lastRaw = row;
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base, tl = row.tl; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (tl != null) row.tl = tl; }
+    const B = T.base, tl = row.tl, ph = row.ph; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (tl != null) row.tl = tl; }
     if (!T.daily) hlAdd(hlP || (hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? (B.hl ? String(B.hl).split(',').map(Number).filter(x => x > 0) : (B.long | 0) ? [B.long | 0] : []).slice(0, B.hr | 0) : [] }), row);
     try { const sl = swList(); if (sl && row.done) row.sl = sl; } catch (e) { }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
@@ -132,6 +132,7 @@
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */
+    { let ph = 0; try { ph = window.__DB.liveDone && window.__lastFl && window.__lastFl.hr ? 1 : 0; } catch (e) { } if (ph || T.daily) row.ph = ph; }   /* bonstar: same as phOf in lobby.js */
     if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */

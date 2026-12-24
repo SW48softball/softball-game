@@ -1079,7 +1079,9 @@ async function hostAdvance() {
    Finished events from before Dec 23 can miss phones' moneyballs (mb), so those with a moneyball show none. */
 const bonOf = (q, su) => { const c = cur || {}; su = su || ((c.data || {}).config || {}).setup || {}; if (!q || !su.bonus || su.dist || !/^cs/.test(su.park || '')) return 0;
   if (su.money && (c.ev || {}).status === 'done' && (c.ev.created || 0) < Date.UTC(2026, 11, 23, 5)) return 0;
-  return Math.max(0, (q.pts | 0) - (q.hr | 0) - (q.mb | 0)); };
+  return Math.max(0, (q.pts | 0) - (q.hr | 0) - (q.ph | 0) - (q.mb | 0)); };
+/* ph = 1 for the moment after a homer lands: the game adds its points at once and the homer itself when the play is over */
+const phOf = w => { try { return w.__DB.liveDone && w.__lastFl && w.__lastFl.hr ? 1 : 0; } catch (e) { return 0; } };
 const ctS = (q, su) => { const n = bonOf(q, su); return n > 0 ? '<b class="ctS" title="' + n + ' Champ Stadium bonus point' + (n === 1 ? '' : 's') + '">' + (n > 10 ? '*×' + n : '*'.repeat(n)) + '</b>' : ''; };
 const ctKey = any => any ? '<b class="ctS">*</b> = Champ Stadium bonus point' : '';
 /* one bracket game: hitter u's stars in it (its round's scores; hit-offs keep their own) */
@@ -1445,7 +1447,7 @@ setInterval(() => {
   if (!playing.t0) { playing.t0 = Date.now(); tipSoon(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
-  if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0;
+  if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0; if (phOf($('game').contentWindow)) row.ph = 1;
   if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left, for a rejoin */
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
@@ -1531,7 +1533,7 @@ const hlAdd = (H, row) => { const hr = row.hr | 0, hd = row.hd | 0, k = hr - H.n
 function postScore(row) {
   if (playing.ending && playing.last) return;   /* the finished row is saved and locked: nothing more to post while Brodie finishes */
   row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-  const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (lw) row.lw = lw; if (tl != null) row.tl = tl; }
+  const B = playing.base; if (B && !SIM) { const lw = (row.long || 0) >= (B.long || 0) ? row.lw : B.lw; const tl = row.tl, ph = row.ph, mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (lw) row.lw = lw; if (tl != null) row.tl = tl; }
   hlAdd(playing.hlP || (playing.hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? hlOf(B).slice(0, B.hr | 0) : [] }), row);
   try { const sl = swList(playing); if (sl && row.done) row.sl = sl; } catch (e) { }
   const j = JSON.stringify(row); if (j === playing.last) return; playing.last = j;
@@ -4395,7 +4397,7 @@ async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave w
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); }
 setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); lbLdK = 'daily'; dcLoad(true); return; }
   let s = null; try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; const Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { } if (!s) return;
-  const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = (!!s.over || row.sw >= D.N) && row.sw > 0;   /* batload 2026-12-23 (Debo'sChickenShack): backing out before the first pitch used to close the day's shot for good */
+  const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ph: phOf($('game').contentWindow), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = (!!s.over || row.sw >= D.N) && row.sw > 0;   /* batload 2026-12-23 (Debo'sChickenShack): backing out before the first pitch used to close the day's shot for good */
   if (row.sw < D.maxSw) return; D.maxSw = row.sw; D.best = row; const j = JSON.stringify(row); if (j === D.last || D.done) return; D.last = j;
   update(ref(db, D.path), row).catch(() => { });
   if (row.done) { D.done = true; LS('sbDcSay', dcDay()); setTimeout(dcSayPlace, 1200); setTimeout(() => { if (DC.play === D) { try { $('closeGame').onclick(); } catch (e) { } } }, 7000); } }, 500);
