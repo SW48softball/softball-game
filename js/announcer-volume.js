@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=876'.slice(2); window.__gameVer=V;
+(function(){ const V='v=877'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -57,7 +57,7 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","lastball_f","streak_4_f","streak_
   /* ---- words ---- */
   const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
   const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-  const lastOf=n=>String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i,'').trim().split(/\s+/).pop();
+  const lastOf=n=>String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv|\(fl\))$/i,'').trim().split(/\s+/).pop();
   BR.slug=slug;
 
   /* ---- playing ---- */
