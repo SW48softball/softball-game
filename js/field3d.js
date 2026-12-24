@@ -134,7 +134,7 @@ const PX_BUDGET=1920*1080*1.05; function capPR(pr){ const w=canvas.clientWidth||
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;   /* the sandbox records it for replays */
 renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
 { try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} } if(window.__XLITE) renderer.setPixelRatio(0.6);   /* xlite 2026-12-18: Extra Light draws the 3D park at 0.6x */   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.outputColorSpace = THREE.SRGBColorSpace; if(window.__LOOK&&window.__LOOK.on) window.__LOOK.renderer(renderer);   /* better look 2026-12-24 (js/better-look.js) */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(PARK.day?0xa9c8e8:0x000000);
 scene.fog=new THREE.Fog(PARK.day?0xc9dbea:0x000000, PARK.day?900:700, PARK.day?2400:1600);   /* melDay: light haze, not black */
@@ -204,6 +204,7 @@ function realGroundTextures(){
   for(let y=0;y<M;y++) for(let x=0;x<M;x++){ const v=rFbmT(x/16,y/16,41,M/16,5), w=rFbmT(x/6,y/6,53,M/6,3), i=(y*M+x)*4; d2[i]=v*255; d2[i+1]=w*255; d2[i+2]=128; d2[i+3]=255; }
   g2.putImageData(im2,0,0); R_.big=rTex(c2,{srgb:false});
 }
+const LOOKON=!!(window.__LOOK&&window.__LOOK.on);
 function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was uploaded premultiplied; divide it back out here */
   realGroundTextures();
   mat.onBeforeCompile=sh=>{
@@ -213,14 +214,14 @@ function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was u
      .replace('#include <opaque_fragment>',`
       { vec2 p=vec2(vWP.x,-vWP.z); vec3 col=outgoingLight;${premul?` { float pa=max(diffuseColor.a,0.02); vec3 sc=clamp(col,0.0,1.0); sc=mix(sc*12.92,1.055*pow(sc,vec3(1.0/2.4))-0.055,step(0.0031308,sc))/pa; col=mix(sc/12.92,pow((sc+0.055)/1.055,vec3(2.4)),step(0.04045,sc)); }`:''}
         float dist=length(cameraPosition-vWP), near=1.0-smoothstep(60.0,420.0,dist);
-        vec4 d1=texture2D(tDet,p/3.0), d2=texture2D(tDet,mat2(0.8,-0.6,0.6,0.8)*p/7.7+0.37);
+        vec4 d1=texture2D(tDet,p/3.0), d2=texture2D(tDet,mat2(0.8,-0.6,0.6,0.8)*p/${LOOKON?'19.0':'7.7'}+0.37);   // better look: the second layer is coarser, so grass far away keeps its texture
         vec4 bg=texture2D(tBig,p/120.0), bg2=texture2D(tBig,p/23.0+0.5);
         float lum=dot(col,vec3(0.3,0.59,0.11));
         float grass=smoothstep(0.0,0.05,col.g-max(col.r,col.b));
         float dirt=smoothstep(0.02,0.08,col.r-col.g)*(1.0-grass);${PARK.cin?' float redT=dirt; grass=max(grass,dirt); dirt=0.0;':''}
         float chalk=smoothstep(0.55,0.8,lum);
         // turf: fibre + rubber crumb, slight colour drift, wear patches
-        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*0.55*mix(0.45,1.0,near);
+        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'0.85*mix(0.75,1.0,near)':'0.55*mix(0.45,1.0,near)'};
         vec3 turf=col*tf*(0.93+0.14*bg.r)*(0.96+0.08*bg2.g);
         turf=mix(turf, turf*vec3(1.05,1.0,0.86), (bg.g-0.5)*0.6);        // a few tired, yellower patches
 ${PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42.667).rgb,redT); tc=1.0+(tc-0.5)*0.6667; turf=col*pow(max(tc,0.0),vec3(2.4))*(1.0+(fib-0.5)*0.22*near); }   // cinturf: the real fibres from the picture`:''}
@@ -231,7 +232,7 @@ ${PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42
         ${PARK.cin?'':'turf*=vec3(0.92,1.03,1.0);'}
         if(${(PARK.cin||PARK.pif)?'false':'true'}){ float of=smoothstep(150.0,175.0,p.y+abs(p.x)*0.35); float cb=sign(sin(p.y*3.14159/15.0+0.4)); turf*=1.0+0.055*cb*of; }`:''}
         // clay: grain, pebbles, cleat marks, damp darker spots
-        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/2.6); float gr=mix(c1.g,c2.g,0.4); float cl=(1.0+(gr-0.5)*0.75*mix(0.45,1.0,near))*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
+        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.35*mix(0.5,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
         vec3 clay=col*cl; clay=mix(clay, clay*vec3(0.82,0.8,0.82), smoothstep(0.55,0.75,bg.r)*0.5);
         vec3 o=mix(col, turf, grass); o=mix(o, clay, dirt);
         o=mix(o, col*(1.0+(gr-0.5)*0.3), chalk*(1.0-grass));
@@ -3441,9 +3442,19 @@ function chBuildBleachers(){ const rows=12, a0=46.5, a1=60, alu=new THREE.MeshSt
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,3.4),new THREE.MeshLambertMaterial({map:chTex(c),transparent:true,alphaTest:0.4})); m.position.copy(W(rr*Math.sin(t),rr*Math.cos(t),h+1.6)); m.lookAt(W(0,0,h+1.6)); scene.add(m); }
 }
 /* ===== trees ringing the park, dark at night ===== */
+/* better look 2026-12-24: a painted tree with real-looking leaves (was round green blobs). Same card, same cost to draw: clumps from back to front,
+   each made of hundreds of small leaves, lit from the top left, dark underneath, with gaps at the edge of the crown. */
+function leafTree(seed){ const S=512, c=rCanvas(S,S), g=c.getContext('2d'), r=mulberry(900+seed), P=[];
+  g.strokeStyle='#2b2118'; g.lineCap='round'; for(const [x0,y0,x1,y1,w] of [[256,512,256,300,22],[256,380,180,250,11],[256,360,340,240,11],[256,330,262,150,10]]){ g.lineWidth=w; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); }
+  for(let k=0;k<46;k++){ const a=r()*6.283, q=Math.sqrt(r()), x=256+Math.cos(a)*q*(165+r()*25), y=205+Math.sin(a)*q*(135+r()*20); P.push([x,y,34+r()*30]); }
+  P.sort((a,b)=>(b[1]-a[1])*0.4+(r()-0.5)*160);
+  for(const [x,y,R] of P){ const top=1-(y-60)/300; for(let n=0;n<520;n++){ const a=r()*6.283, q=Math.pow(r(),0.6)*R*1.12, dx=Math.cos(a)*q, dy=Math.sin(a)*q*0.85;
+      const lit=Math.max(0,Math.min(1,0.40-dy/R*0.42-dx/R*0.16+top*0.30-0.12+(r()-0.5)*0.34)), h=96+r()*22-lit*14, L=8+lit*lit*34;
+      g.fillStyle=`hsl(${h|0},${(38+lit*12)|0}%,${L.toFixed(1)}%)`; g.beginPath(); g.ellipse(x+dx,y+dy,2.2+r()*3.2,1.3+r()*1.7,r()*3.14,0,6.283); g.fill(); } }
+  return c; }
 function chBuildTrees(){ const r=mulberry(41), mk=()=>{ const c=rCanvas(256,256), g=c.getContext('2d'); for(let k=0;k<26;k++){ const x=40+r()*176, y=40+r()*130, R=24+r()*34; const gr=g.createRadialGradient(x-R*0.3,y-R*0.3,R*0.1,x,y,R); gr.addColorStop(0,'#2f5a2a'); gr.addColorStop(1,'#16301a'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.fill(); }
     g.fillStyle='#2a2118'; g.fillRect(122,170,12,86); return chTex(c); };
-  const texs=[mk(),mk(),mk()];
+  let texs=[mk(),mk(),mk()]; if(window.__LOOK&&window.__LOOK.on) texs=[1,2,3].map(k=>chTex(leafTree(k)));
   for(let a=-75;a<=75;a+=2.2){ if(a>14 && a<62) continue; const d=(a<-18?560:520)+r()*60, t=a*Math.PI/180, s=45+r()*35, m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshLambertMaterial({map:texs[Math.floor(r()*3)],transparent:true,alphaTest:0.45,color:0x9fb39a}));
     m.position.copy(W(d*Math.sin(t),d*Math.cos(t),s/2-2)); m.lookAt(W(0,0,s/2)); scene.add(m); } }
 
@@ -7239,7 +7250,7 @@ function setFlagFeed(o){ try{
   if(x1-x0<4 || y1-y0<4){ FEED=null; window.__flagFeed=null; return; }
   // only the cloth is drawn (layer 1, transparent): the batter screen's picture already has the pole, sky and towers, rendered without the flag
   cam.layers.set(1); flag.mesh.layers.enable(1); camera.layers.enable(1); scene.traverse(o2=>{ if(o2.isLight) o2.layers.enable(1); });
-  const r=(FEED&&FEED.r) || new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r.setClearColor(0x000000,0); r.outputColorSpace=renderer.outputColorSpace; r.setPixelRatio(o.fpr||1); r.setSize(x1-x0,y1-y0,false);
+  const r=(FEED&&FEED.r) || new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); r.setClearColor(0x000000,0); r.outputColorSpace=renderer.outputColorSpace; r.toneMapping=renderer.toneMapping; r.toneMappingExposure=renderer.toneMappingExposure; r.setPixelRatio(o.fpr||1); r.setSize(x1-x0,y1-y0,false);
   cam.setViewOffset(o.w,o.h,x0,y0,x1-x0,y1-y0);
   if(!r.__fh){ r.__fh=1; r.domElement.addEventListener('webglcontextrestored',()=>{ if(FEED) FEED.due=true; }); }
   FEED={r,cam,n:0,due:true,t0:performance.now(),tr:0}; window.__flagFeed={ver:0, canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0, W:o.w, H:o.h};
@@ -7821,7 +7832,7 @@ $('btnCam').onclick=()=>{ camMode = CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%3];
 
 /* finalround 2026-12-20 (DW): the final round's look is added to this scene once (js/final-round.js) */
 window.__F3X={EYE_HALF_W, THREE, scene, get camera(){ return camera; }, renderer, W, PARK, PARK_ID, fenceR, fenceH, get ball(){ return ball; }, get flight(){ return flight; }, get trail(){ return trail; }};
-build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
+build().then(()=>{ try{ window.__frBuild&&window.__frBuild(); }catch(e){ console.error('frBuild',e); } if(window.__LOOK&&window.__LOOK.on) window.__LOOK.build(); if(window.__hkBuild) window.__hkBuild();   /* hillkids 2026-12-22 */ setCam({}); setTimeout(()=>setCam({}),300); $('loading').hidden=true; warmUp(); requestAnimationFrame(frame); if(EMBED){ embedHello(); setTimeout(embedHello,1000); setTimeout(embedHello,3000); } }).catch(e=>{ try{ parent.postMessage({f3d:'err', msg:'build: '+(e&&e.message||e)},'*'); }catch(_){} });
 function embedHello(){ try{ parent.postMessage({f3d:'ready'},'*'); }catch(e){} }
 /* Embedded in the pitching sandbox: talk to it with postMessage, which still works when the page host sandboxes both frames
    (direct window access does not, so the hit view never showed up on the published page). */
@@ -7835,8 +7846,8 @@ if(EMBED){
     const m=new THREE.Matrix4().makeBasis(new THREE.Vector3(...o.xa),new THREE.Vector3(...o.ya),new THREE.Vector3(...o.za));
     window.__fixedCam={pos:o.pos, quat:new THREE.Quaternion().setFromRotationMatrix(m).toArray(), fov:o.fov, aspect:o.w/o.h, near:0.5};
     const fv=flag&&flag.mesh.visible; if(flag && (FEED||o.bg)) flag.mesh.visible=false; const fon=FIELDERS.on; if(FEED2||o.bg) FIELDERS.list.forEach(f=>{ if(f.grp) f.grp.visible=false; if(f.sh) f.sh.visible=false; }); for(const k in PPL) if(PPL[k]&&PPL[k].grp) PPL[k].grp.visible=false;   /* tsmash 2026-12-19: a still asked for after a play no longer trips on a fielder without a shadow */   // the live flag is drawn on top separately
-    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); if(window.__hkStill) try{ window.__hkStill(); }catch(e){} renderer.render(scene,camera);
-    const url=renderer.domElement.toDataURL('image/jpeg',0.9);
+    const pr=renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(o.w,o.h,false); updateCamera(0); if(window.__hkStill) try{ window.__hkStill(); }catch(e){} renderer.render(scene,camera); if(window.__LOOK&&window.__LOOK.on) window.__LOOK.still(renderer,scene,camera);
+    const url=renderer.domElement.toDataURL('image/jpeg',window.__LOOK&&window.__LOOK.on&&!PHONE?0.95:0.9);
     let board=null; try{ const L=window.__LB; if(L){ let mesh=null; scene.traverse(q=>{ if(q.material && q.material.map===L.tex) mesh=q; });
       if(mesh){ mesh.updateMatrixWorld(true); const pj=([x,y])=>{ const v=lbWorld(x,y,L.P); mesh.localToWorld(v); v.project(camera); return [(v.x+1)/2*o.w,(1-v.y)/2*o.h]; }; board=L.P.board.map(pj); if(L.P.vb) board.vb=L.P.vb.map(pj); } } }catch(e){ board=null; }
     try{ if(!board && window.__CHB){ const pv=v=>{ const w=v.clone(); w.project(camera); return [(w.x+1)/2*o.w,(1-w.y)/2*o.h]; }; board=window.__CHB.led.map(pv); board.vb=window.__CHB.vb.map(pv); } }catch(e){}
