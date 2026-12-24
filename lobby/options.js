@@ -16,7 +16,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Brandon Yoder",
 "Andrew Collins",
 "Josh Riley",
-"Anthony Sebastian Acevedo"
+"Anthony Sebastian Acevedo",
+"Jarred Vanderhoof"
 ]
 ],
 [
