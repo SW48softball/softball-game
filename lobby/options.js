@@ -104,6 +104,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Anarchy",
+[
+"Jake Hathaway"
+]
+],
+[
 "Creator Team",
 [
 "Drew Irvine",
