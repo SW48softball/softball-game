@@ -432,7 +432,7 @@ try{
   }
   function run() {
     try { for (const el of document.querySelectorAll('button,select,input,a,label,summary,[onclick],[role=button]')) {
-      if (el.hasAttribute('title') && el.getAttribute('title').trim()) continue; if (el.type === 'hidden') continue;
+      if (el.dataset.tt /* hovertips */ || el.hasAttribute('title') && el.getAttribute('title').trim()) continue; if (el.type === 'hidden') continue;
       const t = tipFor(el); if (t) el.setAttribute('title', t); } } catch (e) { }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
