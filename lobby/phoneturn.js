@@ -44,6 +44,7 @@
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
   const MAC = 'Mike Macenko'; let maxSwT = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; };   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  let stNow = null;
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); return r; };
   ready = (async () => {
@@ -56,7 +57,7 @@
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
     /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
        stop, save what he has and tell him */
-    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const st = snap.val(); if (!st || done) return;
+    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const st = snap.val(); stNow = st; if (!st || done) return;
       const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
       if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
       else live = st.status === 'hitting' && String(st.tb ? st.round + 't' + st.tb.level : st.round) === String(T.round);
@@ -108,16 +109,20 @@
   function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
+  /* ho2now 2026-12-23 (DW: "if it goes to a second hitoff that should start right away"): this hit-off ended tied and the next one is on */
+  function nextHo() { try { const m = /^(\d+)(?:t|e(\d+)_)(\d+)$/.exec(String(T.round)), st = stNow; if (!m || !st || st.status !== 'hitting' || String(st.round) !== m[1]) return false;
+    if (m[2]) { const e = (st.eh || {})[m[2]]; return !!e && e.w == null && e.lv > +m[3]; } return !!st.tb && st.tb.level > +m[3] && (st.alive || []).includes(T.slot); } catch (e) { return false; } }
   function quietBack() { const t1 = Date.now(); let quietAt = 0; const iv = setInterval(() => { const n = Date.now(); if (talking()) quietAt = 0; else if (!quietAt) quietAt = n;
-    if (n - t1 < 40000 && (n - t1 < 8500 || !quietAt || n - quietAt < 1200)) return; clearInterval(iv); back(); }, 200); }
+    const soon = nextHo(); if (n - t1 < 40000 && (n - t1 < (soon ? 3500 : 8500) || !quietAt || n - quietAt < (soon ? 500 : 1200))) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
-  let gateUp = !!(T && T.gate), gateT = Date.now();
-  if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ Press here or hit Enter to start your round<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in 60 s</small>';
+  let gateUp = !!(T && T.gate), gateT = Date.now(); const GS = (T && T.gateS) || 60;
+  if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ ' + (GS < 60 ? 'Another hit-off! Press here to start' : 'Press here or hit Enter to start your round') + '<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in ' + GS + ' s</small>';
     b.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99999;font:800 24px system-ui,sans-serif;padding:20px 28px;border-radius:14px;border:0;background:#ffd13a;color:#111;box-shadow:0 0 0 6px rgba(255,209,58,.35);touch-action:manipulation';
     const kd = e => { if (!gateUp || (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
     const go = () => { if (!gateUp) return; gateUp = false; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
-    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); const left = 60 - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
+    const tL = Date.now(); let seen = GS >= 60;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads */
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
       t0 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
     if (done || !db || !window.__ptUid) return;   /* DW 12-19: never post before the phone is signed in (an early post was refused and sent him back) */
