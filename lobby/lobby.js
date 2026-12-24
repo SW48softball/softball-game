@@ -897,7 +897,8 @@ function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.
   const age = typeof st.t === 'number' ? now + srvOff - st.t : 0;
   for (const slot of st.alive || Object.keys(sc)) { const x = sc[slot]; if ((x && x.done) || gfIs(st, slot)) continue; const a = ACT[cur.eid + '/' + rk + '/' + slot];
     const pr = (lobbyPeople || {})[own(slot)], here = pr && pr.ev === cur.eid, nm = (x && x.name) || ((cur.data.players || {})[own(slot)] || {}).name || '?';
-    if ((x && a && now - a.last < 45e3) || onBonus(rk, slot, rdN(st)) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, n: nm, sw: x ? x.sw | 0 : 0 }); }
+    /* DW 12-23: "Hosts can't end rounds if someone is actively swinging": 60 s since his last swing (was 45) */
+    if ((x && a && now - a.last < 60e3) || onBonus(rk, slot, rdN(st)) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, n: nm, sw: x ? x.sw | 0 : 0 }); }
   if (!st.tb && st.eh && st.cp) for (const [id, e] of Object.entries(st.eh)) { if (!e || e.w != null) continue; const m = st.cp.m[id], k = st.round + 'e' + id + '_' + e.lv, sk = (cur.data.scores || {})[k] || {};
     if (m) for (const slot of [m.A, m.B]) if (!(sk[slot] || {}).done && !out.some(o => o.slot === slot)) out.push({ slot, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: (sk[slot] || {}).sw | 0 }); }
   return out; }
