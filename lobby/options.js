@@ -173,6 +173,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Central Park (Transformed) (LF-320, LC-360, CF-390, RC-360, RF-320)"
 ],
 [
+ "ber",
+ "Berliner Park Day (LF-303, LC-330, CF-352, RC-352, RF-298)"
+],
+[
+ "ber2",
+ "Berliner Park Night (LF-303, LC-330, CF-352, RC-352, RF-298)"
+],
+[
 "cs3",
 "Champ Stadium (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
