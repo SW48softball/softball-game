@@ -3852,7 +3852,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 538, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 539, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4926,4 +4926,22 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
   /* the wind boxes are locked on "no wind" while it is off (not for the hourly slots, which are kept for later) */
   setInterval(() => { if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
+})();
+
+/* ---------- Merry Christmas greeting (DW 12-25): the first time someone opens the lobby on Christmas Day (Eastern) the picture shows once, then never again on that device.
+   Only in the main lobby, never on an event page, during a turn or in Hit Now; gone by itself if a turn starts. ?greet=1 shows it any day for a look. ---------- */
+(function () {
+  const look = /[?&]greet=1/.test(location.search), today = () => new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York' }) === '12/25/2026';
+  if (!look && (!today() || LS('sbXmas26') === '1')) return;
+  const free = () => !playing && !hrPrac && !cur && $('play').classList.contains('hide') && !$('nsBan');
+  const im = new Image(); let el = null, ok = false, iv = 0;
+  im.alt = 'Merry Christmas from DWSlowpitch, SoftballCenter and ConferenceUSSSA!'; im.onload = () => { ok = true; }; im.src = 'pics/christmas_three_1225.webp?v=1';
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  function close() { clearInterval(iv); removeEventListener('keydown', key, true); if (el) { el.remove(); el = null; } }
+  function draw() { LS('sbXmas26', '1'); el = document.createElement('div'); el.id = 'xmGreet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', im.alt);
+    el.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(3,8,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;cursor:pointer';
+    im.style.cssText = 'display:block;max-width:min(1100px,100%);max-height:calc(100vh - 100px);border:3px solid #ffd45a;border-radius:14px;box-shadow:0 12px 50px #000';
+    const b = document.createElement('button'); b.className = 'go'; b.id = 'xmGreetOk'; b.textContent = 'Merry Christmas! Go to the lobby'; b.title = 'Close this and go to the lobby'; b.style.cssText = 'font-size:19px;padding:10px 26px;flex:none';
+    el.append(im, b); el.onclick = close; document.body.appendChild(el); addEventListener('keydown', key, true); try { b.focus({ preventScroll: true }); } catch (e) { } }
+  iv = setInterval(() => { try { if (el) { if (!free()) close(); return; } if (!look && !today()) { close(); return; } if (ok && free()) draw(); } catch (e) { } }, 500);
 })();
