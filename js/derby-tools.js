@@ -176,10 +176,10 @@ try{
  var BOX={ctBox:0, wuTag:1};   /* 1 = its top is its middle (translateY(-50%)) */
  function LSg(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
  /* dragfix 2026-12-15 (DW, iPhone: the ms box shrank when dragged): on phones the stage is CSS-transformed, so a fixed box inside it is placed from the stage's corner, not the screen's. Convert screen <-> stage coords. */
- function at(el,x,y){ if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }   /* out of the stage, which clips and (on phones) shifts what's inside it */ el.style.position='fixed'; el.style.right='auto'; el.style.left=x+'px'; el.style.top=y+'px'; try{ var r=el.getBoundingClientRect(), cs=getComputedStyle(el), tx=r.left-parseFloat(cs.left), ty=(r.top+(el.id==='wuTag'?r.height/2:0))-parseFloat(cs.top); if(Math.abs(tx)>0.5) el.style.left=(x-tx)+'px'; if(Math.abs(ty)>0.5) el.style.top=(y-ty)+'px'; }catch(e){} }
+ function at(el,x,y){ if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }   /* out of the stage, which clips and (on phones) shifts what's inside it */ el.style.position='fixed'; el.style.right='auto'; el.style.bottom='auto'; /* dragstretch 2026-12-25 (DW, computer: the ms box stretched when dragged): it is held by its bottom edge until then, and top + bottom together stretch it */ el.style.left=x+'px'; el.style.top=y+'px'; try{ var r=el.getBoundingClientRect(), cs=getComputedStyle(el), tx=r.left-parseFloat(cs.left), ty=(r.top+(el.id==='wuTag'?r.height/2:0))-parseFloat(cs.top); if(Math.abs(tx)>0.5) el.style.left=(x-tx)+'px'; if(Math.abs(ty)>0.5) el.style.top=(y-ty)+'px'; }catch(e){} }
  function cbo(el){ try{ if(getComputedStyle(el).position!=='fixed') return [0,0]; var r=el.getBoundingClientRect(), cs=getComputedStyle(el); return [r.left-parseFloat(cs.left), (r.top+(el.id==='wuTag'?r.height/2:0))-parseFloat(cs.top)]; }catch(e){ return [0,0]; } }
  function put(el,v,mid){ at(el,Math.round(v[0]*innerWidth),Math.round(v[1]*innerHeight)); }
- function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right};
+ function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right, bottom:el.style.bottom};
   el.style.pointerEvents='auto'; el.style.cursor='move'; el.style.touchAction='none'; el.style.userSelect='none'; el.title='Drag to move. Double-click to put it back.';
   var v=LSg(key); if(v) put(el,v,mid);
   el.addEventListener('pointerdown',function(e){ var r=el.getBoundingClientRect(); if(el.parentElement!==document.body) at(el,r.left,mid?r.top+r.height/2:r.top); dr={dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
@@ -188,7 +188,7 @@ try{
   function end(e){ if(!dr) return; dr=null; var o=cbo(el); try{ localStorage.setItem(key,JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} if(e) e.stopPropagation(); }
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   el.addEventListener('click',function(e){ e.stopPropagation(); });
-  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; });
+  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; el.style.bottom=css0.bottom; if(id==='ctBox'&&window.__ctAgain) window.__ctAgain(); });
   addEventListener('resize',function(){ var v=LSg(key); if(v) put(el,v,mid); }); }
  __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el) mk(el); } },500);
 })();
