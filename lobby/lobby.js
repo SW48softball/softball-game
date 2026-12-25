@@ -3911,7 +3911,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>New hitter and new team:</b> Orlando Olivera #9 is the first I-57 Roofing player, with his own swing and his light blue DeMarini El Mero Mero.</li>' +
     '<li><b>New hitter:</b> Jason Martel #17 joins Envy AA, with his own swing and his green and red DeMarini Kingpin.</li>' +
     '<li><b>New hitter and new team:</b> Chris Seise #6 is the first Envy AA player, with his own swing and his black and gold Boombah Pure Rook.</li>' +
-    '<li><b>Forfeits:</b> a forfeit is now a loss whatever the score. In a bracket game the player who stayed wins, and in Round by Round a player who left ranks below everyone who stayed. In the championship, a player who is ahead at the end of the round is still champion.</li>' +
+    '<li><b>Forfeits:</b> a forfeit is now a loss whatever the score. In a bracket game the player who stayed wins, and in Round by Round a player who left is out and finishes last in that round only, still ahead of everyone knocked out in earlier rounds. Forfeit in round 3 with 35 players left and you finish 35th. In the championship, a player who is ahead at the end of the round is still champion.</li>' +
     '<li><b>Daily Challenge:</b> new "Best average finish" leaders with a Top 100 button, and a reset shot now gets all of its pitches.</li>' +
     '<li><b>No early pitches:</b> the first pitch waits until your hitter\'s picture has loaded.</li>' +
     '<li><b>iPhone fixes:</b> taps line up after a turn, upright zoom comes back, and the swing pad stays put.</li>' +
