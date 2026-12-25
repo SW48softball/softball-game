@@ -499,7 +499,7 @@ function whenFill(at) { const T = $('cWTime'); if (!T.options.length) for (let i
   if (!at && keep && +keep >= 0 && +keep < 1440) { d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, +keep); if (d < +now + 5 * 60e3) d.setDate(d.getDate() + 1); }   /* the time of day picked last time, the next day it comes around */
   $('cWhen').value = at ? '1' : '0'; $('cWDay').value = dayVal(d); T.value = String(d.getHours() * 60 + Math.floor(d.getMinutes() / 15) * 15); whenDraw(); }
 function whenVal() { if ($('cWhen').value !== '1') return 0; const m = /^(\d+)-(\d+)-(\d+)$/.exec($('cWDay').value); return m ? +new Date(+m[1], +m[2] - 1, +m[3], 0, +$('cWTime').value) : NaN; }
-function whenDraw() { const on = $('cWhen').value === '1', t = whenVal(); show('cWDayBox', on); show('cWTimeBox', on); show('cWhenNote', on); $('cWhenNote').innerHTML = on && t ? '<b style="color:var(--gold)">' + esc(whenTxt(t)) + '</b>: it starts by itself once 2 or more players are in. Everyone sees the time in their own time zone. <b>Be in the lobby then</b>: your lobby starts it, and if you aren\'t here within 10 minutes it is closed.' : '';
+function whenDraw() { const on = $('cWhen').value === '1', t = whenVal(); show('cWDayBox', on); show('cWTimeBox', on); show('cWhenNote', on); $('cWhenNote').innerHTML = on && t ? '<b style="color:var(--gold)">' + esc(whenTxt(t)) + '</b>: it starts by itself once 2 or more players are in. Everyone sees the time in their own time zone. <b>Be in the lobby then</b>: your lobby starts it, and if you aren\'t here within 10 minutes it starts without you (4 or more players in) or is closed.' : '';
   const a = $('cAuto'); a.options[0].text = on ? 'No limit' : 'Off (I click Start)'; a.closest('div').querySelector('label').textContent = on ? 'Most players' : 'Auto start at'; }   /* with a start time the number only limits how many can join */
 ['cWhen', 'cWDay', 'cWTime'].forEach(i => $(i).addEventListener('change', whenDraw));
 const whenErr = t => Number.isNaN(t) ? 'Pick the day the event starts.' : t && t < evNow() + 60e3 ? 'That start time has passed. Pick a later one.' : t > evNow() + (WHEN_DAYS + 1) * 864e5 ? 'Pick a day in the next ' + WHEN_DAYS + ' days.' : '';
@@ -952,6 +952,7 @@ async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stalled = ev.status === 'running' && typeof st0.t === 'number' && nowS - st0.t > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
+  { const hs = hsState(); if (hs && hs.ok && nowS < hs.at + 30e3) { if (nowS >= hs.at && hsFirst(hs)) await hsTake(hs); return; } }   /* hoststart: counting down (or starting) without the host */
   if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
@@ -959,7 +960,39 @@ async function hbTick() { if (!me || !me.uid) return;
   if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
 setInterval(hbTick, 5000);   /* fix 12-18 (DW waited on a tie while the host was gone): check every 5 s, so a gone host is replaced 45-50 s after his last beat, not up to 60 s */
-/* DW 2026-12-16: "If creator disconnects then close the event and tell everyone why." (before it starts; a running event is taken over instead) */
+/* hoststart 2026-12-25 (DW picked "Start it without the host"; B-Squad: hosts make a derby, leave, and everyone waiting is sent off): the host's lobby has been silent for 45 s
+   and 4 or more players are in: everyone on the event page sees a 60 s countdown, then the first player's lobby starts it and runs it in the background (Host: Automatic, no
+   host buttons), like the hourlies. The countdown is worked out from the host's last heartbeat, so every screen shows the same time and it goes away by itself when he is back.
+   Fewer than 4 (or a compass bracket that isn't full): closed 2 minutes after he left, as before. A scheduled event gives its maker 10 minutes after the start time first.
+   Never the 9 PM Official (events marked official) and not the hourlies, which have their own start. Needs the database rule that lets a joined player take over an open event. */
+const HS_GONE = 45e3, HS_WAIT = 60e3, HS_MIN = 4;
+function hsState() { const ev = cur && cur.ev, d = cur && cur.data; if (!me || !ev || !d || ev.status !== 'open' || ev.hourly || ev.official || ev.host === me.uid || typeof d.hb !== 'number' || ((d.state || {}).round ?? -1) >= 0) return null;
+  const now = Date.now() + srvOff, base = Math.max(d.hb + HS_GONE, +ev.startAt ? +ev.startAt + 600e3 : 0); if (now < base) return null;
+  const cfg = d.config || {}, us = Object.keys(d.players || {}).filter(u => u !== ev.host && !leftSite(u)), drafting = !!(d.draft && d.draft.order && !d.draft.done);
+  const nE = anyOpen(d) ? us.length * Math.max(1, cfg.per | 0) : us.length, need = Math.max(HS_MIN, cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 0);
+  return { us, need, drafting, ok: drafting ? us.length >= 2 : us.length >= HS_MIN && nE >= need, at: drafting ? base : base + HS_WAIT, close: +ev.startAt ? 0 : d.hb + HOST_GONE }; }   /* a hitter draft already going: carry on right away */
+const hsFirst = hs => hs.us.filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === cur.eid).sort()[0] === me.uid;
+const HS = { busy: false, eid: '', at: 0, said: '' };
+async function hsTake(hs) { if (HS.busy) return; HS.busy = true; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
+  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
+    HS.eid = eid; HS.at = Date.now(); await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': true, 'config/mac': false });
+    await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + hn + (hs.drafting ? ' (who made this event) left during the hitter draft. It goes on without the host.' : ' (who made this event) left, so it starts without the host: ' + hs.us.length + ' players are in.'), at: serverTimestamp() }).catch(() => { });
+  } catch (e) { console.warn('start without host', e && e.message); } finally { HS.busy = false; } }
+setInterval(async () => { if (HS.busy || !me || !cur || !cur.ev || !cur.data) return; const ev = cur.ev, d = cur.data, eid = cur.eid;
+  if (ev.status !== 'open' || ev.hourly || ev.host !== me.uid || ev.by === me.uid || !hrAutoHost() || ((d.state || {}).round ?? -1) >= 0) return; if (d.draft && d.draft.order && !d.draft.done) { HS.eid = eid; HS.at = Date.now(); return; }
+  HS.busy = true; if (HS.eid !== eid) { HS.eid = eid; HS.at = Date.now(); }
+  try { if (await dropGone()) { HS.at = Math.max(HS.at, Date.now() - 30e3); return; }
+    const n = Object.keys(d.players || {}).length, b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled);
+    if (b && n >= 2 && Date.now() - HS.at < 120e3) { if (!+ev.startAt) b.click(); }   /* a scheduled event is started by the timer that starts those */
+    else if (Date.now() - HS.at > 60e3) await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'The host left and too few players were still here to start it, so the event was closed.' });
+  } catch (e) { console.warn('start without host', e && e.message); } finally { setTimeout(() => { HS.busy = false; }, 3000); } }, 1000);
+setInterval(() => { try { const el = $('hsBar'), hs = hsState(), now = Date.now() + srvOff, left = hs ? Math.max(0, Math.ceil(((hs.ok ? hs.at : hs.close) - now) / 1000)) : 0;
+  if (!hs || (!hs.ok && !hs.close) || (hs.ok && hs.drafting)) { if (el) el.remove(); return; }
+  let b = el; if (!b) { b = document.createElement('div'); b.id = 'hsBar'; b.setAttribute('role', 'status'); b.style.cssText = 'margin:0 0 12px;padding:10px 14px;border:2px solid var(--gold);border-radius:10px;background:rgba(255,209,58,.1);font-size:17px;line-height:1.4'; $('evRules').before(b); }
+  const t = left ? 'in <b style="color:var(--gold);font-variant-numeric:tabular-nums">' + left + ' s</b>' : '<b style="color:var(--gold)">now</b>';
+  const h = '⏳ <b>The host left.</b> ' + (hs.ok ? 'The event starts by itself ' + t + ' with the ' + hs.us.length + ' players who are in. Stay here.' : 'It starts by itself if ' + hs.need + ' players are in (' + hs.us.length + ' now). If not, it closes ' + t + '.');
+  if (b.__h !== h) { b.__h = h; b.innerHTML = h; } } catch (e) { } }, 500);
+/* DW 2026-12-16: "If creator disconnects then close the event and tell everyone why. (before it starts; a running event is taken over instead) */
 async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
   const why = hn + ((cur.ev || {}).startAt ? ' (who made this event) wasn\'t here at the start time, so the event was closed.' : ' (who made this event) left before starting it, so the event was closed.');
   try { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: why });
