@@ -113,7 +113,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Josh Kirsten",
 "Nic Perkins",
 "Mitch Carriger",
-"Jordan Spaulding"
+"Jordan Spaulding",
+"Marcus Yoder"
 ]
 ],
 [
