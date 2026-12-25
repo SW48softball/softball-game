@@ -152,8 +152,8 @@ tr.me td{background:rgba(255,210,63,.07)}
 #play.wait.held iframe{visibility:visible}
 #play.wait.held #playWait{position:absolute;left:3%;right:calc(260px + 1%);top:6%;bottom:6%;z-index:3;background:rgba(10,15,22,.93);border:2px solid #2f4a85;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}#play.wait #playWait{display:block}#play.wait #side{display:none}#play.wait iframe{position:absolute;left:0;top:0;width:calc(100% - 260px);height:100%;visibility:hidden;pointer-events:none}
 .kPr .dOnly{display:none!important}
-/* pureev 2026-12-22: a Perfect Swing event has no wind, no hitter list and no Macenko */
-.cPure label:has(#cMac),.cPure #cMacRow,.cPure #cTeams,.cPure label:has(#cPickAll),.cPure div:has(> #cCls),.cPure div:has(> #cWind),.cPure #cPickRow,.cPure #cCityRow,.cPure div:has(> #cPer),.cPure label:has(#cSame),.cPure #cBonusRow,.cPure #cBonusNote{display:none!important}
+/* pureev 2026-12-22: a Perfect Swing event has no wind and no hitter list */
+.cPure #cTeams,.cPure label:has(#cPickAll),.cPure div:has(> #cCls),.cPure div:has(> #cWind),.cPure #cPickRow,.cPure #cCityRow,.cPure div:has(> #cPer),.cPure label:has(#cSame),.cPure #cBonusRow,.cPure #cBonusNote{display:none!important}
 #playExit{position:fixed;right:270px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame{position:fixed;left:8px;bottom:8px;z-index:45;background:#b3202b;color:#fff;border:1px solid #ff6b6b;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;opacity:.9}#closeGame:hover{opacity:1}
 #play.hrprac #side{display:none}
 /* DW 2026-12-13: the game's bottom-right "Last hit" line was cut off and covered by Exit: keep a 44 px strip under the game for Close game, the Hit Now count and Exit */
@@ -481,8 +481,6 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div><label for="cMusic">Derby music</label><select id="cMusic"><option value="0" selected>Off</option><option value="1">On</option></select></div>
     <div><label for="cCrowd">Crowd</label><select id="cCrowd"><option value="1" selected>On</option><option value="0">Off</option></select></div>
   </div>
-  <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cMac" type="checkbox" style="width:auto"> <span>Macenko Challenge: the winner hits off against Mike Macenko (1990 Steele's). <b>You, the host, hit as Macenko</b> (or pick the computer below).</span></label>
-  <div class="row hide dOnly" id="cMacRow"><div><label for="cMacBy">Who hits as Macenko</label><select id="cMacBy"><option value="host">Me, the host (live, everyone watches: the champ hits first, then Macenko)</option><option value="cpu">The computer (in the champ's own game)</option></select></div></div>
   <div class="row dOnly"><div><label for="cHitPick">How players get hitters</label><select id="cHitPick" title="Pick Random Hitters: you (the host) click one button and everyone gets a random hitter from the list. Everyone picks their own hitter: each player picks anyone on the list as soon as he is in the event, even a hitter someone else has. Draft: a random order is drawn and players take turns, no two the same. My Hitter: everyone hits with the hitter they built, with Perfect Swing rules."><option value="random">Pick Random Hitters (the host clicks one button)</option><option value="any">Everyone picks their own hitter (anyone on the list, any time before the start)</option><option value="draft">Draft (players take turns in a random order, no two the same)</option><option value="mine" hidden disabled>My Hitter: everyone hits with the hitter they built (Perfect Swing)</option></select><div id="cPureNote" class="muted hide" style="margin-top:5px"><b style="color:#6dff8a">Perfect Swing event:</b> the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. No wind. Everyone gets the same pitches in a different order. It has its own rating.</div></div></div>
   <label class="dOnly" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="cPlay" type="checkbox" checked style="width:auto"> I'm hitting in this event too</label>
   <label class="dOnly" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Hitter list (players hit with one of the ticked names) <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="cLast" class="hide" style="padding:3px 10px;font-size:13px">Use my last list</button><button id="cPickAll" style="padding:3px 10px;font-size:13px" title="Tick every hitter">Pick all</button><button id="cPickNoLeg" style="padding:3px 10px;font-size:13px" title="Tick every hitter except the Legends (Tucker, Macenko, Helmer)">Pick all but Legends</button><button id="cPickLeg" style="padding:3px 10px;font-size:13px" title="Tick only the Legends">Only Legends</button></span></label>
@@ -568,7 +566,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=10"></script><script src="tips.js?v=9"></script>
+<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=10"></script><script src="tips.js?v=10"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -584,9 +582,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 532</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 533</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=22"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=532"></script>
+<script src="../js/brphrases.js?v=22"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=533"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
