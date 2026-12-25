@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=886'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=910'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -445,7 +445,11 @@ try{
 try{
 /* pitsize 2026-12-04 */
 (function(){ const C=new Map();
-  window.__pitK=function(clip,fr){ try{ const t=fldTeam(), n=rpName(t)||''; const id=(clip&&clip.id)||'gen', key=n+'|'+id; if(C.has(key)) return C.get(key);
+  /* pitsize2 2026-12-25 (DW: "make sure they are the right size on the mound"): a filmed pitcher is scaled by [his standing height in his own pictures (px, helmet to sole), his real height in inches
+     from the player sheet; 72 where the sheet has none], the same in width and height, because the film already has his real build. The old rule read the tallest frame, so a raised arm made a man too
+     small (Jeremy Fry, Clark) and a crouch made him too big (Pacheco). Mucciarelli and Purcell keep the old rule (DW approved their size). */
+  const REAL={p09_C0121:[324,72],p32_C1207:[320,75],p48_C2622:[342,70],p36_C1396:[334,67],p39_C1662:[324,72],p35_C1366:[357,70],p34_C1323:[339,78],miron:[322,70],p37_C1408:[325,74],p27_C0970:[342,72],p20_C0612:[316,72],p43_C2230:[325,72],p18_C0547:[324,72],p17_C0522:[350,71],p28_C0993:[352,72],p22_C0739:[324,72],p44_C2237:[328,70],p38_C1465:[345,70],p16_C0397:[338,70],p12_C0184:[329,69],p30_C1165:[314,71],p14_C0194:[345,69],p49_C2957:[360,75]};
+  window.__pitK=function(clip,fr){ try{ const rs=clip&&REAL[clip.id]; if(rs){ const k=rs[1]*0.97/12*PITCHER_SPRITE_PX_PER_FT/rs[0]; return [k,k]; } const t=fldTeam(), n=rpName(t)||''; const id=(clip&&clip.id)||'gen', key=n+'|'+id; if(C.has(key)) return C.get(key);
       const F=fr||(clip&&clip.fr)||(typeof META!=='undefined'&&META.pitcher); if(!F||!F.length) return [1,1];
       let p=null; for(const T of TEAMS.concat([{all:window.__GUESTS||[]}])){ p=(T.all||T.lineup||[]).find(x=>x.name===n); if(p) break; }
       const z=window.__pbSize?window.__pbSize(p||{name:n}):{h:72,w:205}, h=z.h||72, w=z.w||Math.round(205*Math.pow(h/72,2));
@@ -541,7 +545,7 @@ try{
  function inst(){ if(typeof batterCell!=='function'||typeof drawBall!=='function'||typeof drawBallShadow!=='function'){ setTimeout(inst,50); return; }
   var key=null, vc=null;
   var _bc=batterCell; batterCell=function(now){
-    if(batterMode==='swing' && key!==batterSwingStart){ key=batterSwingStart; vc=null; try{ var miss=false; try{ miss=!!wayOff(pendingResult); }catch(e){} if(!miss && ball && !ball.done) vc=batterSwingStart+SWING_CONTACT_MS; }catch(e){} }
+    if(batterMode==='swing' && key!==batterSwingStart){ key=batterSwingStart; vc=null; try{ var miss=false; try{ miss=!!wayOff(pendingResult); }catch(e){} if(!miss && ball && !ball.done) vc=batterSwingStart+SWING_CONTACT_MS-(typeof swingEarly==='number'?swingEarly:0); }catch(e){} }
     return _bc(now); };
   function hide(){ if(vc==null) return false; var n=performance.now(); return n>=vc-HIDE && n<vc+AFTER; }
   var _db=drawBall; drawBall=function(){ try{ if((window.__steerP===1||window.__steerP===2) && hide()) return; }catch(e){} return _db.apply(this,arguments); };

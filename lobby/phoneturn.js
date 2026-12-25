@@ -51,7 +51,7 @@
   window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
     return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
-  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); return r; };
+  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
@@ -97,7 +97,7 @@
     if (H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); };
   function post(row) { lastRaw = row;
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base, tl = row.tl, ph = row.ph; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (tl != null) row.tl = tl; }
+    const B = T.base, tl = row.tl, ph = row.ph, far = row.far; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (tl != null) row.tl = tl; if (far != null) row.far = Math.max(B.far | 0, far); }
     if (!T.daily) hlAdd(hlP || (hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? (B.hl ? String(B.hl).split(',').map(Number).filter(x => x > 0) : (B.long | 0) ? [B.long | 0] : []).slice(0, B.hr | 0) : [] }), row);
     try { const sl = swList(); if (sl && row.done) row.sl = sl; } catch (e) { }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
@@ -143,6 +143,7 @@
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
+    if (/[te]/.test(String(T.round))) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit 2026-12-24 (DW): hit-offs keep the farthest fair ball, homer or not */
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */
     { let ph = 0; try { ph = window.__DB.liveDone && window.__lastFl && window.__lastFl.hr ? 1 : 0; } catch (e) { } if (ph || T.daily) row.ph = ph; }   /* bonstar: same as phOf in lobby.js */
     if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */

@@ -9,7 +9,7 @@ try{
   const NOCLOSE=/^(btnMenu|btnNewGame|btnHome)$/;   /* these open the home screen themselves */
   let pickT=0, keepHome=false;
   function resume(){ const hd=document.querySelector('header'); if(hd && hd.classList.contains('open')){ const mb=document.getElementById('btnMenu'); if(mb) mb.click(); }
-    try{ const busy=document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
+    try{ const busy=document.getElementById('phTips') || document.getElementById('recView') || document.getElementById('tsWrap') || (document.getElementById('boxWrap') && !document.getElementById('boxWrap').hidden) || document.getElementById('teamPick');
       if(!busy && window.__paused && window.__setPaused) window.__setPaused(false); }catch(e){} }
   function picked(el){ if(!el || !el.closest) return; const bar=el.closest('header .viewbar'); if(!bar) return; if(el.closest('summary')) return;
     const bt=el.closest('button'); if(bt && (bt.classList.contains('fpBtn') || bt.classList.contains('turfbtn') || bt.id==='btnStadium' || bt.id==='btnParkEdit')) return;   /* bpmenu 2026-12-18 (DW): a button that only OPENS a picker (Field, Turf, Build Field) keeps the game paused and the Menu open */
@@ -40,7 +40,7 @@ try{
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
   /* lv v758: re-shipped so the CDN gets a fresh hash with Las Vegas in the list */
-  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','cin','cin2','pif','pif2','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc','mai','met','lv','lv2']);
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','ber','ber2','cin','cin2','pif','pif2','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc','mai','met','lv','lv2']);
   const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
   const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
       for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }

@@ -106,7 +106,15 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Orlando Olivera",
 "Adam Ussery",
-"David Yoder"
+"David Yoder",
+"Jeff Roxby",
+"Stephen Edwards",
+"Ian Heizer",
+"Josh Kirsten",
+"Nic Perkins",
+"Mitch Carriger",
+"Jordan Spaulding",
+"Marcus Yoder"
 ]
 ],
 [
@@ -123,9 +131,54 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Worshams",
+[
+"Josh Cardwell",
+"David Chabut",
+"Josh Fyffe",
+"Scott Hartling",
+"Dagmar Pena",
+"Greg Popatak",
+"Adrian Ramos",
+"Jordan Robinson",
+"Casey Scoggins",
+"Cody Herring",
+"Jake Inness",
+"Justin Ogletree"
+]
+],
+[
 "Anarchy",
 [
-"Jake Hathaway"
+"Jake Hathaway",
+"Gary Levesque",
+"Mossy Mueller",
+"Adam Kaminski",
+"Chase Churchill",
+"Francis Fisk",
+"Isaiah Worlow",
+"Kyle Slicker"
+]
+],
+[
+"Greinert",
+[
+"Zach Carter",
+"Nick Day",
+"Chris Greinert",
+"Jarod Kashner",
+"Tyler Lindsay",
+"William Marable",
+"Anthony Ottrando",
+"Jacob Zachmann"
+]
+],
+[
+"Primetime",
+[
+"Tanai Alston",
+"Edmund Cheatham",
+"Kyle Weseloh"
 ]
 ],
 [
@@ -234,6 +287,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "colt",
 "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"
+],
+[
+ "ber",
+ "Columbus (day) (LF-303, LC-330, CF-352, RC-352, RF-298)"
+],
+[
+ "ber2",
+ "Columbus (night) (LF-303, LC-330, CF-352, RC-352, RF-298)"
 ],
 [
 "comReal",
@@ -487,10 +548,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ],
 "pitchers": [
 "Andy Purcell",
+"Austyn Dawe",
 "Brad Reckart",
 "Brian Therkildsen",
 "Cory Miller",
-"Dan Kirkwood",
+"Daniel Kirkwood",
 "David Bare",
 "Faron Fry",
 "Gavin Lambright",
@@ -508,7 +570,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mitch Carriger",
 "Ryan McClanahan",
 "Shawn Jones",
-"Spencer Washington",
+"Spenser Washington",
 "Travis Clark"
 ]
 };
