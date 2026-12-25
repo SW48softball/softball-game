@@ -289,6 +289,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Colt Stadium (Transformed) (LF-360, LC-395, CF-420, RC-395, RF-360)"
 ],
 [
+ "ber",
+ "Columbus (day) (LF-303, LC-330, CF-352, RC-352, RF-298)"
+],
+[
+ "ber2",
+ "Columbus (night) (LF-303, LC-330, CF-352, RC-352, RF-298)"
+],
+[
 "comReal",
 "Comiskey Park (Real) (LF-352, LC-375, CF-415, RC-375, RF-352)"
 ],
