@@ -31,7 +31,7 @@
     const lab = el.tagName === 'LABEL' ? el : el.closest && el.closest('label');
     if (lab) { const inn = el.tagName === 'LABEL' ? (el.querySelector('input[id],select[id]') || (el.htmlFor && document.getElementById(el.htmlFor))) : null; if (inn && ID[inn.id]) return ID[inn.id];
       if (el.tagName === 'LABEL' && el.htmlFor && ID[el.htmlFor]) return ID[el.htmlFor]; }
-    if (el.classList.contains('cH')) return 'Tick to put ' + el.value + ' in the event\'s hitter list.';
+    if (el.classList.contains('cH')) return 'Tick to put ' + ({ 'Kyle Pearson': 'Kyle Pearson\u00a023', 'Kyle Pearson (FL)': 'Kyle Pearson\u00a0OG' }[el.value] || el.value) + ' in the event\'s hitter list.';
     if (el.classList.contains('chW')) return el.dataset.m != null ? 'Split screen: watch both hitters of this game at once.' : 'Watch this hitter live.';
     if (el.dataset && el.dataset.eid) return 'Open this event.';
     if (el.dataset && el.dataset.t != null && el.tagName === 'A') return 'Tick or untick this whole team.';

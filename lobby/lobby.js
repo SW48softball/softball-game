@@ -14,6 +14,11 @@ import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
 import { BATS, HR_RANK } from './bats.js?v=21';
+/* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
+   Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
+   The game page does the same in js/hitter-names.js. The space is a no-break one. */
+const SHOW_AS = { 'Kyle Pearson': 'Kyle Pearson\u00a023', 'Kyle Pearson (FL)': 'Kyle Pearson\u00a0OG' }, dn = n => SHOW_AS[n] || n;
+const dnC = t => String(t || '').replace(/\((Kyle Pearson(?: \(FL\))?)\)$/, (_, n) => '(' + dn(n) + ')');   /* "user (hitter)" saved by events from before the new names */
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -735,7 +740,7 @@ function rulesHtml(cfg, ev, sos) {
   if ((cfg.setup || {}).dist) { const L = '<b class="fmtP">10 Pitch Total Distance: one round, most total home run feet wins</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off';
     return setupText(cfg.setup, L, T, null, pickLine(cfg)) + ['10 pitches a hitter. Only home runs count: the distances of all his home runs are added up. The board shows HR, total feet and average home run feet',
       'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-      isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
+      isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(dn(n)) + bh(n)).join(', ')].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the farthest hit on that swing wins, homer or not (where it lands, not the roll)' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
   return setupText(cfg.setup, fmtL, tiesL, turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), pickLine(cfg)) + [(cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
@@ -747,7 +752,7 @@ function rulesHtml(cfg, ev, sos) {
     'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
     cfg.mac ? 'The winner then hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ' (hit live by the host, everyone watches)' : '') : null,
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
-    isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(n) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
+    isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 39 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + (cfg.hitters || []).map(n => esc(dn(n)) + bh(n)).join(', ')]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
 function drawEvent0() {
   if (!cur) return; drawEvOn(); try { show('evCsv', (cur.ev || {}).status === 'done'); } catch (e) { }
@@ -808,7 +813,7 @@ function drawEvent0() {
     if (os.__h !== oh) { os.__h = oh; os.innerHTML = oh; } }   /* ctstar */
   drawBracket(d, st, players, assign, cfg);
   /* champion */
-  $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
+  $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
   { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
@@ -867,7 +872,7 @@ function drawEvent0() {
   const mine = assign[me.uid], myE = myEntries(d);
   /* DW 2026-12-09: "Hit with your next hitter" / "Back to my round" sit at the top of the event, not under the board */
   $('topGo').innerHTML = topHost + (mine ? (''
-    + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e)) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + esc(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e))]) + '</button>' : '') +
+    + (!rulesErr && st.status === 'hitting' && myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done) && myE.some(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e)) && !playing ? '<button class="go" id="rejoin">Hit with your next hitter: ' + esc(dn(assign[myE.find(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e))])) + '</button>' : '') +
     (st.status === 'hitting' && !(myE.length > 1 && myE.some(e => alive.includes(e) && (sc[e] || {}).done)) && (myE.some(e => alive.includes(e) && !(sc[e] || {}).done && !gfOut(st, e)) || (isHost && st.macStep === 'mac' && !(sc[MACU] || {}).done)) ? '<button class="go" id="rejoin">Back to my round</button>' : '')) : '');
   { const tn = $('topNext'); if (tn) tn.onclick = () => { tn.disabled = true; hostAdvance(); }; }
   $('myBar').innerHTML = mine ? eloMine(d, st) + myE.map(e => '<div class="big">' + (myE.length > 1 ? 'Your hitter #' + (e.includes('~') ? e.split('~')[1] : 1) : 'Your hitter') + ': <span style="color:var(--gold)">' + pl(assign[e]) + '</span></div>' + (hitting && alive.includes(e) && !(sc[e] || {}).done && gfOut(st, e) ? '<div style="margin-top:6px;color:#ff6b6b"><b>You forfeited ' + (st.tb ? 'this hit-off' : 'this round') + ':</b> you did not get back in time.' + (titleRd(st, e) ? ' You are still the champion if you are ahead when it ends.' : '') + '</div>' : myStatus(d, st, sc, alive, players, e))).join('') +
@@ -1179,7 +1184,7 @@ function hoList(d, st) { const out = []; if (!st || st.status !== 'hitting' || !
   return out; }
 let hoSaid = '', hoSayAt = 0;
 function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d.players || {}, A = d.assign || {};
-  const nm = u => esc((P[own(u)] || {}).name || '?'), hit = u => esc(A[u] || '');
+  const nm = u => esc((P[own(u)] || {}).name || '?'), hit = u => esc(dn(A[u]) || '');
   let el = $('hoTop'); if (!el) { el = document.createElement('div'); el.id = 'hoTop'; el.style.cssText = 'margin:0 0 10px;padding:10px 14px;border:2px solid #ff6b6b;border-radius:10px;background:#2a1014;color:#ffe2de;font-weight:700'; }
   { const at = $('bdHead') || $('boardTitle'); if (at && el.nextElementSibling !== at) at.before(el); }   /* DW 12-20: the hit-offs box sits just above the scores */
   const nTxt = L.length === 1 ? 'ONE HIT-OFF GOING ON' : L.length + ' HIT-OFFS GOING ON';
@@ -1194,7 +1199,7 @@ function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d
   /* the announcer, once per new hit-off, for everyone who is not hitting right now */
   if (key !== hoSaid) { const prev = new Set(hoSaid.split(',').filter(Boolean)), fresh = L.filter(o => !prev.has(o.id)); hoSaid = key;
     if (fresh.length && !playing && Date.now() - hoSayAt > 15e3) { hoSayAt = Date.now(); window.__lbHoSaid = (window.__lbHoSaid | 0) + 1;
-      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'), A1 = u => [(P[own(u)] || {}).name || 'A player', hn(A[u])].filter(Boolean).join(' and ');   /* honames: then who is in them */
+      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'), A1 = u => [(P[own(u)] || {}).name || 'A player', hnS(A[u])].filter(Boolean).join(' and ');   /* honames: then who is in them */
         brGo(a).then(async () => { for (const o of fresh.slice(0, 4)) { if (playing || !cur) return; if ([o.m.A, o.m.B].some(u => own(u) === me.uid) || !hoList(cur.data, cur.data.state || {}).some(q => q.id === o.id)) continue;   /* not my own, not one that is already over */ lbBrodieSay('In the hit-off, ' + A1(o.m.A) + ' against ' + A1(o.m.B) + '.'); await annBusy; } }); } catch (x) { } }
     /* the host's page writes one chat line per new hit-off */
     if (fresh.length && ev.host === me.uid) { const sk = 'sbHoChat_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
@@ -1566,7 +1571,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   show('mRes', false); show('play'); stayOn(); stayMode(); if (onAir || !SIM || isChampGame(st0, slot) || Q.get('simtv')) tvBroadcast(cur.eid);   /* DW 2026-12-10: anyone who is done can watch anyone still hitting */ $('sideTitle').textContent = st0.tb ? 'Hit-off: ' + tbTxt(st0) + (st0.tb.top ? '' : st0.mac ? (st0.tb.level >= TB_MAX ? ' (then the longest home run)' : '') : tbLast(st0.cp, st0.tb.level, st0.tb.big) ? ' (then the farthest hit)' : '') : roundName(st0.plan || [], st0.round);
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
-  if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(hitter) + '</body>'; simRound(); }
+  if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
   else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
@@ -2167,7 +2172,7 @@ function exportCsv() { if (!cur) return; const ev = cur.ev || {}, d = cur.data |
   const date = new Date(ev.created || Date.now()).toLocaleString();
   const keys = Object.keys(d.scores || {}).filter(k => k !== 'draft').sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b));
   for (const k of keys) { const sc = d.scores[k] || {}; const mm = /^(\d+)(?:t(\d+))?$/.exec(k); const rn = !mm ? k : (st.cp ? 'Game wave ' + (+mm[1] + 1) : roundName(plan, +mm[1])) + (mm[2] ? ' hit-off ' + mm[2] : '');
-    Object.entries(sc).sort((a, b) => PTS(b[1]) - PTS(a[1])).forEach(([u, x]) => rows.push([ev.name || '', date, rn, place[u] ?? place[own(u)] ?? '', nm(u, x), u === MACU ? MAC : (assign[u] || ''), PTS(x), x.hr | 0, x.long || '', x.hd || '', x.sw | 0])); }
+    Object.entries(sc).sort((a, b) => PTS(b[1]) - PTS(a[1])).forEach(([u, x]) => rows.push([ev.name || '', date, rn, place[u] ?? place[own(u)] ?? '', nm(u, x), u === MACU ? MAC : (dn(assign[u]) || ''), PTS(x), x.hr | 0, x.long || '', x.hd || '', x.sw | 0])); }
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (ev.name || 'derby').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/ +/g, '_') + '_results.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
 $('evCsv').onclick = exportCsv;
@@ -2271,7 +2276,7 @@ async function lgOpen(lid) { $('mLgB').dataset.l = lid || '';
     '<div style="display:flex;gap:6px;margin-bottom:8px"><button class="go" disabled title="Home Run Derby league stats">Home Run Derby</button><button disabled title="The Game is not in the lobby yet. Game league stats show here once it is.">Game (coming soon)</button></div>' +
     (rows.length ? '<table><thead><tr><th></th><th>Player</th><th class="n" title="Events played">Events</th><th class="n" title="Events won">Titles</th><th class="n" title="Head-to-head games won">W</th><th class="n" title="Head-to-head games lost">L</th><th class="n" title="Win percentage">Pct</th><th class="n" title="Total points">Points</th><th class="n" title="Total home runs">HR</th><th class="n" title="Average home run distance">Avg HR</th><th class="n" title="Longest home run">Longest</th><th class="n" title="Average finish">Avg place</th></tr></thead><tbody>' +
       rows.map((t, i) => '<tr' + (t.u === me.uid ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(t.n || '?') + '</td><td class="n">' + t.ev + '</td><td class="n">' + t.ti + '</td><td class="n">' + t.w + '</td><td class="n">' + t.l + '</td><td class="n">' + pct(t) + '</td><td class="n">' + t.pts + '</td><td class="n">' + t.hr + '</td><td class="n">' + (t.hr ? Math.round(t.hd / t.hr) + ' ft' : '') + '</td><td class="n">' + (t.long ? t.long + ' ft' : '') + '</td><td class="n">' + (t.pc ? (t.pl / t.pc).toFixed(1) : '') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">No finished events in this league yet.</div>') +
-    (evs.length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">Events</h3><table><tbody>' + evs.map(e => '<tr><td>' + (e.at ? new Date(e.at).toLocaleDateString() : '') + '</td><td>' + esc(e.name || '') + '</td><td class="muted">' + esc(FMTN(e.fmt)) + ', ' + (e.n | 0) + ' players</td><td>🏆 ' + esc(e.champ || '') + '</td></tr>').join('') + '</tbody></table>' : '');
+    (evs.length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">Events</h3><table><tbody>' + evs.map(e => '<tr><td>' + (e.at ? new Date(e.at).toLocaleDateString() : '') + '</td><td>' + esc(e.name || '') + '</td><td class="muted">' + esc(FMTN(e.fmt)) + ', ' + (e.n | 0) + ' players</td><td>🏆 ' + esc(dnC(e.champ)) + '</td></tr>').join('') + '</tbody></table>' : '');
   if ($('mLgB').dataset.l === lid) await lgTools(lid, lg, R);
 }
 $('myLg').onclick = () => lgOpen(null); $('mLgBack').onclick = () => lgOpen(null); $('mLgX').onclick = () => show('mLg', false);
@@ -2336,8 +2341,8 @@ function myStatus(d, st, sc, alive, players, ME = me.uid) {
 const isPureCfg = c => !!((c || {}).setup || {}).pure;
 const pureEv = () => !!cur && isPureCfg((cur.data || {}).config);
 const pureNm = n => TEAMS.some(([, ns]) => ns.some(x => ukey(x) === ukey(n))) ? n + '\u00a0' : n;   /* a user named like a real player still gets his own hitter */
-const hn = n => n && n !== MAC && pureEv() ? 'My Hitter' : n;
-function pl(n) { return n && n !== MAC && pureEv() ? '<span title="His own hitter, from Build My Hitter">My Hitter</span>' : n ? '<a class="pcard" data-name="' + esc(n) + '" title="Player card">' + esc(n) + '</a>' : ''; }
+const hnS = n => n && n !== MAC && pureEv() ? 'My Hitter' : n, hn = n => dn(hnS(n));   /* hnS = for Brodie's lines, hn = for the screen */
+function pl(n) { return n && n !== MAC && pureEv() ? '<span title="His own hitter, from Build My Hitter">My Hitter</span>' : n ? '<a class="pcard" data-name="' + esc(n) + '" title="Player card">' + esc(dn(n)) + '</a>' : ''; }
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a.pcard'); if (!a) return;
   e.preventDefault(); e.stopPropagation(); openCard(a.dataset.name);
@@ -2509,7 +2514,7 @@ function popResults(d, st, players, assign, cfg, ev) {
     body = '<div class="res" style="font-size:18px"><div>' + who(players, assign, cu) + ': <b>' + PTS(c) + '</b> points, ' + (c.hr | 0) + ' HR' + ctS(c) + (c.long ? ', longest ' + c.long + ' ft' : '') + '</div>' +
       (ev.status === 'done' || st.macStep === 'mac' ? '<div>' + pl(MAC) + ': <b>' + PTS(mc) + '</b> points, ' + (mc.hr | 0) + ' HR' + ctS(mc) + (mc.long ? ', longest ' + mc.long + ' ft' : '') + '</div>' : '<div class="muted">Mike Macenko hits next (live).</div>') +
       (ev.status !== 'done' && st.macStep !== 'champ' && PTS(c) === PTS(mc) && (st.macStep === 'mac' ? mc.done : c.done) ? '<div style="margin-top:10px;font-size:22px;color:#ff6b6b"><b>Tied! Hit-off: ' + swTxt((st.tb ? st.tb.level : 0) + 1) + ' each, the champ first.</b></div>' : '') +
-      (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '</div>' + (ev.status === 'done' ? standHtml(d, st, players, assign) : '');
+      (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '') + '</div>' + (ev.status === 'done' ? standHtml(d, st, players, assign) : '');
   } else if (st.fmt === 'compass' && st.cp) {
     const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
     const ms = ((cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
@@ -2532,12 +2537,12 @@ function popResults(d, st, players, assign, cfg, ev) {
     /* DW 2026-12-09: final 1-8 standings at the top of the final results */
     let stand = '';
     if (ev.status === 'done') stand = standHtml(d, st, players, assign);
-    body = stand + '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
+    body = stand + '<div class="res">' + lines.join('') + '</div>' + (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '') + '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, -1, false);
   } else if (r >= plan.length - 1 && (ev.status === 'done' || !cfg.mac && !tieNext(d, st)) && (stand0 = standHtml(d, st, players, assign))) {   /* DW 12-22: crowning the champion shows the total points earned, not the final round's */
-    title = 'Final results'; body = (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '') + stand0;
+    title = 'Final results'; body = (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '') + stand0;
   } else {
     const rows = roundRows(d, st, r), nCut = r < plan.length - 1 ? (plan[r + 1] | 0) : 0;   /* DW 2026-12-16: how many made it, and the line */
-    body = (nCut && rows.length > nCut ? '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-bottom:6px">Top ' + nCut + ' made ' + roundName(plan, r + 1) + '</div>' : '') + '<table><tbody>' + rows.map((x, k) => '<tr' + (nCut && k === nCut - 1 && rows.length > nCut ? ' data-cut="1"' : '') + '><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + (isDistEv(d) ? ftTxt(hdOf(x)) : PTS(x) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR' + ctS(x) + '</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td>' + eloRd(d, st, r, x.u) + '</tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(st.champ) + '</div>' : '');
+    body = (nCut && rows.length > nCut ? '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-bottom:6px">Top ' + nCut + ' made ' + roundName(plan, r + 1) + '</div>' : '') + '<table><tbody>' + rows.map((x, k) => '<tr' + (nCut && k === nCut - 1 && rows.length > nCut ? ' data-cut="1"' : '') + '><td>' + (k + 1) + '</td><td>' + who(players, assign, x.u) + '</td><td class="n">' + (isDistEv(d) ? ftTxt(hdOf(x)) : PTS(x) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR' + ctS(x) + '</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td>' + eloRd(d, st, r, x.u) + '</tr>').join('') + '</tbody></table>' + (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '');
   }
   if (st.cutBy && !st.cp && st.cutBy.r === r) body += '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-top:8px">' + esc(tieTxt(st.cutBy)) + '</div>';
   if (st.tieBy && ev.status === 'done' && !st.cp) body += '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-top:8px">' + esc(tieTxt(st.tieBy)) + '</div>';
@@ -2727,14 +2732,14 @@ $('tgPlay').onclick = () => { if (playing) return; $('hrPrac').onclick(); if (!$
   try { $('mPrac').querySelector('h2').textContent = '🎯 Target Smash (Kids)'; } catch (e) { } $('prPark').value = 'tgtk'; $('prType').value = 'prac'; $('prType').onchange(); $('prPark').dispatchEvent(new Event('change', { bubbles: true })); };
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
 $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
-  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
+  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prPark').innerHTML += TG_PARKS.map(([v, t]) => '<option value="' + v + '">' + esc(t) + '</option>').join('');   /* tsmash 2026-12-19: Target Smash fields, Hit Now only (no events, no ratings) */
     $('prBall').innerHTML = BALLS_ALL.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
-    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(n) + bh(n) + '</label>').join('') + '</div>').join('');
+    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(dn(n)) + bh(n) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => { const bx = a.closest('.t').querySelectorAll('input'); const on = ![...bx].every(x => x.checked); bx.forEach(x => x.checked = on); });
     $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); show('prRealRow', one); };   /* realpitch 2026-12-19: Pitching + fakes for one-hitter practice */
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
@@ -2893,19 +2898,19 @@ function drawDraft(d, isHost, players) {
   if (auto && preSent !== aKey) { preSent = aKey; const ref0 = ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn);
     setTimeout(() => set(ref0, { pick: auto, at: serverTimestamp() }).catch(() => { preSent = ''; }), 0); }
   const html = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
-    + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(S.got[e]) : '') + '</span>').join('') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(dn(S.got[e])) : '') + '</span>').join('') + '</div>'
     + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
       /* DW 2026-12-16: flash whose pick it is (on the event page, never over the batter screen) */
-      : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(auto) + '...' : 'click a hitter below') + '</div>'
+      : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(dn(auto)) + '...' : 'click a hitter below') + '</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
-      + (lost ? '<div class="dLost" style="margin:6px 0;color:#ff8a8a;font-weight:700">' + esc(lost.h) + ' was just taken by ' + nm(lost.by) + '. Pick another hitter.</div>' : '')
+      + (lost ? '<div class="dLost" style="margin:6px 0;color:#ff8a8a;font-weight:700">' + esc(dn(lost.h)) + ' was just taken by ' + nm(lost.by) + '. Pick another hitter.</div>' : '')
       + (canPre ? '<div class="dPreMsg" style="margin:6px 0">' + (pre.length
-          ? 'Your pre-pick' + (pre.length > 1 ? 's' : '') + ': <b style="color:var(--gold)">' + pre.map((h, i) => (wait > 1 ? (i + 1) + '. ' : '') + esc(h)).join(', ') + '</b> <span class="muted">Only you can see this. ' + (pre.length > 1 ? 'They go' : 'It goes') + ' in automatically when your turn comes, so keep this page open. Click another hitter to change it, or click the same one to clear it. If someone takes him first, you will have to pick again.</span>'
+          ? 'Your pre-pick' + (pre.length > 1 ? 's' : '') + ': <b style="color:var(--gold)">' + pre.map((h, i) => (wait > 1 ? (i + 1) + '. ' : '') + esc(dn(h))).join(', ') + '</b> <span class="muted">Only you can see this. ' + (pre.length > 1 ? 'They go' : 'It goes') + ' in automatically when your turn comes, so keep this page open. Click another hitter to change it, or click the same one to clear it. If someone takes him first, you will have to pick again.</span>'
           : '<b style="color:var(--gold)">You can pre-pick while you wait!</b> Click the hitter you want' + (wait > 1 ? ' (up to ' + wait + ', in order)' : '') + '. Nobody else sees your pick until your turn. If someone takes him before you, you will have to pick again.') + '</div>' : '')
       /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
       + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [...(((d.config || {}).hitters) || [])].sort((a, b) => a.localeCompare(b)).map(h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
-          return by ? '<button disabled title="' + esc(h) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(h) + bh(h) + '</button>'
-            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(h) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(h) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(h) + bh(h) + '</button>'; }).join('') + '</div>')
+          return by ? '<button disabled title="' + esc(dn(h)) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(dn(h)) + bh(h) + '</button>'
+            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(dn(h)) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(dn(h)) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>'; }).join('') + '</div>')
     + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
   if (box.__h !== html) { box.__h = html; box.innerHTML = html;   /* only when it changed, so a click is never lost to a redraw */
   box.querySelectorAll('.dPick').forEach(b => b.onclick = () => {
@@ -2943,9 +2948,9 @@ function drawAny(d, box) {
   const k = anySlot && anySlot.eid === cur.eid && anySlot.k < mine.length ? anySlot.k : Math.max(0, left), now = mine[k];
   const y = (box.querySelector('.anyL') || {}).scrollTop || 0;
   if (!put('<div class="' + (left >= 0 ? 'dFlash me' : 'big') + '">' + (left >= 0 ? 'PICK YOUR HITTER' + (many ? 'S' : '') : 'Your hitter' + (many ? 's' : ': <span style="color:var(--gold)">' + esc(now) + '</span>' + bh(now))) + '</div>'
-    + (many ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + mine.map((h, i) => '<button class="anyS' + (i === k ? ' go' : '') + '" data-k="' + i + '" title="Pick or change hitter #' + (i + 1) + '">#' + (i + 1) + ': ' + (h ? esc(h) : 'not picked') + '</button>').join('') + '</div>' : '')
+    + (many ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + mine.map((h, i) => '<button class="anyS' + (i === k ? ' go' : '') + '" data-k="' + i + '" title="Pick or change hitter #' + (i + 1) + '">#' + (i + 1) + ': ' + (h ? esc(dn(h)) : 'not picked') + '</button>').join('') + '</div>' : '')
     + '<div class="muted" style="margin:4px 0 6px">Click anyone on the list, even a hitter someone else has. You can change your pick until the event starts.' + (left >= 0 ? ' No pick by then = a random hitter.' : '') + '</div>'
-    + '<div class="anyL" style="display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto">' + [...new Set((d.config || {}).hitters || [])].sort((a, b) => a.localeCompare(b)).map(h => '<button class="anyP' + (h === now ? ' go' : '') + '" data-h="' + esc(h) + '" title="Pick ' + esc(h) + '">' + (h === now ? '✓ ' : '') + esc(h) + bh(h) + '</button>').join('') + '</div><div class="err"></div>')) return;
+    + '<div class="anyL" style="display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto">' + [...new Set((d.config || {}).hitters || [])].sort((a, b) => a.localeCompare(b)).map(h => '<button class="anyP' + (h === now ? ' go' : '') + '" data-h="' + esc(h) + '" title="Pick ' + esc(dn(h)) + '">' + (h === now ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>').join('') + '</div><div class="err"></div>')) return;
   box.querySelector('.anyL').scrollTop = y;
   box.querySelectorAll('.anyS').forEach(b => b.onclick = () => { anySlot = { eid: cur.eid, k: +b.dataset.k }; drawAny(cur.data, box); });
   box.querySelectorAll('.anyP').forEach(b => b.onclick = () => { anySlot = null;
@@ -3219,7 +3224,7 @@ const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
 /* DW 2026-12-17: Batting Practice for moderators only. The lobby marks a moderator's browser (sbMod) so the game page lets ?bp=1 through. */
 setInterval(() => { try { const m = !!(me && me.uid && amMod()); show('modBp', m); if (m) LS('sbMod', '1'); else if (LS('sbMod')) LS('sbMod', null); } catch (e) { } }, 1500);
 $('modBp').onclick = () => { if (!amMod()) return; const sel = $('bpHit');
-  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(n) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
+  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
   if (LS('sbBpBatter') && [...sel.options].some(o => o.value === LS('sbBpBatter'))) sel.value = LS('sbBpBatter'); $('bpPitch').value = LS('sbBpPitch') === 'real' ? 'real' : 'bp'; show('mBp'); };
 $('bpX').onclick = () => show('mBp', false);
 $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);
@@ -3464,7 +3469,7 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
     const G = LG[eid]; if (G) { if (r.pk == null) r.pk = G.pk; for (const [u, x] of Object.entries(r.rows || {})) if (x.lg == null && G.H[u]) Object.assign(x, G.H[u]); } }));
   const LONG = {}; for (const [, r] of RR) for (const [u, x] of Object.entries(r.rows || {})) { if (!(x.lg > 0)) continue; if (!LONG[u] || x.lg > LONG[u].lg) LONG[u] = { lg: x.lg, n: x.n, h: x.lh || '', w: x.lw || '', pk: r.pk || '', ev: r.name || '' }; }
   const lgTable = N => { const top = Object.entries(LONG).sort((a, b) => b[1].lg - a[1].lg).slice(0, N);
-    return '<h3 class="cond ldT" data-k="lg" title="Click for the top 100" style="margin:14px 0 4px;cursor:pointer">Longest home run <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><thead><tr><th></th><th class="n">Distance</th><th>Player</th><th>Hitter used</th><th>Wind</th><th>Field</th></tr></thead><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td class="n"><b>' + t.lg + ' ft</b></td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + bdg(u) + esc(t.n || '?') + '</span></td><td>' + esc(t.h || '–') + '</td><td>' + esc(t.w || '–') + '</td><td class="muted" title="' + esc(t.ev) + '">' + esc(t.pk || '–') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
+    return '<h3 class="cond ldT" data-k="lg" title="Click for the top 100" style="margin:14px 0 4px;cursor:pointer">Longest home run <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><thead><tr><th></th><th class="n">Distance</th><th>Player</th><th>Hitter used</th><th>Wind</th><th>Field</th></tr></thead><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td class="n"><b>' + t.lg + ' ft</b></td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + bdg(u) + esc(t.n || '?') + '</span></td><td>' + esc(dn(t.h) || '–') + '</td><td>' + esc(t.w || '–') + '</td><td class="muted" title="' + esc(t.ev) + '">' + esc(t.pk || '–') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   for (const [, t] of all) t.wp = t.e4 >= WP_MIN[K] ? Math.round(t.w / t.e4 * 1000) / 10 : 0;   /* DW 12-19: win % = wins / events with 4+ players */
   for (const [u, t] of all) { const q = T2[u]; t.ad = q && q.hr >= AVG_MIN ? Math.round(q.hd / q.hr) : 0; t.adn = q ? q.hr : 0; }
   const table = (rows, key, lab, N = 10) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, N);
@@ -3663,7 +3668,7 @@ const LB_HAS = (() => { const s = new Set((window.__BR_PH_KEYS || []).concat(win
   try { for (const [, ns] of TEAMS) for (const n of ns) s.add('name_' + String(n).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')); } catch (e) { }   /* honames 2026-12-23: hitters' names are Brodie clips here too */ return s; })();
 function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
   annBusy = brQuiet().then(async () => { for (const sg of segs) {
-    if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3' + (/ussery/.test(sg.k) ? '?r=1223u' : /marable/.test(sg.k) ? '?r=1224m' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
+    if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3' + (/kyle_pearson/.test(sg.k) ? '?r=1225k' : /ussery/.test(sg.k) ? '?r=1223u' : /marable/.test(sg.k) ? '?r=1224m' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
     else if (window.speechSynthesis) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const u = new SpeechSynthesisUtterance(sg.t); u.onend = f; u.onerror = f; speechSynthesis.speak(u); } catch (e) { f(); } setTimeout(f, sg.t.length * 95 + 2500); }); } }).catch(() => { }); }
 let annBusy = null; const saidRes = {}, ptsW = n => n + (n === 1 ? ' point' : ' points');
 function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur.data, st = d.state || {}; if (!st.cp || st.mac) return;
@@ -3674,7 +3679,7 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const sc = d.scores[sk], a = sc[ME], b = sc[mo.o], lv = hoLvOf(sk);
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa === pb && (!lv || lv >= TB_MAX || (lv === 1 && bigDE(st.cp)) || st.cp.kind === 'rr')) return;   /* a tie goes to a hit-off; the last one: longSay */
   const k = cur.eid + '|' + sk + '|' + mo.m.g; if (saidRes[k]) return; saidRes[k] = 1;
-  const myN = ME === MACU ? MAC : me.name, A = d.assign || {}, wh = (n, u) => n + (hn(A[u]) ? ' and ' + hn(A[u]) : ''), I = wh(myN, ME), O = wh(mo.name, mo.o);
+  const myN = ME === MACU ? MAC : me.name, A = d.assign || {}, wh = (n, u) => n + (hnS(A[u]) ? ' and ' + hnS(A[u]) : ''), I = wh(myN, ME), O = wh(mo.name, mo.o);
   const txt = lv ? (pa === pb ? 'Still tied, ' + ptsW(pa) + ' each. Another hit-off, one swing each.' : (pa > pb ? I + ' beat ' + O : O + ' beat ' + I) + ' in the hit-off, ' + ptsW(Math.max(pa, pb)) + ' to ' + Math.min(pa, pb) + '.') : (pa > pb ? myN + ' beat ' + mo.name + ', ' + ptsW(pa) + ' to ' + pb : mo.name + ' beat ' + myN + ', ' + ptsW(pb) + ' to ' + pa) + '.';
   const w = playing ? gameWin() : null;   /* honames: a game kept open between turns is muted */ if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
@@ -3847,7 +3852,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 530, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 531, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4415,7 +4420,7 @@ function hr100kLine() { return null;   /* DW 12-20: "don't post about the 100,00
   const x = HR100K; if (!x || !x.at) return null;
   const day = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
   if (day(Date.now()) !== day(x.at)) return null;
-  return '🎉 ' + x.n + ' hit the 100,000th home run in DW\'s Slowpitch 27' + (x.h ? ' with ' + x.h : '') + (x.ev ? ' in ' + x.ev : '') + '!'; }
+  return '🎉 ' + x.n + ' hit the 100,000th home run in DW\'s Slowpitch 27' + (x.h ? ' with ' + dn(x.h) : '') + (x.ev ? ' in ' + x.ev : '') + '!'; }
 
 /* DW 2026-12-19: "I won my match it should show me advancing or if I lost dropping to the losers bracket when I am done": in the bracket picture a game counts as decided
    as soon as both hitters are done and the points differ (no forfeit, no hit-off), before the rest of the round finishes. The real result is still written when the round ends. */
@@ -4717,7 +4722,7 @@ function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today
   const rows = Object.entries(DC.day === P.day ? DC.rows || {} : {}).map(([u, r]) => ({ u, ...r })).filter(r => r.n && r.u !== me.uid); if (myRow) rows.push(myRow); const mine = myRow;
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
-  return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(P.hitter) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
+  return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(dn(P.hitter)) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
     (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR) · #' + rk + ' of ' + rows.length + '</div>'
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
