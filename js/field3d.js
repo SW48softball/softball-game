@@ -3222,7 +3222,11 @@ function chHeader(g,cx,yTop,w,h,p,emblem){   /* dark slate sign with a double wh
 const CHAD={};
 function chAdOn(){ const t=Date.now(); return t>=Date.UTC(2026,11,18,17) && t<Date.UTC(2026,11,19,5); }   /* noon to midnight ET, Dec 18 2026 */
 window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrightleatherco.com/', sbc:'https://www.facebook.com/SoftballCenter', sw48:'https://www.youtube.com/@sw48', hess:'https://www.youtube.com/@sw48'});   /* DW 2026-12-18: Softball Center -> its Facebook page, SW48 (banners + the old Hess sign) -> the SW48 YouTube page */   /* champads2: a Champions piece with a link opens it instead of zooming */
-function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); })); }
+function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); }).concat(junoReady())); }
+/* juno 2026-12-25 (DW): Juno Athletics banners on the 1st and 4th batter's eye panels. The pictures load only when Champions is built; a new picture
+   needs a new file name (_v2). A slow or missing file never holds the park up more than 6 seconds: the panel just stays green. */
+const JUNO_PICS={juno1:'logos/juno_swing_v1.webp', juno4:'logos/juno_mr3_v1.webp'};
+function junoReady(){ return Object.keys(JUNO_PICS).map(k=>{ if(CHAD[k]) return null; const im=new Image(); im.src=JUNO_PICS[k]; return Promise.race([im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); }); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
   g.fillStyle='#1f2e72'; g.beginPath(); g.moveTo(x+w,y+h*0.43); g.lineTo(x+w,y+h); g.lineTo(x+w*0.18,y+h*0.93); g.closePath(); g.fill();
@@ -3300,6 +3304,10 @@ function chBuildWall(){
     for(const r of rects) if((r.id==='champL'||r.id==='champR') && CHAD.fr && CHAD.fr.sw48) for(const k of ['sbc','sw48']){ const f=CHAD.fr[k], U=t=>r.u0+t*(r.u1-r.u0), V=t=>r.v1-t*(r.v1-r.v0);   /* links: the logo itself opens its page */
       CH.Z.unshift({id:k,mesh:fm,u0:U(f[0]),v0:V(f[3]),u1:U(f[2]),v1:V(f[1]),draw:r.draw}); } }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
+  /* juno 2026-12-25 (DW): both banners the same size, between the pillars; clicking one shows it big */
+  for(const [k,bay] of [['juno1',4],['juno4',7]]){ const im=CHAD[k]; if(!im) continue; const [a0,a1]=chBay(bay), am=(a0+a1)/2, B=CH.back-0.6, sw=17.2, sh=34, da=sw/(fenceR(am)+B)*180/Math.PI;
+    const c=chCanvas(sw,sh,window.__phone?20:40), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
+    chZadd(k,chFace(am-da/2,am+da/2,29-sh/2,29+sh/2,c,{back:B}),0,0,1,1,()=>chBig(sw,sh,(G,w,h)=>G.drawImage(im,0,0,w,h))); }
   /* champads sticker (DW 2026-12-18): the inside-joke sticker, full height of the batter's eye, on its own panel in front of the pillars.
      Shows ONLY from noon to midnight Eastern on Dec 18 2026 (17:00-05:00 UTC; DW moved the end from 10 PM to midnight); outside that it is hidden.
      champads2 (DW 12-18): Lambright Leather gift card ad (stacked) on each side of the sticker, same hours; clicking it opens LambrightLeatherCo.com. */
