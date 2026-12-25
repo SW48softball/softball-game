@@ -831,16 +831,16 @@ function drawEvent0() {
     const drOn = !!(d.draft && d.draft.order && !d.draft.done);
     const selfPick = cfg.hitPick === 'draft';   /* DW 2026-12-15: the event says how hitters are handed out */
     const anyP = isAny(cfg), nE = anyOpen(d) ? n * Math.max(1, cfg.per | 0) : n;   /* everyone picks: hitters are handed out at the start, so count players x hitters each */
-    show('hAssign', r < 0 && !drOn && !isPureCfg(cfg) && !anyP && (!selfPick || Object.keys(assign).length > 0)); $('hAssign').disabled = n * Math.max(1, cfg.per | 0) < 2;   /* DW 12-20 (Tikebilly): a host alone picking hitters locked everyone else out */ show('hDraft', r < 0 && !drOn && selfPick && !Object.keys(assign).length); $('hDraft').disabled = !n; show('hEdit', r < 0 && !drOn);
+    show('hAssign', r < 0 && !drOn && !isPureCfg(cfg) && !anyP && (!selfPick || Object.keys(assign).length > 0)); { const got = Object.keys(assign).length > 0; $('hAssign').disabled = got || assignBusy || n * Math.max(1, cfg.per | 0) < 2; $('hAssign').textContent = got ? 'Hitters picked ✓' : 'Pick random hitters'; }   /* onepick 2026-12-25 (DW): the owner gets one press, no re-rolls */   /* DW 12-20 (Tikebilly): a host alone picking hitters locked everyone else out */ show('hDraft', r < 0 && !drOn && selfPick && !Object.keys(assign).length); $('hDraft').disabled = !n; show('hEdit', r < 0 && !drOn);
     const last = r >= 0 && r >= plan.length - 1;
     show('hStart', ev.status !== 'done' && (!hitting || allDone));
     const macNext = last && cfg.mac && !st.mac;
     const tiePend = between && tieNext(d, st);   /* DW 12-17: it said Crown the champion with a hit-off still to come */
     $('hStart').textContent = r < 0 ? 'Start round 1' : between && tiePend ? '⚔ Tied: start the hit-off' : between ? (st.mac ? (st.macStep === 'champ' ? 'Macenko hits now (you)' : 'Crown the champion') : macNext ? 'Start the Macenko Challenge' : last ? 'Crown the champion' : st.fmt === 'compass' ? 'Next set of hitters: start ' + roundName(plan, r + 1) : startTxt(plan, r + 1))   /* DW 12-21: "Make the cut" read as if the host made it */ : 'Start';
     const needN = cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2;   /* DW 2026-12-10: a compass of N starts once N hitters are in */
-    $('hStart').disabled = r < 0 ? (nE < needN || (selfPick && Object.keys(players).some(u => !assign[u]))) : false;   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
+    $('hStart').disabled = r < 0 ? (nE < needN || (selfPick && !Object.keys(assign).length)) : false;   /* onepick: a late joiner with no hitter gets one at the start (fillMissing) */   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
-    $('hostNote').textContent = r < 0 && nE >= 2 && nE < needN ? 'Waiting for ' + (needN - nE) + ' more hitter' + (needN - nE === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (nE === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick ? 'Start the hitter draft, then start.' : isPureCfg(cfg) ? 'Ready. Everyone hits with their own hitter. Players can still join until you start.' : anyP ? anyCount(d) + ' Anyone who hasn\'t picked when you start gets a random hitter from the list.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
+    $('hostNote').textContent = r < 0 && nE >= 2 && nE < needN ? 'Waiting for ' + (needN - nE) + ' more hitter' + (needN - nE === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (nE === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join, or set Hitters per player to 2 or more.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick && !Object.keys(assign).length ? 'Start the hitter draft, then start.' : isPureCfg(cfg) ? 'Ready. Everyone hits with their own hitter. Players can still join until you start.' : anyP ? anyCount(d) + ' Anyone who hasn\'t picked when you start gets a random hitter from the list.' : Object.keys(assign).length ? 'Ready. Anyone without a hitter gets a random one when you start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -1067,12 +1067,20 @@ async function dropGone() { if (!cur || !cur.data) return 0; const d = cur.data,
     try { await remove(ref(db, E + '/players/' + u)); n++; for (const e of Object.keys(d.assign || {})) if (own(e) === u) await remove(ref(db, E + '/assign/' + e)).catch(() => { }); } catch (e) { } }
   if (n) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '(' + n + ' player' + (n === 1 ? '' : 's') + ' who left before the start ' + (n === 1 ? 'was' : 'were') + ' taken out of the event)', at: serverTimestamp() }); } catch (e) { } }
   return n; }
+/* onepick 2026-12-25 (DW): "don't let event owner hit random hitters button more than once". The transaction only writes when no hitters are
+   picked yet, so a double click or a second tab can't re-roll them. */
+let assignBusy = false;
 $('hAssign').onclick = async () => {
-  await dropGone();
+  if (assignBusy || !cur || Object.keys((cur.data || {}).assign || {}).length) return;
+  assignBusy = true; $('hAssign').disabled = true;
+  try { await pickRandom(); } catch (e) { console.warn('pick hitters', e); toast('The hitters could not be picked. Please try again.'); } finally { assignBusy = false; if (cur) drawEvent(); }
+};
+async function pickRandom() {
+  const eid = cur.eid; await dropGone(); if (!cur || cur.eid !== eid) return;
   const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = shuffle((d.config || {}).hitters || []);
   const a = {}; let i = 0; if (pureEv()) for (const u of us) a[u] = pureNm(((d.realPlayers || d.players || {})[u] || {}).name || 'Hitter'); else for (let k = 1; k <= per; k++) for (const u of us) a[k === 1 ? u : u + '~' + k] = hs[i++ % hs.length];   /* round by round, so nobody gets the same hitter twice */
-  await set(ref(db, 'eventData/' + cur.eid + '/assign'), a);
-};
+  await runTransaction(ref(db, 'eventData/' + eid + '/assign'), v => v == null ? a : undefined, { applyLocally: false });
+}
 $('hStart').onclick = () => hostAdvance();
 let advancing = false;
 /* earlyhit 2026-12-18 (DW): "People that tied and are done should go to hitoff, not wait for the rest of the people to finish the round".
@@ -3927,7 +3935,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 543, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 544, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
