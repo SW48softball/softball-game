@@ -2283,10 +2283,25 @@ function roundRows(d, st, r) {
 }
 /* this round's part of the rating change, for a round's results table */
 const eloRd = (d, st, i, e) => { const L = eloLive(d, st), b = L && L.by[i], u = own(e); return !b || e === MACU ? '' : '<td class="n rtC" title="Rating change from this round">' + (b[u] != null && L.show.has(u) ? eloPM(b[u]) : '') + '</td>'; };
+/* DW 2026-12-25 (WW: "he pulls the slider for the tournament bracket to the right and it auto pulls the slider back to the left"): every live score
+   rebuilt the whole bracket, so its slider started over at the left (and a drag was cut off). Now only the parts that changed are changed; the sliders stay put. */
+function bkKeep(box, html) {
+  const eid = (cur && cur.eid) || ''; if (box.dataset.eid !== eid || !box.querySelector('.bk')) { box.dataset.eid = eid; box.innerHTML = html; return; }   /* another event, or the first bracket: start fresh */
+  box.querySelectorAll('svg.bkSvg').forEach(x => x.remove());   /* the lines are drawn again right after (bkLines) */
+  const t = document.createElement('template'); t.innerHTML = html;
+  const sync = (a, b) => { const A = [...a.childNodes], B = [...b.childNodes];
+    B.forEach((n, i) => { const o = A[i]; if (!o) { a.appendChild(n); return; } if (o.isEqualNode(n)) return;
+      if (o.nodeType !== 1 || o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+      for (const x of [...o.attributes]) if (!n.hasAttribute(x.name)) o.removeAttribute(x.name);
+      for (const x of n.attributes) if (o.getAttribute(x.name) !== x.value) o.setAttribute(x.name, x.value);
+      sync(o, n); });
+    A.slice(B.length).forEach(o => o.remove()); };
+  sync(box, t.content);
+}
 function drawBracket(d, st, players, assign, cfg) {
   let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; ($('outStand') || $('board').closest('table')).after(box); }
   const plan = st.plan || [], r = st.round ?? -1;
-  if (isBr(cfg.fmt) || st.fmt === 'compass') { box.innerHTML = compassHtml(d, st, players, assign, cfg); requestAnimationFrame(bkLines); return; }
+  if (isBr(cfg.fmt) || st.fmt === 'compass') { bkKeep(box, compassHtml(d, st, players, assign, cfg)); requestAnimationFrame(bkLines); return; }
   if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds' && !cfg.cutPct) ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
@@ -3832,7 +3847,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 528, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 529, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
