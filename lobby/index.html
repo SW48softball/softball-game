@@ -300,8 +300,12 @@ tr.me td{background:rgba(255,210,63,.07)}
 @media (max-width:820px){#vLobby.wrap{padding:10px 10px 24px}#vLobby #tabRow{flex-wrap:wrap!important;overflow:visible;gap:2px 4px}#vLobby #tabRow button{padding:6px 9px!important;font-size:14px}#vLobby #tabRow>*{margin-left:0!important}#vLobby .lbCols{display:flex;flex-direction:column;gap:12px;align-items:stretch}#vLobby .lbCols>*,#vLobby .lbL>.card{width:auto;max-width:none}#vLobby .lbL{display:contents}
  #vLobby #lChat{height:320px!important;min-height:0!important;flex:none!important}#vLobby .lbL>.card+.card{margin-top:0}#vLobby .lbOffC{order:-2}#vLobby .lbMid{order:-1}#vLobby .lbR{order:1}#vLobby .lbStatC{order:2}#vLobby .lbLdC{order:3}#vLobby .lbPcC{order:4}}
 </style>
+<script>/* Christmas look (DW 2026-12-25), off by itself after Jan 1; ?xmas=0 / ?xmas=1 = off / on for a look */
+(function(){ var q=/[?&]xmas=([01])/.exec(location.search); if(q?q[1]==='1':Date.now()<new Date(2027,0,2).getTime()) document.documentElement.classList.add('xmas'); })();</script>
+<link rel="stylesheet" href="xmas/xmas.css?v=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
 </head>
 <body>
+<div class="xmO" aria-hidden="true"><i></i><i></i></div>
 <div id="loading">Connecting to the lobby…</div>
 
 <!-- 1. name -->
@@ -327,6 +331,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 
 <!-- 2. lobby -->
 <div id="vLobby" class="wrap hide">
+  <div class="xmL" aria-hidden="true"></div>
   <div class="top"><div class="ttl" style="flex:1"><h1 style="line-height:1.05">DW's Slowpitch 27</h1><div class="cond" style="font-size:22px;color:#e9eef5;letter-spacing:.5px;margin-top:2px">Home Run Derby Lobby</div></div><div id="soc" aria-label="Follow us"><span class="soc1 fb"><a href="https://www.facebook.com/DWsSlowpitch27" target="_blank" rel="noopener" title="Open the DW's Slowpitch 27 Facebook page (new tab)"><img src="pics/soc_dw27.webp" width="44" height="44" alt="DW's Slowpitch 27 on Facebook"></a><a class="socGo" href="https://www.facebook.com/DWsSlowpitch27" target="_blank" rel="noopener" title="Follow DW's Slowpitch 27: opens the Facebook page, then click Follow there"><b aria-hidden="true">f</b> Follow</a></span><span class="soc1 fb"><a href="https://www.facebook.com/SoftballCenter" target="_blank" rel="noopener" title="Open the SoftballCenter LLC Facebook page (new tab)"><img src="pics/soc_sbc.webp" width="91" height="44" alt="SoftballCenter LLC on Facebook"></a><a class="socGo" href="https://www.facebook.com/SoftballCenter" target="_blank" rel="noopener" title="Follow SoftballCenter LLC: opens the Facebook page, then click Follow there"><b aria-hidden="true">f</b> Follow</a></span><span class="soc1 yt"><a href="https://www.youtube.com/@sw48" target="_blank" rel="noopener" title="Open the SW48 YouTube channel (new tab)"><img src="pics/soc_sw48.webp" width="44" height="44" alt="SW48 on YouTube"></a><a class="socGo" href="https://www.youtube.com/@sw48?sub_confirmation=1" target="_blank" rel="noopener" title="Subscribe to SW48: opens YouTube and asks you to confirm"><b aria-hidden="true">▶</b> Subscribe</a></span></div><span class="pill" id="meName"></span><button id="crowdTgl" title="Turn the crowd noise in your turns on or off (just for you, on this device)">🔊 Crowd: On</button><button id="sndBtn" title="Volume for music, crowd and announcer, plus ball trail and camera (saved on this device)">🎚 Sound &amp; view</button><span id="acctWrap" style="position:relative"><button id="acctBtn" title="Your account and computer settings">⚙ Account ▾</button><div id="acctMenu" class="hide"></div></span><button id="rename" title="Pick a different username (your old one is freed for others)">Change username</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
   <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="mySw" title="Every swing from your last Daily Challenge, derby and Hit Now, with the exact ms and your average">📋 Your Swings</button><button id="myLg" title="Your leagues: standings, win-loss records and every event">🏆 My leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><button id="report" class="tabHot" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="tabHot" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion box</button><span id="tabSp" style="flex:1"></span></div>
   <!-- DW 12-20: room for a 728x90 Google ad, computers only (Lobby cards "Google ad, 728x90 strip") -->
@@ -340,7 +345,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     </div>
     <div class="card lbMid">
       <div id="lbCards" style="display:none;margin-bottom:12px"><div id="lbCardRot"></div><div id="lbCardAd" style="display:none;margin-top:8px"></div></div>   <!-- DW 12-20: banner spot (Lobby cards from the Moderators panel) -->
-      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv">➕ CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button><button id="tgPlay" class="bigBtn" title="Target Smash (Kids): knock down giant monsters behind the fence for points. Just for fun: Hit Now practice only, the points never count in any derby, stats or ratings.">🎯 TARGET SMASH <span style="font-size:.7em;font-weight:600;opacity:.9">(practice mode for kids)</span></button><button id="fgBtn" class="bigBtn" title="The full game comes out on or before February 15, 2027. Click once and you get an email the day it comes out.">🔔 Tell me when the full game is out · on or before Feb 15</button></div>
+      <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv"><span class="xmP">➕</span> CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button><button id="tgPlay" class="bigBtn" title="Target Smash (Kids): knock down giant monsters behind the fence for points. Just for fun: Hit Now practice only, the points never count in any derby, stats or ratings.">🎯 TARGET SMASH <span style="font-size:.7em;font-weight:600;opacity:.9">(practice mode for kids)</span></button><button id="fgBtn" class="bigBtn" title="The full game comes out on or before February 15, 2027. Click once and you get an email the day it comes out.">🔔 Tell me when the full game is out · on or before Feb 15</button></div>
       <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
       <div id="evList"></div>
       
@@ -358,10 +363,12 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div class="people" id="onList"></div>
     </div>
   </div>
+  <div class="xmPk" aria-hidden="true">Merry Christmas</div>
 </div>
 
 <!-- 3. event room -->
 <div id="vEvent" class="wrap hide">
+  <div class="xmL" aria-hidden="true"></div>
   <h1 id="evTitle" class="cond" style="font-size:34px;color:var(--gold);margin:0 0 8px;line-height:1.15"></h1>   <!-- DW 12-20: the event name on its own top line -->
   <div id="dndTip" style="display:none;margin:0 0 10px;padding:8px 36px 8px 12px;border:1px solid #2f4a85;border-radius:8px;background:#0e1a33;font-size:14px;position:relative">📵 <b>Tip:</b> turn on <b>Do Not Disturb</b> so calls and notifications don't interrupt your round. <b>iPhone / iPad:</b> open Control Center (swipe down from the top right), tap <b>Focus</b>, then <b>Do Not Disturb</b>. <b>Android:</b> swipe down twice from the top and tap <b>Do Not Disturb</b>.<button id="dndX" title="Hide this tip for today" style="position:absolute;top:4px;right:6px;padding:2px 8px;font-size:13px">✕</button></div>   <!-- DW 12-20: phones and tablets only, shown on the event page before the turns (never during a pitch) -->
   <div class="top"><span class="pill" id="evStage"></span><button id="leave" class="go" style="font-size:16px;padding:8px 16px" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button><button id="evCsv" class="hide" title="Download every player's scores, round by round, as a spreadsheet (CSV) file">⬇ Export results</button><button id="evExit" title="Leave the lobby" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit</button></div>
@@ -405,6 +412,7 @@ tr.me td{background:rgba(255,210,63,.07)}
       </div>
     </div>
   </div>
+  <div class="xmPk" aria-hidden="true">Merry Christmas</div>
 </div>
 
 <!-- create event -->
@@ -566,7 +574,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
 </div>
 
-<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=11"></script><script src="tips.js?v=10"></script>
+<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=12"></script><script src="tips.js?v=10"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -582,9 +590,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 534</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 536</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=23"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=534"></script>
+<script src="../js/brphrases.js?v=23"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=536"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
