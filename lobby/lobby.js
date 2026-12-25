@@ -3898,7 +3898,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Push swings</b> look right now: the bat meets the ball at the plate.</li>' +
     '<li><b>Distance counter:</b> it stops at the first thing the ball touches, then shows how far the ball would have gone.</li>' +
     '<li><b>How to:</b> quick guides for phones, iPhones and game controllers are now under the How to button.</li>' +
-    '<li><b>Private messages:</b> a moderator can send you a message that only you see. It waits for you in the lobby until you press OK.</li>' +
     '<li><b>Macenko Challenge</b> is no longer an event choice. Mike Macenko is still here as a Legends hitter.</li>' +
     '<li><b>Fixes:</b> the score list beside the game keeps up in every round and says when a player forfeits or is away, the winner\'s results box shows 1st place, the update button is easy to reach on phones, and sign-up tells you when a username is taken.</li>' +
     '</ul>' +
@@ -3917,7 +3916,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>No early pitches:</b> the first pitch waits until your hitter\'s picture has loaded.</li>' +
     '<li><b>iPhone fixes:</b> taps line up after a turn, upright zoom comes back, and the swing pad stays put.</li>' +
     '<li><b>Their own bats:</b> Steele Lewis, Faron Fry, Josh Riley, Joey Miller, Acevedo, Cabell-Washington, Guillen, Valencia, Marshburn, Andrews, Latimore, Streets, Henry Campbell, Honeycutt, Robbie Scott, Branch, Anninos, Abrigo, Storey, Capparelli, Nevoso, Herren, Cayton, Kyle Pearson, Andrew Collins and Joe Bennett now swing the real thing.</li>' +
-    '<li><b>Build My Hitter:</b> 17 new player bats to choose from, and your hitter now stands at home plate on the field you picked.</li>' +
     '<li><b>7, 8 and 9 on phones and iPads</b> are now big buttons. Press <b>Move 7 8 9</b> at the top of the game to drag them where you want, make them bigger or smaller, and lock them.</li>' +
     '<li><b>Cleaner phone screen:</b> less writing while you hit, and the timing (ms) box stays up after your swing on every device.</li>' +
     '<li><b>Tips on a computer:</b> hold the mouse on anything on the batter screen for 1 second and a box tells you what it is.</li>' +
