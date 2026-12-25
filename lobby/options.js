@@ -228,7 +228,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Tanai Alston",
 "Edmund Cheatham",
 "Kyle Weseloh",
-"Mike Williams"
+"Mike Williams",
+"Bryan Dunson"
 ]
 ],
 [
