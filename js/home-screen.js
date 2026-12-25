@@ -467,7 +467,7 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
    +'<div id="hsBP" class="hsStep"><b>Batting practice</b><label class="hsRow"><span>Team</span><select id="hsBpTeam">'+TEAMS.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'<option value="g">Other players</option></select></label><label class="hsRow"><span>Hitter</span><select id="hsBpBat"></select></label><label class="hsRow"><span>Defense</span><select id="hsBpDef">'+names.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label>'
      +'<div class="hsOpts" style="margin-top:6px">'+opt('hsBpP','bp','BP pitching','Strike-Mid every pitch, a tumbler, with his normal misses',LS('sbBpPitch')!=='real')+opt('hsBpP','real','Real pitching','The pitcher works you like in a game, trying to get you out',LS('sbBpPitch')==='real')+'</div>'
      +'<div class="hsNote">Take or swing at any pitch; every at bat starts 1-1 like a game, so a walk or a strikeout can happen. Each ball gets one call (fly out, pop out, foul out, ground out, single, double, triple, home run and how far), then the next pitch comes right away. No scoreboard. His stats, with RP7, add up until you press Quit BP.</div></div>'
-   +'<div id="hsDerby" class="hsStep"><b>Derby hitters</b><div><button type="button" class="hsSmall" id="hsAll">All</button><button type="button" class="hsSmall" id="hsNone">None</button><span class="hsNote" id="hsDN"></span></div><div class="hsPl">'+plList+'</div><label class="hsRow"><span>Make round 2</span><select id="hsCut2"></select></label><label class="hsRow"><span>Make the finals</span><select id="hsCutF"></select></label><label class="hsRow"><span>Macenko Challenge</span><input type="checkbox" id="hsDbMac"> <span style="min-width:0">The derby winner takes on Mike Macenko (1990 Steele\'s)</span></label><div class="hsNote">They hit in the order you tick them. Each hitter gets 12 pitches; he can take 2 without losing one. The pitcher throws a tumbler down the middle every time, with his normal misses. Home run attempts carry 10 ft farther.</div></div>'
+   +'<div id="hsDerby" class="hsStep"><b>Derby hitters</b><div><button type="button" class="hsSmall" id="hsAll">All</button><button type="button" class="hsSmall" id="hsNone">None</button><span class="hsNote" id="hsDN"></span></div><div class="hsPl">'+plList+'</div><label class="hsRow"><span>Make round 2</span><select id="hsCut2"></select></label><label class="hsRow"><span>Make the finals</span><select id="hsCutF"></select></label><div class="hsNote">They hit in the order you tick them. Each hitter gets 12 pitches; he can take 2 without losing one. The pitcher throws a tumbler down the middle every time, with his normal misses. Home run attempts carry 10 ft farther.</div></div>'
    +'<div id="hsGameOnly"><div class="hsStep"><b>2. Mode</b><div class="hsOpts">'
      +opt('hsMode','online','1) Play vs a real opponent over the internet','Coming next: needs the game server',curMode==='online')
      +opt('hsMode','cpu','2) Play vs the computer','You bat for your team, then pitch and field against the computer',curMode==='cpu')
@@ -504,7 +504,6 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
     q('#hsMphV').textContent=q('#hsMph').value; q('#hsChgV').textContent=q('#hsChg').value;
     const off=nw&&(md==='online'||(dby&&!nP)); q('#hsPlay').disabled=off; q('#hsWhy').textContent=!off?'':dby?'Tick at least one hitter.':'Online play is not ready yet. Pick 2, 3 or 4 to play now.'; q('#hsPlay').textContent=nw?'Play ball':val('hsStart')==='resumeDerby'?'Resume derby':val('hsStart')==='resumeBp'?'Resume batting practice':'Resume game'; };
   { const pp=LS('sbPsbPitcher'), pb=LS('sbPsbBatter'); if(pp && [...q('#hsPsbP').options].some(o=>o.value===pp)) q('#hsPsbP').value=pp; if(pb && [...q('#hsPsbB').options].some(o=>o.value===pb)) q('#hsPsbB').value=pb; }
-  try{ q('#hsDbMac').checked=LS('sbDbMac')==='1'; }catch(e){}
   w.addEventListener('change',sync); w.addEventListener('input',sync); sync();
 
   /* DW 2026-12-02: pictures of what you picked: field, ball, teams, and a flag for the wind */
@@ -548,7 +547,7 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
       try{ sessionStorage.setItem('sbHomeGo','1'); if(val('hsType')!=='psb') sessionStorage.setItem('sbDrillGo',val('hsType')); }catch(e){} (window.__ldGo?__ldGo():location.reload()); return; }
     const dby=val('hsType')==='derby', bpm=val('hsType')==='bp'; LS('sbGameType',dby?'derby':bpm?'bp':'game'); if(dby) LS('sbDerbyState',null);
     if(bpm){ LS('sbBpBatter',q('#hsBpBat').value); LS('sbBpDefense',q('#hsBpDef').value); LS('sbBpPitch',val('hsBpP')||'bp'); LS('sbBpCur',null); LS('sbBpSave1',null); }
-    if(dby){ const ticked=[...w.querySelectorAll('.hsDP:checked')].map(c=>c.value); order=order.filter(n=>ticked.includes(n)).concat(ticked.filter(n=>!order.includes(n))); LS('sbDerbyPlayers',JSON.stringify(window.__capDbOrder||order)); LS('sbDbMac',q('#hsDbMac').checked?'1':null); LS('sbDerbyCut2',window.__capDbOrder?'0':q('#hsCut2').value); LS('sbDerbyCutF',window.__capDbOrder?'0':q('#hsCutF').value); }
+    if(dby){ const ticked=[...w.querySelectorAll('.hsDP:checked')].map(c=>c.value); order=order.filter(n=>ticked.includes(n)).concat(ticked.filter(n=>!order.includes(n))); LS('sbDerbyPlayers',JSON.stringify(window.__capDbOrder||order)); LS('sbDbMac',null); LS('sbDerbyCut2',window.__capDbOrder?'0':q('#hsCut2').value); LS('sbDerbyCutF',window.__capDbOrder?'0':q('#hsCutF').value); }
     LS('sbInnings',q('#hsInn').value); { const fv=q('#hsFakes').value; LS('sbFakes',fv); try{ FAKES_ON=fv==='1'; $('btnFakes').textContent=FAKES_ON?'Fakes: on':'Fakes: off'; }catch(e){} }
     const vis=(dby||bpm)?TEAMS[0].name:q('#hsVis').value, hom=(dby||bpm)?TEAMS[1].name:q('#hsHome').value;
     if(vis!==TEAMS[0].name || hom!==TEAMS[1].name) window.teamsPick(vis,hom);
@@ -965,9 +964,7 @@ function advance(d,kind,groups){ const last=d.past[d.past.length-1];
     const pairs=[]; for(let k=0;k<win.length;k+=2) pairs.push([win[k],win[k+1]||null]); d.pairs=pairs; d.round++; d.plan.push(win.length); d.rname=brName(win.length);
     const names=[]; for(const [a,b] of pairs){ if(a&&b){ const sa=d.all.indexOf(a), sb=d.all.indexOf(b); if(sa<sb) names.push(b,a); else names.push(a,b); } }   /* the lower seed hits first */
     startList(d,names); try{ ANN.say(d.rname+'! '+pairs.map(p=>p.filter(Boolean).join(' against ')).join('. ')+'.', true); }catch(e){} dbCard(d.rname.toUpperCase(), pairs.map(p=>p.filter(Boolean).join(' vs ')).join(' · '), 5000); return; } }
-function finish(d,champs,team){ if(!team && !d.macDone && LS('sbDbMac')==='1' && champs[0] && champs[0]!=='Mike Macenko' && dbPlayer('Mike Macenko')){   /* DW 2026-12-02: the champion takes on Mike Macenko */
-    d.macDone=1; d.derbyChamp=champs; d.macRname=d.rname||null; d.rname='Macenko Challenge'; d.macRound=1; startList(d,[champs[0],'Mike Macenko']);
-    try{ ANN.say('The Macenko Challenge! '+champs[0]+' takes on Mike Macenko of the 1990 Steele\'s.', true); }catch(e){} dbCard('MACENKO CHALLENGE', champs[0]+' vs Mike Macenko', 5000); return; }
+function finish(d,champs,team){ 
   d.champ=champs; d.champTeam=!!team; d.over=true; dbSave(); dbHud(); dbEnd(); }
 
 /* the end card: the champion(s) come from the derby itself (tiebreakers included) */

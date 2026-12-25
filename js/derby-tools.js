@@ -387,7 +387,6 @@ try{
     hsDbFmt: 'Derby format: rounds (top scores move on) or a bracket (head to head).',
     hsDbBr: 'How many hitters are in the bracket.',
     hsDbPit: 'Who pitches in the derby. "Game pitcher" uses the normal batting practice pitcher.',
-    hsDbMac: 'After the derby, the winner hits off against Mike Macenko.',
     hsDate: 'Game date: sets the typical wind and weather for that time of year.',
     hsDir: 'Where the wind blows from and to.',
     hsMph: 'Wind speed in miles per hour.',

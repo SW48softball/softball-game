@@ -5040,7 +5040,7 @@ const DS_HT={'Arlis Miller':73,'Jeremy Fry':70,'Tyler Ervine':76,'Joe Bennett':7
 const TALL_IN=73;
 /* hitnow 2026-12-14: in the derby, don't fetch the swing pictures of a default-lineup hitter who isn't in this derby (Hit Now loaded Arlis, 3.7 MB, for nothing). He still loads the moment he really bats (sprCell). */
 function dbWants(n){ try{ if(!window.__derbyOn) return true; const D=window.__DB; if(D&&D.st&&D.st.list&&D.st.list.some(q=>q.name===n)) return true;
-  const L=JSON.parse(localStorage.getItem('sbDerbyPlayers')||'null'); if(!Array.isArray(L)) return true; if(L.includes(n)) return true; if(n==='Mike Macenko' && localStorage.getItem('sbDbMac')) return true; return false; }catch(e){ return true; } }
+  const L=JSON.parse(localStorage.getItem('sbDerbyPlayers')||'null'); if(!Array.isArray(L)) return true; if(L.includes(n)) return true; return false; }catch(e){ return true; } }
 function hitterFor(b){ { const k=b&&rwKey(b.name); if(k){ b.lefty=!!window.__RW[k].lefty; if(dbWants(b.name)) rwLoad(k); return k+(b.lefty?'L':'R'); } }   /* DW 2026-11-30: his own Runway swing, batting the way he does on film */
   if(b && b.name==='Greg Connell') return b.lefty?'gcL':'gcR'; if(b && b.name==='Jerry Williams') return b.lefty===false?'jwR':'jwL';   /* DW 2026-11-26: his own swing */
   const h=b.htIn||DS_HT[b.name]||0; if(!h) return b.lefty?'b2L':'b2R'; const tall=h>=TALL_IN; return b.lefty?(tall?'b2L':'b4L'):(tall?'b2R':'b4R'); }
