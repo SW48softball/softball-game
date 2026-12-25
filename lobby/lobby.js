@@ -701,7 +701,6 @@ const seatSet = eid => Promise.race([set(ref(db, 'eventData/' + eid + '/players/
 let seatBusy = '', seatTried = '';
 function seatBack(k, force) { const eid = cur.eid; if (seatBusy === k) return true; if (seatTried === k) return false;   /* true = wait for the row; one try per turn */
   seatBusy = seatTried = k; seatSet(eid).then(ok => { console.log('seat back', ok); seatBusy = ''; if (cur && cur.eid === eid) maybePlay(force); }); return true; }
-for (const b of document.querySelectorAll('.evBack')) b.onclick = () => $('leave').click();   /* the extra Back to Lobby buttons down the event page */
 $('leave').onclick = async () => {
   const leaveE = cur && cur.eid; let begun = false;   /* the start may not have reached this screen yet: ask the database before giving up the spot */
   if (cur && cur.ev && cur.ev.status === 'open' && cur.data.players && cur.data.players[me.uid])
