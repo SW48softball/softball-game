@@ -210,9 +210,9 @@ const LOOKON=!!(window.__LOOK&&window.__LOOK.on);
 function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was uploaded premultiplied; divide it back out here */
   realGroundTextures();
   mat.onBeforeCompile=sh=>{
-    sh.uniforms.tDet={value:R_.det}; sh.uniforms.tBig={value:R_.big}; if(PARK.cin){ sh.uniforms.tCg={value:R_.tg}; sh.uniforms.tCr={value:R_.tr}; }
+    sh.uniforms.tDet={value:R_.det}; sh.uniforms.tBig={value:R_.big}; if(PARK.cin){ sh.uniforms.tCg={value:R_.tg}; sh.uniforms.tCr={value:R_.tr}; if(PARK.ber) sh.uniforms.tGg={value:R_.gg}; }
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP; uniform sampler2D tDet; uniform sampler2D tBig;'+(PARK.cin?' uniform sampler2D tCg; uniform sampler2D tCr;':''))
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP; uniform sampler2D tDet; uniform sampler2D tBig;'+(PARK.cin?' uniform sampler2D tCg; uniform sampler2D tCr;':'')+(PARK.ber?' uniform sampler2D tGg;':''))
      .replace('#include <opaque_fragment>',`
       { vec2 p=vec2(vWP.x,-vWP.z); vec3 col=outgoingLight;${premul?` { float pa=max(diffuseColor.a,0.02); vec3 sc=clamp(col,0.0,1.0); sc=mix(sc*12.92,1.055*pow(sc,vec3(1.0/2.4))-0.055,step(0.0031308,sc))/pa; col=mix(sc/12.92,pow((sc+0.055)/1.055,vec3(2.4)),step(0.04045,sc)); }`:''}
         float dist=length(cameraPosition-vWP), near=1.0-smoothstep(60.0,420.0,dist);
@@ -226,7 +226,12 @@ function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was u
         float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'0.85*mix(0.75,1.0,near)':'0.55*mix(0.45,1.0,near)'};
         vec3 turf=col*tf*(0.93+0.14*bg.r)*(0.96+0.08*bg2.g);
         turf=mix(turf, turf*vec3(1.05,1.0,0.86), (bg.g-0.5)*0.6);        // a few tired, yellower patches
-${PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42.667).rgb,redT); tc=1.0+(tc-0.5)*0.6667; turf=col*pow(max(tc,0.0),vec3(2.4))*(1.0+(fib-0.5)*0.22*near); }   // cinturf: the real fibres from the picture`:''}
+${PARK.ber?`        { /* bercrisp 2026-12-25 (DW "too blurry. Can you use the real turf and grass"): close-up turf blades and rubber crumb, brown turf and mowed grass, 5 ft to a tile up close, bigger clumps farther out */
+          float gs=smoothstep(95.0,97.0,length(p-vec2(0.0,55.0))); vec2 q1=p/5.0, q2=mat2(0.31,-0.95,0.95,0.31)*p/6.7+0.31, q3=mat2(0.8,0.6,-0.6,0.8)*p/27.0+0.13;
+          vec3 n1=mix(mix(texture2D(tCg,q1).rgb,texture2D(tCr,q1*1.45).rgb,redT),texture2D(tGg,q1*0.8).rgb,gs), n2=mix(mix(texture2D(tCg,q2).rgb,texture2D(tCr,q2*1.45).rgb,redT),texture2D(tGg,q2*0.8).rgb,gs);
+          vec3 n3=mix(mix(texture2D(tCg,q3).rgb,texture2D(tCr,q3).rgb,redT),texture2D(tGg,q3*0.45).rgb,gs);
+          float pick=smoothstep(0.42,0.58,bg2.r); vec3 nr=mix(n1,n2,pick)*5.0; float fr=smoothstep(14.0,60.0,dist);
+          turf=col*mix(vec3(1.0),nr,mix(0.80,0.95,fr))*mix(vec3(1.0),n3*5.0,mix(0.06,mix(0.24,0.46,gs),fr)); }`:PARK.cin?`        { vec3 tc=mix(texture2D(tCg,p/42.667).rgb,texture2D(tCr,p/42.667).rgb,redT); tc=1.0+(tc-0.5)*0.6667; turf=col*pow(max(tc,0.0),vec3(2.4))*(1.0+(fib-0.5)*0.22*near); }   // cinturf: the real fibres from the picture`:''}
         // sheen: turf goes lighter and greyer looking across it toward the lights
         vec3 V=normalize(cameraPosition-vWP); float graze=pow(1.0-clamp(V.y,0.0,1.0),5.0);
         turf=mix(turf, vec3(dot(turf,vec3(0.33)))*1.25+vec3(0.01,0.02,0.02), graze*${PARK.grass?'0.14':'0.32'});${PARK.grass?`
@@ -6659,10 +6664,10 @@ function berFr(a){ const BER_FR=berFr.T||(berFr.T=[303,303.6,304.5,305.5,306.6,3
 async function berJs(){ const M=window.__MEDIA||(window.__MEDIA={}); if(!M.ber_near0) await new Promise(res=>window.__loadJS('media/berliner.js'+window.__AV('media/berliner.js'),res,res)); return M; }
 const BER_PIX={};
 async function berPix(k){ if(BER_PIX[k]) return BER_PIX[k]; const M=await berJs(), im=new Image(); im.src=M['ber_'+k]; await im.decode(); const c=rCanvas(im.naturalWidth,im.naturalHeight), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0); return BER_PIX[k]={w:c.width,h:c.height,d:g.getImageData(0,0,c.width,c.height).data}; }
-async function berTurfTex(k){ const t=await loadTex((await berJs())['ber_'+k]); t.colorSpace=THREE.NoColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.needsUpdate=true; return t; }
-async function berPaint(t,ext){ const tw=await berPix('tw'), to=await berPix('to'); if(!R_.tg){ R_.tg=await berTurfTex('tg'); R_.tr=await berTurfTex('tr'); }
+async function berTurfTex(k){ const t=await loadTex((await berJs())['ber_'+k]); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.needsUpdate=true; return t; }
+async function berPaint(t,ext){ const tw=await berPix('tw'), to=await berPix('to'); if(!R_.tg){ R_.tg=await berTurfTex('tg'); R_.tr=await berTurfTex('tr'); R_.gg=await berTurfTex('gg'); }
   const img=t.image, w=img.width, h=img.height, c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h, S2=Math.SQRT1_2;
-  const RED=[126,95,92], TURF=[112,146,96], GRASS=[114,150,78], PW=3.2, RO=96, hs=(i,j)=>{ let q=(Math.imul(i,374761393)+Math.imul(j,668265263))|0; q=Math.imul(q^(q>>>13),1274126177); return ((q^(q>>>16))>>>0)/4294967295; };
+  const RED=[116,90,87], TURF=[110,140,93], GRASS=[112,143,76], PW=3.2, RO=96, hs=(i,j)=>{ let q=(Math.imul(i,374761393)+Math.imul(j,668265263))|0; q=Math.imul(q^(q>>>13),1274126177); return ((q^(q>>>16))>>>0)/4294967295; };
   const vn=(x,y)=>{ const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy); return (hs(i,j)*(1-u)+hs(i+1,j)*u)*(1-v)+(hs(i,j+1)*(1-u)+hs(i+1,j+1)*u)*v; };
   const aa=Math.max(kx,ky)*0.6, cov=s=>s<=-aa?0:s>=aa?1:(s+aa)/(2*aa), wr=[1,1,1];   // s = feet inside the edge
   const wear=(M,x,y)=>{ if(x<0||y<0||x>=M.w-1||y>=M.h-1){ wr[0]=wr[1]=wr[2]=1; return; } const i=x|0, j=y|0, u=x-i, v=y-j, a=(j*M.w+i)*4, b=a+M.w*4, D=M.d; for(let q=0;q<3;q++) wr[q]=((D[a+q]*(1-u)+D[a+4+q]*u)*(1-v)+(D[b+q]*(1-u)+D[b+4+q]*u)*v)/128; };
@@ -6691,6 +6696,10 @@ function berNum(g,t,Wc,Hc){ g.fillStyle='#467a56'; g.fillRect(0,0,Wc,Hc); g.stro
     '8':[[[c,0],[w-c,0],[w,c],[w,h/2-c],[w-c,h/2],[w,h/2+c],[w,h-c],[w-c,h],[c,h],[0,h-c],[0,h/2+c],[c,h/2],[0,h/2-c],[0,c],[c,0],[w-c,0]],[[c,h/2],[w-c,h/2]]], '9':[[[w,h*0.55],[c,h*0.55],[0,h*0.55-c],[0,c],[c,0],[w-c,0],[w,c],[w,h-c],[w-c,h],[c,h],[0,h-c],[0,h-c*2]]]};
   [...t].forEach((ch,i)=>{ const x=Wc/2+(i-(t.length-1)/2)*gap-w/2, y=(Hc-h)/2; for(const L of D[ch]||[]){ g.beginPath(); L.forEach(([u,v],k)=>k?g.lineTo(x+u,y+v):g.moveTo(x+u,y+v)); g.stroke(); } }); }
 function berFlagO(){ const a=-7, [x,y]=f65P(a,BER.R(a)+12); f65Ob(x,y,0,46,1.2,1.2,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:46}; }
+/* bercrisp 2026-12-25: the trees and the skyline are read a step finer and sharpened, only in the batter screen's picture (the moving field view would shimmer) */
+const BER_SH={value:0};
+function berCrisp(m){ const q=m.material, prev=m.onBeforeRender; q.onBeforeCompile=sh=>{ sh.uniforms.uSh=BER_SH; sh.fragmentShader='uniform float uSh;\n'+sh.fragmentShader.replace('#include <map_fragment>',`vec4 tx0=texture2D(map,vMapUv,-0.9*uSh); vec3 txb=texture2D(map,vMapUv,1.6).rgb; tx0.rgb=clamp(tx0.rgb+(tx0.rgb-txb)*0.55*uSh,0.0,1.0); diffuseColor*=tx0;`); };
+  q.customProgramCacheKey=()=>'berCrisp'; m.onBeforeRender=function(){ BER_SH.value=window.__fixedCam?1:0; q.uniformsNeedUpdate=true; if(prev) prev.apply(this,arguments); }; }
 async function berBuild(){ const M=await berJs(), T={}; CIN.prof=BER.prof; Object.assign(CIN_TREE,{tw:{w:734,h:697,tx:0.465,can:0.22},dk:{w:678,h:733,tx:0.482,can:0.2},og:{w:770,h:616,tx:0.478,can:0.12},lf:{w:569,h:737,tx:0.478,can:0.2}});
   await Promise.all(['near0','near1',PARK.day?'sky':'skyn','t_tw','t_dk','t_og','t_lf','b_park','b_city','b_top'].map(async k=>{ const t=await loadTex(M['ber_'+k]); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); T[k.replace('t_','')]=t; }));
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(PARK.day?0x8fa35f:0x0b100b); }catch(e){}
@@ -6710,6 +6719,7 @@ async function berBuild(){ const M=await berJs(), T={}; CIN.prof=BER.prof; Objec
   for(const [D,H] of [[610,25.5],[800,30]]) for(let k=0,a=-68;a<-8;a+=10,k++) cinTint(cinStrip(T.near1,a,a+10,()=>D,-3,H,0.45,k%2?0.78:0.56,k%2?0.56:0.78),0.98,1.01,0.98,0.18);   // the woods across the other fields, so the high field view has no bare gap under downtown
   /* his own trees, stood up in 3D in front of their places in the picture: each stops a ball */
   const F=0.0705; for(const [k,a,off,f,fl] of [['lf',-40.4,92,0.0405],['tw',-12.2,86,F],['tw',-3.9,96,F*0.97,1],['dk',14.0,92,F*1.02,1],['dk',20.2,90,F*1.08],['og',38.4,84,F*1.03],['dk',-52,70,F],['og',52,74,F,1],['tw',60,80,F]]) cinTree(T,k,a,off,f,fl);
+  { const own=new Set([T.near0,T.near1,T.sky,T.skyn,T.tw,T.dk,T.og,T.lf]); scene.traverse(m=>{ if(m.isMesh && m.material && own.has(m.material.map)) berCrisp(m); }); }
   const glow=PARK.day?null:makeGlow(); berLight(-24.6,3,70,glow); berLight(24.9,3,70,glow);
   FOD.board=Object.assign({},FOD.board,{a:6.2,off:22,W:40,H:18.5,h0:8.5,postHex:0xa4abb0}); fodScoreboard();
   /* the park's logo stands on top of the scoreboard (DW "you could put the park logo on there and on the scoreboard") */
