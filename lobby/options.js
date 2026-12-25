@@ -539,7 +539,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Brad Reckart",
 "Brian Therkildsen",
 "Cory Miller",
-"Dan Kirkwood",
+"Daniel Kirkwood",
 "David Bare",
 "Faron Fry",
 "Gavin Lambright",
@@ -557,7 +557,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mitch Carriger",
 "Ryan McClanahan",
 "Shawn Jones",
-"Spencer Washington",
+"Spenser Washington",
 "Travis Clark"
 ]
 };
