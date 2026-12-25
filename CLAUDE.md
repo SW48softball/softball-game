@@ -29,3 +29,4 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - While paused, the batter screen and the 3D park redraw 4 times a second (`window.__pzSkip`).
 - The field view camera is locked (v407). Never change it.
 - The announcer is Brodie for every word; the computer voice says only usernames (DW 2026-12-23). A new or reworded announcer line, hitter, nickname, team or obstacle needs a clip in `sounds/announcer/brodie/` and its key in `js/brphrases.js` (or `js/announcer-volume.js`). In the game, words with no clip are skipped and listed in `window.__brMiss`; check a line with `__BR.split("text")`.
+- Phones, iPads and Extra Light load `phone/media/*.js` INSTEAD of `media/*.js` (2026-12-25, `__med()` in index.html); `tools/phone_assets.py` makes those copies and leaves out pictures they don't need. The flat fielder pictures are in `phone/media/field3d-flat.js`, loaded only when the 3D players can't be.
