@@ -439,8 +439,8 @@ const cutVal = k => k === 'pct' ? true : CUTS[k] ? k : null;   /* what is saved 
 /* DW 12-24: every choice is a name and the percent cut each round, nothing longer. 'half' = the hourly half cut (hrHalves) */
 const cutShort = k => k === 'pct' ? 'Final Six: 20/35% cut, then 50% down to 6' : k === 'half' ? 'Final Four: 50% cut each round down to 4' : CUTS[k].n + ': ' + (CUTS[k].top ? 'top ' + CUTS[k].top + ' make the final' : CUTS[k].p.map(x => 100 - x).join('/') + '% cut');
 /* DW 12-24 (his qualifier of 67 on Standard: 67, 54, 35, 18 = 18 in the final): the number of rounds follows the field. When a choice's cuts are used up and more than FINAL_MAX are still in,
-   its last cut (50%) repeats: Standard 67, 54, 35, 18, 9, 5; 40 -> 32, 21, 11, 6; 13 -> 10, 7, 4 as before */
-const FINAL_MAX = 6;
+   its last cut (50%) repeats: Standard 67, 54, 35, 18, 9, 5, 3; 40 -> 32, 21, 11, 6, 3; 13 -> 10, 7, 4 as before */
+const FINAL_MAX = 4;   /* DW picked 4 or fewer, 12-24 */
 function cutsFor(k, n) { const C = CUTS[k]; if (!C) return pctCuts(n); if (C.top) return n > C.top ? [C.top] : n > 2 ? [2] : [];
   const c = []; let x = n; for (let i = 0; x > (i < C.p.length ? 2 : FINAL_MAX); i++) { const q = C.p[Math.min(i, C.p.length - 1)]; x = Math.max(2, Math.min(x - 1, Math.floor((x * q + 50) / 100))); c.push(x); } return c; }
 function planFor(cfg, n) { const p = [n]; for (const c of cfg.cutPct ? cutsFor(cutKey(cfg.cutPct), n) : cutsOf(cfg)) if (c > 0 && c < p[p.length - 1]) p.push(c); return p; }
@@ -3834,7 +3834,7 @@ async function whatsNew(force) { if (playing) return;
     '<div style="margin-top:6px"><b>New field:</b> <b>PIF</b> in Sherbrooke, day and night (327-344-360-344-336), in real 3D with its own banners. Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["pif", "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"], ["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>Smaller finals (Dec 24):</b> big Round by Round events now get as many rounds as they need, so the final has 6 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, then a final 5.</li>' +
+    '<li><b>Smaller finals (Dec 24):</b> big Round by Round events now get as many rounds as they need, so the final has 4 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, 5, then a final 3.</li>' +
     '<li><b>Two new Envy AA hitters (Dec 24):</b> Orlando Castillo #16 with his light blue DeMarini El Mero Mero, and lefty Zachary Sterry #5 with an orange Axe Fury. Both have their own swings.</li>' +
     '<li><b>New pitchers:</b> Justin "Mooch" Mucciarelli and Andy Purcell. Watch for Mooch\'s trick pitches, about once every 20 pitches: back turned, from his knees, or the Karate Kid pose.</li>' +
     '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
