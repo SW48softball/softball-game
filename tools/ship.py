@@ -40,7 +40,7 @@ def phone_stale():
     try: S=json.load(open(os.path.join(ROOT,'phone','.sources.json')))
     except Exception: S={}
     out=[]
-    for rel in sorted(glob.glob('players/rw_*.js',root_dir=ROOT)+glob.glob('parks/*.js',root_dir=ROOT)):
+    for rel in sorted(glob.glob('players/rw_*.js',root_dir=ROOT)+glob.glob('parks/*.js',root_dir=ROOT))+['media/batter-screen.js','media/field3d.js']:
         h=hashlib.sha1(open(os.path.join(ROOT,rel),'rb').read()).hexdigest()[:12]
         if S.get(rel)!=h or not os.path.exists(os.path.join(ROOT,'phone',rel)): out.append('phone/'+rel)
     return out
