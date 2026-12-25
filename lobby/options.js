@@ -140,7 +140,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Greg Popatak",
 "Adrian Ramos",
 "Jordan Robinson",
-"Casey Scoggins"
+"Casey Scoggins",
+"Cody Herring",
+"Jake Inness",
+"Justin Ogletree"
 ]
 ],
 [
