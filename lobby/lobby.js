@@ -669,8 +669,12 @@ async function openEvent(eid, isNew) {
   evWatch();
   /* DW 12-20 (MSGASports: "practice is very smooth but live is very choppy"): in a busy event every hitter's score lands here twice a second, and
      unpacking the whole event each time ran on the same thread as the game. While I'm hitting it is unpacked at most once a second. */
-  let evSnap = null, evSnapT = 0; const evApply = s => { if (!cur || cur.eid !== eid) return; cur.data = expand(s.val() || {}); { const c = cur.data.config; if (c && c.setup) c.setup = nsEv(cur.data, cur.ev) ? nsCalm(c.setup) : { ...c.setup, __o: 1 }; } evDraw(); maybePlay(); };
-  watch(ref(db, 'eventData/' + eid), s => { if (!cur) return; if (playing && !SIM && !peeking && !playing.practice) { evSnap = s; if (!evSnapT) evSnapT = setTimeout(() => { evSnapT = 0; const x = evSnap; evSnap = null; if (x) evApply(x); }, 1000); return; } evApply(s); });   /* chat redraws when the event's data changes, not on a 0.5 s timer */
+  let evSnap = null, evSnapT = 0; const evApply = s => { if (!cur || cur.eid !== eid) return; cur.data = expand(s.val() || {}); { const c = cur.data.config; if (c && c.setup) c.setup = nsEv(cur.data, cur.ev) ? nsCalm(c.setup) : { ...c.setup, __o: 1 }; } evDraw(); maybePlay(); sideNow(); };
+  /* sidelive 2026-12-24 (DW, Cody P33's derby: "it quit scoring one round on the right side"): if the database ever drops this watch, start it again,
+     and a snapshot held back during a turn never goes in over a newer one */
+  const evData = s => { if (!cur || cur.eid !== eid) return; if (playing && !SIM && !peeking && !playing.practice) { evSnap = s; if (!evSnapT) evSnapT = setTimeout(() => { evSnapT = 0; const x = evSnap; evSnap = null; if (x) evApply(x); }, 1000); return; } evSnap = null; evApply(s); };
+  const evOn = () => watchers.push(onValue(ref(db, 'eventData/' + eid), evData, e => { console.warn('event watch stopped', e); setTimeout(() => { if (cur && cur.eid === eid) evOn(); }, 3000); }));
+  evOn();   /* chat redraws when the event's data changes, not on a 0.5 s timer */
 }
 /* DW 2026-12-16 (first live event "slow and jittery"): the lobby and the game share one browser thread, and the hidden event page was
    rebuilt every time ANY player's score changed. While I'm hitting (and not peeking with S) redraw it at most every 4 s. */
@@ -1522,6 +1526,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
   { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!base || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
   if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) upCall(key);
+  if (!window.__lbMob) sideNow();   /* sidelive */
   const gateIt = !SIM && !isMac && !onAir && ((st0.round | 0) >= 1 || !!st0.tb);   /* startgate: every round after the first, hit-offs too */
   if (gateIt && !window.__lbMob) setTimeout(() => { if (playing && playing.key === key && !(gate && gate.key === key)) gateOn(key); }, 0);
   const gateNow = () => { if (gateIt && !window.__lbMob) { if (!(gate && gate.key === key)) gateOn(key); gateHold(); } };   /* DW 12-17: not for players already looking at the game screen */
@@ -1786,32 +1791,37 @@ const longTied = (x, all) => (x.hr | 0) > 0 && all.filter(y => PTS(y) === PTS(x)
 const longTx = (x, all) => '<div class="lgHr' + (longTied(x, all) ? ' tie' : '') + '" title="Longest home run this round: it breaks a tie">' + ((x.hr | 0) && (x.long | 0) ? (x.long | 0) + ' ft' : '–') + '</div>';
 const farOf = x => Math.max(x.far | 0, x.long | 0), farHt = (x, y) => '<div class="lgHr' + (farOf(x) && (y.sw | 0) && PTS(x) === PTS(y) ? ' tie' : '') + '" title="Farthest hit, homer or not: it breaks a tie">' + (farOf(x) ? farOf(x) + ' ft' : '–') + '</div>';   /* farhit */
 /* DW 12-23: each name here also shows the rating he brought into the event (Official or Unofficial, whichever it counts toward), never the +/- */
+/* sidelive: the score list beside the game draws itself with every new score (at most once a second) and when a turn starts. It used to wait for the whole hidden
+   event page to be redrawn (every 4 s, and never if anything on that page failed), and a new round opened on the last round's scores. */
+function sideNow() { if (!playing || playing.practice) return; try { drawSide(); } catch (e) { console.warn('side', e); } }
+const sideSet = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 function drawSide() {
   if (!cur || !playing) return;
   const d = cur.data, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {}, players = d.players || {}, assign = d.assign || {};
+  const myRow = String(playing.round) === String(skOf(st)) || /e/.test(String(playing.round)) ? playing.row : null;   /* sidelive: last round's score never shows as this round's */
   const rows = rankRows((st.alive || []).map(u => ({ u, ...(sc[u] || {}) })));
   /* fix 12-18 (DW: "the 3 pitch hitoff ... my opponent showed 7 points instead of zero. It kept his score from the first round"): during an early hit-off, that game's rows read the hit-off's own scores */
   const ehK = /e/.test(String(playing.round)) ? String(playing.round) : null, ehId = ehK ? +ehK.split('e')[1].split('_')[0] : null, scE = ehK ? ((d.scores || {})[ehK] || {}) : null, scOf = id => id === ehId && scE ? scE : sc;
   const TT = st.tb || st.mac ? null : turnOf((d.config || {}).setup), TOf = S => S === scE ? null : TT;   /* outsleft */
   const lgSt = longTb(d, st, null), lgEh = !!ehK && longTb(d, st, ehK), lgOf = S => S === scE ? lgEh : lgSt;
   /* DW 2026-12-09: the current matchup, swings left, home runs and points so far */
-  try { const ME = playing.slot; let my = { ...(sc[ME] || {}), ...(playing.row || {}) }; const N = playing.pitches | 0, line = (nm, hit, x, T, lg, u) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b>' + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + SCV(x) + '</b>' + (isDistEv() ? '' : ' pts') + '<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR' + ctS(x) + ' · ' + (x.done ? 'done' : T && T.o ? '<b style="font-size:14px;color:#fff">' + leftTxt(T, x, N) + '</b>' : leftTxt(T, x, N)) + '</div>' + (lg ? '<div class="muted" style="font-size:11px">' + (st.cp && !st.mac ? 'Farthest hit: ' + (farOf(x) ? '<b style="color:#fff">' + farOf(x) + ' ft</b>' : '–') : 'Longest: ' + ((x.hr | 0) && (x.long | 0) ? '<b style="color:#fff">' + (x.long | 0) + ' ft</b>' : '–')) + '</div>' : '') + '</div></div>';
+  try { const ME = playing.slot; let my = { ...(sc[ME] || {}), ...(myRow || {}) }; const N = playing.pitches | 0, line = (nm, hit, x, T, lg, u) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:#0d1a28;margin-top:4px"><div><b>' + esc(nm) + '</b>' + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(hit) + '</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:18px;color:var(--gold)">' + SCV(x) + '</b>' + (isDistEv() ? '' : ' pts') + '<div class="muted" style="font-size:11px">' + (x.hr | 0) + ' HR' + ctS(x) + ' · ' + (x.done ? 'done' : T && T.o ? '<b style="font-size:14px;color:#fff">' + leftTxt(T, x, N) + '</b>' : leftTxt(T, x, N)) + '</div>' + (lg ? '<div class="muted" style="font-size:11px">' + (st.cp && !st.mac ? 'Farthest hit: ' + (farOf(x) ? '<b style="color:#fff">' + farOf(x) + ' ft</b>' : '–') : 'Longest: ' + ((x.hr | 0) && (x.long | 0) ? '<b style="color:#fff">' + (x.long | 0) + ' ft</b>' : '–')) + '</div>' : '') + '</div></div>';
     let opp = null, head = '', scM = sc;
     if (st.cp && !st.mac) { const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), m = ids.map(id => cp.m[id]).find(x => x && (x.A === ME || x.B === ME));
       if (m) { opp = m.A === ME ? m.B : m.A; scM = scOf(m.id); head = 'Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (st.tb || scM !== sc ? ' · hit-off' : ''); } }
-    if (scM !== sc) my = { ...(scM[ME] || {}), ...(playing.row || {}) };
-    $('sideMatch').innerHTML = (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my, TOf(scM), lgOf(scM), ME) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], scM[opp] || {}, TOf(scM), lgOf(scM), opp)) : '');
+    if (scM !== sc) my = { ...(scM[ME] || {}), ...(myRow || {}) };
+    sideSet('sideMatch', (head ? '<div class="cond" style="font-size:16px;color:#9fc3e8">' + head + '</div>' : '') + line(ME === MACU ? MAC : me.name, playing.hitter, my, TOf(scM), lgOf(scM), ME) + (opp ? '<div class="muted" style="text-align:center;font-size:12px;margin-top:2px">vs</div>' + (String(opp).startsWith('~') ? '<div class="muted" style="padding:5px 8px">Bye</div>' : line(((players[opp] || {}).name) || '?', assign[opp], scM[opp] || {}, TOf(scM), lgOf(scM), opp)) : ''));
   } catch (e) { }
   if (st.cp && !st.mac) {   /* DW 2026-12-09 22:03: the side board lists every matchup of this round, like mine */
-    const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, rowOf = (u, S) => ({ ...(S[u] || {}), ...(u === playing.slot && (S === scE || !scE) ? playing.row || {} : {}) }), one = (u, S = sc, o = null) => { const x = rowOf(u, S);
+    const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []), N = playing.pitches | 0, rowOf = (u, S) => ({ ...(S[u] || {}), ...(u === playing.slot && (S === scE || !scE) ? myRow || {} : {}) }), one = (u, S = sc, o = null) => { const x = rowOf(u, S);
       return '<tr class="' + (own(u) === me.uid ? 'me' : '') + '"><td>' + esc((players[own(u)] || {}).name || '?') + evTag(own(u)) + '<div class="muted" style="font-size:11px">' + pl(assign[u]) + '</div></td><td class="n"><b>' + PTS(x) + '</b>' + ctS(x) + '</td><td class="n muted">' + (x.done ? '✓' : progTxt(TOf(S), x, N)) + (lgOf(S) ? farHt(x, rowOf(o, S)) : '') + '</td></tr>'; };
-    $('sideBoard').innerHTML = ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => {
+    sideSet('sideBoard', ids.map(id => cp.m[id]).filter(m => m && m.A && m.B && !m.bye && m.A !== CP.BYE && m.B !== CP.BYE).map(m => {
       const S = scOf(m.id);
-      return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (S !== sc ? ' · hit-off' : '') + '</td></tr>' + one(m.A, S, m.B) + one(m.B, S, m.A); }).join('');
+      return '<tr><td colspan="3" class="cond" style="padding-top:8px;color:#9fc3e8;font-size:14px">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + (S !== sc ? ' · hit-off' : '') + '</td></tr>' + one(m.A, S, m.B) + one(m.B, S, m.A); }).join(''));
     return; }
   /* DW 2026-12-16: a thick line under the last hitter who moves on if the round ended now, and how many move on */
   const cutN = st.mac ? 0 : (() => { const pl = st.plan || [], r = st.round | 0; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })(), cutA = advTxt();
-  $('sideBoard').innerHTML = (cutN && cutA ? '<tr><td colspan="4" class="cond" style="padding:4px 2px 6px;color:#ffd23f;font-size:16px;font-weight:700">' + esc(cutA.txt) + '</td></tr>' : '') + (lgSt && rows.length > 1 ? '<tr><td colspan="4" class="muted" style="padding:0 2px 5px;font-size:12px">Ties: longest home run (ft)</td></tr>' : '') + rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"' + (cutN && i === cutN - 1 && rows.length > cutN ? ' data-cut="1"' : '') + '><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + evTag(own(x.u)) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + SCV(x) + '</b>' + ctS(x) + '</td><td class="n muted">' + (x.done ? '✓' : progTxt(TT, x, playing.pitches)) + (lgSt ? longTx(x, rows) : '') + '</td></tr>').join('');
+  sideSet('sideBoard', (cutN && cutA ? '<tr><td colspan="4" class="cond" style="padding:4px 2px 6px;color:#ffd23f;font-size:16px;font-weight:700">' + esc(cutA.txt) + '</td></tr>' : '') + (lgSt && rows.length > 1 ? '<tr><td colspan="4" class="muted" style="padding:0 2px 5px;font-size:12px">Ties: longest home run (ft)</td></tr>' : '') + rows.map((x, i) => '<tr class="' + (own(x.u) === me.uid ? 'me' : '') + '"' + (cutN && i === cutN - 1 && rows.length > cutN ? ' data-cut="1"' : '') + '><td>' + (i + 1) + '</td><td>' + esc((players[x.u] || {}).name) + evTag(own(x.u)) + '<div class="muted" style="font-size:11px">' + pl(assign[x.u]) + '</div></td><td class="n"><b>' + SCV(x) + '</b>' + ctS(x) + '</td><td class="n muted">' + (x.done ? '✓' : progTxt(TT, x, playing.pitches)) + (lgSt ? longTx(x, rows) : '') + '</td></tr>').join(''));
 }
 /* keys go to the game: focus it when it loads and whenever the mouse comes back to it; any key pressed
    while the lobby page itself has focus (not a text box) is passed into the game */
@@ -3812,7 +3822,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 523, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 524, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
