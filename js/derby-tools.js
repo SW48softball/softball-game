@@ -972,13 +972,13 @@ try{ (function(){
   if(window.__every) window.__every(tick,200); else setInterval(tick,200);
 })();
 
-/* ==== key8note 2026-12-17 (DW): when players load in, the announcer says Middle power moved to 8 and to go with the pitch. Spoken only (nothing on screen), once a day per browser. ==== */
-try{ (function(){ var K='sbKey4Said',   /* key4cut 2026-12-17 (DW): new line, so everyone hears it again */ day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
+/* ==== key8note 2026-12-17 (DW): when players load in, the announcer says which buttons or keys swing and to go with the pitch. Spoken only (nothing on screen), once a day per browser. ==== */
+try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone it still talked about pressing 4 for a cut swing): new line, so everyone hears it again. Phones and iPads: the 7, 8 and 9 buttons. Computers: the 7, 8 and 9 keys with the new swing or Perfect Swing (4 is off there); the old line only with the original swing */ day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
     if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
-    clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say("Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+    clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default
