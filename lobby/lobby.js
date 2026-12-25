@@ -9,11 +9,11 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=512';
+import { OPTS } from './options.js?v=513';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=19';
+import { BATS, HR_RANK } from './bats.js?v=20';
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
@@ -28,7 +28,7 @@ const TEAMS = OPTS.teams;
 /* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
 const PRAC_ONLY = new Set(((OPTS.teams || []).find(([t]) => t === 'Creator Team') || [0, []])[1]);
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -2928,7 +2928,7 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
-import { SK } from './stance_keys.js?v=24';
+import { SK } from './stance_keys.js?v=25';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
@@ -3638,7 +3638,7 @@ const LB_HAS = (() => { const s = new Set((window.__BR_PH_KEYS || []).concat(win
   try { for (const [, ns] of TEAMS) for (const n of ns) s.add('name_' + String(n).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')); } catch (e) { }   /* honames 2026-12-23: hitters' names are Brodie clips here too */ return s; })();
 function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
   annBusy = brQuiet().then(async () => { for (const sg of segs) {
-    if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3' + (/ussery/.test(sg.k) ? '?r=1223u' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
+    if (sg.k) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + sg.k + '.mp3' + (/ussery/.test(sg.k) ? '?r=1223u' : /marable/.test(sg.k) ? '?r=1224m' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });
     else if (window.speechSynthesis) await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const u = new SpeechSynthesisUtterance(sg.t); u.onend = f; u.onerror = f; speechSynthesis.speak(u); } catch (e) { f(); } setTimeout(f, sg.t.length * 95 + 2500); }); } }).catch(() => { }); }
 let annBusy = null; const saidRes = {}, ptsW = n => n + (n === 1 ? ' point' : ' points');
 function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur.data, st = d.state || {}; if (!st.cp || st.mac) return;
@@ -3822,7 +3822,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 524, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 526, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
