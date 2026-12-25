@@ -136,6 +136,27 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Greinert",
+[
+"Zach Carter",
+"Nick Day",
+"Chris Greinert",
+"Jarod Kashner",
+"Tyler Lindsay",
+"William Marable",
+"Anthony Ottrando",
+"Jacob Zachmann"
+]
+],
+[
+"Primetime",
+[
+"Tanai Alston",
+"Edmund Cheatham",
+"Kyle Weseloh"
+]
+],
+[
 "Creator Team",
 [
 "Drew Irvine",
