@@ -3852,7 +3852,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 539, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 540, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3869,24 +3869,53 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 23)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 24)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New field:</b> the <b>Metrodome</b> (343-385-408-367-327) in real 3D, with a 23-foot wall in right and the roof closed, so no wind. The roof, speakers, curtain and banners all stop the ball. Hover the picture to see it big.</div>' +
+    '<div class="wnF">' + [["met", "Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>54 new hitters,</b> all with their own real swings:<br><b>WestPoint</b> (new team): Steven Hendrickson, Kyle Pearson OG, Ryan Ramirez, Tyler Cowles, Joseph Kampfer, Kyle Miller, Terry Lambright and Canaan Baum.<br><b>Worshams</b> (new team): Josh Cardwell, David Chabut, Josh Fyffe, Scott Hartling, Dagmar Pena, Greg Popatak, Adrian Ramos, Jordan Robinson, Casey Scoggins, Cody Herring, Jake Inness and Justin Ogletree.<br><b>Anarchy</b> (new team): Jake Hathaway, Gary Levesque, Mossy Mueller, Adam Kaminski, Chase Churchill, Francis Fisk, Isaiah Worlow and Kyle Slicker.<br><b>Greinert</b> (new team): Zach Carter, Nick Day, Chris Greinert, Jarod Kashner, Tyler Lindsay, William Marable, Anthony Ottrando and Jacob Zachmann.<br><b>Primetime</b> (new team): Tanai Alston, Edmund Cheatham and Kyle Weseloh.<br><b>I-57 Roofing:</b> Jeff Roxby, Stephen Edwards, Ian Heizer, Josh Kirsten, Nic Perkins, Mitch Carriger and Jordan Spaulding.<br><b>Envy AA:</b> Orlando Castillo, Zachary Sterry, Nathan McGray, Joe Boland, Daniel Kirkwood and Carlin Yoder.<br><b>Dan Smith:</b> Jarred Vanderhoof. <b>Juno Athletics:</b> Mark Carucci.</li>' +
+    '<li><b>14 new pitchers:</b> David Bare, Mitch Carriger, Kyle Harmon, Ian Heizer, Kyle Johnson, Shawn Jones, Daniel Kirkwood, Gavin Lambright, Ryan McClanahan, Cory Miller, Mateo Pacheco, Brian Therkildsen, Spenser Washington and Jacob Zachmann.</li>' +
+    '<li><b>Two Kyle Pearsons:</b> Resmondo\'s now shows as <b>Kyle Pearson 23</b> and WestPoint\'s as <b>Kyle Pearson OG</b>.</li>' +
+    '<li><b>Their own bats:</b> Tyler Ervine (his white Proton), William Harris (Juno MR-1) and Michal Rainer (Juno MR-3).</li>' +
+    '<li><b>Your Swings:</b> a new button next to How to lists every swing from your last Daily Challenge, derby and Hit Now, with the exact ms, your average and how often you picked the right swing. In the game, press <b>See every swing</b> in the MY SWINGS box.</li>' +
+    '<li><b>Named rounds:</b> pick how fast a Round by Round event cuts down: Marathon, Standard, Fast Track, Big Cut, Quick, Sudden Death, Final Four or Final Six. Each one shows the percent cut. Hourly derbies all use Standard (cuts 20%, 35%, then 50%).</li>' +
+    '<li><b>Smaller finals:</b> big Round by Round events now get as many rounds as they need, so the final has 4 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, 5, then a final 3.</li>' +
+    '<li><b>Start an event at a set time</b> (thanks DNGRZ!): pick a date and time when you make an event, and everyone sees it in their own time zone with a countdown. Be in the lobby at that time so it can start. The form also remembers the settings from your last event.</li>' +
+    '<li><b>Champ Stadium bonus:</b> the sponsor flags in left field now count, <b>+1</b> for hitting one and <b>+2</b> for going over. The scores show one gold <b>*</b> for each bonus point, and none when the bonus is off. In Timed events each <b>*</b> is a homer over the clock tower. More than 5 shows as * (6).</li>' +
+    '<li><b>No extra swings needed:</b> once you have won or are sure to move on, your turn ends instead of giving you more bonus pitches.</li>' +
+    '<li><b>Hit-off ties:</b> if the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
+    '<li><b>Badges:</b> a golden ticket by your name if you won a 9 PM Official and qualified for the Championship, a gold crown for the Official ratings leader and a silver crown for the Unofficial leader. The Leaders box has a new <b>Qualifiers</b> tab.</li>' +
+    '<li><b>Bracket scores:</b> each player\'s score shows in the bracket as soon as they finish hitting, and the bracket stays where you slide it.</li>' +
+    '<li><b>Knocked out?</b> You go straight into the final standings with your place while the event is still going.</li>' +
+    '<li><b>Strength of field</b> stays the same once an event starts.</li>' +
+    '<li><b>Balls:</b> softball fields now use only the Classic-M and Pro-M, plus the Hard Core at Sandy Springs and PIF. Hit Now lets you pick any ball on any field. In the event info, a ball\'s name pulses blue when it is less lively than the field\'s usual ball.</li>' +
+    '<li><b>Quick picks:</b> new Top 30 and Top 40 boxes when you make an event or use Hit Now.</li>' +
+    '<li><b>Brodie</b> has 14 new calls for homers of 420 feet or more, and tells you about your two warm-up swings in the Daily Challenge.</li>' +
+    '<li><b>Kids and the dog</b> now chase homers on the Champ Stadium hill in every final round, not just brackets.</li>' +
+    '<li><b>Better looking graphics:</b> richer color and light, better grass and dirt, and leafy trees at Champions.</li>' +
+    '<li><b>Left-handed hitters:</b> the swing boxes move to the other side of the screen, and they name the button you really pressed.</li>' +
+    '<li><b>iPads and phones:</b> the game loads lighter and hits run smoother, and the 7, 8 and 9 buttons stay on the screen when you are zoomed in.</li>' +
+    '<li><b>Push swings</b> look right now: the bat meets the ball at the plate.</li>' +
+    '<li><b>Distance counter:</b> it stops at the first thing the ball touches, then shows how far the ball would have gone.</li>' +
+    '<li><b>How to:</b> quick guides for phones, iPhones and game controllers are now under the How to button.</li>' +
+    '<li><b>Macenko Challenge</b> is no longer an event choice. Mike Macenko is still here as a Legends hitter.</li>' +
+    '<li><b>Fixes:</b> the score list beside the game keeps up in every round and says when a player forfeits or is away, the winner\'s results box shows 1st place, the update button is easy to reach on phones, and sign-up tells you when a username is taken.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 23</h2>' +
     '<div><b>The new swing is here: go with the pitch!</b> Your best chance for a home run is swinging on time and picking the right swing: <b>Pull</b> an inside strike, <b>Middle (8)</b> on a middle strike, <b>Push</b> an outside strike. Righties pull with <b>7</b> and push with <b>9</b>; lefties pull with <b>9</b> and push with <b>7</b>. The right swing within 5 ms of perfect is a home run when there is no wind, unless the heat or a very deep fence keeps it in. Gap and Go (5) and Cut (4) are off, and derbies have no wind for a while. Hit Now still has wind.</div>' +
     '<div style="margin-top:6px"><b>New field:</b> <b>PIF</b> in Sherbrooke, day and night (327-344-360-344-336), in real 3D with its own banners. Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["pif", "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"], ["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>Smaller finals (Dec 24):</b> big Round by Round events now get as many rounds as they need, so the final has 4 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, 5, then a final 3.</li>' +
-    '<li><b>Two new Envy AA hitters (Dec 24):</b> Orlando Castillo #16 with his light blue DeMarini El Mero Mero, and lefty Zachary Sterry #5 with an orange Axe Fury. Both have their own swings.</li>' +
     '<li><b>New pitchers:</b> Justin "Mooch" Mucciarelli and Andy Purcell. Watch for Mooch\'s trick pitches, about once every 20 pitches: back turned, from his knees, or the Karate Kid pose.</li>' +
     '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
     '<li><b>New hitter and new team:</b> Orlando Olivera #9 is the first I-57 Roofing player, with his own swing and his light blue DeMarini El Mero Mero.</li>' +
     '<li><b>New hitter:</b> Jason Martel #17 joins Envy AA, with his own swing and his green and red DeMarini Kingpin.</li>' +
     '<li><b>New hitter and new team:</b> Chris Seise #6 is the first Envy AA player, with his own swing and his black and gold Boombah Pure Rook.</li>' +
-    '<li><b>Forfeits:</b> a forfeit is now a loss whatever the score. In a bracket game the player who stayed wins, and in Round by Round a player who left ranks below everyone who stayed. In the championship, a player who is ahead at the end of the round is still champion.</li>' +
+    '<li><b>Forfeits:</b> a forfeit is now a loss whatever the score. In a bracket game the player who stayed wins, and in Round by Round a player who left is out and finishes last in that round only, still ahead of everyone knocked out in earlier rounds. Forfeit in round 3 with 35 players left and you finish 35th. In the championship, a player who is ahead at the end of the round is still champion.</li>' +
     '<li><b>Daily Challenge:</b> new "Best average finish" leaders with a Top 100 button, and a reset shot now gets all of its pitches.</li>' +
     '<li><b>No early pitches:</b> the first pitch waits until your hitter\'s picture has loaded.</li>' +
     '<li><b>iPhone fixes:</b> taps line up after a turn, upright zoom comes back, and the swing pad stays put.</li>' +
     '<li><b>Their own bats:</b> Steele Lewis, Faron Fry, Josh Riley, Joey Miller, Acevedo, Cabell-Washington, Guillen, Valencia, Marshburn, Andrews, Latimore, Streets, Henry Campbell, Honeycutt, Robbie Scott, Branch, Anninos, Abrigo, Storey, Capparelli, Nevoso, Herren, Cayton, Kyle Pearson, Andrew Collins and Joe Bennett now swing the real thing.</li>' +
-    '<li><b>Build My Hitter:</b> 17 new player bats to choose from, and your hitter now stands at home plate on the field you picked.</li>' +
     '<li><b>7, 8 and 9 on phones and iPads</b> are now big buttons. Press <b>Move 7 8 9</b> at the top of the game to drag them where you want, make them bigger or smaller, and lock them.</li>' +
     '<li><b>Cleaner phone screen:</b> less writing while you hit, and the timing (ms) box stays up after your swing on every device.</li>' +
     '<li><b>Tips on a computer:</b> hold the mouse on anything on the batter screen for 1 second and a box tells you what it is.</li>' +
@@ -3957,42 +3986,15 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>New hitter:</b> Billy "Wild Bill" Pearson #52 (Creator Team) with his own swing.</li>' +
     '<li><b>Trees come alive:</b> hit a tree and sometimes birds fly out squawking (about 1 in 10) or a squirrel drops out (about 1 in 20).</li>' +
     '<li><b>Daily Challenge:</b> if a reload or update cut off your shot before the first pitch, you can start it again.</li>' +
-    '<li><b>Macenko Challenge</b> now works when the host is on a phone (it used to bounce back).</li>' +
     '<li><b>Leaders</b> (thanks DNGRZ!): <b>Average distance</b> now takes 100 or more home runs, and unofficial <b>Win %</b> takes 20 or more events (Official stays at 5 for now).</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 20</h2>' +
-    '<div><b>📅 Daily Challenge:</b> one shot a day! Everyone gets the same field, wind, hitter and pitches (twice the usual pitches). Hit the pulsing <b>Daily Challenge</b> button next to Hit Now. Brodie tells you your place when you finish, and the <b>Leaders</b> box shows today\'s top scores and the <b>best average finish</b>.</div>' +
-    '<div style="margin-top:6px"><b>New fields:</b> Softball World in Euless, day and night (300-305-310-305-300), Toronto (328-368-400-359-328, under a dome, so no wind), <b>Dreams</b> (335-380-400-380-335; land one in the corn and it disappears), <b>Tokyo Dome</b> (328-361-400-361-328, no wind) and <b>Maimonides Park</b> on Coney Island (315-368-412-372-325). Tokyo and Maimonides have team logo banners on the wall. Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["swe", "Softball World (Euless) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["swe2", "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"], ["tor", "Toronto (LF-328, LC-368, CF-400, RC-359, RF-328)"], ["fod", "Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"], ["tok", "Tokyo Dome (LF-328, LC-361, CF-400, RC-361, RF-328)"], ["mai", "Maimonides Park (LF-315, LC-368, CF-412, RC-372, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<div style="margin-top:6px"><b>🎯 Target Smash (Kids):</b> a practice field for kids with targets, planes and flyers to hit, at night so the ball is easy to see. Press the <b>Target Smash</b> button next to Daily Challenge and pick a hitter and pitcher.</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>New event type: 10 Pitch Total Distance.</b> One round of 10 pitches; your score is the feet of all your home runs added up.</li>' +
-    '<li><b>New event types:</b> <b>10 Outs</b> (any swing that isn\'t a homer is an out), <b>Timed</b> (a 2 or 3 minute clock, a pitch every few seconds, Brodie counts down the last 20 seconds; at Champ Stadium a ball over the clock tower adds 30 seconds) and <b>Class divisions</b> (Major, AA or A hitters only).</li>' +
-    '<li><b>Pick a field:</b> click the field box to see every field with its picture, baseball and softball fields apart.</li>' +
-    '<li><b>The final round gets its own look:</b> brighter lights, a spotlight on home plate, gold on the video board and the wall, bunting, a louder crowd with camera flashes, gold trails on homers, Brodie\'s welcome to the final round, and fireworks when the champion is crowned.</li>' +
-    '<li><b>Bigger crack of the bat</b> on 420+ foot homers.</li>' +
-    '<li><b>Click outside a pop-up</b> (like Create event or Hit Now) to close it.</li>' +
-    '<li><b>Lobby cards</b> at the top of the lobby, with <b>&lt; &gt;</b> arrows to flip through them.</li>' +
-    '<li><b>New hitter:</b> Drew "Hendo" Henderson joins the Creator Team.</li>' +
-    '<li><b>Real game bats</b> for Ryan Harvey, Heath Barnes, Phil Matte, Bubba Mack, Andrew Collins, Cody Collins, Bradley Jones, Bryan Dezern and Greg Connell.</li>' +
-    '<li><b>New balls:</b> Launch 650 Long Haul Bombers, Evil Long Haul Bombers and Thunder ZN Pro-M, all with the SW48 stamp.</li>' +
-    '<li><b>R or L</b> after every hitter\'s name shows which side he bats from.</li>' +
-    '<li><b>Moneyball homers</b> show a green <b>$</b> on the round scores.</li>' +
-    '<li><b>Leaders</b> now show the top 10.</li>' +
-    '<li><b>Brodie</b> calls the trees, houses, poles and signs your homers hit, names the ball only once per event, and says "Nice round!" only when you really dominate.</li>' +
-    '<li><b>Softball World:</b> balls into the net drop back with a soft thump, the net poles clang, and you can click the scoreboard to see it full size.</li>' +
-    '<li><b>Report a problem</b> and <b>Suggestion box</b> are now in gold right after What\'s new.</li>' +
-    '<li><b>Smoother</b> pitches, swings and ball flight.</li>' +
-    '<li><b>Fixes:</b> "Swing or you\'ll forfeit" only shows when you really haven\'t swung, and every player who joins gets a hitter before round 1. On phones: no more odd contact sound on iPhone, the crack of the bat no longer gets stuck, and the pitch box and Points box stay put.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>Champ Stadium:</b> the +1 / +2 bonus is only for the scoreboard, video board and batter\'s eye above the fence, not the fence itself.</li>' +
+    '<li><b>Champ Stadium:</b> the +1 / +2 bonus is for the scoreboard, video board and batter\'s eye above the fence and the sponsor flags in left field, not the fence itself.</li>' +
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball. If the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
-    '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li>' +
-    '<li><b>Macenko Challenge:</b> the bracket winner is the event winner. The Macenko part is extra.</li></ul>' +
+    '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
 setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
