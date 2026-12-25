@@ -751,7 +751,7 @@ let ball = null;                                    // in-flight ball {t0, T, ..
 function preStart(P){ const F=ball.flight||{}; return ball.t0+(F.tFront||F.T||2)*1000-(P.contact-P.from)*1000/P.fps; }
 function batterCell(now){
   if(batterMode==='swing'){
-    const e = now-batterSwingStart;                     // DW: much less preswing. The leg lift (frames 9-18) flashes by in 0.15 s, then the swing plays at the video's 15 fps
+    const e0 = now-batterSwingStart, CV=SWING_CONTACT_MS-swingEarly, e = e0<CV ? e0*SWING_CONTACT_MS/CV : e0+swingEarly;   /* pushmeet: see swingEarlyMs */                     // DW: much less preswing. The leg lift (frames 9-18) flashes by in 0.15 s, then the swing plays at the video's 15 fps
     const P = SPR[HITTER.sheet];
     const LM=P.load||LOAD_MS, CT=SWING_CONTACT_MS, cf=P.contact||0;
     const kf = P.preload ? (e<CT ? (P.__k0||0)+e/CT*((cf-P.from)-(P.__k0||0)) : (cf-P.from)+(e-CT)/(1000/P.fps))   /* DW 2026-12-21 (Hendo): load already done slowly while the pitch came in; swing goes from there to contact */
@@ -930,7 +930,13 @@ function sprCell(idx){ { const R=window.__RW[HITTER.sheet]; if(R){ if(R.img) ret
   if(HITTER.sheet==='b4') return {img:IMG.batter4, r:META.batter4[idx], idx};
   return idx<16 ? {img:IMG.batterA, r:META.batterA[idx], idx} : {img:IMG.batterB, r:META.batterB[idx-16], idx}; }
 const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15;
-let swingAt=null;
+let swingAt=null, swingEarly=0;
+/* pushmeet 2026-12-25 (DW: "sometimes the push swing almost looks like the ball is past the bat when it hits"): a well-timed push meets the ball up to ~70 ms after it crosses the front of the plate
+   (30 ms for the key, 4 ms for each inch outside), but the picture has the bat out over the front. So the bat gets there, and the crack and the hit come, that much sooner after the key.
+   Only what is seen and heard moves: the swing is still judged at the exact key time. Never more than this pitch and key ask for, so a swing that really is late still looks late. */
+function swingEarlyMs(){ try{ const p=pendingResult; if(swingAt===null || !ball || ball.done || !p || !p.flight || wayOff(p.result)) return 0;
+  const d=swingAt+SWING_CONTACT_MS+SWING_LAG_MS-(ball.t0+p.flight.tFront*1000); if(d<=0 || d>HIT.missTimingMs*(SWINGS[swingType]||SWINGS.line).win) return 0;
+  const tgt=p.result.offsetIn*HAND()*((window.__SPR||{}).loc??4); return Math.max(0, Math.min(90, d, tgt+window.__keyPerfect(d-tgt))); }catch(e){ return 0; } }
 const SWING_LAG_MS = 8;   /* exacttime 2026-12-20: the old frame-based contact came on average ~8 ms after the key; keep that average so nobody's timing moves, only the frame jitter goes */
 /* DW 2026-11-16: the 7 swings from the original game, same keys (top row or keypad).
    la/sd = launch angle center and spread; ev = exit speed factor; win = timing window factor (smaller = harder);
@@ -998,8 +1004,8 @@ function swingKey(type){
     const cpu=!!(window.__cpuSw || window.__RPsk);
     if(cpu) type='power'; }   /* the computer hitter uses Middle power; players' keys and buttons stop at derbyGone() */
   swingType = type || 'line'; markSwing(swingType);
-  startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
-  if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); if(performance.now()-swingAt>40) batterSwingStart=swingAt;   /* lagswing 2026-12-22: the press came through late, so the swing picture catches up to it */ }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
+  swingEarly=0; startSwing(); S.swung=true; if(REC){ REC.swings++; $('btnRec').textContent=`Recording… swing ${Math.min(REC.swings,3)} of 3`; }
+  if(ball && !ball.done){ const ev=window.event; swingAt=window.__gameTime(window.__pressTs || (ev && ev.timeStamp) || 0); if(performance.now()-swingAt>40) batterSwingStart=swingAt;   /* lagswing 2026-12-22: the press came through late, so the swing picture catches up to it */ swingEarly=swingEarlyMs(); }   /* exacttime2 2026-12-21: __pressTs = the finger, controller or lobby key press behind this call */   /* exacttime 2026-12-20 (DW): the swing time is the key press itself, not the next picture frame (frames are 16.7 ms apart, so the ms used to move in ~17 ms steps and depended on the screen's frame rate) */
 }
 
 
@@ -1312,7 +1318,7 @@ function resolveContact(now){
   try{ pitchCallShow(!!p.result.isStrike, p.result); }catch(e){}
   ball.hit=true; ball.done=true; S.pitchInFlight=false; updateStats();
   const v=bb.ev*1.4667, la=bb.la*Math.PI/180, sp=bb.spray*Math.PI/180;
-  S.batted={t0:now, X:pos.X, Y:Math.max(1.5,liftY(pos.Y,pos.u)), Z:pos.Z, vx:v*Math.cos(la)*Math.sin(sp), vy:v*Math.sin(la), vz:v*Math.cos(la)*Math.cos(sp)};
+  S.batted={t0:now-swingEarly, X:pos.X, Y:Math.max(1.5,liftY(pos.Y,pos.u)), Z:pos.Z, vx:v*Math.cos(la)*Math.sin(sp), vy:v*Math.sin(la), vz:v*Math.cos(la)*Math.cos(sp)};
   playCrackHit(bb);
   const dK=(window.__lastTiming&&window.__lastTiming.d!=null)?window.__lastTiming.d:d;   /* keyperfect: early/late from this swing key's own perfect */
   const timing = (window.__lastTiming&&window.__lastTiming.lbl?window.__lastTiming.lbl+' for this pitch, ':'')+(Math.abs(dK)<=15 ? 'on time' : `${(Math.abs(dK)/1000).toFixed(2)} s ${dK<0?'early':'late'}`);   /* DW 2026-11-23: perfect / good / ok / bad timing */
@@ -1609,7 +1615,7 @@ function frame(ts){
   window.__pitchAir=!!(ball && !ball.done && !ball.hit && performance.now()>=ball.t0);   /* phlag 2026-12-22: phones rest the fielders layer while the pitch is in the air */
   if(window.__XLITE){ const n0=performance.now(); if(n0-(frame.__xl||0)<29){   /* xlite 2026-12-18: draw 30 times a second, but the pitch landing and swing contact are still checked every frame (same timing as full graphics) */
       try{ if(ball && !ball.hit && !ball.done && ball.holdT==null && (n0-ball.t0)/1000>=ball.flight.T && landNow(n0)){ ball.done=true; onLanded(); } }catch(e){}
-      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
+      if(swingAt!==null && !S.contactDone && n0 >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS - swingEarly) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);
       requestAnimationFrame(frame); return; }
     frame.__xl=n0; }
   const now=(typeof ts==='number' && isFinite(ts))?ts:performance.now();   /* smooth 2026-12-20: the screen's frame time (even steps), see the pause script in index.html */
@@ -1697,7 +1703,7 @@ function frame(ts){
   if(ballPos && ballBehindBatter) (window.__steerP=1, drawBall((now-ball.t0)/1000, ballPos.X,liftY(ballPos.Y,ballPos.u),ballPos.Z, ball.flight.knuckle), window.__steerP=0);
 
   // ---- swing reaches the hitting zone: decide contact
-  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);   /* exacttime: contact at the exact key time (+ the old average frame wait), not whenever the next frame happened to come */
+  if(swingAt!==null && !S.contactDone && now >= swingAt + SWING_CONTACT_MS + SWING_LAG_MS - swingEarly) resolveContact(swingAt + SWING_CONTACT_MS + SWING_LAG_MS);   /* exacttime: contact at the exact key time (+ the old average frame wait), not whenever the next frame happened to come */
   // ---- batted ball leaving the bat (before the 3D view takes over)
   if(S.batted){ const bt=(now-S.batted.t0)/1000, B=S.batted;
     if(bt<0.45){ const X=B.X+B.vx*bt, Y=B.Y+B.vy*bt-16*bt*bt, Z=B.Z+B.vz*bt; drawBallShadow(X,Y,Z); S.battedPos={X,Y,Z}; } else S.battedPos=null; }
