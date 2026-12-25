@@ -123,6 +123,20 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Worshams",
+[
+"Josh Cardwell",
+"David Chabut",
+"Josh Fyffe",
+"Scott Hartling",
+"Dagmar Pena",
+"Greg Popatak",
+"Adrian Ramos",
+"Jordan Robinson",
+"Casey Scoggins"
+]
+],
+[
 "Anarchy",
 [
 "Jake Hathaway",
