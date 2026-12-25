@@ -17,7 +17,7 @@ const { chromium } = require('playwright'); const fs=require('fs');
   await pg.goto(`http://localhost:8765/index.html?home=0&mp=1&dbn=10&owner=sw48&evname=Hit%20Now&park=${park}&gfx=classic`,{waitUntil:'load',timeout:180000});
   await pg.waitForFunction(()=>{ try{ return PB.ok; }catch(e){ return false; } },null,{timeout:240000});
   await pg.waitForTimeout(5000);
-  const r=await pg.evaluate(async()=>{ const info={}; const no=()=>{}; const cv=document.getElementById('cv');
+  const r=await pg.evaluate(async()=>{ if(typeof FLAG_STILL==="undefined") window.FLAG_STILL=null; const info={}; const no=()=>{}; const cv=document.getElementById('cv');
     drawB4_0=()=>{ const m=ctx.getTransform(), F=B2FEET(), p=(x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]; info.hand=HITTER.hand; info.feet=p(F.x,F.y); const u=p(F.x,F.y-100); info.k=Math.hypot(u[0]-info.feet[0],u[1]-info.feet[1])/100; info.a=Math.atan2(u[0]-info.feet[0],info.feet[1]-u[1]);
       info.L=LIGHTS.map(L=>{ const f=project(BATTER_FEET.X,0,BATTER_FEET.Z), g=project(BATTER_FEET.X+2*L.sx,0,BATTER_FEET.Z+2*L.sz); return [L.a,(g.x-f.x)/2/f.s,(g.y-f.y)/2/f.s]; }); info.view=viewCur; };
     nightShadows=no; drawShadow=no; drawBlend=no; drawBall=no; drawBallShadow=no; placeFielders=no; window.__drawLS=null; SHOW_ZONE=false; S.landingSpots=[]; ball=null;
