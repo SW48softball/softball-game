@@ -12,7 +12,7 @@
   /* freshlook 2026-12-22 (DW asked): once, on DW's own next Perfect Swing load, every box goes back to its first-time spot and size, and Ball flight / Distance to their normal setting. Nobody else's screen is touched. */
   try{ if(who.trim().toLowerCase()==='dw' && !ls('sbFresh1222b')){ lset('sbFresh1222b','1'); for(const k of Object.keys(localStorage)) if(/^sbXY_|^sb[A-Za-z]*XY[LR]?$/.test(k) || ['sbPureMini','sbHudMin','sbSprMin','sbTrail','sbLiveDist'].includes(k)) localStorage.removeItem(k); if(TRAIL_ON) document.getElementById('btnTrail').click(); } }catch(e){}
   const WIN=39, WIN1=10, lefty=build.hand==='L';
-  const P=window.__PURE={WIN, WIN1, log:[], cur:null, streak:0, best:0};
+  const P=window.__PURE={bat:String(build.bat||''), WIN, WIN1, log:[], cur:null, streak:0, best:0};
 
   /* ---- the user's own hitter ---- */
   const R=window.__RW.mine={name:who, lefty, stance:12, from:12, real:39, n:69, contact:45, meta:[[0,0,1,1,0,0]]};
