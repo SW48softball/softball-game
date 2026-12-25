@@ -50,7 +50,7 @@ if not check:
 stale+=phone_stale()
 # 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
 H={}
-for sub in ['players','players/photos','media','phone/players','phone/parks','phone/media']:
+for sub in ['players','players/photos','parks','media','phone/players','phone/parks','phone/media']:
     for p in sorted(glob.glob(os.path.join(ROOT,*sub.split('/'),'*.js'))): H[sub+'/'+os.path.basename(p)]=h8(sub+'/'+os.path.basename(p))
 # pure 2026-12-22: files the pages load on demand (Build My Hitter): the renderer and its pictures
 H['js/pure-hitter.js']=h8('js/pure-hitter.js')

@@ -7,7 +7,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `lib/`: three.js r160 and GLTFLoader, unchanged.
 - `media/*.js`: the pictures and sounds that used to be embedded. They set `window.__MEDIA[key]`; the code uses `__MEDIA["key"]` where the data: text used to be.
 - Board photos: edit `players/photos.js` as before; ship.py splits it into `players/photos/<name>.js`, loaded only for hitters who bat (v522). Generic batters live in `media/generic-batters.js` and are not loaded in the derby.
-- `players/`, `parks/`, `sounds/`, `balls/`, `logos/`: as before. Player files load with `window.__AV(path)` = content hash, so a new game version re-downloads only pictures that changed.
+- `players/`, `parks/`, `sounds/`, `balls/`, `logos/`: as before. Player files load with `window.__AV(path)` = content hash, so a new game version re-downloads only pictures that changed. Park files (`parks/`) load the same way since 2026-12-25 (before that a changed field picture stayed old in browsers).
 - `lobby/`: the online lobby (its own thread owns it).
 - Pure Swing (Hit Now, moderators): rules in `js/pure-swing.js`, the user's own hitter is drawn by `js/pure-hitter.js` from `players/pure/`, the builder screen is `lobby/myhitter.js`. If you change `js/pure-hitter.js` or `players/pure/`, also raise `V` in `lobby/myhitter.js` and its `?v=` in `lobby/index.html`.
 - The new swing (live since 2026-12-23): `js/new-swing.js`. On phones and iPads its 7, 8 and 9 buttons are placed, moved, sized and locked by `js/move-keys.js`.
