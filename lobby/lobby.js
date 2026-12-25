@@ -323,7 +323,7 @@ $('nameGo').onclick = async () => {
 $('nameIn').oninput = () => { $('nameErr').textContent = ''; acBad(null); };   /* an old "taken" message never sits next to a new name */
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('acEmail').oninput = $('acPw').oninput = $('acReal').oninput = () => { $('nameErr').textContent = ''; acBad(null); };
-$('acShow').onclick = () => { const p = $('acPw'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('acShow').textContent = on ? 'Hide' : 'Show'; };
+if ($('acShow')) $('acShow').onclick = () => { const p = $('acPw'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('acShow').textContent = on ? 'Hide' : 'Show'; };
 $('acReal').onkeydown = $('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('rename').onclick = () => ACCT ? acShow('ren') : showName();
 
