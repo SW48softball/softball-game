@@ -540,6 +540,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ],
 "pitchers": [
 "Andy Purcell",
+"Austyn Dawe",
 "Brad Reckart",
 "Brian Therkildsen",
 "Cory Miller",
