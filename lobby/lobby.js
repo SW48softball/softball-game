@@ -1230,7 +1230,8 @@ const bonOf = (q, su) => { const c = cur || {}; su = su || ((c.data || {}).confi
 /* ph = 1 for the moment after a homer lands: the game adds its points at once and the homer itself when the play is over */
 const phOf = w => { try { return w.__DB.liveDone && w.__lastFl && w.__lastFl.hr ? 1 : 0; } catch (e) { return 0; } };
 const curSu = () => (((cur || {}).data || {}).config || {}).setup || {};
-const ctS = (q, su) => { const n = bonOf(q, su); return n > 0 ? '<b class="ctS" title="' + n + (ctTimed(su || curSu()) ? ' home run' + (n === 1 ? '' : 's') + ' over the clock tower' : ' Champ Stadium bonus point' + (n === 1 ? '' : 's')) + '">' + (n > 10 ? '*×' + n : '*'.repeat(n)) + '</b>' : ''; };
+/* starcount 2026-12-25 (DW): more than 5 shows as * (6) */
+const ctS = (q, su) => { const n = bonOf(q, su); return n > 0 ? '<b class="ctS" title="' + n + (ctTimed(su || curSu()) ? ' home run' + (n === 1 ? '' : 's') + ' over the clock tower' : ' Champ Stadium bonus point' + (n === 1 ? '' : 's')) + '">' + (n > 5 ? '*&nbsp;(' + n + ')' : '*'.repeat(n)) + '</b>' : ''; };
 const ctKey = any => any ? '<b class="ctS">*</b> = ' + (ctTimed(curSu()) ? 'home run over the clock tower' : 'Champ Stadium bonus point') : '';
 /* one bracket game: hitter u's stars in it (its round's scores; hit-offs keep their own) */
 const ctG = (cp, m, u) => { try { const w = (cp.waves || []).findIndex(a => (a || []).includes(m.id)); return w < 0 ? '' : ctS(((((cur.data || {}).scores || {})[w]) || {})[u]); } catch (e) { return ''; } };
