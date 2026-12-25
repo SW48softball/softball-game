@@ -89,6 +89,22 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"BeHappy",
+[
+"Matthew Brady",
+"Kade Christensen",
+"Drew Hall",
+"Jagger Harjo",
+"Danny Higa",
+"Kyle Johnson",
+"Blake Lively",
+"Daontre Porter",
+"Richard Rollice",
+"Joel Sanchez",
+"Zack Smith"
+]
+],
+[
 "Envy AA",
 [
 "Chris Seise",
@@ -98,7 +114,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nathan McGray",
 "Joe Boland",
 "Daniel Kirkwood",
-"Carlin Yoder"
+"Carlin Yoder",
+"John Schlabach",
+"David Schwartz"
 ]
 ],
 [
@@ -114,7 +132,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nic Perkins",
 "Mitch Carriger",
 "Jordan Spaulding",
-"Marcus Yoder"
+"Marcus Yoder",
+"David Johnson"
 ]
 ],
 [
@@ -127,7 +146,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Joseph Kampfer",
 "Kyle Miller",
 "Terry Lambright",
-"Canaan Baum"
+"Canaan Baum",
+"Brock Frentzel",
+"Shawn Jones",
+"Ryan McClanahan",
+"Logan Rogers"
 ]
 ],
 [
@@ -157,7 +180,33 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Chase Churchill",
 "Francis Fisk",
 "Isaiah Worlow",
-"Kyle Slicker"
+"Kyle Slicker",
+"Nicholas Follo",
+"Trevor MacDonald",
+"Kevin Miller",
+"Sean Ulmer"
+]
+],
+[
+"Bay Area",
+[
+"Brady Bate",
+"John Franklin",
+"Adam Harrington",
+"Drew Henderson",
+"Brent McClure",
+"Brandon Newton"
+]
+],
+[
+"Dirty Vegas",
+[
+"Nick Canfield",
+"Ryan Shawn Huseman",
+"Danny Larson",
+"Billy Maggard",
+"Brandon Traylor",
+"Spenser Washington"
 ]
 ],
 [
@@ -178,7 +227,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Tanai Alston",
 "Edmund Cheatham",
-"Kyle Weseloh"
+"Kyle Weseloh",
+"Mike Williams",
+"Bryan Dunson"
 ]
 ],
 [
