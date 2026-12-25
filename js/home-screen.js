@@ -813,8 +813,10 @@ let dbTalkAt=0; function dbTalking(){ let t=false; try{ const B=window.__BR; t=!
 const dbFinal=(d,p)=>!!(d&&p&&p.name&&d.extra&&!d.over&&!p.lim&&!p.ext&&!DBX.outs()&&!DBX.timed()&&(p.sw|0)===dbLim(d,p)-1);
 /* clinch 2026-12-24 (DW): "you get another pitch and the hitter for sure won the round or advanced just say you won and end the round for that hitter".
    Only on bonus pitches. Lobby turns: the lobby knows the other scores (__lbClinch). A derby in one game: everyone who can still catch him has hit.
-   'win', 'adv' (moves on for sure) or ''. */
-function dbClinch(d,p){ try{ if(!d||!p||d.over||!d.extra||p.lim||DBX.outs()||DBX.timed()||dbDist()) return ''; if(window.__lbClinch) return window.__lbClinch(p)||''; if(/[?&]mp=1/.test(location.search)||d.macRound||d.tb||d.list.length<2) return '';
+   'win', 'adv' (moves on for sure) or ''.
+   outswin 2026-12-25 (DW): "hit until number of outs if you are winning and the opponent is done hitting automatically advance the round": in a 10 Outs turn it is asked
+   after every pitch and between pitches, not only on a bonus pitch. */
+function dbClinch(d,p){ try{ if(!d||!p||d.over||!(d.extra||DBX.outs())||p.lim||DBX.timed()||dbDist()) return ''; if(window.__lbClinch) return window.__lbClinch(p)||''; if(/[?&]mp=1/.test(location.search)||d.macRound||d.tb||d.list.length<2) return '';
   const L=d.list, me=P(p), at=n=>L.findIndex(q=>q.name===n), open=n=>{ const k=at(n); return k>d.i || (k>=0 && P(L[k])>=me); };   /* still to hit, or a tie at least */
   if(d.fmt==='teams'){ const T=d.teams.findIndex(t=>t.mem.includes(p.name)), tot=t=>t.mem.reduce((s,n)=>s+P(L[at(n)]||{}),0); return T>=0 && d.teams.every((t,k)=>k===T || (t.mem.every(n=>at(n)<d.i) && tot(t)<tot(d.teams[T])))?'win':''; }
   let c=L.map(q=>q.name), k=1, r='win';
@@ -822,11 +824,11 @@ function dbClinch(d,p){ try{ if(!d||!p||d.over||!d.extra||p.lim||DBX.outs()||DBX
   else if(d.fmt==='bracket') c=(d.pairs||[]).find(a=>a.includes(p.name))||[];
   else if(d.round<d.plan.length-1){ k=d.plan[d.round+1]|0; r='adv'; }
   c=c.filter(n=>n&&n!==p.name&&at(n)>=0); return c.length && c.filter(open).length<k?r:''; }catch(e){ console.error('clinch',e); return ''; } }
-function dbClinchEnd(d,p,how){ DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); try{ (ANN.__raw||ANN.say).call(ANN,how==='adv'?"You're moving on! No more swings needed.":'You won! No more swings needed.',false); }catch(e){}
+function dbClinchEnd(d,p,how){ DB.clinchP=p; DB.noCut=performance.now()+7000; DB.saidAt=performance.now(); try{ (ANN.__raw||ANN.say).call(ANN,how==='adv'?"You're moving on! No more swings needed.":'You won! No more swings needed.',false); }catch(e){}
   dbCard(how==='adv'?'MOVING ON':'YOU WON', p.name, 2500); DB.wait=performance.now()+1e9; dbSave(); dbHud(); setTimeout(()=>{ try{ if(DB.st===d && !d.over && d.list[d.i]===p){ DB.wait=performance.now()+2500; dbNext(); } }catch(e){ console.error('clinch end',e); } },2600); }
 /* the last one who could catch him finished while he was waiting for his bonus pitch */
-function dbClinchHold(d){ const p=d.list&&d.list[d.i]; if(!p||!p.ext||!p.name||(p.sw|0)!==dbLim(d,p)-1||DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__paused) return false;
-  const how=dbClinch(d,p); if(!how) return false; p.ext--; dbClinchEnd(d,p,how); return true; }
+function dbClinchHold(d){ const p=d.list&&d.list[d.i]; const oW=!!(p&&!p.lim&&DB.clinchP!==p&&DBX.outs()&&(p.sw|0)>0&&(p.sw|0)<dbLim(d,p)); if(!p||!p.name||!(oW||(p.ext&&(p.sw|0)===dbLim(d,p)-1))||DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__paused) return false;
+  const how=dbClinch(d,p); if(!how) return false; if(!oW) p.ext--; dbClinchEnd(d,p,how); return true; }
 function dbFinalSay(d){ const p=d.list&&d.list[d.i]; if(!dbFinal(d,p)||p.fpSaid||dbClinch(d,p)) return false; if((window.__wuActive&&window.__wuActive())||(window.__wuLive&&window.__wuLive())) return false;   /* one-pitch hit-off: warm-up swings first */
   const n=performance.now(); if(DB.cur||ball||S.pitchInFlight||S.playing||window.__playLive||window.__lbHold||window.__pbTurn||window.__paused||window.__dbIntro||n<DB.wait||n<(DB.fpAt||0)||dbTalking()) return true;
   p.fpSaid=1; dbSave(); DB.wait=n+1200;   /* DW 12-21: voice only, no banner over the pitch */
@@ -847,6 +849,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   DB.fpAt=performance.now()+(said.length?2900:hrWas?1200:400);   /* finalpitch: after the bonus and points lines */
   S.outs=0; S.bases=[null,null,null,null]; if(!window.__dbReal){ S.balls=1; S.strikes=1; } S.hrs=0; if(S.order!==d.i){ S.order=d.i; setUpBatter(false); } try{ renderCount(); }catch(e){}
   dbSave(); dbHud(); setTimeout(()=>{ try{ dbHud(); }catch(e){} },400);
+  if(DBX.outs() && !p.lim && (p.sw|0)<dbLim(d,p)){ const how=dbClinch(d,p); if(how){ DB.noPtsFl=null; dbClinchEnd(d,p,how); return; } }   /* outswin: ahead and nobody can catch him: no more outs needed */
   const noPts=!!(DB.noPtsFl && performance.now()-(DB.noPtsT||0)<20000) || said.length>0; DB.noPtsFl=null;   /* nopts 2026-12-14 */
   if(hrWas && !noPts && !dbDist() && (p.sw|0)<dbLim(d,p) && !(d.extra && !p.lim && (p.sw|0)>=dbLim(d,p))){ const pn=P(p), line=pn+' point'+(pn===1?'':'s')+'.';   /* DW 2026-12-10: just the total, no name */ setTimeout(()=>{ try{ if(DB.st===d && !d.over){ DB.saidAt=performance.now(); (ANN.__raw||ANN.say).call(ANN,line,false); } }catch(e){} }, said.length?2600:900); }   /* hrfinish 2026-12-14 (DW): the points wait for the home run call to finish, never cut it off */   /* hrscore 2026-12-10 */
   if(d.extra && !p.lim && hrWas && (p.sw|0)>=dbLim(d,p)){ const how=dbClinch(d,p); if(how){ dbClinchEnd(d,p,how); return; }   /* clinch: no bonus pitch when he has already won */
