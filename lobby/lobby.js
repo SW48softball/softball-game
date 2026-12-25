@@ -235,6 +235,11 @@ const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|Twitter|Snapch
    su signed up, lb opened the lobby, ho opened Hit Now, hn hit Hit Now's HIT, ev started an event turn, ld game loaded, sw first swing */
 function step(k, at) { try { if (!me || !me.uid || LS('sbStep_' + me.uid + '_' + k)) return; LS('sbStep_' + me.uid + '_' + k, '1');
     update(ref(db, 'users/' + me.uid + '/timing/steps'), { [k]: at || Date.now(), dev: (window.__lbMob ? 'phone' : 'pc') + (IN_APP ? '-fb' : '') }).catch(() => { }); } catch (e) { } }
+/* countries 2026-12-25 (DW: "count countries"): the two-letter country Cloudflare sees for this visit (/cdn-cgi/trace, loc=), saved as users/<uid>/timing/cc/<US> = first time.
+   Only the country is kept, never the address. Looked up once a day per browser, never while someone is hitting. Totals are in the noon report. */
+async function ccSave() { try { if (BG || playing || hrPrac || !me || !me.uid) return; const u = me.uid, K = 'sbCC_' + u, day = new Date().toISOString().slice(0, 10); let S = {}; try { S = JSON.parse(LS(K) || '{}') || {}; } catch (e) { }
+    if (S.d === day) return; const r = await fetch('/cdn-cgi/trace', { cache: 'no-store' }); if (!r.ok) return; const m = /^loc=([A-Z]{2})$/m.exec(await r.text()), c = m && m[1]; if (!c || c === 'XX') return;
+    const had = S.c || []; if (!had.includes(c)) { const p = ref(db, 'users/' + u + '/timing/cc/' + c); if (!(await get(p)).exists()) await set(p, Date.now()); had.push(c); } LS(K, JSON.stringify({ d: day, c: had })); } catch (e) { } }
 function stepPend() { try { const P = JSON.parse(LS('sbStepPend') || '{}'); LS('sbStepPend', null); Object.entries(P).forEach(([k, t]) => step(k, t)); } catch (e) { } }
 function newHint() { const h = $('newHint'); if (!h) return; h.classList.toggle('hide', !(LS('sbNewPlayer') === '1' && me && me.uid && !LS('sbStep_' + me.uid + '_ho'))); }
 setInterval(() => { if (!playing && !hrPrac) return; try { const w = $('game').contentWindow, Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) { step('ld'); if (Db.st.list.some(q => (q.sw | 0) > 0)) step('sw'); } } catch (e) { } }, 1000);
@@ -372,7 +377,7 @@ async function evOlder() { try { const s = await get(query(ref(db, 'events'), or
 let amOwner = false;
 function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
-  setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
+  setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
