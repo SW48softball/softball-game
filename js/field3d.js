@@ -6926,10 +6926,7 @@ async function build(){ await loadParkFile();
     for(let k=0;k<400;k++){ sg.fillStyle=`rgba(120,100,40,${Math.random()*0.08})`; sg.fillRect(Math.random()*256,Math.random()*32,6+Math.random()*30,1); }   // scuffs
     const st=new THREE.CanvasTexture(sc); st.wrapS=THREE.RepeatWrapping; st.repeat.set(Math.round(len/10),1); st.colorSpace=THREE.SRGBColorSpace; st.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const tubeMat=new THREE.MeshPhongMaterial({color:0xf5c518, map:st, shininess:70, specular:0x8a7f60, emissive:0x2a2000}); if(PARK.topHex!=null){ const tx=PARK.topAt?PARK.topAt(run.h):PARK.topHex; tubeMat.color.setHex(tx); tubeMat.emissive.setHex(tx).multiplyScalar(0.14); }
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,Math.round(720*run.a.length/N)),<<<<<<< /tmp/m_o
-PARK.topR||=======
-PARK.topAt&&run.h>6?0.2:>>>>>>> /tmp/m_b
-0.42,16,false), tubeMat)); }
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,Math.round(720*run.a.length/N)),PARK.topAt&&run.h>6?0.2:PARK.topR||0.42,16,false), tubeMat)); }
   }
   // low black walls in foul ground (no stands), and the fence carried from each pole over to them
   { const pts=[...WALLS.left, ...WALLS.back, ...WALLS.right];
