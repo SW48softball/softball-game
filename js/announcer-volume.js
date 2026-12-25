@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=895'.slice(2); window.__gameVer=V;
+(function(){ const V='v=896'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -48,7 +48,7 @@ window.__BR_KEYS=["hc_squirrel","final_pitch","cl_won","cl_moveon","lastball_f",
   const ctx=()=>{ try{ return window.__sbAudio?window.__sbAudio():null; }catch(e){ return null; } };
   BR.has=k=>KEYS.has(k);
   BR.load=k=>{ if(BR.buf[k]) return Promise.resolve(BR.buf[k]); if(BR.prom[k]) return BR.prom[k]; const a=ctx(); if(!a||!KEYS.has(k)) return Promise.resolve(null);
-    BR.prom[k]=fetch((window.__PARKS_BASE||'')+BASE+k+'.mp3?r='+(k==='name_ac03'?'1223':/ussery/.test(k)?'1223u':'1220'))   /* ac03 2026-12-22 (DW): "A C oh three"; the old clip said "Eye see oh three" */   /* r=1220: Matusik re-said "Muhtoosik" (DW 12-20) */   /* brall 2026-12-19: re-recorded clips (Dirby, nicknames), so no browser keeps an old copy */.then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab?new Promise(res=>a.decodeAudioData(ab,b=>res(b),()=>res(null))):null).then(b=>{ if(b) BR.buf[k]=b; else delete BR.prom[k]; return b; }).catch(()=>{ delete BR.prom[k]; return null; });
+    BR.prom[k]=fetch((window.__PARKS_BASE||'')+BASE+k+'.mp3?r='+(k==='name_ac03'?'1223':/ussery/.test(k)?'1223u':/marable/.test(k)?'1224m':'1220'))   /* ac03 2026-12-22 (DW): "A C oh three"; the old clip said "Eye see oh three" */   /* r=1220: Matusik re-said "Muhtoosik" (DW 12-20) */   /* brall 2026-12-19: re-recorded clips (Dirby, nicknames), so no browser keeps an old copy */.then(r=>r.ok?r.arrayBuffer():null).then(ab=>ab?new Promise(res=>a.decodeAudioData(ab,b=>res(b),()=>res(null))):null).then(b=>{ if(b) BR.buf[k]=b; else delete BR.prom[k]; return b; }).catch(()=>{ delete BR.prom[k]; return null; });
     return BR.prom[k]; };
   /* everyword: on a slow connection a clip can fail once; try again before giving up on it */
   BR.loadSure=(k,n)=>BR.load(k).then(b=>b||(n>=2?null:new Promise(r=>setTimeout(r,400)).then(()=>BR.loadSure(k,(n|0)+1))));

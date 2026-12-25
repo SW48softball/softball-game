@@ -106,7 +106,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Orlando Olivera",
 "Adam Ussery",
-"David Yoder"
+"David Yoder",
+"Jeff Roxby",
+"Stephen Edwards",
+"Ian Heizer",
+"Josh Kirsten"
 ]
 ],
 [
