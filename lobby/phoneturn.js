@@ -113,13 +113,29 @@
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
-  function finish(row) { if (done) return; done = true; post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
+  /* advsay 2026-12-25 (DW: "Brodie never said you advanced to the next round"): the last hitter of a round comes back to the lobby after the next round has begun, too late to
+     hear it there. So Brodie says it here, once it is sure, before the page goes back. sbCutSaid keeps the lobby from saying it again. */
+  let advSaid = false, cpM = null;
+  function advSay() { if (advSaid || !T.eid || T.mac || T.daily || !/^\d+$/.test(String(T.round)) || !stNow || stNow.mac) return; const st = stNow, r = +T.round; let k = '', id = r;
+    try { if (st.cp) { if (['compass', 'rr'].includes(st.cp.kind || 'compass')) return; if (!cpM) { cpM = {}; import('./compass.js?v=11').then(m => { cpM = m; }).catch(() => { }); } if (!cpM.cpResolve) return;
+        const cp = JSON.parse(JSON.stringify(st.cp)), m = ((cp.waves || [])[r] || []).map(i => cp.m[i]).find(x => x && (x.A === T.slot || x.B === T.slot)); if (!m) return;
+        if (m.w == null) { if (!clFn || !clS || !lastRow || clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) !== 'win') return; m.w = m.A === T.slot ? 0 : 1; cpM.cpResolve(cp); } else if ((m.w === 0 ? m.A : m.B) !== T.slot) return;
+        if (!cp.m.some(x => x && x.w == null && !x.bye && (x.A === T.slot || x.B === T.slot))) return;   /* won the final: the champion call comes instead */
+        k = 'lg_won_match'; id = 'm' + m.id; }
+      else if ((st.round | 0) > r) { if (st.round === r + 1) k = (st.alive || []).includes(T.slot) ? 'lg_made_cut' : 'lg_missed_cut'; }
+      else if (r < (st.plan || []).length - 1 && clFn && clS && lastRow && !(window.__dbDist && window.__dbDist())) { const P = x => x.pts != null ? x.pts | 0 : x.hr | 0;
+        if (clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) === 'adv') k = 'lg_made_cut';
+        else if ((st.alive || []).filter(v => v !== T.slot && !(st.gf && st.gf[v]) && clS[v] && P(clS[v]) > P(lastRow)).length >= (st.plan[r + 1] | 0)) k = 'lg_missed_cut'; }   /* enough hitters already have more: nobody's score goes down */
+      if (/cut/.test(k) && ((st.hist || {})[r] || st.alive || []).filter(v => String(v).split('~')[0] === T.slot.split('~')[0]).length > 1) return;   /* he has another hitter in this round: the lobby says it for both */ } catch (e) { return; }
+    if (!k) return; advSaid = true; window.__advSaid = k; try { localStorage.setItem('sbCutSaid', T.eid + '/' + id); } catch (e) { }
+    try { const B = window.__BR, f = '../lobby/' + k; if (B && B.active()) { if (window.__DBX && window.__DBX.timed && window.__DBX.timed()) { const a = new Audio('sounds/announcer/lobby/' + k + '.mp3'); a.volume = 0.6; const p = a.play(); if (p && p.catch) p.catch(() => { }); } /* Brodie's own player is off in a Timed derby */ else { B.addKeys([f]); B.play([f], { prot: true }); } } } catch (e) { } }
+  function finish(row) { if (done) return; done = true; clinchWatch(); post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
   /* ho2now 2026-12-23 (DW: "if it goes to a second hitoff that should start right away"): this hit-off ended tied and the next one is on */
   function nextHo() { try { const m = /^(\d+)(?:t|e(\d+)_)(\d+)$/.exec(String(T.round)), st = stNow; if (!m || !st || st.status !== 'hitting' || String(st.round) !== m[1]) return false;
     if (m[2]) { const e = (st.eh || {})[m[2]]; return !!e && e.w == null && e.lv > +m[3]; } return !!st.tb && st.tb.level > +m[3] && (st.alive || []).includes(T.slot); } catch (e) { return false; } }
-  function quietBack() { const t1 = Date.now(); let quietAt = 0; const iv = setInterval(() => { const n = Date.now(); if (talking()) quietAt = 0; else if (!quietAt) quietAt = n;
+  function quietBack() { const t1 = Date.now(); let quietAt = 0; const iv = setInterval(() => { const n = Date.now(); if (talking()) quietAt = 0; else { if (n - t1 > 1500) advSay(); if (!quietAt) quietAt = n; }
     const soon = nextHo(); if (n - t1 < 40000 && (n - t1 < (soon ? 3500 : 8500) || !quietAt || n - quietAt < (soon ? 500 : 1200))) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now(); const GS = (T && T.gateS) || 60;
