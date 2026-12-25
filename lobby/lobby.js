@@ -438,10 +438,13 @@ const cutKey = v => v === true || v === '1' || v === 'pct' ? 'pct' : CUTS[v] ? v
 const cutVal = k => k === 'pct' ? true : CUTS[k] ? k : null;   /* what is saved in cutPct */
 /* DW 12-24: every choice is a name and the percent cut each round, nothing longer. 'half' = the hourly half cut (hrHalves) */
 const cutShort = k => k === 'pct' ? 'Final Six: 20/35% cut, then 50% down to 6' : k === 'half' ? 'Final Four: 50% cut each round down to 4' : CUTS[k].n + ': ' + (CUTS[k].top ? 'top ' + CUTS[k].top + ' make the final' : CUTS[k].p.map(x => 100 - x).join('/') + '% cut');
+/* DW 12-24 (his qualifier of 67 on Standard: 67, 54, 35, 18 = 18 in the final): the number of rounds follows the field. When a choice's cuts are used up and more than FINAL_MAX are still in,
+   its last cut (50%) repeats: Standard 67, 54, 35, 18, 9, 5, 3; 40 -> 32, 21, 11, 6, 3; 13 -> 10, 7, 4 as before */
+const FINAL_MAX = 4;   /* DW picked 4 or fewer, 12-24 */
 function cutsFor(k, n) { const C = CUTS[k]; if (!C) return pctCuts(n); if (C.top) return n > C.top ? [C.top] : n > 2 ? [2] : [];
-  const c = []; let x = n; for (const q of C.p) { if (x <= 2) break; x = Math.max(2, Math.min(x - 1, Math.floor((x * q + 50) / 100))); c.push(x); } return c; }
+  const c = []; let x = n; for (let i = 0; x > (i < C.p.length ? 2 : FINAL_MAX); i++) { const q = C.p[Math.min(i, C.p.length - 1)]; x = Math.max(2, Math.min(x - 1, Math.floor((x * q + 50) / 100))); c.push(x); } return c; }
 function planFor(cfg, n) { const p = [n]; for (const c of cfg.cutPct ? cutsFor(cutKey(cfg.cutPct), n) : cutsOf(cfg)) if (c > 0 && c < p[p.length - 1]) p.push(c); return p; }
-function cutsDraw(vals) { const box = $('cCutsBox'); if (isPct()) { box.innerHTML = '<div class="muted" style="font-size:13px;max-width:460px;align-self:end">' + [10, 20, 40].map(n => n + ' players: ' + [n, ...cutsFor($('cRounds').value, n)].join(' → ')).join('<br>') + '</div>'; return; }
+function cutsDraw(vals) { const box = $('cCutsBox'); if (isPct()) { box.innerHTML = '<div class="muted" style="font-size:13px;max-width:460px;align-self:end">' + [10, 20, 40, 70].map(n => n + ' players: ' + [n, ...cutsFor($('cRounds').value, n)].join(' → ')).join('<br>') + '</div>'; return; }
   const k = parseInt($('cRounds').value) || 3; const old = vals || [...box.querySelectorAll('.cCut')].map(x => parseInt(x.value) || 0);
   let d = []; for (let i = k - 2, v = 2; i >= 0; i--, v *= 2) d[i] = v; if (old.length === k - 1) d = old; else if (old.length) { const t = old.slice(-(k - 1)); d = d.slice(0, k - 1 - t.length).concat(t); }
   box.innerHTML = '<div title="Round 1 is everyone who joins the event"><label>Round 1</label><input type="text" value="Everyone" disabled style="opacity:.75"></div>' + d.map((v, i) => '<div><label>' + (i === k - 2 ? 'Make the finals (top)' : 'Make round ' + (i + 2) + ' (top)') + '</label><input class="cCut" type="number" min="1" max="64" value="' + v + '"></div>').join(''); }
@@ -734,7 +737,7 @@ function rulesHtml(cfg, ev, sos) {
   return setupText(cfg.setup, fmtL, tiesL, turnTxt(cfg.setup) || ((cfg.pitches || 12) + ' pitches a hitter'), pickLine(cfg)) + [(cfg.setup || {}).cls ? 'Class division: ' + cfg.setup.cls + ' hitters only' : null,
     isBr(cfg.fmt) ? FMT_NOTE[cfg.fmt].replace(/^Head to head\. /, '') : null,
     ev && ev.hourly && ev.status === 'open' && !isBr(cfg.fmt) && !cfg.cutPct ? 'Rounds: ' + cutShort('half') :   /* DW 12-21: hourly cuts are set at the start (hrHalves), not the saved slot cuts */
-    !isBr(cfg.fmt) && cfg.cutPct ? 'Rounds: ' + cutShort(cutKey(cfg.cutPct)) :
+    !isBr(cfg.fmt) && cfg.cutPct ? 'Rounds: ' + cutShort(cutKey(cfg.cutPct)) + (CUTS[cutKey(cfg.cutPct)] && !CUTS[cutKey(cfg.cutPct)].top ? ', extra rounds until ' + FINAL_MAX + ' or fewer are left' : '') :
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
     'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
@@ -3616,7 +3619,7 @@ function startTxt(plan, r) { const n = plan[r] | 0, a = advTxt(r); if (r === pla
 function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.config || {}; if (st.mac) return null;
   if (st.cp) return { txt: 'Winner of each matchup moves on', say: 'In this derby, the winner of each matchup moves on.' };
   const pl = st.plan || [], r = rr != null ? rr : st.round | 0; if (!(r < pl.length - 1)) return null;   /* fix 12-18: the turn's own round (a turn can open before the board moves to it) */ const n = pl[r + 1] | 0; if (n < 1) return null;
-  const fin = r + 1 === pl.length - 1, W = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const fin = r + 1 === pl.length - 1, W = ['', 'one', 'two'];   /* 3 and up as a number: Brodie has clips for those, not for the words, so he used to skip them */
   return { txt: 'Top ' + n + ' make ' + (fin ? 'the finals' : 'round ' + (r + 2)), say: (n === 1 ? 'The top hitter makes ' : 'The top ' + n + ' make ') + (fin ? 'the finals' : 'round ' + (W[r + 2] || (r + 2))) + '.' }; } catch (e) { return null; } }
 
 /* brall 2026-12-19 (DW: "I don't want to hear the computer voice announcer unless he is saying someone's username. Every other word should be Brodie."):
@@ -3809,7 +3812,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 522, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 523, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -3831,6 +3834,7 @@ async function whatsNew(force) { if (playing) return;
     '<div style="margin-top:6px"><b>New field:</b> <b>PIF</b> in Sherbrooke, day and night (327-344-360-344-336), in real 3D with its own banners. Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["pif", "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"], ["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Smaller finals (Dec 24):</b> big Round by Round events now get as many rounds as they need, so the final has 4 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, 5, then a final 3.</li>' +
     '<li><b>Two new Envy AA hitters (Dec 24):</b> Orlando Castillo #16 with his light blue DeMarini El Mero Mero, and lefty Zachary Sterry #5 with an orange Axe Fury. Both have their own swings.</li>' +
     '<li><b>New pitchers:</b> Justin "Mooch" Mucciarelli and Andy Purcell. Watch for Mooch\'s trick pitches, about once every 20 pitches: back turned, from his knees, or the Karate Kid pose.</li>' +
     '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
