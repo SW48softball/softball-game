@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=897'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=898'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -541,7 +541,7 @@ try{
  function inst(){ if(typeof batterCell!=='function'||typeof drawBall!=='function'||typeof drawBallShadow!=='function'){ setTimeout(inst,50); return; }
   var key=null, vc=null;
   var _bc=batterCell; batterCell=function(now){
-    if(batterMode==='swing' && key!==batterSwingStart){ key=batterSwingStart; vc=null; try{ var miss=false; try{ miss=!!wayOff(pendingResult); }catch(e){} if(!miss && ball && !ball.done) vc=batterSwingStart+SWING_CONTACT_MS; }catch(e){} }
+    if(batterMode==='swing' && key!==batterSwingStart){ key=batterSwingStart; vc=null; try{ var miss=false; try{ miss=!!wayOff(pendingResult); }catch(e){} if(!miss && ball && !ball.done) vc=batterSwingStart+SWING_CONTACT_MS-(typeof swingEarly==='number'?swingEarly:0); }catch(e){} }
     return _bc(now); };
   function hide(){ if(vc==null) return false; var n=performance.now(); return n>=vc-HIDE && n<vc+AFTER; }
   var _db=drawBall; drawBall=function(){ try{ if((window.__steerP===1||window.__steerP===2) && hide()) return; }catch(e){} return _db.apply(this,arguments); };
