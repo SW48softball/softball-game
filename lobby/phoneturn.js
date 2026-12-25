@@ -45,8 +45,13 @@
 
   const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   let stNow = null;
+  /* clinch 2026-12-24 (DW): same as lbClinch in lobby.js. The round's scores are only watched from the pitch before his last one on. */
+  let clS = null, clFn = null, clOn = false;
+  function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=1').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
+  window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
+    return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
-  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); return r; };
+  const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
@@ -92,13 +97,15 @@
     if (H.l.length) row.hl = H.l.slice().sort((x, y) => y - x).slice(0, 40).join(','); };
   function post(row) { lastRaw = row;
     row = fitRow({ ...row }); if (row.mac) row.mac = fitRow({ ...row.mac });
-    const B = T.base, tl = row.tl, ph = row.ph; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (tl != null) row.tl = tl; }
+    const B = T.base, tl = row.tl, ph = row.ph, far = row.far; if (B) { const mb = (B.mb | 0) + (row.mb | 0), ct = (B.ct | 0) + (row.ct | 0); row = { pts: B.pts + row.pts, hr: B.hr + row.hr, sw: B.sw + row.sw, long: Math.max(B.long, row.long), hd: B.hd + row.hd, done: row.done }; if (mb) row.mb = mb; if (ct) row.ct = ct; if (ph) row.ph = ph; if (tl != null) row.tl = tl; if (far != null) row.far = Math.max(B.far | 0, far); }
     if (!T.daily) hlAdd(hlP || (hlP = { n: B ? B.hr | 0 : 0, hd: B ? B.hd | 0 : 0, l: B ? (B.hl ? String(B.hl).split(',').map(Number).filter(x => x > 0) : (B.long | 0) ? [B.long | 0] : []).slice(0, B.hr | 0) : [] }), row);
     try { const sl = swList(); if (sl && row.done) row.sl = sl; } catch (e) { }
     const j = JSON.stringify(row); if (j === last || !db) return Promise.resolve(); last = j; lastRow = row;
     try { if (!T.hitnow && !T.daily) { const k = 'sbHrC_' + T.eid + '_' + T.round + '_' + T.slot, had = Number(localStorage.getItem(k) || 0), hr = row.hr | 0;   /* DW 12-19: the 100,000th home run (same as the lobby) */
       if (hr > had) { localStorage.setItem(k, String(hr)); M.get(M.ref(db, 'siteConfig/hrLive')).then(g => { if (g.val() == null) return; for (let i = had; i < hr; i++) M.runTransaction(M.ref(db, 'siteConfig/hrLive'), v => v == null ? -1 : v < 0 ? undefined : v + 1, { applyLocally: false }).then(res => { if (res.committed && res.snapshot.val() === 100000) M.get(M.ref(db, 'events/' + T.eid + '/name')).then(n => M.set(M.ref(db, 'siteConfig/hr100k'), { u: window.__ptUid, n: T.name, h: T.hitter || '', ev: n.val() || '', eid: T.eid, at: M.serverTimestamp() })).catch(() => { }); }).catch(() => { }); }).catch(() => { }); } } } catch (e) { }
     if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
+    /* swinglist 2026-12-24: today's swings, for the list in the lobby (his own record, only the latest day kept) */
+    if (T.daily && row.done) { try { const s = (window.__NSW && window.__NSW.str()) || ''; if (s) M.update(M.ref(db, 'users/' + window.__ptUid + '/timing'), { dcSw: { day: String(T.daily), s, at: Date.now() } }).catch(() => { }); } catch (e) { } }
     if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
     const save = () => M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
     return save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || T.slot === 'MACENKO') throw e;   /* seatback 2026-12-22 (Buccobeard_bozo: "It didn't even let me hit"): refused because his spot in the event was gone: take it back once and save again (same as lobby.js) */
@@ -136,12 +143,14 @@
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
+    if (/[te]/.test(String(T.round))) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit 2026-12-24 (DW): hit-offs keep the farthest fair ball, homer or not */
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */
     { let ph = 0; try { ph = window.__DB.liveDone && window.__lastFl && window.__lastFl.hr ? 1 : 0; } catch (e) { } if (ph || T.daily) row.ph = ph; }   /* bonstar: same as phOf in lobby.js */
     if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left */
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
+    if (T.extra && T.eid && !T.mac && (T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 2) clinchWatch();
     if (T.extra && xSw !== maxSw) { xSw = maxSw; if ((T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 1) xAt = Date.now(); }
     if (!row.done && TL() <= 0) row = { ...row, done: true };
     if (row.done) finish(row); else post(row);

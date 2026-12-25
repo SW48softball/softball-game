@@ -18,9 +18,8 @@
     cPark: 'The field everyone hits at.', cBall: 'The softball everyone hits.', cPitcher: 'Who pitches to every hitter.',
     cWind: 'Pick the wind, use the field city\'s typical wind, or a random wind.', cDir: 'Where the wind blows.', cMph: 'Wind speed in miles per hour.', cChg: 'How much the wind can change during the event.',
     cDate: 'Date for the city\'s typical wind and weather.', cSame: 'Every hitter sees the same pitches, in the same order.', cStrikes: 'The pitcher only throws strikes.',
-    cMoney: 'One pitch each round is a moneyball, worth 2 points.', cExtra: 'A home run on the last pitch earns another pitch.', cBonus: 'At Champ Stadium: +1 for hitting the wall above the center field fence (not the fence) or the sponsor flags in left field, +2 for clearing them.',
-    cMusic: 'Music on or off during the event.', cCrowd: 'Crowd noise on or off.', cMac: 'The winner hits off against Mike Macenko at the end.',
-    cMacBy: 'Who hits as Macenko: you (live, everyone watches) or the computer.', cPlay: 'Tick if you are hitting in this event too (untick to just run it).',
+    cMoney: 'One pitch each round is a moneyball, worth 2 points.', cExtra: 'A home run on the last pitch earns another pitch, until he makes an out or has already won the round.', cBonus: 'At Champ Stadium: +1 for hitting the wall above the center field fence (not the fence) or the sponsor flags in left field, +2 for clearing them.',
+    cMusic: 'Music on or off during the event.', cCrowd: 'Crowd noise on or off.', cPlay: 'Tick if you are hitting in this event too (untick to just run it).',
     cLast: 'Tick the same hitters you used last time.', cCancel: 'Close without making an event.', cGo: 'Make the event.',
     mResGo: 'Go on to the next round now.', mResX: 'Close the results.', mWatchX: 'Stop watching.', pwIn: 'Type the event password.', pwCancel: 'Do not join.', pwGo: 'Join the event.',
     sMute: 'Turn the sound off or on.', closeGame: 'Leave the game screen (your round is saved; you can come back).', exitLobby: 'Leave the lobby.',
@@ -31,7 +30,7 @@
     const lab = el.tagName === 'LABEL' ? el : el.closest && el.closest('label');
     if (lab) { const inn = el.tagName === 'LABEL' ? (el.querySelector('input[id],select[id]') || (el.htmlFor && document.getElementById(el.htmlFor))) : null; if (inn && ID[inn.id]) return ID[inn.id];
       if (el.tagName === 'LABEL' && el.htmlFor && ID[el.htmlFor]) return ID[el.htmlFor]; }
-    if (el.classList.contains('cH')) return 'Tick to put ' + el.value + ' in the event\'s hitter list.';
+    if (el.classList.contains('cH')) return 'Tick to put ' + ({ 'Kyle Pearson': 'Kyle Pearson\u00a023', 'Kyle Pearson (FL)': 'Kyle Pearson\u00a0OG' }[el.value] || el.value) + ' in the event\'s hitter list.';
     if (el.classList.contains('chW')) return el.dataset.m != null ? 'Split screen: watch both hitters of this game at once.' : 'Watch this hitter live.';
     if (el.dataset && el.dataset.eid) return 'Open this event.';
     if (el.dataset && el.dataset.t != null && el.tagName === 'A') return 'Tick or untick this whole team.';

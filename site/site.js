@@ -2,6 +2,7 @@
    If the database can't be reached it shows data/snapshot.json (python3 -I site/tools/snapshot.py refreshes it). */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dn = n => ({ 'Kyle Pearson': 'Kyle Pearson 23', 'Kyle Pearson (FL)': 'Kyle Pearson OG' })[n] || n;   /* the names shown for the two Kyle Pearsons (DW 2026-12-25), same as the game and lobby */
 const fmt = n => Number(n || 0).toLocaleString('en-US');
 const TZ = 'America/New_York';
 
@@ -21,7 +22,7 @@ $('trailerBtn').addEventListener('click', e => { e.preventDefault(); pickVid(VID
 
 /* ---------- fields ---------- */
 const FIELDS = JSON.parse($('fieldData').textContent);
-const SOFTF = id => /^(ssp|dea|swe)/.test(id);   /* same split as the lobby's field picker */
+const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif)/.test(id);   /* same split as the lobby's field picker */
 const fcard = ([id, n, d]) => '<figure class="fc" tabindex="0"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>';
 const SOFT = FIELDS.filter(f => SOFTF(f[0])), BASE = FIELDS.filter(f => !SOFTF(f[0]));
 $('fieldSoft').innerHTML = SOFT.map(fcard).join(''); $('fieldBase').innerHTML = BASE.map(fcard).join('');
@@ -65,7 +66,7 @@ function draw() {
   $('lbHr').innerHTML = L.length ? L.map(([n, v]) => li(n, '', fmt(v), hrK === 'wins' ? (v === 1 ? 'win' : 'wins') : 'HR')).join('') : empty(hrK === 'today' ? 'No home runs yet today.' : 'Nothing yet this week.');
   const dk = etKey(Date.now()); $('dcDay').textContent = new Date().toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
   const DC = (D.daily && D.daily.day === dk ? D.daily.rows : []).slice().sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)).slice(0, 10);
-  const hit = DC.find(r => r.h); if (hit) $('dcSub').textContent = 'Today: everyone hits with ' + hit.h + '. One shot a day, double pitches.';
+  const hit = DC.find(r => r.h); if (hit) $('dcSub').textContent = 'Today: everyone hits with ' + dn(hit.h) + '. Two warm-up swings first (they don\'t count), then one shot a day with double pitches.';
   $('lbDaily').innerHTML = DC.length ? DC.map(r => '<li' + (r.done ? '' : ' class="hitting"') + '><span>' + esc(r.n || '?') + '<em>' + (r.done ? (r.hr | 0) + ' HR' + (r.long ? ' · longest ' + (r.long | 0) + ' ft' : '') : 'hitting now…') + '</em></span><b>' + fmt(r.pts) + '<small>pts</small></b></li>').join('') : empty('No one has taken today\'s shot yet. Be the first!');
   const R = D.rate[rtK] || [];
   $('lbRate').innerHTML = R.length ? R.slice(0, 10).map(([n, r, e]) => li(n, e + ' event' + (e === 1 ? '' : 's'), fmt(r))).join('') : empty('Ratings show after the first events.');
@@ -73,7 +74,7 @@ function draw() {
   const long = []; for (const r of RS) for (const [n, hr, lg, lh] of r.rows) if (lg > 0) long.push([n, lg, lh, r.pk]);
   const best = {}; long.forEach(x => { if (!best[x[0]] || x[1] > best[x[0]][1]) best[x[0]] = x; });
   const top = Object.values(best).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  $('lbLong').innerHTML = top.length ? top.map(([n, lg, lh, pk]) => li(n, [lh, pk].filter(Boolean).join(' · '), lg, 'ft')).join('') : empty('No home runs yet.');
+  $('lbLong').innerHTML = top.length ? top.map(([n, lg, lh, pk]) => li(n, [dn(lh), pk].filter(Boolean).join(' · '), lg, 'ft')).join('') : empty('No home runs yet.');
   const offAll = qualifiers().reverse();
   $('qCount').textContent = 'Qualified so far: ' + new Set(offAll.map(r => r.champ)).size;
   const day = t => new Date(t).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });

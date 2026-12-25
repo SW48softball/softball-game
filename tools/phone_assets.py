@@ -8,8 +8,9 @@ window.__ASSET_H (ship.py hashes phone/ too), so a missing copy just falls back 
   window.__RWS[k]=0.5, so the game marks the picture __s=0.5 (frame boxes stay the same, as liteImg did on phones before).
 - parks/<id>.js: 3D park textures (field, fieldHi, grassT, dirtT, trees, smoky, skyband: longest side 2048; sky: 4096).
   'photo', 'dw', 'sign', 'json', 'fonts' are left as they are (their pixel positions are used by the code).
-- media/<name>.js -> phone/media/<name>.js: only the listed big keys, as an overlay that replaces those __MEDIA keys
-  before anything decodes them."""
+- media/<name>.js -> phone/media/<name>.js: a whole copy that is loaded INSTEAD of the full file (2026-12-25): the big keys in MEDIA are
+  shrunk, keys in DROP are left out (a doubled picture, photos that also load on demand from players/photos/), and the flat fielder
+  pictures in FLAT go to phone/media/field3d-flat.js, loaded only when the 3D players can't be."""
 import sys, os, re, io, glob, base64, hashlib, json
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -67,17 +68,24 @@ for p in sorted(glob.glob(os.path.join(ROOT,'parks','*.js'))):
     else:
         q=os.path.join(ROOT,'phone',rel)
         if os.path.exists(q): os.remove(q)
-# 3) media overlays: key -> longest side
-MEDIA={'media/field3d.js':{'field3d_33_1':2048,'field3d_33_2':2048}}
+# 3) media copies: key -> longest side
+MEDIA={'media/field3d.js':{'field3d_33_1':2048,'field3d_33_2':2048},'media/batter-screen.js':{}}
+FLAT=['field3d_33_%d'%i for i in range(16,26)]
+DROP=['field3d_33_3']+['batter-screen_31_%d'%i for i in range(38,45)]   # 33_3 is the same picture as 33_0
+ENTRY=re.compile(r'(?:window\.)?__MEDIA\["([\w-]+)"\]\s*=\s*([\x22\x27])(data:[^\x22\x27]*)\2;?')
 for rel,keys in MEDIA.items():
     h=todo(rel)
     if not h: continue
-    s=open(os.path.join(ROOT,rel),encoding='utf-8').read(); lines=[]
-    for k,mx in keys.items():
-        m=re.search(r'__MEDIA\["'+re.escape(k)+r'"\]\s*=\s*[\x22\x27]data:image/(?:png|webp|jpeg|jpg);base64,([A-Za-z0-9+/=]+)[\x22\x27]',s)
-        if not m: print('  missing',rel,k); continue
-        r=shrink(m.group(1),maxside=mx)
-        if r: lines.append('window.__MEDIA["'+k+'"]="'+r[0]+'";')
-    out(rel,'/* phone overlay made by tools/phone_assets.py from '+rel+' */\n'+'\n'.join(lines)+'\n'); SRC[rel]=h; done.append(rel)
+    s=open(os.path.join(ROOT,rel),encoding='utf-8').read(); lines=[]; flat=[]
+    es=ENTRY.findall(s)
+    if len(es)!=s.count('__MEDIA["'): raise SystemExit(rel+': an entry was not understood')
+    for k,_,v in es:
+        if k in DROP: continue
+        if k in keys:
+            r=shrink(v.split(',',1)[1],maxside=keys[k]); v=r[0] if r else v
+        (flat if k in FLAT else lines).append('__MEDIA["'+k+'"]="'+v+'";')
+    head='/* phone copy made by tools/phone_assets.py from '+rel+' */\nwindow.__MEDIA=window.__MEDIA||{};\n'
+    if flat: f=rel.replace('.js','-flat.js'); out(f,head+'\n'.join(flat)+'\n'); lines.append('window.__FLAT_FILE="phone/'+f+'";')
+    out(rel,head+'\n'.join(lines)+'\n'); SRC[rel]=h; done.append(rel)
 os.makedirs(os.path.dirname(STAMP),exist_ok=True); json.dump(SRC,open(STAMP,'w'),indent=0,sort_keys=True)
 print('phone copies made:',len(done)); [print(' ',d) for d in done[:200]]

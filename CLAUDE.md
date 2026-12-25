@@ -11,6 +11,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `lobby/`: the online lobby (its own thread owns it).
 - Pure Swing (Hit Now, moderators): rules in `js/pure-swing.js`, the user's own hitter is drawn by `js/pure-hitter.js` from `players/pure/`, the builder screen is `lobby/myhitter.js`. If you change `js/pure-hitter.js` or `players/pure/`, also raise `V` in `lobby/myhitter.js` and its `?v=` in `lobby/index.html`.
 - The new swing (live since 2026-12-23): `js/new-swing.js`. On phones and iPads its 7, 8 and 9 buttons are placed, moved, sized and locked by `js/move-keys.js`.
+- Names shown for the two Kyle Pearsons: Resmondo's is "Kyle Pearson 23", WestPoint's is "Kyle Pearson OG" (DW 2026-12-25). The saved names stay `Kyle Pearson` and `Kyle Pearson (FL)` (stats, pictures, clips, events). The game changes them as they are drawn (`js/hitter-names.js`); in the lobby use `dn(name)` wherever a hitter's name is shown.
+- Every swing with its exact ms ("See every swing" in the MY SWINGS box, and the Your Swings button in the lobby: last Daily Challenge, derby and Hit Now): `js/swing-list.js`, used by the game and the lobby. If you change it, also raise its `?v=` in `lobby/index.html`.
 - Hover tips on the batter/pitcher screen (computers, after 1 second): `js/hover-tips.js`. A new button or box there needs a line in its `TIPS` list, or a `title` on the element. Phones and iPads get the same tips as a page in the game's Menu, `js/phone-tips.js` (starts with how to hit): change both.
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 
@@ -28,3 +30,4 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - While paused, the batter screen and the 3D park redraw 4 times a second (`window.__pzSkip`).
 - The field view camera is locked (v407). Never change it.
 - The announcer is Brodie for every word; the computer voice says only usernames (DW 2026-12-23). A new or reworded announcer line, hitter, nickname, team or obstacle needs a clip in `sounds/announcer/brodie/` and its key in `js/brphrases.js` (or `js/announcer-volume.js`). In the game, words with no clip are skipped and listed in `window.__brMiss`; check a line with `__BR.split("text")`.
+- Phones, iPads and Extra Light load `phone/media/*.js` INSTEAD of `media/*.js` (2026-12-25, `__med()` in index.html); `tools/phone_assets.py` makes those copies and leaves out pictures they don't need. The flat fielder pictures are in `phone/media/field3d-flat.js`, loaded only when the 3D players can't be.
