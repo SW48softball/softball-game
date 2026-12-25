@@ -224,6 +224,11 @@ const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|Twitter|Snapch
    su signed up, lb opened the lobby, ho opened Hit Now, hn hit Hit Now's HIT, ev started an event turn, ld game loaded, sw first swing */
 function step(k, at) { try { if (!me || !me.uid || LS('sbStep_' + me.uid + '_' + k)) return; LS('sbStep_' + me.uid + '_' + k, '1');
     update(ref(db, 'users/' + me.uid + '/timing/steps'), { [k]: at || Date.now(), dev: (window.__lbMob ? 'phone' : 'pc') + (IN_APP ? '-fb' : '') }).catch(() => { }); } catch (e) { } }
+/* countries 2026-12-25 (DW: "count countries"): the two-letter country Cloudflare sees for this visit (/cdn-cgi/trace, loc=), saved as users/<uid>/timing/cc/<US> = first time.
+   Only the country is kept, never the address. Looked up once a day per browser, never while someone is hitting. Totals are in the noon report. */
+async function ccSave() { try { if (BG || playing || hrPrac || !me || !me.uid) return; const u = me.uid, K = 'sbCC_' + u, day = new Date().toISOString().slice(0, 10); let S = {}; try { S = JSON.parse(LS(K) || '{}') || {}; } catch (e) { }
+    if (S.d === day) return; const r = await fetch('/cdn-cgi/trace', { cache: 'no-store' }); if (!r.ok) return; const m = /^loc=([A-Z]{2})$/m.exec(await r.text()), c = m && m[1]; if (!c || c === 'XX') return;
+    const had = S.c || []; if (!had.includes(c)) { const p = ref(db, 'users/' + u + '/timing/cc/' + c); if (!(await get(p)).exists()) await set(p, Date.now()); had.push(c); } LS(K, JSON.stringify({ d: day, c: had })); } catch (e) { } }
 function stepPend() { try { const P = JSON.parse(LS('sbStepPend') || '{}'); LS('sbStepPend', null); Object.entries(P).forEach(([k, t]) => step(k, t)); } catch (e) { } }
 function newHint() { const h = $('newHint'); if (!h) return; h.classList.toggle('hide', !(LS('sbNewPlayer') === '1' && me && me.uid && !LS('sbStep_' + me.uid + '_ho'))); }
 setInterval(() => { if (!playing && !hrPrac) return; try { const w = $('game').contentWindow, Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) { step('ld'); if (Db.st.list.some(q => (q.sw | 0) > 0)) step('sw'); } } catch (e) { } }, 1000);
@@ -344,7 +349,7 @@ async function evOlder() { try { const s = await get(query(ref(db, 'events'), or
 let amOwner = false;
 function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
-  setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500);
+  setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
@@ -3968,7 +3973,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 550, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 551, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
