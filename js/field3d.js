@@ -53,7 +53,7 @@ const PARKS={
   houReal:{ name:'Houston (Real)', LF:315, LC:362, CF:409, RC:373, RF:326, wallH:a=>a<-22?19:a<-11.6?22:a<20?10:7, hardWall:a=>a<-11.6, grass:true, turfDef:'hou', hou3:true, dome:true },   /* hou3 2026-12-19 (DW "Houston real field lets make it 3d"): Daikin Park built in 3D from his picture; its grass colour, mowing stripes and dirt */
   tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0xf4f4f4, dome:true },
   tok:{ name:'Tokyo Dome', LF:328, LC:361, CF:400, RC:361, RF:328, fr:a=>tokFr(a), wallH:()=>13, hardWall:()=>false, grass:true, turfDef:'tok', tor3:true, tok:true, noFile:true, topHex:0x0a1a12, dome:true },   /* tok3 2026-12-21 (DW "Tokyo Dome real 3d field"): real fences 100 m / 110 m / 122 m, 4 m green wall, turf with dirt pits, our boards, roof closed */   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
-  met:{ name:'Metrodome', LF:343, LC:385, CF:408, RC:367, RF:327, fr:a=>metFr(a), noWarp:true, wallH:a=>a<13?7:23, hardWall:()=>false, grass:false, turfDef:'met', tor3:true, met:true, noFile:true, poleEach:true, poleTop:60, poleGlow:true, poleScrW:4, topHex:0x23272f, dome:true },   /* met 2026-12-24 (DW): the Metrodome, Minneapolis, from his picture: its own turf, 343-385-408-367-327, the 23 ft baggy in right, roof closed */
+  met:{ name:'Metrodome', LF:343, LC:385, CF:408, RC:367, RF:327, fr:a=>metFr(a), noWarp:true, wallH:a=>a<13?7:23, hardWall:()=>false, grass:false, turfDef:'met', tor3:true, met:true, noFile:true, poleEach:true, poleTop:60, poleGlow:true, poleScrW:4, topHex:0xf4f4f4, topR:0.21, dome:true },   /* met 2026-12-24 (DW): the Metrodome, Minneapolis, from his picture: its own turf, 343-385-408-367-327, the 23 ft baggy in right, roof closed */
   mai:{ name:'Maimonides Park', LF:315, LC:368, CF:412, RC:372, RF:325, fr:a=>maiFr(a), wallH:a=>maiWallH(a), hardWall:()=>false, grass:false, turfDef:'mai', day:true, mai:true, noFile:true, topHex:0x1d5246, homeDirt:[200,154,106] },   /* mai 2026-12-21 (DW "make real 3d"): Maimonides Park, Coney Island, Brooklyn (315-412-325), turf, built in 3D from his picture */
   lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
   lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
@@ -3225,7 +3225,7 @@ window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrig
 function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); }).concat(junoReady())); }
 /* juno 2026-12-25 (DW): Juno Athletics banners on the 1st and 4th batter's eye panels. The pictures load only when Champions is built; a new picture
    needs a new file name (_v2). A slow or missing file never holds the park up more than 6 seconds: the panel just stays green. */
-const JUNO_PICS={juno1:'logos/juno_swing_v1.webp', juno4:'logos/juno_mr3_v1.webp'};
+const JUNO_PICS={juno1:'logos/juno_swing_v1.webp', juno4:'logos/juno_mr3_v1.webp', santa:'logos/santa_hat_v1.webp'};
 function junoReady(){ return Object.keys(JUNO_PICS).map(k=>{ if(CHAD[k]) return null; const im=new Image(); im.src=JUNO_PICS[k]; return Promise.race([im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); }); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
@@ -3304,6 +3304,10 @@ function chBuildWall(){
     for(const r of rects) if((r.id==='champL'||r.id==='champR') && CHAD.fr && CHAD.fr.sw48) for(const k of ['sbc','sw48']){ const f=CHAD.fr[k], U=t=>r.u0+t*(r.u1-r.u0), V=t=>r.v1-t*(r.v1-r.v0);   /* links: the logo itself opens its page */
       CH.Z.unshift({id:k,mesh:fm,u0:U(f[0]),v0:V(f[3]),u1:U(f[2]),v1:V(f[1]),draw:r.draw}); } }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
+  /* santa 2026-12-25 (DW): a giant Santa hat on the middle spire of the batter's eye (rendered with real fur, soft see-through edge). Only a picture: it
+     never touches a batted ball. To take it down, remove 'santa' from JUNO_PICS. */
+  if(CHAD.santa){ const im=CHAD.santa, a=chA(CH_PIL[6]), B=CH.back-2.4, hw=20, da=hw/(fenceR(a)+B)*180/Math.PI, off=da*0.032, c=chCanvas(hw,hw,window.__phone?16:32), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
+    const m=chFace(a-da/2+off,a+da/2+off,50.6,50.6+hw,c,{basic:true,alpha:true,back:B,order:4}), M=m.material; M.map.premultiplyAlpha=true; M.map.needsUpdate=true; M.premultipliedAlpha=true; M.alphaTest=0.01; M.depthWrite=false; M.color.setScalar(0.93); }
   /* juno 2026-12-25 (DW): both banners the same size, between the pillars; clicking one shows it big */
   for(const [k,bay] of [['juno1',4],['juno4',7]]){ const im=CHAD[k]; if(!im) continue; const [a0,a1]=chBay(bay), am=(a0+a1)/2, B=CH.back-0.6, sw=17.2, sh=34, da=sw/(fenceR(am)+B)*180/Math.PI;
     const c=chCanvas(sw,sh,window.__phone?20:40), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
@@ -6827,9 +6831,9 @@ async function build(){ await loadParkFile();
     const fp=a=>{ const r=fenceR(a), th=a*Math.PI/180; return [r*Math.sin(th), r*Math.cos(th)]; };
     for(const sg of segs) scene.add(ribbonUV(sg.a.map(fp), 0, sg.h, blackMat, PANEL));
     for(let k=1;k<segs.length;k++){ const h=Math.max(segs[k].h,segs[k-1].h), lo=Math.min(segs[k].h,segs[k-1].h), [x,y]=fp(segs[k].a[0]);   // yellow edge down the step
-      const m=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,h-lo,12), new THREE.MeshPhongMaterial({color:PARK.topHex!=null?PARK.topHex:0xf5c518, shininess:70, emissive:0x2a2000})); m.position.copy(W(x,y,(h+lo)/2)); scene.add(m); }   /* pecol: the step edge takes the topper colour too */
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(PARK.topR||0.42,PARK.topR||0.42,h-lo,12), new THREE.MeshPhongMaterial({color:PARK.topHex!=null?PARK.topHex:0xf5c518, shininess:70, emissive:0x2a2000})); m.position.copy(W(x,y,(h+lo)/2)); scene.add(m); }   /* pecol: the step edge takes the topper colour too */
     const yel=new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide});
-    // rounded yellow pad on top so the line stays smooth at a distance
+    // rounded yellow pad on top so the line stays smooth at a distance (PARK.topR = its radius in ft: the Metrodome's white one is half size, DW 2026-12-25)
     for(const run of segs){ const cp=run.a.map(a=>{ const r=fenceR(a)-0.2, th=a*Math.PI/180; return W(r*Math.sin(th), r*Math.cos(th), run.h); });
     // real toppers: a ~5 in yellow plastic tube in 10 ft sections, a soft sheen from the park lights
     const curve=new THREE.CatmullRomCurve3(cp), len=curve.getLength();
@@ -6838,7 +6842,7 @@ async function build(){ await loadParkFile();
     for(let k=0;k<400;k++){ sg.fillStyle=`rgba(120,100,40,${Math.random()*0.08})`; sg.fillRect(Math.random()*256,Math.random()*32,6+Math.random()*30,1); }   // scuffs
     const st=new THREE.CanvasTexture(sc); st.wrapS=THREE.RepeatWrapping; st.repeat.set(Math.round(len/10),1); st.colorSpace=THREE.SRGBColorSpace; st.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const tubeMat=new THREE.MeshPhongMaterial({color:0xf5c518, map:st, shininess:70, specular:0x8a7f60, emissive:0x2a2000}); if(PARK.topHex!=null){ tubeMat.color.setHex(PARK.topHex); tubeMat.emissive.setHex(PARK.topHex).multiplyScalar(0.14); }
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,Math.round(720*run.a.length/N)),0.42,16,false), tubeMat)); }
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,Math.round(720*run.a.length/N)),PARK.topR||0.42,16,false), tubeMat)); }
   }
   // low black walls in foul ground (no stands), and the fence carried from each pole over to them
   { const pts=[...WALLS.left, ...WALLS.back, ...WALLS.right];
