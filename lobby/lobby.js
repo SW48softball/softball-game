@@ -659,6 +659,9 @@ async function openEvent(eid, isNew) {
   const isHost = ev0.host === me.uid;
   const cfg = (await get(ref(db, 'eventData/' + eid + '/config'))).val() || {};
   /* join as a hitter: anyone who opens a waiting event (the host only if he ticked "I'm hitting") */
+  /* a locked league's events are for its people only. Moderators can look in, not play */
+  if (!BG && !isHost && ev0.status === 'open' && cfg.league && !(await lgMayPlay(cfg)) && !(await get(ref(db, 'eventData/' + eid + '/players/' + me.uid)).catch(() => null))?.exists()) {
+    if (!cur || cur.eid !== eid) return; if (!amMod()) { toast('🔒 The league "' + (cfg.leagueName || '') + '" is locked. Only people in it can play. Ask ' + (ev0.hostName || 'its owner') + ' to add you.'); LS('sbLobbyEv', null); return enterLobby(); } modPeek = eid; }
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = maxUsers(cfg);
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
@@ -2228,28 +2231,95 @@ async function lgMine(lid, status = 'open') { const out = []; await Promise.all(
   const c = (await get(ref(db, 'eventData/' + eid + '/config')).catch(() => null))?.val() || {}; if (c.league === lid) out.push([eid, e]); })); return out; }
 async function lgRename(lid, name, R) {
   await update(ref(db, 'leagues/' + lid), { name }); await update(ref(db, 'userLeagues/' + me.uid + '/' + lid), { name });
-  const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); us.delete(me.uid);
+  const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); Object.keys(await lgMem(lid)).forEach(u => us.add(u)); us.delete(me.uid);
   await Promise.all([...us].map(u => update(ref(db, 'userLeagues/' + u + '/' + lid), { name }).catch(() => { })));
   for (const [eid] of await lgMine(lid)) await update(ref(db, 'eventData/' + eid + '/config'), { leagueName: name }).catch(() => { }); }
 /* 2026-12-23 (DNGRZ): the creator can delete a league. The league itself goes last: the database only lets its owner clear the other rows while it exists */
 async function lgDelete(lid, R) {
   if ((await lgMine(lid, 'running')).length) throw new Error('an event in this league is being played right now. Try again when it is over.');
   for (const [eid] of await lgMine(lid)) await update(ref(db, 'eventData/' + eid + '/config'), { league: null, leagueName: null });   /* a waiting event stays, as a normal derby */
-  const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); us.delete(me.uid);
+  const us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); const M = await lgMem(lid); Object.keys(M).forEach(u => us.add(u)); us.delete(me.uid);
+  if (Object.keys(M).length) await remove(ref(db, 'leagueMembers/' + lid));
   await Promise.all([...us].map(u => remove(ref(db, 'userLeagues/' + u + '/' + lid))));
   await Promise.all(Object.keys(R).map(eid => remove(ref(db, 'leagueResults/' + lid + '/' + eid))));
-  await remove(ref(db, 'leagues/' + lid)); await remove(ref(db, 'userLeagues/' + me.uid + '/' + lid));
+  await remove(ref(db, 'leagues/' + lid)); await remove(ref(db, 'userLeagues/' + me.uid + '/' + lid)); delete lgCnt[lid];
   if (LS('sbLobbyLg') === lid) LS('sbLobbyLg', null); }
+/* DW 2026-12-25: every league with how many people are in it; the owner is asked in a private message, yes or no, if it is open for sign-ups, and his answer opens or locks it.
+   leagues/<id>/open = true (open) / false (locked) / missing (not answered yet = locked). leagueMembers/<id>/<player> = { n, at }: who signed up.
+   Locked (DW 12-25: members only) = nobody new signs up AND only people in leagueMembers, or the owner, can join its events (the database rules check it too).
+   When an owner locks it, everyone who already played in it is put on the list first. He can add and remove people himself. Not answered yet = no sign-ups, events as before. */
+let lgCnt = {};   /* people and events per league, kept 5 minutes so opening the list again does not read every result again */
+const lgMem = lid => get(ref(db, 'leagueMembers/' + lid)).then(s => s.val() || {}, () => ({}));
+const lgPeopleN = (lg, R, M) => { const us = new Set(Object.keys(M)); if (lg.owner) us.add(lg.owner); if (lg.open !== false) Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); return us.size; };
+const lgPeople = (lg, R, M) => { const n = lgPeopleN(lg, R, M); return n + (n === 1 ? ' person' : ' people'); };
+const lgStat = lg => lg.open === true ? '<b style="color:#7dffa8">Open</b>' : lg.open === false ? '<b style="color:#ffb3b3">🔒 Locked</b>' : '<span class="muted">Not open yet</span>';
+const lgJoinBtn = (lid, lg, mine) => mine ? '<button data-lgout="' + esc(lid) + '" title="You are signed up. Click to leave this league">✓ Signed up (leave)</button>' : lg.open === true ? '<button class="go" data-lgin="' + esc(lid) + '" title="Sign up for this league">Sign up</button>' : '<span class="muted">🔒 Closed to new players</span>';
+const lgErrT = e => /permission/i.test(String((e && e.message) || e)) ? 'this league is locked' : String((e && e.message) || e).slice(0, 80);
+const lgPut = async (lid, u, n) => { await set(ref(db, 'leagueMembers/' + lid + '/' + u), { n, at: serverTimestamp() }); };
+async function lgSetOpen(lid, on) {
+  if (!on) { const [R, M] = await Promise.all([get(ref(db, 'leagueResults/' + lid)).then(s => s.val() || {}), lgMem(lid)]), us = new Set(); Object.values(R).forEach(e => Object.keys((e || {}).rows || {}).forEach(u => us.add(u))); us.delete(me.uid);
+    await Promise.all([...us].filter(u => !M[u]).map(async u => { const n = (await get(ref(db, 'users/' + u + '/name')).catch(() => null))?.val(); if (n) await lgPut(lid, u, n).catch(e => console.warn('league member', n, e)); })); }
+  delete lgCnt[lid]; await update(ref(db, 'leagues/' + lid), { open: !!on }); if (lgAsk[lid]) lgAsk[lid].open = !!on; }
+/* may I play in this event? Only a league its owner locked says no */
+async function lgMayPlay(cfg) { if (!cfg || !cfg.league) return true; const lg = (await get(ref(db, 'leagues/' + cfg.league)).catch(() => null))?.val(); if (!lg || lg.open !== false || lg.owner === me.uid) return true;
+  return !!(await get(ref(db, 'leagueMembers/' + cfg.league + '/' + me.uid)).catch(() => null))?.exists(); }
+async function lgAddName(lid, name, typed) { const k = ukey(typed); if (k.length < 2) throw new Error('Type a username first.'); const u = (await get(ref(db, 'usernames/' + k))).val(); if (!u) throw new Error('No player has that username.');
+  if (u === me.uid) throw new Error('This is your league, you are always in it.'); const n = (await get(ref(db, 'users/' + u + '/name'))).val() || typed; await lgPut(lid, u, n); await set(ref(db, 'userLeagues/' + u + '/' + lid), { name }); delete lgCnt[lid]; return n; }
+function lgJoinWire(box, all, redraw) {
+  const run = (b, f, msg) => { b.disabled = true; f().then(() => { toast(msg); redraw(); }, e => { b.disabled = false; toast('That did not work: ' + lgErrT(e) + '.'); }); };
+  box.querySelectorAll('[data-lgin]').forEach(b => b.onclick = () => { const k = b.dataset.lgin, lg = all[k] || {};
+    run(b, async () => { await set(ref(db, 'leagueMembers/' + k + '/' + me.uid), { n: me.name, at: serverTimestamp() }); await set(ref(db, 'userLeagues/' + me.uid + '/' + k), { name: lg.name || '' }); delete lgCnt[k]; }, 'You are signed up for ' + (lg.name || 'the league') + '.'); });
+  box.querySelectorAll('[data-lgout]').forEach(b => b.onclick = () => { const k = b.dataset.lgout, lg = all[k] || {}; if (!confirm('Leave the league "' + (lg.name || '') + '"?' + (lg.open === true ? '' : ' It is locked, so only its owner can put you back in.'))) return;
+    run(b, async () => { await remove(ref(db, 'leagueMembers/' + k + '/' + me.uid)); const R = (await get(ref(db, 'leagueResults/' + k))).val() || {}; if (!Object.values(R).some(e => ((e || {}).rows || {})[me.uid])) await remove(ref(db, 'userLeagues/' + me.uid + '/' + k)); delete lgCnt[k]; }, 'You left ' + (lg.name || 'the league') + '.'); }); }
+async function lgAllDraw() {
+  const el = $('lgAll'); let A = {}; try { A = (await get(ref(db, 'leagues'))).val() || {}; } catch (e) { el.innerHTML = '<div class="muted">Could not load the leagues. Close this and try again.</div>'; return; }
+  try {
+    const now = Date.now(), L = await Promise.all(Object.entries(A).filter(([, v]) => v && v.name).map(async ([k, lg]) => { let c = lgCnt[k];
+      if (!c || now - c.t > 300e3) { const [R, M, nm] = await Promise.all([get(ref(db, 'leagueResults/' + k)).then(s => s.val() || {}), lgMem(k), get(ref(db, 'users/' + lg.owner + '/name')).then(s => s.val(), () => null)]); c = lgCnt[k] = { t: now, n: lgPeopleN(lg, R, M), ev: Object.keys(R).length, mine: !!M[me.uid], by: nm || lg.ownerName || '?' }; }
+      return { k, lg, ...c }; }));
+    if ($('lgAll') !== el) return;
+    L.sort((a, b) => (b.lg.open === true) - (a.lg.open === true) || b.n - a.n || String(a.lg.name).localeCompare(b.lg.name));
+    el.innerHTML = L.length ? '<div style="overflow-x:auto"><table><thead><tr><th>League</th><th class="n" title="Everyone who signed up or played in it, and the owner">People</th><th>Sign-ups</th></tr></thead><tbody>' + L.map(x => '<tr><td><button class="lgPick" data-l="' + esc(x.k) + '" title="Open this league\'s standings">' + esc(x.lg.name) + '</button><div class="muted" style="font-size:13px;margin-top:3px">run by ' + cuN(x.lg.owner, x.by) + ' · ' + x.ev + ' event' + (x.ev === 1 ? '' : 's') + '</div></td><td class="n">' + x.n + '</td><td>' + lgStat(x.lg) + (amMod() && typeof x.lg.open !== 'boolean' ? '<div class="muted" style="font-size:12px" title="Moderators only see this">owner has not answered</div>' : '') +
+      (x.lg.owner === me.uid ? ' <span class="muted">(yours)</span>' : x.mine || x.lg.open === true ? '<div style="margin-top:4px">' + lgJoinBtn(x.k, x.lg, x.mine) + '</div>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="muted">No leagues yet.</div>';
+    el.querySelectorAll('.lgPick').forEach(b => b.onclick = () => lgOpen(b.dataset.l)); lgJoinWire(el, A, () => { if ($('lgAll')) lgOpen(null); });
+  } catch (e) { console.warn('league list', e); el.innerHTML = '<div class="muted">Could not load the leagues. Close this and try again.</div>'; } }
+/* the question to the owner, in the same place and look as a private message (pmTick): main lobby page only, one league at a time, stays until Yes or No. New leagues are asked too */
+let lgAsk = {}, lgAskFor = '';
+function lgAskTick() { if (BG || SIM || !me || !me.uid || !me.name) return;
+  if (lgAskFor !== me.uid) { const u = lgAskFor = me.uid; lgAsk = {};
+    onValue(ref(db, 'userLeagues/' + u), async s => { const O = Object.entries(s.val() || {}).filter(([, v]) => v && v.own).map(([k]) => k), out = {};
+      await Promise.all(O.map(async k => { const lg = (await get(ref(db, 'leagues/' + k)).catch(() => null))?.val(); if (lg && lg.owner === u) out[k] = lg; })); if (u === me.uid) lgAsk = out; }, () => { }); }
+  const box = $('lgAskBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && !$('pmBox') && !$('xmGreet'), L = Object.entries(lgAsk).filter(([, l]) => typeof l.open !== 'boolean');
+  if (!can || !L.length) { if (box) box.remove(); return; }
+  if (box && L.some(([k]) => k === box.dataset.id)) return;
+  if (box) box.remove(); const [id, lg] = L[0], b = document.createElement('div'); b.id = 'lgAskBox'; b.dataset.id = id; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Private message');
+  b.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:16px';
+  b.innerHTML = '<div style="background:#0f1722;border:2px solid #ffd13a;border-radius:14px;color:#fff;padding:18px 20px;width:min(500px,100%);max-height:88vh;overflow:auto;font:16px Barlow,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.7)">' +
+    '<div style="font-size:21px;font-weight:800;color:#ffd13a">✉ Private message from DW</div><div class="muted" style="font-size:13px;margin:2px 0 10px">Only you can see this</div>' +
+    '<div style="line-height:1.4;overflow-wrap:anywhere">Do you want your league <b>' + esc(lg.name || '') + '</b> open for registration?<br><br><b>Yes</b>: anyone can sign up for it from the Leagues list.<br><b>No</b>: it is locked. Nobody new can sign up, and only people already in it can play in its events. You can add people yourself.<br><br><span class="muted">You can change this any time: Leagues, then your league.</span></div>' +
+    '<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><button class="go" data-a="1" style="padding:9px 34px;font-weight:800">Yes</button><button data-a="0" style="padding:9px 34px;font-weight:800">No</button><span class="muted lgAskE" style="font-size:13px"></span></div></div>';
+  b.querySelectorAll('[data-a]').forEach(x => x.onclick = async () => { const on = x.dataset.a === '1', bs = b.querySelectorAll('button'); bs.forEach(y => y.disabled = true);
+    try { await lgSetOpen(id, on); b.remove(); toast((lg.name || 'Your league') + (on ? ' is open for sign-ups.' : ' is locked.')); if (!$('mLg').classList.contains('hide')) lgOpen($('mLgB').dataset.l || null); setTimeout(lgAskTick, 50); }
+    catch (e) { bs.forEach(y => y.disabled = false); b.querySelector('.lgAskE').textContent = 'Not saved: ' + String((e && e.message) || e).slice(0, 80); } });
+  document.body.appendChild(b); }
+setInterval(() => { try { lgAskTick(); } catch (e) { } }, 1000);
 async function lgTools(lid, lg, R) {
   if (lg.owner !== me.uid) return; const evs = await lgMine(lid), box = document.createElement('div'); if ($('mLgB').dataset.l !== lid) return;
   box.id = 'lgTools'; box.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px';
   box.innerHTML = '<label for="lgNm">League name</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgNm" maxlength="40" autocomplete="off" style="flex:1;min-width:180px" value="' + esc(lg.name || '') + '"><button id="lgNmGo">Save name</button></div><div class="err" id="lgErr"></div>' +
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="flex:1;min-width:200px">Sign-ups: ' + lgStat(lg) + ' <span class="muted">' + (lg.open === true ? 'Anyone can sign up.' : lg.open === false ? 'Only people in the league can play in its events.' : 'Nobody can sign up until you open it.') + '</span></span><button id="lgOpenGo"' + (lg.open === true ? '' : ' class="go"') + '>' + (lg.open === true ? '🔒 Lock sign-ups' : '✅ Open sign-ups') + '</button>' + (typeof lg.open === 'boolean' ? '' : '<button id="lgLockGo">🔒 Lock it</button>') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="lgAddN" autocomplete="off" maxlength="24" style="flex:1;min-width:160px" placeholder="Username to add" title="Put a player in this league, open or locked"><button id="lgAddGo">Add player</button></div>' +
     (evs.length ? evs.map(([eid, e]) => '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span style="flex:1;min-width:160px"><b>' + esc(e.name || '') + '</b> <span class="muted">waiting to start</span></span><button data-lo="' + eid + '">Open</button><button class="go" data-le="' + eid + '">✏ Edit event</button></div>').join('')
       : '<div class="muted" style="margin-top:8px">No event is waiting to start in this league.</div>') +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="go" id="lgNewEv" title="Create an event that counts in this league\'s standings">➕ New event in this league</button><button id="lgDel" style="color:#ffb3b3" title="Delete this league and its standings">🗑 Delete league</button></div>';
   $('mLgB').prepend(box);
   box.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { show('mLg', false); tryJoin(b.dataset.lo); });
   box.querySelectorAll('[data-le]').forEach(b => b.onclick = () => { show('mLg', false); editFrom(b.dataset.le); });
+  if ($('lgLockGo')) $('lgLockGo').onclick = async () => { $('lgLockGo').disabled = true; try { await lgSetOpen(lid, false); toast('The league is locked.'); lgOpen(lid); } catch (e) { $('lgErr').textContent = 'Could not save it: ' + e.message; $('lgLockGo').disabled = false; } };
+  $('lgAddGo').onclick = async () => { $('lgAddGo').disabled = true; $('lgErr').textContent = ''; try { const n = await lgAddName(lid, lg.name || '', $('lgAddN').value.trim()); toast(n + ' is in the league.'); lgOpen(lid); } catch (e) { $('lgErr').textContent = e.message; $('lgAddGo').disabled = false; } };
+  $('lgAddN').onkeydown = e => { if (e.key === 'Enter') $('lgAddGo').click(); };
+  $('mLgB').querySelectorAll('[data-lgrm]').forEach(b => b.onclick = async () => { if (!confirm('Take ' + b.dataset.n + ' out of the league?')) return; b.disabled = true; try { await remove(ref(db, 'leagueMembers/' + lid + '/' + b.dataset.lgrm)); delete lgCnt[lid]; lgOpen(lid); } catch (e) { $('lgErr').textContent = 'Could not save it: ' + e.message; b.disabled = false; } });
+  $('lgOpenGo').onclick = async () => { $('lgOpenGo').disabled = true; try { await lgSetOpen(lid, lg.open !== true); toast(lg.open === true ? 'Sign-ups are locked.' : 'Sign-ups are open.'); lgOpen(lid); } catch (e) { $('lgErr').textContent = 'Could not save it: ' + e.message; $('lgOpenGo').disabled = false; } };
   $('lgNewEv').onclick = async () => { show('mLg', false); await evPull(); lgWant = lid; $('newEv').onclick({}); if ($('mCreate').classList.contains('hide')) lgWant = null; };
   $('lgDel').onclick = async () => { const n = Object.keys(R).length;
     if (!confirm('Delete the league "' + (lg.name || '') + '"? ' + (n ? 'Its standings from ' + n + ' finished event' + (n === 1 ? '' : 's') + ' are erased for everyone. ' : '') + 'This cannot be undone. Player ratings do not change.')) return;
@@ -2260,23 +2330,28 @@ async function lgTools(lid, lg, R) {
     $('lgNmGo').disabled = true; try { await lgRename(lid, n, R); toast('League name saved.'); lgOpen(lid); } catch (e) { $('lgErr').textContent = 'Could not save it: ' + e.message; $('lgNmGo').disabled = false; } }; }
 async function lgOpen(lid) { $('mLgB').dataset.l = lid || '';
   $('mLgB').innerHTML = '<div class="muted">Loading…</div>'; show('mLg');
-  if (!lid) { show('mLgBack', false); $('mLgT').textContent = 'My leagues';
+  if (!lid) { show('mLgBack', false); $('mLgT').textContent = 'Leagues';
     let L = {}; try { L = (await get(ref(db, 'userLeagues/' + me.uid))).val() || {}; } catch (e) { }
     const ks = Object.keys(L);
-    $('mLgB').innerHTML = ks.length ? ks.map(k => '<button class="lgPick" data-l="' + esc(k) + '" style="display:block;margin:6px 0;font-size:17px" title="Open this league\'s standings">' + esc(L[k].name || '?') + (L[k].own ? ' <span class="muted" style="font-size:12px">(yours)</span>' : '') + '</button>').join('')
-      : '<div class="muted">No leagues yet. To start one, click Create event and pick "＋ New league…" at the top. Leagues you play in show here too.</div>';
-    $('mLgB').querySelectorAll('.lgPick').forEach(b => b.onclick = () => lgOpen(b.dataset.l)); return; }
+    if ($('mLgB').dataset.l) return;
+    $('mLgB').innerHTML = '<h3 class="cond" style="font-size:20px;margin:0 0 6px">My leagues</h3>' + (ks.length ? ks.map(k => '<button class="lgPick" data-l="' + esc(k) + '" style="display:block;margin:6px 0;font-size:17px" title="Open this league\'s standings">' + esc(L[k].name || '?') + (L[k].own ? ' <span class="muted" style="font-size:12px">(yours)</span>' : '') + '</button>').join('')
+      : '<div class="muted">No leagues yet. To start one, click Create event and pick "＋ New league…" at the top. Leagues you sign up for or play in show here too.</div>') +
+      '<h3 class="cond" style="font-size:20px;margin:16px 0 6px">All leagues</h3><div id="lgAll"><div class="muted">Loading…</div></div>';
+    $('mLgB').querySelectorAll('.lgPick').forEach(b => b.onclick = () => lgOpen(b.dataset.l)); return lgAllDraw(); }
   show('mLgBack'); const lg = (await get(ref(db, 'leagues/' + lid)).catch(() => null))?.val() || {}, R = (await get(ref(db, 'leagueResults/' + lid)).catch(() => null))?.val() || {};
-  $('mLgT').textContent = '🏆 ' + (lg.name || 'League');
+  const M = await lgMem(lid); $('mLgT').textContent = '🏆 ' + (lg.name || 'League');
   const evs = Object.values(R).filter(x => x && x.kind !== 'game').sort((a, b) => (b.at || 0) - (a.at || 0)), T = {};
   for (const e of evs) for (const [u, r] of Object.entries(e.rows || {})) { const t = T[u] = T[u] || { u, n: r.n, ev: 0, ti: 0, w: 0, l: 0, pts: 0, hr: 0, long: 0, hd: 0, pl: 0, pc: 0 }; t.n = r.n || t.n; t.ev++; if (r.place === 1) t.ti++; t.w += r.w | 0; t.l += r.l | 0; t.pts += r.pts | 0; t.hr += r.hr | 0; t.long = Math.max(t.long, r.long | 0); t.hd += r.hd || 0; if (r.place) { t.pl += r.place; t.pc++; } }
   const rows = Object.values(T).sort((a, b) => b.ti - a.ti || (b.w - b.l) - (a.w - a.l) || b.w - a.w || b.pts - a.pts || b.hr - a.hr);
   const pct = t => t.w + t.l ? (t.w / (t.w + t.l)).toFixed(3).replace(/^0/, '') : '';
-  $('mLgB').innerHTML = '<div class="muted" style="margin-bottom:8px">' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · run by ' + esc(lg.ownerName || '') + '</div>' +
+  $('mLgB').innerHTML = '<div class="muted" style="margin-bottom:8px">' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · ' + lgPeople(lg, R, M) + ' in it · run by ' + esc(lg.ownerName || '') + '</div>' +
+    (lg.owner && lg.owner !== me.uid ? '<div style="margin-bottom:10px">' + lgJoinBtn(lid, lg, M[me.uid]) + '</div>' : '') +
     '<div style="display:flex;gap:6px;margin-bottom:8px"><button class="go" disabled title="Home Run Derby league stats">Home Run Derby</button><button disabled title="The Game is not in the lobby yet. Game league stats show here once it is.">Game (coming soon)</button></div>' +
     (rows.length ? '<table><thead><tr><th></th><th>Player</th><th class="n" title="Events played">Events</th><th class="n" title="Events won">Titles</th><th class="n" title="Head-to-head games won">W</th><th class="n" title="Head-to-head games lost">L</th><th class="n" title="Win percentage">Pct</th><th class="n" title="Total points">Points</th><th class="n" title="Total home runs">HR</th><th class="n" title="Average home run distance">Avg HR</th><th class="n" title="Longest home run">Longest</th><th class="n" title="Average finish">Avg place</th></tr></thead><tbody>' +
       rows.map((t, i) => '<tr' + (t.u === me.uid ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(t.n || '?') + '</td><td class="n">' + t.ev + '</td><td class="n">' + t.ti + '</td><td class="n">' + t.w + '</td><td class="n">' + t.l + '</td><td class="n">' + pct(t) + '</td><td class="n">' + t.pts + '</td><td class="n">' + t.hr + '</td><td class="n">' + (t.hr ? Math.round(t.hd / t.hr) + ' ft' : '') + '</td><td class="n">' + (t.long ? t.long + ' ft' : '') + '</td><td class="n">' + (t.pc ? (t.pl / t.pc).toFixed(1) : '') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">No finished events in this league yet.</div>') +
-    (evs.length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">Events</h3><table><tbody>' + evs.map(e => '<tr><td>' + (e.at ? new Date(e.at).toLocaleDateString() : '') + '</td><td>' + esc(e.name || '') + '</td><td class="muted">' + esc(FMTN(e.fmt)) + ', ' + (e.n | 0) + ' players</td><td>🏆 ' + esc(dnC(e.champ)) + '</td></tr>').join('') + '</tbody></table>' : '');
+    (evs.length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">Events</h3><table><tbody>' + evs.map(e => '<tr><td>' + (e.at ? new Date(e.at).toLocaleDateString() : '') + '</td><td>' + esc(e.name || '') + '</td><td class="muted">' + esc(FMTN(e.fmt)) + ', ' + (e.n | 0) + ' players</td><td>🏆 ' + esc(dnC(e.champ)) + '</td></tr>').join('') + '</tbody></table>' : '') +
+    (Object.keys(M).length ? '<h3 class="cond" style="font-size:20px;margin:14px 0 6px">' + (lg.open === false ? 'In this league' : 'Signed up') + ' (' + Object.keys(M).length + ')</h3><div style="line-height:1.9">' + Object.entries(M).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([u, m]) => cuN(u, m.n) + (lg.owner === me.uid ? ' <button data-lgrm="' + esc(u) + '" data-n="' + esc(m.n) + '" style="padding:0 7px;font-size:12px" title="Take this player out of the league">✕</button>' : '')).join(', &nbsp;') + '</div>' : '');
+  lgJoinWire($('mLgB'), { [lid]: lg }, () => lgOpen(lid));
   if ($('mLgB').dataset.l === lid) await lgTools(lid, lg, R);
 }
 $('myLg').onclick = () => lgOpen(null); $('mLgBack').onclick = () => lgOpen(null); $('mLgX').onclick = () => show('mLg', false);
@@ -3852,7 +3927,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 540, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 541, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
