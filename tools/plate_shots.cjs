@@ -21,7 +21,7 @@ const { chromium } = require('playwright'); const fs=require('fs');
     drawB4_0=()=>{ const m=ctx.getTransform(), F=B2FEET(), p=(x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]; info.hand=HITTER.hand; info.feet=p(F.x,F.y); const u=p(F.x,F.y-100); info.k=Math.hypot(u[0]-info.feet[0],u[1]-info.feet[1])/100; info.a=Math.atan2(u[0]-info.feet[0],info.feet[1]-u[1]);
       info.L=LIGHTS.map(L=>{ const f=project(BATTER_FEET.X,0,BATTER_FEET.Z), g=project(BATTER_FEET.X+2*L.sx,0,BATTER_FEET.Z+2*L.sz); return [L.a,(g.x-f.x)/2/f.s,(g.y-f.y)/2/f.s]; }); info.view=viewCur; };
     nightShadows=no; drawShadow=no; drawBlend=no; drawBall=no; drawBallShadow=no; placeFielders=no; window.__drawLS=null; SHOW_ZONE=false; S.landingSpots=[]; ball=null;
-    const ff=window.__flagFeed; info.flag=!!ff; if(ff&&!FLAG_STILL){ const c=document.createElement('canvas'); c.width=ff.canvas.width; c.height=ff.canvas.height; 
+    const ff=window.__flagFeed; info.flag=!!ff; if(ff&&typeof FLAG_STILL!=='undefined'&&!FLAG_STILL){ const c=document.createElement('canvas'); c.width=ff.canvas.width; c.height=ff.canvas.height; 
        for(let i=0;i<40;i++){ await new Promise(r=>requestAnimationFrame(r)); const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); g.drawImage(ff.canvas,0,0); const d=g.getImageData(0,0,c.width,c.height).data; let n=0; for(let j=3;j<d.length;j+=4) if(d[j]) n++; if(n>50){ info.flagPx=n; break; } }
        FLAG_STILL={c, x:ff.x*1920/ff.W, y:ff.y*1080/ff.H, w:ff.w*1920/ff.W, h:ff.h*1080/ff.H}; }
     for(let i=0;i<4;i++) await new Promise(r=>requestAnimationFrame(r)); info.cw=cv.width; info.ch=cv.height;
