@@ -63,7 +63,10 @@ for p in sorted(glob.glob('players/pure/**/*.*',root_dir=ROOT,recursive=True)): 
 blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
 if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
-if idx3!=idx2 and not [x for x in stale if not x.startswith(('phone/','lobby/'))]: stale.append('players/*.js list')
+if idx3!=idx2 and not [x for x in stale if not x.startswith(('phone/','lobby/','card'))]: stale.append('players/*.js list')
+# 4) card.html (cardpage 2026-12-26): the small page behind the lobby's player cards, made from index.html
+import card_page
+stale+=card_page.run(idx3,write=not check)
 if check:
     if stale: print('STALE (run tools/ship.py):',', '.join(sorted(set(stale)))); sys.exit(1)
     print('hashes OK, version',cur); sys.exit(0)

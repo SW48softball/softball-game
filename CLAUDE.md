@@ -15,6 +15,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - Every swing with its exact ms ("See every swing" in the MY SWINGS box, and the Your Swings button in the lobby: last Daily Challenge, derby and Hit Now): `js/swing-list.js`, used by the game and the lobby. If you change it, also raise its `?v=` in `lobby/index.html`.
 - Hover tips on the batter/pitcher screen (computers, after 1 second): `js/hover-tips.js`. A new button or box there needs a line in its `TIPS` list, or a `title` on the element. Phones and iPads get the same tips as a page in the game's Menu, `js/phone-tips.js` (starts with how to hit): change both.
 - Event page sections in the lobby (open/close bars, what starts open on phones and computers, remembered in `sbEvSec`): `lobby/sections.js`. A new part of the event page goes in its `SEC` list. If you change it, raise its `?v=` in `lobby/lobby.js`.
+- `card.html`: the small page behind a hitter's player card in the lobby (`openCard` in `lobby/lobby.js`; 2026-12-26, before that it loaded the whole game). Made by `tools/card_page.py`, which `ship.py` runs: never edit it by hand, and commit it (and `players/card/`) with your change. If the card starts using another `js/` file, add that file to `KEEP` there.
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 
 ## Changing the game

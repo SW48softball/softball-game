@@ -2553,26 +2553,29 @@ document.addEventListener('click', e => {
 function openCard(name) {
   /* while hitting, the game is already on screen: open the card there */
   if (playing && !SIM) { try { const w = $('game').contentWindow; if (w.__openPlayerCard) { w.__openPlayerCard(name); focusGame(); return; } } catch (e) { } }
-  let m = $('mCard');
-  if (!m) { m = document.createElement('div'); m.id = 'mCard'; m.className = 'modal';
-    m.innerHTML = '<div style="position:relative;width:min(1100px,96vw);height:min(820px,92vh);background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden"><button id="mCardX" style="position:absolute;right:8px;top:8px;z-index:2">Close</button><div id="mCardMsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)">Loading the player card…</div><iframe id="mCardF" title="Player card" style="width:100%;height:100%;border:0;position:relative"></iframe></div>';
+  const m = cardFrame(); show('mCard'); const f = $('mCardF'), t0 = Date.now();
+  clearInterval(openCard.iv); clearTimeout(openCard.to); $('mCardMsg').textContent = 'Loading the player card…'; f.style.visibility = 'hidden';
+  const go = () => { let w = null; try { w = f.contentWindow; } catch (e) { }
+    if (m.classList.contains('hide')) return;   /* closed before it came up */
+    let up = false; try { up = !!(w && w.__cardReady && w.__openPlayerCard); } catch (e) { }
+    if (up) { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = '';
+      /* DW 2026-12-16: when the card's own Close is pressed, close this window too */
+      let seen = false; openCard.iv = setInterval(() => { try { const pw = w.document.getElementById('pcardWrap'), vis = pw && !pw.hidden;
+        if (vis) seen = true; else if (seen) { clearInterval(openCard.iv); show('mCard', false); } if (m.classList.contains('hide')) clearInterval(openCard.iv); } catch (e) { clearInterval(openCard.iv); } }, 150); return; }
+    if (Date.now() - t0 < 60000) openCard.to = setTimeout(go, 50); else { $('mCardMsg').textContent = 'The player card did not load. Try again.'; f.removeAttribute('src'); } };
+  go();
+}
+/* cardpage 2026-12-26 (DW: "it takes awhile to load a player page on the computer"): the card used to load the whole game behind it (about 28 MB, then
+   the game's own warm-up). card.html has only the card (tools/card_page.py makes it). It starts loading when the mouse rests on a hitter's name. */
+function cardFrame() { let m = $('mCard');
+  if (!m) { m = document.createElement('div'); m.id = 'mCard'; m.className = 'modal hide';
+    m.innerHTML = '<div style="position:relative;width:min(1100px,96vw);height:min(820px,92vh);background:#0b1320;border:1px solid var(--line);border-radius:12px;overflow:hidden"><button id="mCardX" style="position:absolute;right:8px;top:8px;z-index:2">Close</button><div id="mCardMsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)">Loading the player card…</div><iframe id="mCardF" title="Player card" style="width:100%;height:100%;border:0;position:relative;visibility:hidden"></iframe></div>';
     document.body.appendChild(m);
     $('mCardX').onclick = () => show('mCard', false);
     m.addEventListener('click', e => { if (e.target === m) show('mCard', false); });
   }
-  show('mCard'); const f = $('mCardF');
-  if (!f.getAttribute('src')) { f.style.visibility = 'hidden'; f.src = '../index.html?mp=1&card=1'; }
-  const t0 = Date.now(), go = () => { let w = null; try { w = f.contentWindow; } catch (e) { }
-    const ld = w && w.document && w.document.getElementById('ldBar'), busy = ld && ld.isConnected && w.getComputedStyle(ld).display !== 'none' && w.getComputedStyle(ld).opacity !== '0';
-    if (busy && Date.now() - t0 > 25000) { try { ld.remove(); } catch (e) { } }   /* the game's loading screen sits on top of the card */
-    if (w && w.__openPlayerCard && w.document.readyState === 'complete' && !(busy && Date.now() - t0 <= 25000)) { try { if (!w.document.getElementById('lbCardCss')) { const cs = w.document.createElement('style'); cs.id = 'lbCardCss'; cs.textContent = '#teamPick.home{display:none!important}'; w.document.head.appendChild(cs); } } catch (e) { }   /* DW 2026-12-09: the card, not the game's home screen */
-    setTimeout(() => { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = '';
-      /* DW 2026-12-16: the card's own Close showed the game underneath: when the card closes, close this window too */
-      clearInterval(openCard.iv); let seen = false; openCard.iv = setInterval(() => { try { const pw = w.document.getElementById('pcardWrap'), vis = pw && !pw.hidden && w.getComputedStyle(pw).display !== 'none';
-        if (vis) seen = true; else if (seen) { clearInterval(openCard.iv); show('mCard', false); } if (!$('mCard') || $('mCard').classList.contains('hide')) clearInterval(openCard.iv); } catch (e) { clearInterval(openCard.iv); } }, 150); }, 300); return; }
-    if (Date.now() - t0 < 60000) setTimeout(go, 400); else $('mCardMsg').textContent = 'The player card did not load. Try again.'; };
-  go();
-}
+  const f = $('mCardF'); if (!f.getAttribute('src')) f.src = '../card.html?d=' + Math.floor(Date.now() / 36e5); return m; }
+document.addEventListener('pointerover', e => { if (playing || e.pointerType !== 'mouse' || $('mCard') || !(e.target.closest && e.target.closest('a.pcard'))) return; clearTimeout(cardFrame.to); cardFrame.to = setTimeout(() => { if (!playing) cardFrame(); }, 150); });
 
 
 /* ---------- compass bracket view (red, white and blue like the game's) ---------- */
@@ -4088,7 +4091,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 566, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 567, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
