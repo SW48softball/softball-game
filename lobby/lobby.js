@@ -884,7 +884,7 @@ function drawEvent0() {
     if (between && autoNext.key !== akey) { clearInterval(autoNext.iv); autoNext = { key: akey, at: Date.now() + (tiePend && st.tb ? Math.min(TIE_MS, AUTO_MS) : AUTO_MS), iv: setInterval(() => {
       if (!cur || autoNext.key !== akey) return clearInterval(autoNext.iv);
       const left = Math.ceil((autoNext.at - Date.now()) / 1000);
-      if (left <= 0) { clearInterval(autoNext.iv); autoNext.iv = 0; hostAdvance(); return; }
+      if (left <= 0) { clearInterval(autoNext.iv); autoNext.iv = 0; hostAdvance('auto'); return; }
       $('hostNote').textContent = 'Next step starts by itself in ' + left + ' s (or press the button).'; }, 500) }; }
     if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
     /* DW 2026-12-16 live: a player who never opens his game (or leaves) never posts "done", because the 5-minute clock runs in his own browser.
@@ -1120,6 +1120,8 @@ setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || 
 setInterval(async () => { const g = roundGuard; if (!g || !cur || roundGuardDone === g.key || Date.now() + srvOff < g.at) return;
   const st = (cur.data || {}).state || {}; if (st.status !== 'hitting' || cur.eid + '/' + st.round + '/' + st.t !== g.key) return;
   const sh = stillHitting(); if (sh.length && (Date.now() + srvOff < g.at + 10 * 60e3 || sh.some(h => onBonus(skOf(st), h.slot, rdN(st))))) return;   /* wait for him (at most 10 more minutes; a homer streak on bonus pitches as long as it lasts) */
+  /* roundover: this computer's clock can be wrong or jump, so the time comes from the database (the host's heartbeat) before a round is ended for time */
+  { let hb = 0; try { hb = +(await get(ref(db, 'eventData/' + cur.eid + '/hb'))).val() || 0; } catch (e) { return; } if (roundGuard !== g && (!roundGuard || roundGuard.key !== g.key)) return; if (hb < g.at - 20e3) return; }
   roundGuardDone = g.key; try { await endRound(); } catch (e) { roundGuardDone = ''; } }, 5000);
 const TIE_MS = 2500;   /* ho2now 2026-12-23 (DW): "if it goes to a second hitoff that should start right away" */
 const AUTO_MS = Q.get('auto') ? +Q.get('auto') : 8000;   /* DW 2026-12-16: next round within 10 s at most */
@@ -1298,10 +1300,24 @@ function hoDone(d, st) { const out = []; if (!st || !st.cp) return out;   /* dec
 function hoResults(d, st, ev) { if (ev.host !== me.uid || ev.status !== 'running') return; const sk = 'sbHoRes_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
   for (const o of hoDone(d, st)) { if (done.includes(o.m.id)) continue; done.push(o.m.id); LS(sk, JSON.stringify(done.slice(-300)));
     hoChat(d, '⚔ Game ' + o.m.g + ' hit-off: ' + hoWho(d, o.w ? o.m.B : o.m.A) + ' beat ' + hoWho(d, o.w ? o.m.A : o.m.B) + ', ' + o.a + '-' + o.b + (o.ff ? ' (forfeit)' : o.far ? ' (farthest hit' + farTx(o.far, o.w) + ')' : o.a === o.b ? ' (longest home run)' : '') + '.'); } }
-async function hostAdvance() {
+/* roundover 2026-12-25 (9 PM Official: round 2 was moved on after 2 minutes with nearly everyone mid-turn, and nobody had pressed anything): the next step never checked that
+   the round was over. It ran on whatever this page held, so a "next step" left over from the round before (a second page of the host's, a page asleep in the background) cut off
+   the round being played. Now it asks the database first: the same round as this page shows, and ended or everyone finished. state/mv keeps what moved each round on (btn, auto), state/mvNo what was refused. */
+let mvWhy = '';
+const PAGE_ID = Math.random().toString(36).slice(2, 7);
+const stKey = st => [st.round ?? -1, st.tb ? st.tb.level : 0, st.macStep || '', typeof st.t === 'number' ? st.t : 0].join('/');
+async function roundOver(why) { const eid = cur.eid, E = 'eventData/' + eid, st = (cur.data || {}).state || {}; if ((st.round ?? -1) < 0) return ((await get(ref(db, E + '/state/round'))).val() ?? -1) < 0;
+  const f = (await get(ref(db, E + '/state'))).val() || {}, sc = (await get(ref(db, E + '/scores/' + skOf(f)))).val() || {}; if (!cur || cur.eid !== eid) return false;
+  /* get() can answer from this page's own memory, so a page that slept would agree with itself: writing the round's start time back only goes through if the database still has it */
+  let live = true; if (typeof st.t === 'number') live = (await runTransaction(ref(db, E + '/state/t'), v => v === null || v === st.t ? v : undefined, { applyLocally: false })).committed && !!cur && cur.eid === eid && stKey(cur.data.state || {}) === stKey(st);
+  const left = (f.alive || []).filter(u => !(sc[u] || {}).done && !gfIs(f, u)).length, same = live && stKey(f) === stKey(st);
+  if (same && (f.status === 'done' || (f.status === 'hitting' && !left && !ehOpen(f)))) return true;
+  console.warn('next round refused', why, 'left', left, 'same', same); update(ref(db, E + '/state'), { mvNo: { k: why || '', p: PAGE_ID, r: f.round ?? -1, left, same, at: serverTimestamp() } }).catch(() => { }); return false; }
+async function hostAdvance(why) {
   if (advancing) return; advancing = true;
+  { let ok = false; try { ok = await roundOver(why || 'btn'); } catch (e) { console.warn('round check', e); } if (!ok) { advancing = false; autoNext = { key: null }; setTimeout(() => { if (cur) evDraw(); }, 3000); return; } }
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && !isAny(cf0) && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
-  try { if (!(await pickWait())) await hostAdvance1(); } finally { advancing = false; }
+  mvWhy = why || 'btn'; try { if (!(await pickWait())) await hostAdvance1(); } finally { advancing = false; }
 }
 /* bonstar 2026-12-23 (DW): "If bonuses at champ field are turned off it should not show an asterisk. If bonus points are turned on an asterisk for every bonus point."
    Replaces the clock tower asterisk. A score is 1 a homer, 1 more for a moneyball homer (mb), and the rest is Champ bonus points, so they need no count of their own.
@@ -1485,7 +1501,7 @@ async function hostAdvance1() {
   const next = movers(st, r, rows, st.plan[r + 1]).map(x => x.u);
   let cutBy = null; { const n = st.plan[r + 1] | 0, a = rows[n - 1], b = rows[n]; if (a && b && !ffIn(st, r, a) && !ffIn(st, r, b) && PTS(a) === PTS(b) && (a.hr | 0) === (b.hr | 0)) { const la = hlOf(a), lb = hlOf(b); for (let i = 0; i < Math.max(la.length, lb.length); i++) if ((la[i] | 0) !== (lb[i] | 0)) { cutBy = { r, i: i + 1, a: [((d.players || {})[a.u] || {}).name || '?', la[i] | 0], b: [((d.players || {})[b.u] || {}).name || '?', lb[i] | 0] }; break; } } }   /* DW 12-21: "show and say it went to the next longest" (tie at the cut line) */
   if (cutBy) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: tieTxt(cutBy).slice(0, 200), at: serverTimestamp() }); } catch (e) { } }
-  await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp(), cutBy: cutBy || null });
+  await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp(), cutBy: cutBy || null, mv: { k: mvWhy, p: PAGE_ID, r } });
 }
 /* will the next host step be a hit-off? (same tests as hostAdvance) */
 function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv = st.tb ? st.tb.level : 0;
@@ -4034,7 +4050,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 557, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 558, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
