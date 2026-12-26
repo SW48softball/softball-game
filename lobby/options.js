@@ -160,7 +160,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ryan McClanahan",
 "Logan Rogers",
 "Gavin Lambright",
-"Daryl Yoder"
+"Daryl Yoder",
+"Josh Vance"
 ]
 ],
 [
