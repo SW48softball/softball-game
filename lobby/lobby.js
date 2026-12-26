@@ -32,8 +32,8 @@ OPTS.pitchers = (OPTS.pitchers || []).filter(n => PITCH_OK.has(n));
 const NO_PLAYER = new Set(['Andy Purcell', 'Justin Mucciarelli', 'Andrew Vitcak']);   /* Purcell and Mucciarelli pitch only (DW 2026-12-23) */
 OPTS.teams = (OPTS.teams || []).map(([t, ns]) => [t, ns.filter(n => !NO_PLAYER.has(n))]).filter(([, ns]) => ns.length);
 const TEAMS = OPTS.teams;
-/* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
-const PRAC_ONLY = new Set((((OPTS.teams || []).find(([t]) => t === 'Creator Team') || [0, []])[1]).filter(n => !(OPTS.teams || []).some(([t, ns]) => t !== 'Creator Team' && ns.includes(n))));
+/* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere); DW 2026-12-26: Others too */
+const PRAC_TEAMS = ['Creator Team', 'Others'], PRAC_ONLY = new Set((OPTS.teams || []).filter(([t]) => PRAC_TEAMS.includes(t)).flatMap(([, ns]) => ns).filter(n => !(OPTS.teams || []).some(([t, ns]) => !PRAC_TEAMS.includes(t) && ns.includes(n))));
 /* DW 2026-12-25: Drew Henderson is on Bay Area AND the Creator Team, so he has two boxes: ticking one ticks the other, and he counts once. On a real team = allowed in every event. */
 document.addEventListener('change', e => { const x = e.target; if (!x.matches || !x.matches('.cH, .prH')) return; const c = x.classList.contains('cH') ? '.cH' : '.prH'; document.querySelectorAll(c).forEach(o => { if (o !== x && o.value === x.value) o.checked = x.checked; }); }, true);
 const twinSync = bx => bx.forEach(x => x.dispatchEvent(new Event('change')));   /* after "all / none" */
@@ -4174,7 +4174,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 590, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 591, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
