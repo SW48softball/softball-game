@@ -124,9 +124,13 @@
      hear it there. So Brodie says it here, once it is sure, before the page goes back. sbCutSaid keeps the lobby from saying it again. */
   let advSaid = false, cpM = null;
   function advSay() { if (advSaid || !T.eid || T.mac || T.daily || !/^\d+$/.test(String(T.round)) || !stNow || stNow.mac) return; const st = stNow, r = +T.round; let k = '', id = r;
-    try { if (st.cp) { if (['compass', 'rr'].includes(st.cp.kind || 'compass')) return; if (!cpM) { cpM = {}; import('./compass.js?v=11').then(m => { cpM = m; }).catch(() => { }); } if (!cpM.cpResolve) return;
+    try { if (st.cp) { const quiet = ['compass', 'rr'].includes(st.cp.kind || 'compass'); if (!cpM) { cpM = {}; import('./compass.js?v=12').then(m => { cpM = m; }).catch(() => { }); } if (!cpM.cpResolve) return;
         const cp = JSON.parse(JSON.stringify(st.cp)), m = ((cp.waves || [])[r] || []).map(i => cp.m[i]).find(x => x && (x.A === T.slot || x.B === T.slot)); if (!m) return;
-        if (m.w == null) { if (!clFn || !clS || !lastRow || clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) !== 'win') return; m.w = m.A === T.slot ? 0 : 1; cpM.cpResolve(cp); } else if ((m.w === 0 ? m.A : m.B) !== T.slot) return;
+        if (m.w == null) { if (!clFn || !clS || !lastRow) return; const o = m.A === T.slot ? m.B : m.A, P = x => x.pts != null ? x.pts | 0 : x.hr | 0, lost = clS[o] && clS[o].done && P(clS[o]) > P(lastRow) && !(st.gf && (st.gf[o] || st.gf[T.slot]));
+          if (!lost && (quiet || clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) !== 'win')) return; m.w = (m.A === T.slot) !== !!lost ? 0 : 1; cpM.cpResolve(cp); }
+        /* stillplay 2026-12-26 (DW): he lost but still has games to play */
+        const sp = cpM.cpStill(cp, T.slot); if (sp && sp.id === m.id) { const had = String(localStorage.getItem('sbStillSaid') || '').split('|'); advSaid = true; if (had[0] === T.eid && had.includes('m' + m.id)) return; localStorage.setItem('sbStillSaid', (had[0] === T.eid ? had : [T.eid]).concat('m' + m.id).join('|')); advPlay(sp.k); return; }
+        if (quiet || (m.w === 0 ? m.A : m.B) !== T.slot) return;
         if (!cp.m.some(x => x && x.w == null && !x.bye && (x.A === T.slot || x.B === T.slot))) return;   /* won the final: the champion call comes instead */
         k = 'lg_won_match'; id = 'm' + m.id; }
       else if ((st.round | 0) > r) { if (st.round === r + 1) k = (st.alive || []).includes(T.slot) ? 'lg_made_cut' : 'lg_missed_cut'; }
@@ -134,7 +138,9 @@
         if (clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) === 'adv') k = 'lg_made_cut';
         else if ((st.alive || []).filter(v => v !== T.slot && !(st.gf && st.gf[v]) && clS[v] && P(clS[v]) > P(lastRow)).length >= (st.plan[r + 1] | 0)) k = 'lg_missed_cut'; }   /* enough hitters already have more: nobody's score goes down */
       if (/cut/.test(k) && ((st.hist || {})[r] || st.alive || []).filter(v => String(v).split('~')[0] === T.slot.split('~')[0]).length > 1) return;   /* he has another hitter in this round: the lobby says it for both */ } catch (e) { return; }
-    if (!k) return; advSaid = true; window.__advSaid = k; try { localStorage.setItem('sbCutSaid', T.eid + '/' + id); } catch (e) { }
+    if (!k) return; advSaid = true; try { localStorage.setItem('sbCutSaid', T.eid + '/' + id); } catch (e) { }
+    advPlay(k); }
+  function advPlay(k) { window.__advSaid = k;
     try { const B = window.__BR, f = '../lobby/' + k; if (B && B.active()) { if (window.__DBX && window.__DBX.timed && window.__DBX.timed()) { const a = new Audio('sounds/announcer/lobby/' + k + '.mp3'); a.volume = 0.6; const p = a.play(); if (p && p.catch) p.catch(() => { }); } /* Brodie's own player is off in a Timed derby */ else { B.addKeys([f]); B.play([f], { prot: true }); } } } catch (e) { } }
   function finish(row) { if (done) return; done = true; clinchWatch(); post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */

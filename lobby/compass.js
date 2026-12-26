@@ -186,3 +186,26 @@ export function cpFinal(cp) {
   return out;
 }
 export const CP_PLACE = PLACE;
+/* stillplay 2026-12-26 (DW): "brodie needs to tell people that lose in a double elimination tournament that they still have to play the losers bracket or in a compass bracket or
+   round robin or drop down tournament they still have another game or how many games if brodie knows".
+   How many games hitter u still has: {m: his next game, min, max}, or null when he is done. min = max when it is the same however his games end. */
+export function cpLeft(cp, u) {
+  if (kindOf(cp) === 'rr') { const R = cp.m.filter(m => m.w == null && !m.bye && (m.A === u || m.B === u || cpVal(cp, m.a) === u || cpVal(cp, m.b) === u)); return R.length ? { m: R[0], min: R.length, max: R.length } : null; }
+  const m0 = cp.m.find(m => m.w == null && !m.bye && (m.A === u || m.B === u)); if (!m0) return null;
+  const bye = q => { const v = cpVal(cp, q); if (v != null || q.e != null) return v === BYE; const g = cp.m[q.m], a = bye(g.a), b = bye(g.b); return q.t === 'W' ? a && b : a || b; };   /* a slot that is sure to end up a bye, also before the game it comes from has both its hitters */
+  const go = (m, t, k) => { const x = cp.m.find(x => (x.a.m === m.id && x.a.t === t) || (x.b.m === m.id && x.b.t === t));
+    if (!x || (x.reset && (t === 'W') === (k === 0))) return [0, 0];   /* the deciding game is only played when the losers-bracket winner takes the first final */
+    const k2 = x.a.m === m.id && x.a.t === t ? 0 : 1; if (bye(k2 ? x.a : x.b)) return go(x, 'W', k2);
+    return play(x, k2); };
+  const play = (m, k) => { const w = go(m, 'W', k), l = go(m, 'L', k); return [1 + Math.min(w[0], l[0]), 1 + Math.max(w[1], l[1])]; };
+  const [min, max] = play(m0, m0.A === u ? 0 : 1); return { m: m0, min, max };
+}
+/* hitter u lost his last game but still plays: {id: the lost game, k: Brodie's clip, next, min, max}; null when he won it, is out, or is done */
+export function cpStill(cp, u) {
+  const ms = cp.m.filter(m => m.w != null && !m.bye && (m.A === u || m.B === u)).sort((x, y) => (x.g || 0) - (y.g || 0) || x.id - y.id), m = ms[ms.length - 1];
+  if (!m || (m.ff !== 3 && (m.w === 0 ? m.A : m.B) === u)) return null;
+  const L = cpLeft(cp, u); if (!L) return null; const K = kindOf(cp), o = String(u).split('~')[0];
+  const many = (cp.seeds || []).filter(s => String(s).split('~')[0] === o).length > 1;   /* more than one hitter: no number, it would be for one of them only */
+  const k = L.m.br === 'G' ? 'final' : K === 'double' ? 'double' : K === 'drop' ? 'drop' : !many && L.min === L.max && L.min <= 15 ? String(L.min) : 'more';
+  return { id: m.id, k: 'lg_still_' + k, next: L.m, min: L.min, max: L.max };
+}
