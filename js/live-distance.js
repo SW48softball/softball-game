@@ -8,17 +8,35 @@ try{ (function(){
   var el=null, shown=false, lastTxt='', lastDone=null;
   function box(){ if(el) return el;
     var css=document.createElement('style');
-    css.textContent='#liveDist{position:fixed;left:50%;top:calc(7% + 72px);transform:translateX(-50%);z-index:9000;pointer-events:none;font:900 clamp(20px,3.2vw,40px)/1 Inter,system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px #000;padding:4px 14px;white-space:nowrap;border-radius:10px;background:rgba(5,8,14,.45);display:none;font-variant-numeric:tabular-nums}'+
+    css.textContent='#liveDist{position:fixed;left:50%;top:calc(7% + 72px);transform:translateX(-50%);z-index:9000;pointer-events:auto;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;font:900 clamp(20px,3.2vw,40px)/1 Inter,system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px #000;padding:4px 14px;white-space:nowrap;border-radius:10px;background:rgba(5,8,14,.45);display:none;font-variant-numeric:tabular-nums}'+
       '#liveDist small{font-size:.5em;font-weight:800;margin-left:4px;color:#cfe3ff}#liveDist.done{color:#ffe27a}#liveDist.hr{color:#ffd23f;animation:ldPop .35s ease-out}@keyframes ldPop{0%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%) scale(1)}}'+
       '';
-    var h=document.getElementById('field3d'), R=(h&&h.shadowRoot)||null; (R||document.head).appendChild(css); el=document.createElement('div'); el.id='liveDist'; el.setAttribute('aria-live','off'); (R||document.body).appendChild(el); return el; }   /* inside the 3D park's own layer, next to its hit call */
+    var h=document.getElementById('field3d'), R=(h&&h.shadowRoot)||null; (R||document.head).appendChild(css); el=document.createElement('div'); el.id='liveDist'; el.setAttribute('aria-live','off'); (R||document.body).appendChild(el); drag(el); return el; }   /* inside the 3D park's own layer, next to its hit call */
+  /* lddrag 2026-12-26 (DW: "I need to be able to drag the feet counter around screen"): drag it while it shows (pausing the game holds it there); the spot is kept (sbXY_liveDist = its middle).
+     Double-click puts it back. It stays up while it is held, also when the play ends. */
+  var K='sbXY_liveDist', dr=null, late=false;
+  function spot(){ try{ var v=JSON.parse(localStorage.getItem(K)||'null'); return v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null?v:null; }catch(e){ return null; } }
+  function put(cx,cy){ var s=el.style, w=el.offsetWidth, h=el.offsetHeight; if(!w) return; cx=Math.max(w/2,Math.min(innerWidth-w/2,cx)); cy=Math.max(h/2,Math.min(innerHeight-h/2,cy));
+    s.setProperty('transform','translateX(-50%)','important'); s.setProperty('bottom','auto','important'); s.setProperty('right','auto','important'); s.setProperty('left',cx+'px','important'); s.setProperty('top',(cy-h/2)+'px','important');
+    var r=el.getBoundingClientRect(), dx=r.left+r.width/2-cx, dy=r.top+r.height/2-cy;   /* the middle stays put while the home run pop makes it bigger */
+    if(Math.abs(dx)>0.5) s.setProperty('left',(cx-dx)+'px','important'); if(Math.abs(dy)>0.5) s.setProperty('top',(cy-h/2-dy)+'px','important'); }
+  function toSpot(){ var v=el&&!dr&&spot(); if(v) put(v[0]*innerWidth,v[1]*innerHeight); }
+  window.__ldSpot=function(){ return !!(dr||spot()); };   /* phone-ui.js leaves it alone then */
+  function drag(e){ e.title='Feet the ball has flown. Drag to move it. Double-click to put it back.';
+    e.addEventListener('pointerdown',function(p){ if(p.button) return; var r=e.getBoundingClientRect(); dr={x:p.clientX,y:p.clientY,dx:p.clientX-r.left-r.width/2,dy:p.clientY-r.top-r.height/2,mv:0}; try{ e.setPointerCapture(p.pointerId); }catch(_){} p.preventDefault(); p.stopPropagation(); });
+    e.addEventListener('pointermove',function(p){ if(!dr) return; if(!dr.mv&&Math.hypot(p.clientX-dr.x,p.clientY-dr.y)<5) return; dr.mv=1; put(p.clientX-dr.dx,p.clientY-dr.dy); p.stopPropagation(); });
+    var end=function(p){ if(!dr) return; var mv=dr.mv; dr=null; p.stopPropagation(); if(mv){ var r=e.getBoundingClientRect(); if(r.width) try{ localStorage.setItem(K,JSON.stringify([+((r.left+r.width/2)/innerWidth).toFixed(4),+((r.top+r.height/2)/innerHeight).toFixed(4)])); }catch(_){} } if(late){ late=false; window.__ldTick(null); } };
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){ e.addEventListener(t,end); });
+    e.addEventListener('click',function(p){ p.stopPropagation(); });
+    e.addEventListener('dblclick',function(p){ p.stopPropagation(); try{ localStorage.removeItem(K); }catch(_){} ['left','top','right','bottom','transform'].forEach(function(k){ e.style.removeProperty(k); }); }); }
+  addEventListener('resize',function(){ if(shown) toSpot(); });
   window.__ldOn=function(){ return ON; };
   window.__ldTick=function(s){
-    if(!ON || !s){ if(shown){ shown=false; lastTxt=''; lastDone=null; if(el) el.style.display='none'; } return; }
-    var e=box(), txt=Math.max(0,s.d|0)+'<small>ft'+(s.proj?' projected':'')+'</small>', dn=(s.done?1:0)+(s.hr?2:0)+(s.proj?4:0);
+    if(!ON || !s){ if(dr){ late=true; return; } if(shown){ shown=false; lastTxt=''; lastDone=null; if(el) el.style.display='none'; } return; }
+    late=false; var e=box(), txt=Math.max(0,s.d|0)+'<small>ft'+(s.proj?' projected':'')+'</small>', dn=(s.done?1:0)+(s.hr?2:0)+(s.proj?4:0);
     if(txt!==lastTxt){ e.innerHTML=txt; lastTxt=txt; }
     if(lastDone!==dn){ e.className=s.done?'done'+(s.hr||s.proj?' hr':''):''; lastDone=dn; }
-    if(!shown){ shown=true; e.style.display='block'; } };
+    if(!shown){ shown=true; e.style.display='block'; toSpot(); } };
   /* DW 2026-12-19: "can it be part of ball flight?" No separate button: a small Distance checkbox joined to the Ball flight button (#flightGrp wraps both). */
   function add(){ var fb=document.getElementById('btnFlight'); if(!fb){ setTimeout(add,400); return; } if(document.getElementById('flightGrp')) return;
     var bc=document.createElement('style'); bc.textContent='#flightGrp{display:inline-flex;align-items:stretch;gap:0;align-self:center}#flightGrp #btnFlight{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}#ldBox{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid rgba(255,255,255,.18);border-left:0;border-radius:0 7px 7px 0;background:rgba(255,255,255,.04);color:#e8edf2;font:600 11px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;opacity:.85}#ldBox input{margin:0;cursor:pointer;accent-color:#d6ff3a}#ldBox.on{opacity:1;color:#d6ff3a}';

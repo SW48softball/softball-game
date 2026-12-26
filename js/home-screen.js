@@ -106,13 +106,15 @@ function dbHud(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
 /* hitters already knocked out, newest round first, each with the round he went out in (DW 2026-11-23: the leaderboard lists every hitter) */
 function dbOut(d){ const now=new Set(d.list.map(q=>q.name)), seen=new Set(), out=[]; for(let r=d.past.length-1;r>=0;r--) for(const q of dbRank(d.past[r].list)) if(!now.has(q.name) && !seen.has(q.name)){ seen.add(q.name); out.push({q, lab:d.past[r].label}); } return out; }
 function dbXYKey(){ return 'sbDerbyXY'+(dbLefty()?'L':'R'); }
-function dbPlace(h){ let xy=null; try{ xy=JSON.parse(LS(dbXYKey())||'null'); }catch(e){} if(!xy||xy[0]==null){ h.style.left=h.style.top=h.style.right=h.style.bottom=''; return; }
+/* keepspot 2026-12-26 (DW): a box moved for a righty is there for a lefty too, until he moves it for lefties as well (and the other way round) */
+function dbPlace(h){ const rd=k=>{ try{ const v=JSON.parse(LS(k)||'null'); return v&&v[0]!=null?v:null; }catch(e){ return null; } }, xy=rd(dbXYKey())||rd('sbDerbyXYL')||rd('sbDerbyXYR'); if(!xy){ h.style.left=h.style.top=h.style.right=h.style.bottom=''; return; }
   const w=h.offsetWidth||300, hh=h.offsetHeight||200, x=Math.max(0,Math.min(innerWidth-w,xy[0]*innerWidth)), y=Math.max(0,Math.min(innerHeight-hh,xy[1]*innerHeight)); h.style.left=x+'px'; h.style.top=y+'px'; h.style.right='auto'; h.style.bottom='auto'; }
 window.__dbPlace=dbPlace;
 function dbDrag(h){ let dr=null; h.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; const r=h.getBoundingClientRect(); dr={dx:e.clientX-r.left, dy:e.clientY-r.top}; h.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
   h.addEventListener('pointermove',e=>{ if(!dr) return; const w=h.offsetWidth, hh=h.offsetHeight, x=Math.max(0,Math.min(innerWidth-w,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-hh,e.clientY-dr.dy)); h.style.left=x+'px'; h.style.top=y+'px'; h.style.right='auto'; h.style.bottom='auto'; });
   const end=()=>{ if(!dr) return; dr=null; if(!h.style.left) return;   /* a plain click is not a move */ LS(dbXYKey(),JSON.stringify([parseFloat(h.style.left)/innerWidth, parseFloat(h.style.top)/innerHeight])); };
-  h.addEventListener('pointerup',end); h.addEventListener('pointercancel',end); h.addEventListener('dblclick',()=>{ LS(dbXYKey(),null); dbPlace(h); });
+  h.addEventListener('pointerup',end); h.addEventListener('pointercancel',end); h.addEventListener('dblclick',()=>{ LS('sbDerbyXYL',null); LS('sbDerbyXYR',null); dbPlace(h); });
+  if(window.ResizeObserver) new ResizeObserver(()=>{ if(!dr) dbPlace(h); }).observe(h);   /* keepspot: it was placed before its text was in, so it could hang off the screen */
   addEventListener('resize',()=>dbPlace(h)); }
 /* the sign on top of the video board shows the derby instead of a game score */
 window.__derbyBug=function(c,bf){ const g=c.getContext('2d'), W=c.width, H=c.height, d=DB.st; g.fillStyle='#05070a'; g.fillRect(0,0,W,H); g.textBaseline='middle';
@@ -779,7 +781,7 @@ function initFmt(d){ d.fmt=LSg('sbDbFmt')||'rounds'; d.N=N0(); d.same=LSg('sbDbS
 /* DW 2026-12-02: the derby's own pitcher (righty or lefty) */
 function dbPitcher(){ try{ const pn=LSg('sbDbPitcher')||'', ok=pn && window.__RP && window.__RP[pn]; RPX.sel[TEAMS[1].name]=ok?pn:''; RPX.sel[TEAMS[0].name]=ok?pn:'';
     window.__pitLefty=!!(ok && (window.__RP[pn][0]||{}).lefty); if(ok) rpWarm(); }catch(e){ console.error('dbPitcher',e); } }
-window.__PRATE={"Josh Miron": ["D", "D"], "Austyn Dawe": ["AA-", "A"], "Faron Fry": ["Watch List", "A"], "Jeremy Fry": ["AA", "B"], "Mason Farmer": ["Watch List+", "Major"], "Jerry Williams": ["Major-", "Watch List"], "Travis Clark": ["Elite", "Elite"], "Brad Reckart": ["AA", "Major"], "Kyle Center": ["Major", "Major"], "Justin Mucciarelli": ["Elite", "Elite"], "Andy Purcell": ["Major", "Elite+"], "Jacob Zachmann": ["D", "D"], "Brian Therkildsen": ["A", "A"], "Cory Miller": ["A", "A"], "Daniel Kirkwood": ["Watch List", "Watch List"], "David Bare": ["B", "B"], "Gavin Lambright": ["A+", "A"], "Ian Heizer": ["D", "D"], "Kyle Harmon": ["B", "B"], "Kyle Johnson": ["AA", "AA"], "Mateo Pacheco": ["A+", "B+"], "Mitch Carriger": ["Watch List+", "Watch List"], "Ryan McClanahan": ["Watch List+", "Major-"], "Shawn Jones": ["Watch List+", "Watch List"], "Spenser Washington": ["A", "A"]};
+window.__PRATE={"Josh Miron": ["D", "D"], "Austyn Dawe": ["AA-", "A"], "Faron Fry": ["Watch List", "A"], "Jeremy Fry": ["AA", "B"], "Mason Farmer": ["Watch List+", "Major"], "Jerry Williams": ["Major-", "Watch List"], "Travis Clark": ["Elite", "Elite"], "Brad Reckart": ["AA", "Major"], "Kyle Center": ["Major", "Major"], "Justin Mucciarelli": ["Elite", "Elite"], "Andy Purcell": ["Major", "Elite+"], "Jacob Zachmann": ["D", "D"], "Brian Therkildsen": ["A", "A"], "Corey Miller": ["A", "A"], "Daniel Kirkwood": ["Watch List", "Watch List"], "David Bare": ["B", "B"], "Gavin Lambright": ["A+", "A"], "Ian Heizer": ["D", "D"], "Kyle Harmon": ["B", "B"], "Kyle Johnson": ["AA", "AA"], "Mateo Pacheco": ["A+", "B+"], "Mitch Carriger": ["Watch List+", "Watch List"], "Ryan McClanahan": ["Watch List+", "Major-"], "Shawn Jones": ["Watch List+", "Watch List"], "Spenser Washington": ["A", "A"]};
 window.__dbRate=function(){ if(!DB.on) return; try{ const pn=rpName(fldTeam()); let R=pn&&window.__PRATE[pn]; if(!R && pn){ const p=window.rpPitcherFor(fldTeam()), A=p&&p.abil; if(A&&A.Control) R=[A.Control,A.Experience]; } const fp=(R && TIERS.indexOf(R[0])>=0) ? {name:pn, control:R[0], accuracy:TV_[R[0]]??85, experience:TV_[R[1]]??TV_[R[0]]??85} : fldTeam().roster._pitcher; applyPitcher(fp); window.__dbPitRate=fp; }catch(e){ console.error('dbRate',e); } };
 if(DB.on){ const _as=applySides; applySides=function(){ const r=_as.apply(this,arguments); try{ window.__dbRate(); }catch(e){} return r; }; }
 if(DB.on){ dbPitcher(); window.__dbRate(); setTimeout(window.__dbRate,600); setTimeout(window.__dbRate,2500); }   /* DW 2026-12-05: derby pitchers use their own ratings */
@@ -888,9 +890,9 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
 
 /* formats 2026-12-20 (DW): Timed rounds, MLB style. Brodie says "Start now!" and the clock runs; a pitch about every 4 s, no field screen (the ball's flight
    is worked out right away and counts where it lands), Brodie says only "Homer!", "Twenty seconds left!", "Ten seconds left!", 5-4-3-2-1 (DNGRZ, DW 2026-12-22; was every number from 20) and "Time!". Nothing he says holds a pitch.
-   At Champions a ball over the clock tower puts 30 more seconds on the clock. The clock sits in the derby box, away from the pitch. */
+   (noplus30, DW 2026-12-26: a ball over the Champions clock tower no longer adds 30 seconds; the clock only runs down.) The clock sits in the derby box, away from the pitch. */
 (function(){ const T={said:0, lastP:-1e9, busy:0}, PACE=4000;
-  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
+  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
   const on=()=>DB.on && DBX.timed()>0, cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
   function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination);
         /* the numbers and "Time!" play right on the clock; every other line waits for the one before it */
@@ -909,8 +911,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
     if(!res) res={hr:false, foul:Math.abs(bb.spray)>45, wall:false, dist:0};
     const hr=!!(res.hr && !res.foul); res={hr, foul:!!res.foul, wall:false, dist:res.dist|0, caught:!hr && !res.foul, caughtBy:'', fl:res.fl};
     try{ const p=cur(); if(hr && p){ say((res.dist|0)>=420?'tm_homer2':'tm_homer');
-        const fl=res.fl; ctMark(p,fl); const pk=String(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:''));
-        if(/^cs/.test(pk) && fl && fl.samples && window.__chCleared){ const c=window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h])); if(c==='the clock tower'||c==='the clock'){ p.tEnd+=30000; p.tPlus=(p.tPlus|0)+1; setTimeout(()=>say('tm_plus30'),700); } } } }catch(e){ console.error('tm hr',e); }
+        const fl=res.fl; ctMark(p,fl); } }catch(e){ console.error('tm hr',e); }
     delete res.fl; S.playing=false; finishPlay(res,bb); };
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
     const el=document.getElementById('dbClkN');
@@ -918,7 +919,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
       p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; warm(); say('tm_start'); dbSave(); }
     const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
-    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1; goes back to 0 when the clock tower adds time */
+    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1 */
     if(al!==T.said){ T.said=al; if(al>5){ if(s>=al-1){ say('tm_left'+al); pop(1.35); } } else if(al){ say('tm_cd_'+al); pop(1.35); } }   /* a turn picked up again at 0:15 does not say 20 */
     if(ms<=0 && !p.tOver){ if((typeof ball!=='undefined' && ball) || S.pitchInFlight || S.playing || window.__playLive || DB.cur) return;
       p.tOver=1; say('tm_time'); dbSave(); try{ dbHud(); }catch(e){} DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('tm end',e); } },1500); } }
