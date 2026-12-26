@@ -2513,6 +2513,10 @@ function drawBracket(d, st, players, assign, cfg) {
   if (isBr(cfg.fmt) || st.fmt === 'compass') { bkKeep(box, compassHtml(d, st, players, assign, cfg)); requestAnimationFrame(bkLines); return; }
   if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds' && !cfg.cutPct) ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
     box.innerHTML = n ? '<div class="muted" style="font-size:14px">Bracket if it started now: ' + p.map((k, i) => '<b>' + roundName(p, i) + '</b> ' + k + ' hitter' + (k === 1 ? '' : 's')).join(' → ') + '</div>' : ''; return; }
+  box.innerHTML = roundsHtml(d, st, players, assign, cfg);
+}
+/* Round by Round events: the steps and every finished round (event page, and the results opened from the event history) */
+function roundsHtml(d, st, players, assign, cfg) { const plan = st.plan || [], r = st.round ?? -1;
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:var(--gold);color:#111' : i < r || st.status === 'done' && i === r ? 'background:var(--panel2)' : 'border:1px solid var(--line)') + '">' + roundName(plan, i) + ' · ' + k + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
   const nm = u => u === MACU ? pl(MAC) + ' <span class="muted">(1990 Steele\'s)</span>' : esc((players[u] || {}).name || '?') + ' <span class="muted">(' + pl(assign[u] || '') + ')</span>';
@@ -2521,7 +2525,7 @@ function drawBracket(d, st, players, assign, cfg) {
     html += '<h3 class="cond" style="font-size:19px;margin:10px 0 4px">' + roundName(plan, i) + ' results</h3><table><tbody>' +
       rows.map((x, k) => '<tr' + (own(x.u) === me.uid ? ' class="me"' : '') + '><td>' + (k + 1) + '</td><td>' + nm(x.u) + '</td><td class="n">' + (isDistEv(d) ? '<b>' + ftTxt(hdOf(x)) + '</b> total' : (x.pts ?? x.hr ?? 0) + ' pts') + '</td><td class="n">' + (x.hr | 0) + ' HR' + ctS(x) + '</td><td class="n">' + (isDistEv(d) ? (avgFt(x) ? avgFt(x) + ' ft avg' : '') : x.long ? x.long + ' ft' : '') + '</td><td>' + (adv.includes(x.u) ? '<b style="color:var(--green)">moved on</b>' : i < r ? '<span class="muted">out</span>' : '') + '</td>' + eloRd(d, st, i, x.u) + '</tr>').join('') + '</tbody></table>';
   }
-  box.innerHTML = html;
+  return html;
 }
 function myStatus(d, st, sc, alive, players, ME = me.uid) {
   const r = st.round ?? -1, plan = st.plan || []; if (r < 0 || !players[ME]) return '';
@@ -3177,7 +3181,7 @@ import { SK } from './stance_keys.js?v=33';
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=d3db92f947'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=a7783c1c19'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = n; tip.style.display = 'block';
@@ -4071,6 +4075,7 @@ const ORD = p => p + (p % 100 >= 11 && p % 100 <= 13 ? 'th' : ['th', 'st', 'nd',
 async function histOpen(u, n) {
   let m = $('mHist'); if (!m) { m = document.createElement('div'); m.id = 'mHist'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(760px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 id="mHistT" style="flex:1;margin:0"></h2><button id="mHistX" title="Close">✕ Close</button></div><div id="mHistTop" class="muted" style="margin:6px 0 8px"></div><div id="mHistB" style="max-height:62vh;overflow:auto"></div></div>'; document.body.appendChild(m);
     m.addEventListener('click', e => { if (e.target === m) show('mHist', false); }); $('mHistX').onclick = () => show('mHist', false); }
+  if ($('mEvR')) show('mEvR', false);   /* a name clicked in an event's results: his history comes to the front */
   show('mHist', true); $('mHistT').innerHTML = '📜 ' + bdg(u) + esc(n || 'Player') + ' · event history'; $('mHistTop').textContent = ''; $('mHistB').innerHTML = '<div class="muted">Loading…</div>'; const tok = histOpen.tok = {};
   try {
     const [rs, us] = await Promise.all([get(query(ref(db, 'results'), orderByChild('at'), limitToLast(600))), get(ref(db, 'users/' + u + '/elo')).catch(() => null)]);
@@ -4092,14 +4097,41 @@ async function histOpen(u, n) {
     $('mHistTop').innerHTML += '<br>' + evs.length + ' event' + (evs.length === 1 ? '' : 's') + ' · ' + wins + ' win' + (wins === 1 ? '' : 's') + ' (events with 4+ players) · ' + hrs + ' home runs';
     $('mHistB').innerHTML = '<table style="width:100%"><thead><tr><th>Date</th><th>Event</th><th class="n" title="Finishing place">Place</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Strength of Field: the average rating of the hitters in that event, before it started">SOF</th><th class="n" title="Rating gained or lost in this event">Rating</th></tr></thead><tbody>' +
       evs.map((e, i) => { const d = ds[i], dd = d == null ? '<span class="muted" title="Not shown (password event or not rated)">–</span>' : '<b style="color:' + (d > 0 ? '#5fd38a' : d < 0 ? '#ff6b6b' : '#ccc') + '">' + (d > 0 ? '+' : '') + Math.round(d) + '</b>';
-        return '<tr' + (e.p === 1 ? ' style="background:rgba(255,209,58,.1)"' : '') + '><td style="white-space:nowrap">' + esc(ET(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' ' + esc(ET(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</td><td>' + (e.off ? '🏆 ' : '') + esc(e.name) + '</td><td class="n">' + (e.p && e.p < 999 ? (e.p === 1 ? '🥇 ' : '') + ORD(e.p) + ' of ' + e.N : '–') + '</td><td class="n">' + e.hr + '</td><td class="n">' + (e.hr ? Math.round(e.hd / e.hr) : '–') + '</td><td class="n">' + (sv[i] ? sv[i] : '–') + '</td><td class="n">' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
+        return '<tr class="hRow" tabindex="0" data-i="' + i + '" title="See the results of this event"' + (e.p === 1 ? ' style="background:rgba(255,209,58,.1)"' : '') + '><td style="white-space:nowrap">' + esc(ET(e.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' ' + esc(ET(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</td><td>' + (e.off ? '🏆 ' : '') + '<span class="hNm">' + esc(e.name || 'Event') + '</span></td><td class="n">' + (e.p && e.p < 999 ? (e.p === 1 ? '🥇 ' : '') + ORD(e.p) + ' of ' + e.N : '–') + '</td><td class="n">' + e.hr + '</td><td class="n">' + (e.hr ? Math.round(e.hd / e.hr) : '–') + '</td><td class="n">' + (sv[i] ? sv[i] : '–') + '</td><td class="n">' + dd + '</td></tr>'; }).join('') + '</tbody></table>';
+    if (!$('hRowCss')) { const c = document.createElement('style'); c.id = 'hRowCss'; c.textContent = '.hRow{cursor:pointer}.hRow .hNm{color:#6cb6ff}.hRow:hover td,.hRow:focus-visible td{background:rgba(108,182,255,.14)}.hRow:hover .hNm{text-decoration:underline}'; document.head.appendChild(c); }
+    $('mHistTop').innerHTML += '<br>Pick an event to see its results.';
+    $('mHistB').querySelectorAll('.hRow').forEach(t => { const e = evs[+t.dataset.i], go = () => evResOpen(e.eid, RS[e.eid]); t.onclick = go; t.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); go(); } }; });
   } catch (er) { if (histOpen.tok === tok) $('mHistB').innerHTML = '<div class="muted">Could not load the history: ' + esc(er.message || String(er)) + '</div>'; }
+}
+/* histres 2026-12-26 (DW: "make these clickable to see the results of each tournament"): final standings plus the bracket or every round, in a pop-up. It only reads:
+   nobody joins the event or leaves the one he is in. The details (eventData) are erased after 30 days (oldClean) and a password event's are for its players only;
+   then the standings kept in results/<eid> are shown. */
+async function evResOpen(eid, res) {
+  let m = $('mEvR'); if (!m) { m = document.createElement('div'); m.id = 'mEvR'; m.className = 'modal hide'; m.innerHTML = '<div class="card" style="width:min(1100px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 id="mEvRT" style="flex:1;margin:0"></h2><button id="mEvRX" title="Close">✕ Close</button></div><div id="mEvRTop" class="muted" style="margin:6px 0 10px"></div><div id="mEvRB" style="overflow-x:auto"></div></div>'; document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) show('mEvR', false); }); $('mEvRX').onclick = () => show('mEvR', false); }
+  res = res || {}; const rows = res.rows || {}, at = ET(res.at || 0), tok = evResOpen.tok = {};
+  $('mEvRT').textContent = (res.official ? '🏆 ' : '') + (res.name || 'Event') + ' · results';
+  $('mEvRTop').textContent = [at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), res.pk, (res.N | 0) + ' players'].filter(Boolean).join(' · ');
+  $('mEvRB').innerHTML = '<div class="muted">Loading…</div>'; show('mEvR'); m.querySelector('.card').scrollTop = 0;
+  const C = evResOpen.c = evResOpen.c || {}; let x = C[eid], no = '';
+  if (!x) try { const K = ['config', 'state', 'players', 'assign', 'scores', 'elo'], v = await Promise.all(K.map(k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val())));   /* not the chat */
+    if (v[1] && v[2]) { const data = {}; K.forEach((k, i) => { if (v[i] != null) data[k] = v[i]; }); x = C[eid] = { eid, ev: { name: res.name, official: !!res.official, status: 'done', created: res.at || 0 }, data: expand(data) }; } else no = 'The bracket and the round scores are kept for 30 days. After that only the final standings stay.';
+  } catch (e) { no = /permission/i.test((e && (e.code || e.message)) || '') ? 'This event had a password, so only its players can see the bracket and the round scores.' : 'The bracket and the round scores could not be loaded. Close this and try again.'; }
+  if (evResOpen.tok !== tok) return;
+  let h = ''; if (x) { const was = cur; cur = x;   /* the drawing code reads the open event from cur: this one takes its place only while the text is made (nothing waits in between) */
+    try { const d = x.data, st = d.state, cfg = d.config || {}, P = d.players || {}, A = d.assign || {}, so = standHtml(d, st, P, A);
+      if (so) h = (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '') + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700;margin-bottom:8px">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + so + (isBr(cfg.fmt) || st.fmt === 'compass' ? compassHtml(d, st, P, A, cfg) : roundsHtml(d, st, P, A, cfg));
+    } catch (e) { console.warn('histres', e); h = ''; } finally { cur = was; } }
+  if (!h) { const us = Object.keys(rows).sort((a, b) => rows[a].p - rows[b].p || (rows[b].hr | 0) - (rows[a].hr | 0)), cnt = {}; us.forEach(u => cnt[rows[u].p] = (cnt[rows[u].p] || 0) + 1);
+    h = '<h3 class="cond" style="font-size:21px;margin:0 0 6px">Final standings (' + us.length + ' players)</h3><table><thead><tr><th>Place</th><th>Player</th><th class="n" title="Home runs">HR</th><th class="n" title="Average home run distance">Avg ft</th><th class="n" title="Longest home run">Longest</th></tr></thead><tbody>' +
+      us.map(u => { const r = rows[u]; return '<tr' + (u === me.uid ? ' class="me"' : '') + (r.p === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (r.p && r.p < 999 ? (cnt[r.p] > 1 ? 'T-' : '') + ORD(r.p) : '–') + '</td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(r.n || '') + '">' + bdg(u) + esc(r.n || '?') + '</span></td><td class="n">' + (r.hr | 0) + '</td><td class="n">' + (r.hr && r.hd ? Math.round(r.hd / r.hr) : '–') + '</td><td class="n">' + (r.lg ? r.lg + ' ft' : '–') + '</td></tr>'; }).join('') + '</tbody></table>' + (no ? '<div class="muted" style="margin-top:10px">' + esc(no) + '</div>' : ''); }
+  $('mEvRB').innerHTML = h; requestAnimationFrame(bkLines);
 }
 try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 'Your event history'; mn.addEventListener('click', () => { if (me && me.uid && !playing) histOpen(me.uid, me.name); }); } } catch (e) { }
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 573, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 574, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
