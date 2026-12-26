@@ -162,7 +162,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Gavin Lambright",
 "Daryl Yoder",
 "Josh Vance",
-"Neil Smith"
+"Neil Smith",
+"Deklen Greene"
 ]
 ],
 [
@@ -265,7 +266,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Roderick Armour",
 "Ira Brown",
 "Donta Frazier",
-"Detorren Means"
+"Detorren Means",
+"Will Fisher"
 ]
 ],
 [
