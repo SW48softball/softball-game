@@ -604,7 +604,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Austyn Dawe",
 "Brad Reckart",
 "Brian Therkildsen",
-"Cory Miller",
+"Corey Miller",
 "Daniel Kirkwood",
 "David Bare",
 "Faron Fry",

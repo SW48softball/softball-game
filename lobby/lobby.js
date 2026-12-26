@@ -9,7 +9,7 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=523';
+import { OPTS } from './options.js?v=571';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
@@ -26,7 +26,8 @@ const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
 /* DW 2026-12-12: only pitchers on Major teams, never Andrew Vitcak (permission). DW 2026-12-23: Andy Purcell gave permission; Mucciarelli and Purcell added. DW 2026-12-25: 14 more, not only Major teams; Austyn Dawe back in, re-cut with his whole throw */
-const PITCH_OK = new Set(['Andy Purcell', 'Austyn Dawe', 'Brad Reckart', 'Brian Therkildsen', 'Cory Miller', 'Daniel Kirkwood', 'David Bare', 'Faron Fry', 'Gavin Lambright', 'Ian Heizer', 'Jacob Zachmann', 'Jeremy Fry', 'Jerry Williams', 'Josh Miron', 'Justin Mucciarelli', 'Kyle Center', 'Kyle Harmon', 'Kyle Johnson', 'Mason Farmer', 'Mateo Pacheco', 'Mitch Carriger', 'Ryan McClanahan', 'Shawn Jones', 'Spenser Washington', 'Travis Clark']);
+const PITCH_OK = new Set(['Andy Purcell', 'Austyn Dawe', 'Brad Reckart', 'Brian Therkildsen', 'Corey Miller', 'Daniel Kirkwood', 'David Bare', 'Faron Fry', 'Gavin Lambright', 'Ian Heizer', 'Jacob Zachmann', 'Jeremy Fry', 'Jerry Williams', 'Josh Miron', 'Justin Mucciarelli', 'Kyle Center', 'Kyle Harmon', 'Kyle Johnson', 'Mason Farmer', 'Mateo Pacheco', 'Mitch Carriger', 'Ryan McClanahan', 'Shawn Jones', 'Spenser Washington', 'Travis Clark']);
+const PNM = n => n === 'Cory Miller' ? 'Corey Miller' : (n || '');   /* corey 2026-12-26 (DW): the old spelling saved in events and settings before Lobby 571 */
 OPTS.pitchers = (OPTS.pitchers || []).filter(n => PITCH_OK.has(n));
 const NO_PLAYER = new Set(['Andy Purcell', 'Justin Mucciarelli', 'Andrew Vitcak']);   /* Purcell and Mucciarelli pitch only (DW 2026-12-23) */
 OPTS.teams = (OPTS.teams || []).map(([t, ns]) => [t, ns.filter(n => !NO_PLAYER.has(n))]).filter(([, ns]) => ns.length);
@@ -2202,7 +2203,7 @@ function fillSetup() {
   put('cTurn', sv.timed ? 't' + tCap(sv.timed) : sv.outs ? 'o' + sv.outs : 'p'); put('cCls', sv.cls || ''); $('cTurn').onchange = () => { const p = $('cTurn').value === 'p'; $('cPitchesBox').style.opacity = p ? '' : '0.35'; }; $('cTurn').onchange(); $('cCls').onchange = () => clsSync(); clsSync();   /* formats 2026-12-20 */
   $('cSame').checked = sv.same !== false; put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
-  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', sv.pitcher || ''); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
+  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', PNM(sv.pitcher)); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
   $('cTemp').min = '50'; $('cHum').min = '10';   /* the limits of the field shown before; wxPark below sets this field's */
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
@@ -2217,7 +2218,7 @@ function setupText(st, fmtL, tiesL, turnL, pickL) {
   const wind = (st.rand ? 'Random, ' : '') + (st.wind === 'city' ? 'real weather for ' + st.date : (st.dir === 'calm' || !st.mph ? (st.rand ? 'no wind' : 'No wind') : (st.rand ? nm(OPTS.wind, st.dir).toLowerCase() : nm(OPTS.wind, st.dir)) + ' at ' + st.mph + ' mph')) + (st.wind !== 'city' && st.chg ? ' (it can change once during the event)' : '');
   /* DW 12-22: a ball hotter than the field's own ball pulses */
   const pFull = nm(OPTS.parks, st.park), pD = fDims(pFull);   /* DW 2026-12-17: dimensions on the Field line; hover the name = field picture */
-  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : coldBall(st) ? '<b class="coldB" title="A lesser ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(st.pitcher || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
+  const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : coldBall(st) ? '<b class="coldB" title="A lesser ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(PNM(st.pitcher) || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
   /* DW 12-21: "move the number of pitches under the ball then the weather under the number of pitches" */
   const wxL = st.wind !== 'city' && st.temp != null ? (() => { const w = wxShow(st); return 'Weather: ' + w[0] + '°F, ' + w[1] + '% humidity'; })() : null;
   { const bi = L.findIndex(x => x.startsWith('Ball: ')) + 1, add = [turnL ? esc(turnL) : null, wxL].filter(Boolean); L.splice(bi, 0, ...add); if (pickL) { const k = L.findIndex(x => x.startsWith(wxL ? 'Weather: ' : 'Wind: ')); L.splice(k + 1, 0, pickL); } }   /* DW 12-21: Wind right under Ball */   /* DW 12-19: type of tournament 2nd, pulsing */
@@ -2271,7 +2272,7 @@ function applySetup(st, round, ns) { LS('sbSwU', me && me.uid || null);
   if (st.wind === 'city') { LS('sbWind', 'city'); LS('sbWxDate', st.date || null); }
   else { LS('sbWind', st.dir || 'calm'); LS('sbWindPick', st.dir || 'calm'); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 })); } catch (e) { } }
   LS('sbLbTemp', st.wind !== 'city' && st.temp != null ? String(st.temp) : null); LS('sbLbHum', st.wind !== 'city' && st.hum != null ? String(st.hum) : null);   /* DW 2026-12-17 */
-  LS('sbDbPitcher', st.pitcher || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
+  LS('sbDbPitcher', PNM(st.pitcher) || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
   LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbStrikes', st.strikes ? '1' : null); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
   if (st.same === false) LS('sbDbSame', '0');
   LS('sbAnnBrodie', '1');   /* everyword 2026-12-23 (DW): always Brodie, also in events made with the old 'Browser voice' choice */ LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
@@ -2952,7 +2953,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champ Stadium and the Stadium ball to start; then whatever he picked last */
   const pick = (id, v) => { if (v != null && [...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); };
   pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3'); try { fieldStrip('prPark'); } catch (e) { } if (!$('prPark').__bd) { $('prPark').__bd = 1; $('prPark').addEventListener('change', () => { $('prBall').value = BDEF($('prPark').value); tgLock(); }); } tgLock();
-  pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', LS('sbPracPit') || ''); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
+  pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', PNM(LS('sbPracPit'))); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
   { const off = topPicks('prTop', 'prH', $('prTeams')); $('prTop').classList.remove('dOnly'); $('prTeams').onchange = off; $('prTeams').onclick = e => { if (e.target.closest('a[data-t]')) off(); }; if ($('prClear')) $('prClear').style.display = 'none'; }
@@ -4093,7 +4094,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 570, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 571, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4137,7 +4138,7 @@ async function whatsNew(force) { if (playing) return;
     '<div class="wnF">' + [["met", "Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>54 new hitters,</b> all with their own real swings:<br><b>WestPoint</b> (new team): Steven Hendrickson, Kyle Pearson OG, Ryan Ramirez, Tyler Cowles, Joseph Kampfer, Kyle Miller, Terry Lambright and Canaan Baum.<br><b>Worshams</b> (new team): Josh Cardwell, David Chabut, Josh Fyffe, Scott Hartling, Dagmar Pena, Greg Popatak, Adrian Ramos, Jordan Robinson, Casey Scoggins, Cody Herring, Jake Inness and Justin Ogletree.<br><b>Anarchy</b> (new team): Jake Hathaway, Gary Levesque, Mossy Mueller, Adam Kaminski, Chase Churchill, Francis Fisk, Isaiah Worlow and Kyle Slicker.<br><b>Greinert</b> (new team): Zach Carter, Nick Day, Chris Greinert, Jarod Kashner, Tyler Lindsay, William Marable, Anthony Ottrando and Jacob Zachmann.<br><b>Primetime</b> (new team): Tanai Alston, Edmund Cheatham and Kyle Weseloh.<br><b>I-57 Roofing:</b> Jeff Roxby, Stephen Edwards, Ian Heizer, Josh Kirsten, Nic Perkins, Mitch Carriger and Jordan Spaulding.<br><b>Envy AA:</b> Orlando Castillo, Zachary Sterry, Nathan McGray, Joe Boland, Daniel Kirkwood and Carlin Yoder.<br><b>Dan Smith:</b> Jarred Vanderhoof. <b>Juno Athletics:</b> Mark Carucci.</li>' +
-    '<li><b>14 new pitchers:</b> David Bare, Mitch Carriger, Kyle Harmon, Ian Heizer, Kyle Johnson, Shawn Jones, Daniel Kirkwood, Gavin Lambright, Ryan McClanahan, Cory Miller, Mateo Pacheco, Brian Therkildsen, Spenser Washington and Jacob Zachmann.</li>' +
+    '<li><b>14 new pitchers:</b> David Bare, Mitch Carriger, Kyle Harmon, Ian Heizer, Kyle Johnson, Shawn Jones, Daniel Kirkwood, Gavin Lambright, Ryan McClanahan, Corey Miller, Mateo Pacheco, Brian Therkildsen, Spenser Washington and Jacob Zachmann.</li>' +
     '<li><b>Two Kyle Pearsons:</b> Resmondo\'s now shows as <b>Kyle Pearson 23</b> and WestPoint\'s as <b>Kyle Pearson OG</b>.</li>' +
     '<li><b>Their own bats:</b> Tyler Ervine (his white Proton), William Harris (Juno MR-1) and Michal Rainer (Juno MR-3).</li>' +
     '<li><b>Your Swings:</b> a new button next to How to lists every swing from your last Daily Challenge, derby and Hit Now, with the exact ms, your average and how often you picked the right swing. In the game, press <b>See every swing</b> in the MY SWINGS box.</li>' +
