@@ -48,6 +48,11 @@ if not check:
     import subprocess
     if phone_stale(): subprocess.run([sys.executable,os.path.join(ROOT,'tools','phone_assets.py')],check=True)
 stale+=phone_stale()
+# 2c) lobby (2026-12-26): the hover pictures of the hitters load by content hash there too. Without it browsers kept a 30-day-old file, so new hitters had no picture.
+LB=rd('lobby/lobby.js'); LBH=re.sub(r"'\.\./players/stance_thumbs\.js[^']*'",lambda m:"'../players/stance_thumbs.js?h="+h8('players/stance_thumbs.js')+"'",LB)
+if LBH!=LB:
+    stale.append('lobby/lobby.js (stance_thumbs)')
+    if not check: wr('lobby/lobby.js',LBH); print("lobby/lobby.js changed (new hover pictures): raise the Lobby number too")
 # 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
 H={}
 for sub in ['players','players/photos','parks','media','phone/players','phone/parks','phone/media']:
@@ -58,7 +63,7 @@ for p in sorted(glob.glob('players/pure/**/*.*',root_dir=ROOT,recursive=True)): 
 blk='<script id="assetHashes">window.__ASSET_H='+json.dumps(H,separators=(',',':'))+';window.__PHOTO_IDX='+json.dumps(PIDX,separators=(',',':'))+';</script>'
 idx3=re.sub(r'<script id="assetHashes">.*?</script>',lambda m:blk,idx2,flags=re.S)
 if idx3==idx2 and 'id="assetHashes"' not in idx2: raise SystemExit('assetHashes block missing from index.html')
-if idx3!=idx2 and not [x for x in stale if not x.startswith('phone/')]: stale.append('players/*.js list')
+if idx3!=idx2 and not [x for x in stale if not x.startswith(('phone/','lobby/'))]: stale.append('players/*.js list')
 if check:
     if stale: print('STALE (run tools/ship.py):',', '.join(sorted(set(stale)))); sys.exit(1)
     print('hashes OK, version',cur); sys.exit(0)
