@@ -82,6 +82,13 @@
       start(0); }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
+  /* phwatch 2026-12-26 (Judd2021: "clicking the option to view another hitter ... just pops up black"): the host's and moderators' Watch box plays the pitches the hitter's
+     page sends to rp/<event>/<slot>. Only the lobby page sent them, and on phones that page is closed during a turn, so nobody hitting on a phone could be watched.
+     Same records as rpSendTick in lobby.js; T.rpls = the game settings the lobby picked for this turn. A failed send never touches the turn. */
+  if (T.eid && T.slot && T.rpls) { let i = 0, on = false; const path = 'rp/' + T.eid + '/' + T.slot;
+    setInterval(() => { try { const L = window.__RPLOG; if (!db || !window.__ptUid || !L) return;
+      if (!on) { on = true; M.remove(M.ref(db, path)).catch(() => { }); M.set(M.ref(db, path + '/~on'), { k: T.key, at: M.serverTimestamp() }).catch(() => { }); }
+      while (i < L.length) { const r = L[i++]; M.push(M.ref(db, path), { j: JSON.stringify(r), k: T.key, ls: T.rpls, at: M.serverTimestamp() }).catch(() => { }); } } catch (e) { } }, 500); }
   /* swinglog 2026-12-21 (DW): the nightly 9 PM Official keeps every swing; sent once with the finished score (see lobby.js swList) */
   let swPre = null, swLast = ''; const swId = Math.random();   /* swId: never read this page's own list back as the earlier part */
   const swMore = (w, now) => { try { return (w.__DB.st.list[0].sw | 0) > (now ? now.split(';').length : 0); } catch (e) { return false; } };   /* the page reloaded mid-turn and the game picked its turn back up: more swings counted than listed */
