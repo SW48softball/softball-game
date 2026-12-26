@@ -1623,6 +1623,7 @@ function maybePlay(force) {
      guess of the server time, then the server's real time), so the key changed and the game was loaded a second time. Same turn = keep it. */
   if (playing && !playing.practice && playing.key && key.split('/').length === playing.key.split('/').length) { const a = playing.key.split('/'), b = key.split('/');
     if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[4] === b[4] && Math.abs((+a[3] || 0) - (+b[3] || 0)) < 15000) { try { const f = JSON.parse(LS('sbFinal') || 'null'); if (f && f.k === playing.key) LS('sbFinal', JSON.stringify({ ...f, k: key })); } catch (e) { }   /* DW 12-20 (no final-round look in his championship): the final-round mark follows the turn's new key, or the game turned the look off a second after it started */
+      if (gate && gate.key === playing.key) gate.key = key;   /* hostgate 2026-12-26 (DW): the start box follows the new key too. It took the rename for another turn and closed itself, so the host's rounds started without his click */
       playing.key = key; LS('sbLobbyRound', key); return; } }
   if (!force && dismissed === key) return;
   /* DW 2026-12-08: a player's next hitter in the same round waits for his click ("Hit with your next hitter") */
@@ -1671,7 +1672,7 @@ function gateOn(key) { gateOff(); const GS = gateSecs(key.split('/')[1]); const 
   for (const w of wins) try { w.addEventListener('keydown', kd, true); } catch (e) { }
   b.__kd = () => { for (const w of wins) try { w.removeEventListener('keydown', kd, true); } catch (e) { } };
   b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
-  gate = { key, iv: setInterval(() => { try { if (!playing || playing.key !== key) return gateOff();
+  gate = { key, iv: setInterval(() => { try { if (!playing || !gate || playing.key !== gate.key) return gateOff();
       if (!t0) { gateHold(); const w0 = gameWin(); let rdy = false; try { rdy = !!(w0 && w0.__gameReady && w0.__gameReady()); } catch (e) { } if (!rdy && Date.now() - tL < 25000) return; t0 = Date.now(); b.style.display = ''; window.__lbGateShownAt = t0; }
       const left = GS - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) return go();
       playing.t0 = 0; gateHold(); const w = gameWin(), D = w && w.__DB; try { if (w && !wins.includes(w)) { wins.push(w); w.addEventListener('keydown', kd, true); } } catch (e) { } if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }, 100) }; window.__lbGate = (window.__lbGate | 0) + 1; }
@@ -1711,7 +1712,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) upCall(key);
   if (!window.__lbMob) sideNow();   /* sidelive */
   const gateIt = !SIM && !isMac && !onAir && ((st0.round | 0) >= 1 || !!st0.tb);   /* startgate: every round after the first, hit-offs too */
-  if (gateIt && !window.__lbMob) setTimeout(() => { if (playing && playing.key === key && !(gate && gate.key === key)) gateOn(key); }, 0);
+  const turn = playing; if (gateIt && !window.__lbMob) setTimeout(() => { if (playing === turn && !(gate && gate.key === turn.key)) gateOn(turn.key); }, 0);
   const gateNow = () => { if (gateIt && !window.__lbMob) { if (!(gate && gate.key === key)) gateOn(key); gateHold(); } };   /* DW 12-17: not for players already looking at the game screen */
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
   LS('sbLobbyRound', key);
@@ -4173,7 +4174,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 585, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 587, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
