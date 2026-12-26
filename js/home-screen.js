@@ -890,9 +890,9 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
 
 /* formats 2026-12-20 (DW): Timed rounds, MLB style. Brodie says "Start now!" and the clock runs; a pitch about every 4 s, no field screen (the ball's flight
    is worked out right away and counts where it lands), Brodie says only "Homer!", "Twenty seconds left!", "Ten seconds left!", 5-4-3-2-1 (DNGRZ, DW 2026-12-22; was every number from 20) and "Time!". Nothing he says holds a pitch.
-   At Champions a ball over the clock tower puts 30 more seconds on the clock. The clock sits in the derby box, away from the pitch. */
+   (noplus30, DW 2026-12-26: a ball over the Champions clock tower no longer adds 30 seconds; the clock only runs down.) The clock sits in the derby box, away from the pitch. */
 (function(){ const T={said:0, lastP:-1e9, busy:0}, PACE=4000;
-  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_plus30','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
+  const KS=['tm_start','tm_homer','tm_homer2','tm_time','tm_left20','tm_left10'].concat(Array.from({length:5},(_,i)=>'tm_cd_'+(i+1)));
   const on=()=>DB.on && DBX.timed()>0, cur=()=>{ const d=DB.st; return d&&!d.over&&d.list?d.list[d.i]:null; };
   function say(k){ try{ const B=window.__BR; if(!B||!B.picked()) return; if(B.addKeys) B.addKeys(KS); B.load(k).then(b=>{ try{ const a=window.__sbAudio&&window.__sbAudio(); if(!b||!a) return; if(a.state==='suspended') a.resume(); const s=a.createBufferSource(), g=a.createGain(); g.__sndCat='ann'; s.buffer=b; s.connect(g); g.connect(a.destination);
         /* the numbers and "Time!" play right on the clock; every other line waits for the one before it */
@@ -911,8 +911,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
     if(!res) res={hr:false, foul:Math.abs(bb.spray)>45, wall:false, dist:0};
     const hr=!!(res.hr && !res.foul); res={hr, foul:!!res.foul, wall:false, dist:res.dist|0, caught:!hr && !res.foul, caughtBy:'', fl:res.fl};
     try{ const p=cur(); if(hr && p){ say((res.dist|0)>=420?'tm_homer2':'tm_homer');
-        const fl=res.fl; ctMark(p,fl); const pk=String(window.PARK_ID||(typeof PARK_ID!=='undefined'?PARK_ID:''));
-        if(/^cs/.test(pk) && fl && fl.samples && window.__chCleared){ const c=window.__chCleared(fl.samples.map(q=>[q.x,q.y,q.h])); if(c==='the clock tower'||c==='the clock'){ p.tEnd+=30000; p.tPlus=(p.tPlus|0)+1; setTimeout(()=>say('tm_plus30'),700); } } } }catch(e){ console.error('tm hr',e); }
+        const fl=res.fl; ctMark(p,fl); } }catch(e){ console.error('tm hr',e); }
     delete res.fl; S.playing=false; finishPlay(res,bb); };
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
     const el=document.getElementById('dbClkN');
@@ -920,7 +919,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
       p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; warm(); say('tm_start'); dbSave(); }
     const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
-    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1; goes back to 0 when the clock tower adds time */
+    const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1 */
     if(al!==T.said){ T.said=al; if(al>5){ if(s>=al-1){ say('tm_left'+al); pop(1.35); } } else if(al){ say('tm_cd_'+al); pop(1.35); } }   /* a turn picked up again at 0:15 does not say 20 */
     if(ms<=0 && !p.tOver){ if((typeof ball!=='undefined' && ball) || S.pitchInFlight || S.playing || window.__playLive || DB.cur) return;
       p.tOver=1; say('tm_time'); dbSave(); try{ dbHud(); }catch(e){} DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('tm end',e); } },1500); } }
