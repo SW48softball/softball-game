@@ -101,6 +101,7 @@
     /* hudspot 2026-12-20 (TacticalChicken0 on iPhone: Points/pitches hidden top left behind Menu/Close game): a TAP on the box (no drag) saved
        [null,null], which reopened it at 0,0 under the buttons. Only a real drag saves now, and a saved spot must be two numbers 0..1. */
     try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'), okv=v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(v&&!okv){ localStorage.removeItem('sbXY_phHud'); v=null; } if(v){ hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
+    addEventListener('resize',function(){ try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'); if(dr||!v||!hud.offsetWidth) return; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(Math.max(0,Math.min(innerWidth-hud.offsetWidth,v[0]*innerWidth)))+'px'; hud.style.top=Math.round(Math.max(0,Math.min(innerHeight-hud.offsetHeight,v[1]*innerHeight)))+'px'; }catch(e){} });
     hud.style.pointerEvents='auto'; hud.style.touchAction='none'; var dr=null;
     hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
     hud.addEventListener('pointermove',function(e){ if(!dr) return; dr.mv=true; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
@@ -134,12 +135,12 @@
   function ldEl(){ var f=document.getElementById('field3d'), R=f&&f.shadowRoot; return (R&&R.getElementById('liveDist'))||document.getElementById('liveDist'); }
   function field(){ try{ var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')&&R.classList.contains('derbyOn'));
       if(up!==fOn){ fOn=up; R.classList.toggle('phField',up);
-        ['ctBox','liveDist'].forEach(function(id){ var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
+        ['ctBox','liveDist'].forEach(function(id){ if(id==='liveDist'&&window.__ldSpot&&window.__ldSpot()){ delete fSave[id]; return; } var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
           if(up) fSave[id]=el.style.cssText; else if(fSave[id]!=null){ el.style.cssText=fSave[id]; delete fSave[id]; } });
         if(!up){ var c=document.getElementById('ctBox'); if(c && window.__ctAgain) window.__ctAgain(); } }   /* ctstay 2026-12-23 (DW): the ms box stays up */
       if(!up) return;
       var sg=document.getElementById('stage'), Q=sg?sg.getBoundingClientRect():{left:0,bottom:innerHeight}, padL=Math.round(Math.max(0,Q.left)+10), gap=6, y=Math.round(Math.min(innerHeight,Q.bottom)-10);   /* bottom left of the field picture */
-      var ld=ldEl(), ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
+      var ld=window.__ldSpot&&window.__ldSpot()?null:ldEl()   /* lddrag 12-26: the player moved it */, ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
       if(ld && !('liveDist' in fSave)) fSave.liveDist=ld.style.cssText;
       if(ldShown){ ld.style.setProperty('transform','none','important'); fixAt(ld,padL,Math.round(y-ldH)); y-=ldH+gap; }
       var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
@@ -156,7 +157,7 @@
   var chipDy=0;
   function clearTop(){ try{ var ck=document.getElementById('phClock'); R.classList.toggle('phClk',!!(ck&&ck.style.display!=='none')); }catch(e){}   /* boxfight: the turn clock sat on top of the strike call */
     try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
-      if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; try{ localStorage.removeItem('sbXY_phHud'); }catch(e){} }
+      if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; }   /* keepspot 12-26: only for now, the saved spot is kept for when the phone is turned back */
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
       if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */

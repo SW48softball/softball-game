@@ -2993,6 +2993,8 @@ $('prPure').onchange = () => { LS('sbPracPure', $('prPure').checked ? '1' : '0')
 $('prPureB').onclick = e => { e.preventDefault(); pureBuild(false); };
 $('prPark').addEventListener('change', () => setTimeout(() => { if (pureOn()) pureDraw(); }, 0));
 $('prCancel').onclick = () => show('mPrac', false);
+/* DW 2026-12-26: the HIT button in a couple of places in the Hit Now setup: top, under the hitter, bottom */
+document.querySelectorAll('.prGo2').forEach(b => b.onclick = async () => { await $('prGo').onclick(); if ($('prErr').textContent) $('prErr').scrollIntoView({ block: 'center' }); });
 $('prGo').onclick = async () => { if (playing) return; const pure = pureOn(); if (pure && !myHitter() && !(await pureBuild(true))) return; if (playing) return; step('hn'); const ty = $('prType').value, solo = ty === 'prac', h = $('prHit').value, many = [...new Set([...document.querySelectorAll('.prH:checked')].map(x => x.value))];
   if (solo && !h) { $('prErr').textContent = 'Pick a hitter.'; return; }
   if (!solo && many.length < 2) { $('prErr').textContent = 'Tick at least 2 hitters for a derby.'; return; }
@@ -4091,7 +4093,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 568, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 570, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
