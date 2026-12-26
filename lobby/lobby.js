@@ -413,6 +413,14 @@ function evGlance(cfg, e, nP) { const su = cfg.setup || {}, br = isBr(cfg.fmt), 
     nP == null ? null : ['Players', nP + (e.status === 'running' ? ' playing' : ' in so far' + (room < 256 ? ', room for ' + room : ''))],
     ['Your hitter', isPureCfg(cfg) ? 'Your own hitter' : { draft: 'Players take turns picking', any: 'You pick anyone on the list' }[cfg.hitPick] || 'Random, from the list below'], (cfg.per | 0) > 1 ? ['Hitters each', String(cfg.per | 0)] : null].filter(Boolean)
     .map(([a, b]) => '<div class="rgL"><span>' + a + '</span><b>' + esc(b) + '</b></div>').join(''); }
+/* one read of the database for the Rules box. On a phone the live connection can be dead for a minute without knowing it (back from another app, weak signal) and get() then waits
+   with no end, so after 2 seconds the same thing is also asked over a plain web request; whichever answers first counts. No answer in 12 seconds = an error with a Try again button. */
+function evRead(path) { return new Promise((ok, no) => { const ts = [];
+  const end = f => v => { ts.forEach(clearTimeout); f(v); }, good = end(ok), bad = end(no), perm = x => /permission/i.test((x && (x.code || x.message)) || '');
+  get(ref(db, path)).then(x => good(x.val()), x => { if (perm(x)) bad(x); });
+  ts.push(setTimeout(async () => { try { const u = new URL(ref(db, path).toString() + '.json'), base = FIREBASE_CONFIG.databaseURL, ns = /[?&]ns=([^&]+)/.exec(base); if (ns) u.searchParams.set('ns', ns[1]);
+    u.searchParams.set('auth', await auth.currentUser.getIdToken()); const q = await fetch(u, { cache: 'no-store' }); if (q.ok) good(await q.json()); else if (q.status === 401 || q.status === 403) bad(new Error('permission')); } catch (x) { } }, 2000));
+  ts.push(setTimeout(() => bad(new Error('timeout')), 12000)); }); }
 /* pre = { cfg, e, join }: an hourly derby nobody has joined yet, so it isn't in the database; join = null before its sign-ups open */
 async function evRulesOpen(eid, pre) {
   evTipHide(); let m = $('mEvRules'); if (!m) { m = document.createElement('div'); m.id = 'mEvRules'; m.className = 'modal hide';
@@ -421,14 +429,15 @@ async function evRulesOpen(eid, pre) {
   const e = pre ? pre.e : lobbyEvents[eid]; if (!e) return; const tok = evRulesOpen.tok = {};
   $('evRulesT').textContent = (e.hasPw ? '🔒 ' : '') + (e.name || 'Event'); $('evRulesB').innerHTML = '<div class="muted">Loading…</div>'; $('evRulesF').innerHTML = '';
   show('mEvRules'); m.querySelector('.card').scrollTop = 0;
-  let cfg = pre && pre.cfg, nP = pre ? 0 : null, no = '', inIt = false;
-  if (!pre) try { const g = p => get(ref(db, 'eventData/' + eid + '/' + p)).then(x => x.val()), [c, ps] = await Promise.all([g('config'), g('players')]); nP = Object.keys(ps || {}).length; inIt = !!(ps || {})[me.uid];
+  let cfg = pre && pre.cfg, nP = pre ? 0 : null, no = '', inIt = false, again = false;
+  if (!pre) try { const g = p => evRead('eventData/' + eid + '/' + p), [c, ps] = await Promise.all([g('config'), g('players')]); nP = Object.keys(ps || {}).length; inIt = !!(ps || {})[me.uid];
     if (c && c.setup) { cfg = evTip.cache[eid] = c; } else no = 'The rules are not saved yet. Close this and try again in a moment.';
-  } catch (x) { no = /permission/i.test((x && (x.code || x.message)) || '') ? 'This event has a password, so you can see its rules only after you type the password.' : 'The rules could not be loaded. Close this and try again.'; }
+  } catch (x) { no = /permission/i.test((x && (x.code || x.message)) || '') ? 'This event has a password, so you can see its rules only after you type the password.' : 'The rules could not be loaded. Check your signal and try again.'; again = true; }
   if (evRulesOpen.tok !== tok) return;
   const pk = cfg && (cfg.setup || {}).park; let all = ''; if (!no) try { all = rulesHtml(cfg, e, null); } catch (x) { console.warn('evrules', x); }   /* a setting an old event saved that this lobby can't read: the summary still shows */
-  $('evRulesB').innerHTML = no ? '<div style="margin:6px 0">' + esc(no) + '</div>' : '<div class="rgBox">' + evGlance(cfg, e, nP) + '</div>' + (all ? '<h3 class="cond" style="font-size:19px;margin:14px 0 4px">All the settings</h3><div style="font-size:14px;line-height:1.55">• ' + all.replace(/<br\s*\/?>/g, '<br>• ') + '</div>' : '') +
+  $('evRulesB').innerHTML = no ? '<div style="margin:6px 0">' + esc(no) + '</div>' + (again && !/password/.test(no) ? '<button id="evRulesRe">Try again</button>' : '') : '<div class="rgBox">' + evGlance(cfg, e, nP) + '</div>' + (all ? '<h3 class="cond" style="font-size:19px;margin:14px 0 4px">All the settings</h3><div style="font-size:14px;line-height:1.55">• ' + all.replace(/<br\s*\/?>/g, '<br>• ') + '</div>' : '') +
     (pk && FIELD_PICS.has(pk) ? '<img src="' + fPic(pk) + '" alt="" style="display:block;width:100%;margin-top:10px;border-radius:6px;border:1px solid var(--line)">' : '');
+  if ($('evRulesRe')) $('evRulesRe').onclick = () => evRulesOpen(eid);
   const now = lobbyEvents[eid] || e, go = pre ? pre.join : () => tryJoin(eid); if (!go) return;
   $('evRulesF').innerHTML = '<div class="muted">You have not joined. Looking at the rules never puts you in.</div><button id="evRulesGo" class="' + (evCanJoin(now) ? 'go' : '') + '">' + (inIt ? 'Go to this derby' : evBtnTxt(now) === 'Join' ? 'Join this derby' : evBtnTxt(now)) + '</button>';
   if (inIt || now.host === me.uid) $('evRulesF').firstChild.remove();
@@ -447,7 +456,15 @@ document.addEventListener('mousedown', e => { if (e.target && e.target.closest &
 setInterval(() => { const t = $('evTip'); if (!t || t.style.display === 'none') return; const v = $('vLobby'), row = document.querySelector('#evList .ev:hover'), onTip = t.matches(':hover') || Date.now() < (evTip.grace || 0);
   let busy = true; try { busy = !!(playing || hrPrac); } catch (e) { }
   if (busy || (!row && !onTip) || !v || v.classList.contains('hide') || v.offsetParent === null || (row && evTip.eid && row.dataset.eid && row.dataset.eid !== evTip.eid)) evTipHide(); }, 300);
-function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
+/* taphold 2026-12-26 (DW: "rules for the tourny aren't loading"): the events list is drawn again every time anyone comes, goes or changes screen. With 100+ people that often fell
+   between finger down and finger up, the pressed button was gone and nothing happened. A redraw now waits until the press is over (1.5 s at most). */
+const lbTap = { at: 0, due: false, up: 0 };
+const lbTapOff = ms => { clearTimeout(lbTap.up); lbTap.up = setTimeout(() => { lbTap.at = 0; if (lbTap.due) { lbTap.due = false; drawLobby(); } }, ms); };
+document.addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#evList')) { lbTap.at = Date.now(); lbTapOff(1500); } }, { capture: true, passive: true });
+document.addEventListener('pointerup', () => { if (lbTap.at) lbTapOff(400); }, { capture: true, passive: true });
+document.addEventListener('pointercancel', () => { if (lbTap.at) lbTapOff(0); }, { capture: true, passive: true });
+function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
+  if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
   { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
     const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
     hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
@@ -4174,7 +4191,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 590, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 592, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
