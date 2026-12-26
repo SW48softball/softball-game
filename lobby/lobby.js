@@ -1549,7 +1549,7 @@ async function deleteEvent(eid, name, inside) {
 /* chat */
 $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur) return; $('chatIn').value = '';
   if (mutedMsg()) { $('chatIn').value = t; return; }
-  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; }); };
+  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(e => { if (!$('chatIn').value) $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; toast(isDenied(e) ? 'Not sent. Only players in this event, whoever made it and moderators can post in this chat. The lobby chat is open to everyone.' : 'Not sent. Check your internet and press Send again.'); }); };   /* hostchat 2026-12-25 (DW): hosting had moved on while the page was quiet, and a refused message only stayed in the box with no reason */
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
 function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
