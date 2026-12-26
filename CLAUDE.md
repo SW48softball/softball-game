@@ -14,6 +14,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - Names shown for the two Kyle Pearsons: Resmondo's is "Kyle Pearson 23", WestPoint's is "Kyle Pearson OG" (DW 2026-12-25). The saved names stay `Kyle Pearson` and `Kyle Pearson (FL)` (stats, pictures, clips, events). The game changes them as they are drawn (`js/hitter-names.js`); in the lobby use `dn(name)` wherever a hitter's name is shown.
 - Every swing with its exact ms ("See every swing" in the MY SWINGS box, and the Your Swings button in the lobby: last Daily Challenge, derby and Hit Now): `js/swing-list.js`, used by the game and the lobby. If you change it, also raise its `?v=` in `lobby/index.html`.
 - Hover tips on the batter/pitcher screen (computers, after 1 second): `js/hover-tips.js`. A new button or box there needs a line in its `TIPS` list, or a `title` on the element. Phones and iPads get the same tips as a page in the game's Menu, `js/phone-tips.js` (starts with how to hit): change both.
+- Event page sections in the lobby (open/close bars, what starts open on phones and computers, remembered in `sbEvSec`): `lobby/sections.js`. A new part of the event page goes in its `SEC` list. If you change it, raise its `?v=` in `lobby/lobby.js`.
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 
 ## Changing the game

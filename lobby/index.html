@@ -239,6 +239,17 @@ tr.me td{background:rgba(255,210,63,.07)}
 .bk .cols{display:flex;gap:34px;overflow-x:auto;align-items:stretch;position:relative}
 .bk .cols>svg.bkSvg{position:absolute;left:0;top:0;pointer-events:none;z-index:0}.bk .cols>svg.bkSvg path{stroke:#6f8fd6;stroke-width:2;fill:none}.bk .col{z-index:1}.bkR{color:#9fb3d9;font-size:11px}
 /* DW 2026-12-17: chat column on the left, narrow live scores */
+/* evsec 2026-12-26: the event page's sections open and close from their own bar (sections.js) */
+#vEvent .secShut:not(:has(>.secH)),#vEvent .secShut>:not(.secH){display:none!important}
+#vEvent .secH{display:flex;align-items:center;gap:8px;cursor:pointer}#vEvent .secH.hide{display:none}#vEvent .secT{margin-left:auto;flex:none;padding:3px 10px;font:600 13px Barlow,system-ui,sans-serif;color:var(--dim);background:none}
+#vEvent #rndTop:not(.hide)+.secT{margin-left:0}#vEvent .secH::before{margin-right:0!important;flex:none}#vEvent h2.secH{margin-bottom:6px!important}#vEvent #usersH{font-size:18px!important;white-space:nowrap;gap:6px}#vEvent .secH:not(.secOff)>.secF{display:none}#vEvent .secN{font-size:16px;font-weight:600}#chatNew{background:var(--gold);color:#111;border-radius:99px;padding:2px 9px;font:700 13px Barlow,system-ui,sans-serif}
+@media (max-width:820px),(pointer:coarse) and (max-height:500px){
+#vEvent .secH{display:flex!important;min-height:48px;box-sizing:border-box;margin:10px 0 0!important;padding:6px 8px 6px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}#vEvent .secH.hide{display:none!important}
+#vEvent #bdHead{flex-wrap:wrap}#vEvent #boardTitle{font-size:20px!important;white-space:nowrap}#vEvent .secH.secOff{margin-bottom:0!important}#vEvent .secH:not(.secOff){margin-bottom:8px!important}#vEvent #bdHead #rndTop{margin:0 0 0 auto!important}#vEvent .secT{padding:6px 8px;border:0;color:var(--gold)}
+#vEvent #evRules>.secH,#vEvent #outStand>.secH{font-size:inherit}#vEvent #evRules{padding:0!important;border:0!important;background:none!important}#vEvent #evRules>.secH{margin-top:0!important}#vEvent #evRules>:not(.secH){padding:0 12px}}
+@media (max-width:480px){#vEvent .top{gap:8px;margin-bottom:12px}#vEvent .brCtl{margin:0}#vEvent .brCtl .brVol{width:64px}#vEvent #evExit{padding:9px 10px}}
+@media (max-width:820px){#vEvent>.grid>.card:first-child{display:flex;flex-direction:column}#vEvent>.grid>.card:first-child>*{flex:none;max-width:100%}
+#vEvent #topGo,#vEvent #champBox{order:-3}#vEvent #hoTop,#vEvent #draftBox,#vEvent #myBar{order:-2}#vEvent #draftBox,#vEvent #myBar{margin-top:0!important}#vEvent #draftBox:not(:empty),#vEvent #myBar:not(:empty){margin-bottom:6px}}
 #vEvent .grid>.card{min-width:0}@media (min-width:821px){#vEvent.wrap{max-width:1760px}#vEvent .grid{grid-template-columns:340px minmax(0,1fr)}#vEvent .grid>.card:nth-child(2){order:-1}}
 #vEvent #board{}#vEvent .grid>.card:first-child>table{max-width:720px}
 .bk .gm.bye{border-style:dashed;opacity:.85}
@@ -387,8 +398,9 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div id="chWatch"></div>
       <div id="liveBox" class="hide"></div>
       <div id="champBox"></div>
-      <div id="bdHead" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="cond" style="font-size:22px" id="boardTitle">Hitters</h2><span id="rndTop" class="hide" style="font-size:18px;font-weight:800;color:#f5c84b;background:#2a2410;border:2px solid #f5c84b;border-radius:8px;padding:3px 10px;margin-left:auto" title="The round ends by itself when this reaches 0:00"></span></div>   <!-- DW 12-20: round timer by the scores, next to the round title and SOF -->
+      <div id="bdHead" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="cond" style="font-size:22px" id="boardTitle">Players</h2><span id="rndTop" class="hide" style="font-size:18px;font-weight:800;color:#f5c84b;background:#2a2410;border:2px solid #f5c84b;border-radius:8px;padding:3px 10px;margin-left:auto" title="The round ends by itself when this reaches 0:00"></span></div>   <!-- DW 12-20: round timer by the scores, next to the round title and SOF -->
       <table id="boardT" class="noRt"><thead><tr><th>#</th><th>Player</th><th>Hitter</th><th class="n"><span class="dkW">Points</span><span class="phW">Pts</span></th><th class="n" title="Home runs">HR</th><th class="n mbC" title="Moneyball home run (worth 2)">$</th><th class="n">Long</th><th class="n"><span class="dkW">Pitches</span><span class="phW">Pit</span></th><th class="n rtC" title="Rating change in this event so far, and the new rating. It moves when a round or a bracket game is decided.">Rating</th></tr></thead><tbody id="board"></tbody></table>
+      <h2 class="cond secH hide" id="brkH" style="font-size:22px;margin:16px 0 6px"><span id="brkT">Bracket</span></h2>   <!-- lobby.js moves it to just above the bracket -->
       <div id="hostBar" class="hide" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <button id="hAssign">Pick random hitters</button><button id="hDraft" title="A random draft order; each player picks his hitter(s) from your list">Draft hitters</button><button id="hEdit" title="Change the event before it starts: format, rounds, cut-offs, hitters, name, password">Edit event / format</button>
         <button class="go" id="hStart">Start round 1</button>
@@ -401,13 +413,13 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div style="margin-top:16px"><button type="button" class="go evBack" onclick="document.getElementById('leave').click()" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button></div>   <!-- DW 12-25: more ways back than the one at the top -->
     </div>
     <div class="card">
-      <h2 class="cond" style="font-size:22px;margin-top:0">Event chat</h2>
+      <h2 class="cond secH" id="chatH" style="font-size:22px;margin-top:0">Event chat <span class="muted secN" id="chatN"></span><span id="chatNew" class="hide" title="Messages since you last had the chat open"></span></h2>
       <div class="chat" id="chat"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
-      <h2 class="cond" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted" id="evOnCount"></span></h2>
+      <div id="chatRow" style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
+      <h2 class="cond secH" id="usersH" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted secN" id="evOnCount"></span></h2>
       <div class="people" id="evOnList"></div>
       <button id="evInvite" style="display:none;margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
-      <h2 class="cond" style="font-size:22px">Voice</h2>
+      <h2 class="cond secH" id="voiceH" style="font-size:22px;margin-top:14px">Voice <span class="muted secN" id="voiceN"></span></h2>
       <div class="voice" id="voiceBox">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class="go" id="vJoin">🎤 Join voice</button>
@@ -608,9 +620,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 562</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 563</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=28"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=562"></script>
+<script src="../js/brphrases.js?v=28"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=563"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
