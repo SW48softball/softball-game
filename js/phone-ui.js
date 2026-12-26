@@ -57,9 +57,18 @@
   /* fastswing 2026-12-18 (DW: on phones/iPads you had to press way early): the swing keypad used 'click', which a phone only sends
      after the finger LIFTS (plus iOS waits to see if it's a double-tap). Now a finger press swings the instant it touches; the click that
      follows is dropped so it can't swing twice. Mouse clicks (computers) are untouched. */
-  var fsAt=0, fsBt=null;
-  window.addEventListener('pointerdown',function(e){ try{ if(e.pointerType==='mouse') return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt||!bt.__src) return;
-      e.preventDefault(); e.stopPropagation(); fsAt=Date.now(); fsBt=bt; window.__pressTs=e.timeStamp;   /* exacttime2 2026-12-21: time the swing to the touch itself */ try{ bt.__src.click(); } finally{ window.__pressTs=0; } try{ bt.blur(); }catch(_){} }catch(x){} },true);
+  /* nearmiss 2026-12-26 (Zurrk, phone: "every now and then swings don't register"): a thumb that landed a few pixels beside 7, 8 or 9 did nothing at all, and the
+     pitch was used up. While the pitch is in the air a touch just outside a swing button (less than half its height away, or between it and the edge of
+     the screen) now swings the nearest one. Real controls (Pause, Menu, Close game, the pad's SWING bar) keep their taps, and between pitches nothing changes.
+     The button also lights up for a moment, so you can see the tap counted. */
+  var fsAt=0, fsBt=null, nearSt=document.createElement('style'); nearSt.textContent='#keyOv,#keyOv *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#keyOv button.kHit{background:rgba(255,214,0,.6)!important}'; document.head.appendChild(nearSt);
+  function nearKey(e){ if(!window.__pitchAir || window.__paused || !e.target || !e.target.closest || e.target.closest('button,a,input,select,textarea,label,header,.kh,[role=dialog],#swlView')) return null;
+    var best=null, bd=1e9, W=document.documentElement.clientWidth; document.querySelectorAll('#keyOv button').forEach(function(b){ if(!b.__src) return; var r=b.getBoundingClientRect(); if(!r.width || getComputedStyle(b).visibility==='hidden') return;
+      var l=r.left, t=r.right, m=r.height*0.45; if(l<W*0.05) l=0; if(t>W*0.95) t=W;
+      var d=Math.hypot(Math.max(l-e.clientX,0,e.clientX-t),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)); if(d<=m && d<bd){ bd=d; best=b; } }); return best; }
+  window.addEventListener('pointerdown',function(e){ try{ if(e.pointerType==='mouse') return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button')||nearKey(e); if(!bt||!bt.__src) return;
+      e.preventDefault(); e.stopPropagation(); fsAt=Date.now(); fsBt=bt; window.__pressTs=e.timeStamp;   /* exacttime2 2026-12-21: time the swing to the touch itself */ try{ bt.__src.click(); } finally{ window.__pressTs=0; } try{ bt.blur(); }catch(_){}
+      bt.classList.add('kHit'); setTimeout(function(){ bt.classList.remove('kHit'); },160); }catch(x){} },true);
   window.addEventListener('click',function(e){ try{ if(!fsBt||Date.now()-fsAt>800) return; var bt=e.target&&e.target.closest&&e.target.closest('#keyOv button'); if(!bt) return;
       e.preventDefault(); e.stopPropagation(); fsBt=null; }catch(x){} },true);
   /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
