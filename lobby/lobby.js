@@ -3217,7 +3217,7 @@ function drawAny(d, box) {
     set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + (k ? me.uid + '~' + (k + 1) : me.uid)), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { const x = box.querySelector('.err'); if (x) x.textContent = 'Could not save your pick: ' + e.message; }); });
 }
 
-/* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker) */
+/* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker); 12-26: and in Hit Now's list (#prTeams) */
 import { SK } from './stance_keys.js?v=39';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
@@ -3226,9 +3226,9 @@ import { SK } from './stance_keys.js?v=39';
     if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=670f002856'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
-    const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = n; tip.style.display = 'block';
+    const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
     const w = tip.offsetWidth || 200, h = tip.offsetHeight || 300; const R = curH && curH.r; let L = R ? R.right + 16 : x + 24, T = y - h / 2; if (L + w > innerWidth - 8) L = (R ? R.left - 16 : x - 24) - w; if (L < 8) L = Math.min(innerWidth - w - 8, (R ? R.right : x) + 16); T = Math.max(8, Math.min(innerHeight - h - 8, T)); tip.style.left = L + 'px'; tip.style.top = T + 'px'; };
-  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label'); const inp = lab && lab.querySelector('input.cH'), pk = e.target.closest && e.target.closest('.anyP'); if (pk) { curH = { n: pk.dataset.h, x: e.clientX, y: e.clientY, r: pk.getBoundingClientRect() }; showS(curH.n, e.clientX, e.clientY); } else if (inp) { const col = lab.parentElement; curH = { n: inp.value, x: e.clientX, y: e.clientY, r: (col || lab).getBoundingClientRect() }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
+  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label, #prTeams label'); const inp = lab && lab.querySelector('input.cH, input.prH'), pk = e.target.closest && e.target.closest('.anyP'); if (pk) { curH = { n: pk.dataset.h, x: e.clientX, y: e.clientY, r: pk.getBoundingClientRect() }; showS(curH.n, e.clientX, e.clientY); } else if (inp) { const col = lab.parentElement; curH = { n: inp.value, x: e.clientX, y: e.clientY, r: (col || lab).getBoundingClientRect() }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
   document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { /* DW 12-17: picture sits beside the list, never over the names */ curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
   document.addEventListener('click', hide, true); }
 
@@ -4173,7 +4173,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 585, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 586, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
