@@ -32,7 +32,12 @@
     document.body.appendChild(d);
     document.getElementById('lbR1').onclick=function(){ location.reload(); };
     document.getElementById('lbR2').onclick=function(){ try{ Object.keys(localStorage).forEach(function(k){ if(/^sbLobby|^sbElo_|^sbPrac/.test(k)) localStorage.removeItem(k); }); }catch(e){} location.reload(); }; }
-  setTimeout(check,10000); setInterval(check,5000); })();
+  setTimeout(check,10000); setInterval(check,5000);
+  /* 2026-12-25: "Connecting to the lobby" forever (blocked database, lobby file not loaded) had no help */
+  function stuck(){ var l=document.getElementById('loading'), h=document.getElementById('lbStuck'); if(window.__inAppStop) return; if(!vis('loading')){ if(h) h.remove(); return; } if(h||window.top!==window) return;
+    h=document.createElement('div'); h.id='lbStuck'; h.style.cssText='position:fixed;left:0;right:0;top:calc(50% + 34px);margin:0 auto;width:min(440px,92vw);text-align:center;color:#fff;font:16px/1.45 system-ui,sans-serif';
+    h.innerHTML='<p style="margin:0 0 12px">This is taking too long. Reload the page. If it still sticks, switch between wifi and cell data, or turn off your VPN or ad blocker.</p><button class="go" style="font-size:17px;padding:10px 24px">Reload</button>'; h.querySelector('button').onclick=function(){ location.reload(); }; document.body.appendChild(h); }
+  setTimeout(function(){ stuck(); setInterval(stuck,1500); },15000); })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Home Run Derby Lobby</title>
@@ -212,6 +217,8 @@ tr.me td{background:rgba(255,210,63,.07)}
 #side .tip{color:var(--dim);font-size:12px;margin-top:8px;line-height:1.35}
 #side.mini{width:34px;padding:6px 4px}#side.mini>*:not(#sideBtn){display:none}
 #sideBtn{float:right;padding:2px 8px;font-size:12px}
+#vName input:not([type=checkbox]){font-size:16px}/* under 16px an iPhone zooms in on the box and stays zoomed */
+#vName #nameGo{width:100%;font-size:18px;padding:13px 16px}#vName .err{font-size:15px}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:18px}
 .people span.talk{background:#1f5f3a;box-shadow:0 0 0 2px var(--green)}
 .people span.mute{opacity:.55}
@@ -316,10 +323,10 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div id="inAppNote" class="hide" style="background:#3a2a00;border:1px solid #f5c84b;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px">You opened this inside the Facebook (or Instagram) app. Sign-up works best in your phone's real browser: tap <b>•••</b> at the top right and pick <b>Open in browser</b>.</div>
     <div id="acTabs" class="hide" style="display:flex;gap:6px;margin-bottom:10px"><button id="acUp" class="go" title="First time here: pick your username and sign up with your email">Sign up</button><button id="acIn" title="Already signed up: sign in with your email and password">Sign in</button></div>
     <div id="nameRow"><label for="nameIn" id="nameLbl">Your name</label>
-    <input id="nameIn" maxlength="24" autocomplete="nickname" placeholder="Your name"></div>
+    <input id="nameIn" maxlength="24" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Pick a username"></div>
     <div id="acRealRow" class="hide"><label for="acReal">Your real name (first and last)</label><input id="acReal" maxlength="60" autocomplete="name" placeholder="First Last" title="Your real name. Private: only the game's owner sees it; the lobby shows your username."></div>
-    <div id="acEmailRow" class="hide"><label for="acEmail">Email</label><input id="acEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" title="Your email. Only the game's owner sees it; it is never shown in the lobby."></div>
-    <div id="acPwRow" class="hide"><label for="acPw">Password</label><input id="acPw" type="password" maxlength="60" autocomplete="current-password" placeholder="6 or more characters" title="Your password for the lobby (6 or more characters: letters, numbers or symbols). dwslowpitch.com never sees your password: Google's Firebase sign-in handles it."><div class="muted" style="font-size:12px;margin-top:3px">🔒 dwslowpitch.com never sees your password. It is handled by Google (Firebase sign-in).</div></div>
+    <div id="acEmailRow" class="hide"><label for="acEmail">Email</label><input id="acEmail" type="email" maxlength="120" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" placeholder="you@example.com" title="Your email. Only the game's owner sees it; it is never shown in the lobby."></div>
+    <div id="acPwRow" class="hide"><label for="acPw">Password</label><div style="display:flex;gap:6px"><input style="flex:1;min-width:0" id="acPw" type="password" maxlength="60" autocomplete="current-password" placeholder="6 or more characters" title="Your password for the lobby (6 or more characters: letters, numbers or symbols). dwslowpitch.com never sees your password: Google's Firebase sign-in handles it."><button type="button" id="acShow" title="Show or hide the password you typed">Show</button></div><div class="muted" style="font-size:12px;margin-top:3px">🔒 dwslowpitch.com never sees your password. It is handled by Google (Firebase sign-in).</div></div>
     <label id="acMailRow" class="hide" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer" title="Optional. You can say no and still play."><input id="acMail" type="checkbox" style="width:auto;margin-top:3px"><span>Email me about the official nightly derbies and game news (you can unsubscribe any time)</span></label>
     
     <div class="err" id="nameErr"></div>
@@ -587,14 +594,14 @@ tr.me td{background:rgba(255,210,63,.07)}
 <style>/* phones + iPads (DW 2026-12-14): notch-safe edges when full screen from the Home Screen; tighter layout on a landscape phone */
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
 #play{left:env(safe-area-inset-left)!important;right:env(safe-area-inset-right)!important}
-#a2hs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:min(560px,92vw);background:#13203a;border:1px solid #c9a227;color:#f4f0e2;border-radius:12px;padding:10px 40px 10px 14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#a2hs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;width:max-content;max-width:min(560px,92vw);background:#13203a;border:1px solid #c9a227;color:#f4f0e2;border-radius:12px;padding:10px 40px 10px 14px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
 @media (max-height:500px){#play #gameBox{margin-bottom:26px}#play #closeGame,#play #playExit{bottom:2px;padding:2px 10px;font-size:12px}#turnClock{bottom:2px;padding:1px 10px;font-size:12px}#loadTip{bottom:32px;font-size:12px;padding:6px 10px}#play.peek #playWait{top:30px;bottom:30px}#play.peek #peekBar{top:2px}}
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 554</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 555</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=27"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=554"></script>
+<script src="../js/brphrases.js?v=27"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=555"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
