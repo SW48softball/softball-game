@@ -106,13 +106,15 @@ function dbHud(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); 
 /* hitters already knocked out, newest round first, each with the round he went out in (DW 2026-11-23: the leaderboard lists every hitter) */
 function dbOut(d){ const now=new Set(d.list.map(q=>q.name)), seen=new Set(), out=[]; for(let r=d.past.length-1;r>=0;r--) for(const q of dbRank(d.past[r].list)) if(!now.has(q.name) && !seen.has(q.name)){ seen.add(q.name); out.push({q, lab:d.past[r].label}); } return out; }
 function dbXYKey(){ return 'sbDerbyXY'+(dbLefty()?'L':'R'); }
-function dbPlace(h){ let xy=null; try{ xy=JSON.parse(LS(dbXYKey())||'null'); }catch(e){} if(!xy||xy[0]==null){ h.style.left=h.style.top=h.style.right=h.style.bottom=''; return; }
+/* keepspot 2026-12-26 (DW): a box moved for a righty is there for a lefty too, until he moves it for lefties as well (and the other way round) */
+function dbPlace(h){ const rd=k=>{ try{ const v=JSON.parse(LS(k)||'null'); return v&&v[0]!=null?v:null; }catch(e){ return null; } }, xy=rd(dbXYKey())||rd('sbDerbyXYL')||rd('sbDerbyXYR'); if(!xy){ h.style.left=h.style.top=h.style.right=h.style.bottom=''; return; }
   const w=h.offsetWidth||300, hh=h.offsetHeight||200, x=Math.max(0,Math.min(innerWidth-w,xy[0]*innerWidth)), y=Math.max(0,Math.min(innerHeight-hh,xy[1]*innerHeight)); h.style.left=x+'px'; h.style.top=y+'px'; h.style.right='auto'; h.style.bottom='auto'; }
 window.__dbPlace=dbPlace;
 function dbDrag(h){ let dr=null; h.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; const r=h.getBoundingClientRect(); dr={dx:e.clientX-r.left, dy:e.clientY-r.top}; h.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
   h.addEventListener('pointermove',e=>{ if(!dr) return; const w=h.offsetWidth, hh=h.offsetHeight, x=Math.max(0,Math.min(innerWidth-w,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-hh,e.clientY-dr.dy)); h.style.left=x+'px'; h.style.top=y+'px'; h.style.right='auto'; h.style.bottom='auto'; });
   const end=()=>{ if(!dr) return; dr=null; if(!h.style.left) return;   /* a plain click is not a move */ LS(dbXYKey(),JSON.stringify([parseFloat(h.style.left)/innerWidth, parseFloat(h.style.top)/innerHeight])); };
-  h.addEventListener('pointerup',end); h.addEventListener('pointercancel',end); h.addEventListener('dblclick',()=>{ LS(dbXYKey(),null); dbPlace(h); });
+  h.addEventListener('pointerup',end); h.addEventListener('pointercancel',end); h.addEventListener('dblclick',()=>{ LS('sbDerbyXYL',null); LS('sbDerbyXYR',null); dbPlace(h); });
+  if(window.ResizeObserver) new ResizeObserver(()=>{ if(!dr) dbPlace(h); }).observe(h);   /* keepspot: it was placed before its text was in, so it could hang off the screen */
   addEventListener('resize',()=>dbPlace(h)); }
 /* the sign on top of the video board shows the derby instead of a game score */
 window.__derbyBug=function(c,bf){ const g=c.getContext('2d'), W=c.width, H=c.height, d=DB.st; g.fillStyle='#05070a'; g.fillRect(0,0,W,H); g.textBaseline='middle';

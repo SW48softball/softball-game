@@ -68,7 +68,7 @@ try{
     if(W.msg && typeof ball!=='undefined' && ball && !ball.__wu && !ball.done) W.msgT=0;
     if(W.msg && now<W.msgT) t=(t?'<div style="font-size:15px;color:#ffd54a;margin-bottom:4px">'+W.msg+'</div>'+t:'<span style="color:#ffd54a">'+W.msg+'</span>'+((q&&(q.wu|0)>=WN&&(q.sw|0)===0)?'<div style="color:#9fe39f">Now it counts!</div>':''));
     var pu=/WARM-UP SWING/.test(t); if(tag.classList.contains('pulse')!==pu) tag.classList.toggle('pulse',pu);
-    if(tag.innerHTML!==t) tag.innerHTML=t; var v=t?'':'none'; if(tag.style.display!==v) tag.style.display=v; }catch(e){} },150);
+    if(tag.innerHTML!==t) tag.innerHTML=t; var v=t?'':'none'; if(tag.style.display!==v){ tag.style.display=v; if(!v&&window.__boxHold) window.__boxHold('wuTag'); } }catch(e){} },150);
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
 }catch(e){ console.error("[js/derby-tools.js #116]",e); }
@@ -154,12 +154,12 @@ try{
      from another window size), put it back in a spot that is on screen: lower left of the picture, then upper left. */
   function vis(){ var r=el.getBoundingClientRect(); if(r.width<10||r.top<0||r.left<0||r.bottom>innerHeight||r.right>innerWidth) return false;
     var pe=el.style.pointerEvents; el.style.pointerEvents='auto'; var a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); el.style.pointerEvents=pe; return !!(a && (a===el || el.contains(a))); }
-  function seen(){ try{ if(phone()||vis()) return; var sg=document.getElementById('stage'); if(el.parentElement!==sg && sg){ sg.appendChild(el); el.style.position=''; }
+  function seen(){ try{ if(phone()) return; if(window.__boxHold&&window.__boxHold('ctBox')){ el.style.zIndex=document.querySelector('#field3d.show')?'9050':''; return; }   /* keepspot 12-26 */ if(vis()) return; var sg=document.getElementById('stage'); if(el.parentElement!==sg && sg){ sg.appendChild(el); el.style.position=''; }
       el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,(sg?sg.getBoundingClientRect().width:innerWidth)*0.025))+'px'; el.style.bottom='250px'; if(vis()) return;
       el.style.bottom='auto'; el.style.top='70px'; el.style.zIndex='9050'; }catch(e){} }
   function show(p){ if(!window.__derbyOn && !window.__bpOn && !(window.__DB&&window.__DB.on)) return; place(); var a=Math.abs(Math.round(p.d)), on=a<=15, c=on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';
     el.innerHTML='<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
-    el.style.display='block'; requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()||lefty()) setTimeout(place,60); }
+    el.style.display='block'; if(window.__boxHold) window.__boxHold('ctBox'); requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()||lefty()) setTimeout(place,60); }
   var missT=0;
   __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(typeof S!=='undefined' && S.pitchInFlight && typeof ball!=='undefined' && ball && !ball.done && performance.now()-M.t<4000) return;   /* wait until the missed pitch is over */
       missT=M.t; pend=null; show({d:M.d, lbl:'Swing and miss', wu:M.wu}); return; }   /* ctmiss 2026-12-17 */
@@ -178,19 +178,28 @@ try{
  /* dragfix 2026-12-15 (DW, iPhone: the ms box shrank when dragged): on phones the stage is CSS-transformed, so a fixed box inside it is placed from the stage's corner, not the screen's. Convert screen <-> stage coords. */
  function at(el,x,y){ if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }   /* out of the stage, which clips and (on phones) shifts what's inside it */ el.style.position='fixed'; el.style.right='auto'; el.style.bottom='auto'; /* dragstretch 2026-12-25 (DW, computer: the ms box stretched when dragged): it is held by its bottom edge until then, and top + bottom together stretch it */ el.style.left=x+'px'; el.style.top=y+'px'; try{ var r=el.getBoundingClientRect(), cs=getComputedStyle(el), tx=r.left-parseFloat(cs.left), ty=(r.top+(el.id==='wuTag'?r.height/2:0))-parseFloat(cs.top); if(Math.abs(tx)>0.5) el.style.left=(x-tx)+'px'; if(Math.abs(ty)>0.5) el.style.top=(y-ty)+'px'; }catch(e){} }
  function cbo(el){ try{ if(getComputedStyle(el).position!=='fixed') return [0,0]; var r=el.getBoundingClientRect(), cs=getComputedStyle(el); return [r.left-parseFloat(cs.left), (r.top+(el.id==='wuTag'?r.height/2:0))-parseFloat(cs.top)]; }catch(e){ return [0,0]; } }
- function put(el,v,mid){ at(el,Math.round(v[0]*innerWidth),Math.round(v[1]*innerHeight)); }
- function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right, bottom:el.style.bottom};
+ /* keepspot 2026-12-26 (DW: "it should remember where everything is on the screen so no one has to move them around every time they play"): the spot was saved but lost again.
+    The ms box was placed while still hidden (so it was measured wrong) and thrown back to its normal spot when a hit put the field screen over it; the warm-up box was reset the same way.
+    Now a box with a saved spot always goes back to it: pulled inside a smaller window for now, but the saved spot itself only changes when the player drags it or double-clicks it. */
+ function sv(id){ var v=LSg('sbXY_'+id); return v&&v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number'&&isFinite(v[0])&&isFinite(v[1])?v:null; }
+ function hold(id){ var el=document.getElementById(id), v=el&&sv(id); if(!v||el.__dr||el.style.display==='none') return false; var R=document.documentElement; if(R.classList.contains('phField')) return true;   /* phones: phone-ui.js places it while the field shows */
+  var w=el.offsetWidth, h=el.offsetHeight, up=BOX[id]?h/2:0; if(!w||!h) return false; var x=Math.round(Math.max(0,Math.min(innerWidth-w,v[0]*innerWidth))), y=Math.round(Math.max(up,Math.min(innerHeight-h+up,v[1]*innerHeight)));
+  if(R.classList.contains('phoneUI')){ var B=window.__swBoxes; if(B&&B.clash({left:x,top:y-up,right:x+w,bottom:y-up+h},B.rects('#keyOv button'))) return false; }   /* never on a swing button */
+  if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }
+  var s=el.style, l=(x-(parseFloat(getComputedStyle(el).marginLeft)||0))+'px', t=y+'px'; if(s.position!=='fixed') s.position='fixed'; if(s.right!=='auto') s.right='auto'; if(s.bottom!=='auto') s.bottom='auto'; if(s.left!==l) s.left=l; if(s.top!==t) s.top=t; return true; }
+ window.__boxHold=hold; window.__boxSaved=function(id){ return !!sv(id); };
+ function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0=el.__css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right, bottom:el.style.bottom};
   el.style.pointerEvents='auto'; el.style.cursor='move'; el.style.touchAction='none'; el.style.userSelect='none'; el.title='Drag to move. Double-click to put it back.';
-  var v=LSg(key); if(v) put(el,v,mid);
-  el.addEventListener('pointerdown',function(e){ var r=el.getBoundingClientRect(); if(el.parentElement!==document.body) at(el,r.left,mid?r.top+r.height/2:r.top); dr={dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
-  el.addEventListener('pointermove',function(e){ if(!dr) return; var r=el.getBoundingClientRect(), x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-dr.h,e.clientY-dr.dy));
+  hold(id);
+  el.addEventListener('pointerdown',function(e){ if(e.button) return; el.style.animation='none';   /* the pulse changes its size: measure it still */ var r=el.getBoundingClientRect(); dr=el.__dr={x:e.clientX, y:e.clientY, dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height, mv:0}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointermove',function(e){ if(!dr) return; if(!dr.mv){ if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return;   /* a tap is not a move */ dr.mv=1; if(el.parentElement!==document.body){ var q=el.getBoundingClientRect(); at(el,q.left,mid?q.top+q.height/2:q.top); try{ el.setPointerCapture(e.pointerId); }catch(_){} } } var r=el.getBoundingClientRect(), x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-dr.h,e.clientY-dr.dy));
     at(el,x,(mid?y+dr.h/2:y)); e.preventDefault(); e.stopPropagation(); });
-  function end(e){ if(!dr) return; dr=null; var o=cbo(el); try{ localStorage.setItem(key,JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} if(e) e.stopPropagation(); }
+  function end(e){ if(!dr) return; var mv=dr.mv; dr=el.__dr=null; var o=cbo(el); if(mv) try{ localStorage.setItem(key,JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} el.style.animation=''; if(e) e.stopPropagation(); }
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   el.addEventListener('click',function(e){ e.stopPropagation(); });
   el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; el.style.bottom=css0.bottom; if(id==='ctBox'&&window.__ctAgain) window.__ctAgain(); });
-  addEventListener('resize',function(){ var v=LSg(key); if(v) put(el,v,mid); }); }
- __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el) mk(el); } },500);
+  addEventListener('resize',function(){ hold(id); }); }
+ __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el){ mk(el); hold(id); } } },500);
 })();
 }catch(e){ console.error("[js/derby-tools.js #122]",e); }
 /* ==== v518 script 123: volslash 2026-12-10 ==== */
@@ -510,8 +519,7 @@ try{
 /* ==== v518 script 129: ctnomid 2026-12-10 ==== */
 try{
 /* ctnomid 2026-12-10 */ (function(){
- function mid(v){ return v && v[0] > 0.25 && v[0] < 0.65 && v[1] > 0.15 && v[1] < 0.8; }
- ['sbXY_ctBox','sbXY_wuTag'].forEach(function(k){ try{ if(mid(JSON.parse(localStorage.getItem(k)||'null'))) localStorage.removeItem(k); }catch(e){} });
+ /* keepspot 2026-12-26 (DW): a ms or warm-up box dragged to the middle of the screen used to be forgotten every time the game opened. Now it stays; __noMidPop still hides it while the ball is in the air */
  /* ctstay 2026-12-23 (DW): the ms box is no longer taken down for every pitch; only a box dragged into the middle steps aside while the ball is in the air (__noMidPop) */
 })();
 }catch(e){ console.error("[js/derby-tools.js #129]",e); }
@@ -991,9 +999,10 @@ try{ (function(){
   setInterval(function(){ try{ ['ctBox','wuTag'].forEach(function(id){ var el=document.getElementById(id); if(!el || (id==='ctBox' && performance.now()-(window.__ctT||0)>1500)) return;   /* ctstay 2026-12-23: the ms box stays up now, so a menu or a pop-up over it later is not a lost box */
       if(!shown(el) || inView(el)) return;
       if(id==='ctBox' && document.documentElement.classList.contains('phField')) return;   /* boxfight 2026-12-23: on phones phone-ui.js places it while the field shows */
-      try{ localStorage.removeItem('sbXY_'+id); }catch(e){}
+      if(id==='wuTag' && document.querySelector('#field3d.show')) return;   /* keepspot 12-26: the field screen over it is not a lost box */
+      if(window.__boxSaved&&window.__boxSaved(id)){ window.__boxHold(id); return; }   /* keepspot 12-26: never forget a spot the player picked */
       var home=el.__home||document.getElementById('stage'); if(home && el.parentElement!==home) home.appendChild(el);
-      ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); el.style.zIndex='9050';
+      ['position','left','top','right','bottom'].forEach(function(p){ el.style[p]=''; }); if(id==='wuTag'&&el.__css0){ var c0=el.__css0; el.style.position=c0.pos; el.style.left=c0.left; el.style.top=c0.top; }   /* without these it dropped off the bottom of the picture */ el.style.zIndex='9050';
       if(id==='ctBox' && !inView(el)){ el.style.right='auto'; el.style.left='24px'; el.style.top='auto'; el.style.bottom='250px'; } }); }catch(e){} },400);
 })(); }catch(e){ console.error('[boxvis]',e); }
 
@@ -1028,7 +1037,7 @@ try{ (function(){
 try{
 /* hudmin 2026-12-22 (DW): click the "HOME RUN DERBY" title to shrink the box to its title and points, click again to open it. Remembered per browser (sbHudMin). Dragging works as before. */
 (function(){ var K='sbHudMin', on=false, dn=null; try{ on=localStorage.getItem(K)==='1'; }catch(e){}
-  var st=document.createElement('style'); st.textContent='#derbyHud>h3{cursor:pointer}#derbyHud>h3::after{content:" \\25BE";font-size:.8em}#derbyHud:hover>h3{color:#ff7a85}#derbyHud.min>h3::after{content:" \\25B8"}#derbyHud.min{width:auto!important;min-width:170px}#derbyHud.min>*:not(h3):not(.dbPts){display:none!important}#derbyHud.min>.dbPts{margin:0}'; document.head.appendChild(st);
+  var st=document.createElement('style'); st.textContent='#derbyHud>h3{cursor:pointer}#derbyHud>h3::after{content:" \\25BE";font-size:.8em}#derbyHud:hover>h3{color:#ff7a85}#derbyHud.min>h3::after{content:" \\25B8"}#derbyHud.min{width:max-content!important;min-width:170px}#derbyHud.min>*:not(h3):not(.dbPts){display:none!important}#derbyHud.min>.dbPts{margin:0}'; document.head.appendChild(st);
   function set(){ var h=document.getElementById('derbyHud'); if(!h) return; if(h.classList.contains('min')!==on) h.classList.toggle('min',on); var t=h.querySelector('h3'), v=on?'Click to open the box. Drag to move it.':'Click to shrink the box. Drag to move it.'; if(t&&t.title!==v) t.title=v; }
   addEventListener('pointerdown',function(e){ var t=e.target.closest&&e.target.closest('#derbyHud>h3'); dn=t&&!e.button?{x:e.clientX,y:e.clientY}:null; },true);
   addEventListener('pointerup',function(e){ if(!dn) return; var m=Math.hypot(e.clientX-dn.x,e.clientY-dn.y); dn=null; if(m>5) return; on=!on; try{ localStorage.setItem(K,on?'1':'0'); }catch(_){} set(); setTimeout(function(){ try{ window.__dbPlace(document.getElementById('derbyHud')); }catch(_){} },0); },true);
