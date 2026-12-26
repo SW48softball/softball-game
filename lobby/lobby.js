@@ -13,6 +13,7 @@ import { OPTS } from './options.js?v=523';
 import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
+import { secInit, secSync, secSpot } from './sections.js?v=1';
 import { BATS, HR_RANK } from './bats.js?v=28';
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
@@ -807,7 +808,7 @@ function drawEvent0() {
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
     roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  { const rh = '<b style="color:var(--gold)">Event settings:</b>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
+  { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span></div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -829,8 +830,8 @@ function drawEvent0() {
     const idle = rows.filter(x => !x.head && !x.alive && st.cp && !st.mac && outP[x.u] == null && inBr(st.cp, x.u));
     rows = rows.filter(x => x.head || x.alive).concat(idle.length ? [{ head: 'Still in, not hitting right now' }] : [], idle.map(x => ({ ...x, idle: true }))); }
   let rank = 0;
-  { const sof = isPureCfg(cfg) ? null : sofEv(cur.data, ev), t = r < 0 ? 'Hitters' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
-    const h = esc(t) + (sof ? ' <span title="Strength of Field: the average rating of the hitters in this event" style="font-size:15px;color:var(--gold);cursor:help">SOF ' + sof + '</span>' : ''); if ($('boardTitle').innerHTML !== h) $('boardTitle').innerHTML = h; }
+  { const sof = isPureCfg(cfg) ? null : sofEv(cur.data, ev), t = r < 0 ? 'Players' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
+    const nB = r < 0 || ev.status === 'done' ? Object.keys(players).length : alive.length, h = esc(t) + (nB ? ' (' + nB + ')' : '') + (sof ? ' <span title="Strength of Field: the average rating of the hitters in this event" style="font-size:15px;color:var(--gold);cursor:help">SOF ' + sof + '</span>' : ''); if ($('boardTitle').innerHTML !== h) $('boardTitle').innerHTML = h; }
   const cpMode = st.fmt === 'compass' && !st.mac, wOK = canWatch() && st.status === 'hitting' && ev.status === 'running';   /* hostwatch */
   const pitchesNow = st.tb ? tbN(st) : turnOf(cfg.setup) ? (turnOf(cfg.setup).t ? '⏱' : 'outs') : (cfg.pitches || 10);
   const bCut = !cpMode && !st.mac && r >= 0 && ev.status !== 'done' ? (() => { const pl = st.plan || []; return r < pl.length - 1 ? (pl[r + 1] | 0) : 0; })() : 0, bAlive = rows.filter(x => x.alive && !x.head).length;   /* DW 2026-12-16: cut line */
@@ -846,13 +847,14 @@ function drawEvent0() {
   { let fs = $('finStand'); if (!fs) { fs = document.createElement('div'); fs.id = 'finStand'; $('boardT').before(fs); }
     const h = ev.status === 'done' && r >= 0 && (st.champ || st.status === 'done') ? standHtml(d, st, players, assign, true) : '';
     if (fs.__h !== h) { fs.__h = h; fs.innerHTML = h; } $('boardT').style.display = h ? 'none' : '';
-    if (h) { const t = $('boardTitle').firstChild; if (t && t.nodeType === 3) t.nodeValue = 'Final standings' + ($('boardTitle').children.length ? ' ' : ''); } }
+    if (h) { const t = $('boardTitle').firstChild; if (t && t.nodeType === 3) t.nodeValue = 'Final standings (' + Object.keys(players).length + ')' + ($('boardTitle').children.length ? ' ' : ''); } }
   { let k = $('ctKey'); if (!k) { k = document.createElement('div'); k.id = 'ctKey'; k.className = 'muted'; k.style.cssText = 'font-size:13px;margin-top:4px'; $('boardT').after(k); }
     const h = ctKey(ev.status !== 'done' && r >= 0 && rows.some(x => x.alive && bonOf(x))); if (k.__h !== h) { k.__h = h; k.innerHTML = h; }
     let os = $('outStand'); if (!os) { os = document.createElement('div'); os.id = 'outStand'; os.style.marginTop = '16px'; k.after(os); }   /* outstand */
-    const n = outP ? Object.keys(outP).length : 0, oh = n ? '<h3 class="cond" style="font-size:21px;margin:0 0 6px" title="Everyone who is out, with the place he finished. Points and home runs are his totals from every round.">Final standings (' + n + (st.mac ? ' players' : ' out so far') + ')</h3>' + standHtml(d, st, players, assign, true, outP) : '';
+    const n = outP ? Object.keys(outP).length : 0, oh = n ? '<h3 class="cond secH" style="font-size:21px;margin:0 0 6px" title="Everyone who is out, with the place he finished. Points and home runs are his totals from every round.">Final standings (' + n + (st.mac ? ' players' : ' out so far') + ')</h3>' + standHtml(d, st, players, assign, true, outP) : '';
     if (os.__h !== oh) { os.__h = oh; os.innerHTML = oh; } }   /* ctstar */
   drawBracket(d, st, players, assign, cfg);
+  secSync({ phase: ev.status === 'done' || ev.status === 'closed' ? 2 : r < 0 ? 0 : 1, bracket: !$('bracket').childNodes.length ? '' : isBr(cfg.fmt) || st.fmt === 'compass' ? 'Bracket' : 'Rounds' });   /* evsec */
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
@@ -1554,7 +1556,7 @@ $('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur
 $('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
 let chatSeen = 0;
 function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
-  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
+  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (cur) secSync({ eid: cur.eid, since: openedAt + srvOff, chat: c.map(m => ({ at: m.at, me: m.u === me.uid })) }); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
 const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbSet', 'sbDbDist', 'sbPureEv', 'sbNewSw'];
@@ -2137,6 +2139,7 @@ function drawVoice() {
   $('vMute').textContent = $('sMute').textContent = V.muted ? 'Unmute' : 'Mute';
   const html = Object.entries(mem).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !inV ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
     return '<span class="' + (V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + cuN(u, m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join('');
+  secSync({ voice: Object.keys(mem).length, voiceOn: !!inV });
   $('vList').innerHTML = html || '<span class="muted" style="background:none">Nobody is on voice yet.</span>';
   show('sideVoice', inV); $('sVList').innerHTML = html;
 }
@@ -2487,6 +2490,7 @@ function roundRows(d, st, r) {
 }
 /* this round's part of the rating change, for a round's results table */
 const eloRd = (d, st, i, e) => { const L = eloLive(d, st), b = L && L.by[i], u = own(e); return !b || e === MACU ? '' : '<td class="n rtC" title="Rating change from this round">' + (b[u] != null && L.show.has(u) ? eloPM(b[u]) : '') + '</td>'; };
+secInit(() => { bkLines(); chatStick($('chat')); });   /* evsec: the bracket's lines can only be measured while it is showing */
 /* DW 2026-12-25 (WW: "he pulls the slider for the tournament bracket to the right and it auto pulls the slider back to the left"): every live score
    rebuilt the whole bracket, so its slider started over at the left (and a drag was cut off). Now only the parts that changed are changed; the sliders stay put. */
 function bkKeep(box, html) {
@@ -2503,7 +2507,7 @@ function bkKeep(box, html) {
   sync(box, t.content);
 }
 function drawBracket(d, st, players, assign, cfg) {
-  let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; box.style.marginTop = '16px'; ($('outStand') || $('board').closest('table')).after(box); }
+  let box = $('bracket'); if (!box) { box = document.createElement('div'); box.id = 'bracket'; ($('outStand') || $('board').closest('table')).after(box); if ($('brkH')) box.before($('brkH')); }
   const plan = st.plan || [], r = st.round ?? -1;
   if (isBr(cfg.fmt) || st.fmt === 'compass') { bkKeep(box, compassHtml(d, st, players, assign, cfg)); requestAnimationFrame(bkLines); return; }
   if (r < 0) { const n = Object.keys(players).length; const p = (cur && cur.ev && cur.ev.hourly && cfg.fmt === 'rounds' && !cfg.cutPct) ? [n, ...hrHalves(n)].filter((k, i, a) => i === 0 || k < a[i - 1]) : planFor(cfg, n);   /* DW 12-20: hourly rounds halve to a final 4 at the start, not the saved cuts */
@@ -2666,15 +2670,15 @@ function standHtml(d, st, players, assign, noHead, only) { try { const fin = onl
         us.map(u => { const t = tot[u] || {}; return '<tr' + (own(u) === me.uid ? ' class="me"' : '') + (fin[u] === 1 ? ' style="color:var(--gold);font-weight:700"' : '') + '><td>' + (cnt[fin[u]] > 1 ? 'T-' : '') + CP.ordinal(fin[u]) + '</td><td><span class="cu" data-gu="' + esc(u) + '" data-u="' + esc(own(u)) + '" data-n="' + esc((players[u] || {}).name || '') + '">' + bdg(own(u)) + esc((players[u] || {}).name || '?') + '</span>' + (L ? '<div class="rtP">' + eloCell(L, u) + '</div>' : '') + '</td><td>' + pl(assign[u]) + '</td><td class="n">' + (DST ? Math.round(t.pts || 0).toLocaleString('en-US') : t.pts | 0) + '</td><td class="n">' + (t.hr | 0) + ctS(t) + '</td>' + (anyMb ? '<td class="n">' + (t.mb ? '<b class="mbD">' + '$'.repeat(Math.min(3, t.mb)) + '</b>' : '') + '</td>' : '') + '<td class="n">' + (t.long ? t.long + ' ft' : '') + '</td>' + (L ? '<td class="n rtC">' + eloCell(L, u) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' + (us.some(u => bonOf(tot[u])) ? '<div class="muted" style="font-size:13px;margin:-8px 0 14px">' + ctKey(true) + '</div>' : ''); } catch (e) { return ''; } }
 function compassHtml(d, st, players, assign, cfg) {
   const r = st.round ?? -1;
-  if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div><h3 class="cond" style="font-size:19px;margin:10px 0 6px">Bracket</h3>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
+  if (r < 0 && st.preCp && preCpOk(d)) return '<div class="muted" style="font-size:14px;margin-bottom:6px">This is the bracket. Round 1 starts when the host clicks Start.' + (cfg.mac ? ' The champion then hits off against Mike Macenko.' : '') + '</div>' + bracketView(CP.cpReady(st.preCp) && st.preCp, players, assign, 0, false);
   if (r < 0 || !st.cp) { const n = Object.keys(players).length; if (n < 2) return '';
     const k = isBr(cfg.fmt) ? cfg.fmt : 'compass', cp = CP.cpBuild(Object.keys(players), k), games = cp.m.filter(m => m.g).length;
     return '<div class="muted" style="font-size:14px">' + (CP.KINDS[k] || 'Bracket') + ' if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games' + (k === 'double' ? ' (one more if the championship needs a deciding game)' : '') + '.' + (k === 'compass' ? ' Every hitter plays until his place is decided.' : '') + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
   const cp = st.cp, plan = st.plan || [];   /* the final standings are above, in #finStand */
-  const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="padding:3px 9px;border-radius:6px;margin-right:4px;' + (i === r && st.status !== 'done' ? 'background:#c8102e;color:#fff' : i < r || st.status === 'done' && i === r ? 'background:#1f3d8a' : 'border:1px solid #2f4a85') + '">' + roundName(plan, i) + '</span>').join('→ ');
+  const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:6px;' + (i === r && st.status !== 'done' ? 'background:#c8102e;color:#fff' : i < r || st.status === 'done' && i === r ? 'background:#1f3d8a' : 'border:1px solid #2f4a85') + '">' + roundName(plan, i) + '</span>').join('→ ');
   let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
   const lastDone = st.mac ? (cp.waves || []).length - 1 : (st.status === 'done' ? r : r - 1);
-  html += '<h3 class="cond" style="font-size:19px;margin:14px 0 6px">Bracket</h3>' + bracketView(cp, players, assign, st.mac ? -1 : r, st.status === 'hitting');   /* DW 2026-12-17: live scores, then the bracket, then the earlier rounds */
+  html += bracketView(cp, players, assign, st.mac ? -1 : r, st.status === 'hitting');   /* DW 2026-12-17: live scores, then the bracket, then the earlier rounds */
   let past = '';
   for (let i = lastDone; i >= 0; i--) {
     const ms = ((cp.waves || [])[i] || []).map(id => cp.m[id]).filter(m => m && m.w != null && m.g);
@@ -4084,7 +4088,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 563, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 564, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4394,7 +4398,7 @@ function brCap(txt, stop) { let c = $('brCap'); if (!txt) { if (c) c.remove(); r
   c.innerHTML = '<div style="flex:1"><b>Brodie:</b> ' + esc(txt) + '</div><button type="button" id="brSkip">Skip tour ✕</button>'; $('brSkip').onclick = stop; }
 async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = { stop: false }; BRL.q = []; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { }
   const stop = () => { T.stop = true; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { } };
-  try { for (const [key, sel] of steps) { if (T.stop || (playing && !playing.practice)) break; const el = sel ? document.querySelector(sel) : null; if (sel && (!el || !el.offsetParent)) continue;
+  try { for (const [key, sel] of steps) { if (T.stop || (playing && !playing.practice)) break; const el = sel ? secSpot(document.querySelector(sel)) : null; if (sel && (!el || !el.offsetParent)) continue;
       document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); if (el) { el.classList.add('brGlow'); try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
       brCap(BR_TXT[key], stop); await brPlay(key); if (!brVolOf()) await new Promise(r => setTimeout(r, 1500 + BR_TXT[key].length * 55)); }
   } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
