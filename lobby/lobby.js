@@ -4052,7 +4052,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 561, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 562, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4069,7 +4069,29 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 24)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 25)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New field:</b> <b>Columbus</b>, day and night (303-330-352-352-298), in real 3D with the city skyline behind left field and a tall fence in left. It starts with the Pro-M ball, and you can also pick the Hard Core or Classic-M. Hover a picture to see it big.</div>' +
+    '<div class="wnF">' + [["ber", "Columbus Day (LF-303, LC-330, CF-352, RC-352, RF-298)"], ["ber2", "Columbus Night (LF-303, LC-330, CF-352, RC-352, RF-298)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>38 new hitters,</b> all with their own real swings:<br><b>BeHappy</b> (new team): Matthew Brady, Kade Christensen, Drew Hall, Jagger Harjo, Danny Higa, Kyle Johnson, Blake Lively, Daontre Porter, Richard Rollice, Joel Sanchez and Zack Smith.<br><b>Dirty Vegas</b> (new team): Nick Canfield, Ryan Shawn Huseman, Danny Larson, Billy Maggard, Brandon Traylor and Spenser Washington.<br><b>Bay Area</b> (new team): Brady Bate, John Franklin, Adam Harrington, Brent McClure and Brandon Newton. Drew "Hendo" Henderson is on this team now too.<br><b>Primetime:</b> Ira Brown, Roderick Armour, Bryan Dunson and Mike Williams.<br><b>Anarchy:</b> Nicholas Follo, Trevor MacDonald, Kevin Miller and Sean Ulmer.<br><b>WestPoint:</b> Brock Frentzel, Shawn Jones, Ryan McClanahan and Logan Rogers.<br><b>Envy AA:</b> John Schlabach and David Schwartz.<br><b>I-57 Roofing:</b> Marcus Yoder and David Johnson, who swings a white or a black Anarchy Grinch bat.</li>' +
+    '<li><b>New swing and bats:</b> Billy "Wild Bill" Pearson has a new swing, Brandon Newton has his own Anarchy Vibranium and Robbie Scott has his Suncoast Resurgence Megaload.</li>' +
+    '<li><b>Austyn Dawe pitches again,</b> with his whole throw. Pitchers are now drawn at their real heights.</li>' +
+    '<li><b>Host left?</b> If the host leaves before the start and 4 or more players are in, everyone sees a 60-second countdown and the derby starts without them. (Not for hourly derbies or the 9 PM Official.)</li>' +
+    '<li><b>10 Outs:</b> your turn ends as soon as you have won or are sure to move on.</li>' +
+    '<li><b>Time to pick:</b> in events where everyone picks their own hitter, late joiners now get at least 15 seconds to pick before round 1, and Brodie reminds you.</li>' +
+    '<li><b>Random hitters:</b> Brodie tells you who you got, and your hitter\'s name stays at the top of the event page until round 1. The host can only press <b>Pick random hitters</b> once, so no re-rolls.</li>' +
+    '<li><b>Leagues:</b> the Leagues button now lists every league, with how many people are in it and whether sign-ups are open. If you own a league, you choose whether it is open or locked.</li>' +
+    '<li><b>Fair or foul:</b> a ball that goes over the fence inside the foul pole, or hits the pole, is now always fair, even if it hooks after that.</li>' +
+    '<li><b>Swing Juno!</b> Hit a homer of 450 feet or more with a Juno bat and a fan in the crowd shouts it out.</li>' +
+    '<li><b>Brodie</b> now tells you when you made the next round or won your matchup, as soon as it is decided. His key reminder says 7, 8 and 9.</li>' +
+    '<li><b>Champion fireworks:</b> everyone watching the event sees them now, not just the players.</li>' +
+    '<li><b>Tips on phones and iPads:</b> open the game\'s <b>Menu</b> for a tips page that starts with how to hit.</li>' +
+    '<li><b>Christmas look:</b> lights and snow in the lobby through New Year\'s Day, and a giant Santa hat at Champ Stadium. The batter\'s eye there also has new Juno Athletics banners.</li>' +
+    '<li><b>Back to Lobby:</b> two more buttons on the event page, so you don\'t have to scroll back up.</li>' +
+    '<li><b>Signing up is easier:</b> no pop-ups over the form, a Show button for your password and clearer messages if something goes wrong.</li>' +
+    '<li><b>Fixes:</b> a round no longer moves on while people are still hitting, the Close button on pop-ups stays below the clock on iPhones, the timing (ms) box keeps its size when you drag it, the white marks on the Auburn infield are gone, and new hitters\' batting pictures show in the hitter lists.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 24</h2>' +
     '<div><b>New field:</b> the <b>Metrodome</b> (343-385-408-367-327) in real 3D, with a 23-foot wall in right and the roof closed, so no wind. The roof, speakers, curtain and banners all stop the ball. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["met", "Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -4160,33 +4182,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Making events:</b> settings stay editable until the hitters are picked, and league creators can rename their league and edit its event before it starts.</li>' +
     '<li><b>Player cards:</b> the newest cards play first in the lobby.</li>' +
     '<li><b>Mason Farmer</b> now wears batting gloves.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 21</h2>' +
-    '<div><b>New fields:</b> <b>Las Vegas</b>, day and night (274-303-308-297-256, with a 25-foot green wall in left and a tall net all the way around), and the <b>Polo Grounds</b> in 3D (279-450-483-449-258: short down the lines, a mile to center). Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["lv", "Las Vegas Day (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["lv2", "Las Vegas Night (LF-274, LC-303, CF-308, RC-297, RF-256)"], ["polo", "Polo Grounds (LF-279, LC-450, CF-483, RC-449, RF-258)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>New hitter:</b> Marcus "Big Chef" Celestine #33 (Creator Team) with his own swing and his Chef Special bat.</li>' +
-    '<li><b>New swings:</b> John Radich with his Axe bat, and Mason Farmer with his red Juno MR-3.</li>' +
-    '<li><b>Real game bats</b> for Drew "Hendo" Henderson (Juno MR-2) and Billy "Wild Bill" Pearson (Anarchy Wet-N-Wild), and Ryan Harvey\'s bat got a touch-up.</li>' +
-    '<li><b>Phones:</b> pick your swing buttons in <b>Menu &gt; Graphics &gt; Swing keys</b>: Pad, Side buttons (two thumbs) or Pick + Swing. The wind and ball line moved down above Points and Pause, out of the way of fly balls.</li>' +
-    '<li><b>Phone fixes:</b> less lag, and swings that didn\'t register when the phone fell behind now count. No more grass patches in the Sandy Springs dirt.</li>' +
-    '<li><b>Game controllers:</b> move through the menus with the stick or D-pad (A picks, B goes back). Derby buttons: <b>X</b> left field, <b>Y</b> middle, <b>B</b> right field.</li>' +
-    '<li><b>Sound &amp; view</b> button at the top of the lobby: set the music, crowd and announcer volume (phones too), the ball trail and the camera. The <b>Crowd</b> button next to it turns the crowd noise on or off.</li>' +
-    '<li><b>Brodie</b> calls the real distance on homers over 490 feet, says "Final pitch!" when a last-ball homer keeps you hitting, raps the end of the Daily Challenge welcome, and gets to finish your points before you go back to the event.</li>' +
-    '<li><b>Timed derbies</b> (thanks DNGRZ!): Brodie calls 20 seconds, then 10 seconds, then counts down from 5.</li>' +
-    '<li><b>10 Outs</b> derbies show how many outs you have left instead of pitches.</li>' +
-    '<li><b>Same pitches for everyone</b> now really gives every player in the event the same pitches, each in a different order.</li>' +
-    '<li><b>Target Smash (Kids):</b> the standing targets are taller, so they are easier to hit.</li>' +
-    '<li><b>Watching and chat:</b> the watch box fits small screens, stops flashing and closes with Esc or a click outside it. Chats stay at the newest message unless you scroll up, and a finished bracket game lists the winner first.</li>' +
-    '<li><b>Our website is live:</b> <a href="https://dwslowpitch.com/" style="color:var(--gold)" target="_blank" rel="noopener">dwslowpitch.com</a> has the leaders, the Daily Challenge board, the Championship qualifiers and how to play.</li>' +
-    '<li><b>Softball World:</b> the scoreboard now stands up on its poles behind the fence.</li>' +
-    '<li><b>Real game bat</b> for Marc Wik (his Victus Nox).</li>' +
-    '<li><b>Hourly derbies</b> get a different setup at each hour every night, so the same hour isn\'t always the same field.</li>' +
-    '<li><b>Host:</b> an event shows a host only if that player made it or a moderator took over. Otherwise it says <b>Host: Automatic</b>.</li>' +
-    '<li><b>New hitter:</b> Billy "Wild Bill" Pearson #52 (Creator Team) with his own swing.</li>' +
-    '<li><b>Trees come alive:</b> hit a tree and sometimes birds fly out squawking (about 1 in 10) or a squirrel drops out (about 1 in 20).</li>' +
-    '<li><b>Daily Challenge:</b> if a reload or update cut off your shot before the first pitch, you can start it again.</li>' +
-    '<li><b>Leaders</b> (thanks DNGRZ!): <b>Average distance</b> now takes 100 or more home runs, and unofficial <b>Win %</b> takes 20 or more events (Official stays at 5 for now).</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
