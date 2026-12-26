@@ -101,7 +101,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Daontre Porter",
 "Richard Rollice",
 "Joel Sanchez",
-"Zack Smith"
+"Zack Smith",
+"CJ Shepherd",
+"Justin Lutheran"
 ]
 ],
 [
@@ -116,7 +118,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Daniel Kirkwood",
 "Carlin Yoder",
 "John Schlabach",
-"David Schwartz"
+"David Schwartz",
+"Argen Dodds",
+"Matt Mosel",
+"Shane Stratton"
 ]
 ],
 [
@@ -133,7 +138,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mitch Carriger",
 "Jordan Spaulding",
 "Marcus Yoder",
-"David Johnson"
+"David Johnson",
+"Blake Haag",
+"Cody Roton",
+"Billy Wright"
 ]
 ],
 [
@@ -150,7 +158,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Brock Frentzel",
 "Shawn Jones",
 "Ryan McClanahan",
-"Logan Rogers"
+"Logan Rogers",
+"Gavin Lambright",
+"Daryl Yoder"
 ]
 ],
 [
@@ -167,7 +177,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Casey Scoggins",
 "Cody Herring",
 "Jake Inness",
-"Justin Ogletree"
+"Justin Ogletree",
+"Matthew Chromy"
 ]
 ],
 [
@@ -184,7 +195,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nicholas Follo",
 "Trevor MacDonald",
 "Kevin Miller",
-"Sean Ulmer"
+"Sean Ulmer",
+"Lonnie Cheatwood",
+"Sage Delaunay",
+"Joe Dowlen",
+"Steven Smith",
+"Mike Snyder"
 ]
 ],
 [
@@ -195,7 +211,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Adam Harrington",
 "Drew Henderson",
 "Brent McClure",
-"Brandon Newton"
+"Brandon Newton",
+"Randal Adams",
+"Dante Broome",
+"Billy Malovrh"
 ]
 ],
 [
@@ -206,7 +225,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Danny Larson",
 "Billy Maggard",
 "Brandon Traylor",
-"Spenser Washington"
+"Spenser Washington",
+"Charlie Cano",
+"Zachary Goleniak",
+"Donald Hollingsworth",
+"Steven Paramore",
+"Travis Tucker"
 ]
 ],
 [
@@ -219,7 +243,11 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Tyler Lindsay",
 "William Marable",
 "Anthony Ottrando",
-"Jacob Zachmann"
+"Jacob Zachmann",
+"Jesse Francis",
+"Josh Moore",
+"Wendell Rieves",
+"Cabot Van Til"
 ]
 ],
 [
@@ -231,7 +259,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mike Williams",
 "Bryan Dunson",
 "Roderick Armour",
-"Ira Brown"
+"Ira Brown",
+"Donta Frazier",
+"Detorren Means"
 ]
 ],
 [
