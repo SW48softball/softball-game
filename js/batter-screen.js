@@ -1046,7 +1046,7 @@ setTimeout(()=>{ try{ const on=$('rrOn'), box=$('rrBox'); if(!on) return; on.che
   box.addEventListener('change',e=>{ const t=e.target; if(t.dataset.i==null) return; const v=Math.max(1,Math.min(t.dataset.k==='0'?99:7,Math.round(+t.value)||1)); t.value=v; RUNRULE.r[+t.dataset.i][+t.dataset.k]=v; save(); });
   for(const ev of ['keydown','keyup','keypress']) box.addEventListener(ev,e=>e.stopPropagation()); }catch(e){} },0);   /* DW: you can type in what you want */
 function swingKey(type){
-  if(batterMode==='swing') return;
+  if(batterMode==='swing' && !(ball && !ball.done && !S.swung)) return;   /* nearmiss 2026-12-26: a tap just before the pitch was thrown kept him swinging for almost 2 s, and the real swing at this pitch was then dropped without a word. One swing a pitch still holds (S.swung) */
   if(window.__derbyOn && (!type || type==='line' || type==='keep' || type==='pull' || type==='hole')){   /* DW 12-17, 12-21: none of these in the HR derby */
     const cpu=!!(window.__cpuSw || window.__RPsk);
     if(cpu) type='power'; }   /* the computer hitter uses Middle power; players' keys and buttons stop at derbyGone() */
