@@ -401,6 +401,41 @@ function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0)
     $('evOnList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + bdg(u) + esc(p.name) + (u === me.uid ? ' (you)' : '') + evTag(u) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join(''); } catch (e) { }
 }
 const evTip = { eid: null, cache: {} };
+/* evrules 2026-12-26 (KeithMurrayLA: "make the rules for the derby viewable before having to join"): every event that isn't finished has a Rules button (phones have no hover box).
+   It only reads the event: nobody joins until he presses the Join button at the bottom. */
+const evCanJoin = e => e.status === 'open' && !e.drafting && !e.picked && !e.full;
+const evBtnTxt = e => e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : evCanJoin(e) ? 'Join' : 'View';
+const rulesBtn = attr => '<button class="evRulesB" ' + attr + ' title="See the rules. This does not join the event.">📋 Rules</button>';
+const LOSE = { compass: 'You keep hitting: losers drop to the place brackets', single: 'One loss and you are out', double: 'Two losses and you are out. The first loss drops you to the losers bracket', drop: 'Your first game decides it: win and you stay in the Championship bracket, lose and you drop to the Consolation bracket. Lose after that and you are out', rr: 'You keep hitting: everyone plays everyone once', mvy: 'One game, winner takes it' };
+function evGlance(cfg, e, nP) { const su = cfg.setup || {}, br = isBr(cfg.fmt), room = maxUsers(cfg), kind = su.dist ? '10 Pitch Total Distance' : br ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') : 'Round by Round Knockout';
+  const T = turnOf(su), turn = su.dist ? '10 pitches' : !T ? (cfg.pitches || 12) + ' pitches' : T.t ? Math.round(T.t / 60) + '-minute clock' : T.o + ' outs (any swing that isn\'t a homer is an out)';
+  return [['Type', kind], ['Each turn', turn], ['If you lose', su.dist ? 'One round, so there is nothing to lose: the most total feet wins' : br ? LOSE[cfg.fmt] || LOSE.compass : 'The top scores move on each round, everyone else is out'],
+    nP == null ? null : ['Players', nP + (e.status === 'running' ? ' playing' : ' in so far' + (room < 256 ? ', room for ' + room : ''))],
+    ['Your hitter', isPureCfg(cfg) ? 'Your own hitter' : { draft: 'Players take turns picking', any: 'You pick anyone on the list' }[cfg.hitPick] || 'Random, from the list below'], (cfg.per | 0) > 1 ? ['Hitters each', String(cfg.per | 0)] : null].filter(Boolean)
+    .map(([a, b]) => '<div class="rgL"><span>' + a + '</span><b>' + esc(b) + '</b></div>').join(''); }
+/* pre = { cfg, e, join }: an hourly derby nobody has joined yet, so it isn't in the database; join = null before its sign-ups open */
+async function evRulesOpen(eid, pre) {
+  evTipHide(); let m = $('mEvRules'); if (!m) { m = document.createElement('div'); m.id = 'mEvRules'; m.className = 'modal hide';
+    m.innerHTML = '<div class="card" style="width:min(560px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 id="evRulesT" style="flex:1;margin:0;min-width:0;overflow-wrap:anywhere"></h2><button id="evRulesX" title="Close">✕ Close</button></div><div id="evRulesB"></div><div id="evRulesF"></div></div>'; document.body.appendChild(m);
+    m.addEventListener('click', x => { if (x.target === m) show('mEvRules', false); }); $('evRulesX').onclick = () => show('mEvRules', false); }
+  const e = pre ? pre.e : lobbyEvents[eid]; if (!e) return; const tok = evRulesOpen.tok = {};
+  $('evRulesT').textContent = (e.hasPw ? '🔒 ' : '') + (e.name || 'Event'); $('evRulesB').innerHTML = '<div class="muted">Loading…</div>'; $('evRulesF').innerHTML = '';
+  show('mEvRules'); m.querySelector('.card').scrollTop = 0;
+  let cfg = pre && pre.cfg, nP = pre ? 0 : null, no = '', inIt = false;
+  if (!pre) try { const g = p => get(ref(db, 'eventData/' + eid + '/' + p)).then(x => x.val()), [c, ps] = await Promise.all([g('config'), g('players')]); nP = Object.keys(ps || {}).length; inIt = !!(ps || {})[me.uid];
+    if (c && c.setup) { cfg = evTip.cache[eid] = c; } else no = 'The rules are not saved yet. Close this and try again in a moment.';
+  } catch (x) { no = /permission/i.test((x && (x.code || x.message)) || '') ? 'This event has a password, so you can see its rules only after you type the password.' : 'The rules could not be loaded. Close this and try again.'; }
+  if (evRulesOpen.tok !== tok) return;
+  const pk = cfg && (cfg.setup || {}).park; let all = ''; if (!no) try { all = rulesHtml(cfg, e, null); } catch (x) { console.warn('evrules', x); }   /* a setting an old event saved that this lobby can't read: the summary still shows */
+  $('evRulesB').innerHTML = no ? '<div style="margin:6px 0">' + esc(no) + '</div>' : '<div class="rgBox">' + evGlance(cfg, e, nP) + '</div>' + (all ? '<h3 class="cond" style="font-size:19px;margin:14px 0 4px">All the settings</h3><div style="font-size:14px;line-height:1.55">• ' + all.replace(/<br\s*\/?>/g, '<br>• ') + '</div>' : '') +
+    (pk && FIELD_PICS.has(pk) ? '<img src="' + fPic(pk) + '" alt="" style="display:block;width:100%;margin-top:10px;border-radius:6px;border:1px solid var(--line)">' : '');
+  const now = lobbyEvents[eid] || e, go = pre ? pre.join : () => tryJoin(eid); if (!go) return;
+  $('evRulesF').innerHTML = '<div class="muted">You have not joined. Looking at the rules never puts you in.</div><button id="evRulesGo" class="' + (evCanJoin(now) ? 'go' : '') + '">' + (inIt ? 'Go to this derby' : evBtnTxt(now) === 'Join' ? 'Join this derby' : evBtnTxt(now)) + '</button>';
+  if (inIt || now.host === me.uid) $('evRulesF').firstChild.remove();
+  $('evRulesGo').onclick = () => { show('mEvRules', false); go(); };
+}
+{ const c = document.createElement('style'); c.textContent = '.evRulesB{font-size:13px;padding:6px 12px;margin-top:6px}.rgBox{border:2px solid var(--gold);border-radius:10px;padding:4px 12px;margin-top:6px}.rgL{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.35}.rgL:first-child{border-top:0}.rgL span{flex:0 0 88px;color:var(--dim)}.rgL b{flex:1;min-width:0}' +
+  '#evRulesF:not(:empty){position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}#evRulesF .muted{flex:1;font-size:13px}#evRulesF button{margin-left:auto;font-size:17px;padding:10px 18px}'; document.head.appendChild(c); }
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
 const evTipHide = () => { evTip.eid = null; const t = $('evTip'); if (t) t.style.display = 'none'; };
@@ -438,9 +473,9 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = (evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.pure ? '⚡ PERFECT SWING · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : keepHost(e) ? 'Host ' + esc(e.byName) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') + (schedOpen(e) ? whenHtml(e) + ' · ' : '')   /* DW 12-21: a player never shows as having taken over */ +
-    inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div></div>' +
+    inEv(eid) + ' here now' + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div>' + (e.status === 'done' ? '' : rulesBtn('data-rules="' + esc(eid) + '"')) + '</div>' +
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
-    '<span class="evAct"><button class="' + (e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'go' : '') + '" data-eid="' + eid + '">' + (e.status === 'done' ? 'Results' : e.host === me.uid ? 'Open' : e.status === 'open' && !e.drafting && !e.picked && !e.full ? 'Join' : 'View') + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : { open: schedOpen(e) && evNow() < +e.startAt ? 'Scheduled' : 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
+    '<span class="evAct"><button class="' + (evCanJoin(e) ? 'go' : '') + '" data-eid="' + eid + '">' + evBtnTxt(e) + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : { open: schedOpen(e) && evNow() < +e.startAt ? 'Scheduled' : 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
     (e.host === me.uid && e.status === 'open' && !e.hourly && !e.drafting ? '<button data-edit="' + eid + '" title="Change your event before it starts">✏ Edit</button>' : '') +
     ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : nDone ? '' : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')
@@ -448,6 +483,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   try { hrListRow(); } catch (x) { console.warn('hourly row', x); }   /* DW 12-20: the upcoming hourly derby */
   if ($('evDoneTg')) $('evDoneTg').onclick = () => { showDone = !showDone; drawLobby(); };
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
+  $('evList').querySelectorAll('button[data-rules]').forEach(b => b.onclick = () => evRulesOpen(b.dataset.rules));
   $('evList').querySelectorAll('button[data-edit]').forEach(b => b.onclick = () => editFrom(b.dataset.edit));
   /* DW 2026-12-16: hover an event to see what it's all about before joining */
   $('evList').querySelectorAll('.ev').forEach(row => { const b = row.querySelector('button[data-eid]'); if (!b) return; const eid = b.dataset.eid;
@@ -4137,7 +4173,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 583, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 584, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4842,9 +4878,10 @@ function hrListRow() { const el = $('evList'); if (!el || !me) return; const t =
   const c = hrCfg(), openAt = t - (c.open | 0 || 5) * 60e3, ex = lobbyEvents[p.eid];
   if (ex) return;   /* the real event shows in the list */
   let h;
-  if (hrNow() >= openAt) h = '<div class="ev hrRow" style="border-color:#ffd13a"><div class="nm"><b>⏰ ' + esc(p.name) + '</b><div class="sub">Sign-ups open · starts ' + hrClock(t) + ' (in <b data-hrt="' + t + '">' + hrLeft(t) + '</b>) · needs ' + c.minN + ' players<br>' + esc(hrSummary(p.slot)) + '</div></div><span class="evAct"><button class="go" id="hrJoin">Join</button><small>Sign-ups open</small></span></div>';
-  else h = '<div class="ev hrRow muted" style="font-size:13px;padding:6px 10px">⏰ Next hourly derby: <b style="color:var(--gold)">' + esc(p.name) + '</b> at ' + hrClock(t) + '. Sign-ups open ' + (c.open | 0 || 5) + ' minutes before.</div>';
+  if (hrNow() >= openAt) h = '<div class="ev hrRow" style="border-color:#ffd13a"><div class="nm"><b>⏰ ' + esc(p.name) + '</b><div class="sub">Sign-ups open · starts ' + hrClock(t) + ' (in <b data-hrt="' + t + '">' + hrLeft(t) + '</b>) · needs ' + c.minN + ' players<br>' + esc(hrSummary(p.slot)) + '</div>' + rulesBtn('id="hrRules"') + '</div><span class="evAct"><button class="go" id="hrJoin">Join</button><small>Sign-ups open</small></span></div>';
+  else h = '<div class="ev hrRow muted" style="font-size:13px;padding:6px 10px">⏰ Next hourly derby: <b style="color:var(--gold)">' + esc(p.name) + '</b> at ' + hrClock(t) + '. Sign-ups open ' + (c.open | 0 || 5) + ' minutes before. ' + rulesBtn('id="hrRules"') + '</div>';
   el.insertAdjacentHTML('afterbegin', h); el.querySelectorAll(':scope > .muted').forEach(x => { if (/^No events yet/.test(x.textContent)) x.remove(); });
+  if ($('hrRules')) $('hrRules').onclick = () => evRulesOpen(p.eid, lobbyEvents[p.eid] ? null : { cfg: hrCfgOf(p), e: { name: p.name, status: 'open', hourly: true, startAt: p.t }, join: hrNow() >= openAt ? () => hrJoin(p) : null });
   if ($('hrJoin')) $('hrJoin').onclick = () => hrJoin(p); }
 __lbEvery(() => { const p = hrPlanFor(hrNextTop()); if (!p || cur) return; const has = !!document.querySelector('#evList .hrRow'), want = hrNow() >= p.t - (hrCfg().open | 0 || 5) * 60e3 && !lobbyEvents[p.eid], isJoin = !!$('hrJoin');
   if (!has || want !== isJoin) { try { drawLobby(); } catch (e) { } } }, 5000);   /* flip from "next" line to Join at sign-up time */
@@ -4852,10 +4889,13 @@ async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if
   try { if (!lobbyEvents[p.eid] && !(await get(ref(db, 'events/' + p.eid))).exists()) await hrCreate(p); } catch (e) { console.warn('hourly create', e && e.message); }
   if (!(await get(ref(db, 'events/' + p.eid)).catch(() => null))?.exists()) { toast('Could not open the hourly derby (the new database rules may not be published yet).'); if (b) b.disabled = false; return; }
   tryJoin(p.eid); }
-async function hrCreate(p) { const s = p.slot, c = hrCfg(); let setup = JSON.parse(JSON.stringify(s.setup || {})); if (p.t >= NS_T) setup = nsCalm(setup); windRandom(setup);
+/* the settings an hourly derby gets when it is made (also shown by its Rules button before anyone joins) */
+function hrCfgOf(p) { const s = p.slot; let setup = JSON.parse(JSON.stringify(s.setup || {})); if (p.t >= NS_T) setup = nsCalm(setup); windRandom(setup);
   const pct = (s.fmt === 'rounds' && s.cutPct) || null, cuts = !pct && Array.isArray(s.cuts) ? s.cuts : [];   /* DW 12-23: "By percent" hours (planFor works the cuts out at the start) */
+  return { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, cutPct: pct, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true }; }
+async function hrCreate(p) { const c = hrCfg(), conf = hrCfgOf(p);
   await set(ref(db, 'events/' + p.eid), { name: p.name, host: me.uid, by: me.uid, hostName: me.name, hasPw: false, created: serverTimestamp(), status: 'open', kind: 'derby', hourly: true, startAt: p.t, ...(c.off ? { official: true } : {}) });
-  await set(ref(db, 'eventData/' + p.eid + '/config'), { kind: 'derby', hitters: s.hitters || [], per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, cutPct: pct, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true });
+  await set(ref(db, 'eventData/' + p.eid + '/config'), conf);
   await set(ref(db, 'eventData/' + p.eid + '/hb'), serverTimestamp()).catch(() => { }); }
 function hrHalves(n) { if (n <= 4) return [2]; const c = []; let k = Math.ceil(n / 2); while (k > 5) { c.push(k); k = Math.ceil(k / 2); } c.push(4); return c; }   /* DW 12-24: 13 went straight to 4, it has to be 13 -> 7 -> 4. 74 -> 37, 19, 10, 4; 20 -> 10, 4; 11-15 -> 6-8, 4; 5-10 -> 4 (no round just to drop from 5 to 4); 4 or fewer -> 2 */
 /* the host's lobby (from any screen): on the hour start it, or close it when too few joined. Players take over a gone host before the start. */
