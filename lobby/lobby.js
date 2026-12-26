@@ -145,7 +145,8 @@ const watchers = [];
 function watch(r, fn) { watchers.push(onValue(r, fn)); }
 function unwatchAll() { while (watchers.length) watchers.pop()(); }   /* evlight: only these watches stop; off(ref) also stopped the ones that must stay on */
 
-onAuthStateChanged(auth, u => { if (u && (!me || me.uid !== u.uid)) start(u); });
+let acBusy = false;   /* a sign-up is running: a new guest sign-in made for it must not redraw (and empty) the form */
+onAuthStateChanged(auth, u => { if (u && acBusy && u.isAnonymous) { me = { uid: u.uid, name: '' }; return; } if (u && (!me || me.uid !== u.uid)) start(u); });
 /* keepin 2026-12-22 (Slickrick10, iPhone: "about to begin a hit off and it kicked me out ... I had to log back in"): an iPhone sometimes can't open its
    saved sign-in when the page changes between the lobby and the game. The lobby then made him a new guest at once (Sign up screen), or stayed on the
    loading line. A browser that has a signed-in player's name now loads the page again (twice at most) before it gives up. */
@@ -155,18 +156,27 @@ const keepT = setTimeout(keepIn, 10000);   /* the sign-in never answered at all 
 (auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => { clearTimeout(keepT);
   if (auth.currentUser) { try { sessionStorage.removeItem('sbAuthTry'); } catch (e) { } return; }
   if (keepIn()) return;
-  if (!auth.currentUser) signInAnonymously(auth).catch(e => { $('loading').textContent = 'Could not connect: ' + e.message; }); });
+  guestIn(0); });
+/* 2026-12-25: a bad connection gets four tries, not one */
+function guestIn(n) { if (auth.currentUser) return; signInAnonymously(auth).catch(e => { if (n < 3) { setTimeout(() => guestIn(n + 1), 1500 * (n + 1)); return; } $('loading').textContent = 'Could not connect. Check your internet, then reload this page. (' + ((e && e.code) || e) + ')'; }); }
 
 /* DW 2026-12-10: sign up the first time with a username + email (+ password, so the name is yours on any computer).
    A username is yours until you delete it. Names starting with DW, plus Dale Weiser and EW, are reserved (owner passcode).
    Accounts switch on once the new database rules are published (usernames/ readable); until then the old name box works as before. */
+const signUpUp = () => !$('vName').classList.contains('hide') || $('loading').offsetHeight > 0, inLobby = () => !signUpUp() && !!(me && me.name);
 let ACCT = null;   /* null = not checked yet, true = sign-ups on, false = old rules */
 const ukey = n => cleanName(n).toLowerCase().replace(/[^a-z0-9]/g, '');
 const RES_KEY = /^(dw.*|ew|daleweiser)$/;   /* DW 2026-12-11: every username starting with DW is his (DW2 = David Weiser) unless the owner passcode is used */
-async function acctOn() { if (ACCT != null) return ACCT; try { await get(ref(db, 'usernames/zz')); ACCT = true; } catch (e) { ACCT = false; } return ACCT; }
+async function acctOn() { if (ACCT != null) return ACCT; try { await dbRetry(() => get(ref(db, 'usernames/zz'))); } catch (e) { } return ACCT = true; }   /* 2026-12-25: one refused read used to bring back the old name-only box (no email, no password) */
 let acMode = 'up';
+/* point at the box that needs fixing */
+function acBad(id) { ['nameIn', 'acReal', 'acEmail', 'acPw'].forEach(i => { $(i).style.borderColor = i === id ? '#ff5a4e' : ''; }); if (id) { $(id).focus({ preventScroll: true }); try { $('nameErr').scrollIntoView({ block: 'center' }); } catch (e) { } } }
+const acFail = (id, msg) => Object.assign(new Error(msg), { box: id });
+/* never leave him looking at a dead button: say so when the connection gives no answer */
+const inTime = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('No answer from the sign-up server. Your internet may be slow or blocking it. Try again, or switch between wifi and cell data.')), ms || 20000); })]).finally(() => clearTimeout(t)); };
 function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a username (signed in, no name yet), ren = change name */
   if (BG) { window.__bgDone = 1; return; }
+  try { $('a2hs').classList.add('hide'); } catch (e) { }
   acMode = mode; try { show('inAppNote', IN_APP && (mode === 'up' || mode === 'in')); } catch (e) { } ['vLobby', 'vEvent'].forEach(v => show(v, false)); show('vName'); show('loading', false);
   show('acTabs', mode === 'up' || mode === 'in'); $('acTabs').style.display = mode === 'up' || mode === 'in' ? 'flex' : 'none';
   $('acUp').className = mode === 'up' ? 'go' : ''; $('acIn').className = mode === 'in' ? 'go' : '';
@@ -177,7 +187,8 @@ function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a usernam
   $('acPw').autocomplete = mode === 'up' ? 'new-password' : 'current-password';
   $('nameGo').textContent = mode === 'up' ? 'Sign up and enter' : mode === 'in' ? 'Sign in' : mode === 'pick' ? 'Take this name' : 'Save new name';
   $('acNote').textContent = mode === 'up' ? 'Your username is yours until you delete it. Your email is private: only the game\'s owner sees it.' : mode === 'ren' ? 'Your old name is freed for others once you save a new one.' : '';
-  if (mode !== 'in') { $('nameIn').value = me && me.name || ''; $('nameIn').focus(); } else $('acEmail').focus();
+  $('acEmail').autocomplete = mode === 'in' ? 'username' : 'email'; acBad(null);
+  if (mode !== 'in') { const v = me && me.name || ''; if (v || mode !== 'up') $('nameIn').value = v; $('nameIn').focus(); } else $('acEmail').focus();   /* Sign up / Sign in tabs keep what was typed */
 }
 $('acUp').onclick = () => acShow('up'); $('acIn').onclick = () => acShow('in');
 $('acOut').onclick = async () => { LS(NAMEKEY, null); LS('sbLobbyEv', null); try { if (presRef) await remove(presRef); } catch (e) { } me = null; await signOut(auth); signInAnonymously(auth).catch(() => { }); };
@@ -191,7 +202,7 @@ $('acDel').onclick = async e => { e.preventDefault(); if (!me || !me.name || !co
   me.name = ''; LS(NAMEKEY, null); acShow('pick'); };
 function acErr(x) { const c = (x && x.code) || ''; return c === 'auth/email-already-in-use' ? 'That email already has an account. Click Sign in.' : c === 'auth/invalid-email' ? 'That email does not look right.' :
   c === 'auth/weak-password' ? 'Use 6 or more characters for the password (letters, numbers or symbols).' : /auth\/(wrong-password|invalid-credential|user-not-found|invalid-login-credentials)/.test(c) ? 'That email and password do not match.' :
-  c === 'auth/operation-not-allowed' ? 'Sign-ups are not switched on yet. Please tell the game\'s owner.' : c === 'auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' : (x && x.message) || String(x); }
+  c === 'auth/operation-not-allowed' ? 'Sign-ups are not switched on yet. Please tell the game\'s owner.' : c === 'auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' : c === 'auth/network-request-failed' ? 'Could not reach the sign-in server. Check your internet and try again.' : c === 'auth/user-disabled' ? 'This account is turned off. Please contact the game\'s owner.' : (x && x.message) || String(x); }
 /* claim a username (free it from my old one), and save my public profile */
 /* DW 2026-12-11: no swear words or inappropriate words in event names (and usernames) */
 const BAD_SUB = /(fuck|fuk|fck|shit|sh1t|cunt|nigg|nigga|faggot|bitch|biatch|whore|slut|retard|pussy|asshole|dildo|jizz|porn|penis|vagina|motherf|bastard|wank|twat|kkk|hitler|rapist)/,
@@ -237,28 +248,42 @@ async function authFresh() { try { if (!auth.currentUser) await signInAnonymousl
 async function dbRetry(fn) { try { if (window.__lbFailOnce) { window.__lbFailOnce = 0; throw new Error('Permission denied'); } return await fn(); } catch (x) { if (!isDenied(x)) throw x; await authFresh(); return await fn(); } }
 const DENIED_HELP = IN_APP ? 'Your Facebook/Instagram browser blocked the sign-in. Tap ••• (top right) and pick "Open in browser" (Safari or Chrome), then sign up there.' : 'The connection lost its sign-in. Reload the page (pull down or press F5) and try again.';
 function sheetSend(name, email, real, mail) { if (!SHEET_URL) return; try { fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name, real, email, mail: !!mail, date: new Date().toISOString() }) }).catch(() => { }); } catch (e) { } }
+/* a sign-up needs a working guest sign-in first (fresh = throw the saved one away) */
+async function acGuest(fresh) { if (fresh && auth.currentUser) await signOut(auth).catch(() => { }); if (!auth.currentUser) await signInAnonymously(auth); if (!me || me.uid !== auth.currentUser.uid) me = { uid: auth.currentUser.uid, name: '' }; }
 async function acGo() {
   const n = cleanName($('nameIn').value), em = $('acEmail').value.trim(), pw = $('acPw').value; $('nameErr').textContent = '';
   const bad = acMode !== 'in' && (n.length < 2 ? 'Please type at least 2 letters.' : n.length > 24 ? 'Please keep it to 24 letters or fewer.' : !NAME_OK.test(n) ? 'Use plain letters and numbers only (spaces, . \' _ - are fine).' : '');
-  if (bad) { $('nameErr').textContent = bad; return; }
-  $('nameGo').disabled = true;
+  if (bad) { $('nameErr').textContent = bad; acBad('nameIn'); return; }
+  const go = $('nameGo'), goTxt = go.textContent, mode0 = acMode; go.disabled = true; go.textContent = mode0 === 'up' ? 'Signing you up...' : mode0 === 'in' ? 'Signing you in...' : 'Saving...'; acBad(null);
   try {
-    if (acMode === 'in') { if (!em || !pw) throw new Error('Type your email and password.'); await signInWithEmailAndPassword(auth, em, pw); return; }   /* onAuthStateChanged takes it from here */
+    if (acMode === 'in') { if (!em) throw acFail('acEmail', 'Type your email.'); if (!pw) throw acFail('acPw', 'Type your password.'); await inTime(signInWithEmailAndPassword(auth, em, pw)); return; }   /* onAuthStateChanged takes it from here */
     if (acMode === 'up') {
-      const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/[A-Za-z]/.test(real)) throw new Error('Please type your real name (first and last). Only the game owner sees it.');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Please type your email.'); if (pw.length < 6) throw new Error('Use 6 or more characters for the password (letters, numbers or symbols).');
+      const real = $('acReal').value.trim().replace(/\s+/g, ' '), mail = $('acMail').checked; if (real.length < 2 || !/\p{L}/u.test(real)) throw acFail('acReal', 'Please type your real name (first and last). Only the game owner sees it.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw acFail('acEmail', 'Please type your whole email, like you@example.com.'); if (pw.length < 6) throw acFail('acPw', 'Use 6 or more characters for the password (letters, numbers or symbols).');
       const NOT_YET = ' You are not signed up yet: change the username, then press Sign up and enter again.';
-      if (badWords(n)) throw new Error(RUDE + NOT_YET);   /* checked before the account is made, not after */
-      const k = ukey(n); if (k.length < 2) throw new Error('Please use at least 2 letters or numbers.');
-      const owner = (await dbRetry(() => get(ref(db, 'usernames/' + k)))).val(); if (owner && owner !== me.uid) throw new Error(takenTxt(n) + NOT_YET);
-      await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(em, pw));   /* same player id as before: his leagues and owner mark stay */
-      try { await dbRetry(() => claimName(n)); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); } await set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      if (badWords(n)) throw acFail('nameIn', RUDE + NOT_YET);   /* checked before the account is made, not after */
+      const k = ukey(n); if (k.length < 2) throw acFail('nameIn', 'Please use at least 2 letters or numbers.');
+      acBusy = true;
+      await inTime(acGuest(false));
+      const owner = (await inTime(dbRetry(() => get(ref(db, 'usernames/' + k))))).val(); if (owner && owner !== me.uid) throw acFail('nameIn', takenTxt(n) + NOT_YET);
+      const cred = EmailAuthProvider.credential(em, pw), link = () => { const u = auth.currentUser; return !u.isAnonymous && (u.email || '').toLowerCase() === em.toLowerCase() ? u : linkWithCredential(u, cred); };   /* same player id as before: his leagues and owner mark stay. Already linked = a slow first try did go through */
+      try { await inTime(link()); }
+      catch (x1) { const c1 = (x1 && x1.code) || '';
+        if (/user-token-expired|invalid-user-token|user-not-found|requires-recent-login/.test(c1)) { await inTime(acGuest(true)); await inTime(link()); }   /* the guest sign-in saved on this device is dead: make a new one */
+        else if (/email-already-in-use|credential-already-in-use/.test(c1)) {   /* he has an account: the right password just signs him in */
+          acBusy = false; try { await inTime(signInWithEmailAndPassword(auth, em, pw)); return; } catch (x3) { if (!/wrong-password|invalid-credential|invalid-login/.test((x3 && x3.code) || '')) throw x3; }
+          acShow('in'); throw acFail('acPw', 'You already have an account with that email, but the password is different. Type your password, or tap Forgot password? below.'); }
+        else throw x1; }
+      me.uid = auth.currentUser.uid; acBusy = false;
+      set(ref(db, 'usersPrivate/' + me.uid), { email: em, real, mail, at: serverTimestamp() }).catch(() => { });
+      try { await inTime(dbRetry(() => claimName(n))); } catch (x2) { acShow('pick'); $('nameIn').value = ''; throw new Error('You are signed up, but ' + ((x2 && x2.message) || 'that username did not work') + ' Type another username.'); }
       sheetSend(n, em, real, mail);
-    } else await dbRetry(() => claimName(n));
+    } else await inTime(dbRetry(() => claimName(n)));
     if (acMode === 'up') { LS('sbNewPlayer', '1'); try { LS('sbSeenNote', NOTE_ID); setTimeout(() => { try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { } }, 8000); } catch (e) { } }   /* a new player gets the Hit Now pointer, not the what-changed box */
     me.name = n; LS(NAMEKEY, n); show('acOut'); enterLobby(); if (acMode === 'up') step('su');
-  } catch (x) { $('nameErr').textContent = isDenied(x) ? 'Permission denied. ' + DENIED_HELP : x && x.code ? acErr(x) : (x && x.message) || String(x); }
-  finally { $('nameGo').disabled = false; }
+  } catch (x) { if (x && x.box) acBad(x.box); else if (/invalid-email|email-already/.test((x && x.code) || '')) acBad('acEmail'); else if (/password|credential/.test((x && x.code) || '')) acBad('acPw');
+    $('nameErr').textContent = isDenied(x) ? 'Permission denied. ' + DENIED_HELP : x && x.code ? acErr(x) : (x && x.message) || String(x); try { $('nameErr').scrollIntoView({ block: 'center' }); } catch (e) { } }
+  finally { acBusy = false; go.disabled = false; if (acMode === mode0) go.textContent = goTxt; }
 }
 
 async function start(u) {
@@ -266,8 +291,8 @@ async function start(u) {
   if (await acctOn()) {   /* accounts: the username comes from the account, not this browser */
     show('loading', false);
     if (u.isAnonymous) { const had = me.name; me.name = ''; return acShow(had ? 'in' : 'up'); }   /* keepin: he has an account on this device: open on Sign in, not Sign up */
-    const p = (await get(ref(db, 'users/' + u.uid)).catch(() => null))?.val() || {};
-    const okName = p.name && (await get(ref(db, 'usernames/' + ukey(p.name))).catch(() => null))?.val() === u.uid;
+    const p = (await dbRetry(() => get(ref(db, 'users/' + u.uid))).catch(() => null))?.val() || {};
+    const okName = p.name && (await dbRetry(() => get(ref(db, 'usernames/' + ukey(p.name)))).catch(() => null))?.val() === u.uid;
     show('acOut');
     if (!okName) { me.name = ''; return acShow('pick'); }
     me.name = p.name; LS(NAMEKEY, p.name); return enterLobby();
@@ -286,7 +311,8 @@ function showName() {
 }
 /* names: plain letters, numbers, space . ' _ - (no lookalike letters); "DW" in any form belongs to DW alone (owners/<uid>, set with his passcode; the rules enforce it) */
 const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9]*[Ww]/;
-const cleanName = n => n.normalize('NFKC').trim().replace(/\s+/g, ' ');
+/* phones type curly quotes, accents and emoji: turn them into plain letters instead of refusing the name */
+const cleanName = n => String(n).replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'").normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufe0f]|\p{Extended_Pictographic}|\p{Emoji_Modifier}/gu, '').replace(/[\u2010-\u2015]/g, '-').trim().replace(/\s+/g, ' ');
 async function isOwner() { try { return (await get(ref(db, 'owners/' + me.uid))).exists(); } catch (e) { return false; } }
 $('nameGo').onclick = async () => {
   if (ACCT) return acGo();
@@ -299,9 +325,11 @@ $('nameGo').onclick = async () => {
   }
   me.name = n; LS(NAMEKEY, me.name); enterLobby();
 };
-$('nameIn').oninput = () => { $('nameErr').textContent = ''; };   /* an old "taken" message never sits next to a new name */
+$('nameIn').oninput = () => { $('nameErr').textContent = ''; acBad(null); };   /* an old "taken" message never sits next to a new name */
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
-$('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
+$('acEmail').oninput = $('acPw').oninput = $('acReal').oninput = () => { $('nameErr').textContent = ''; acBad(null); };
+if ($('acShow')) $('acShow').onclick = () => { const p = $('acPw'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('acShow').textContent = on ? 'Hide' : 'Show'; };
+$('acReal').onkeydown = $('acEmail').onkeydown = $('acPw').onkeydown = e => { if (e.key === 'Enter') $('nameGo').click(); };
 $('rename').onclick = () => ACCT ? acShow('ren') : showName();
 
 /* ---------- presence ---------- */
@@ -3726,7 +3754,7 @@ const MOB = !!window.__lbMob, IOS = /iP(hone|od|ad)/.test(navigator.userAgent) |
 const phPlay = () => MOB && !!(playing || hrPrac);
 /* DW 2026-12-17: remind iPhone users every visit (not just once) until they open the lobby from the Home Screen icon; ✕ hides it for this visit */
 setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
-  const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); t.classList.remove('hide'); }; showIt();
+  const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
   $('a2hsX').onclick = () => { t.classList.add('hide'); try { sessionStorage.setItem('sbA2hsOff', '1'); } catch (e) { } }; } catch (e) { } }, 4000);
 let phWas = false;
 setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
@@ -4006,7 +4034,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 554, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 555, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4151,7 +4179,8 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
-setTimeout(() => { try { if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
+/* 2026-12-25 (Evan Lang could not sign up): this box, the iPhone tip and the Christmas picture opened on top of the sign-up form. They wait until he is in the lobby. */
+setTimeout(function wn() { try { if (!inLobby()) return void setTimeout(wn, 2000); if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
 
 /* brodielobby 2026-12-18 (DW): "Can Brodie say in the lobby for people whats going on? ... have a volume slider and be able to mute him ... tell them whether they made it
    in the event on time or not and then whats going on with the event" + "describe the hit now button and all the buttons on the screen and what they do".
@@ -5106,7 +5135,7 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
 (function () {
   const look = /[?&]greet=1/.test(location.search), today = () => new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York' }) === '12/25/2026';
   if (!look && (!today() || LS('sbXmas26') === '1')) return;
-  const free = () => !playing && !hrPrac && !cur && $('play').classList.contains('hide') && !$('nsBan');
+  const free = () => inLobby() && !playing && !hrPrac && !cur && $('play').classList.contains('hide') && !$('nsBan');
   const im = new Image(); let el = null, ok = false, iv = 0;
   im.alt = 'Merry Christmas from DWSlowpitch, SoftballCenter and ConferenceUSSSA!'; im.onload = () => { ok = true; }; im.src = 'pics/christmas_three_1225.webp?v=1';
   const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
