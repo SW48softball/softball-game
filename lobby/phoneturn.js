@@ -166,6 +166,7 @@
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
+    if (T.eid && !T.mac && window.__DBX && window.__DBX.outs()) clinchWatch();   /* outswin 2026-12-25: 10 Outs can end after any pitch */
     if (T.extra && T.eid && !T.mac && (T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 2) clinchWatch();
     if (T.extra && xSw !== maxSw) { xSw = maxSw; if ((T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 1) xAt = Date.now(); }
     if (!row.done && TL() <= 0) row = { ...row, done: true };

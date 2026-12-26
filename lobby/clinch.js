@@ -1,6 +1,7 @@
 /* clinch 2026-12-24 (DW): "In the hit one last pitch you get another pitch and the hitter for sure won the round or advanced just say you won and end the round".
    Asked by the game on a bonus pitch (js/home-screen.js, through window.__lbClinch, set by lobby.js and phoneturn.js).
    d = {state, scores}, key = this turn's scores key ("2", hit-offs "2t1" or "2e5_1"), slot = the hitter, me = his score so far.
+   outswin 2026-12-25: in a 10 Outs turn the game asks after every pitch, not only on bonus pitches.
    Returns 'win' (beat his opponent / won the title), 'adv' (sure to make the next round) or ''. Anyone not finished can still catch him, so he only
    counts as beaten once he is done. Round robin never clinches: extra home runs break ties in its standings. */
 const P = x => x ? (x.pts != null ? x.pts | 0 : x.hr | 0) : 0;
