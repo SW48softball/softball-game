@@ -1702,7 +1702,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
@@ -2797,28 +2797,33 @@ const canWatch = () => !!cur && !playing && (((cur.ev || {}).host === me.uid && 
 let RW = null;
 function rpWatch(eid, slot, name) { rpUnwatch(); let m = $('hwWatch');
   if (!m) { m = document.createElement('div'); m.id = 'hwWatch';
-    m.innerHTML = '<div class="wBox"><div class="wBar"><b id="wTitle"></b><span id="wMsg" class="muted"></span><span style="flex:1"></span><button id="wSnd">🔇 Sound off</button><button id="wX" class="go">✕ Close</button></div><div class="wWrap"><iframe id="wIfr" title="Watching (replay)" allow="autoplay" tabindex="-1"></iframe></div><div class="muted" style="font-size:12px;margin-top:4px">Replay of each pitch right after it is thrown. Watching never slows the hitter down.</div></div>';
+    m.innerHTML = '<div class="wBox"><div class="wBar"><b id="wTitle"></b><span id="wMsg" class="muted"></span><span style="flex:1"></span><button id="wSnd">🔇 Sound off</button><button id="wX" class="go">✕ Close</button></div><div class="wWrap"><iframe id="wIfr" title="Watching (replay)" allow="autoplay" tabindex="-1"></iframe><div id="wWait"></div></div><div class="muted" style="font-size:12px;margin-top:4px">Replay of each pitch right after it is thrown. Watching never slows the hitter down.</div></div>';
     document.body.appendChild(m); $('wX').onclick = () => rpUnwatch();
     m.addEventListener('click', e => { if (e.target === m) rpUnwatch(); }); window.addEventListener('keydown', e => { if (e.key === 'Escape' && RW) { e.preventDefault(); e.stopImmediatePropagation(); rpUnwatch(); } }, true);
     $('wIfr').addEventListener('load', () => { try { $('wIfr').contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && RW) rpUnwatch(); }, true); } catch (e) { } });   /* DW 12-21: Esc or a click outside closes it too */
     $('wSnd').onclick = () => { if (!RW) return; RW.snd = !RW.snd; LS('sbWatchSnd', RW.snd ? '1' : '0'); rpMute(); }; }
-  m.style.display = 'flex'; $('wTitle').textContent = '👁 Watching ' + name; $('wMsg').textContent = ' · waiting for the next pitch…';
-  const w = RW = { eid, slot, k: null, q: [], ready: false, snd: LS('sbWatchSnd') === '1', iv: 0, unsub: null, ifr: $('wIfr') };
+  m.style.display = 'flex'; $('wTitle').textContent = '👁 Watching ' + name; $('wMsg').textContent = '';
+  const w = RW = { eid, slot, k: null, q: [], ready: false, snd: LS('sbWatchSnd') === '1', name, iv: 0, unsub: null, ifr: $('wIfr') };
   const fit = () => { const wr = m.querySelector('.wWrap'); if (wr && wr.clientWidth) w.ifr.style.transform = 'scale(' + (wr.clientWidth / 1680) + ')'; }; fit(); w.fit = fit; addEventListener('resize', fit);
   w.unsub = onChildAdded(ref(db, RPK(eid, slot)), s => { if (RW !== w) return; const v = s.val(); if (!v || !v.j || s.key === '~on') return; let r = null; try { r = JSON.parse(v.j); } catch (e) { return; }
     /* DW 12-21 (Dboothe22 "flashing graphics"): records from an older turn (or a second tab) made the box reload the game back and forth; only switch to a newer turn */
     const at = +v.at || 0; if (w.k !== v.k) { if (w.k && at && w.kAt && at < w.kAt) return; w.kAt = at; rpGame(w, r, v); } w.q.push(r); });
-  w.iv = setInterval(() => { if (RW !== w) return; let gw = null; try { gw = w.ifr.contentWindow; } catch (e) { } if (!gw || typeof gw.__rpFeed !== 'function') return;
+  rpWait(w); w.iv = setInterval(() => { if (RW !== w) return; rpWait(w); let gw = null; try { gw = w.ifr.contentWindow; } catch (e) { } if (!gw || typeof gw.__rpFeed !== 'function') return;
     if (!w.ready) { w.ready = true; $('wMsg').textContent = ''; rpMute(); } try { const x = gw.document.getElementById('exitBtn'); if (x && x.style.display !== 'none') x.style.display = 'none'; } catch (e) { }   /* the watcher closes with the box's own Close */
     [gw, (() => { try { return $('game').contentWindow; } catch (e) { return null; } })()].forEach(x => { try { if (x && !x.__escW) { x.__escW = 1; x.addEventListener('keydown', e => { if (e.key === 'Escape' && RW) rpUnwatch(); }, true); } } catch (e) { } });   /* Esc works wherever the keys are going */
     while (w.q.length) gw.__rpFeed(w.q.shift()); }, 150);
   rpMute(); }
+/* phwatch 2026-12-26 (Judd2021: "just pops up black"): until the first pitch comes in, the picture area says what it is waiting for instead of staying black */
+function rpWait(w) { const b = $('wWait'); if (!b) return; let t = '';
+  if (!w.k) { let x = null; try { const d = (cur && cur.eid === w.eid && cur.data) || {}; x = ((d.scores || {})[skOf(d.state || {})] || {})[w.slot]; } catch (e) { }
+    t = x && x.done ? w.name + ' is done hitting this round.' : 'Waiting for ' + w.name + '\'s next pitch. Each pitch shows here right after it is over.'; }
+  if (b.textContent !== t) b.textContent = t; b.style.display = t ? 'flex' : 'none'; }
 function rpGame(w, r, v) { w.k = v.k; w.q = []; w.ready = false;
   let ls = {}; try { ls = JSON.parse(v.ls || '{}') || {}; } catch (e) { }
   let names = ((r.st && r.st.list) || []).map(q => q.name).filter(Boolean); const n = (r.st && r.st.N) || 10;
   /* DW 12-19 (Keithmurrayla): a record without the derby list made the watch box start the regular Dan Smith vs Resmondo game. Use the slot's hitter; with none, wait for the next pitch */
   if (!names.length) { const h = (((cur && cur.data) || {}).assign || {})[w.slot] || (((cur && cur.data) || {}).assign || {})[own(w.slot)]; if (h) names = [h]; }
-  if (!names.length) { w.k = null; $('wMsg').textContent = ' · waiting for the next pitch…'; return; }
+  if (!names.length) { w.k = null; $('wMsg').textContent = ''; return; }
   Object.assign(ls, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify(names), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDerbyState: null, sbDerbySave1: null, sbDbN: String(n), sbDerbyTarget: null });
   $('wMsg').textContent = ' · loading the game…';
   let frW = false; try { frW = !!(cur && cur.eid === w.eid && isFinalSt((cur.data || {}).state, w.slot)); } catch (e) { }   /* finalround: watching the final shows its look too */
@@ -3847,7 +3852,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '188';
+const PTV = '189';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
