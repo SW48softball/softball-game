@@ -204,6 +204,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 #evHead button,#leadBtn,#ownMods{white-space:nowrap;padding:7px 10px}
 .cu{cursor:pointer}.cu:hover{text-decoration:underline}
 #modMenu button{text-align:left;font-size:14px}
+.prGo2{font-size:19px;padding:8px 28px;flex:none}
 #prGo.hitPulse{font-size:22px;padding:10px 34px;animation:hitPulse 1.1s ease-in-out infinite}
 #newHint{margin:8px 0 6px;padding:8px 12px;border:2px solid #ffd13a;border-radius:10px;background:rgba(255,209,58,.12);color:#ffe27a;font-weight:700;text-align:center;animation:hitPulse 1.6s ease-in-out infinite}
 @keyframes hitPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
@@ -540,7 +541,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div class="muted" style="font-size:13px;margin:6px 0 10px">Opens in a new tab. Close that tab when you're done.</div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button id="bpX">Cancel</button><button id="bpGo" class="go">Start</button></div></div></div>
 <div id="mPrac" class="modal hide"><div class="card" style="max-width:720px">
-  <h2 class="cond" style="font-size:28px">⚾ Hit Now</h2>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 class="cond" style="font-size:28px">⚾ Hit Now</h2><button class="go hitPulse prGo2" title="Go to the batter screen and start hitting">⚾ HIT</button></div>
   <div class="muted" style="margin-bottom:10px">Practice one hitter as long as you want, or play a whole derby by yourself, hitting for every hitter you tick. Nothing is saved and no ratings change. Click <b>✕ Close game</b> (or Exit) when you are done.</div>
   <div><label for="prType">Type</label><select id="prType" title="Practice one hitter, or play a whole derby by yourself, hitting for every hitter"><option value="prac">Practice, one hitter (endless pitches)</option><option value="rounds">Derby by myself: Rounds (top hitters move on)</option><option value="bracket">Derby by myself: Bracket (head to head)</option><option value="compass">Derby by myself: Compass bracket (everyone keeps hitting)</option></select></div>
   <div id="prPureRow" class="hide" style="margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label for="prPure" style="display:flex;gap:9px;align-items:center;margin:0;cursor:pointer;color:#6dff8a;font-size:18px;font-weight:700;flex:1" title="The right swing is a home run within 39 ms, a wrong swing within 10 ms, a bad swing never. No wind."><input type="checkbox" id="prPure" style="width:22px;height:22px;min-width:0;margin:0;flex:none"><span>Perfect Swing</span></label><button id="prPureB" title="Pick his size, muscles, hair, beard, uniform and bat">Build My Hitter</button></div>
@@ -548,6 +549,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div id="prOneRow" style="margin-top:8px"><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
   <div id="prMultiRow" class="hide" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label for="prN">Pitches per hitter</label><select id="prN"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div><button id="prClear" style="padding:4px 10px;font-size:13px">Clear all</button></div>
     <label style="margin-top:6px">Hitters (you hit for every ticked hitter)</label><div class="teams" id="prTeams" style="max-height:38vh;overflow:auto"></div></div>
+  <div style="margin-top:8px;text-align:right"><button class="go prGo2" title="Go to the batter screen and start hitting">⚾ HIT</button></div>
   <div style="margin-top:8px"><label for="prPark">Field</label><select id="prPark" title="The ballpark (Champ Stadium to start)"></select></div>
   <div style="margin-top:8px"><label for="prBall">Ball</label><select id="prBall" title="The softball (Stadium to start)"></select></div>
   <div style="margin-top:8px"><label for="prPit">Pitcher</label><select id="prPit" title="Who pitches to you"></select></div>
@@ -622,9 +624,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 566</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 570</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=28"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=566"></script>
+<script src="../js/brphrases.js?v=28"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=570"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>

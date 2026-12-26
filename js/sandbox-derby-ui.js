@@ -292,7 +292,7 @@ try{
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
 /* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=930'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
+(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=932'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
   function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
       if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
       if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
@@ -386,7 +386,7 @@ try{
     if(v && v[2]==null && kind==='swing' && window.__derbyOn){ const b=v[1]+265/innerHeight, K='sbXY_keyOv_'+kind; if(b>0.65 && !document.documentElement.classList.contains('phoneUI')) v=null; else v[2]=Math.min(1,b);
       try{ for(const q of ['L','R']) if(v) localStorage.setItem(K+q,JSON.stringify(v)); else localStorage.removeItem(K+q); }catch(e){} }
     el.__ph=el.offsetHeight;
-    if(v){ el.style.left=Math.round(v[0]*innerWidth)+'px'; el.style.top=Math.round(v[2]>0.5?Math.max(0,v[2]*innerHeight-el.offsetHeight):v[1]*innerHeight)+'px'; }
+    if(v){ el.style.left=Math.round(Math.max(0,Math.min(innerWidth-(el.offsetWidth||220),v[0]*innerWidth)))+'px'; el.style.top=Math.round(v[2]>0.5?Math.max(0,v[2]*innerHeight-el.offsetHeight):v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
       const x=(sd==='R'&&kind!=='swing')?r.right-w-Math.max(10,r.width*0.025):r.left+Math.max(10,r.width*0.025);
       const y=kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
@@ -397,6 +397,7 @@ try{
         else { xx=Math.min(r.right,innerWidth)-w-14; yy=Math.min(r.bottom,innerHeight)-h-10; } }
       el.style.left=Math.round(xx)+'px'; el.style.top=Math.round(Math.max(0,yy))+'px'; }
     side=sd; }
+  addEventListener('resize',()=>{ try{ if(el&&el.isConnected&&!dr) place(); }catch(e){} });   /* keepspot 2026-12-26 */
   function tick(){ try{ const k=mode();
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
       if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
