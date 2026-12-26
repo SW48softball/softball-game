@@ -4099,7 +4099,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 572, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 573, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4596,9 +4596,9 @@ const PM_MAX = 3000, pmErr = e => /permission/i.test(String((e && e.message) || 
 async function pmSend(u, n, text, about) { const id = push(ref(db, 'pm/' + u)).key, t = String(text).trim().slice(0, PM_MAX), re = String(about || '').trim().slice(0, 300);
   await update(ref(db), { ['pm/' + u + '/' + id]: { f: me.uid, n: me.name, t, at: serverTimestamp(), ...(re ? { re } : {}) }, ['pmSent/' + me.uid + '/' + id]: { u, n: n || '?', t, at: serverTimestamp() } }); return id; }
 const pmHtml = t => esc(t).replace(/https:\/\/[^\s<]+[^\s<.,!?)]/g, x => '<a href="' + x + '" target="_blank" rel="noopener" style="color:#ffd13a">' + x + '</a>');
-let pmIn = {}, pmFor = '';
+let pmIn = {}, pmFor = '', pmGot = '';   /* pmGot: '' while the messages load, 'ok', or 'err' */
 function pmTick() { if (BG || SIM || !me || !me.uid || !me.name) return;
-  if (pmFor !== me.uid) { const u = pmFor = me.uid; pmIn = {}; onValue(ref(db, 'pm/' + u), s => { if (u === me.uid) { pmIn = s.val() || {}; pmTick(); } }, () => { }); }
+  if (pmFor !== me.uid) { const u = pmFor = me.uid; pmIn = {}; pmGot = ''; pmListDraw(); onValue(ref(db, 'pm/' + u), s => { if (u === me.uid) { pmIn = s.val() || {}; pmGot = 'ok'; pmListDraw(); pmTick(); } }, () => { if (u === me.uid) { pmGot = 'err'; pmListDraw(); } }); }
   const box = $('pmBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide'), L = Object.entries(pmIn).filter(([, m]) => m && m.t && !m.r).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   if (!can || !L.length) { if (box) box.remove(); return; }
   if (box && L.some(([k]) => k === box.dataset.id)) { const w = box.querySelector('.pmMore'); if (w) w.textContent = L.length > 1 ? L.length - 1 + ' more after this one' : ''; return; }
@@ -4611,6 +4611,18 @@ function pmTick() { if (BG || SIM || !me || !me.uid || !me.name) return;
   b.querySelector('.pmOk').onclick = () => { m.r = Date.now(); b.remove(); set(ref(db, 'pm/' + pmFor + '/' + id + '/r'), serverTimestamp()).catch(() => { }); setTimeout(pmTick, 50); };
   document.body.appendChild(b); try { b.querySelector('.pmOk').focus({ preventScroll: true }); } catch (e) { } }
 setInterval(() => { try { pmTick(); } catch (e) { } }, 1000);
+/* My messages (DW 2026-12-26: "make it so they can read their pm's by clicking a button to see a list of them"): every private message sent to you, newest first, read or not */
+function pmListDraw() { const L = Object.values(pmIn).filter(m => m && m.t).sort((a, b) => (b.at || 0) - (a.at || 0)), btn = $('myPm'), el = $('mMsgB');
+  if (btn) btn.textContent = '✉ My messages' + (L.length ? ' (' + L.length + ')' : '');
+  if (!el || $('mMsg').classList.contains('hide')) return;
+  el.innerHTML = L.length ? L.map(m => '<div class="pmMsg" style="border-top:1px solid var(--line);padding:10px 0"><div>From <b>' + cuN(m.f, m.n || 'a moderator') + '</b> <span class="muted" style="font-size:13px">' + esc(new Date(m.at || Date.now()).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span></div>' +
+    (m.re ? '<div style="border-left:3px solid #2f4a85;padding:2px 10px;margin:6px 0;color:#8fa3bf;font-size:14px;white-space:pre-wrap">You wrote: ' + esc(m.re) + '</div>' : '') + '<div style="white-space:pre-wrap;line-height:1.4;margin-top:4px">' + pmHtml(m.t) + '</div></div>').join('')
+    : '<div class="muted" style="padding:6px 0">' + (pmGot === 'ok' ? 'No messages yet. When a moderator sends you one, it shows here.' : pmGot === 'err' ? 'Could not load your messages. Reload the page to try again.' : 'Loading…') + '</div>'; }
+function pmListOpen() { if (!$('mMsg')) { const m = document.createElement('div'); m.id = 'mMsg'; m.className = 'modal hide';
+    m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="flex:1;margin:0;font-size:24px">✉ My messages</h2><button id="mMsgX" title="Close">✕ Close</button></div><div class="muted" style="font-size:13px;margin:2px 0 8px">Private messages sent to you, newest first. Only you can see them here.</div><div id="mMsgB" style="overflow-wrap:anywhere"></div></div>';
+    document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) show('mMsg', false); }); $('mMsgX').onclick = () => show('mMsg', false); }
+  show('mMsg'); pmListDraw(); }
+{ const a = $('mySw'); if (a) { const b = document.createElement('button'); b.id = 'myPm'; b.textContent = '✉ My messages'; b.title = 'Read every private message sent to you'; b.onclick = pmListOpen; a.after(b); } }
 /* moderators: click a name > ✉ Private message */
 function pmCompose(u, n) { const old = $('mPm'); if (old) old.remove(); const m = document.createElement('div'); m.id = 'mPm'; m.className = 'modal hide';
   m.innerHTML = '<div class="card" style="max-width:500px"><h2 class="cond" style="font-size:24px">✉ Private message to ' + esc(n) + '</h2><div class="muted" style="margin:4px 0 8px">Only ' + esc(n) + ' sees it, in a box on the main lobby page. If he is not here now, he gets it the next time he comes in.</div><textarea id="pmTxt" rows="5" maxlength="' + PM_MAX + '" style="width:100%" placeholder="Type your message"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="go" id="pmGo">Send</button><button id="pmNo" title="Close without sending">Cancel</button><span id="pmNote" class="muted" style="font-size:13px"></span></div></div>';
