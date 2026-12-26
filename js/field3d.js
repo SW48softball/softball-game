@@ -6700,6 +6700,19 @@ function berFlagO(){ const a=-7, [x,y]=f65P(a,BER.R(a)+12); f65Ob(x,y,0,46,1.2,1
 const BER_SH={value:0};
 function berCrisp(m){ const q=m.material, prev=m.onBeforeRender; q.onBeforeCompile=sh=>{ sh.uniforms.uSh=BER_SH; sh.fragmentShader='uniform float uSh;\n'+sh.fragmentShader.replace('#include <map_fragment>',`vec4 tx0=texture2D(map,vMapUv,-0.9*uSh); vec3 txb=texture2D(map,vMapUv,1.6).rgb; tx0.rgb=clamp(tx0.rgb+(tx0.rgb-txb)*0.55*uSh,0.0,1.0); diffuseColor*=tx0;`); };
   q.customProgramCacheKey=()=>'berCrisp'; m.onBeforeRender=function(){ BER_SH.value=window.__fixedCam?1:0; q.uniformsNeedUpdate=true; if(prev) prev.apply(this,arguments); }; }
+/* bereye 2026-12-26 (DW "put a batters eye on columbus day"): dark green boards on a steel frame behind the center field fence, from the flag pole to the scoreboard, so the pitch
+   shows against it instead of the sunny trees. Day field only. Wood: a ball bounces off it, and Brodie has the calls. */
+const BER_EYE={a:-1.75, w:58, h:48, off:9};
+function berEye(){ const E=BER_EYE, [x,y]=f65P(E.a,BER.R(E.a)+E.off), G=new THREE.Group(); G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y);
+  const p=22, Wc=Math.round(E.w*p), Hc=Math.round(E.h*p), c=rCanvas(Wc,Hc), g=c.getContext('2d'), q=mulberry(12), n=Math.round(E.w/4), bw=Wc/n, rows=6;
+  for(let r=0;r<rows;r++) for(let k=0;k<n;k++){ const v=0.94+q()*0.12, X=k*bw, Y=r*Hc/rows; g.fillStyle=`rgb(${27*v|0},${58*v|0},${41*v|0})`; g.fillRect(X,Y,bw+1,Hc/rows+1); g.fillStyle='rgba(0,0,0,.34)'; g.fillRect(X,Y,2,Hc/rows); g.fillRect(X,Y,bw,2); g.fillStyle='rgba(255,255,255,.05)'; g.fillRect(X+2,Y+2,bw-2,1.5); }
+  for(let k=0;k<9000;k++){ g.fillStyle=q()<0.5?'rgba(255,255,255,.022)':'rgba(0,0,0,.07)'; g.fillRect(q()*Wc,q()*Hc,1.5,4+q()*26); }   // paint and weather, up and down
+  const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
+  const add=(ge,m,px,py,pz)=>{ const o=new THREE.Mesh(ge,m); o.position.set(px,py,pz); G.add(o); return o; }, steel=new THREE.MeshLambertMaterial({color:0x3a4442,emissive:0x0c0f0e}), dark=new THREE.MeshLambertMaterial({color:0x1b3227,emissive:0x07100b});
+  add(new THREE.PlaneGeometry(E.w,E.h),new THREE.MeshBasicMaterial({map:t,fog:false}),0,E.h/2,0.55); add(new THREE.BoxGeometry(E.w,E.h,0.9),dark,0,E.h/2,0);
+  add(new THREE.BoxGeometry(E.w+1.2,0.8,1.6),steel,0,E.h+0.4,0.1); for(const s of [-1,1]) add(new THREE.BoxGeometry(0.7,E.h+0.8,1.6),steel,s*(E.w/2+0.3),E.h/2+0.4,0.1);
+  for(let k=0;k<=5;k++){ const X=-E.w/2+1+k*(E.w-2)/5; add(new THREE.BoxGeometry(0.9,E.h,0.9),steel,X,E.h/2,-1); add(new THREE.BoxGeometry(0.5,E.h*0.78,0.5),steel,X,E.h*0.36,-7).rotation.x=0.36; }   // posts and braces, seen from the side
+  scene.add(G); const th=Math.atan2(x,y); for(let k=0;k<8;k++){ const u=(k-3.5)*E.w/8; f65Ob(x+Math.cos(th)*u,y-Math.sin(th)*u,0,E.h+0.8,E.w/8+0.4,2,'wood',"the batter's eye"); } }
 async function berBuild(){ const M=await berJs(), T={}; CIN.prof=BER.prof; Object.assign(CIN_TREE,{tw:{w:734,h:697,tx:0.465,can:0.22},dk:{w:678,h:733,tx:0.482,can:0.2},og:{w:770,h:616,tx:0.478,can:0.12},lf:{w:569,h:737,tx:0.478,can:0.2}});
   await Promise.all(['near0','near1',PARK.day?'sky':'skyn','t_tw','t_dk','t_og','t_lf','b_park','b_city','b_top'].map(async k=>{ const t=await loadTex(M['ber_'+k]); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); T[k.replace('t_','')]=t; }));
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(PARK.day?0x8fa35f:0x0b100b); }catch(e){}
@@ -6720,6 +6733,7 @@ async function berBuild(){ const M=await berJs(), T={}; CIN.prof=BER.prof; Objec
   /* his own trees, stood up in 3D in front of their places in the picture: each stops a ball */
   const F=0.0705; for(const [k,a,off,f,fl] of [['lf',-40.4,92,0.0405],['tw',-12.2,86,F],['tw',-3.9,96,F*0.97,1],['dk',14.0,92,F*1.02,1],['dk',20.2,90,F*1.08],['og',38.4,84,F*1.03],['dk',-52,70,F],['og',52,74,F,1],['tw',60,80,F]]) cinTree(T,k,a,off,f,fl);
   { const own=new Set([T.near0,T.near1,T.sky,T.skyn,T.tw,T.dk,T.og,T.lf]); scene.traverse(m=>{ if(m.isMesh && m.material && own.has(m.material.map)) berCrisp(m); }); }
+  if(PARK.day) berEye();
   const glow=PARK.day?null:makeGlow(); berLight(-24.6,3,70,glow); berLight(24.9,3,70,glow);
   FOD.board=Object.assign({},FOD.board,{a:6.2,off:22,W:40,H:18.5,h0:8.5,postHex:0xa4abb0}); fodScoreboard();
   /* the park's logo stands on top of the scoreboard (DW "you could put the park logo on there and on the scoreboard") */
