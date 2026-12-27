@@ -33,8 +33,8 @@ OPTS.pitchers = (OPTS.pitchers || []).filter(n => PITCH_OK.has(n));
 const NO_PLAYER = new Set(['Andy Purcell', 'Justin Mucciarelli', 'Andrew Vitcak']);   /* Purcell and Mucciarelli pitch only (DW 2026-12-23) */
 OPTS.teams = (OPTS.teams || []).map(([t, ns]) => [t, ns.filter(n => !NO_PLAYER.has(n))]).filter(([, ns]) => ns.length);
 const TEAMS = OPTS.teams;
-/* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere) */
-const PRAC_ONLY = new Set((((OPTS.teams || []).find(([t]) => t === 'Creator Team') || [0, []])[1]).filter(n => !(OPTS.teams || []).some(([t, ns]) => t !== 'Creator Team' && ns.includes(n))));
+/* DW 2026-12-17: Creator Team hitters only in practice events and Hit Now (greyed out elsewhere); DW 2026-12-26: Others too */
+const PRAC_TEAMS = ['Creator Team', 'Others'], PRAC_ONLY = new Set((OPTS.teams || []).filter(([t]) => PRAC_TEAMS.includes(t)).flatMap(([, ns]) => ns).filter(n => !(OPTS.teams || []).some(([t, ns]) => !PRAC_TEAMS.includes(t) && ns.includes(n))));
 /* DW 2026-12-25: Drew Henderson is on Bay Area AND the Creator Team, so he has two boxes: ticking one ticks the other, and he counts once. On a real team = allowed in every event. */
 document.addEventListener('change', e => { const x = e.target; if (!x.matches || !x.matches('.cH, .prH')) return; const c = x.classList.contains('cH') ? '.cH' : '.prH'; document.querySelectorAll(c).forEach(o => { if (o !== x && o.value === x.value) o.checked = x.checked; }); }, true);
 const twinSync = bx => bx.forEach(x => x.dispatchEvent(new Event('change')));   /* after "all / none" */
@@ -3265,7 +3265,7 @@ import { SK } from './stance_keys.js?v=41';
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=e2a7502129'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=f72773c1bf'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
