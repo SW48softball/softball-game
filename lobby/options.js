@@ -218,7 +218,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Randal Adams",
 "Dante Broome",
 "Billy Malovrh",
-"Demario Boyd"
+"Demario Boyd",
+"Mike Echeverria",
+"Vincent Granados"
 ]
 ],
 [
