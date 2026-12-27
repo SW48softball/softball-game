@@ -9,13 +9,13 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js?v=2';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import { OPTS } from './options.js?v=578';
 import * as CP from './compass.js?v=12';
+import { OPTS } from './options.js?v=579';
 import { addResult, boxes } from './leaders.js?v=1';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot } from './sections.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=35';
+import { BATS, HR_RANK } from './bats.js?v=36';
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -39,7 +39,7 @@ const PRAC_ONLY = new Set((((OPTS.teams || []).find(([t]) => t === 'Creator Team
 document.addEventListener('change', e => { const x = e.target; if (!x.matches || !x.matches('.cH, .prH')) return; const c = x.classList.contains('cH') ? '.cH' : '.prH'; document.querySelectorAll(c).forEach(o => { if (o !== x && o.value === x.value) o.checked = x.checked; }); }, true);
 const twinSync = bx => bx.forEach(x => x.dispatchEvent(new Event('change')));   /* after "all / none" */
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Rob Banks': 'A', 'Chris Scott': 'A', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -2465,7 +2465,7 @@ function lgAskTick() { if (BG || SIM || !me || !me.uid || !me.name) return;
   if (lgAskFor !== me.uid) { const u = lgAskFor = me.uid; lgAsk = {};
     onValue(ref(db, 'userLeagues/' + u), async s => { const O = Object.entries(s.val() || {}).filter(([, v]) => v && v.own).map(([k]) => k), out = {};
       await Promise.all(O.map(async k => { const lg = (await get(ref(db, 'leagues/' + k)).catch(() => null))?.val(); if (lg && lg.owner === u) out[k] = lg; })); if (u === me.uid) lgAsk = out; }, () => { }); }
-  const box = $('lgAskBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && !$('pmBox') && !$('xmGreet'), L = Object.entries(lgAsk).filter(([, l]) => typeof l.open !== 'boolean');
+  const box = $('lgAskBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && !$('pmBox'), L = Object.entries(lgAsk).filter(([, l]) => typeof l.open !== 'boolean');
   if (!can || !L.length) { if (box) box.remove(); return; }
   if (box && L.some(([k]) => k === box.dataset.id)) return;
   if (box) box.remove(); const [id, lg] = L[0], b = document.createElement('div'); b.id = 'lgAskBox'; b.dataset.id = id; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Private message');
@@ -3227,12 +3227,12 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker); 12-26: and in Hit Now's list (#prTeams) */
-import { SK } from './stance_keys.js?v=40';
+import { SK } from './stance_keys.js?v=41';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=445e3a491d'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=e2a7502129'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
@@ -3463,8 +3463,9 @@ document.querySelectorAll('#lbLdTabs button').forEach(b => b.onclick = () => { l
 function drawSite() { lbLdDraw(); let b = $('siteStats'); if (!b) { b = document.createElement('div'); b.id = 'siteStats'; const sc = $('lbStatC'); if (sc) sc.appendChild(b); else { const pr = $('playRow'); if (!pr) return; (($('newHint') || pr)).before(b); } }
   const f = n => Number(n || 0).toLocaleString('en-US');
   b.style.display = SITE ? '' : 'none'; if (!SITE) return;
-  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span><span title="People in the lobby right now">👥 In the lobby now <b>' + f(Object.keys(lobbyPeople || {}).length) + '</b></span>' + (SITE.reg ? '<span title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
-  if (b.innerHTML !== h) b.innerHTML = h; }
+  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span><span title="People in the lobby right now">👥 In the lobby now <b>' + f(Object.keys(lobbyPeople || {}).length) + '</b></span>' + (SITE.reg ? '<span class="ptReg" title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
+  if (b.innerHTML !== h) b.innerHTML = h;
+  if (SITE.reg >= 10000) document.querySelectorAll('.ptN').forEach(e => { e.textContent = f(SITE.reg); }); }   /* DW 12-27: the live count on the ballpark scoreboard (lobby/party) */
 /* leadlight 2026-12-26 (DW: "don't ever load all 4500 events for anyone ever"): everything up to the last daily run comes added up from leaders-past.json on our own
    server; only events finished since then are read, and this browser keeps the sum, so it never reads the same event twice. NEVER read all of results/ again. */
 let LDS = null, ldBusy = null, ldAt = 0;
@@ -4165,7 +4166,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 595, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 598, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4199,7 +4200,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Brodie</b> now tells you when you made the next round or won your matchup, as soon as it is decided. His key reminder says 7, 8 and 9.</li>' +
     '<li><b>Champion fireworks:</b> everyone watching the event sees them now, not just the players.</li>' +
     '<li><b>Tips on phones and iPads:</b> open the game\'s <b>Menu</b> for a tips page that starts with how to hit.</li>' +
-    '<li><b>Christmas look:</b> lights and snow in the lobby through New Year\'s Day, and a giant Santa hat at Champ Stadium. The batter\'s eye there also has new Juno Athletics banners.</li>' +
+    '<li><b>Champ Stadium:</b> a giant Santa hat, and new Juno Athletics banners on the batter\'s eye.</li>' +
     '<li><b>Back to Lobby:</b> two more buttons on the event page, so you don\'t have to scroll back up.</li>' +
     '<li><b>Signing up is easier:</b> no pop-ups over the form, a Show button for your password and clearer messages if something goes wrong.</li>' +
     '<li><b>Fixes:</b> a round no longer moves on while people are still hitting, the Close button on pop-ups stays below the clock on iPhones, the timing (ms) box keeps its size when you drag it, the white marks on the Auburn infield are gone, and new hitters\' batting pictures show in the hitter lists.</li>' +
@@ -4304,7 +4305,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
-/* 2026-12-25 (Evan Lang could not sign up): this box, the iPhone tip and the Christmas picture opened on top of the sign-up form. They wait until he is in the lobby. */
+/* 2026-12-25 (Evan Lang could not sign up): this box and the iPhone tip opened on top of the sign-up form. They wait until he is in the lobby. */
 setTimeout(function wn() { try { if (!inLobby()) return void setTimeout(wn, 2000); if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
 
 /* brodielobby 2026-12-18 (DW): "Can Brodie say in the lobby for people whats going on? ... have a volume slider and be able to mute him ... tell them whether they made it
@@ -5320,22 +5321,4 @@ function chatTyping() { const a = document.activeElement; return !!a && (a.id ==
   setInterval(() => { const l = document.querySelector('label[for=cWind]'); let n = $('cWindOff'); if (l && !n) { n = document.createElement('span'); n.id = 'cWindOff'; n.style.cssText = 'margin-left:7px;color:#ffd13a;font-weight:700;font-size:12px'; n.textContent = 'Temporarily turned off for testing'; l.appendChild(n); } if (n) n.classList.toggle('hide', !nsOn());
     if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
-})();
-
-/* ---------- Merry Christmas greeting (DW 12-25): the first time someone opens the lobby on Christmas Day (Eastern) the picture shows once, then never again on that device.
-   Only in the main lobby, never on an event page, during a turn or in Hit Now; gone by itself if a turn starts. ?greet=1 shows it any day for a look. ---------- */
-(function () {
-  const look = /[?&]greet=1/.test(location.search), today = () => new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York' }) === '12/25/2026';
-  if (!look && (!today() || LS('sbXmas26') === '1')) return;
-  const free = () => inLobby() && !playing && !hrPrac && !cur && $('play').classList.contains('hide') && !$('nsBan');
-  const im = new Image(); let el = null, ok = false, iv = 0;
-  im.alt = 'Merry Christmas from DWSlowpitch, SoftballCenter and ConferenceUSSSA!'; im.onload = () => { ok = true; }; im.src = 'pics/christmas_three_1225.webp?v=1';
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  function close() { clearInterval(iv); removeEventListener('keydown', key, true); if (el) { el.remove(); el = null; } }
-  function draw() { LS('sbXmas26', '1'); el = document.createElement('div'); el.id = 'xmGreet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', im.alt);
-    el.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(3,8,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;cursor:pointer';
-    im.style.cssText = 'display:block;max-width:min(1100px,100%);max-height:calc(100vh - 100px);border:3px solid #ffd45a;border-radius:14px;box-shadow:0 12px 50px #000';
-    const b = document.createElement('button'); b.className = 'go'; b.id = 'xmGreetOk'; b.textContent = 'Merry Christmas! Go to the lobby'; b.title = 'Close this and go to the lobby'; b.style.cssText = 'font-size:19px;padding:10px 26px;flex:none';
-    el.append(im, b); el.onclick = close; document.body.appendChild(el); addEventListener('keydown', key, true); try { b.focus({ preventScroll: true }); } catch (e) { } }
-  iv = setInterval(() => { try { if (el) { if (!free()) close(); return; } if (!look && !today()) { close(); return; } if (ok && free()) draw(); } catch (e) { } }, 500);
 })();
