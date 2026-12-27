@@ -272,7 +272,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Rob Banks",
 "Chris Scott",
 "John-Michael Mathews",
-"Aaron Jackson"
+"Aaron Jackson",
+"Jarvis Riggins"
 ]
 ],
 [
