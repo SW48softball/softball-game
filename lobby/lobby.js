@@ -64,7 +64,7 @@ const show = (id, on = true) => { const m = $(id);
     if (!on) m.style.zIndex = '';
     else if (m.classList.contains('hide') || !m.style.zIndex) m.style.zIndex = Math.max(50, ...[...document.querySelectorAll('.modal:not(.hide)')].filter(x => x !== m).map(x => (+x.style.zIndex || 50) + 1));
   }
-  return m.classList.toggle('hide', !on); };
+  const h = m.classList.toggle('hide', !on); if (id === 'vLobby' || id === 'play' || id === 'mWatch') updVis(); return h; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* bgkeep 2026-12-23 (DW: "it randomly goes into an event when I am in the lobby and says sorry you can't join"): his lobby was picked to keep an hourly derby
    moving and opened that event's page over his screen. Now the lobby opens itself a second time in a hidden frame (?bg=<event>) that runs the event: no sound,
@@ -4326,7 +4326,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 634, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 636, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4335,15 +4335,39 @@ async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_V
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);z-index:95;font-size:17px;padding:8px 18px';   /* 12-24 (DW): on an upright iPhone it was behind the clock and half off the right side. No transform here: the pulse animation replaces it */
     b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
   b.style.display = updShow() ? '' : 'none'; } catch (e) { } }
-const updShow = () => !playing && !cur;   /* DW 12-20: the update button shows only in the main lobby (not on an event page or during a turn) */
-setInterval(() => { const b = $('updBtn'); if (b) { const d = updShow() ? '' : 'none'; if (b.style.display !== d) b.style.display = d; } }, 1000);
+/* DW 12-20 + 12-27: the update button shows only on the main lobby page: never on an event page, a loading screen, the watch box, or anywhere in the game (a turn, Hit Now, the Daily Challenge) */
+const updShow = () => !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && $('play').classList.contains('hide') && $('mWatch').classList.contains('hide');
+function updVis() { const b = $('updBtn'); if (!b) return; const d = updShow() ? '' : 'none'; if (b.style.display !== d) b.style.display = d; }   /* show() calls it too, so it goes away the moment the screen changes */
+setInterval(updVis, 1000);
 setInterval(updCheck, 60000);
 /* DW 12-17: shown ONCE per person, ever (any version counts): local flag + users/<uid>/timing/wnSeen on the account. The What's new link opens it any time. */
 async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 25)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 26)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New leaderboards</b> for the longest home runs, and you can now read any event\'s <b>rules</b> before you join.</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>37 new hitters,</b> all with their own real swings:<br><b>Anarchy:</b> Lonnie Cheatwood, Sage Delaunay, Joe Dowlen, Steven Smith and Mike Snyder.<br><b>Bay Area:</b> Randal Adams, Demario Boyd, Dante Broome and Billy Malovrh.<br><b>BeHappy:</b> Justin Lutheran and CJ Shepherd.<br><b>Dirty Vegas:</b> Charlie Cano, Zachary Goleniak, Donald Hollingsworth, Steven Paramore and Travis Tucker.<br><b>Envy AA:</b> Argen Dodds, Matt Mosel and Shane Stratton.<br><b>Greinert:</b> Wade Beasley, Jesse Francis, Josh Moore, Wendell Rieves and Cabot Van Til.<br><b>I-57 Roofing:</b> Blake Haag, Cody Roton and Billy Wright.<br><b>Primetime:</b> Will Fisher, Donta Frazier and Detorren Means.<br><b>WestPoint:</b> Deklen Greene, Gavin Lambright, Neil Smith, Josh Vance and Daryl Yoder.<br><b>Worshams:</b> Matthew Chromy.<br><b>Others</b> (new group): OJ McFarland.</li>' +
+    '<li><b>Longest home runs:</b> Leaders now has a top 10 for no wind, for each ball and overall. Click a title for the top 100, or use the buttons at the top to jump to any list.</li>' +
+    '<li><b>Rules button:</b> press <b>Rules</b> on any event to see how it works before you join (thanks KeithMurrayLA!). Looking never joins you. If the event has a password, you type that first.</li>' +
+    '<li><b>Past results:</b> click a player\'s name to see their event history, then click an event for the final standings and the bracket or every round. Brackets and round scores are kept for 30 days.</li>' +
+    '<li><b>My messages:</b> a new button next to Your Swings lists every private message sent to you, so you can read them again.</li>' +
+    '<li><b>Your screen, your way:</b> the boxes on the batter screen and the feet counter stay where you drag them. Double-click a box to put it back.</li>' +
+    '<li><b>Event page:</b> each section opens and closes from its own bar, and the page remembers your choices. Phones start with only what you need open.</li>' +
+    '<li><b>Player cards</b> open right away.</li>' +
+    '<li><b>Find yourself faster:</b> on a computer, your own line in the score list beside the game is bold and pulses gold.</li>' +
+    '<li><b>Hit Now:</b> there are HIT buttons at the top, middle and bottom of the setup screen and a Cancel button at the top. On a computer, hover a hitter to see him at the plate.</li>' +
+    '<li><b>Bats:</b> every hitter\'s bat is now drawn the same length and width. Brandon Traylor has his new red Axe Fury, and Johnathon Williams has a cleaner swing.</li>' +
+    '<li><b>Pitchers:</b> Austyn Dawe, Brian Therkildsen, Faron Fry, Corey Miller and Josh Miron are drawn bigger to match their real size.</li>' +
+    '<li><b>Dan Smith in the field:</b> all 14 players now have their own size, beards and tattoos as fielders and runners.</li>' +
+    '<li><b>Timed events at Champ Stadium:</b> a homer over the clock tower still counts, but it no longer adds 30 seconds.</li>' +
+    '<li><b>Set start times:</b> if the host isn\'t there and 4 or more players are in, the event starts 2 minutes after its set time (it was 10).</li>' +
+    '<li><b>Phone fixes:</b> a touch just beside 7, 8 or 9 while the pitch is in the air now swings the nearest button, the red "game closed" note no longer covers a pitch, and if the connection has trouble at the end of your round, the game keeps trying to save your score for up to a minute, then takes you back to the lobby.</li>' +
+    '<li><b>Watch box:</b> you can now watch hitters who are playing on a phone, and the picture no longer jitters.</li>' +
+    '<li><b>Fixes:</b> a swing pressed just before the pitch is thrown now counts, round 2 and later wait for your click in events you made, and the event chat tells you why if a message can\'t be sent.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 25</h2>' +
     '<div><b>New field:</b> <b>Columbus</b>, day and night (303-330-352-352-298), in real 3D with the city skyline behind left field and a tall fence in left. It starts with the Pro-M ball, and you can also pick the Hard Core or Classic-M. Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["ber", "Columbus Day (LF-303, LC-330, CF-352, RC-352, RF-298)"], ["ber2", "Columbus Night (LF-303, LC-330, CF-352, RC-352, RF-298)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -4428,33 +4452,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Birds and squirrels</b> that come out of the trees look real now.</li>' +
     '<li><b>Fixes:</b> phone hitters are no longer marked as left while they are hitting, a homer on your last pitch keeps its feet, the lobby no longer jumps into an hourly derby or scrolls by itself, the hourly countdown stays right, and pitches no longer go behind the flags at PIF.</li>' +
     '<li><b>Lobby header:</b> the game\'s page logos with Follow / Subscribe links.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 22</h2>' +
-    '<div><b>New field:</b> <b>Mid America Ballyard</b> in Cincinnati, day and night (300-305-320-305-300), with real trees behind the fence that stop the ball. Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["cin", "Mid America Ballyard Day (LF-300, LC-305, CF-320, RC-305, RF-300)"], ["cin2", "Mid America Ballyard Night (LF-300, LC-305, CF-320, RC-305, RF-300)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>Everyone picks their own hitter:</b> a new choice when you make an event. Pick anyone on the event\'s list as soon as you are in and change it until the start. Two players can have the same hitter.</li>' +
-    '<li><b>Pre-pick in the draft:</b> while you wait your turn, click the hitter you want. Nobody sees it until your turn, and if someone takes him first you pick again. A draft now closes when there are no hitters left for more players.</li>' +
-    '<li><b>Brodie says every word now</b> except usernames, with 143 new clips: bracket results, big scores, nicknames and more.</li>' +
-    '<li><b>New bats:</b> Austyn Dawe swings a different color Anarchy bat each time up (six of them), and Jeremy Fry has his Worth Silverback.</li>' +
-    '<li><b>If you leave during your round,</b> you have 1 minute to come back, or less if there isn\'t enough time left for you to catch up.</li>' +
-    '<li><b>Final standings</b> show everyone\'s total points from all the rounds and fit the screen.</li>' +
-    '<li><b>Longest home run</b> shows in the score list next to the batter when it breaks ties, in gold while you are tied.</li>' +
-    '<li><b>Hotter ball:</b> the ball\'s name pulses in the event info when it is hotter than the field\'s usual ball.</li>' +
-    '<li><b>Home Run Derby box:</b> on a computer, click its title to shrink it and click again to open it.</li>' +
-    '<li><b>Full game:</b> press <b>Tell me when the full game is out</b> in the lobby and you get one email the day it comes out.</li>' +
-    '<li><b>Fenway:</b> the final round bunting follows the wall, and at Fenway 1965 balls off the batter\'s eye roll down behind the fence.</li>' +
-    '<li><b>Fielders</b> wear their own names and numbers, and left-handed throwers wear the glove on the right hand.</li>' +
-    '<li><b>Reloading</b> with the ball in the air no longer gives the pitch back. It counts the way it was going to end.</li>' +
-    '<li><b>Phone fixes:</b> the screen can\'t get stuck zoomed in on your hitter, you stay signed in if the phone loses your sign-in, and moneyball homers show their green <b>$</b>.</li>' +
-    '<li><b>Fixes:</b> if you are in the round you always get to hit, and the champion fireworks burst on fast screens and wait for the real winner.</li>' +
-    '<li><b>Rounds by percent:</b> a new Round by Round choice. 20% are out after round 1, 35% after round 2, then half each round until 6 or fewer are left for the final (74 players: 59, 38, 19, 10, 5).</li>' +
-    '<li><b>Championship at Champions:</b> kids and a dog chase home runs on the hill during a bracket\'s championship matchup.</li>' +
-    '<li><b>Field lights:</b> the crowd lets out an "ohhh" when a ball breaks a light bank.</li>' +
-    '<li><b>Results:</b> home runs over 520 ft now keep their real distance, and hit-off ties match each home run\'s feet to the right home run (phones too).</li>' +
-    '<li><b>Making events:</b> settings stay editable until the hitters are picked, and league creators can rename their league and edit its event before it starts.</li>' +
-    '<li><b>Player cards:</b> the newest cards play first in the lobby.</li>' +
-    '<li><b>Mason Farmer</b> now wears batting gloves.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
