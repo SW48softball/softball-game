@@ -9,9 +9,9 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js?v=2';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
+import * as CP from './compass.js?v=12';
 import { OPTS } from './options.js?v=579';
 import { addResult, boxes } from './leaders.js?v=1';
-import * as CP from './compass.js?v=11';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot } from './sections.js?v=1';
@@ -874,6 +874,7 @@ function drawEvent0() {
   const players = d.players || {}, assign = d.assign || {}, plan = st.plan || [];
   { const nP = Object.keys((cur.data || {}).players || {}).length; $('evTitle').textContent = (ev.hasPw ? '🔒 ' : '') + (ev.name || '') + (nP ? ' (' + nP + ')' : ''); $('evTitle').title = nP + ' players in this event'; }   /* DW 2026-12-17: how many are in it */
   try { drawGot(d, ev); } catch (x) { console.warn('drawGot', x); }
+  try { drawStill(d, ev); } catch (x) { console.warn('drawStill', x); }
   try { hoTop(d, st, ev); } catch (x) { console.warn('hoTop', x); }
   { let eb = $('ehBox'); const tb = $('board').closest('table'); if (!eb && tb) { eb = document.createElement('div'); eb.id = 'ehBox'; eb.style.cssText = 'margin:8px 0;color:#ffb4a8;font-weight:600'; tb.after(eb); } if (eb) { const h = ehLines(d, st); if (eb.innerHTML !== h) eb.innerHTML = h; } }   /* earlyhit */
   const r = st.round ?? -1;
@@ -4478,7 +4479,29 @@ async function gotPlay() { const G = cur ? gotMine(cur.data) : []; if (!G.length
   for (let i = 0; i < G.length; i++) { if (i && i === G.length - 1) await brClip('ph_and'); await brClip('name_' + G[i].toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')); } }
 function drawGot(d, ev) { const b = $('gotBox'); if (!b) return; const G = ev.status === 'open' ? gotMine(d) : [], h = G.length ? '⚾ Your hitter' + (G.length > 1 ? 's' : '') + ': <b>' + G.map(x => esc(dn(x)) + bh(x)).join(', ') + '</b>' : '';
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('gotBox', !!h); }
-let brBusy = false; const BR_KEEP = ['lg_losers', 'lg_tied', 'lg_mac_you', 'lg_swing_ff'];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
+/* stillplay 2026-12-26 (DW): a player who loses but still has games hears it (once per lost game), and a box on the event page says it for players with the sound off.
+   Same rule on the game page for a phone's last hitter: advSay in phoneturn.js. The rule itself is cpStill in compass.js. */
+const BR_STILL = {}; { const A = 'You lost that one, but you have ';   /* DW's wording 2026-12-27 */
+  for (const [k, t] of [['double', 'losers'], ['drop', 'consolation'], ['compass', 'compass']]) BR_STILL['lg_still_' + k] = A + 'at least one more game in the ' + t + ' bracket.';
+  BR_STILL.lg_still_more = A + 'more games in the round robin.'; for (let n = 1; n <= 15; n++) BR_STILL['lg_still_' + n] = A + n + ' more game' + (n > 1 ? 's' : '') + ' in the round robin.'; }
+Object.assign(BR_TXT, BR_STILL);
+/* the bracket with the games of this round that are already decided on points filled in (no forfeit, no hit-off), like provWins but for every bracket type */
+function stillCp(st, d) { const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[st.round] || {};
+  if (st.status === 'hitting') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || !m.A || !m.B || (st.gf && (st.gf[m.A] || st.gf[m.B])) || (st.eh && st.eh[id]) || (st.tb && (st.tb.mids || []).includes(id))) continue;
+    const a = sc[m.A], b = sc[m.B]; if (a && b && a.done && b.done && PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1; }
+  CP.cpResolve(cp); return cp; }
+function stillMine(d, ev) { const st = d.state || {}; if (!st.cp || st.mac || st.champ || ev.status !== 'running') return []; const cp = stillCp(st, d);
+  return myEntries(d).map(u => { const s = CP.cpStill(cp, u); return { u, cp, s, begun: !!s && s.next.wv === st.round && !!((d.scores || {})[st.round] || {})[u] }; }).filter(x => x.s); }   /* begun = he is already hitting (or has hit) that next game */
+function stillSay(eid, d, ev) { const st = d.state || {};
+  for (const { s, begun } of stillMine(d, ev)) { const had = String(LS('sbStillSaid') || '').split('|'), key = 'm' + s.id; if (had[0] === eid && had.includes(key)) continue;
+    if (!begun && playing && !playing.practice && !playing.ending && s.next.wv !== st.round) continue;   /* hitting with his other hitter: said after that turn */
+    LS('sbStillSaid', (had[0] === eid ? had : [eid]).concat(key).join('|')); if (!begun && s.k) brSay(s.k); } }
+function drawStill(d, ev) { const b = $('stillBox'); if (!b) return; const L = stillMine(d, ev).filter(x => !x.begun), many = myEntries(d).length > 1;
+  const h = L.map(({ u, cp, s }) => { const n = s.next, opp = n.A === u ? n.B : n.B === u ? n.A : null, br = n.br === 'L' ? ' You drop to the losers bracket.' : n.br === 'C' ? ' You drop to the Consolation bracket.' : '';
+    const left = n.br === 'G' ? 'One more game, for the championship.' : s.min === s.max ? 'You still have <b>' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.' : 'You still have <b>at least ' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.';
+    return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
+  if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('stillBox', !!h); }
+let brBusy = false; const BR_KEEP = ['lg_tied', 'lg_mac_you', 'lg_swing_ff', ...Object.keys(BR_STILL)];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
 async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
@@ -4555,17 +4578,17 @@ setInterval(() => { try {
   /* advsay 2026-12-25: said as soon as the round is decided. It used to wait for the next round to start, and by then his next turn was loading, which drops the line. */
   { const go = brEv.cut !== r && !(playing && !playing.ending) ? cutNow(d, st, ev) : null;
     if (go) { brEv.cut = r; if (mine.some(e => (st.alive || []).includes(e)) && LS('sbCutSaid') !== eid + '/' + r) { const inNow = mine.some(e => go.includes(e)); brSay(inNow ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(inNow ? 'made' : 'missed'); } } }
-  if (st.cp) { const cp = st.cp;
+  if (st.cp) { const cp = st.cp; stillSay(eid, d, ev);
     /* DW 12-19: say "you won" as soon as both hitters in his game are done and the scores differ (before the round ends) */
     if (!st.mac && !st.tb && cp.kind !== 'compass') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || m.bye || !m.A || !m.B) continue; const me1 = mine.find(e => m.A === e || m.B === e); if (!me1) continue;
       const a = sc[m.A], b = sc[m.B]; if (!a || !b || !a.done || !b.done || PTS(a) === PTS(b) || (st.gf && (st.gf[m.A] || st.gf[m.B]))) continue; const k = 'm' + m.id; if (LS('sbCutSaid') === eid + '/' + k) brEv.m[k] = 1;   /* a phone said it on the game page */ if (brEv.m[k] || (playing && !playing.ending)) continue; brEv.m[k] = 1;   /* said once he is back at the bracket */
       if ((PTS(a) > PTS(b) ? m.A : m.B) === me1) { try { const c2 = JSON.parse(JSON.stringify(cp)); c2.m[m.id].w = PTS(a) > PTS(b) ? 0 : 1; CP.cpResolve(c2); if (!moreGames(c2, me1)) continue; } catch (e) { } brSay('lg_won_match'); continue; }   /* DW 12-20: won the final = no 'on to the next round' (the champion call comes instead) */
-      /* DW 12-19: a loss is said right away too: dropped to the losers bracket, or out */
-      if (cp.kind === 'rr') continue; try { const c2 = JSON.parse(JSON.stringify(cp)); c2.m[m.id].w = PTS(a) > PTS(b) ? 0 : 1; CP.cpResolve(c2); brSay(outIn(c2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }
+      /* DW 12-19: a loss is said right away too: out here, still playing in stillSay */
+      if (cp.kind === 'rr') continue; try { const c2 = JSON.parse(JSON.stringify(cp)); c2.m[m.id].w = PTS(a) > PTS(b) ? 0 : 1; CP.cpResolve(c2); if (outIn(c2, me1)) brSay('lg_out'); } catch (e) { } }
     for (const m of cp.m || []) { const me1 = mine.find(e => m.A === e || m.B === e); if (!me1 || m.w == null) continue; const k = 'm' + m.id; if (brEv.m[k]) continue; brEv.m[k] = 1; if (Date.now() - brEv.at < 3000) continue;   /* only results that happen while he is here */
       const won = (m.w === 0 ? m.A : m.B) === me1, eid0 = eid;
       setTimeout(() => { try { if (!cur || cur.eid !== eid0) return; const st2 = (cur.data || {}).state || {}; if (cur.ev.status === 'done' || st2.champ || st2.mac) return;   /* the final: champ / derby over is said instead */
-        const cp2 = st2.cp || cp; if (m.bye) { if (!m.reset && Date.now() - (BRL.byeAt || 0) > 120000) { BRL.byeAt = Date.now(); brSay('lg_bye'); } return; } if (won) { if (cp2.kind !== 'compass' && moreGames(cp2, me1)) brSay('lg_won_match'); } else if (cp2.kind === 'rr' || cp2.kind === 'compass') { } else brSay(outIn(cp2, me1) ? 'lg_out' : 'lg_losers'); } catch (e) { } }, 3000); }
+        const cp2 = st2.cp || cp; if (m.bye) { if (!m.reset && Date.now() - (BRL.byeAt || 0) > 120000) { BRL.byeAt = Date.now(); brSay('lg_bye'); } return; } if (won) { if (cp2.kind !== 'compass' && moreGames(cp2, me1)) brSay('lg_won_match'); } else if (cp2.kind !== 'rr' && outIn(cp2, me1)) brSay('lg_out'); } catch (e) { } }, 3000); }
     const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
     if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
   } else if (st.tb && st.tb.top && mine.some(e => (st.alive || []).includes(e)) && once('tbr' + skOf(st))) { brSay('lg_tied');   /* DW 12-21: Brodie calls the championship hit-off */
