@@ -636,10 +636,11 @@ const LEGENDS = () => (TEAMS.find(t => t[0] === 'Legends') || [0, []])[1];
 const topOf = (n, side) => can => HR_RANK.filter(h => can.includes(h) && !LEGENDS().includes(h) && (!side || BATS[h] === side)).slice(0, n);
 const BAT_CO = BATM.BAT_CO || {}, BAT_COS = Object.keys(BAT_CO);
 /* pickall 2026-12-27 (DW): "Pick all" is a drop-down: every hitter, the power hitters (all, or one class) or one team. The Legends never count as power hitters, like in the top picks. */
-const POWER = new Set(HR_RANK.slice(0, HR_RANK.indexOf(BATM.POWER_TO) + 1).filter(h => !LEGENDS().includes(h)));
+const powerTo = last => new Set(HR_RANK.slice(0, HR_RANK.indexOf(last) + 1).filter(h => !LEGENDS().includes(h)));
+const POWER = powerTo(BATM.POWER_TO), POWER_TOP = powerTo(BATM.POWER_TOP_TO);
 /* the two drop-downs: [heading, [[value, text, names => the ones it picks]]] */
 const PICK_ALL = [['', [['all', 'Every hitter', can => can]]],
-  ['Power hitters', !POWER.size ? [] : [['p', 'All power hitters', can => can.filter(h => POWER.has(h))], ...['Major', 'AA', 'A', 'B'].map(c => ['p' + c, c + ' power hitters', can => can.filter(h => POWER.has(h) && clsOf(h) === c)])]],
+  ['Power hitters', !POWER.size ? [] : [['top', 'Top power hitters', can => can.filter(h => POWER_TOP.has(h))], ['p', 'All power hitters', can => can.filter(h => POWER.has(h))], ...['Major', 'AA', 'A', 'B'].map(c => ['p' + c, c + ' power hitters', can => can.filter(h => POWER.has(h) && clsOf(h) === c)])]],
   ['One team', TEAMS.map(([t, ns]) => ['t' + t, t, can => can.filter(h => ns.includes(h) && !NOT_IN_TEAM_ALL.has(h))])]].filter(g => g[1].length);
 const PICK_BAT = [['', BAT_COS.map(c => [c, c, can => can.filter(h => BAT_CO[c].includes(h))])]];
 const TOP_PICKS = [
@@ -648,7 +649,7 @@ const TOP_PICKS = [
   [['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
 function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
     const row = r => r.map(([k, t, tip]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="' + tip + '. Clears the other boxes."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
-    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '<select id="' + id + 'All" data-all style="width:auto;max-width:100%" title="Picks every hitter, only the power hitters (a home run in at least 15 of 100 at-bats on baseball fields) of all classes or one class, or one whole team. Clears the other boxes."></select>' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('') +
+    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '<select id="' + id + 'All" data-all style="width:auto;max-width:100%" title="Picks every hitter, only the top power hitters (a home run in at least 25 of 100 at-bats on baseball fields), all the power hitters (at least 15 of 100) or those of one class, or one whole team. Clears the other boxes."></select>' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('') +
       /* batco 2026-12-27 (DW): only the hitters who swing one company's bats */
       (BAT_COS.length ? '<div style="display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:8px"><label for="' + id + 'Bat" style="margin:0;color:var(--ink)">Bat company</label><select id="' + id + 'Bat" data-bat style="width:auto;max-width:100%" title="Picks only the hitters who swing this company\'s bats. Clears the other boxes."></select></div>' : '');
     before.parentNode.insertBefore(d, before); }
@@ -3362,7 +3363,7 @@ import { SK } from './stance_keys.js?v=44';
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=ffa099ce68'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=7cc5795273'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
@@ -4313,7 +4314,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 617, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 619, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

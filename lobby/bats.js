@@ -30,3 +30,5 @@ export const BAT_CO = {
 /* DW 2026-12-27 "pick all power hitters": a power hitter hits a home run in at least 15 of 100 at-bats on baseball fields (DW's own rate where he set one). HR_RANK is in that order,
    so this is the LAST name in it who still counts. When HR_RANK is made again, check that he is still the last one at 15% or better (regen_rank.cjs prints the rates). */
 export const POWER_TO = 'Adrian Ramos';
+/* the same for "Top power hitters" (DW 2026-12-27): at least 25 of 100 */
+export const POWER_TOP_TO = 'Johnathon Williams';
