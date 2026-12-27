@@ -16,7 +16,8 @@ import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=2';
 import { typeTips as etTips } from './evtypes.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=41';
+import { BATS, HR_RANK } from './bats.js?v=42';
+import * as BATM from './bats.js?v=42';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -633,18 +634,35 @@ $('haveX').onclick = () => show('mHave', false);
    Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
 const LEGENDS = () => (TEAMS.find(t => t[0] === 'Legends') || [0, []])[1];
 const topOf = (n, side) => can => HR_RANK.filter(h => can.includes(h) && !LEGENDS().includes(h) && (!side || BATS[h] === side)).slice(0, n);
+const BAT_CO = BATM.BAT_CO || {}, BAT_COS = Object.keys(BAT_CO);
+/* pickall 2026-12-27 (DW): "Pick all" is a drop-down: every hitter, the power hitters (all, or one class) or one team. The Legends never count as power hitters, like in the top picks. */
+const powerTo = last => new Set(HR_RANK.slice(0, HR_RANK.indexOf(last) + 1).filter(h => !LEGENDS().includes(h)));
+const POWER = powerTo(BATM.POWER_TO), POWER_TOP = powerTo(BATM.POWER_TOP_TO);
+/* the two drop-downs: [heading, [[value, text, names => the ones it picks]]] */
+const PICK_ALL = [['', [['all', 'Every hitter', can => can]]],
+  ['Power hitters', !POWER.size ? [] : [['top', 'Top power hitters', can => can.filter(h => POWER_TOP.has(h))], ['p', 'All power hitters', can => can.filter(h => POWER.has(h))], ...['Major', 'AA', 'A', 'B'].map(c => ['p' + c, c + ' power hitters', can => can.filter(h => POWER.has(h) && clsOf(h) === c)])]],
+  ['One team', TEAMS.map(([t, ns]) => ['t' + t, t, can => can.filter(h => ns.includes(h) && !NOT_IN_TEAM_ALL.has(h))])]].filter(g => g[1].length);
+const PICK_BAT = [['', BAT_COS.map(c => [c, c, can => can.filter(h => BAT_CO[c].includes(h))])]];
 const TOP_PICKS = [
   [['t20', 'Top 20', 'Picks only the 20 best home run hitters', topOf(20)], ['t30', 'Top 30', 'Picks only the 30 best home run hitters', topOf(30)], ['t40', 'Top 40', 'Picks only the 40 best home run hitters', topOf(40)],
     ['l10', 'Top 10 lefties', 'Picks only the 10 best home run lefties', topOf(10, 'L')], ['r10', 'Top 10 righties', 'Picks only the 10 best home run righties', topOf(10, 'R')]],
-  [['all', 'Pick all', 'Picks every hitter', can => can], ['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
+  [['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
 function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
     const row = r => r.map(([k, t, tip]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="' + tip + '. Clears the other boxes."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
-    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('');
+    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '<select id="' + id + 'All" data-all style="width:auto;max-width:100%" title="Picks every hitter, only the top power hitters (a home run in at least 25 of 100 at-bats on baseball fields), all the power hitters (at least 15 of 100) or those of one class, or one whole team. Clears the other boxes."></select>' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('') +
+      /* batco 2026-12-27 (DW): only the hitters who swing one company's bats */
+      (BAT_COS.length ? '<div style="display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:8px"><label for="' + id + 'Bat" style="margin:0;color:var(--ink)">Bat company</label><select id="' + id + 'Bat" data-bat style="width:auto;max-width:100%" title="Picks only the hitters who swing this company\'s bats. Clears the other boxes."></select></div>' : '');
     before.parentNode.insertBefore(d, before); }
-  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')], off = () => bx.forEach(b => b.checked = false); off();
+  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')], can = () => [...new Set(all().filter(x => !x.disabled).map(x => x.value))];
+  const sel = [['[data-all]', PICK_ALL, 'Pick all...'], ['[data-bat]', PICK_BAT, 'Any bat']].map(([q, g, none]) => ({ el: d.querySelector(q), g, none })).filter(x => x.el);
+  /* each choice says how many hitters it can pick right now (class division, practice only); none = greyed out */
+  const fill = () => { const c = can(); sel.forEach(x => { const h = '<option value="">' + x.none + '</option>' + x.g.map(([t, os]) => { const o = os.map(([v, n, f]) => { const k = f(c).length; return '<option value="' + esc(v) + '"' + (k ? '' : ' disabled') + '>' + esc(n) + ' (' + k + ')</option>'; }).join(''); return t ? '<optgroup label="' + esc(t) + '">' + o + '</optgroup>' : o; }).join('');
+    if (x.h !== h) { const v = x.el.value; x.el.innerHTML = x.h = h; x.el.value = v; } }); };
+  const clear = but => { bx.forEach(b => { if (b !== but) b.checked = false; }); sel.forEach(x => { if (x.el !== but) x.el.value = ''; }); };
+  const off = () => { clear(); fill(); setTimeout(fill); }; sel.forEach(x => { x.el.onfocus = fill; }); off();   /* again a moment later: a class change greys hitters out after this runs */
   const put = names => { all().forEach(x => { x.checked = !x.disabled && names.includes(x.value); }); if (after) after(); };
-  d.onchange = e => { e.stopPropagation(); const b = e.target; bx.forEach(o => { if (o !== b) o.checked = false; });
-    put(b.checked ? TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3](all().filter(x => !x.disabled).map(x => x.value)) : []); };
+  d.onchange = e => { e.stopPropagation(); const b = e.target, x = sel.find(x => x.el === b); clear(b);
+    const f = x ? (x.g.flatMap(g => g[1]).find(o => o[0] === b.value) || [])[2] : b.checked && TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3]; put(f ? f(can()) : []); };
   d.querySelector('[data-clear]').onclick = e => { e.preventDefault(); off(); put([]); };
   return off; }
 /* evwhen 2026-12-24 (player suggestion, DNGRZ): the maker can pick the day and time the event starts. events/<eid>.startAt = that time (ms). `created` is set to the same time (`made` = when it
@@ -4308,7 +4326,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 628, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 629, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
