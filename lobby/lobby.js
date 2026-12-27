@@ -1444,7 +1444,7 @@ function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d
   /* the announcer, once per new hit-off, for everyone who is not hitting right now */
   if (key !== hoSaid) { const prev = new Set(hoSaid.split(',').filter(Boolean)), fresh = L.filter(o => !prev.has(o.id)); hoSaid = key;
     if (fresh.length && !playing && Date.now() - hoSayAt > 15e3) { hoSayAt = Date.now(); window.__lbHoSaid = (window.__lbHoSaid | 0) + 1;
-      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'), A1 = u => [(P[own(u)] || {}).name || 'A player', hnS(A[u])].filter(Boolean).join(' and ');   /* honames: then who is in them */
+      if (!SIM) try { const a = brAudio('../sounds/announcer/brodie/ho_' + (L.length <= 4 ? L.length : 'n') + '.mp3'), A1 = u => (P[own(u)] || {}).name || 'A player';   /* honames: then who is in them; namesonce: usernames only */
         brGo(a).then(async () => { for (const o of fresh.slice(0, 4)) { if (playing || !cur) return; if ([o.m.A, o.m.B].some(u => own(u) === me.uid) || !hoList(cur.data, cur.data.state || {}).some(q => q.id === o.id)) continue;   /* not my own, not one that is already over */ lbBrodieSay('In the hit-off, ' + A1(o.m.A) + ' against ' + A1(o.m.B) + '.'); await annBusy; } }); } catch (x) { } }
     /* the host's page writes one chat line per new hit-off */
     if (fresh.length && ev.host === me.uid) { const sk = 'sbHoChat_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
@@ -4034,11 +4034,16 @@ try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; s
 function matchOf(slot) { try { const d = cur.data, st = d.state || {}; if (!st.cp || st.mac) return null; const cp = st.cp, ids = st.tb && st.tb.mids ? st.tb.mids : ((cp.waves || [])[st.round] || []);
   const m = ids.map(id => cp.m[id]).find(x => x && (x.A === slot || x.B === slot)); if (!m) return null; const o = m.A === slot ? m.B : m.A; if (String(o).startsWith('~')) return null;
   return { m, o, name: ((d.players || {})[o] || {}).name || '', hit: (d.assign || {})[o] || '' }; } catch (e) { return null; } }
+/* namesonce 2026-12-27 (DW): "after the 1st round against the same opponent don't repeat the hitters names. Even for the hitoffs": Brodie names the opponent's hitter
+   the first time they meet; a hit-off or a later game against the same player says only the username. */
+function metBefore(mo) { const ms = Object.values((((cur.data || {}).state || {}).cp || {}).m || {}), { A, B } = mo.m;
+  return ms.some(x => x && x !== mo.m && x.w != null && !x.ff && ((x.A === A && x.B === B) || (x.A === B && x.B === A))); }
 function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name; let mo = matchOf(slot);
   let hn = hitter; try { if (w && w.__hitName && slot !== MACU) hn = w.__hitName(hitter); } catch (e) { }   /* DW 12-18: every 3rd load, his nickname */
   const lv = playing && slot !== MACU ? hoLvOf(playing.round) : 0, st = (cur.data || {}).state || {}, big = lv && playing.pitches === BIG_SW;
   const farR = lv && st.cp && !st.mac && tbLast(st.cp, lv, big) ? " If you're still tied, the farthest hit wins, home run or not. It counts where the ball lands, not the roll." : '';   /* farhit (DW: "have Brodie announce this so they know"): said before the last hit-off */
   if (!mo && lv && !st.cp) { const o = (st.alive || []).filter(u => u !== slot); if (o.length === 1) mo = { name: (((cur.data || {}).players || {})[own(o[0])] || {}).name || '', hit: ((cur.data || {}).assign || {})[o[0]] || '' }; }   /* a tie for the title in a rounds event */
+  if (mo && (lv || (mo.m && metBefore(mo)))) mo.hit = '';   /* namesonce */
   /* onceintro 2026-12-23 (DW): "We don't need to hear who our batter is after the 1st round": later rounds and hit-offs say only who he faces (nothing in a rounds event).
      His first turn of the event (warm-ups on, e.g. after a bye) and players with two or more hitters still hear which one is up. */
   if (slot !== MACU && playing && playing.noWU && (lv || (st.round | 0) > 0) && myEntries((cur || {}).data).length < 2)
@@ -4095,7 +4100,7 @@ function resultSay() { try { if (!cur || !cur.data || SIM) return; const d = cur
   const sc = d.scores[sk], a = sc[ME], b = sc[mo.o], lv = hoLvOf(sk);
   const pa = a.pts != null ? a.pts : (a.hr | 0), pb = b.pts != null ? b.pts : (b.hr | 0); if (pa === pb && (!lv || lv >= TB_MAX || (lv === 1 && bigDE(st.cp)) || st.cp.kind === 'rr')) return;   /* a tie goes to a hit-off; the last one: longSay */
   const k = cur.eid + '|' + sk + '|' + mo.m.g; if (saidRes[k]) return; saidRes[k] = 1;
-  const myN = ME === MACU ? MAC : me.name, A = d.assign || {}, wh = (n, u) => n + (hnS(A[u]) ? ' and ' + hnS(A[u]) : ''), I = wh(myN, ME), O = wh(mo.name, mo.o);
+  const myN = ME === MACU ? MAC : me.name, I = myN, O = mo.name;   /* namesonce: no hitters after a hit-off */
   const txt = lv ? (pa === pb ? 'Still tied, ' + ptsW(pa) + ' each. Another hit-off, one swing each.' : (pa > pb ? I + ' beat ' + O : O + ' beat ' + I) + ' in the hit-off, ' + ptsW(Math.max(pa, pb)) + ' to ' + Math.min(pa, pb) + '.') : (pa > pb ? myN + ' beat ' + mo.name + ', ' + ptsW(pa) + ' to ' + pb : mo.name + ' beat ' + myN + ', ' + ptsW(pb) + ' to ' + pa) + '.';
   const w = playing ? gameWin() : null;   /* honames: a game kept open between turns is muted */ if (w && typeof w.__annSay === 'function') { try { if (typeof w.__sbAudio === 'function') w.__sbAudio(); } catch (e) { } annBusy = Promise.resolve(w.__annSay(txt)).catch(() => { }); return; }
   lbBrodieSay(txt); } catch (e) { } }   /* brall 2026-12-19 */
