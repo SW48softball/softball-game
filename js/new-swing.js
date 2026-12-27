@@ -29,8 +29,9 @@
     return o; };
   /* a perfect swing's flight: the hitter's own best hit, in the direction the swing sent it. Never harder and never turned to get it out (perfpower 2026-12-27, DW: "if they can't hit it out then they can't hit it out at polo" and "as long as you don't pull a ball down the line to make it go out. It still has to be hit in the direction the swing was"; it used to go up to 134 mph and turn up to 6 degrees). The flight uses this same seed, so what is decided here is what happens */
   const HITNOW=/^Hit Now/.test(new URLSearchParams(location.search).get('evname')||''), windy=()=>{ const w=FIELD3D.wind; return HITNOW && !!w && w.mph>0.05; };
-  const PERF=5, fly=o=>{ const f=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); return f.hr&&!f.foul; };
-  const perfect=o0=>{ D.seed=(Math.random()*4294967296)>>>0; return Object.assign({},o0,{mishit:null,knuckle:0,la:29,ev:Math.max(95,o0.ev),spray:Math.max(-40,Math.min(40,o0.spray))}); };
+  const PERF=5, path=o=>FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}), fly=o=>{ const f=path(o); return f.hr&&!f.foul; };
+  /* downline 2026-12-27 (DW: "Why wouldn't anything be pulled down the line if they push pull power? or push power?"): aim = where the swing itself sent it, 25 to 40 degrees on pull and push (move() used to stop it at 34). Close to the line it may slice foul: then the ball gets another bit of luck (seed), never another direction */
+  const perfect=(o0,aim)=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29,ev:Math.max(95,o0.ev),spray:Math.max(-40,Math.min(40,aim))}); for(let i=0;i<6;i++){ D.seed=(Math.random()*4294967296)>>>0; if(Math.abs(o.spray)<=34 || !path(o).foul) break; } return o; };
   /* ability 2026-12-27 (DW: "A perfect swing doesn't mean every player hits it the same distance. Their distance should still be based on their ability"): the 122 mph top above made nearly every hitter's
      longest ball the same. The strongest hitter keeps his distance; the others come off the bat slower by their power. What was a home run stays one: he then gets just enough to clear the fence, so only the distance changes */
   const ABIL=0.28, able=(o,bv,seeded)=>{ if(!FIELD3D.quick || o.la<15 || o.ev<80) return o; const cut=Math.round(ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv))); if(cut<1) return o;
@@ -42,7 +43,7 @@
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t) return r;
         const a=Math.abs(t.d), pf=FIT[LOC(ins)]===b && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
-        if(pf){ o=perfect(o); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
+        if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         o=able(o,bv,pf&&!windy());
         if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
