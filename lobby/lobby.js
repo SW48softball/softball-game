@@ -245,7 +245,6 @@ async function claimName(n) {
   await update(ref(db, 'users/' + me.uid), { name: n, k, at: serverTimestamp() });
 }
 /* 12-17: a sign-up in Facebook's in-app browser got "Permission denied" on the first read (lost or stale sign-in token). Refresh the sign-in and try once more. */
-let showDone = false;   /* phones: finished events folded into one link (DW 12-17) */
 const IN_APP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Line\/|Twitter|Snapchat|TikTok/i.test(navigator.userAgent || '');
 /* DW 2026-12-17 step counter: where do new players stop? users/<uid>/timing/steps/<k> = first time (once per browser), dev = phone/pc (+fb in-app).
    su signed up, lb opened the lobby, ho opened Hit Now, hn hit Hit Now's HIT, ev started an event turn, ld game loaded, sw first swing */
@@ -414,24 +413,28 @@ setInterval(() => { try { if (!me || !me.uid || BG || cur || playing || hrPrac |
    event, downloaded the whole list (3,600 events, 840 KB, 500 more a day). Now the newest 20 come first. A moment later come the ones made in the last
    6 hours (every event under way), plus any older event that somebody is in right now or that I made and is still waiting. Moderators also get the last
    36 hours, so they can still close old empty events. The watches stay on between the lobby and an event, so nothing is downloaded twice. */
-const EVW = { on: false, parts: {}, one: {}, wide: false }, EVDONE = 20;
+/* nodone 2026-12-27 (DW: "users coming into the lobby don't need to see any of the completed tournaments"): only the waiting and running events come now (3 KB, was 47 KB).
+   A finished one is loaded only if I was in it in the last 6 hours (evRec: the "you lost on the longest homer" notice) or this browser made or hosted it (EVW.mine: clearing its
+   saved pitches). Needs ".indexOn": "status" on events in the database rules, or Firebase sends the whole list. Results of old events: Event history. */
+const EVW = { on: false, parts: {}, one: {}, mine: new Set(), t: 0 };
 const evNow = () => Date.now() + srvOff;
 function evMerge() { const all = Object.assign({}, EVW.one, ...Object.values(EVW.parts)), o = {};
-  Object.keys(all).filter(k => all[k]).sort((a, b) => (all[a].created || 0) - (all[b].created || 0)).forEach(k => { o[k] = all[k]; }); lobbyEvents = o; }
-function evDrawAll() { evMerge(); if (!me) return; if (cur) drawEvOn(); else { drawLobby(); if (!BG) eloCatchUpSoon(); } }
-function evPart(k, q) { onValue(q, s => { EVW.parts[k] = s.val() || {}; evDrawAll(); }, () => { }); }   /* onValue, not watch(): stays on */
+  EVW.mine.forEach(k => { if (!all[k] && !(k in EVW.one) && lobbyEvents[k]) all[k] = lobbyEvents[k]; });   /* one of mine that just finished: keep it until evMore has its last state (the hidden host page still saves for a minute) */
+  Object.keys(all).filter(k => all[k]).sort((a, b) => (all[a].created || 0) - (all[b].created || 0)).forEach(k => { o[k] = all[k]; if (me && all[k].host === me.uid) EVW.mine.add(k); }); lobbyEvents = o; }
+function evDrawAll() { evMerge(); if (!me) return; evMore(); if (cur) drawEvOn(); else { drawLobby(); if (!BG) eloCatchUpSoon(); } }
+function evPart(k) { onValue(query(ref(db, 'events'), orderByChild('status'), equalTo(k), limitToLast(80)), s => { EVW.parts[k] = s.val() || {}; clearTimeout(EVW.t); EVW.t = setTimeout(evDrawAll, 40); }, () => { }); }   /* the short wait: an event that starts leaves one list and joins the other */   /* onValue, not watch(): stays on */
 function evWatch() { if (EVW.on) { evDrawAll(); return; } EVW.on = true;
-  evPart('last', query(ref(db, 'events'), orderByChild('created'), limitToLast(EVDONE)));
-  setTimeout(() => evPart('recent', query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 6 * 3600e3))), 1500);
+  evPart('open'); evPart('running');
   setInterval(evMore, 5000); setTimeout(evMore, 3000); }
-function evMore() { try { if (!me || !me.uid || !EVW.parts.recent) return;
-  if (!EVW.wide && !BG && amMod()) { EVW.wide = true; evPart('wide', query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 36 * 3600e3))); }
-  const want = new Set(evMine()); Object.values(lobbyPeople || {}).forEach(p => { if (p && typeof p.ev === 'string' && /^[\w-]{6,40}$/.test(p.ev)) want.add(p.ev); });
-  for (const id of want) if (!lobbyEvents[id] && !(id in EVW.one)) { EVW.one[id] = null;
+function evMore() { try { if (!me || !me.uid || !EVW.parts.open || !EVW.parts.running) return;
+  const want = new Set([...evMine(), ...evRec(), ...EVW.mine]); Object.values(lobbyPeople || {}).forEach(p => { if (p && typeof p.ev === 'string' && /^[\w-]{6,40}$/.test(p.ev)) want.add(p.ev); });
+  for (const id of want) if (!(id in EVW.one) && !Object.values(EVW.parts).some(p => p[id])) { EVW.one[id] = lobbyEvents[id] || null;
     onValue(ref(db, 'events/' + id), s => { EVW.one[id] = s.val(); evDrawAll(); }, () => { }); }
 } catch (e) { } }
 /* the waiting events I made (this browser), so an older one is still found: Edit, Delete, "you already have an event" */
 function evMine() { let a = []; try { a = JSON.parse(LS('sbMyEvs') || '[]'); } catch (e) { } return Array.isArray(a) ? a : []; }
+function evRec(add) { let a = []; try { a = JSON.parse(LS('sbEvRec') || '[]'); } catch (e) { } a = (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && x[0] !== add && Date.now() - x[1] < 6 * 3600e3);
+  if (add) LS('sbEvRec', JSON.stringify([...a, [add, Date.now()]].slice(-8))); return a.map(x => x[0]); }
 function evMineAdd(eid) { LS('sbMyEvs', JSON.stringify([...evMine().filter(x => x !== eid), eid].slice(-5))); }
 /* the last 36 hours, read once (league pages look for waiting league events) */
 async function evOlder() { try { const s = await get(query(ref(db, 'events'), orderByChild('created'), startAt(evNow() - 36 * 3600e3))); return { ...(s.val() || {}), ...lobbyEvents }; } catch (e) { return lobbyEvents; } }
@@ -559,13 +562,9 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
     if (e.status === 'running') return gone;   /* DW 12-17: everyone left a running event: hide it after 5 minutes with nobody on its page */
     return false; };
   if (amMod()) for (const [eid, e] of Object.entries(lobbyEvents)) if (e && (e.status === 'open' || e.status === 'running') && empty(eid, e)) closeEmpty(eid, e);
-  let evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
-    .sort((a, b) => { const soon = e => schedOpen(e) && evNow() < +e.startAt ? 1 : e.status === 'done' ? 2 : 0, mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (soon(a[1]) - soon(b[1])) || (soon(a[1]) ? a[1].startAt - b[1].startAt : 0) || (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
-  { let nd = 0; evs = evs.filter(([, e]) => e.status !== 'done' || ++nd <= 5); }   /* DW 2026-12-26: "just show last 5 finished events" */
+  let evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours. DW 2026-12-27: no finished events here at all */
+    .sort((a, b) => { const soon = e => schedOpen(e) && evNow() < +e.startAt ? 1 : 0, mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (soon(a[1]) - soon(b[1])) || (soon(a[1]) ? a[1].startAt - b[1].startAt : 0) || (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
-  /* DW 2026-12-17: on phones the finished events fold into one link, so the chat and the people list aren't far down the page */
-  const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
-  if (nDone && !showDone) evs = evs.filter(([, e]) => e.status !== 'done');
   $('evList').innerHTML = ((evs.length ? evs.map(([eid, e]) =>
     '<div class="ev"' + (e.official ? ' style="border-color:#ffd13a"' : '') + '><div class="nm"><b>' + (e.hourly ? '⏰ ' : e.official ? '🏆 OFFICIAL · ' : e.pracEv ? 'PRACTICE · ' : '') + (e.pure ? '⚡ PERFECT SWING · ' : '') + (e.hasPw ? '🔒 ' : '') + esc(e.name) + '</b><div class="sub">' + (e.hourly && e.status === 'open' ? hrSub(e) + ' · ' : keepHost(e) ? 'Host ' + esc(e.byName) + ' · ' : e.hourly || (e.by && e.host !== e.by) ? 'Automatic · ' : 'Host ' + esc(e.hostName) + ' · ') + (schedOpen(e) ? whenHtml(e) + ' · ' : '')   /* DW 12-21: a player never shows as having taken over */ +
     (PR.fullOk && PR.open ? inEv(eid) + ' here now' : e.status === 'open' && e.pn ? e.pn + ' joined' : '') + (empty(eid, e) ? ' · <span style="color:#f5c26b">nobody here, hidden from players</span>' : '') + '</div>' + (e.status === 'done' ? '' : rulesBtn('data-rules="' + esc(eid) + '"')) + '</div>' +
@@ -573,10 +572,8 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
     '<span class="evAct"><button class="' + (evCanJoin(e) ? 'go' : '') + '" data-eid="' + eid + '">' + evBtnTxt(e) + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : { open: schedOpen(e) && evNow() < +e.startAt ? 'Scheduled' : 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
     (e.host === me.uid && e.status === 'open' && !e.hourly && !e.drafting ? '<button data-edit="' + eid + '" title="Change your event before it starts">✏ Edit</button>' : '') +
     ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
-    : nDone ? '' : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')
-    + (nDone ? '<div class="ev"><button id="evDoneTg" style="width:100%">' + (showDone ? '▲ Hide the finished events' : '✓ Last ' + (nDone > 1 ? nDone + ' finished events' : 'finished event') + ': tap to see results') + '</button></div>' : '')).replace(/ · <\/div>/g, '</div>');
+    : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')).replace(/ · <\/div>/g, '</div>');
   try { hrListRow(); } catch (x) { console.warn('hourly row', x); }   /* DW 12-20: the upcoming hourly derby */
-  if ($('evDoneTg')) $('evDoneTg').onclick = () => { showDone = !showDone; drawLobby(); };
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
   $('evList').querySelectorAll('button[data-rules]').forEach(b => b.onclick = () => evRulesOpen(b.dataset.rules));
   $('evList').querySelectorAll('button[data-edit]').forEach(b => b.onclick = () => editFrom(b.dataset.edit));
@@ -848,7 +845,7 @@ async function openEvent(eid, isNew) {
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} }; PR.open = false; secUsers(false); prNeed(); prSync(); delete MYIN[eid];
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
-  setPresence(eid); eloJoined(eid);
+  setPresence(eid); eloJoined(eid); if (!BG) evRec(eid);
   const ev0 = (await get(ref(db, 'events/' + eid))).val(); if (!ev0) return enterLobby(); if (!cur) return; cur.ev = ev0;
   if (vCarry && cur && cur.eid === eid) voiceJoin().then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   const isHost = ev0.host === me.uid;
@@ -4326,7 +4323,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 631, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 632, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
