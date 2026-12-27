@@ -6316,7 +6316,7 @@ function fodGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    the flag, trees and beach umbrellas in right center, blue bleachers behind the right field wall (8 ft, one row of banners),
    the boardwalk, the beach and the ocean. Four light towers with rings round the lamps. Turf field, red-orange base paths and track,
    tan circles round home and the pitcher. DW 2026-12-21: every banner on the fence is one of OUR banners. Daytime. ==== */
-const MAI={ eyA0:-4, eyA1:6, eyH:40, brd:{a0:-34, a1:-17, off:30, h0:21, H:30}, blA0:18, blA1:47, blD0:4, blD1:58 };
+const MAI={ eyA0:-4, eyA1:6, eyB0:-5, eyOff:5, eyH:40, brd:{a0:-34, a1:-17, off:30, h0:21, H:30}, blA0:18, blA1:47, blD0:4, blD1:58 };
 MAI.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 MAI.blH=(a,d)=>9+0.22*(d-MAI.blD0);   /* the right field bleachers */
 function maiFr(a){ const V=[[-45,315],[-22.5,368],[0,412],[22.5,372],[45,325]], q=Math.max(-45,Math.min(45,a));
@@ -6329,13 +6329,20 @@ function maiWall(){ if(R_.maiw) return R_.maiw; const c=rCanvas(512,512), g=c.ge
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x061410}); m.userData.panelFt=10; return R_.maiw=m; }
 /* the wall face: banners in rows (two rows in left, one in right), the distance numbers, and the plain green under the batter's eye */
+/* maieye 2026-12-27 (DW "the batters eye and fence are sitting in on the field"): the center wall is one run with the rest of the fence. The banners carry on
+   under both ends of the batter's eye, only the middle (behind the pitcher) stays plain with the 412, and the eye stands 5 ft behind the fence (MAI.eyOff),
+   its left end tucked behind the taller left field wall (MAI.eyB0). */
+function maiCenterFace(){ return (g,Wc,Hc,p,sOf)=>{ g.fillStyle='#2e7a6a'; g.fillRect(0,0,Wc,Hc); const rec={a0:MAI.eyA0,a1:MAI.eyA1,p,H1:Hc/p,ads:[]}; MAI.wallAds.push(rec);
+  const y=p*0.25, h=Hc-p*0.85, b=(a0,a1,k)=>{ const x0=sOf(a0), x1=sOf(a1)-p*0.35; rec.ads.push([x0,x1,y,y+h,teamBan(g,x0,y,x1-x0,h,k,p)]); };
+  b(MAI.eyA0,-1.8,1); b(3.8,MAI.eyA1,4);
+  ctNum(g,'412',sOf(0.8),Hc*0.5,Math.min(Hc*0.55,p*4.4),'#f2f4ec'); }; }
 MAI.wallAds=[];
 function maiWallBanner(a,h){ return teamBanAt(MAI.wallAds,a,h); }
 function maiWallFace(rows,seed,nums,a0r,a1r){ return (g,Wc,Hc,p,sOf)=>{ const r=mulberry(seed); g.fillStyle='#2e7a6a'; g.fillRect(0,0,Wc,Hc); if(!rows) { for(const [a,txt] of (nums||[])) ctNum(g,String(txt),sOf(a),Hc*0.5,Math.min(Hc*0.55,p*4.4),'#f2f4ec'); return; }
   const rec={a0:a0r,a1:a1r,p,H1:Hc/p,ads:[]}; MAI.wallAds.push(rec);
   const rh=(Hc-p*0.5)/rows; let k=seed;
   /* teamban 2026-12-21 (DW): real team banners (logos, team colours) instead of our words on colours; the two rows are offset so the same team is never stacked */
-  for(let j=0;j<rows;j++){ let x=-r()*p*6; k=seed+j*7; while(x<Wc){ const w=p*(14+Math.floor(r()*3)*3), y=p*0.25+j*rh; const nm=teamBan(g,x,y,w-p*0.35,rh-p*0.35,k++,p); rec.ads.push([x,x+w,y,y+rh-p*0.35,nm]); x+=w; } }
+  for(let j=0;j<rows;j++){ let x=-r()*p*6; if(a0r===MAI.eyA1) x=0; k=seed+j*7; while(x<Wc-p){ let w=p*(14+Math.floor(r()*3)*3); if(a1r===MAI.eyA0 && Wc-x-w<p*12) w=Wc-x; const y=p*0.25+j*rh;   /* maieye: whole banners where the walls meet in center */ const nm=teamBan(g,x,y,w-p*0.35,rh-p*0.35,k++,p); rec.ads.push([x,x+w,y,y+rh-p*0.35,nm]); x+=w; } }
   for(const [a,txt] of (nums||[])){ const cx=sOf(a), w=p*8, y0=rows>1?p*0.25+rh:p*0.25; rec.ads=rec.ads.filter(b=>!(b[1]>cx-w/2 && b[0]<cx+w/2 && b[2]<=y0+1 && b[3]>=y0+1)); g.fillStyle='#1d5246'; g.fillRect(cx-w/2,y0,w,rh-p*0.35); g.strokeStyle='#f2f4ec'; g.lineWidth=p*0.3; g.strokeRect(cx-w/2+p*0.3,y0+p*0.3,w-p*0.6,rh-p*0.95); ctNum(g,String(txt),cx,y0+rh*0.48,rh*0.62,'#f2f4ec'); } }; }
 /* crowd in the blue bleachers: blue seats, a scattered crowd in summer colours */
 function maiCrowdTex(seed,fill){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||5), rows=16, rh=512/rows;
@@ -6456,14 +6463,15 @@ function maiBlock(a,off,w,d,h,front,roofCol,name,snd){ const [x,y]=f65P(a,MAI.R(
 async function maiBuild(){ const r=mulberry(1904); await treesReady('grif'); MAI.wallAds=[]; await teamBansReady();   /* teamban */
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x9a958a); }catch(e){}
   const concrete=new THREE.MeshLambertMaterial({color:0xa9a59c, side:THREE.DoubleSide}), dark=new THREE.MeshLambertMaterial({color:0x22302c, side:THREE.DoubleSide});
-  /* the wall: two rows of banners in left, plain green with 412 under the batter's eye, one row in right */
+  /* the wall: two rows of banners in left, one row in center (plain round the 412) and in right */
   houFace(-45,MAI.eyA0,-0.35,0.6,16-0.35,maiWallFace(2,3,[[-42.5,315]],-45,MAI.eyA0),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
-  houFace(MAI.eyA0,MAI.eyA1,-0.35,0.6,8-0.35,maiWallFace(0,9,[[0.8,412]]),{po:true,emi:0.28});
+  houFace(MAI.eyA0,MAI.eyA1,-0.35,0.6,8-0.35,maiCenterFace(),{po:true,emi:0.28,px:40});
   houFace(MAI.eyA1,45,-0.35,0.6,8-0.35,maiWallFace(1,17,[[42.5,325]],MAI.eyA1,45),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
-  /* the batter's eye: dark green boards, 40 ft */
-  ctCurved(MAI.eyA0,MAI.eyA1,2.5,0,MAI.eyH,houFaceMat(()=>{ const c=rCanvas(512,256), g=c.getContext('2d'), q=mulberry(4); g.fillStyle='#24403c'; g.fillRect(0,0,512,256); for(let x=0;x<512;x+=16){ g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x,0,2,256); } for(let k=0;k<2500;k++){ g.fillStyle=`rgba(255,255,255,${q()*0.03})`; g.fillRect(q()*512,q()*256,2,2); } return c; }),12);
-  ctStrip(MAI.eyA0,MAI.eyA1,()=>2.5,()=>MAI.eyH,()=>MAI.eyH+0.6,dark,12);
-  for(let a=MAI.eyA0;a<MAI.eyA1-0.01;a+=1){ const b=Math.min(MAI.eyA1,a+1), m=(a+b)/2, [x,y]=f65P(m,MAI.R(m)+2.6); f65Ob(x,y,0,MAI.eyH,(b-a)*Math.PI/180*MAI.R(m)+0.6,2.4,'wood',"the batter's eye"); }
+  /* the batter's eye: dark green boards, 40 ft, standing 5 ft behind the fence; the shade low on it is the gap behind the wall */
+  ctCurved(MAI.eyB0,MAI.eyA1,MAI.eyOff,0,MAI.eyH,houFaceMat(()=>{ const c=rCanvas(512,256), g=c.getContext('2d'), q=mulberry(4); g.fillStyle='#24403c'; g.fillRect(0,0,512,256); for(let x=0;x<512;x+=16){ g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x,0,2,256); } for(let k=0;k<2500;k++){ g.fillStyle=`rgba(255,255,255,${q()*0.03})`; g.fillRect(q()*512,q()*256,2,2); } const sh=g.createLinearGradient(0,256*0.66,0,256*0.82); sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=sh; g.fillRect(0,256*0.66,512,256*0.34); return c; }),12);
+  ctStrip(MAI.eyB0,MAI.eyA1,()=>MAI.eyOff,()=>MAI.eyH,()=>MAI.eyH+0.6,dark,12);
+  for(const a of [MAI.eyB0,MAI.eyA1]) houSide(a,MAI.eyOff,MAI.eyOff+1.5,()=>0,()=>MAI.eyH+0.6,dark);
+  for(let a=MAI.eyB0;a<MAI.eyA1-0.01;a+=1){ const b=Math.min(MAI.eyA1,a+1), m=(a+b)/2, [x,y]=f65P(m,MAI.R(m)+MAI.eyOff+0.1); f65Ob(x,y,0,MAI.eyH,(b-a)*Math.PI/180*MAI.R(m)+0.6,2.4,'wood',"the batter's eye"); }
   /* behind the left field wall: a walkway, then the amusement park ground */
   maiBoard(); maiCoaster();
   /* the rides behind left (lattice towers) and the red parachute tower behind center */
