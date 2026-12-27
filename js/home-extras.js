@@ -35,12 +35,12 @@ try{
 (function(){
   const DIR='parks/pics/';
   /* fieldpics 2026-12-18: bump a field's number when its pictures are re-shot, so browsers fetch the new ones */
-  window.__PICV=window.__PICV||{ana:2,arl:2,cle:2,wvc:2,hou:2,houReal:3,tgtk:2,lv:2,lv2:2,cin:2,cin2:2,deaReal:2,dea2Real:2,ssp:2,sspReal:2,ssp2Real:2,wvcReal:2,ssp4:2};
+  window.__PICV=window.__PICV||{ana:2,arl:2,cle:2,wvc:2,hou:2,houReal:3,tgtk:2,lv:2,lv2:2,cin:2,cin2:2,deaReal:2,dea2Real:2,ssp:2,sspReal:2,ssp2Real:2,wvcReal:2,ssp4:2,jack:2};
   /* DW 2026-11-24: greyed out, can't be picked until we work on them */
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
   /* lv v758: re-shipped so the CDN gets a fresh hash with Las Vegas in the list */
-  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','ber','ber2','cin','cin2','pif','pif2','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc','mai','met','lv','lv2']);
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','ber','ber2','cin','cin2','pif','pif2','cle','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc','mai','jack','met','lv','lv2']);
   const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
   const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
       for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }

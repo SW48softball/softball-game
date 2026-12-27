@@ -1,7 +1,7 @@
 /* The new swing (DW 2026-12-23; was "DW's Swing" on the test page dws-swing/): derby swings go by the pitch and the timing.
    - 7 pull = inside strike, 8 middle = middle strike, 9 push = outside strike (lefties mirrored). Home run % by swing, strike spot, pitch height and ms off come from
      DW's sheet "Melbourne HR % (DW)": 85% at best on a medium-height strike with the right swing, 80 on a high one, 75 on a flat one.
-   - Perfect swing (DW 12-23) = the right swing within 5 ms: a home run with no wind unless the weather or a very deep fence keeps it in (DW 12-24).
+   - Perfect swing (DW 12-23) = the right swing within 5 ms: the hitter's own best hit; it goes out unless the wind, the weather or a deep fence keeps it in (DW 12-24, 12-27).
    - Each number is what the average of 22 hitters does at Melbourne at night with no wind; the hitter, the ball and the field still count.
      How: the game's own hit is moved by a "quality" q from -1 to 1 (TBL, one per ms). Above 0 = closer to that hitter's best exit speed at a 29 degree launch and kept fair;
      below 0 = lower and a little softer. The flight itself is untouched.
@@ -18,7 +18,8 @@
   /* k = 7 pull, 8 middle, 9 push, whatever side he bats; h = his side. A lefty pulls with the 9 key, so what is SHOWN goes through __swList.btn (lefty 2026-12-24) */
   const btn=()=>swingType==='power'?'8':swingType==='ppL'||swingType==='ppR'?(((swingType==='ppL'?-1:1)===HAND())?'7':'9'):'';
   /* the hitter's own best exit speed */
-  const best=bv=>{ let pw=derbyBasePw(curBatter(),bv); try{ if(window.__dayPow) pw=Math.min(window.__DAYPOW_CAP,pw+window.__dayPow(curBatter().name).add); }catch(e){} return Math.min(122,(TUNE.ev0+TUNE.evK*pw/99)*1.04+6); };
+  const power=bv=>{ let pw=derbyBasePw(curBatter(),bv); try{ if(window.__dayPow) pw=Math.min(window.__DAYPOW_CAP,pw+window.__dayPow(curBatter().name).add); }catch(e){} return pw; };
+  const best=bv=>{ const pw=power(bv); return Math.min(122,(TUNE.ev0+TUNE.evK*pw/99)*1.04+6); };
   const q=(cell,d)=>{ const T=TBL[cell+(d<0?'E':'L')]; if(!T) return 0; const m=Math.max(1,Math.round(Math.abs(d))); if(m>T.length) return -1; const v=T[m-1]; return Array.isArray(v)?(Math.random()<v[1]?v[0]:v[0]-0.04):v; };   /* [q,share] = where many hits turn into home runs at the same q */
   const move=(r,q,evB)=>{ const o=Object.assign({},r); let la=r.la, ev=r.ev, s=r.spray;
     if(q>0){ la+=(29-la)*q; ev+=Math.max(0,evB-ev)*q; const a=Math.abs(s); if(a>34) s=Math.sign(s)*(a+(34-a)*Math.min(1,q*1.6)); }
@@ -26,18 +27,24 @@
     o.la=Math.round(la*10)/10; o.ev=Math.round(ev); o.spray=Math.round(s);
     if(q>0 && o.mishit && o.la>=14 && o.ev>=85 && Math.abs(o.spray)<=45) o.mishit=null;
     return o; };
-  /* a perfect swing's flight: start from the hitter's best hit; if that stays in (deep fence, a board or a pole in the way), hit it harder, or aim up to 6 degrees to the side; if it still can't get out in this heat or at this fence, it stays in. The flight uses this same seed, so what is decided here is what happens */
+  /* a perfect swing's flight: the hitter's own best hit, in the direction the swing sent it. Never harder and never turned to get it out (perfpower 2026-12-27, DW: "if they can't hit it out then they can't hit it out at polo" and "as long as you don't pull a ball down the line to make it go out. It still has to be hit in the direction the swing was"; it used to go up to 134 mph and turn up to 6 degrees). The flight uses this same seed, so what is decided here is what happens */
   const HITNOW=/^Hit Now/.test(new URLSearchParams(location.search).get('evname')||''), windy=()=>{ const w=FIELD3D.wind; return HITNOW && !!w && w.mph>0.05; };
-  const PERF=5, fly=o=>{ const f=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); return f.hr&&!f.foul; };
-  const perfect=o0=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29}), s0=Math.max(-40,Math.min(40,o.spray)), e0=Math.max(95,o.ev), S1=s0>0?-1:1; D.seed=(Math.random()*4294967296)>>>0;
-    for(const [dv,ds] of [[0,0],[4,0],[8,0],[8,6],[8,-6],[14,0],[14,6],[20,0],[20,6],[26,0],[32,0],[38,0],[38,6],[38,-6]]){ o.ev=Math.min(134,Math.round(e0+dv)); o.spray=Math.max(-43,Math.min(43,Math.round(s0+ds*S1))); if(fly(o)) return o; }
-    o.ev=Math.min(134,Math.round(e0+8)); o.spray=Math.round(s0); return o; };   /* keepaim 2026-12-24 (DW: "a perfect ms doesn't have to go out if the wind or conditions make it so it can't"): never turned more than 6 degrees to find a shorter fence (a middle swing used to be pulled up to 36). If nothing gets it out, it is a deep fly where he hit it */
+  const PERF=5, path=o=>FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}), fly=o=>{ const f=path(o); return f.hr&&!f.foul; };
+  /* downline 2026-12-27 (DW: "Why wouldn't anything be pulled down the line if they push pull power? or push power?"): aim = where the swing itself sent it, 25 to 40 degrees on pull and push (move() used to stop it at 34). Close to the line it may slice foul: then the ball gets another bit of luck (seed), never another direction */
+  const perfect=(o0,aim)=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29,ev:Math.max(95,o0.ev),spray:Math.max(-40,Math.min(40,aim))}); for(let i=0;i<6;i++){ D.seed=(Math.random()*4294967296)>>>0; if(Math.abs(o.spray)<=34 || !path(o).foul) break; } return o; };
+  /* ability 2026-12-27 (DW: "A perfect swing doesn't mean every player hits it the same distance. Their distance should still be based on their ability"): the 122 mph top above made nearly every hitter's
+     longest ball the same. The strongest hitter keeps his distance; the others come off the bat slower by their power. What was a home run stays one: he then gets just enough to clear the fence, so only the distance changes */
+  const ABIL=0.28, able=(o,bv,seeded)=>{ if(!FIELD3D.quick || o.la<15 || o.ev<80) return o; const cut=Math.round(ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv))); if(cut<1) return o;
+    const w=FIELD3D.wind, one=e=>{ const c=Object.assign({},o,{ev:e}); if(seeded) return fly(c); const f=FIELD3D.quick(e,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:o.knuckle||0,seed:(Math.random()*4294967296)>>>0,wMph:windy()?w.mph:0,wDir:w.dir}); return f.hr&&!f.foul; };
+    let lo=o.ev-cut, hi=o.ev; const low=Object.assign({},o,{ev:lo}); if(one(lo) || !one(hi)) return low;
+    while(hi-lo>2){ const m=(lo+hi)>>1; if(one(m)) hi=m; else lo=m; } return Object.assign({},o,{ev:seeded?hi:Math.min(o.ev,hi+1)}); };   /* a few flights at most, about 3 ms at contact; 1 mph spare because the real hit gets its own luck */
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   const VD=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'}, HN={L:'Flat',M:'Medium',H:'High'}, GR=d=>{ const a=Math.abs(d); return a<=PERF?'Perfect timing':a<=15?'Great timing':a<=45?'Good timing':a<=90?'Average timing':'Less than stellar timing'; };   /* DW 12-23 4:14 PM: perfect 0-5 ms, great 6-15, good 16-45, average 46-90, less than stellar over 90 */
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t) return r;
         const a=Math.abs(t.d), pf=FIT[LOC(ins)]===b && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
-        if(pf){ o=perfect(o); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
+        if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
+        o=able(o,bv,pf&&!windy());
         if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
