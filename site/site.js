@@ -94,7 +94,7 @@ tabs('hrTabs', k => hrK = k); tabs('rtTabs', k => rtK = k);
 
 function slimResult(id, r) {
   const rows = Object.values(r.rows || {}).map(x => [x.n || '?', x.hr | 0, x.lg | 0, x.lh || '', x.p == null ? 99 : x.p]).sort((a, b) => a[4] - b[4]).map(x => x.slice(0, 4));
-  return { id, at: r.at, name: r.name || '', pk: r.pk || '', off: !!r.official, N: r.N | 0, champ: r.champ && r.champ.n, rows };
+  return { id, at: r.at, name: r.name || '', pk: String(r.pk || '').replace(/^Deaconess/, 'Evansville'), off: !!r.official, N: r.N | 0, champ: r.champ && r.champ.n, rows };
 }
 async function snapshot() {
   try { const s = await (await fetch('data/snapshot.json', { cache: 'no-cache' })).json(); if (D.live) return;
