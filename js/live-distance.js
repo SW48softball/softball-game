@@ -37,6 +37,16 @@ try{ (function(){
     if(txt!==lastTxt){ e.innerHTML=txt; lastTxt=txt; }
     if(lastDone!==dn){ e.className=s.done?'done'+(s.hr||s.proj?' hr':''):''; lastDone=dn; }
     if(!shown){ shown=true; e.style.display='block'; toSpot(); } };
+  /* lbflash 2026-12-27 (DW): Longest Ball event only: the feet flash at the landing spot (field3d.js lbFlash; s = {ft, x, y, w, h} or null). */
+  var fe=null, fOn=false;
+  window.__lbTick=function(s){
+    if(!s){ if(fOn){ fOn=false; fe.style.display='none'; } return; }
+    if(!fe){ var c=document.createElement('style'), h=document.getElementById('field3d'), R=(h&&h.shadowRoot)||null;
+      c.textContent='#lbFlash{position:absolute;left:0;top:0;z-index:8999;pointer-events:none;white-space:nowrap;display:none;font:900 clamp(26px,4.6vw,60px)/1 Inter,system-ui,sans-serif;color:#ffd23f;text-shadow:0 0 3px #000,0 0 3px #000,0 3px 12px rgba(0,0,0,.95);animation:lbFl .42s ease-in-out infinite alternate}@keyframes lbFl{0%,35%{opacity:1}100%{opacity:.25}}';
+      (R||document.head).appendChild(c); fe=document.createElement('div'); fe.id='lbFlash'; (R||document.body).appendChild(fe); }
+    if(!fOn){ fOn=true; fe.textContent=s.ft+' FT'; fe.style.display='block'; }
+    var w=fe.offsetWidth, t=fe.offsetHeight, x=Math.max(8,Math.min(s.w-w-8,s.x-w/2)), y=Math.max(8,Math.min(s.h-t-8,s.y-t-14));   /* just above the spot, always on the screen */
+    fe.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'; };
   /* DW 2026-12-19: "can it be part of ball flight?" No separate button: a small Distance checkbox joined to the Ball flight button (#flightGrp wraps both). */
   function add(){ var fb=document.getElementById('btnFlight'); if(!fb){ setTimeout(add,400); return; } if(document.getElementById('flightGrp')) return;
     var bc=document.createElement('style'); bc.textContent='#flightGrp{display:inline-flex;align-items:stretch;gap:0;align-self:center}#flightGrp #btnFlight{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}#ldBox{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid rgba(255,255,255,.18);border-left:0;border-radius:0 7px 7px 0;background:rgba(255,255,255,.04);color:#e8edf2;font:600 11px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;user-select:none;opacity:.85}#ldBox input{margin:0;cursor:pointer;accent-color:#d6ff3a}#ldBox.on{opacity:1;color:#d6ff3a}';

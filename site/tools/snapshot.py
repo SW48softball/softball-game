@@ -26,7 +26,7 @@ finally:
     except Exception: pass
 def slim(eid, r):
     rows = sorted(((x.get('n', '?'), x.get('hr', 0) or 0, x.get('lg', 0) or 0, x.get('lh', ''), x.get('p', 99)) for x in (r.get('rows') or {}).values()), key=lambda t: t[4])
-    return {'id': eid, 'at': r.get('at'), 'name': r.get('name', ''), 'pk': r.get('pk', ''), 'off': bool(r.get('official')), 'N': r.get('N', 0),
+    return {'id': eid, 'at': r.get('at'), 'name': r.get('name', ''), 'pk': (r.get('pk') or '').replace('Deaconess', 'Evansville'), 'off': bool(r.get('official')), 'N': r.get('N', 0),
             'champ': (r.get('champ') or {}).get('n'), 'rows': [list(t[:4]) for t in rows]}
 out = {'saved': max(st.get('at', 0), pub.get('at', 0)), 'stats': st, 'pub': pub, 'people': people, 'running': running, 'daily': daily,
        'results': sorted((slim(k, v) for k, v in res.items() if isinstance(v, dict)), key=lambda r: r['at'] or 0),
