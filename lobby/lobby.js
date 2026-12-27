@@ -4066,7 +4066,7 @@ function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name; l
      His first turn of the event (warm-ups on, e.g. after a bye) and players with two or more hitters still hear which one is up. */
   if (slot !== MACU && playing && playing.noWU && (lv || (st.round | 0) > 0) && myEntries((cur || {}).data).length < 2)
     return (mo && mo.name ? nm + ", you're up against " + mo.name + (mo.hit ? ' and ' + mo.hit : '') + '.' : '') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR;
-  return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
+  return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR + (slot === MACU ? '' : typeIntro()) + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
 /* swff 2026-12-19 (DW yes: Blake fraker stopped after 2 swings and was forfeited twice): Brodie warns a hitter who has gone 45 s without a swing
    during his turn (counted from the start box showing, or from his last swing). Once per swing count. */
 /* DW 12-19: "should play in the lobby if they left an event also": a player whose turn is running while he sits on the main lobby, or on the
@@ -4326,7 +4326,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 630, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 631, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4618,6 +4618,17 @@ const BR_STILL = {}; { const A = 'You lost that one, but you have ';   /* DW's w
   for (const [k, t] of [['double', 'losers'], ['drop', 'consolation'], ['compass', 'compass']]) BR_STILL['lg_still_' + k] = A + 'at least one more game in the ' + t + ' bracket.';
   BR_STILL.lg_still_more = A + 'more games in the round robin.'; for (let n = 1; n <= 15; n++) BR_STILL['lg_still_' + n] = A + n + ' more game' + (n > 1 ? 's' : '') + ' in the round robin.'; }
 Object.assign(BR_TXT, BR_STILL);
+/* bracket type 2026-12-27 (DW: "I was in a compass bracket and it never said i was in a compass bracket"): said once to each player before the start. If he came in too late to hear it,
+   the game says it with his first turn's intro, before the pitcher starts (typeIntro). sbTypeSaid = event/type, so a reload doesn't repeat it and a type changed by the maker is said again.
+   js/brphrases.js turns the first sentence into the whole clip in the game: keep both the same. */
+const BR_TYPE = { lg_type_compass: 'This is a compass bracket. Win or lose, you keep hitting for a place.', lg_type_double: "This is a double elimination bracket. Lose once, and you drop to the losers bracket. Lose twice, and you're out.",
+  lg_type_drop: 'This is a drop down bracket. Lose your first game, and you drop to the consolation bracket.', lg_type_single: "This is a single elimination bracket. Lose once, and you're out.", lg_type_rr: 'This is a round robin. Everybody hits against everybody once.' };
+Object.assign(BR_TXT, BR_TYPE);
+const typeOf = d => { const k = 'lg_type_' + ((d || {}).config || {}).fmt; return BR_TYPE[k] ? k : ''; }, typeKey = (eid, d) => eid + '/' + typeOf(d);
+function typeSay(eid, d) { if (typeOf(d) && LS('sbTypeSaid') !== typeKey(eid, d)) brSay(typeOf(d)); }   /* marked as said in brPump, when it really starts */
+let typeIn = '';   /* the turn whose intro has it (a game window that loads again asks again) */
+function typeIntro() { if (!cur || !playing || playing.noWU || playing.practice || !typeOf(cur.data)) return ''; const key = typeKey(cur.eid, cur.data); if (LS('sbTypeSaid') === key && typeIn !== playing.key) return '';
+  LS('sbTypeSaid', key); typeIn = playing.key; return ' ' + BR_TYPE[typeOf(cur.data)].split('.')[0] + '.'; }   /* the first sentence stands for the whole clip */
 /* the bracket with the games of this round that are already decided on points filled in (no forfeit, no hit-off), like provWins but for every bracket type */
 function stillCp(st, d) { const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[st.round] || {};
   if (st.status === 'hitting') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || !m.A || !m.B || (st.gf && (st.gf[m.A] || st.gf[m.B])) || (st.eh && st.eh[id]) || (st.tb && (st.tb.mids || []).includes(id))) continue;
@@ -4635,7 +4646,7 @@ function drawStill(d, ev) { const b = $('stillBox'); if (!b) return; const L = s
     return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('stillBox', !!h); }
 let brBusy = false; const BR_KEEP = ['lg_tied', 'lg_mac_you', 'lg_swing_ff', ...Object.keys(BR_STILL)];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
-async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (BR_TYPE[k]) { if (!cur || typeOf(cur.data) !== k || LS('sbTypeSaid') === typeKey(cur.eid, cur.data)) continue; LS('sbTypeSaid', typeKey(cur.eid, cur.data)); } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
 /* volume slider + mute + tour button (lobby top bar and event top bar) */
@@ -4691,6 +4702,7 @@ setInterval(() => { try {
     else if (toPick && !hostP && !S.first && once('pick')) brSay('lg_pick');
     else if (toPick && Date.now() - brEv.at > (hostP ? 7000 : 25000) && once('pick2')) brSay('lg_pick_rem');
     if (!S.first && (!wait || hostP)) { S.first = 1; if (ev.hourly && ev.status === 'open') brSay('lg_hourly', 'hourly_' + eid); else if (isHost && !hrAutoHost()) brSay('lg_host'); else if (inEv && !S.pick) brSay('lg_joined'); }   /* DW 12-21: an open event can still be joined, so never "Sorry ... you can't join" here (he heard it right after creating one) */
+    if (inEv && !wait && S.first) typeSay(eid, d);
     if (inEv && !wait && once('hotw')) brJoinWarn(eid, (d.config || {}).setup);   /* DW 12-21: warn on entering about a hotter ball than the field's own or wind over 5 mph */
     if (d.draft && !d.draft.done && !d.assign && inEv && once('draft')) { const D = draftState(d); brSay(D && D.turn && own(D.turn) !== me.uid && D.seq.some(e => own(e) === me.uid && !D.got[e]) ? 'lg_prepick' : 'lg_draft'); }   /* DW 12-22: Brodie tells the players waiting in line they can pre-pick; the one on the clock hears the old line */
     if (inEv && !toPick && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
@@ -4703,7 +4715,7 @@ setInterval(() => { try {
   if (ev.status === 'running') S.run = 1;
   if (!inEv || !mine.length) { if (S.run && ev.status === 'done' && st.status === 'done' && st.champ && once('done')) champFireworks(d, st); return; }
   const r = st.round ?? -1;
-  if (ev.status === 'running' && r === 0 && once('start') && Date.now() - brEv.at < 60000) brSay(st.cp && ((st.cp.waves || [])[0] || []).length && !((st.cp.waves || [])[0] || []).some(id => { const m = st.cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); }) ? (BRL.byeAt = Date.now(), gotSay(eid, d), 'lg_bye') : 'lg_start');   /* DW 12-19: a bye says so instead of 'the derby is starting' */
+  if (ev.status === 'running' && r === 0 && once('start') && Date.now() - brEv.at < 60000) { brSay(st.cp && ((st.cp.waves || [])[0] || []).length && !((st.cp.waves || [])[0] || []).some(id => { const m = st.cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); }) ? (BRL.byeAt = Date.now(), gotSay(eid, d), 'lg_bye') : 'lg_start'); if (Date.now() - (BRL.byeAt || 0) < 2000) typeSay(eid, d); }   /* sits out round 1: said here, everyone else hears it in the game's intro */   /* DW 12-19: a bye says so instead of 'the derby is starting' */
   /* forfeit */
   if (st.gf && mine.some(e => st.gf[e]) && once('gf' + skOf(st))) brSay('lg_forfeit');
   /* my round is done, others still going */

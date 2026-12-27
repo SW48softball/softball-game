@@ -9,6 +9,7 @@
   var PH=[
     ["you're hitting as","ph_youre_hitting_as"],["and","ph_and"],["against","against"],
     ["You get two warm-up swings before we start pitching.","ph_warmups"],
+    ["This is a compass bracket.", "../lobby/lg_type_compass"],["This is a double elimination bracket.", "../lobby/lg_type_double"],["This is a drop down bracket.", "../lobby/lg_type_drop"],["This is a single elimination bracket.", "../lobby/lg_type_single"],["This is a round robin.", "../lobby/lg_type_rr"],   /* bracket type 2026-12-27: first sentence of BR_TYPE in lobby/lobby.js, the clip says it all */
     ["beat","ph_beat"],["points to","ph_points_to"],["point to","ph_point_to"],
     ["Still tied,","ph_still_tied"],["in the hit-off,","ho_in_the"],["you're up against","ho_up_against"],["This is a hit-off, three swings each.","ho_this_3"],["This is a hit-off, five pitches each.","ho_this_5"],["This is another hit-off, one swing each.","ho_this_1"],["Another hit-off, one swing each.","ho_another"],   /* honames 2026-12-23 */
     ["points each.","ph_points_each"],["point each.","ph_point_each"],
@@ -88,3 +89,4 @@
       else { buf+=toks[i].raw+' '; i++; } }
     flush(); return out; };
 })();
+/* 2026-12-27: comment only, gives this file a new address (a stale copy was kept under the old one) */
