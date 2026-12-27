@@ -94,7 +94,7 @@ tabs('hrTabs', k => hrK = k); tabs('rtTabs', k => rtK = k);
 
 function slimResult(id, r) {
   const rows = Object.values(r.rows || {}).map(x => [x.n || '?', x.hr | 0, x.lg | 0, x.lh || '', x.p == null ? 99 : x.p]).sort((a, b) => a[4] - b[4]).map(x => x.slice(0, 4));
-  return { id, at: r.at, name: r.name || '', pk: r.pk || '', off: !!r.official, N: r.N | 0, champ: r.champ && r.champ.n, rows };
+  return { id, at: r.at, name: r.name || '', pk: String(r.pk || '').replace(/^Deaconess/, 'Evansville'), off: !!r.official, N: r.N | 0, champ: r.champ && r.champ.n, rows };
 }
 async function snapshot() {
   try { const s = await (await fetch('data/snapshot.json', { cache: 'no-cache' })).json(); if (D.live) return;
@@ -111,7 +111,8 @@ async function live() {
   const one = async (p, f) => { try { f((await get(p)).val()); D.live = true; } catch (e) { } }, seen = () => document.visibilityState === 'visible';
   const load = async () => { const k = etKey(Date.now());
     await Promise.all([one(ref(db, 'siteConfig/stats'), v => D.stats = v), one(ref(db, 'siteConfig/pub'), v => D.pub = v),
-      one(ref(db, 'presence'), v => D.people = Object.keys(v || {}).length),
+      /* only the number of players online: names aren't asked for (onlist 2026-12-27) */
+      auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?shallow=true&auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.keys(v || {}).length; }).catch(() => { }),
       one(query(ref(db, 'events'), orderByChild('created'), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
       one(query(ref(db, 'daily/' + k), orderByChild('pts'), limitToLast(30)), v => D.daily = { day: k, rows: Object.entries(v || {}).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }),
       one(query(ref(db, 'results'), orderByChild('at'), limitToLast(12)), v => { const m = new Map(D.results.map(r => [r.id, r])); for (const [id, r] of Object.entries(v || {})) if (r && typeof r === 'object') { const x = slimResult(id, r); m.set(id, x); if (r.official && !/^H\d/.test(id) && !D.nightly.some(n => n.id === id)) D.nightly.push(x); } D.results = [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); })]);

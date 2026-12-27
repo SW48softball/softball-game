@@ -218,7 +218,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Randal Adams",
 "Dante Broome",
 "Billy Malovrh",
-"Demario Boyd"
+"Demario Boyd",
+"Mike Echeverria",
+"Vincent Granados"
 ]
 ],
 [
@@ -252,7 +254,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Josh Moore",
 "Wendell Rieves",
 "Cabot Van Til",
-"Wade Beasley"
+"Wade Beasley",
+"Eric Keller"
 ]
 ],
 [
@@ -267,13 +270,19 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ira Brown",
 "Donta Frazier",
 "Detorren Means",
-"Will Fisher"
+"Will Fisher",
+"Rob Banks",
+"Chris Scott",
+"John-Michael Mathews",
+"Aaron Jackson",
+"Jarvis Riggins"
 ]
 ],
 [
 "Others",
 [
-"OJ McFarland"
+"OJ McFarland",
+"Robbie Fow"
 ]
 ],
 [
@@ -416,20 +425,20 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Crosley 1957 (Transformed) (LF-328, LC-380, CF-387, RC-370, RF-342)"
 ],
 [
+"fod",
+"Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"
+],
+[
 "dea2Real",
-"Deaconess (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+"Evansville (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "deaReal",
-"Deaconess (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+"Evansville (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "dea",
-"Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
-],
-[
-"fod",
-"Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"
+"Evansville (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "fen",
@@ -454,6 +463,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "hou",
 "Houston (Transformed) (LF-315, LC-362, CF-409, RC-373, RF-326)"
+],
+[
+"jack",
+"Jack Murphy Stadium (LF-327, LC-370, CF-405, RC-370, RF-330)"
 ],
 [
 "lv",
