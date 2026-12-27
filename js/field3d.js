@@ -7807,9 +7807,11 @@ function firstTouch(fl){ const S=fl.samples, E=S[S.length-1], L=fl.landed, Wa=fl
   let j=0; while(j<S.length-1 && S[j+1].t<=t) j++; const A=S[j], B=S[Math.min(j+1,S.length-1)], q=B.t>A.t?Math.min(1,Math.max(0,(t-A.t)/(B.t-A.t))):0;
   return {t, obj, flat, ft:Math.max(0,Math.round(Math.hypot(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q)))}; }
 const LD_HOLD=0.6;   /* seconds the counter stands on the object's distance before the projected one */
+/* a homer = its official distance; a ball that hits an object first = how far it would have gone; anything else = where it came down */
+function projFt(fl,T){ if(fl.hr) return Math.round(projectedCarry(fl)); if(T.obj && !fl.pitHit){ const g=simulate(fl.ev,fl.la,fl.spray,true,fl.wind[0],fl.wind[1],Object.assign({},fl.opts,{noRoof:1})); if(g.landed) return Math.round(g.landed.dist); } return T.ft; }
 function ldPlan(fl){ if(fl.foul || fl.la<10) return null; const P=FIELDERS.play, c=(P&&!P.passive&&P.how==='caught'&&P.catch)?P.catch:null, T=firstTouch(fl);
   if(c && c.t<=T.t) return {te:c.t, raw:Math.round(Math.hypot(c.x,c.y)), fin:Math.round(Math.hypot(c.x,c.y)), k:1, shown:0};   /* a glove is not an object: no projection */
-  let fin=T.ft; if(fl.hr) fin=Math.round(projectedCarry(fl)); else if(T.obj && !fl.pitHit){ const g=simulate(fl.ev,fl.la,fl.spray,true,fl.wind[0],fl.wind[1],Object.assign({},fl.opts,{noRoof:1})); if(g.landed) fin=Math.round(g.landed.dist); }
+  const fin=projFt(fl,T);
   const k=(fl.hr && T.flat && !T.obj && T.ft>1)?fin/T.ft:1, raw=k!==1?fin:T.ft;   /* a homer that comes down on level ground ends right on its official distance */
   return {te:T.t, raw, fin, k, shown:0, proj:Math.abs(fin-raw)>2}; }
 window.__firstTouch=firstTouch; window.__ldPlan=ldPlan;
@@ -7817,6 +7819,8 @@ window.__firstTouch=firstTouch; window.__ldPlan=ldPlan;
    anything else = how far out it got before it first came down (landing, the wall, or out of the park), the same rule as the live distance counter. Fouls = 0. */
 window.__flDist=function(fl){ try{ if(!fl||fl.foul) return 0; if(fl.hr) return Math.round(projectedCarry(fl)); const S=fl.samples; if(!S||!S.length) return 0;
   return firstTouch(fl).ft; }catch(e){ return 0; } };
+/* longball 2026-12-27 (DW): Longest Ball event: where a fair ball lands or its projected distance, the number the live counter ends on. No bounce, no roll. Fouls = 0. */
+window.__flProj=function(fl){ try{ if(!fl||fl.foul) return 0; const S=fl.samples; if(!fl.hr&&(!S||!S.length)) return 0; return projFt(fl,fl.hr?null:firstTouch(fl)); }catch(e){ return 0; } };
 
 /* ============ Loop ============ */
 let last=performance.now(), resultShown=false;
