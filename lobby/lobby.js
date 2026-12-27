@@ -4192,19 +4192,22 @@ function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createEle
 const fName = t => String(t || '').replace(/\s*\((LF-[^)]*)\)\s*$/, '').replace(/\s*\(not ready\)\s*$/, '').trim();
 const fDims = t => { const m = /\((LF-[^)]*)\)/.exec(String(t || '')); return m ? m[1].split(/,\s*/).map(x => x.replace('-', ' ')).join(' · ') + ' ft' : ''; };
 let fHovT = 0;
-function fieldHover(d, v, t) { clearTimeout(fHovT); fHovT = setTimeout(() => { let m = $('fHov'); if (!m) { m = document.createElement('div'); m.id = 'fHov'; document.body.appendChild(m); }
+function fieldHover(d, v, t, wait, over) { clearTimeout(fHovT); fHovT = setTimeout(() => { let m = $('fHov'); if (!m) { m = document.createElement('div'); m.id = 'fHov'; document.body.appendChild(m); }
   m.innerHTML = '<img src="' + fPic(v) + '" alt=""><div class="fhN">' + esc(fName(t)) + '</div><div class="fhD">' + esc(fDims(t)) + '</div>';
   const r = d.getBoundingClientRect(), W = Math.min(720, innerWidth - 24), H = W * 9 / 16 + 64; m.style.width = W + 'px';
-  let T = r.top - H - 10; if (T < 8) T = Math.min(innerHeight - H - 8, r.bottom + 10); let L = r.left + r.width / 2 - W / 2; L = Math.max(12, Math.min(innerWidth - W - 12, L));
-  m.style.left = L + 'px'; m.style.top = Math.max(8, T) + 'px'; m.style.display = 'block'; }, 250); }
+  let T = over ? Math.min(innerHeight - H - 8, r.top + r.height / 2 - H / 2) : r.top - H - 10; if (T < 8 && !over) T = Math.min(innerHeight - H - 8, r.bottom + 10); let L = r.left + r.width / 2 - W / 2; L = Math.max(12, Math.min(innerWidth - W - 12, L));
+  m.style.left = L + 'px'; m.style.top = Math.max(8, T) + 'px'; m.style.display = 'block'; }, wait || 250); }
 function fieldHoverOff() { clearTimeout(fHovT); const m = $('fHov'); if (m) m.style.display = 'none'; }
 document.addEventListener('mousedown', fieldHoverOff, true);
 document.addEventListener('mouseover', e => { const f = e.target.closest && e.target.closest('.fLink'); if (f) { fieldHover(f, f.dataset.fv, f.dataset.ft); f.addEventListener('mouseleave', fieldHoverOff, { once: true }); } });
+/* DW 12-27: "The fields don't pop out bigger if I hover over them for a second": the full screen picker (12-20) never got the hover the old strip had.
+   Real mouse only; the big picture opens over the small one and lets clicks through. */
+function fieldPop(d, v, t) { if (!FIELD_PICS.has(v) || window.__lbMob || !matchMedia('(hover: hover) and (pointer: fine)').matches) return; d.onmouseenter = () => fieldHover(d, v, t, 1000, true); d.onmouseleave = fieldHoverOff; }
 /* DW 12-20: "in the field picker at least on a computer make that popout with a screen full of fields to pick from. Put all the baseball fields in one section and softball fields in the other. Sandy springs, deaconess, and softball world are the softball fields." */
 const SOFTF = v => /^(ssp|dea|swe|lv|cin|pif)/.test(v);   /* lv 12-21: Las Vegas is a softball field */
 function fieldGrid(selId) { const sel = $(selId); if (!sel) return; let m = $('fGrid');
-  if (!m) { m = document.createElement('div'); m.id = 'fGrid'; document.body.appendChild(m);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')) m.classList.remove('on'); }); }
+  if (!m) { m = document.createElement('div'); m.id = 'fGrid'; document.body.appendChild(m); m.addEventListener('scroll', () => { fieldHoverOff(); const d = m.querySelector('.fgC:hover'); if (d && d.onmouseenter) d.onmouseenter(); });   /* scrolled: start the second again for the field now under the mouse */
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fieldHoverOff(); if (e.key === 'Escape' && m.classList.contains('on')) m.classList.remove('on'); }); }
   const opts = [...sel.options].filter(o => !o.disabled), card = o => '<div class="fgC' + (o.value === sel.value ? ' on' : '') + '" data-v="' + esc(o.value) + '">' + (FIELD_PICS.has(o.value) ? '<img loading="lazy" src="' + fPic(o.value) + '" alt="">' : '<div class="fgNo"></div>') + '<b>' + esc(fName(o.textContent)) + '</b><i>' + esc(fDims(o.textContent)) + '</i></div>';
   const base = opts.filter(o => !SOFTF(o.value)), soft = opts.filter(o => SOFTF(o.value));
   m.innerHTML = '<div class="fgTop"><h2>🏟 Pick a field</h2><span class="muted">Click a field to pick it</span><button id="fGridX">✕ Close</button></div>'
@@ -4212,6 +4215,7 @@ function fieldGrid(selId) { const sel = $(selId); if (!sel) return; let m = $('f
     + '<h3>🥎 Softball fields (' + soft.length + ')</h3><div class="fgL">' + soft.map(card).join('') + '</div>';
   $('fGridX').onclick = () => m.classList.remove('on');
   m.querySelectorAll('.fgC').forEach(d => d.onclick = () => { sel.value = d.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); m.classList.remove('on'); });
+  m.querySelectorAll('.fgC').forEach(d => { const o = opts.find(x => x.value === d.dataset.v); fieldPop(d, d.dataset.v, o && o.textContent); });
   m.classList.add('on'); m.scrollTop = 0; }
 function fieldGridHook(selId) { const sel = $(selId); if (!sel || sel.__fg) return; sel.__fg = 1;
   
