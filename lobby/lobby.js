@@ -460,13 +460,19 @@ async function evRulesOpen(eid, pre) {
   '#evRulesF:not(:empty){position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}#evRulesF .muted{flex:1;font-size:13px}#evRulesF button{margin-left:auto;font-size:17px;padding:10px 18px}'; document.head.appendChild(c); }
 /* rulestip 2026-12-27 (DW: "tell phone and pad users ... remind them once a day when they get to the lobby"): one line at the top of the main lobby on phones and iPads, once a day per device.
    Never over the sign-up form, an event, a turn or another pop-up; OK, the Rules button or going somewhere else closes it. */
-{ const day = () => new Date().toDateString(); let el = null, last = ''; const off = () => { if (el) { el.remove(); el = null; } };
+let rulesSay = null;   /* rulesvoice 2026-12-27 (DW: "Brodie could also give phone users the reminder to tap rules"): Brodie says it once a day too. Phones block sound until the first tap, so a blocked line is said on the next tap that isn't on a button or an event */
+{ const day = () => new Date().toDateString(); let el = null, last = '', said = ''; const off = () => { if (el) { el.remove(); el = null; } };
   const free = () => inLobby() && !playing && !hrPrac && !cur && !document.querySelector('.modal:not(.hide)') && !['nsBan', 'pmBox', 'lgAskBox', 'brCap'].some(i => $(i));
+  const isSaid = () => said === day() || LS('sbRulesSay') === day(), setSaid = () => { said = day(); LS('sbRulesSay', said); };
+  rulesSay = async () => { if (isSaid() || !free()) return; await brQuiet(); if (isSaid() || !free()) return; BRL.no = ''; await brPlay0('lg_rules'); if (BRL.no !== 'lg_rules') setSaid(); };
+  const tap = e => { try { const t = e.target; if (isSaid() || !t || !t.closest) return; if (t.closest('.evRulesB')) return setSaid();   /* he found the button himself */
+    if ((last !== day() && LS('sbRulesTip') !== day()) || !free() || (t.closest('button,a,input,select,.ev') && !t.closest('#rulesTipOk'))) return; brSay('lg_rules'); } catch (e) { } };
+  if (window.__lbMob && !BG) ['touchend', 'click'].forEach(n => document.addEventListener(n, tap, { capture: true, passive: true }));
   if (window.__lbMob && !BG) setInterval(() => { try { if (el) { if (!free()) off(); return; }
     if (last === day() || LS('sbRulesTip') === day() || !free() || !document.querySelector('#evList .evRulesB')) return; last = day(); LS('sbRulesTip', last);
     el = document.createElement('div'); el.id = 'rulesTip'; el.setAttribute('role', 'status');
     el.style.cssText = 'position:fixed;left:12px;right:12px;margin:0 auto;max-width:560px;top:calc(env(safe-area-inset-top)*1.35 + 12px);z-index:48;display:flex;align-items:center;gap:12px;background:#0f1722;border:2px solid var(--gold);border-radius:12px;padding:12px 14px;color:#fff;font-size:16px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-    el.innerHTML = '<div style="flex:1">Press the <b style="color:var(--gold);white-space:nowrap">📋 Rules</b> button next to each open tournament to see that tournament\'s rules.</div><button class="go" id="rulesTipOk">OK</button>'; document.body.appendChild(el); $('rulesTipOk').onclick = off;
+    el.innerHTML = '<div style="flex:1">Press the <b style="color:var(--gold);white-space:nowrap">📋 Rules</b> button next to each open tournament to see that tournament\'s rules.</div><button class="go" id="rulesTipOk">OK</button>'; document.body.appendChild(el); $('rulesTipOk').onclick = off; if (!isSaid()) brSay('lg_rules');
   } catch (e) { } }, 1000); }
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
@@ -4476,7 +4482,7 @@ function brPlay(key) { return brQuiet().then(() => brPlay0(key)); }
 function brPlay0(key) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; BRL.cur = null; res(); };
   window.__brLog = (window.__brLog || []).concat(key).slice(-40);
   const v = brVolOf(); if (!v || SIM) { setTimeout(fin, SIM ? 300 : 50); return; }
-  try { const a = brAudio('../sounds/announcer/lobby/' + (BR_FILE[key] || key) + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(fin); } catch (e) { fin(); }
+  try { const a = brAudio('../sounds/announcer/lobby/' + (BR_FILE[key] || key) + '.mp3'); BRL.cur = a; a.onended = () => setTimeout(fin, 350); a.onerror = fin; const p = a.play(); if (p && p.catch) p.catch(() => { BRL.no = key; fin(); }); } catch (e) { fin(); }
   setTimeout(fin, 3000 + (BR_TXT[key] || '').length * 90); }); }
 function brJoinWarn(eid, st) { if (!st) return; const bl = ballOf(st);
   if (hotBall(st)) brSay('lg_hotball_' + bl, 'hotb_' + eid);
@@ -4523,7 +4529,7 @@ function drawStill(d, ev) { const b = $('stillBox'); if (!b) return; const L = s
     return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('stillBox', !!h); }
 let brBusy = false; const BR_KEEP = ['lg_tied', 'lg_mac_you', 'lg_swing_ff', ...Object.keys(BR_STILL)];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
-async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
 /* volume slider + mute + tour button (lobby top bar and event top bar) */
