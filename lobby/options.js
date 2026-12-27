@@ -267,7 +267,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ira Brown",
 "Donta Frazier",
 "Detorren Means",
-"Will Fisher"
+"Will Fisher",
+"Rob Banks",
+"Chris Scott"
 ]
 ],
 [
