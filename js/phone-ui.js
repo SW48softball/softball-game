@@ -79,7 +79,12 @@
         if(r.width<=W){ if(r.left<0) dx=-r.left; else if(r.right>W) dx=W-r.right; } if(r.height<=H){ if(r.top<0) dy=-r.top; else if(r.bottom>H) dy=H-r.bottom; }
         if(dx||dy){ var cs=getComputedStyle(el); el.style.left=((parseFloat(cs.left)||0)+dx)+'px'; el.style.top=((parseFloat(cs.top)||0)+dy)+'px'; } } }catch(e){} }
   function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem('sbXY_wuTag')) return; if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
-      var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width||!b.width) return;
+      var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width) return;
+      /* wuclear 2026-12-27 (DW, iPhone): 7, 8 and 9 are loose buttons now, so the pad itself has no size: the warm-up sign sat on top of the 7. It goes above that button, or under it */
+      if(k.classList.contains('kFree')){ var L=[].filter.call(k.querySelectorAll('button'),function(x){ return x.offsetWidth>0; }).map(function(x){ return x.getBoundingClientRect(); }), on=function(d){ return L.filter(function(r){ return a.left<r.right+2&&a.right>r.left-2&&a.top+d<r.bottom+4&&a.bottom+d>r.top-4; }); }, c=on(0);
+        if(c.length){ var up=Math.min.apply(null,c.map(function(r){ return r.top; }))-14-a.bottom, dn=Math.max.apply(null,c.map(function(r){ return r.bottom; }))+14-a.top, H=innerHeight, d=a.top+up>=4&&!on(up).length?up:a.bottom+dn<=H-4&&!on(dn).length?dn:0;
+          if(d) w.style.top=((parseFloat(getComputedStyle(w).top)||0)+d)+'px'; } return; }
+      if(!b.width) return;
       if(a.left<b.right && a.right>b.left && a.bottom>b.top-6 && a.top<b.bottom){ var t=parseFloat(getComputedStyle(w).top)||0; w.style.top=Math.max(4,t-(a.bottom-b.top+8))+'px'; } }catch(e){} }
   function pzText(){ try{ var pb=document.getElementById('pauseBanner'); if(!pb) return; var d=pb.querySelector('div'); if(d && /Space/.test(d.textContent)) d.textContent='Tap to play · drag to move'; }catch(e){} }
   /* thumbkeys/pickswing 2026-12-21 (DW): Menu > Graphics "Swing keys" drop-down: Pad (default), Side buttons, Pick + Swing */
