@@ -674,7 +674,7 @@ const ptsL=d=>(d.money||d.bonus)?'PTS':'HR';
 /* distchal 2026-12-21 (DW): 10 Pitch Total Distance (set by the lobby): the box shows his total home run feet instead of points (Avg HR distance is already below) */
 const dbDist=()=>DB.on && LSg('sbDbDist')==='1'; window.__dbDist=dbDist;
 /* longball 2026-12-27 (DW): Longest Ball (set by the lobby): only his farthest fair ball counts (p.far), homer or not */
-const dbLong=()=>DB.on && LSg('sbDbLong')==='1', dbFar=fl=>dbLong()&&window.__flProj?window.__flProj(fl):window.__flDist?window.__flDist(fl):0, dbFarOf=q=>Math.max(q.far|0,q.long|0);
+const dbLong=()=>DB.on && LSg('sbDbLong')==='1', dbFar=fl=>dbLong()&&window.__flProj?window.__flProj(fl):window.__flDist?window.__flDist(fl):0, dbFarOf=q=>Math.max(q.far|0,q.long|0); window.__lbOn=dbLong;
 const dbHd=q=>Math.round(q.hd||0);
 const P=q=>(q.pts!=null?q.pts:(q.hr|0))|0;
 dbRank=function(list){ return [...list].sort((a,c)=>P(c)-P(a)||(c.long|0)-(a.long|0)||dbAvg(c)-dbAvg(a)); };
