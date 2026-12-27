@@ -64,7 +64,7 @@ const show = (id, on = true) => { const m = $(id);
     if (!on) m.style.zIndex = '';
     else if (m.classList.contains('hide') || !m.style.zIndex) m.style.zIndex = Math.max(50, ...[...document.querySelectorAll('.modal:not(.hide)')].filter(x => x !== m).map(x => (+x.style.zIndex || 50) + 1));
   }
-  return m.classList.toggle('hide', !on); };
+  const h = m.classList.toggle('hide', !on); if (id === 'vLobby' || id === 'play' || id === 'mWatch') updVis(); return h; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* bgkeep 2026-12-23 (DW: "it randomly goes into an event when I am in the lobby and says sorry you can't join"): his lobby was picked to keep an hourly derby
    moving and opened that event's page over his screen. Now the lobby opens itself a second time in a hidden frame (?bg=<event>) that runs the event: no sound,
@@ -4335,8 +4335,10 @@ async function updCheck() { try { const v = await servedVer(); if (!(v > LOBBY_V
   let b = $('updBtn'); if (!b) { b = document.createElement('button'); b.id = 'updBtn'; b.className = 'go pulseGo'; b.textContent = '🔄 New update! Click to get it'; b.title = 'A new version of the game and lobby is out. Click to reload.'; b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);z-index:95;font-size:17px;padding:8px 18px';   /* 12-24 (DW): on an upright iPhone it was behind the clock and half off the right side. No transform here: the pulse animation replaces it */
     b.onclick = () => { LS('sbNoteShow', '1'); LS('sbUpdTry', String(v)); LS('sbUpdAt', String(Date.now())); const u = new URL(location.href); u.searchParams.set('u', String(v)); location.replace(u.toString()); }; document.body.appendChild(b); }
   b.style.display = updShow() ? '' : 'none'; } catch (e) { } }
-const updShow = () => !playing && !cur;   /* DW 12-20: the update button shows only in the main lobby (not on an event page or during a turn) */
-setInterval(() => { const b = $('updBtn'); if (b) { const d = updShow() ? '' : 'none'; if (b.style.display !== d) b.style.display = d; } }, 1000);
+/* DW 12-20 + 12-27: the update button shows only on the main lobby page: never on an event page, a loading screen, the watch box, or anywhere in the game (a turn, Hit Now, the Daily Challenge) */
+const updShow = () => !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && $('play').classList.contains('hide') && $('mWatch').classList.contains('hide');
+function updVis() { const b = $('updBtn'); if (!b) return; const d = updShow() ? '' : 'none'; if (b.style.display !== d) b.style.display = d; }   /* show() calls it too, so it goes away the moment the screen changes */
+setInterval(updVis, 1000);
 setInterval(updCheck, 60000);
 /* DW 12-17: shown ONCE per person, ever (any version counts): local flag + users/<uid>/timing/wnSeen on the account. The What's new link opens it any time. */
 async function whatsNew(force) { if (playing) return;

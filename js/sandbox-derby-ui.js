@@ -258,13 +258,7 @@ try{
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #79]",e); }
 /* ==== v518 script 80: (removed 2026-12-14, DW: no phone/iPad install tip until phones work) ==== */
-/* ==== v518 script 81: verlabel 2026-12-04: second load after a version update ==== */
-try{
-/* verlabel 2026-12-04: second load after a version update */
-(function(){ let n=false; try{ n=sessionStorage.getItem('sbVerNew')==='1'; sessionStorage.removeItem('sbVerNew'); }catch(e){} if(!n) return;
-  const put=()=>{ const b=document.getElementById('ldBar'); if(!b){ if(document.readyState!=='complete') setTimeout(put,100); return; } if(b.querySelector('.verNew')) return; const d=document.createElement('div'); d.className='verNew'; d.textContent='Loading the newest version of the game'; d.style.cssText='color:#ffd24a;font:700 16px system-ui,sans-serif;margin-top:8px;text-align:center'; b.appendChild(d); }; put(); })();
-
-}catch(e){ console.error("[js/sandbox-derby-ui.js #81]",e); }
+/* ==== v518 script 81: (removed 2026-12-27, DW: no update messages on the load screen) ==== */
 /* ==== v518 script 82: f11tip 2026-12-04 ==== */
 try{
 /* f11tip 2026-12-04 */
@@ -291,12 +285,13 @@ try{
 }catch(e){ console.error("[js/sandbox-derby-ui.js #84]",e); }
 /* ==== v518 script 85: fenwood 2026-12-04: version check ==== */
 try{
-/* fenwood 2026-12-04: version check */
-(function(){ if(!/^https?:/.test(location.protocol)) return; const MINE=+('v=980'.slice(2)); let tried=false; try{ tried=sessionStorage.getItem('sbVerTry')==String(MINE); }catch(e){}
-  function chk(auto){ fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* cleanup1 2026-12-14: only the top 16 KB (holds the version) */}).then(r=>r.text())   /* phonemem2 2026-12-13: phones read only the end */.then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t); const live=m?+m[1]:0; if(live>MINE){
-      if(auto && !tried){ try{ sessionStorage.setItem('sbVerTry',String(MINE)); sessionStorage.setItem('sbVerNew','1'); }catch(e){} try{ /* verlabel 2026-12-04 */ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#0b1320;color:#fff;font:700 24px system-ui,sans-serif;text-align:center;padding:20px'; d.textContent='Found a newer version of the game, loading it now...'; document.body.appendChild(d); }catch(e){} const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); return; }
-      if(!document.getElementById('sbNewVer')){ const d=document.createElement('div'); d.id='sbNewVer'; d.textContent='A new version of the game is out. Click here to load it.'; d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20001;background:#e0283a;color:#fff;font:700 16px system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:2px solid #fff;cursor:pointer'; d.onclick=()=>{ const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }; document.body.appendChild(d); } } }).catch(()=>{}); }
-  chk(true); setInterval(()=>chk(false),10*60*1000); })();
+/* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
+   The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
+   swaps an old copy for the new one, once, while it loads and without a message. */
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=981'.slice(2));
+  try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
+  fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
+    sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
 
 }catch(e){ console.error("[js/sandbox-derby-ui.js #85]",e); }
 /* ==== v518 script 86: offfield 2026-12-04: the home screen field list ignores greyed fields too ==== */
