@@ -27,3 +27,6 @@ export const BAT_CO = {
   "Victus": ["Travis Clark", "Everett Williams", "Heath Barnes", "F Quincy Latimore II", "Steele Lewis", "Marc Wik", "Tyler Cowles", "Deklen Greene", "Sean Ulmer", "Josh Moore", "Kyle Weseloh", "Bryan Dunson", "Donta Frazier", "Detorren Means", "Chris Scott", "John-Michael Mathews", "Aaron Jackson", "Will Fisher", "Misael Tavarez", "Cole Campbell", "Sarah Davis"],
   "Worth": ["Jeremy Fry", "Faron Fry", "Josh Riley", "David Schwartz", "Kyle Miller", "Daryl Yoder", "Adrian Ramos"]
 };
+/* DW 2026-12-27 "pick all power hitters": a power hitter hits a home run in at least 15 of 100 at-bats on baseball fields (DW's own rate where he set one). HR_RANK is in that order,
+   so this is the LAST name in it who still counts. When HR_RANK is made again, check that he is still the last one at 15% or better (regen_rank.cjs prints the rates). */
+export const POWER_TO = 'Adrian Ramos';

@@ -635,23 +635,33 @@ $('haveX').onclick = () => show('mHave', false);
 const LEGENDS = () => (TEAMS.find(t => t[0] === 'Legends') || [0, []])[1];
 const topOf = (n, side) => can => HR_RANK.filter(h => can.includes(h) && !LEGENDS().includes(h) && (!side || BATS[h] === side)).slice(0, n);
 const BAT_CO = BATM.BAT_CO || {}, BAT_COS = Object.keys(BAT_CO);
+/* pickall 2026-12-27 (DW): "Pick all" is a drop-down: every hitter, the power hitters (all, or one class) or one team. The Legends never count as power hitters, like in the top picks. */
+const POWER = new Set(HR_RANK.slice(0, HR_RANK.indexOf(BATM.POWER_TO) + 1).filter(h => !LEGENDS().includes(h)));
+/* the two drop-downs: [heading, [[value, text, names => the ones it picks]]] */
+const PICK_ALL = [['', [['all', 'Every hitter', can => can]]],
+  ['Power hitters', !POWER.size ? [] : [['p', 'All power hitters', can => can.filter(h => POWER.has(h))], ...['Major', 'AA', 'A', 'B'].map(c => ['p' + c, c + ' power hitters', can => can.filter(h => POWER.has(h) && clsOf(h) === c)])]],
+  ['One team', TEAMS.map(([t, ns]) => ['t' + t, t, can => can.filter(h => ns.includes(h) && !NOT_IN_TEAM_ALL.has(h))])]].filter(g => g[1].length);
+const PICK_BAT = [['', BAT_COS.map(c => [c, c, can => can.filter(h => BAT_CO[c].includes(h))])]];
 const TOP_PICKS = [
   [['t20', 'Top 20', 'Picks only the 20 best home run hitters', topOf(20)], ['t30', 'Top 30', 'Picks only the 30 best home run hitters', topOf(30)], ['t40', 'Top 40', 'Picks only the 40 best home run hitters', topOf(40)],
     ['l10', 'Top 10 lefties', 'Picks only the 10 best home run lefties', topOf(10, 'L')], ['r10', 'Top 10 righties', 'Picks only the 10 best home run righties', topOf(10, 'R')]],
-  [['all', 'Pick all', 'Picks every hitter', can => can], ['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
+  [['noleg', 'Pick all but Legends', 'Picks every hitter except the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => !LEGENDS().includes(h))], ['leg', 'Only Legends', 'Picks only the Legends (Tucker, Macenko, Helmer)', can => can.filter(h => LEGENDS().includes(h))]]];
 function topPicks(id, cls, before, after) { let d = $(id); if (!d) { d = document.createElement('div'); d.id = id; d.className = 'dOnly topPk'; d.style.cssText = 'margin:6px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:8px;width:fit-content;max-width:100%;box-sizing:border-box';
     const row = r => r.map(([k, t, tip]) => '<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);cursor:pointer" title="' + tip + '. Clears the other boxes."><input type="checkbox" data-k="' + k + '" style="width:auto;margin:0"> ' + t + '</label>').join('');
-    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('') +
+    d.innerHTML = TOP_PICKS.map((r, i) => '<div style="display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center' + (i ? ';margin-top:8px' : '') + '">' + (i ? '<select id="' + id + 'All" data-all style="width:auto;max-width:100%" title="Picks every hitter, only the power hitters (a home run in at least 15 of 100 at-bats on baseball fields) of all classes or one class, or one whole team. Clears the other boxes."></select>' : '<b style="color:var(--gold)">Quick picks</b>') + row(r) + (i ? '<button type="button" data-clear style="padding:3px 10px;font-size:13px" title="Untick every hitter">Clear all</button>' : '') + '</div>').join('') +
       /* batco 2026-12-27 (DW): only the hitters who swing one company's bats */
       (BAT_COS.length ? '<div style="display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:8px"><label for="' + id + 'Bat" style="margin:0;color:var(--ink)">Bat company</label><select id="' + id + 'Bat" data-bat style="width:auto;max-width:100%" title="Picks only the hitters who swing this company\'s bats. Clears the other boxes."></select></div>' : '');
     before.parentNode.insertBefore(d, before); }
-  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')], bat = d.querySelector('[data-bat]');
-  const ofCo = c => all().filter(x => !x.disabled && (BAT_CO[c] || []).includes(x.value)).map(x => x.value);
-  const batFill = () => { if (!bat) return; const h = '<option value="">Any bat</option>' + BAT_COS.map(c => [c, new Set(ofCo(c)).size]).map(([c, n]) => '<option value="' + esc(c) + '"' + (n ? '' : ' disabled') + '>' + esc(c) + ' (' + n + ')</option>').join(''); if (bat.__h !== h) { const v = bat.value; bat.innerHTML = bat.__h = h; bat.value = v; } };   /* how many can be picked right now (class division, practice only) */
-  const off = () => { bx.forEach(b => b.checked = false); if (bat) bat.value = ''; batFill(); setTimeout(batFill); }; off(); if (bat) bat.onfocus = batFill;   /* again a moment later: a class change greys hitters out after this runs */
+  const all = () => [...document.querySelectorAll('.' + cls)], bx = [...d.querySelectorAll('input')], can = () => [...new Set(all().filter(x => !x.disabled).map(x => x.value))];
+  const sel = [['[data-all]', PICK_ALL, 'Pick all...'], ['[data-bat]', PICK_BAT, 'Any bat']].map(([q, g, none]) => ({ el: d.querySelector(q), g, none })).filter(x => x.el);
+  /* each choice says how many hitters it can pick right now (class division, practice only); none = greyed out */
+  const fill = () => { const c = can(); sel.forEach(x => { const h = '<option value="">' + x.none + '</option>' + x.g.map(([t, os]) => { const o = os.map(([v, n, f]) => { const k = f(c).length; return '<option value="' + esc(v) + '"' + (k ? '' : ' disabled') + '>' + esc(n) + ' (' + k + ')</option>'; }).join(''); return t ? '<optgroup label="' + esc(t) + '">' + o + '</optgroup>' : o; }).join('');
+    if (x.h !== h) { const v = x.el.value; x.el.innerHTML = x.h = h; x.el.value = v; } }); };
+  const clear = but => { bx.forEach(b => { if (b !== but) b.checked = false; }); sel.forEach(x => { if (x.el !== but) x.el.value = ''; }); };
+  const off = () => { clear(); fill(); setTimeout(fill); }; sel.forEach(x => { x.el.onfocus = fill; }); off();   /* again a moment later: a class change greys hitters out after this runs */
   const put = names => { all().forEach(x => { x.checked = !x.disabled && names.includes(x.value); }); if (after) after(); };
-  d.onchange = e => { e.stopPropagation(); const b = e.target; if (b === bat) { bx.forEach(o => o.checked = false); put(b.value ? ofCo(b.value) : []); return; } if (bat) bat.value = ''; bx.forEach(o => { if (o !== b) o.checked = false; });
-    put(b.checked ? TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3](all().filter(x => !x.disabled).map(x => x.value)) : []); };
+  d.onchange = e => { e.stopPropagation(); const b = e.target, x = sel.find(x => x.el === b); clear(b);
+    const f = x ? (x.g.flatMap(g => g[1]).find(o => o[0] === b.value) || [])[2] : b.checked && TOP_PICKS.flat().find(t => t[0] === b.dataset.k)[3]; put(f ? f(can()) : []); };
   d.querySelector('[data-clear]').onclick = e => { e.preventDefault(); off(); put([]); };
   return off; }
 /* evwhen 2026-12-24 (player suggestion, DNGRZ): the maker can pick the day and time the event starts. events/<eid>.startAt = that time (ms). `created` is set to the same time (`made` = when it
