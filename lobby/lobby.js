@@ -405,7 +405,7 @@ function enterLobby() {
   if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   evWatch();
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
-  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawLobby(); try { drawSite(); } catch (e) { } });
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenRate(); seenMark(); drawLobby(); try { drawSite(); } catch (e) { } });
   modWatch();
   lChatWatch(); watchers.push(() => { if (lChatOff) lChatOff(); lChatOff = null; });
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
@@ -503,7 +503,7 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
     if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
   const ppl = Object.entries(lobbyPeople);
   $('onCount').textContent = '(' + ppl.length + (SITE && SITE.reg ? ' / ' + Number(SITE.reg).toLocaleString('en-US') + ' registered' : '') + ')';   /* DW 12-18: online / registered */
-  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
+  $('onList').innerHTML = ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(phRow(p) ? boardR(u) : p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
   drawEvOn();
   voiceSync();
   const now = Date.now();
@@ -806,7 +806,7 @@ async function openEvent(eid, isNew) {
       try { const st1 = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}, h0 = ((st1.hist || {})[0]) || st1.alive || [];
         if ((st1.round ?? -1) >= 0 && !h0.some(x => own(x) === me.uid)) await remove(ref(db, 'eventData/' + eid + '/players/' + me.uid)); } catch (e) { } }
   watch(ref(db, 'events/' + eid), s => { if (!cur) return; const v = s.val(); if (!v) { alertGone(); return; } if (/^The host deleted/.test($('hostNote').textContent)) $('hostNote').textContent = ''; cur.ev = v; evDraw(); });
-  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenMark(); drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
+  watch(ref(db, 'presence'), s => { lobbyPeople = s.val() || {}; seenRate(); seenMark(); drawEvOn(); if (!playing) { clearTimeout(window.__rtT); window.__rtT = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } });   /* DW 2026-12-16: who is in the lobby, seen from inside an event (+ ratings on the board) */
   setTimeout(() => { try { hbTick(); } catch (e) { } }, 2000);   /* host: first heartbeat right away, not 15 s later */
   evWatch();
   /* DW 12-20 (MSGASports: "practice is very smooth but live is very choppy"): in a busy event every hitter's score lands here twice a second, and
@@ -1518,15 +1518,16 @@ setInterval(() => { try { const st = cur && cur.data && cur.data.state, on = !!(
 async function hostAdvance1() {
   if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
   if (((cur.data.state || {}).round ?? -1) < 0) try { await fillMissing(); } catch (e) { console.warn('fillMissing', e); }
-  const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid;
+  const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid, eid0 = cur.eid;
   if ((st.round ?? -1) < 0) {
+    const er = await eloStart(d, cfg); if (!cur || cur.eid !== eid0 || ((cur.data.state || {}).round ?? -1) >= 0) return;   /* left, or started meanwhile */
     if (isBr(cfg.fmt)) {
       let cp = preCpOk(d) ? st.preCp : makeCp(us, cfg.fmt);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
-      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, t: serverTimestamp() }) });
+      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, er, t: serverTimestamp() }) });
     } else {
       const plan = planFor(cfg, us.length);
-      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', nsw: nsOn() ? 1 : 0, t: serverTimestamp() } });
+      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', nsw: nsOn() ? 1 : 0, ...(er ? { er } : {}), t: serverTimestamp() } });
     }
     await update(ref(db, 'events/' + cur.eid), { status: 'running' });
     return;
@@ -3308,13 +3309,16 @@ import { SK } from './stance_keys.js?v=41';
 let myR = {}, presEv = null;
 const RTIP = 'Ratings: official / unofficial. Official = DW\'s Official Home Run Derby events only. Unofficial = HR Derby events anyone makes. Practice events count for neither. Everyone starts at 1,500; beating higher-rated players moves you up more.';
 /* DW 2026-12-16: players who left the lobby have no presence row, so read their ratings once from users/<uid>/elo (1500 / 1500 when they have none) */
-const boardRC = {};
-function boardR(u) { const p = (lobbyPeople || {})[u]; if (p) return p; if (!u || u === MACU) return null;
+const boardRC = {}, seenR = {};
+/* startrate 2026-12-27: a phone hitter's row (phoneturn.js) has no ratings. Use the ones his row had before; never seen = {} (no number shown), not a made-up 1,500 */
+const phRow = p => !!p && p.h === 't' && p.rd == null && p.ro == null;
+function seenRate() { for (const [u, p] of Object.entries(lobbyPeople || {})) if (p && (p.rd != null || p.ro != null)) seenR[u] = { rd: p.rd, ro: p.ro }; }
+function boardR(u) { const p = (lobbyPeople || {})[u]; if (phRow(p)) return seenR[u] || boardRC[u] || { none: 1 }; if (p) return p; if (!u || u === MACU) return null;
   if (!(u in boardRC)) { boardRC[u] = { ro: ELO0, rd: ELO0 }; get(ref(db, 'users/' + u + '/elo')).then(s => { const e = s.val() || {}; boardRC[u] = { ro: e.off && e.off.r != null ? e.off.r : ELO0, rd: e.derby && e.derby.r != null ? e.derby.r : ELO0 }; if (cur && !playing) try { drawEvent(); } catch (er) { } }).catch(() => { }); }
   return boardRC[u]; }
 /* DW 12-19: SOS = average rating of the players in an event (official rating for official events, else unofficial) */
 function sosOf(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))]; if (!us.length) return null;
-  let t = 0; us.forEach(u => { const p = boardR(u) || {}, r = off ? p.ro : p.rd; t += r != null ? +r : ELO0; }); return Math.round(t / us.length); }
+  let t = 0, n = 0; us.forEach(u => { const p = boardR(u) || {}, r = off ? p.ro : p.rd; if (p.none) return; n++; t += r != null ? +r : ELO0; }); return n ? Math.round(t / n) : null; }
 /* DW 12-24: "SOF should not change during the game". Once the event has started it is the average of the starting ratings the host saved (state/er, the same ones the rating changes use),
    so nobody leaving or finishing another event moves it. Practice events have no saved ratings, so the host saves only the number (state/sof). */
 function sofFix(st, elo) { st = st || {}; const v = st.er ? Object.values(st.er).map(x => +x[0]) : st.sof ? [+st.sof] : Object.values((elo || {}).rows || {}).map(x => +(x || {}).b).filter(x => x > 0);
@@ -3324,7 +3328,7 @@ async function sofSnap(d, ev) { const eid = cur.eid; if (sofSnap.busy === eid) r
   try { const sof = await sosLoad(Object.keys(d.realPlayers || d.players || {}), !!ev.official); if (sof && cur && cur.eid === eid) await update(ref(db, 'eventData/' + eid + '/state'), { sof }); }
   catch (e) { console.warn('sof start', e); setTimeout(() => { if (sofSnap.busy === eid) sofSnap.busy = null; }, 15e3); } }
 async function sosLoad(uids, off) { const us = [...new Set((uids || []).map(own).filter(u => u && u !== MACU && u !== CP.BYE))].slice(0, 200); if (!us.length) return null;
-  const rs = await Promise.all(us.map(u => { const p = (lobbyPeople || {})[u] || boardRC[u]; const r = p ? (off ? p.ro : p.rd) : undefined; if (r != null) return +r;
+  const rs = await Promise.all(us.map(u => { const p0 = (lobbyPeople || {})[u], p = phRow(p0) ? seenR[u] : p0 || boardRC[u]; const r = p ? (off ? p.ro : p.rd) : undefined; if (r != null) return +r;
     return get(ref(db, 'users/' + u + '/elo/' + (off ? 'off' : 'derby') + '/r')).then(x => x.val() != null ? +x.val() : ELO0).catch(() => ELO0); }));
   return Math.round(rs.reduce((a, b) => a + b, 0) / rs.length); }
 /* DW 12-23: inside an event only ONE rating a player, the one he came in with (Official, Unofficial or Perfect Swing, whichever this event counts toward).
@@ -3334,10 +3338,10 @@ function evR(u) { const d = (cur && cur.data) || {}, er = (d.state || {}).er, w 
   if (er && er[u]) return +er[u][0]; if (w && w.b != null) return +w.b;
   const kind = eloKind(d.config || {}); if (kind === 'game') return null;
   if (kind === 'pure') { if (!(u in pureRC)) { pureRC[u] = null; get(ref(db, 'users/' + u + '/elo/pure/r')).then(s => { pureRC[u] = s.val() != null ? +s.val() : ELO0; if (cur && !playing) try { drawEvent(); } catch (e) { } }).catch(() => { }); } return pureRC[u]; }
-  const p = boardR(u); if (!p) return null; const x = kind === 'off' ? p.ro : p.rd; return x != null ? +x : ELO0; }
+  const p = boardR(u); if (!p || p.none) return null; const x = kind === 'off' ? p.ro : p.rd; return x != null ? +x : ELO0; }
 const evRTip = () => { const k = eloKind(((cur && cur.data) || {}).config || {}); return (k === 'off' ? 'Official' : k === 'pure' ? 'Perfect Swing' : 'Unofficial') + ' rating coming into this event'; };
 const evTag = u => { const x = evR(u); return x != null ? ' <b class="rTag" title="' + evRTip() + '" style="color:var(--gold);font-size:12px">' + Math.round(x).toLocaleString('en-US') + '</b>' : ''; };
-const rTag = p => p ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--gold);font-size:12px">' + Math.round(p.ro != null ? p.ro : ELO0) + ' / ' + Math.round(p.rd != null ? p.rd : ELO0) + '</b>' : '';   /* DW 2026-12-15: official / unofficial */
+const rTag = p => p && !p.none ? ' <b class="rTag" title="' + RTIP + '" style="color:var(--gold);font-size:12px">' + Math.round(p.ro != null ? p.ro : ELO0) + ' / ' + Math.round(p.rd != null ? p.rd : ELO0) + '</b>' : '';   /* DW 2026-12-15: official / unofficial */
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
   if (!me || !me.uid) return; let w = null; try { w = $('game').contentWindow; } catch (e) { }
@@ -3415,10 +3419,17 @@ async function rateTop(K) {
 const eloKind = cfg => cfg.kind === 'game' ? 'game' : isPureCfg(cfg) ? 'pure' : (cur.ev && cur.ev.official) ? 'off' : 'derby';
 const eloKf = kind => kind === 'off' && isNine(cur.ev) ? NINE_K : 1;
 function eloBest(d, st) { const best = {}; for (const [e, p] of Object.entries(finalPlaces(d, st))) { if (e === MACU || e === CP.BYE || p == null) continue; const u = own(e); if (best[u] == null || p < best[u]) best[u] = p; } return best; }
+/* startrate 2026-12-27 (DW: everyone hitting showed 1,500): the host's page saved state/er only after the start, and a host on a phone had already gone to the game page,
+   so until his turn was over the list fell back on the lobby rows, and a phone hitter's row has no ratings. Now they are read just before the start and go out in the same
+   write. Only the rating and the number of events are read, not the list of every event he played. Not there in 4 seconds: start anyway, eloSnap does it as before. */
+async function eloRead(us, kind) { const er = {}; await Promise.all(us.map(async u => { const [r, n] = await Promise.all(['r', 'n'].map(k => get(ref(db, 'users/' + u + '/elo/' + kind + '/' + k)))); er[u] = [r.val() != null ? +r.val() : ELO0, n.val() | 0]; })); return er; }
+async function eloStart(d, cfg) { try { const us = [...new Set(Object.keys(d.players || {}).map(own))].filter(u => u && u !== MACU && u !== CP.BYE && (d.realPlayers || d.players)[u]);
+    if (us.length < 2 || cfg.pracEv || (cur.ev || {}).pracEv) return null;
+    return await Promise.race([eloRead(us, eloKind(cfg)), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) { console.warn('rating before start', e); return null; } }
 async function eloSnap(d, st, cfg) {
   const eid = cur.eid; if (eloSnap.busy === eid) return; eloSnap.busy = eid;
   try { const real = d.realPlayers || d.players || {}, us = [...new Set(Object.values(st.cp ? st.cp.seeds || {} : (st.hist || {})[0] || {}).map(own))].filter(u => real[u]); if (us.length < 2) return;
-    const kind = eloKind(cfg), er = {}; await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind))).val() || {}; er[u] = [x.r != null ? +x.r : ELO0, x.n | 0]; }));
+    const er = await eloRead(us, eloKind(cfg));
     if (cur && cur.eid === eid) await update(ref(db, 'eventData/' + eid + '/state'), { er }); }
   catch (e) { console.warn('rating start', e); setTimeout(() => { if (eloSnap.busy === eid) eloSnap.busy = null; }, 15e3); }
 }
@@ -4224,7 +4235,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 607, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 608, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
