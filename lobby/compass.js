@@ -200,12 +200,12 @@ export function cpLeft(cp, u) {
   const play = (m, k) => { const w = go(m, 'W', k), l = go(m, 'L', k); return [1 + Math.min(w[0], l[0]), 1 + Math.max(w[1], l[1])]; };
   const [min, max] = play(m0, m0.A === u ? 0 : 1); return { m: m0, min, max };
 }
-/* hitter u lost his last game but still plays: {id: the lost game, k: Brodie's clip, next, min, max}; null when he won it, is out, or is done */
+/* hitter u lost his last game but still plays: {id: the lost game, k: Brodie's clip ('' = none), next, min, max}; null when he won it, is out, or is done */
 export function cpStill(cp, u) {
   const ms = cp.m.filter(m => m.w != null && !m.bye && (m.A === u || m.B === u)).sort((x, y) => (x.g || 0) - (y.g || 0) || x.id - y.id), m = ms[ms.length - 1];
   if (!m || (m.ff !== 3 && (m.w === 0 ? m.A : m.B) === u)) return null;
   const L = cpLeft(cp, u); if (!L) return null; const K = kindOf(cp), o = String(u).split('~')[0];
   const many = (cp.seeds || []).filter(s => String(s).split('~')[0] === o).length > 1;   /* more than one hitter: no number, it would be for one of them only */
-  const k = L.m.br === 'G' ? 'final' : K === 'double' ? 'double' : K === 'drop' ? 'drop' : !many && L.min === L.max && L.min <= 15 ? String(L.min) : 'more';
-  return { id: m.id, k: 'lg_still_' + k, next: L.m, min: L.min, max: L.max };
+  const k = L.m.br === 'G' ? '' : K !== 'rr' ? K : !many && L.min <= 15 ? String(L.min) : 'more';   /* DW 2026-12-27: Brodie says nothing after a lost first championship game (the box still shows); a number only in a round robin */
+  return { id: m.id, k: k && 'lg_still_' + k, next: L.m, min: L.min, max: L.max };
 }

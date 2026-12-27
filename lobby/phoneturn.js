@@ -143,7 +143,7 @@
         if (m.w == null) { if (!clFn || !clS || !lastRow) return; const o = m.A === T.slot ? m.B : m.A, P = x => x.pts != null ? x.pts | 0 : x.hr | 0, lost = clS[o] && clS[o].done && P(clS[o]) > P(lastRow) && !(st.gf && (st.gf[o] || st.gf[T.slot]));
           if (!lost && (quiet || clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) !== 'win')) return; m.w = (m.A === T.slot) !== !!lost ? 0 : 1; cpM.cpResolve(cp); }
         /* stillplay 2026-12-26 (DW): he lost but still has games to play */
-        const sp = cpM.cpStill(cp, T.slot); if (sp && sp.id === m.id) { const had = String(localStorage.getItem('sbStillSaid') || '').split('|'); advSaid = true; if (had[0] === T.eid && had.includes('m' + m.id)) return; localStorage.setItem('sbStillSaid', (had[0] === T.eid ? had : [T.eid]).concat('m' + m.id).join('|')); advPlay(sp.k); return; }
+        const sp = cpM.cpStill(cp, T.slot); if (sp && sp.id === m.id) { const had = String(localStorage.getItem('sbStillSaid') || '').split('|'); advSaid = true; if (had[0] === T.eid && had.includes('m' + m.id)) return; localStorage.setItem('sbStillSaid', (had[0] === T.eid ? had : [T.eid]).concat('m' + m.id).join('|')); if (sp.k) advPlay(sp.k); return; }
         if (quiet || (m.w === 0 ? m.A : m.B) !== T.slot) return;
         if (!cp.m.some(x => x && x.w == null && !x.bye && (x.A === T.slot || x.B === T.slot))) return;   /* won the final: the champion call comes instead */
         k = 'lg_won_match'; id = 'm' + m.id; }

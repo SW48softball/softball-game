@@ -4453,8 +4453,9 @@ function drawGot(d, ev) { const b = $('gotBox'); if (!b) return; const G = ev.st
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('gotBox', !!h); }
 /* stillplay 2026-12-26 (DW): a player who loses but still has games hears it (once per lost game), and a box on the event page says it for players with the sound off.
    Same rule on the game page for a phone's last hitter: advSay in phoneturn.js. The rule itself is cpStill in compass.js. */
-const BR_STILL = { lg_still_double: "You lost that one, but don't leave! You're not out. You drop to the losers bracket, and you still have another game to play.", lg_still_drop: "You lost that one, but don't leave! You're not out. You drop to the consolation bracket, and you still have another game to play.", lg_still_final: "You lost that one, but don't leave! You're not out. There's one more game, and it's for the championship!", lg_still_more: "You lost that one, but don't leave! You're not out. You still have more games to play." };
-for (let n = 1; n <= 15; n++) BR_STILL['lg_still_' + n] = "You lost that one, but don't leave! You're not out. You still have " + n + ' more game' + (n > 1 ? 's' : '') + ' to play.';
+const BR_STILL = {}; { const A = 'You lost that one, but you have ';   /* DW's wording 2026-12-27 */
+  for (const [k, t] of [['double', 'losers'], ['drop', 'consolation'], ['compass', 'compass']]) BR_STILL['lg_still_' + k] = A + 'at least one more game in the ' + t + ' bracket.';
+  BR_STILL.lg_still_more = A + 'more games in the round robin.'; for (let n = 1; n <= 15; n++) BR_STILL['lg_still_' + n] = A + n + ' more game' + (n > 1 ? 's' : '') + ' in the round robin.'; }
 Object.assign(BR_TXT, BR_STILL);
 /* the bracket with the games of this round that are already decided on points filled in (no forfeit, no hit-off), like provWins but for every bracket type */
 function stillCp(st, d) { const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[st.round] || {};
@@ -4466,7 +4467,7 @@ function stillMine(d, ev) { const st = d.state || {}; if (!st.cp || st.mac || st
 function stillSay(eid, d, ev) { const st = d.state || {};
   for (const { s, begun } of stillMine(d, ev)) { const had = String(LS('sbStillSaid') || '').split('|'), key = 'm' + s.id; if (had[0] === eid && had.includes(key)) continue;
     if (!begun && playing && !playing.practice && !playing.ending && s.next.wv !== st.round) continue;   /* hitting with his other hitter: said after that turn */
-    LS('sbStillSaid', (had[0] === eid ? had : [eid]).concat(key).join('|')); if (!begun) brSay(s.k); } }
+    LS('sbStillSaid', (had[0] === eid ? had : [eid]).concat(key).join('|')); if (!begun && s.k) brSay(s.k); } }
 function drawStill(d, ev) { const b = $('stillBox'); if (!b) return; const L = stillMine(d, ev).filter(x => !x.begun), many = myEntries(d).length > 1;
   const h = L.map(({ u, cp, s }) => { const n = s.next, opp = n.A === u ? n.B : n.B === u ? n.A : null, br = n.br === 'L' ? ' You drop to the losers bracket.' : n.br === 'C' ? ' You drop to the Consolation bracket.' : '';
     const left = n.br === 'G' ? 'One more game, for the championship.' : s.min === s.max ? 'You still have <b>' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.' : 'You still have <b>at least ' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.';
