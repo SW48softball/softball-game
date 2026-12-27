@@ -461,6 +461,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Houston (Transformed) (LF-315, LC-362, CF-409, RC-373, RF-326)"
 ],
 [
+"jack",
+"Jack Murphy Stadium (LF-327, LC-370, CF-405, RC-370, RF-330)"
+],
+[
 "lv",
 "Las Vegas Day (LF-274, LC-303, CF-308, RC-297, RF-256)"
 ],
