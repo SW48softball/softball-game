@@ -19,7 +19,7 @@
   const onClose = e => { e.preventDefault(); e.stopImmediatePropagation(); if (closing) return; closing = true;
     if (T && T.key && !T.hitnow) { try { sessionStorage.setItem('sbPhDismiss', T.key); } catch (e2) { } }
     try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
-    flush().finally(() => back('', 'close')); };
+    Promise.race([flush(), new Promise(r => setTimeout(r, 8000))]).finally(() => back('', 'close')); };   /* connlimit: Close game never waits for good on a dead connection */
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
   /* on phones the game's touch code cancels the click after a tap, so a finger lifting on Close game also counts */
   addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
@@ -28,7 +28,7 @@
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
-      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
+      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
       const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
       if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
       await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
@@ -51,12 +51,26 @@
   window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
     return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
   let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
+  /* connlimit 2026-12-26 (Cody Johnson, KeithMurrayLA: "Game froze after my round and didn't count my home runs"): the database can refuse a phone's new connection
+     (too many at once). Every write then waited for good: no score, "left", forfeited, and the page never went back to the lobby. While there is no live connection
+     the score goes by a plain web request, which needs no open connection. */
+  let conn = false, auN = null, dbUrl = '', webN = 0, savedDone = false;
+  const slp = ms => new Promise(r => setTimeout(r, ms));
+  async function web(path, val, method) { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+    try { const u = new URL(dbUrl), tok = await auN.currentUser.getIdToken(); u.pathname = '/' + path.split('/').map(encodeURIComponent).join('/') + '.json'; u.searchParams.set('auth', tok);
+      const r = await fetch(u, { method, signal: c.signal, cache: 'no-store', ...(val === undefined ? {} : { body: JSON.stringify(val) }) }); if (!r.ok) throw new Error('web ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+  /* one score write: over the live connection when there is one, else by web request. A write that was still waiting when a web request got through is old news: its refusal means nothing. */
+  async function put(path, val, patch) { const isDone = !!val.done;
+    if (conn) { const n = webN; try { await (patch ? M.update : M.set)(M.ref(db, path), val); } catch (e) { if (savedDone || webN !== n) return; throw e; } if (isDone) savedDone = true; return; }
+    try { await web(path, val, patch ? 'PATCH' : 'PUT'); webN++; if (isDone) savedDone = true; }
+    catch (e) { if (isDone && /web 40[13]/.test(e.message)) { const x = await web(path, undefined, 'GET').catch(() => null); if (x && x.done) { savedDone = true; return; } } await slp(2000); throw e; } }
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
-    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js'), C = await import('./config.js' + v);
-    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); db = D.getDatabase(app); M = D;
+    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
+    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
+    M.onValue(M.ref(db, '.info/connected'), x => { conn = !!x.val(); });   /* connlimit */
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
     if (!auth.currentUser) throw new Error('not signed in'); window.__ptUid = auth.currentUser.uid;
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
@@ -113,13 +127,13 @@
     if (T.daily && row.done) { try { localStorage.setItem('sbDcSay', String(T.daily)); } catch (e) { } }   /* the lobby's Brodie says his place when he's back */
     /* swinglist 2026-12-24: today's swings, for the list in the lobby (his own record, only the latest day kept) */
     if (T.daily && row.done) { try { const s = (window.__NSW && window.__NSW.str()) || ''; if (s) M.update(M.ref(db, 'users/' + window.__ptUid + '/timing'), { dcSw: { day: String(T.daily), s, at: Date.now() } }).catch(() => { }); } catch (e) { } }
-    if (T.daily) return M.update(M.ref(db, 'daily/' + T.daily + '/' + window.__ptUid), { ...row, n: T.name }).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
-    const save = () => M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
+    if (T.daily) return put('daily/' + T.daily + '/' + window.__ptUid, { ...row, n: T.name }, true).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
+    const save = () => put('eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot, (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
     return save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || T.slot === 'MACENKO') throw e;   /* seatback 2026-12-22 (Buccobeard_bozo: "It didn't even let me hit"): refused because his spot in the event was gone: take it back once and save again (same as lobby.js) */
         return (seatP || (seatP = M.set(M.ref(db, 'eventData/' + T.eid + '/players/' + window.__ptUid), { name: T.name, at: M.serverTimestamp() }).then(() => true, () => false))).then(ok => { if (!ok) throw e; return save(); }); })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
-  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
+  function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl && conn ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
   /* advsay 2026-12-25 (DW: "Brodie never said you advanced to the next round"): the last hitter of a round comes back to the lobby after the next round has begun, too late to
      hear it there. So Brodie says it here, once it is sure, before the page goes back. sbCutSaid keeps the lobby from saying it again. */
   let advSaid = false, cpM = null;
@@ -142,7 +156,13 @@
     advPlay(k); }
   function advPlay(k) { window.__advSaid = k;
     try { const B = window.__BR, f = '../lobby/' + k; if (B && B.active()) { if (window.__DBX && window.__DBX.timed && window.__DBX.timed()) { const a = new Audio('sounds/announcer/lobby/' + k + '.mp3'); a.volume = 0.6; const p = a.play(); if (p && p.catch) p.catch(() => { }); } /* Brodie's own player is off in a Timed derby */ else { B.addKeys([f]); B.play([f], { prot: true }); } } } catch (e) { } }
-  function finish(row) { if (done) return; done = true; clinchWatch(); post(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
+  /* connlimit: the finished score is sent until it is really saved (1 minute at most), then he goes back to the lobby whatever happened */
+  async function postDone(row) { const end = Date.now() + 60e3; let b = null;
+    for (;;) { last = ''; await Promise.race([Promise.resolve(post(row)).catch(() => { }), slp(8000)]); if (savedDone || Date.now() > end) break;
+      if (!b) try { b = document.createElement('div'); b.id = 'phSaving'; b.textContent = 'Saving your score, please keep this open...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#0d1a28;color:#fff;font:800 18px system-ui,sans-serif;padding:14px 20px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
+      await slp(1500); }
+    if (b) b.remove(); }
+  function finish(row) { if (done) return; done = true; clinchWatch(); postDone(row).then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(quietBack, 200); }); }
   /* DW 12-21: "don't go back to the event page until Brodie has finished talking": at least 8.5 s ("N HOME RUNS" shows first) and 1.2 s of quiet in a row; 40 s at most */
   function talking() { try { const B = window.__BR, ss = window.speechSynthesis; return !!((B && B.busy && B.busy()) || (window.__annForce | 0) > 0 || (ss && (ss.speaking || ss.pending))); } catch (e) { return false; } }
   /* ho2now 2026-12-23 (DW: "if it goes to a second hitoff that should start right away"): this hit-off ended tied and the next one is on */
