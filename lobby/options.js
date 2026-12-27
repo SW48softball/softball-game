@@ -252,7 +252,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Josh Moore",
 "Wendell Rieves",
 "Cabot Van Til",
-"Wade Beasley"
+"Wade Beasley",
+"Eric Keller"
 ]
 ],
 [
