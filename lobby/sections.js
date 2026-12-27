@@ -15,11 +15,12 @@ const SEC = {   /* the bar, and the parts it opens and closes */
   voice: { bar: '#voiceH', parts: ['voiceBox'] },
 };
 const NAME = { rules: 'the event settings', board: 'this list', out: 'the final standings', bracket: 'the bracket', chat: 'the event chat', users: 'the users in the lobby', voice: 'voice' };
-let phase = 0, onOpen = null;   /* phase: 0 before the start, 1 hitting, 2 finished */
+let phase = 0, onOpen = null, onUsers = null, usersOn = false;   /* phase: 0 before the start, 1 hitting, 2 finished */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('sbEvSec')) || {}; } catch (e) { }
 const dev = () => PH.matches ? 'p' : 'c';
 const keyOf = k => k === 'board' ? 'board' + phase : k;   /* closing the players list before the start must not close the live scores */
-const isOpen = k => { const v = (saved[dev()] || {})[keyOf(k)]; return v === 0 || v === 1 ? !!v : dev() === 'c' || (k === 'board' && phase > 0); };
+/* onlist 2026-12-27 (DW: "don't show who is online unless they click"): the users list starts closed everywhere and isn't remembered; it is only read while it is open */
+const isOpen = k => { if (k === 'users') return usersOn; const v = (saved[dev()] || {})[keyOf(k)]; return v === 0 || v === 1 ? !!v : dev() === 'c' || (k === 'board' && phase > 0); };
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 
 function paint() {
@@ -48,11 +49,12 @@ function chatNew() {
   const n = chat.filter(m => (m.at || 0) > seen.at && !m.me).length;
   setText($('chatN'), chat.length ? '(' + chat.length + ')' : ''); setText($('chatNew'), n ? n + ' new' : ''); $('chatNew').classList.toggle('hide', !n);
 }
-export function secInit(opened) {
+export function secUsers(on) { if (oldPage()) return; usersOn = on; paint(); }
+export function secInit(opened, users) {
   if (oldPage()) return;
-  onOpen = opened; paint();
+  onOpen = opened; onUsers = users; paint();
   $('vEvent').addEventListener('click', e => { const h = e.target.closest('.secH'); if (!h || e.target.closest('a')) return;
-    const k = h.dataset.sec, on = !isOpen(k), d = dev(); (saved[d] = saved[d] || {})[keyOf(k)] = on ? 1 : 0;
+    const k = h.dataset.sec, on = !isOpen(k), d = dev(); if (k === 'users') { if (onUsers) onUsers(on); return; } (saved[d] = saved[d] || {})[keyOf(k)] = on ? 1 : 0;
     try { localStorage.setItem('sbEvSec', JSON.stringify(saved)); } catch (x) { }
     paint(); chatNew(); if (on && onOpen) onOpen(k); });
   PH.addEventListener('change', () => { paint(); if (onOpen) onOpen('turned'); });
