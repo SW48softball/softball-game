@@ -2464,7 +2464,7 @@ function lgAskTick() { if (BG || SIM || !me || !me.uid || !me.name) return;
   if (lgAskFor !== me.uid) { const u = lgAskFor = me.uid; lgAsk = {};
     onValue(ref(db, 'userLeagues/' + u), async s => { const O = Object.entries(s.val() || {}).filter(([, v]) => v && v.own).map(([k]) => k), out = {};
       await Promise.all(O.map(async k => { const lg = (await get(ref(db, 'leagues/' + k)).catch(() => null))?.val(); if (lg && lg.owner === u) out[k] = lg; })); if (u === me.uid) lgAsk = out; }, () => { }); }
-  const box = $('lgAskBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && !$('pmBox') && !$('xmGreet'), L = Object.entries(lgAsk).filter(([, l]) => typeof l.open !== 'boolean');
+  const box = $('lgAskBox'), can = !playing && !cur && !hrPrac && !$('vLobby').classList.contains('hide') && !$('pmBox'), L = Object.entries(lgAsk).filter(([, l]) => typeof l.open !== 'boolean');
   if (!can || !L.length) { if (box) box.remove(); return; }
   if (box && L.some(([k]) => k === box.dataset.id)) return;
   if (box) box.remove(); const [id, lg] = L[0], b = document.createElement('div'); b.id = 'lgAskBox'; b.dataset.id = id; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Private message');
@@ -3462,8 +3462,9 @@ document.querySelectorAll('#lbLdTabs button').forEach(b => b.onclick = () => { l
 function drawSite() { lbLdDraw(); let b = $('siteStats'); if (!b) { b = document.createElement('div'); b.id = 'siteStats'; const sc = $('lbStatC'); if (sc) sc.appendChild(b); else { const pr = $('playRow'); if (!pr) return; (($('newHint') || pr)).before(b); } }
   const f = n => Number(n || 0).toLocaleString('en-US');
   b.style.display = SITE ? '' : 'none'; if (!SITE) return;
-  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span><span title="People in the lobby right now">👥 In the lobby now <b>' + f(Object.keys(lobbyPeople || {}).length) + '</b></span>' + (SITE.reg ? '<span title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
-  if (b.innerHTML !== h) b.innerHTML = h; }
+  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span><span title="People in the lobby right now">👥 In the lobby now <b>' + f(Object.keys(lobbyPeople || {}).length) + '</b></span>' + (SITE.reg ? '<span class="ptReg" title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
+  if (b.innerHTML !== h) b.innerHTML = h;
+  if (SITE.reg >= 10000) document.querySelectorAll('.ptN').forEach(e => { e.textContent = f(SITE.reg); }); }   /* DW 12-27: the live count on the ballpark scoreboard (lobby/party) */
 /* leadlight 2026-12-26 (DW: "don't ever load all 4500 events for anyone ever"): everything up to the last daily run comes added up from leaders-past.json on our own
    server; only events finished since then are read, and this browser keeps the sum, so it never reads the same event twice. NEVER read all of results/ again. */
 let LDS = null, ldBusy = null, ldAt = 0;
@@ -4164,7 +4165,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 597, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 598, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4198,7 +4199,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Brodie</b> now tells you when you made the next round or won your matchup, as soon as it is decided. His key reminder says 7, 8 and 9.</li>' +
     '<li><b>Champion fireworks:</b> everyone watching the event sees them now, not just the players.</li>' +
     '<li><b>Tips on phones and iPads:</b> open the game\'s <b>Menu</b> for a tips page that starts with how to hit.</li>' +
-    '<li><b>Christmas look:</b> lights and snow in the lobby through New Year\'s Day, and a giant Santa hat at Champ Stadium. The batter\'s eye there also has new Juno Athletics banners.</li>' +
+    '<li><b>Champ Stadium:</b> a giant Santa hat, and new Juno Athletics banners on the batter\'s eye.</li>' +
     '<li><b>Back to Lobby:</b> two more buttons on the event page, so you don\'t have to scroll back up.</li>' +
     '<li><b>Signing up is easier:</b> no pop-ups over the form, a Show button for your password and clearer messages if something goes wrong.</li>' +
     '<li><b>Fixes:</b> a round no longer moves on while people are still hitting, the Close button on pop-ups stays below the clock on iPhones, the timing (ms) box keeps its size when you drag it, the white marks on the Auburn infield are gone, and new hitters\' batting pictures show in the hitter lists.</li>' +
@@ -4303,7 +4304,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
-/* 2026-12-25 (Evan Lang could not sign up): this box, the iPhone tip and the Christmas picture opened on top of the sign-up form. They wait until he is in the lobby. */
+/* 2026-12-25 (Evan Lang could not sign up): this box and the iPhone tip opened on top of the sign-up form. They wait until he is in the lobby. */
 setTimeout(function wn() { try { if (!inLobby()) return void setTimeout(wn, 2000); if (me && me.uid) whatsNew(); } catch (e) { } }, 6000); $('wnLink').onclick = () => whatsNew(true);
 
 /* brodielobby 2026-12-18 (DW): "Can Brodie say in the lobby for people whats going on? ... have a volume slider and be able to mute him ... tell them whether they made it
@@ -5297,22 +5298,4 @@ function chatTyping() { const a = document.activeElement; return !!a && (a.id ==
   setInterval(() => { const l = document.querySelector('label[for=cWind]'); let n = $('cWindOff'); if (l && !n) { n = document.createElement('span'); n.id = 'cWindOff'; n.style.cssText = 'margin-left:7px;color:#ffd13a;font-weight:700;font-size:12px'; n.textContent = 'Temporarily turned off for testing'; l.appendChild(n); } if (n) n.classList.toggle('hide', !nsOn());
     if (!nsOn()) return; const ev = hrSlotId == null; for (const [id, v, on] of [['cWind', 'pick', ev], ['cDir', 'calm', ev], ['cMph', '0', ev], ['cChg', '0', ev]]) { const w = $(id); if (!w || (!w.offsetParent && !w.dataset.ns)) continue;
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
-})();
-
-/* ---------- Merry Christmas greeting (DW 12-25): the first time someone opens the lobby on Christmas Day (Eastern) the picture shows once, then never again on that device.
-   Only in the main lobby, never on an event page, during a turn or in Hit Now; gone by itself if a turn starts. ?greet=1 shows it any day for a look. ---------- */
-(function () {
-  const look = /[?&]greet=1/.test(location.search), today = () => new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York' }) === '12/25/2026';
-  if (!look && (!today() || LS('sbXmas26') === '1')) return;
-  const free = () => inLobby() && !playing && !hrPrac && !cur && $('play').classList.contains('hide') && !$('nsBan');
-  const im = new Image(); let el = null, ok = false, iv = 0;
-  im.alt = 'Merry Christmas from DWSlowpitch, SoftballCenter and ConferenceUSSSA!'; im.onload = () => { ok = true; }; im.src = 'pics/christmas_three_1225.webp?v=1';
-  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  function close() { clearInterval(iv); removeEventListener('keydown', key, true); if (el) { el.remove(); el = null; } }
-  function draw() { LS('sbXmas26', '1'); el = document.createElement('div'); el.id = 'xmGreet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', im.alt);
-    el.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(3,8,20,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;cursor:pointer';
-    im.style.cssText = 'display:block;max-width:min(1100px,100%);max-height:calc(100vh - 100px);border:3px solid #ffd45a;border-radius:14px;box-shadow:0 12px 50px #000';
-    const b = document.createElement('button'); b.className = 'go'; b.id = 'xmGreetOk'; b.textContent = 'Merry Christmas! Go to the lobby'; b.title = 'Close this and go to the lobby'; b.style.cssText = 'font-size:19px;padding:10px 26px;flex:none';
-    el.append(im, b); el.onclick = close; document.body.appendChild(el); addEventListener('keydown', key, true); try { b.focus({ preventScroll: true }); } catch (e) { } }
-  iv = setInterval(() => { try { if (el) { if (!free()) close(); return; } if (!look && !today()) { close(); return; } if (ok && free()) draw(); } catch (e) { } }, 500);
 })();
