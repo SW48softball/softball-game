@@ -5490,7 +5490,7 @@ function jackSeats(seed,seat,full){ const c=rCanvas(1024,512), g=c.getContext('2
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; return new THREE.MeshBasicMaterial({map:t, side:THREE.DoubleSide, color:0xf2f0ec}); }
 /* a row of our signs on a dark band (the fascia, the old wall, the rim). s = hit zone name, H0 = its foot in feet */
 function jackRow(s,a0,a1,H0,n,seed,o){ o=o||{}; return (g,Wc,Hc,p,sOf)=>{ if(!o.clear){ g.fillStyle=o.bg||'#22365a'; g.fillRect(0,0,Wc,Hc); } let k=seed; const pad=o.pad!=null?o.pad:0.9, step=(a1-a0)/n, m=o.gap!=null?o.gap:0.16;
-  for(let i=0;i<n;i++){ const A0=a0+step*(i+m), A1=a0+step*(i+1-m), x=sOf(A0), w=sOf(A1)-x, [t,bg,fg,name]=TOR_ADS[k++%TOR_ADS.length], y=p*pad, h=Hc-p*pad*2;
+  for(let i=0;i<n;i++){ const A0=a0+step*(i+m), A1=a0+step*(i+1-m), x=sOf(A0), w=sOf(A1)-x, [t,bg,fg,name]=TOR_ADS[(o.ads?o.ads[i]:k++)%TOR_ADS.length], y=p*pad, h=Hc-p*pad*2;
     if(o.skip && o.skip(A0,A1)) continue; houBox(g,x,y,w,h,bg,'#ffffff',p*0.16); ctFit(g,t,x+w/2,y+h*0.54,w*0.88,h*0.56,'bold',fg); jackSign(s,A0,A1,H0+pad,H0+Hc/p-pad,name); } }; }
 function jackConcrete(){ const t=rTex(aubNoiseCanvas(256,256,'#b9b3a8',0.16,41)); t.repeat.set(1,1); return new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide,emissive:0x1c1b19}); }
 /* the Mission Valley hills: dry grass and brush, houses along the top */
@@ -5554,7 +5554,8 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
   aubGround(-E,E,()=>0.3,()=>JACK.wallD+1,0.06,new THREE.MeshLambertMaterial({map:rTex(aubNoiseCanvas(256,256,'#9a7f5c',0.2,9))}),90,30);
   const pt=[lvPalmTex(11),lvPalmTex(12),lvPalmTex(13)]; [-43,-37,-31,-24.5,-18,-11.5,10.5,17,23.6,30,36.6,43].forEach((a,k)=>{ const [x,y]=f65P(a+(r()-0.5),JACK.R(a)+7); lvPalm(x,y,27+r()*7,pt[k%3]); });
   /* the old concrete wall with our signs */
-  for(const [a0,a1,n,sd] of [[-E,-ey,7,2],[ey,E,7,6]]) houFace(a0,a1,JACK.wallD,0,JACK.wallH,(g,Wc,Hc,p,sOf)=>{ jackPad(g,Wc,Hc,p,'#223c63'); g.save(); g.translate(0,p*0.4); jackRow('old',a0,a1,9.4,n,sd,{clear:true,pad:0.4,gap:0.1})(g,Wc,p*8.1,p,sOf); g.restore(); },{px:20,emi:0.32,N:50});
+  for(const [a0,a1,n,ads] of [[-E,-ey,7,[2,3,4,5,6,8,7]],[ey,E,7,[7,6,8,9,0,1,2]]])   /* DW 2026-12-27: Juno (7) on both sides of the batter's eye, Shore OL (8) and Resmondo (6) next to them */
+     houFace(a0,a1,JACK.wallD,0,JACK.wallH,(g,Wc,Hc,p,sOf)=>{ jackPad(g,Wc,Hc,p,'#223c63'); g.save(); g.translate(0,p*0.4); jackRow('old',a0,a1,9.4,n,0,{clear:true,pad:0.4,gap:0.1,ads})(g,Wc,p*8.1,p,sOf); g.restore(); },{px:20,emi:0.32,N:50});
   ctStrip(-E,E,()=>JACK.wallD,()=>JACK.wallH,()=>JACK.wallH+0.7,conc,80);
   /* plaza seats all the way round (they run under the scoreboard too) */
   const pl=(a,d)=>JACK.plH(d); houBank(-E,-ey-1.5,JACK.plD0,JACK.plD1,pl,crowd,50); houBank(ey+1.5,g0,JACK.plD0,JACK.plD1,pl,crowd,24); houBank(g0,g1,JACK.plD0,JACK.brdD+2,pl,crowd,24); houBank(g1,E,JACK.plD0,JACK.plD1,pl,crowd,16);
