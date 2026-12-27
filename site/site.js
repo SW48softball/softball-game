@@ -1,5 +1,5 @@
-/* dwslowpitch.com home page. Reads the lobby's own database (read-only) for the live counters and leaderboards.
-   If the database can't be reached it shows data/snapshot.json (python3 -I site/tools/snapshot.py refreshes it). */
+/* dwslowpitch.com home page. Shows data/snapshot.json (python3 -I site/tools/snapshot.py refreshes it, every day),
+   with the small live numbers on top from the lobby's own database (read-only). */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dn = n => ({ 'Kyle Pearson': 'Kyle Pearson 23', 'Kyle Pearson (FL)': 'Kyle Pearson OG' })[n] || n;   /* the names shown for the two Kyle Pearsons (DW 2026-12-25), same as the game and lobby */
@@ -103,27 +103,23 @@ async function snapshot() {
 async function live() {
   const [{ initializeApp }, A, B] = await Promise.all([import('./fb/firebase-app.js'), import('./fb/firebase-auth.js'), import('./fb/firebase-database.js')]);
   const app = initializeApp({ apiKey: 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0', authDomain: 'dws-slowpitch-27.firebaseapp.com', databaseURL: 'https://dws-slowpitch-27-default-rtdb.firebaseio.com', projectId: 'dws-slowpitch-27', appId: '1:458159258149:web:f8eb80d0b6d2299df35dcc' });
-  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, onValue, get, query, orderByChild, limitToLast } = B;
+  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, get, query, orderByChild, limitToLast } = B;
   if (auth.authStateReady) await auth.authStateReady();
   if (!auth.currentUser) await A.signInAnonymously(auth);   /* the database only answers signed-in visitors; same quiet guest sign-in the lobby uses */
-  const on = (p, f) => onValue(ref(db, p), s => { D.live = true; f(s.val()); draw(); }, () => { });
-  on('siteConfig/stats', v => D.stats = v); on('siteConfig/pub', v => D.pub = v);
-  on('presence', v => D.people = Object.keys(v || {}).length);
-  onValue(query(ref(db, 'events'), orderByChild('created'), limitToLast(300)), s => { let n = 0; s.forEach(x => { const v = x.val(); if (v && (v.status === 'running' || v.status === 'open')) n++; }); D.running = n; D.live = true; draw(); }, () => { });
-  /* Daily Challenge: daily/<yyyymmdd Eastern>/<uid> = { n, h, pts, hr, sw, long, hd, done, at } (follows the day at midnight ET) */
-  let dcOff = null, dcK = null; const dcWatch = () => { const k = etKey(Date.now()); if (k === dcK) return; if (dcOff) dcOff(); dcK = k;
-    dcOff = onValue(ref(db, 'daily/' + k), s => { const v = s.val() || {}; D.daily = { day: k, rows: Object.entries(v).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }; draw(); }, () => { }); };
-  dcWatch(); setInterval(dcWatch, 60e3);
-  on('hourly/cfg', v => HOURS = v && v.on && Array.isArray(v.hours) ? v.hours : HOURS);
-  const loadResults = async () => { try { const s = await get(query(ref(db, 'results'), orderByChild('at'), limitToLast(150))); const a = []; s.forEach(x => { const v = x.val(); if (v && typeof v === 'object') a.push(slimResult(x.key, v)); }); a.sort((p, q) => (p.at || 0) - (q.at || 0)); D.results = a; D.live = true; draw(); } catch (e) { } };
-  const loadRates = async () => { for (const k of ['off', 'derby']) { try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + k + '/r'), limitToLast(12))); const a = []; s.forEach(x => { const v = x.val() || {}; const e = v.elo && v.elo[k]; if (e && e.r != null && v.name) a.push([v.name, Math.round(e.r), e.n | 0]); }); D.rate[k] = a.sort((p, q) => q[1] - p[1]); } catch (e) { } } draw(); };
-  /* the nightly 9 PM Officials: official results sort by key, and their keys come before the hourly ones (H...), so the first 60 holds them all for months */
-  const loadNightly = async () => { try { const s = await get(query(ref(db, 'results'), orderByChild('official'), B.equalTo(true), B.limitToFirst(60))); const a = []; s.forEach(x => { const v = x.val(); if (v && typeof v === 'object' && !/^H\d/.test(x.key)) a.push(slimResult(x.key, v)); }); D.nightly = a; draw(); } catch (e) { } };
-  loadResults(); loadRates(); loadNightly();
-  setInterval(() => { if (document.visibilityState === 'visible') loadResults(); }, 120e3);
-  setInterval(() => { if (document.visibilityState === 'visible') loadRates(); }, 600e3);
+  /* sitelight 2026-12-26 (DW: cut the database downloads): the saved file (refreshed every day) fills the page; from the database come only the small live numbers, the last 12 results
+     and today's best 30 shots, every 3 minutes while the page is on screen. Before, each visit read about half a megabyte, and the results again every 2 minutes. */
+  const one = async (p, f) => { try { f((await get(p)).val()); D.live = true; } catch (e) { } }, seen = () => document.visibilityState === 'visible';
+  const load = async () => { const k = etKey(Date.now());
+    await Promise.all([one(ref(db, 'siteConfig/stats'), v => D.stats = v), one(ref(db, 'siteConfig/pub'), v => D.pub = v),
+      one(ref(db, 'presence'), v => D.people = Object.keys(v || {}).length),
+      one(query(ref(db, 'events'), orderByChild('created'), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
+      one(query(ref(db, 'daily/' + k), orderByChild('pts'), limitToLast(30)), v => D.daily = { day: k, rows: Object.entries(v || {}).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }),
+      one(query(ref(db, 'results'), orderByChild('at'), limitToLast(12)), v => { const m = new Map(D.results.map(r => [r.id, r])); for (const [id, r] of Object.entries(v || {})) if (r && typeof r === 'object') { const x = slimResult(id, r); m.set(id, x); if (r.official && !/^H\d/.test(id) && !D.nightly.some(n => n.id === id)) D.nightly.push(x); } D.results = [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); })]);
+    draw(); };
+  one(ref(db, 'hourly/cfg'), v => HOURS = v && v.on && Array.isArray(v.hours) ? v.hours : HOURS);
+  await snap; await load(); setInterval(() => { if (seen()) load(); }, 180e3);
 }
-draw(); snapshot();
+draw(); const snap = snapshot();
 live().catch(() => { });
 
 /* ---------- cookie notice ---------- */
