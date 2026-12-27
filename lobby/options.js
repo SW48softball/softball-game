@@ -203,7 +203,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Sage Delaunay",
 "Joe Dowlen",
 "Steven Smith",
-"Mike Snyder"
+"Mike Snyder",
+"Greg Downing"
 ]
 ],
 [
@@ -220,7 +221,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Billy Malovrh",
 "Demario Boyd",
 "Mike Echeverria",
-"Vincent Granados"
+"Vincent Granados",
+"Corey Miller"
 ]
 ],
 [
@@ -236,7 +238,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Zachary Goleniak",
 "Donald Hollingsworth",
 "Steven Paramore",
-"Travis Tucker"
+"Travis Tucker",
+"Ben Dunn"
 ]
 ],
 [
