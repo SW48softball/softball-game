@@ -377,10 +377,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Champ Stadium (Transformed) (LF-335, LC-380, CF-400, RC-380, RF-324)"
 ],
 [
-"cleReal",
-"Cleveland (Real) (LF-325, LC-370, CF-405, RC-375, RF-325)"
-],
-[
 "cle",
 "Cleveland (Transformed) (LF-325, LC-370, CF-405, RC-375, RF-325)"
 ],
@@ -547,6 +543,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "swe2",
 "Softball World (Euless, night) (LF-300, LC-305, CF-310, RC-305, RF-300)"
+],
+[
+"cleReal",
+"The Jake (LF-325, LC-370, CF-405, RC-375, RF-325)"
 ],
 [
 "tok",
