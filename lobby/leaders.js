@@ -9,7 +9,8 @@ const at = (S, u) => { const m = ixOf(S); let i = m.get(u); if (i == null) { i =
 export function putLong(S, K, b, u, x) { if (!(x[0] > 0)) return; const m = S.LB[K][b] = S.LB[K][b] || {}, i = at(S, u); if (!m[i] || x[0] > m[i][0]) m[i] = x; }
 /* one finished event. nightly(id) = is it a 9 PM Official */
 export function addResult(S, id, r, nightly) {
-  if (!r) return; S.cut = Math.max(S.cut, +r.at || 0); if (!r.rows) return;
+  if (!r) return; if (r.pk) r.pk = String(r.pk).replace(/^Deaconess/, 'Evansville');   /* renamed 2026-12-27 */
+  S.cut = Math.max(S.cut, +r.at || 0); if (!r.rows) return;
   const K = r.official ? 'off' : 'derby', T = S.T[K], big = (r.N | 0) >= 4, hrs = []; S.done++;
   for (const [u, x] of Object.entries(r.rows)) {
     if (!x) continue; const i = at(S, u), t = T[i] = T[i] || ['', 0, 0, 0, 0, 0, 0, 0, '', '', '', ''], hr = x.hr | 0;

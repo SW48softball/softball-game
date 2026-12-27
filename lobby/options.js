@@ -418,20 +418,20 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Crosley 1957 (Transformed) (LF-328, LC-380, CF-387, RC-370, RF-342)"
 ],
 [
+"fod",
+"Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"
+],
+[
 "dea2Real",
-"Deaconess (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+"Evansville (Real, day) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "deaReal",
-"Deaconess (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)"
+"Evansville (Real) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "dea",
-"Deaconess (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
-],
-[
-"fod",
-"Dreams (LF-335, LC-380, CF-400, RC-380, RF-335)"
+"Evansville (Transformed) (LF-300, LC-305, CF-315, RC-305, RF-300)"
 ],
 [
 "fen",
