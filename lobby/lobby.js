@@ -470,7 +470,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
   if (amMod()) for (const [eid, e] of Object.entries(lobbyEvents)) if (e && (e.status === 'open' || e.status === 'running') && empty(eid, e)) closeEmpty(eid, e);
   let evs = Object.entries(lobbyEvents).filter(([eid, e]) => e && !(empty(eid, e) && e.host !== me.uid && !amOwner && !amMod()) && e.status !== 'closed' && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : e.status === 'running' ? 6 : 12) * 3600e3)   /* DW 2026-12-14: events left running from last night still showed: an event under way hides after 6 hours, a finished one after 12 */
     .sort((a, b) => { const soon = e => schedOpen(e) && evNow() < +e.startAt ? 1 : e.status === 'done' ? 2 : 0, mine = e => e.host === me.uid && (e.status === 'open' || e.status === 'running'); return (soon(a[1]) - soon(b[1])) || (soon(a[1]) ? a[1].startAt - b[1].startAt : 0) || (mine(b[1]) - mine(a[1])) ||  (!!(b[1].live && b[1].live.uid) - !!(a[1].live && a[1].live.uid)) || (b[1].created || 0) - (a[1].created || 0); });
-  { let nd = 0; evs = evs.filter(([, e]) => e.status !== 'done' || ++nd <= EVDONE); }   /* evlight: the newest 20 finished events */
+  { let nd = 0; evs = evs.filter(([, e]) => e.status !== 'done' || ++nd <= 5); }   /* DW 2026-12-26: "just show last 5 finished events" */
   const inEv = eid => ppl.filter(([, p]) => p.ev === eid).length;
   /* DW 2026-12-17: on phones the finished events fold into one link, so the chat and the people list aren't far down the page */
   const nDone = window.__lbMob ? evs.filter(([, e]) => e.status === 'done').length : 0;
@@ -483,7 +483,7 @@ function drawLobby() { if (window.__phOn || hrPrac || (playing && !SIM && !peeki
     (e.host === me.uid && e.status === 'open' && !e.hourly && !e.drafting ? '<button data-edit="' + eid + '" title="Change your event before it starts">✏ Edit</button>' : '') +
     ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>').join('')
     : nDone ? '' : '<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>')
-    + (nDone ? '<div class="ev"><button id="evDoneTg" style="width:100%">' + (showDone ? '▲ Hide the finished events' : '✓ ' + nDone + ' finished event' + (nDone > 1 ? 's' : '') + ': tap to see results') + '</button></div>' : '');
+    + (nDone ? '<div class="ev"><button id="evDoneTg" style="width:100%">' + (showDone ? '▲ Hide the finished events' : '✓ Last ' + (nDone > 1 ? nDone + ' finished events' : 'finished event') + ': tap to see results') + '</button></div>' : '');
   try { hrListRow(); } catch (x) { console.warn('hourly row', x); }   /* DW 12-20: the upcoming hourly derby */
   if ($('evDoneTg')) $('evDoneTg').onclick = () => { showDone = !showDone; drawLobby(); };
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
@@ -4164,7 +4164,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 594, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 596, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4386,7 +4386,7 @@ function lcDraw(force) { const box = $('lbCards'), rot = $('lbCardRot'), adB = $
   if (ad) { rot.innerHTML = ''; rot.style.display = 'none'; adB.style.marginTop = '0'; lcAdPut(adB, ad, false); return; }
   lcAdPut(adB, null, false);
   if (force || Date.now() - lcAt >= 20000) { if (!force) lcI++; lcAt = Date.now(); R.forEach(x => { if (x.type === 'img' && x.src && !lcPre[x.src]) { const im = new Image(); im.src = x.src; lcPre[x.src] = im; } }); const k = ((lcI % R.length) + R.length) % R.length, c = R[k]; rot.innerHTML = lcHtml(c) + (R.length > 1 ? '<button class="lcArr lcPrev" data-lcd="-1" title="Previous card" aria-label="Previous card">&lsaquo;</button><button class="lcArr lcNext" data-lcd="1" title="Next card" aria-label="Next card">&rsaquo;</button><div class="lcDots">' + R.map((x, i) => i === k ? '●' : '○').join('') + '</div>' : ''); rot.style.display = ''; rot.classList.toggle('lcHasArr', R.length > 1); } }
-setInterval(() => { try { if (!me || !me.uid) return; if (fgUid !== me.uid && me.name && !lcBusy()) fgLoad(); if (!lcSub) { lcSub = true; onValue(ref(db, 'siteConfig/cards'), s => { LC = s.val() || {}; const nw = (lcActive().find(c => c.type !== 'ad') || {}).k || ''; if (nw !== lcTop) { lcTop = nw; lcI = 0; }   /* a card just added goes up right away */ if (!lcBusy()) lcDraw(true); else lcAt = 0; try { lcEditor(); if (!$('mHow').classList.contains('hide')) howCards(); } catch (e) { } }, () => { }); } const bz = lcBusy(); document.documentElement.classList.toggle('lcPlay', bz); if (!document.hidden && !bz) lcDraw(false); } catch (e) { } }, 1000);
+setInterval(() => { try { if (!me || !me.uid) return; if (fgUid !== me.uid && me.name && !lcBusy()) fgLoad(); if (!lcSub) { lcSub = true; onValue(ref(db, 'siteConfig/cards'), s => { LC = s.val() || {}; const nw = (lcActive().find(c => c.type !== 'ad') || {}).k || ''; if (nw !== lcTop) { lcTop = nw; lcI = 0; }   /* a card just added goes up right away */ if (!lcBusy()) lcDraw(true); else lcAt = 0; try { lcEditor(); if (!$('mHow').classList.contains('hide')) howCards(); } catch (e) { } }, () => { }); } const bz = lcBusy(); document.documentElement.classList.toggle('lcPlay', bz); if (!document.hidden && !bz && !chatTyping()) lcDraw(false);   /* the next card can be taller or shorter: never while someone types in the chat under it */ } catch (e) { } }, 1000);
 /* DW 12-20: big < > arrows on the Lobby cards; a click shows the next/previous card and restarts the 20 s timer */
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#lbCardRot .lcArr'); if (!a) return; e.preventDefault(); e.stopPropagation(); lcI += Number(a.dataset.lcd) || 1; try { lcDraw(true); } catch (er) { } }, true);
 document.addEventListener('click', e => { const y = e.target.closest && e.target.closest('#lbCardRot [data-yt],#howCards [data-yt]'); if (!y) return; lcAt = Date.now() + 600000;   /* hold this card while he watches */
@@ -5249,6 +5249,24 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
       try { new ResizeObserver(() => chatStick(el)).observe(el); } catch (e) { } }); };
   wire(); setTimeout(wire, 1500);
   setInterval(() => { ['chat', 'lChat'].forEach(id => { const el = document.getElementById(id); if (el && el.__stick && el.clientHeight > 0 && el.scrollHeight - el.scrollTop - el.clientHeight > 2) chatStick(el); }); }, 400);
+})();
+
+/* chatkeep, DW 2026-12-26: "on phone when i ever type in lobby chat it jumps me to the bottom where i can't see what i am typing".
+   An iPhone zooms in on a box with letters under 16px (now 16px in index.html), and Safari does not hold the page still when the list of
+   events or the cards above the chat get taller or shorter. So while a chat box is being typed in, on touch screens, it is kept in the part
+   of the screen the keyboard leaves free. If the player scrolls away himself it stays where he put it until he types again. */
+function chatTyping() { const a = document.activeElement; return !!a && (a.id === 'lChatIn' || a.id === 'chatIn') && touchDev(); }
+(function () {
+  let el = null, iv = 0, away = false;
+  const keep = () => { if (!el || away) return; const V = window.visualViewport; if (V && V.scale > 1.05) return;   /* he zoomed in himself */
+    const r = el.getBoundingClientRect(), top = V ? V.offsetTop : 0, bot = top + (V ? V.height : innerHeight); if (!r.height) return;
+    const d = r.bottom > bot - 10 ? r.bottom - bot + 10 : r.top < top + 10 ? r.top - top - 10 : 0; if (Math.abs(d) > 1) scrollBy(0, d); };
+  const off = () => { el = null; clearInterval(iv); iv = 0; };
+  document.addEventListener('focusin', e => { off(); if (!chatTyping()) return; el = e.target; away = false; iv = setInterval(keep, 250); });
+  document.addEventListener('focusout', off);
+  document.addEventListener('touchmove', () => { away = true; }, { passive: true });
+  document.addEventListener('input', e => { if (el && e.target === el) { away = false; keep(); } });
+  if (window.visualViewport) visualViewport.addEventListener('resize', keep);
 })();
 
 /* ---------- newswing 2026-12-23 (DW): the banner about the new swing. Once per person, from NS_T on (local flag + users/<uid>/timing/nsSeen); a thin line at the top says it is coming before that. ---------- */
