@@ -30,6 +30,7 @@
     var scr=[['The ms box','Your last swing: how many thousandths of a second early or late, and how well you hit it. EV is how fast the ball came off the bat, Launch is the angle it went up.'+(P||N?' It also says if it was the right swing for the pitch.':'')+(window.__phClean&&window.__phClean.big()?' Drag it to move it. Turn your phone sideways to see more.':' Drag it to move it.')],
       ['PTS','Your score. A home run is 1 point, a moneyball home run is 2, and some fields give bonus points.'],
       ['PITCHES','Pitches left this turn. In some events this shows your time or your outs instead.'],
+      ['The line with a name','Only when you hit against one other player: that player\'s home runs, points and pitches left, live.'],
       ['Moneyball','The gold ball. A home run on it is worth 2.'],
       ['Wind','How hard it blows and which way, seen from home plate. Out helps the ball carry, in holds it up.'],
       ['Strike zone','A pitch with an arc 7 to 10 ft high that lands in the box behind the plate is a strike. One that hits the plate is a ball.']];

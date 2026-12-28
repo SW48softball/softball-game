@@ -106,7 +106,18 @@
   try{ var ld=document.getElementById('ldBar'); if(ld && !document.getElementById('ldSwNote')){ var n=document.createElement('div'); n.id='ldSwNote';
       n.style.cssText='margin-top:6px;padding:8px 14px;border:1px solid rgba(255,214,0,.6);border-radius:10px;background:rgba(255,214,0,.1);color:#ffd600;font:700 16px/1.35 system-ui,sans-serif;text-align:center;max-width:92vw';
       n.textContent='NEW: move your 7, 8 and 9 buttons! Tap "Move 7 8 9" at the top of the screen'; ld.appendChild(n); } }catch(e){}
-  var hud=null, last='';
+  /* opplive 2026-12-28 (Dboothe22, iPhone: "can we get the person we are hitting against numbers as they hit on the screen? It doesn't show on phone"; DW: "as little space as possible"):
+     head to head, one thin line on the score box: his name, HR, PTS and what he has left. lobby/phoneturn.js keeps window.__phOpp = {n, hr, pts, lab, left, end}; no opponent = no line.
+     Held tall the wind stands on the same line; sideways it stays above it (side by side they reached over the plate). It is part of the score box: dragged with it, no spot of its own. */
+  var os=document.createElement('style'); os.textContent='#phHud .phTop{display:contents}#phOpp{display:none}#phHud.vs .phTop{display:flex;flex-direction:column-reverse;gap:5px;align-items:flex-end}'
+   +'#phHud.vs #phOpp{display:flex;align-items:baseline;gap:8px;box-sizing:border-box;padding:2px 9px 3px;border-radius:8px;background:rgba(8,14,24,.72);font-size:15px;line-height:1.1;letter-spacing:.04em;white-space:nowrap}'
+   +'#phOpp .n{max-width:8em;overflow:hidden;text-overflow:ellipsis;color:#9fd0ff}#phOpp i{font-style:normal;color:#ffd600;margin-left:3px}#phHud.vs #windChip{flex:none;white-space:nowrap!important}'
+   +'html.phBig #phHud.vs .phTop{order:2;flex-direction:row;align-items:center;gap:12px}html.phBig #phHud.vs #phOpp{font-size:30px;gap:16px;padding:5px 18px 7px;border-radius:12px}html.phBig.phVs:not(.phShort):not(.phNmv) #nswBox{top:calc(var(--kht) + 160px)!important}';
+  document.head.appendChild(os);
+  var hud=null, last='', oLast='';
+  function opp(){ var o=window.__phOpp, k=o?[o.n,o.hr,o.pts,o.ft,o.lab,o.left,o.end].join('|'):''; if(k===oLast) return; oLast=k; var e=hud.querySelector('#phOpp'); hud.classList.toggle('vs',!!o); R.classList.toggle('phVs',!!o); e.textContent=''; if(!o) return;
+    var add=function(c,t,v){ var s=document.createElement('span'); s.className=c; s.textContent=t; if(v!=null){ var i=document.createElement('i'); i.textContent=v; s.appendChild(i); } e.appendChild(s); };
+    add('n',o.n); if(o.end==='FORFEIT'){ add('','FORFEIT'); return; } add('','HR',o.hr); add('',o.ft!=null?'FT':'PTS',o.ft!=null?o.ft:o.pts); if(o.end) add('',o.end); else add('',o.lab,o.left); }
   /* spotkeep: the saved spot, checked again and again: pulled inside the screen and just below the Menu / Close game buttons if it would sit under them; no spot for this way of holding = its normal place */
   function hudHold(){ try{ if(!hud||hud.__dr||!hud.offsetWidth) return; var s=hud.style, v=null; try{ v=JSON.parse(localStorage.getItem(__spotK('sbXY_phHud'))||'null'); }catch(e){}
       var ok=v&&v.length===2&&typeof v[0]==='number'&&typeof v[1]==='number'&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(!ok){ hud.classList.remove('mvd'); if(s.left||s.top){ s.left=s.top=s.right=s.bottom=s.width=''; } return; }
@@ -115,7 +126,7 @@
       var tb=document.querySelector('header .titlebox'), T=tb&&tb.getBoundingClientRect(); if(T&&T.width&&x<T.right&&x+w>T.left&&y<T.bottom&&y+h>T.top) y=Math.round(T.bottom+4);
       if(s.left!==x+'px') s.left=x+'px'; if(s.top!==y+'px') s.top=y+'px'; }catch(e){} }
   function build(){ hud=document.createElement('div'); hud.id='phHud';
-    hud.innerHTML='<div class="phRow"><div class="b" id="phHr">HR<i>0</i></div><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
+    hud.innerHTML='<div class="phTop"><div id="phOpp" title="The hitter you are up against, live"></div></div><div class="phRow"><div class="b" id="phHr">HR<i>0</i></div><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
     document.body.appendChild(hud);
     /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
@@ -132,7 +143,7 @@
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
       /* phwind 2026-12-21 (DW: "on a phone this wind and info should be somewhere not in the way"): the wind / weather / ball line leaves the
          top right of the picture (where fly balls go) and sits small, right above Points / Pitches / Pause in the bottom right */
-      var wc=document.getElementById('windChip'); if(wc && wc.parentNode!==hud){ hud.insertBefore(wc,hud.firstChild); wc.style.marginTop=''; }
+      var wc=document.getElementById('windChip'), tp=hud.firstChild; if(wc && wc.parentNode!==tp){ tp.appendChild(wc); wc.style.marginTop=''; } opp();
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
