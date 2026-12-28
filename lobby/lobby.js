@@ -1848,12 +1848,14 @@ async function myIn(eid, e) { const x = MYIN[eid]; if (x && (x.v || x.st === 'do
   let v; try { v = !!(await get(ref(db, 'eventData/' + eid + '/players/' + me.uid))).val(); } catch (er) { return false; } MYIN[eid] = { v, at: Date.now(), st: e.status }; return v; }
 /* upother 2026-12-28 (DW, trying a derby on his computer and phone: "It said 'you are up to bat' even though I was hitting"): the lobby left open in another tab or on another
    device only knew that his turn wasn't finished, not that he was batting it somewhere else. Every turn writes each pitch to rp/<event>/<slot>, so a page that didn't start the turn
-   looks there first: a pitch in the last 45 s, or a turn opened in the last 75 s (the start box waits up to a minute), means he is hitting. The page he left the turn from still calls him at once. */
+   looks there first: a pitch in the last 45 s, or a turn opened in the last 75 s (the start box waits up to a minute), means he is hitting. The page he left the turn from still calls him at once,
+   unless he has hit a pitch somewhere else since (DW later that day, "it keeps saying you are up to bat even after i hit 3 balls": both his pages had opened the turn). upLeftAt = when this page last let go of a turn, or was loaded. */
 const upMine = (k, set) => { try { if (set) sessionStorage.setItem('sbTurnTab', k); else return (sessionStorage.getItem('sbTurnTab') || '').startsWith(k); } catch (e) { return false; } };
-async function upElsewhere(eid, st, slots, sk = skOf(st)) { if (upMine(eid + '/' + sk + '/')) return false;
-  if (evNow() - (+st.t || 0) < 12e3) return true;   /* the round just started: his other page may still be opening the game */
+let upLeftAt = 0; const upLeft = () => { upLeftAt = evNow() + 1500; }; setTimeout(upLeft, 0);
+async function upElsewhere(eid, st, slots, sk = skOf(st)) { const mineT = upMine(eid + '/' + sk + '/') ? upLeftAt : 0;
+  if (!mineT && evNow() - (+st.t || 0) < 12e3) return true;   /* the round just started: his other page may still be opening the game */
   for (const u of slots) { const r = (await get(query(ref(db, RPK(eid, u)), orderByKey(), limitToLast(2)))).val() || {};
-    if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + sk + '/') && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
+    if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + sk + '/') && (+v.at || 0) > mineT && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
   return false; }
 async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || !me.uid || cur || playing || hrPrac || window.__phOn) { upLobShow(null); return; }
   const runs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.status === 'running').slice(-40); let hit = null;
@@ -2130,7 +2132,7 @@ function finishPlay(done) { gateOff();
   if (done && stay && !SIM) { try { tvStop(); } catch (e) { } if (holdGame()) { stayMode(); setTimeout(drawEvent, 50); return; } if (preload()) { stayMode(); setTimeout(drawEvent, 50); return; } }
   stopPlay(); stayMode(); setTimeout(drawEvent, 50);
 }
-function stopPlay() { gateOff(); setTimeout(() => { try { if (!cur && !playing) drawLobby(); } catch (e) { } }, 0);
+function stopPlay() { gateOff(); try { upLeft(); } catch (e) { } setTimeout(() => { try { if (!cur && !playing) drawLobby(); } catch (e) { } }, 0);
   tmFlush();   /* DW 2026-12-12: save the last swings' timing before the game unloads */
   hrPracEnd();
   preDrop(); heldDrop(); try { rpSendStop(); } catch (e) { }   /* (also runs before the replay code below has loaded) */
@@ -4430,7 +4432,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 664, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 665, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
