@@ -18,8 +18,8 @@ import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=48';
-import * as BATM from './bats.js?v=48';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
+import { BATS, HR_RANK } from './bats.js?v=49';
+import * as BATM from './bats.js?v=49';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -27,6 +27,9 @@ const SHOW_AS = { 'Kyle Pearson': 'Kyle Pearson\u00a023', 'Kyle Pearson (FL)': '
 const dnC = t => String(t || '').replace(/\((Kyle Pearson(?: \(FL\))?)\)$/, (_, n) => '(' + dn(n) + ')');   /* "user (hitter)" saved by events from before the new names */
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
+/* DW 2026-12-28: "next to each hitter where players are picked ... a rating 1 to 10 with 10 being the top" = "their percent chance at a homer at champ with no wind" (HR_10 in bats.js, made by tools/hitter_ratings.cjs) */
+const r10 = n => { const r = (BATM.HR_10 || {})[n]; return r ? ' <span class="r10" title="Home run chance at Champ with no wind: ' + r + ' out of 10">' + r + '</span>' : ''; }, r10T = n => { const r = (BATM.HR_10 || {})[n]; return r ? ' · ' + r : ''; };
+const R10N = '<div class="muted" style="font-size:13px;margin:4px 0"><span class="r10" style="margin-left:0">10</span> = home run chance at Champ with no wind, 1 to 10. 10 is the top.</div>';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
 
 /* ---------- hitters the game knows (TEAMS lineups, v317) ---------- */
@@ -749,7 +752,7 @@ $('newEv').onclick = async (clk) => {
   lgFill(); $('cLgRow').style.display = '';
   evNote(!!clk && !!LS('sbLobbySetup2'));
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
-    ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + '</label>').join('') + '</div>').join('');
+    ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + r10(n) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => teamAllNone(a));
   /* DW 2026-12-09: remember the hitters picked last time */
   evHitters(); poSync();
@@ -3241,14 +3244,14 @@ $('tgPlay').onclick = () => { if (playing) return; $('hrPrac').onclick(); if (!$
   try { $('mPrac').querySelector('h2').textContent = '🎯 Target Smash (Kids)'; } catch (e) { } $('prPark').value = 'tgtk'; $('prType').value = 'prac'; $('prType').onchange(); $('prPark').dispatchEvent(new Event('change', { bubbles: true })); };
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
 $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
-  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
+  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prPark').innerHTML += TG_PARKS.map(([v, t]) => '<option value="' + v + '">' + esc(t) + '</option>').join('');   /* tsmash 2026-12-19: Target Smash fields, Hit Now only (no events, no ratings) */
     $('prBall').innerHTML = BALLS_ALL.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
-    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(dn(n)) + bh(n) + '</label>').join('') + '</div>').join('');
+    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(dn(n)) + bh(n) + r10(n) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => teamAllNone(a));
     $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); show('prRealRow', one); };   /* realpitch 2026-12-19: Pitching + fakes for one-hitter practice */
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
@@ -3419,9 +3422,9 @@ function drawDraft(d, isHost, players) {
           ? 'Your pre-pick' + (pre.length > 1 ? 's' : '') + ': <b style="color:var(--gold)">' + pre.map((h, i) => (wait > 1 ? (i + 1) + '. ' : '') + esc(dn(h))).join(', ') + '</b> <span class="muted">Only you can see this. ' + (pre.length > 1 ? 'They go' : 'It goes') + ' in automatically when your turn comes, so keep this page open. Click another hitter to change it, or click the same one to clear it. If someone takes him first, you will have to pick again.</span>'
           : '<b style="color:var(--gold)">You can pre-pick while you wait!</b> Click the hitter you want' + (wait > 1 ? ' (up to ' + wait + ', in order)' : '') + '. Nobody else sees your pick until your turn. If someone takes him before you, you will have to pick again.') + '</div>' : '')
       /* DW 2026-12-16: everyone sees every hitter; a picked hitter stays on the list greyed out, with who took him */
-      + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + hitBtns((d.config || {}).hitters, h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
-          return by ? '<button disabled title="' + esc(dn(h)) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(dn(h)) + bh(h) + '</button>'
-            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(dn(h)) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(dn(h)) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>'; }) + '</div>')
+      + R10N + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + hitBtns((d.config || {}).hitters, h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
+          return by ? '<button disabled title="' + esc(dn(h)) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(dn(h)) + bh(h) + r10(h) + '</button>'
+            : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(dn(h)) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(dn(h)) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(dn(h)) + bh(h) + r10(h) + '</button>'; }) + '</div>')
     + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
   if (box.__h !== html) { box.__h = html; box.innerHTML = html;   /* only when it changed, so a click is never lost to a redraw */
   box.querySelectorAll('.dPick').forEach(b => b.onclick = () => {
@@ -3461,7 +3464,7 @@ function drawAny(d, box) {
   if (!put('<div class="' + (left >= 0 ? 'dFlash me' : 'big') + '">' + (left >= 0 ? 'PICK YOUR HITTER' + (many ? 'S' : '') : 'Your hitter' + (many ? 's' : ': <span style="color:var(--gold)">' + esc(now) + '</span>' + bh(now))) + '<span class="anyT"></span></div>'
     + (many ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + mine.map((h, i) => '<button class="anyS' + (i === k ? ' go' : '') + '" data-k="' + i + '" title="Pick or change hitter #' + (i + 1) + '">#' + (i + 1) + ': ' + (h ? esc(dn(h)) : 'not picked') + '</button>').join('') + '</div>' : '')
     + '<div class="muted" style="margin:4px 0 6px">Click anyone on the list, even a hitter someone else has. You can change your pick until the event starts.' + (left >= 0 ? ' No pick by then = a random hitter.' : '') + '</div>'
-    + '<div class="anyL" style="display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto">' + hitBtns((d.config || {}).hitters, h => '<button class="anyP' + (h === now ? ' go' : '') + '" data-h="' + esc(h) + '" title="Pick ' + esc(dn(h)) + '">' + (h === now ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>') + '</div><div class="err"></div>')) return;
+    + R10N + '<div class="anyL" style="display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto">' + hitBtns((d.config || {}).hitters, h => '<button class="anyP' + (h === now ? ' go' : '') + '" data-h="' + esc(h) + '" title="Pick ' + esc(dn(h)) + '">' + (h === now ? '✓ ' : '') + esc(dn(h)) + bh(h) + r10(h) + '</button>') + '</div><div class="err"></div>')) return;
   box.querySelector('.anyL').scrollTop = y;
   box.querySelectorAll('.anyS').forEach(b => b.onclick = () => { anySlot = { eid: cur.eid, k: +b.dataset.k }; drawAny(cur.data, box); });
   box.querySelectorAll('.anyP').forEach(b => b.onclick = () => { anySlot = null;
@@ -3771,7 +3774,7 @@ const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
 /* DW 2026-12-17: Batting Practice for moderators only. The lobby marks a moderator's browser (sbMod) so the game page lets ?bp=1 through. */
 setInterval(() => { try { const m = !!(me && me.uid && amMod()); show('modBp', m); if (m) LS('sbMod', '1'); else if (LS('sbMod')) LS('sbMod', null); } catch (e) { } }, 1500);
 $('modBp').onclick = () => { if (!amMod()) return; const sel = $('bpHit');
-  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + '</option>').join('') + '</optgroup>').join('');
+  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n) + '</option>').join('') + '</optgroup>').join('');
   if (LS('sbBpBatter') && [...sel.options].some(o => o.value === LS('sbBpBatter'))) sel.value = LS('sbBpBatter'); $('bpPitch').value = LS('sbBpPitch') === 'real' ? 'real' : 'bp'; show('mBp'); };
 $('bpX').onclick = () => show('mBp', false);
 $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);
@@ -4452,7 +4455,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 669, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 670, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
