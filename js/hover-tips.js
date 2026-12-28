@@ -117,7 +117,7 @@
   function picture(x,y){ const p=toWorld(x,y); if(!p) return ''; const has=q=>inside(p[0],p[1],q), hd=HAND(), dX=window.__pitDX||0;
     if(has(man(BATTER_FEET.X*hd,BATTER_FEET.Z,1.25,6.7))){ let n=''; try{ n=curBatter().name||''; }catch(e){} return (n?n+', the':'The')+' batter. Bats '+(hd>0?'left':'right')+'-handed.'; }
     if(has(man(dX,PITCHER_FEET.Z,1.4,6.4))) return 'The pitcher. '+(derby()?'Throws the derby pitches.':'The Control rating decides how often a pitch hits its spot.');
-    if(derby() && window.__drawLS){ const m=window.__pitLefty?-1:1, L=(a,b)=>pt(m*a+dX,b,44); if(has([L(0,0),L(7,0),L(7,3.5),L(5.35,3.5),L(5.35,7),L(0,7)])) return 'The L-screen. It protects the pitcher from balls hit back at him.'; }
+    if(derby() && window.__drawLS){ const m=window.__pitLefty?-1:1, L=(a,b)=>pt(m*a+dX,b,window.__PARK==='pap'?32:44); if(has([L(0,0),L(7,0),L(7,3.5),L(5.35,3.5),L(5.35,7),L(0,7)])) return 'The L-screen. It protects the pitcher from balls hit back at him.'; }
     const h=8.5/12; if(has([pt(0,0,0),pt(h,0,h),pt(h,0,2*h),pt(-h,0,2*h),pt(-h,0,h)])) return 'Home plate. A pitch that hits the plate is a ball.';
     if(SHOW_ZONE){ const z1=-ZONE_DEEP_IN/12, yB=project(0,0,z1).y, L=project(-h,0,h), Q=project(h,0,h); if(has([zonePt(-1,L.y),[L.x,L.y],pt(0,0,0),[Q.x,Q.y],zonePt(1,Q.y),zonePt(1,yB),zonePt(-1,yB)])) return 'The strike zone. A pitch with an arc 7 to 10 ft high that lands here is a strike.'; }
     const bx=s=>{ const a=14.5/12*s, b=BOX_OUT_X*s; return [pt(a,0,BOX_BACK_Z),pt(b,0,BOX_BACK_Z),pt(b,0,BOX_BACK_Z+7),pt(a,0,BOX_BACK_Z+7)]; };

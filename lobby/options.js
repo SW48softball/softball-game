@@ -573,9 +573,13 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "wvc",
 "West Valley College (Transformed) (LF-310, LC-365, CF-385, RC-365, RF-325)"
+],
+[
+"pap",
+"Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
 ]
 ],
-"ballsSoon": {"first": [["cw11", "Women's Classic W Hard Core 11 inch - not live yet"]], "last": [["b16", "16 inch ball - not live yet"]]},
+"ballsSoon": {"first": [["cw11", "Women's Classic W Hard Core 11 inch - not live yet"]], "last": []},
 "balls": [
 [
 "b650",
@@ -600,6 +604,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "weak",
 "Classic-M (.40 COR / 325 compression)"
+],
+[
+"b16",
+"16 inch ball"
 ]
 ],
 "wind": [
