@@ -1832,7 +1832,9 @@ function maybePlay(force) {
 }
 /* upcall 2026-12-17 (DW): "Announcer should say 'you are up to bat!'" for a player who looks away while waiting: Brodie says it once per turn
    when the turn starts, and a hidden tab flashes its title until it is looked at. */
-let upSaid = '', upFlash = 0;
+/* upswing 2026-12-28 (DW: "get rid of the you are up to bat unless they are losing time and didn't swing"): in the lobby and in the game it now comes only when 20 s of the turn have gone by
+   without one swing. A player who has swung and then left gets a quiet "Your turn isn't finished" button in the lobby, no voice. */
+const UP_WAIT = 20e3; let upSaid = '', upFlash = 0;
 function upCall(key) { try { if (SIM || upSaid === key) return; upSaid = key; window.__lbUp = (window.__lbUp | 0) + 1;
   const a = brAudio('../sounds/announcer/brodie/you_up.mp3'); brGo(a);
   if (document.hidden && !upFlash) { const t0 = document.title; let k = 0; upFlash = setInterval(() => { if (!document.hidden || ++k > 600) { clearInterval(upFlash); upFlash = 0; document.title = t0; return; } document.title = k % 2 ? '⚾ YOU ARE UP TO BAT!' : t0; }, 1000); }
@@ -1853,28 +1855,28 @@ async function myIn(eid, e) { const x = MYIN[eid]; if (x && (x.v || x.st === 'do
 const upMine = (k, set) => { try { if (set) sessionStorage.setItem('sbTurnTab', k); else return (sessionStorage.getItem('sbTurnTab') || '').startsWith(k); } catch (e) { return false; } };
 let upLeftAt = 0; const upLeft = () => { upLeftAt = evNow() + 1500; }; setTimeout(upLeft, 0);
 async function upElsewhere(eid, st, slots, sk = skOf(st)) { const mineT = upMine(eid + '/' + sk + '/') ? upLeftAt : 0;
-  if (!mineT && evNow() - (+st.t || 0) < 12e3) return true;   /* the round just started: his other page may still be opening the game */
+  if (evNow() - (+st.t || 0) < UP_WAIT) return true;   /* upswing: the round just started, nobody is losing time yet */
   for (const u of slots) { const r = (await get(query(ref(db, RPK(eid, u)), orderByKey(), limitToLast(2)))).val() || {};
     if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + sk + '/') && (+v.at || 0) > mineT && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
   return false; }
 async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || !me.uid || cur || playing || hrPrac || window.__phOn) { upLobShow(null); return; }
   const runs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.status === 'running').slice(-40); let hit = null;
   for (const [eid, e] of runs) { if (!(await myIn(eid, e))) continue; const x = MYIN[eid], g = k => get(ref(db, 'eventData/' + eid + '/state/' + k)).then(s => s.val());
-    const stt = await g('status'); if (stt === 'flow') { const w = await g('now/' + me.uid); if (!w || !w.k) continue; const q = (await get(ref(db, 'eventData/' + eid + '/scores/' + w.k + '/' + me.uid))).val() || {}; if (q.done || await upElsewhere(eid, w, [me.uid], w.k)) continue; hit = { eid, name: e.name || 'your event', k: eid + '/' + w.k + '/' + (w.t || '') }; swffNote(hit.k, q.sw | 0); break; }   /* flow: only my own small record is read */
+    const stt = await g('status'); if (stt === 'flow') { const w = await g('now/' + me.uid); if (!w || !w.k) continue; const q = (await get(ref(db, 'eventData/' + eid + '/scores/' + w.k + '/' + me.uid))).val() || {}; if (q.done || await upElsewhere(eid, w, [me.uid], w.k)) continue; hit = { eid, name: e.name || 'your event', k: eid + '/' + w.k + '/' + (w.t || ''), sw: q.sw | 0 }; swffNote(hit.k, q.sw | 0); break; }   /* flow: only my own small record is read */
     if (stt !== 'hitting') continue; const tk = await g('t'); if (x && x.free === tk && Date.now() - x.freeAt < 40e3) continue;   /* nothing for me to hit in this round, and it hasn't moved */
     const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}; if (st.status !== 'hitting' || st.mac) continue;
     const asg = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}, sc = (await get(ref(db, 'eventData/' + eid + '/scores/' + skOf(st)))).val() || {};
     const mine = Object.keys(asg).filter(k => own(k) === me.uid && (st.alive || []).includes(k) && !(sc[k] || {}).done && !gfIs(st, k));
     if (mine.length && await upElsewhere(eid, st, mine)) continue;
-    if (mine.length) { hit = { eid, name: e.name || 'your event', k: eid + '/' + skOf(st) + '/' + (st.t || '') }; swffNote(hit.k, mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0), 0)); break; } else if (x) { x.free = tk; x.freeAt = Date.now(); } }
+    if (mine.length) { const sw = mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0), 0); hit = { eid, name: e.name || 'your event', k: eid + '/' + skOf(st) + '/' + (st.t || ''), sw }; swffNote(hit.k, sw); break; } else if (x) { x.free = tk; x.freeAt = Date.now(); } }
   upLobShow(hit); } catch (e) { } }
 function upLobShow(hit) { let bar = $('upCallBar');
   if (!hit) { if (bar) bar.remove(); upLob = null; return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'upCallBar'; const pr = $('playRow'); if (pr) pr.before(bar); else document.body.prepend(bar); }
-  bar.innerHTML = '<button class="go pulseGo" id="upCallGo" style="width:100%;font-size:20px;padding:14px;margin-bottom:10px">⚾ You are up to bat in "' + esc(hit.name) + '"! Go hit now ▶<div style="font-size:14px;font-weight:600">You have 1 minute at most to get back, or you forfeit</div></button>';
+  bar.innerHTML = '<button class="go' + (hit.sw ? '' : ' pulseGo') + '" id="upCallGo" style="width:100%;font-size:20px;padding:14px;margin-bottom:10px">⚾ ' + (hit.sw ? 'Your turn isn\'t finished in "' + esc(hit.name) + '". Go back ▶' : 'You are up to bat in "' + esc(hit.name) + '"! Go hit now ▶') + '<div style="font-size:14px;font-weight:600">You have 1 minute at most to get back, or you forfeit</div></button>';
   $('upCallGo').onclick = () => { upLobShow(null); tryJoin(hit.eid); };
   if (!upLob || upLob.k !== hit.k) { upLob = hit; upLobN = 0; upLobAt = 0; }
-  if (upLobN < 6 && Date.now() - upLobAt > 30000) { upLobN++; upLobAt = Date.now(); window.__lbUpLob = (window.__lbUpLob | 0) + 1; upSaid = ''; upCall('lob/' + hit.k + '/' + upLobN); } }
+  if (!hit.sw && upLobN < 6 && Date.now() - upLobAt > 30000) { upLobN++; upLobAt = Date.now(); window.__lbUpLob = (window.__lbUpLob | 0) + 1; upSaid = ''; upCall('lob/' + hit.k + '/' + upLobN); } }
 setInterval(upLobbyCheck, 8000);
 /* startgate 2026-12-17 (DW): "each round after [the first] put up a box on the screen that says press here to start round" (computers, phones, iPads).
    The pitcher waits (the game's derby hold) and the turn clock does not run until it is pressed; after 60 s it starts by itself so a round never stalls. */
@@ -1931,7 +1933,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
   { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!base || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
-  if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) upCall(key);
+  if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) playing.upW = true;   /* upswing: called 20 s in, only if he hasn't swung (the timer below) */
   if (!window.__lbMob) sideNow();   /* sidelive */
   const gateIt = !SIM && !isMac && !onAir && ((st0.round | 0) >= 1 || !!st0.tb);   /* startgate: every round after the first, hit-offs too */
   const turn = playing; if (gateIt && !window.__lbMob) setTimeout(() => { if (playing === turn && !(gate && gate.key === turn.key)) gateOn(turn.key); }, 0);
@@ -4183,12 +4185,15 @@ setInterval(() => { try { if (playing || !cur || !me || (SIM && !Q.get('swfftest
   const sc = (d.scores || {})[skOf(st)] || {}, mine = myEntries(d).filter(e => (st.alive || []).includes(e) && !(sc[e] || {}).done && !gfIs(st, e)); if (!mine.length) return;
   swffNote(cur.eid + '/' + skOf(st) + '/' + (st.t || ''), mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0) + ((sc[k] || {}).tk | 0), 0)); } catch (e) { } }, 2000);
 setInterval(() => { if (!playing || playing.practice || playing.mac || playing.isDone || SIM && !Q.get('swfftest')) return;
-  try { const w = gameWin(); if (w && !w.__lbActHook) { w.__lbActHook = 1; const mk = () => { if (playing) playing.actAt = Date.now(); }; w.addEventListener('keydown', mk, true); w.addEventListener('pointerdown', mk, true); } } catch (e) { }   /* DW 12-20: any key or tap in the game counts as being here */
+  try { const w = gameWin(); if (w && !w.__lbActHook) { w.__lbActHook = 1; const mk = () => { if (playing) { playing.actAt = Date.now(); playing.actK = 1; } }; w.addEventListener('keydown', mk, true); w.addEventListener('pointerdown', mk, true); } } catch (e) { }   /* DW 12-20: any key or tap in the game counts as being here */
   try { if (gameTalk() || (window.__lbTalking && window.__lbTalking())) playing.actAt = Date.now(); } catch (e) { }   /* DW 12-20: time while the game or Brodie is talking (the pitcher waits) never counts */
   if (!playing.pbAt) { let pb = false; try { const w = gameWin(); pb = !!(w && w.document.querySelector('.playball')); } catch (e) { } if (pb || (!gate && window.__lbGateShownAt && Date.now() - window.__lbGateShownAt > 90e3)) playing.pbAt = Date.now(); else return; }   /* DW 12-21: "Timer should start after Play ball" */
   const since = Math.max(playing.swAt || 0, playing.actAt || 0, playing.pbAt); if (!since) return;
   if (Date.now() - since < (window.__lbSwFfMs || 45e3)) return;
   const k = playing.key + '|' + (playing.maxSw | 0); if (playing.ffWarned === k) return; playing.ffWarned = k; brSay('lg_swing_ff'); }, 1000);
+/* upswing: a turn that opened while he looked away. The seconds count once the start box is gone; a key or tap in the game, or a swing, means he is here */
+setInterval(() => { const p = playing; if (!p || !p.upW) return; if (p.maxSw || p.actK || (p.base && p.base.sw) || p.isDone) { p.upW = false; return; }
+  if (gate) { p.upT = 0; return; } if (!p.upT) p.upT = Date.now(); if (Date.now() - p.upT >= UP_WAIT) { p.upW = false; upCall(p.key); } }, 1000);
 window.__lbDbg = () => ({ dismissed, rulesErr, playing: !!playing });
 window.__lbKey = () => (playing && !playing.practice ? playing.key : null);
 setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbClinch = lbClinch; w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
