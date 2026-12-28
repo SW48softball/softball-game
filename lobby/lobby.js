@@ -4342,7 +4342,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 650, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 653, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4361,7 +4361,33 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 26)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 27)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New field:</b> <b>Jack Murphy Stadium</b> (327-370-405-370-330) in real 3D, with palm trees, a scoreboard and stands the ball can hit. Hover the picture to see it big.</div>' +
+    '<div class="wnF">' + [["jack", "Jack Murphy Stadium (LF-327, LC-370, CF-405, RC-370, RF-330)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>19 new hitters,</b> all with their own real swings:<br><b>Primetime:</b> Rob Banks, Aaron Jackson, John-Michael Mathews, Jarvis Riggins and Chris Scott.<br><b>Bay Area:</b> Mike Echeverria, Isaac Gonzalez, Vincent Granados, Corey Miller and Mateo Pacheco.<br><b>Anarchy:</b> Greg Downing, Jordan Jarrell and Isaiah Mack.<br><b>Dirty Vegas:</b> Taylor Albrecht, Ben Dunn and Wyatte Velasco.<br><b>Greinert:</b> Eric Keller and Eric Mattos.<br><b>Others</b> (practice events and Hit Now only): Robbie Fow.</li>' +
+    '<li><b>Longest Ball:</b> a new event type. One round of 4 to 12 swings, and the one longest fair ball wins, home run or not. Bounces and rolls don\'t count. Balls of 300 feet or more flash their distance where they come down.</li>' +
+    '<li><b>Not sure which event type to pick?</b> Every type now has a tip. Hover it on a computer, or press the round <b>?</b> on a phone.</li>' +
+    '<li><b>Fields now in real 3D:</b> Evansville (it was called Deaconess), Sandy Springs Park #3 and West Valley College. Homers no longer vanish at the fence there.</li>' +
+    '<li><b>Pick hitters faster:</b> when you make an event or use Hit Now, <b>Bat company</b> ticks only the hitters who swing that company\'s bats, and <b>Pick all</b> is now a menu where you can also pick just the power hitters or one team.</li>' +
+    '<li><b>Easier to find a hitter:</b> the event info and the draft now list hitters by class (Major, AA, A, B), then by first name.</li>' +
+    '<li><b>Cleaner phone screen:</b> held upright, the hitter is 1.5 times bigger and your timing (ms) shows in big numbers under the picture. Ball flight, Distance, Move 7 8 9 and My swings show only when you pause.</li>' +
+    '<li><b>Your spots on phones and iPads:</b> buttons and boxes stay where you drag them, and upright and sideways each keep their own spots.</li>' +
+    '<li><b>Brodie:</b> he tells you what kind of bracket you are in before it starts, and if you lose but still have games left, he tells you that too. A gold box on the event page says the same. He says a hitter\'s name only the first time you meet a player, and saves "crushed" for homers over 410 feet.</li>' +
+    '<li><b>New swings:</b> Demario "Mac Rio" Boyd, Patrick Center, Sage Delaunay, Joe Dowlen and Buddy Wolf.</li>' +
+    '<li><b>New looks:</b> Travis Clark has his neon green Victus Beacon, Cody Herring and Jake Inness wear the real Worshams jersey, Richard Rollice has his own hair and beard, and Jerry Williams pitches with a gold Crown logo on his glove. Marcus Celestine, Chase Churchill and 26 of the newest hitters are sharper.</li>' +
+    '<li><b>10,000 registered players!</b> The lobby is blue and purple to celebrate. Thank you for playing and sharing the game.</li>' +
+    '<li><b>Simpler lobby:</b> finished events are off the list (click a player\'s name to see past results), chat keeps the last 50 messages, and you see who is online when you click for it.</li>' +
+    '<li><b>One hitter per player:</b> every event now gives each player 1 hitter.</li>' +
+    '<li><b>Update messages</b> show only in the lobby now, never while you are hitting.</li>' +
+    '<li><b>Rules reminder:</b> on phones and iPads, Brodie reminds you once a day to press <b>Rules</b> next to an event.</li>' +
+    '<li><b>Field pictures:</b> on a computer, rest the mouse on a field for 1 second in the field picker to see it big.</li>' +
+    '<li><b>Weather:</b> no field is ever colder than 60 degrees.</li>' +
+    '<li><b>Fields:</b> center field at Maimonides Park looks right now, the padded fence has a fuller thump, and the Santa hat is off Champ Stadium.</li>' +
+    '<li><b>Phone fixes:</b> buttons work while you are zoomed in, the chat box stays in view while you type, the warm-up sign no longer covers the 7, and Rules opens on a weak signal.</li>' +
+    '<li><b>Fixes:</b> hitters no longer flicker or disappear, older hitters start their swing without a jump, and ratings on the event page no longer show 1,500 for people hitting on phones.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 26</h2>' +
     '<div><b>New leaderboards</b> for the longest home runs, and you can now read any event\'s <b>rules</b> before you join.</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>37 new hitters,</b> all with their own real swings:<br><b>Anarchy:</b> Lonnie Cheatwood, Sage Delaunay, Joe Dowlen, Steven Smith and Mike Snyder.<br><b>Bay Area:</b> Randal Adams, Demario Boyd, Dante Broome and Billy Malovrh.<br><b>BeHappy:</b> Justin Lutheran and CJ Shepherd.<br><b>Dirty Vegas:</b> Charlie Cano, Zachary Goleniak, Donald Hollingsworth, Steven Paramore and Travis Tucker.<br><b>Envy AA:</b> Argen Dodds, Matt Mosel and Shane Stratton.<br><b>Greinert:</b> Wade Beasley, Jesse Francis, Josh Moore, Wendell Rieves and Cabot Van Til.<br><b>I-57 Roofing:</b> Blake Haag, Cody Roton and Billy Wright.<br><b>Primetime:</b> Will Fisher, Donta Frazier and Detorren Means.<br><b>WestPoint:</b> Deklen Greene, Gavin Lambright, Neil Smith, Josh Vance and Daryl Yoder.<br><b>Worshams:</b> Matthew Chromy.<br><b>Others</b> (new group): OJ McFarland.</li>' +
@@ -4436,38 +4462,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>How to:</b> quick guides for phones, iPhones and game controllers are now under the How to button.</li>' +
     '<li><b>Macenko Challenge</b> is no longer an event choice. Mike Macenko is still here as a Legends hitter.</li>' +
     '<li><b>Fixes:</b> the score list beside the game keeps up in every round and says when a player forfeits or is away, the winner\'s results box shows 1st place, the update button is easy to reach on phones, and sign-up tells you when a username is taken.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 23</h2>' +
-    '<div><b>The new swing is here: go with the pitch!</b> Your best chance for a home run is swinging on time and picking the right swing: <b>Pull</b> an inside strike, <b>Middle (8)</b> on a middle strike, <b>Push</b> an outside strike. Righties pull with <b>7</b> and push with <b>9</b>; lefties pull with <b>9</b> and push with <b>7</b>. The right swing within 5 ms of perfect is a home run when there is no wind, unless the heat or a very deep fence keeps it in. Gap and Go (5) and Cut (4) are off, and derbies have no wind for a while. Hit Now still has wind.</div>' +
-    '<div style="margin-top:6px"><b>New field:</b> <b>PIF</b> in Sherbrooke, day and night (327-344-360-344-336), in real 3D with its own banners. Hover a picture to see it big.</div>' +
-    '<div class="wnF">' + [["pif", "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"], ["pif2", "PIF Night (LF-327, LC-344, CF-360, RC-344, RF-336)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>New pitchers:</b> Justin "Mooch" Mucciarelli and Andy Purcell. Watch for Mooch\'s trick pitches, about once every 20 pitches: back turned, from his knees, or the Karate Kid pose.</li>' +
-    '<li><b>Two new I-57 Roofing hitters:</b> Adam Ussery #4 with his Louisville Slugger Genesis, and David Yoder #7 with his pink and blue Miken KP23. Both have their own swings.</li>' +
-    '<li><b>New hitter and new team:</b> Orlando Olivera #9 is the first I-57 Roofing player, with his own swing and his light blue DeMarini El Mero Mero.</li>' +
-    '<li><b>New hitter:</b> Jason Martel #17 joins Envy AA, with his own swing and his green and red DeMarini Kingpin.</li>' +
-    '<li><b>New hitter and new team:</b> Chris Seise #6 is the first Envy AA player, with his own swing and his black and gold Boombah Pure Rook.</li>' +
-    '<li><b>Forfeits:</b> a forfeit is now a loss whatever the score. In a bracket game the player who stayed wins, and in Round by Round a player who left is out and finishes last in that round only, still ahead of everyone knocked out in earlier rounds. Forfeit in round 3 with 35 players left and you finish 35th. In the championship, a player who is ahead at the end of the round is still champion.</li>' +
-    '<li><b>Daily Challenge:</b> new "Best average finish" leaders with a Top 100 button, and a reset shot now gets all of its pitches.</li>' +
-    '<li><b>No early pitches:</b> the first pitch waits until your hitter\'s picture has loaded.</li>' +
-    '<li><b>iPhone fixes:</b> taps line up after a turn, upright zoom comes back, and the swing pad stays put.</li>' +
-    '<li><b>Their own bats:</b> Steele Lewis, Faron Fry, Josh Riley, Joey Miller, Acevedo, Cabell-Washington, Guillen, Valencia, Marshburn, Andrews, Latimore, Streets, Henry Campbell, Honeycutt, Robbie Scott, Branch, Anninos, Abrigo, Storey, Capparelli, Nevoso, Herren, Cayton, Kyle Pearson, Andrew Collins and Joe Bennett now swing the real thing.</li>' +
-    '<li><b>7, 8 and 9 on phones and iPads</b> are now big buttons. Press <b>Move 7 8 9</b> at the top of the game to drag them where you want, make them bigger or smaller, and lock them.</li>' +
-    '<li><b>Cleaner phone screen:</b> less writing while you hit, and the timing (ms) box stays up after your swing on every device.</li>' +
-    '<li><b>Tips on a computer:</b> hold the mouse on anything on the batter screen for 1 second and a box tells you what it is.</li>' +
-    '<li><b>Moneyball:</b> it is gold in the pitcher\'s hand now, so you know it is coming.</li>' +
-    '<li><b>Hit-offs:</b> Brodie says who beat whom and the score, and a second hit-off starts right away.</li>' +
-    '<li><b>Bonus pitches:</b> when a last-ball homer keeps you hitting, the round no longer ends while you are still swinging.</li>' +
-    '<li><b>Quick picks:</b> when you make an event or use Hit Now, one tick picks the top 20 hitters, the top 10 lefties or the top 10 righties.</li>' +
-    '<li><b>Balls:</b> every ball list now has pictures and goes from the hottest ball down. Launch 650 and Evil balls are no longer used on softball fields, and Las Vegas now starts with the Classic-M.</li>' +
-    '<li><b>Event info</b> shows how hitters are picked: DRAFT, RANDOM, CHOICE or CUSTOM.</li>' +
-    '<li><b>Timed derbies</b> are now 2 or 3 minutes.</li>' +
-    '<li><b>Leagues:</b> if you made a league, you can start a new event in it or delete it from My leagues.</li>' +
-    '<li><b>Off the pitcher:</b> a line drive that gets by the screen can now hit the pitcher.</li>' +
-    '<li><b>Las Vegas and Softball World:</b> the net now stops balls before they reach the trees.</li>' +
-    '<li><b>Birds and squirrels</b> that come out of the trees look real now.</li>' +
-    '<li><b>Fixes:</b> phone hitters are no longer marked as left while they are hitting, a homer on your last pitch keeps its feet, the lobby no longer jumps into an hourly derby or scrolls by itself, the hourly countdown stays right, and pitches no longer go behind the flags at PIF.</li>' +
-    '<li><b>Lobby header:</b> the game\'s page logos with Follow / Subscribe links.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
