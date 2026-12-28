@@ -47,7 +47,7 @@
     [/^bad/i,'Two off: pulling an outside pitch, or pushing an inside one.'],
     [/^right swing %/i,'Share of your swings that were the right one for the pitch.'],
     [/^average ms/i,'How far off perfect timing your swings are, in thousandths of a second. Lower is better.'],
-    [/^see every/i,'Lists each swing with its exact ms, and how the average is worked out. The game pauses while you look.'],
+    [/^see (every|all)/i,'Lists each swing with its exact ms, and how the average is worked out. The game pauses while you look.'],
     [/^my swings/i,'Your swings this turn, warm-ups left out. Drag to move the box. Click to shrink or open it.'] ];
   /* the Perfect Swing box: lines, the table by its columns and rows, and the In / Mid / Out boxes */
   const PURE=[ [/^home runs/i,'Home runs out of all your swings this time.'],
@@ -75,7 +75,7 @@
   /* ---- everything else with a name: [selector, tip (text or function of the element)] */
   const TIPS=[
     ['#keyOv button, .board .zb',e=>{ const b=e.closest('button'), o=b.__src||b, d=o.dataset||{}, s=(b.dataset&&b.dataset.s)||d.s; return SW[s]?SW[s]():d.z?pitchTip(+d.z):''; }],
-    ['#keyOv .kh',()=>/pitch/i.test(($id('keyOv')||{}).textContent||'')?'Your pitches. Press the key or click the button. Drag this bar to move the box.':'Your swings. Press the key or click the button. Drag this bar to move the box.'],
+    ['#keyOv .kh',()=>/pitch/i.test(($id('keyOv')||{}).textContent||'')?'Your pitches. Press the key or click the button. Drag this bar to move the box.':'Your swings. Press the key or click the button. Drag this bar to move the box, double-click it to put it back.'],
     ['#keyOv',()=>'Drag to move this box.'],
     ['#autoLiteUndo',()=>'Go back to the graphics you had.'], ['#autoLiteX, #slowWarnX',()=>'Close this note.'],
     ['#dbPick',()=>'Clear the home run balls lying past the fence.'],
@@ -90,7 +90,7 @@
     ['#windChip .ballnm',()=>'The ball being used. COR is how lively it is off the bat, and the number after it is how hard the ball is (compression).'],
     ['#windChip .wx',()=>'Temperature and humidity. Heat and damp air cut down how far the ball carries.'],
     ['#windChip',()=>'Wind speed and which way it blows, seen from home plate. Out helps the ball carry, in holds it up.'],
-    ['#ctBox',()=>'Your last swing: how many thousandths of a second early or late, and how well you hit it.'+(newSw()||window.__PURE?' It also says if it was the right swing for that pitch.':'')+' Drag to move the box. Double-click to put it back.'],
+    ['#ctBox',()=>(document.documentElement.classList.contains('msBox')?'Who is up, points, pitches and free takes. Under that, your last swing:':'Your last swing:')+' how many thousandths of a second early or late, and how well you hit it. EV is how fast the ball came off the bat, Launch is the angle it went up.'+(newSw()||window.__PURE?' It also says if it was the right swing for that pitch.':'')+' Drag to move the box. Double-click to put it back.'],
     ['#wuTag',()=>'Warm-up swings. They do not count in your score.'],
     ['#verdict',()=>'The umpire\'s call on the last pitch.'],
     ['#pitchCall',()=>'The umpire\'s call on the last pitch, and why.'],

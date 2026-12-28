@@ -1107,7 +1107,7 @@ const _n=dbNext; dbNext=function(){ const r=_n.apply(this,arguments); try{ setTi
 window.__dbPitAsk=ask; })();
 /* DW 2026-12-02: clickable names in the derby panel */
 (function(){ if(!DB.on) return;
-  const st=document.createElement('style'); st.textContent='#derbyHud .dbNm{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.55);text-underline-offset:3px}#derbyHud .dbNm:hover{color:#6fb4ff}'; document.head.appendChild(st);
+  const st=document.createElement('style'); st.textContent='#derbyHud .dbNm,#ctBox .dbNm{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.55);text-underline-offset:3px}#derbyHud .dbNm:hover{color:#6fb4ff}'; document.head.appendChild(st);
   const names=()=>{ const d=DB.st||{}, set=new Set(d.all||[]); (d.list||[]).forEach(q=>set.add(q.name)); (d.past||[]).forEach(r=>(r.list||[]).forEach(q=>set.add(q.name))); return [...set].filter(Boolean).sort((a,b)=>b.length-a.length); };
   function mark(h){ const N=names(); if(!N.length) return; const re=new RegExp('('+N.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','g');
     const tw=document.createTreeWalker(h,NodeFilter.SHOW_TEXT), list=[]; while(tw.nextNode()) list.push(tw.currentNode);
@@ -1116,7 +1116,7 @@ window.__dbPitAsk=ask; })();
       if(k<v.length) fr.appendChild(document.createTextNode(v.slice(k))); t.parentNode.replaceChild(fr,t); } }
   const _h=dbHud; dbHud=function(){ const r=_h.apply(this,arguments); try{ const h=$('derbyHud'); if(h) mark(h); }catch(e){ console.error('dbNames',e); } return r; };
   let down=null; const go=n=>{ try{ if(!window.__paused && window.__setPaused) window.__setPaused(true); }catch(_){} try{ openPlayer(n); }catch(err){ console.error('openPlayer',err); } };
-  addEventListener('pointerdown',e=>{ const sp=e.target.closest && e.target.closest('#derbyHud .dbNm'); down=sp?{n:sp.dataset.n,x:e.clientX,y:e.clientY}:null; },true);
+  addEventListener('pointerdown',e=>{ const sp=e.target.closest && e.target.closest('#derbyHud .dbNm,#ctBox .dbNm'); down=sp?{n:sp.dataset.n,x:e.clientX,y:e.clientY}:null; },true);
   addEventListener('pointerup',e=>{ const d=down; down=null; if(d && Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) setTimeout(()=>go(d.n),0); },true);   /* the panel can be dragged, so a click is a press and release in place */
   try{ dbHud(); }catch(e){}
 })();
