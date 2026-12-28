@@ -4058,6 +4058,13 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       if(d>=0.6 && dA<0.6 && B.h<=4+F.slope*d) return lerp(1,'the crowd');
       if(d>=F.dep*0.45 && d<=F.dep+2 && B.h>=F.roofB-2.5 && B.h<=F.roofB+4.3) return lerp(1,'the roof'); } }
   return null; }
+/* treein 2026-12-28 (DW: "a ball doesn't have to hit a tree and fall down, probably half of them will hit into the tree and disappear making the same tree noise"):
+   half of the balls into the leaves, at every park, go a few feet in and are gone; the others drop down out of the tree as before. A trunk still stops the ball.
+   The coin flip comes from the spot it hit (like the birds and the squirrel), so everyone watching the same swing sees the same thing. */
+function treeIn(fl,g){ if(g.sound!=='leaves') return false; const F=window.__treeForce; if(F?F!=='in':critRoll({x:g.h,y:g.x,h:g.y})>=0.5) return false;   /* __treeForce = 'in' or 'out': for testing */
+  const S=fl.samples, k=S.findIndex(q=>q.t>=g.t), [dx,dy,dh]=g.dir, L=Math.hypot(dx,dy,dh)||1, T=0.12, D=Math.min(8,L/Math.max(0.005,g.dir[3])*T*0.6), keep=S.slice(0,k+1);
+  for(const u of [1/3,2/3,1]){ const d=D*u*(2-u)/L; keep.push({x:g.x+dx*d, y:g.y+dy*d, h:Math.max(0.5,g.h+dh*d), t:g.t+T*u}); }   /* slowing down in the leaves */
+  fl.samples=keep; fl.goneT=g.t+T; fl.goneIn=g.what; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:fl.goneT}); fl.hop2=null; return true; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
   const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:PARK.met?metGone:PARK.jack?jackGone:PARK.pap?papGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:PARK.lv?lvGone:PARK.cin?cinGone:PARK.pif?pifGone:(PARK.ssp||PARK.r3)?r3Gone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
   if(PARK.pif && g.what==='the giant can'){ pifCanDrop(fl,g); return; }   /* pif 2026-12-22: the can is a balloon */
@@ -4067,7 +4074,7 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, behind=PARK.lv?lvBehind:sweBehind, held=(PARK.swe||PARK.lv) && behind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || behind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
-    const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t); if(treeIn(fl,g)) return;
     if(PARK.lv){ const g3=GONE(keep.slice(g.i),true); if(g3 && g3.lv){ g3.i+=g.i; lvBounce(fl,g3); return; } }   /* lv: off a pole onto the slope or into the net */
     const g2=GONE(keep.slice(g.i),true); if(g2 && g2.eye){ g2.i+=g.i; g2.after=true; f65Eye(fl,g2); return; }   /* eyeroll: off a pole or sign onto the eye */ if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
@@ -4564,7 +4571,7 @@ function aubStop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=g.sound==='leaves'?0.8:g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*(g.sound==='leaves'?0.05:0.2); const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6;
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0; x+=vx*st*sl; y+=vy*st*sl; h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
-    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t);
+    fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:g.sound, v:40, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t); if(treeIn(fl,g)) return;
     const g2=aubGone(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; if(g2.splash) fl.impacts.push({t:g2.t, kind:'splash', v:30}); }
     const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; return; }
   const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
