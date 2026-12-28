@@ -67,14 +67,14 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
     try{ if(window.__brShe && window.__brShe()){ it.keys=it.keys.map(k=>KEYS.has(k+'_f')?k+'_f':k); if(it.text) it.text=window.__sheText(it.text); } }catch(e){}   /* she 2026-12-19 (DW): women hitters get she/her */
     const g=BR.gen; if(!it.keys.length){ BR.cur={pending:1}; BR.curProt=false; if(it.text) speakRaw(it.text,it.excited); const ms=String(it.text||'').length*62+300; BR.endsAt=performance.now()+ms; setTimeout(()=>{ if(g===BR.gen){ BR.cur=null; playNext(); } },ms); return; }   /* a line he has no clip for, in the browser voice, in its turn */
     Promise.all(it.keys.map(k=>BR.loadSure(k,0))).then(bs=>{ if(g!==BR.gen) return;
-      bs=bs.filter(Boolean); if(!bs.length){ BR.cur=null; BR.curProt=false; playNext(); return; }   /* everyword: say the clips that did load, never the computer voice */
+      const gp=it.gaps?it.gaps.filter((x,i)=>bs[i]):null; bs=bs.filter(Boolean); if(!bs.length){ BR.cur=null; BR.curProt=false; playNext(); return; }   /* everyword: say the clips that did load, never the computer voice */
       const a=ctx(); if(!a){ BR.cur=null; return; } let t=a.currentTime+0.02; const out=a.createGain(); out.gain.value=1; out.__sndCat='ann'; out.connect(a.destination);
-      const nodes=[]; bs.forEach((b,i)=>{ const s=a.createBufferSource(); s.buffer=b; s.connect(out); s.start(t); nodes.push(s); t+=b.duration+(i<bs.length-1?0.07:0); });
+      const nodes=[]; bs.forEach((b,i)=>{ const s=a.createBufferSource(); s.buffer=b; s.connect(out); s.start(t); nodes.push(s); t+=b.duration+(i<bs.length-1?(gp?gp[i+1]:0.07):0); });   /* smoothsay 2026-12-28: gaps[i] = the pause before clip i, in seconds */
       BR.cur={nodes,out}; BR.curProt=!!it.prot; const ms=(t-a.currentTime)*1000; BR.endsAt=performance.now()+ms;
       nodes[nodes.length-1].onended=()=>{ if(g!==BR.gen) return; BR.cur=null; BR.curProt=false; playNext(); }; }); }
   BR.__next=()=>playNext();   /* for tests */
   BR.addKeys=a=>{ (a||[]).forEach(k=>KEYS.add(k)); };   /* formats 2026-12-20 */
-  BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){} BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
+  BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){} BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot,gaps:o.gaps}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
   BR.stop=()=>{ const keepQ=BR.q.filter(x=>x.prot); BR.q.length=0; keepQ.forEach(x=>BR.q.push(x)); if(BR.cur && BR.curProt) return;   /* hrfinish 2026-12-14 (DW): a queued home run call (Off the batter's eye! Projected NNN feet) survives a cut too */   /* a live home run call is never cut off: what comes next waits for it */
     BR.gen++; if(BR.cur && BR.cur.nodes){ BR.cur.nodes.forEach(n=>{ try{ n.onended=null; n.stop(); }catch(e){} }); } BR.cur=null; BR.curProt=false; BR.endsAt=0; if(BR.q.length){ BR.cur={pending:1}; playNext(); } };
   BR.busy=()=>!!BR.cur || BR.q.length>0;
