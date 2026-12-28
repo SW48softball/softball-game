@@ -14,21 +14,22 @@ try{ (function(){
     var h=document.getElementById('field3d'), R=(h&&h.shadowRoot)||null; (R||document.head).appendChild(css); el=document.createElement('div'); el.id='liveDist'; el.setAttribute('aria-live','off'); (R||document.body).appendChild(el); drag(el); return el; }   /* inside the 3D park's own layer, next to its hit call */
   /* lddrag 2026-12-26 (DW: "I need to be able to drag the feet counter around screen"): drag it while it shows (pausing the game holds it there); the spot is kept (sbXY_liveDist = its middle).
      Double-click puts it back. It stays up while it is held, also when the play ends. */
-  var K='sbXY_liveDist', dr=null, late=false;
-  function spot(){ try{ var v=JSON.parse(localStorage.getItem(K)||'null'); return v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null?v:null; }catch(e){ return null; } }
+  var K0='sbXY_liveDist', K=function(){ return window.__spotK?window.__spotK(K0):K0; } /* spotkeep 2026-12-28 */, dr=null, late=false;
+  function spot(){ try{ var v=JSON.parse(localStorage.getItem(K())||'null'); return v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null?v:null; }catch(e){ return null; } }
   function put(cx,cy){ var s=el.style, w=el.offsetWidth, h=el.offsetHeight; if(!w) return; cx=Math.max(w/2,Math.min(innerWidth-w/2,cx)); cy=Math.max(h/2,Math.min(innerHeight-h/2,cy));
     s.setProperty('transform','translateX(-50%)','important'); s.setProperty('bottom','auto','important'); s.setProperty('right','auto','important'); s.setProperty('left',cx+'px','important'); s.setProperty('top',(cy-h/2)+'px','important');
     var r=el.getBoundingClientRect(), dx=r.left+r.width/2-cx, dy=r.top+r.height/2-cy;   /* the middle stays put while the home run pop makes it bigger */
     if(Math.abs(dx)>0.5) s.setProperty('left',(cx-dx)+'px','important'); if(Math.abs(dy)>0.5) s.setProperty('top',(cy-h/2-dy)+'px','important'); }
-  function toSpot(){ var v=el&&!dr&&spot(); if(v) put(v[0]*innerWidth,v[1]*innerHeight); }
+  function toSpot(){ var v=el&&!dr&&spot(); if(v) put(v[0]*innerWidth,v[1]*innerHeight); else if(el&&!dr&&window.__spotK&&el.style.top) clr(el); }
+  function clr(e){ ['left','top','right','bottom','transform'].forEach(function(k){ e.style.removeProperty(k); }); }
   window.__ldSpot=function(){ return !!(dr||spot()); };   /* phone-ui.js leaves it alone then */
   function drag(e){ e.title='Feet the ball has flown. Drag to move it. Double-click to put it back.';
     e.addEventListener('pointerdown',function(p){ if(p.button) return; var r=e.getBoundingClientRect(); dr={x:p.clientX,y:p.clientY,dx:p.clientX-r.left-r.width/2,dy:p.clientY-r.top-r.height/2,mv:0}; try{ e.setPointerCapture(p.pointerId); }catch(_){} p.preventDefault(); p.stopPropagation(); });
     e.addEventListener('pointermove',function(p){ if(!dr) return; if(!dr.mv&&Math.hypot(p.clientX-dr.x,p.clientY-dr.y)<5) return; dr.mv=1; put(p.clientX-dr.dx,p.clientY-dr.dy); p.stopPropagation(); });
-    var end=function(p){ if(!dr) return; var mv=dr.mv; dr=null; p.stopPropagation(); if(mv){ var r=e.getBoundingClientRect(); if(r.width) try{ localStorage.setItem(K,JSON.stringify([+((r.left+r.width/2)/innerWidth).toFixed(4),+((r.top+r.height/2)/innerHeight).toFixed(4)])); }catch(_){} } if(late){ late=false; window.__ldTick(null); } };
+    var end=function(p){ if(!dr) return; var mv=dr.mv; dr=null; p.stopPropagation(); if(mv){ var r=e.getBoundingClientRect(); if(r.width) try{ localStorage.setItem(K(),JSON.stringify([+((r.left+r.width/2)/innerWidth).toFixed(4),+((r.top+r.height/2)/innerHeight).toFixed(4)])); }catch(_){} } if(late){ late=false; window.__ldTick(null); } };
     ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){ e.addEventListener(t,end); });
     e.addEventListener('click',function(p){ p.stopPropagation(); });
-    e.addEventListener('dblclick',function(p){ p.stopPropagation(); try{ localStorage.removeItem(K); }catch(_){} ['left','top','right','bottom','transform'].forEach(function(k){ e.style.removeProperty(k); }); }); }
+    e.addEventListener('dblclick',function(p){ p.stopPropagation(); try{ localStorage.removeItem(K()); }catch(_){} clr(e); }); }
   addEventListener('resize',function(){ if(shown) toSpot(); });
   window.__ldOn=function(){ return ON; };
   window.__ldTick=function(s){
