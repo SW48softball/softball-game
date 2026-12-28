@@ -22,7 +22,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script>
 <script src="../js/tapzoom.js?v=1"></script>
-<script src="live-relay.js?v=1"></script>
+<script src="live-relay.js?v=2"></script>
 <script>/* 2026-12-13: never a blank screen. Keep the last errors; if nothing is showing after 10 s, show them with Reload / Reset buttons */
 (function(){ var E=window.__lbErr=[]; function add(m){ try{ E.push(String(m).slice(0,300)); if(E.length>6) E.shift(); }catch(e){} }
   addEventListener('error',function(e){ add((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')+(e.target&&e.target.src?' load '+e.target.src:'')); },true);
