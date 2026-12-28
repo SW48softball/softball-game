@@ -3622,7 +3622,9 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'siteConfig/pub'), s => { SITEP = s.val() || null; sitePick(); });   /* DW 12-20: leaders keep updating with no moderator on */
   watch(ref(db, 'noCreate'), s => { NOCREATE = s.val() || {}; try { $('newEv').style.display = NOCREATE[me.uid] ? 'none' : ''; } catch (e) { } });
   watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
-  watch(query(ref(db, 'bcast'), limitToLast(2)), bcSnap);   /* DW talks to everyone */
+  /* bcnew 2026-12-28 (DW: cut the database downloads): this asked for the last two of DW's voice clips, however old: about 240 KB on every lobby load, for clips from Dec 18. Now only
+     clips from the last few minutes are asked for. The 5 s wait lets the server's clock arrive first; the 10-minute steps let everybody ask for the same thing. */
+  setTimeout(() => watch(query(ref(db, 'bcast'), orderByKey(), startAt(keyAt(Math.floor((evNow() - 60e3) / 600e3) * 600e3)), limitToLast(2)), bcSnap), 5000);   /* DW talks to everyone */
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
@@ -4066,7 +4068,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '191';
+const PTV = '192';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4354,7 +4356,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 661, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 662, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4774,6 +4776,8 @@ setInterval(() => { try {
    plays for everyone in the lobby or on an event page. Someone hitting an event turn hears it when the turn ends (kept 3 min). Brodie waits while DW talks. */
 const BC = { rec: null, t0: 0, timer: null, seen: {}, q: [], first: true, busy: false, sending: false, cur: null, cancel: false };
 const BC_MAX = 30;
+/* the first key Firebase could give something saved at this moment (its keys start with the time) */
+function keyAt(t) { const C = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'; let k = ''; for (let i = 0; i < 8; i++) { k = C[t % 64] + k; t = Math.floor(t / 64); } return k; }
 function bcDraw() { document.querySelectorAll('.bcCtl').forEach(w => { const b = w.querySelector('.bcGo'), x = w.querySelector('.bcX');
     if (BC.rec) { const t = Math.floor((Date.now() - BC.t0) / 1000); b.textContent = '■ Send to everyone (' + t + ' / ' + BC_MAX + ' s)'; b.className = 'bcGo red'; x.style.display = ''; }
     else { b.textContent = BC.sending ? 'Sending…' : '📣 Talk to everyone'; b.className = 'bcGo'; x.style.display = 'none'; } }); }
@@ -4797,6 +4801,7 @@ async function bcSend(b) { if (!b || b.size < 600) return; BC.sending = true; bc
     const e = bcEid(); if (!e) throw new Error('not official');
     await set(ref(db, 'bcast/' + k), { a: d, u: me.uid, by: me.name, e, at: serverTimestamp() });
     let ks = []; try { ks = JSON.parse(LS('sbBcKeys') || '[]'); } catch (e) { } ks.push(k); while (ks.length > 3) remove(ref(db, 'bcast/' + ks.shift())).catch(() => { }); LS('sbBcKeys', JSON.stringify(ks));
+    setTimeout(() => { remove(ref(db, 'bcast/' + k)).catch(() => { }); }, 120e3);   /* bcnew: everyone here has it by now; a player who is hitting keeps his own copy until his turn ends */
     bcToast('📣 Sent. Everyone in this event hears it now.');
   } catch (e) { bcToast(String(e && e.message).includes('not official') ? 'Only works inside your Official event.' : String(e && e.message).includes('too long') ? 'Too long to send. Keep it under 30 seconds.' : 'Could not send (the new Firebase rules are not published yet).'); }
   BC.sending = false; bcDraw(); }
@@ -5530,4 +5535,4 @@ function chatTyping() { const a = document.activeElement; return !!a && (a.id ==
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
 })();
 /* liverelay 2026-12-28: DW sees which way the live data comes, next to the lobby number */
-setInterval(() => { try { const L = window.__LR, v = $('lbVer'); if (!L || !L.on || !v) return; const t = L.last === 'server' ? ' · your server' : L.last ? ' · Firebase' : ''; if (v.dataset.lr !== t) { v.dataset.lr = t; v.textContent = v.textContent.replace(/ · (your server|Firebase)$/, '') + t; } } catch (e) { } }, 3000);
+setInterval(() => { try { const L = window.__LR, v = $('lbVer'); if (!L || !L.on || !v || !amOwner) return; const t = L.last === 'server' ? ' · your server' : L.last ? ' · Firebase' : ''; if (v.dataset.lr !== t) { v.dataset.lr = t; v.textContent = v.textContent.replace(/ · (your server|Firebase)$/, '') + t; } } catch (e) { } }, 3000);
