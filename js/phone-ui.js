@@ -20,13 +20,14 @@
    +'html.phoneUI.derbyOn #touch{display:none!important}'
    +'#phHud{position:fixed;z-index:60;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:8px;align-items:center;font:800 20px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;pointer-events:none}'
    +'#phHud{flex-direction:column;align-items:flex-end;gap:5px}#phHud .phRow{display:flex;gap:8px;align-items:center}'
-   +'html.phoneUI #phHud #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
-   +'html.phoneUI #phHud #windChip .warr{margin-right:3px}'
+   +'html.phoneUI #phWind #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
+   +'#phWind{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 13px);right:calc(env(safe-area-inset-right,0px) + 6px);pointer-events:none}html.phoneUI #phWind #windChip .ballnm{display:block}html.phoneUI #phWind #windChip .dot{display:none}'   /* windcorner 2026-12-28 (DW: "put the wind and ball in the upper right corner for phone and pad users"): two short lines under the version number, wind over ball */
+   +'html.phoneUI #phWind #windChip .warr{margin-right:3px}'
    /* lessinfo 2026-12-23 (DW: "give less info on a phone since there is less room"): the wind line is only the wind; windball 2026-12-28 (DW: "even if written small i think phones and
       ipads need wind and what ball"): the wind, calm too, and the ball, one small line; no temperature or humidity. While the field shows a hit, the wind line, Pause and the
       last hit leave the picture, so only the ms box, the feet and the score are left */
-   +'html.phoneUI #phHud #windChip .wx:not(.ballnm){display:none}html.phoneUI #phHud #windChip{width:auto;min-width:0;max-width:330px;font-size:13px!important}html.phoneUI #phHud #windChip .ballnm{white-space:nowrap}html.phoneUI.phBig #phHud #windChip{max-width:none;white-space:nowrap}'
-   +'html.phoneUI.phField #phHud #windChip, html.phoneUI.phField #phPause, html.phoneUI.phField #lastHit{display:none!important}'
+   +'html.phoneUI #phWind #windChip .wx:not(.ballnm){display:none}html.phoneUI #phWind #windChip{width:auto;min-width:0;max-width:330px;font-size:13px!important}html.phoneUI #phWind #windChip .ballnm{white-space:nowrap}html.phoneUI.phBig #phWind #windChip{max-width:none;white-space:nowrap}'
+   +'html.phoneUI.phField #phWind #windChip, html.phoneUI.phField #phPause, html.phoneUI.phField #lastHit{display:none!important}'
    +'html.phoneUI #btnFieldView{display:none!important}'   /* nofv 2026-12-21 (DW): no Field view button on phones, to save space (hits still switch to the field by themselves) */
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
@@ -112,8 +113,8 @@
      Held tall the wind and ball line stands under it; sideways above it (side by side they reached over the plate). It is part of the score box: dragged with it, no spot of its own. */
   var os=document.createElement('style'); os.textContent='#phHud .phTop{display:contents}#phOpp{display:none}#phHud.vs .phTop{display:flex;flex-direction:column-reverse;gap:5px;align-items:flex-end}'
    +'#phHud.vs #phOpp{display:flex;align-items:baseline;gap:8px;box-sizing:border-box;padding:2px 9px 3px;border-radius:8px;background:rgba(8,14,24,.72);font-size:15px;line-height:1.1;letter-spacing:.04em;white-space:nowrap}'
-   +'#phOpp .n{max-width:8em;overflow:hidden;text-overflow:ellipsis;color:#9fd0ff}#phOpp i{font-style:normal;color:#ffd600;margin-left:3px}#phHud.vs #windChip{flex:none}'
-   +'html.phBig #phHud .phTop{order:2;display:flex;flex-direction:column;align-items:center;gap:6px}html.phoneUI.phBig #phHud #windChip{font-size:22px!important;padding:4px 14px 5px}html.phBig #phHud.vs #phOpp{font-size:30px;gap:16px;padding:5px 18px 7px;border-radius:12px}html.phBig.phVs:not(.phShort):not(.phNmv) #nswBox{top:calc(var(--kht) + 200px)!important}';
+   +'#phOpp .n{max-width:8em;overflow:hidden;text-overflow:ellipsis;color:#9fd0ff}#phOpp i{font-style:normal;color:#ffd600;margin-left:3px}'
+   +'html.phBig #phHud .phTop{order:2;display:flex;flex-direction:column;align-items:center;gap:6px}html.phoneUI.phBig #phWind #windChip{font-size:22px!important;padding:4px 14px 5px}html.phBig #phHud.vs #phOpp{font-size:30px;gap:16px;padding:5px 18px 7px;border-radius:12px}html.phBig.phVs:not(.phShort):not(.phNmv) #nswBox{top:calc(var(--kht) + 200px)!important}';
   document.head.appendChild(os);
   var hud=null, last='', oLast='';
   function opp(){ var o=window.__phOpp, k=o?[o.n,o.hr,o.pts,o.ft,o.lab,o.left,o.end].join('|'):''; if(k===oLast) return; oLast=k; var e=hud.querySelector('#phOpp'); hud.classList.toggle('vs',!!o); R.classList.toggle('phVs',!!o); e.textContent=''; if(!o) return;
@@ -142,9 +143,9 @@
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
   function upd(){ try{ if(!R.classList.contains('derbyOn')){ if(hud) hud.style.display='none'; return; } if(!hud) build(); hud.style.display='';
-      /* phwind 2026-12-21 (DW: "on a phone this wind and info should be somewhere not in the way"): the wind / weather / ball line leaves the
-         top right of the picture (where fly balls go) and sits small, right above Points / Pitches / Pause in the bottom right */
-      var wc=document.getElementById('windChip'), tp=hud.firstChild; if(wc && wc.parentNode!==tp){ tp.appendChild(wc); wc.style.marginTop=''; } opp();
+      /* windcorner 2026-12-28 (replaces phwind 12-21, bottom right by the score): its own box in the upper right corner; under the Menu row when that reaches it (paused, or a long event name) or under the clock */
+      var wc=document.getElementById('windChip'), wb=document.getElementById('phWind'); if(wc){ if(!wb){ wb=document.createElement('div'); wb.id='phWind'; document.body.appendChild(wb); } if(wc.parentNode!==wb){ wb.appendChild(wc); wc.style.marginTop=''; }
+        var W=wb.getBoundingClientRect(), H=0; if(W.width) document.querySelectorAll('header .titlebox>*,#phClock').forEach(function(e){ var q=e.getBoundingClientRect(); if(q.width&&q.right>W.left-6&&q.left<W.right) H=Math.max(H,q.bottom); }); var tp=H?Math.round(H+6)+'px':''; if(W.width&&wb.style.top!==tp) wb.style.top=tp; } opp();
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),

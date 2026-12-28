@@ -5159,7 +5159,11 @@ function bfLine(b){ const f=b.bf; if(!f) return ''; const pct=v=>parseFloat(v)||
 const TUNE={ sky:0.07, gbAdd:0.26, gbHole:0, gbHoleSwing:0.35, gbHoleAim:0.55, gbEv:[0.76,0.20], gbEvHole:[0.86,0.12], bfW:0.6, ev0:89, evK:32, evMinF:0.80, powW:0.7, fbTop:38, exec0:0.36, execS:0.36, execQ:0.26, execMax:0.93,
   wP:{line:0.65, gap:0.5, cut:0.45, pull:0.5, power:0.35, ppL:0.35, ppR:0.35, hole:0.15, keep:0.15} };
 function pickType(m){ let r=Math.random()*(m.GB+m.LD+m.FB+m.PU); for(const k of ['GB','LD','FB','PU']){ r-=m[k]; if(r<=0) return k; } return 'LD'; }
-function bfTend(){ const f=curBatter().bf; if(!f) return null; const outs=Math.max(1,f['BIP OUTS']||1);
+/* legends 2026-12-28 (DW: "make the 3 legends equal to the lowest 10 and make them have the same percentage"): no real baseball-field at-bats, so their swings never lifted the ball like the other sluggers'.
+   In the derby and Hit Now each now hits this share of flies, set so all three homer about 65% of the time at Champ with no wind (right swing, 6 to 45 ms off), like John Radich. The rest is two thirds line drives, one third grounders */
+const LEGEND_FLY={'Mike Macenko':0.45,'Brett Helmer':0.45,'Monty Tucker':0.73};
+function bfTend(){ const lf=window.__derbyOn&&LEGEND_FLY[curBatter().name]; if(lf) return {gb:0.13,pop:0.02,line:0.2,hr:0.3,mix:{GB:(0.98-lf)/3,LD:(0.98-lf)*2/3,FB:lf,PU:0.02}};
+  const f=curBatter().bf; if(!f) return null; const outs=Math.max(1,f['BIP OUTS']||1);
   const n=k=>Number(f[k])||0, mix={ GB:n('GO')+n('GIDP')+n('IF 1B')*1+n('1B')*0.4+n('FC'), LD:n('LINE OUT')+n('1B')*0.5+n('2B')*0.6+n('3B')*0.6, FB:n('OF FLY OUT')+n('SAC FLY')+n('HR')+n('2B')*0.4+n('3B')*0.4+n('1B')*0.1, PU:n('IF POP OUT') };
   return { gb:((f.GO||0)+(f.GIDP||0))/outs, pop:(f['IF POP OUT']||0)/outs, line:(f['LINE OUT']||0)/outs, hr:(parseFloat(f['HR%'])||0)/100,
     mix }; }   /* nopull 2026-12-13 (DW): no pull/oppo stats */
@@ -5222,7 +5226,7 @@ $('btnFill').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFulls
   let last=''; __every(()=>{ try{ const Wd=window.FIELD3D&&window.FIELD3D.wind; if(!Wd) return; const m=Math.round(Wd.mph), a=((Wd.dir%360)+540)%360-180, side=x=>x<-15?'left':x>15?'right':'center'; let t;
     t=m<3?'calm':m+' mph '+windWords(a);
     const WX=window.FIELD3D.WEATHER, wx=WX?' <span class="wx">\u00b7 '+Math.round(WX.temp)+'\u00b0F \u00b7 '+Math.round(WX.hum)+'% humidity</span>':'';   /* wxchip 2026-12-07 */
-    let bl=''; try{ const B=window.ballP&&window.ballP(); if(B&&B.name) bl=' <span class="wx ballnm">\u00b7 Ball: '+String(B.name).replace(/\s*\(.*\)\s*$/,'').replace(/[<>&]/g,'')+(B.cor?' ('+B.cor+' COR / '+B.comp+')':'')+'</span>';   /* ballspec 2026-12-20 */ }catch(_){}   /* ballchip 2026-12-16 DW: list the ball being used up by the wind */
+    let bl=''; try{ const B=window.ballP&&window.ballP(); if(B&&B.name) bl=' <span class="wx ballnm"><span class="dot">\u00b7 </span>Ball: '+String(B.name).replace(/\s*\(.*\)\s*$/,'').replace(/[<>&]/g,'')+(B.cor?' ('+B.cor+' COR / '+B.comp+')':'')+'</span>';   /* ballspec 2026-12-20 */ }catch(_){}   /* ballchip 2026-12-16 DW: list the ball being used up by the wind */
     if(document.documentElement.classList.contains('phoneUI')){ t=t.replace(/, toward the .*$/,''); bl=bl.replace(/\s*\([^)]*COR[^)]*\)/,''); }   /* phwind 2026-12-21 (DW): phones show a shorter line (it sits above Points/Pause, bottom right) */
     const key=t+'|'+Math.round(a/5)+wx+bl; if(key===last) return; last=key; el.innerHTML=(m<3?'':'<span class="warr" style="transform:rotate('+((x)=>{ const v=Math.abs(x), g=v<=11?0:v<=34?22:v<=65?45:v<105?90:v<=130?117:v<=146?135:v<=169?157:180; return x<0?-g:g; })(a)+'deg)">\u2191</span>')+'Wind <b>'+t+'</b>'+wx+bl; /* windarrow 2026-12-07 */ }catch(e){} },500); } }
 /* DW 2026-11-21: the same scorebug on the screen at parks that have no video board (the Real photo parks) */

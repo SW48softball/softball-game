@@ -71,7 +71,7 @@ stale+=card_page.run(idx3,write=not check)
 try:
     _o=rd('lobby/options.js'); _i=_o.index('"teams":')+8; _t=json.JSONDecoder().raw_decode(_o[_i:].lstrip())[0]
     _r=json.loads(re.search(r'HR_10 = (\{.*?\});',rd('lobby/bats.js')).group(1)); _no=[n for _,ns in _t for n in ns if n not in _r]
-    if _no: print('NO 1 to 10 RATING YET (run node tools/hitter_ratings.cjs, then raise bats.js?v= in lobby/lobby.js):',', '.join(_no))
+    if _no: print('NO POWER RATING YET (run node tools/hitter_ratings.cjs, then raise bats.js?v= in lobby/lobby.js):',', '.join(_no))
 except Exception as e: print('hitter ratings not checked:',e)
 if check:
     if stale: print('STALE (run tools/ship.py):',', '.join(sorted(set(stale)))); sys.exit(1)
