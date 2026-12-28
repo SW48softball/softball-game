@@ -144,11 +144,11 @@
           if(up) fSave[id]=el.style.cssText; else if(fSave[id]!=null){ el.style.cssText=fSave[id]; delete fSave[id]; } });
         if(!up){ var c=document.getElementById('ctBox'); if(c && window.__ctAgain) window.__ctAgain(); } }   /* ctstay 2026-12-23 (DW): the ms box stays up */
       if(!up) return;
-      var sg=document.getElementById('stage'), Q=sg?sg.getBoundingClientRect():{left:0,bottom:innerHeight}, padL=Math.round(Math.max(0,Q.left)+10), gap=6, y=Math.round(Math.min(innerHeight,Q.bottom)-10);   /* bottom left of the field picture */
+      var sg=document.getElementById('stage'), big=!!(window.__phClean&&window.__phClean.big()), Q=big?f.getBoundingClientRect():sg?sg.getBoundingClientRect():{left:0,bottom:innerHeight}, padL=Math.round(Math.max(0,Q.left)+10), gap=6, y=Math.round(Math.min(innerHeight,Q.bottom)-10);   /* bottom left of the field picture */
       var ld=window.__ldSpot&&window.__ldSpot()?null:ldEl()   /* lddrag 12-26: the player moved it */, ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
       if(ld && !('liveDist' in fSave)) fSave.liveDist=ld.style.cssText;
       if(ldShown){ ld.style.setProperty('transform','none','important'); fixAt(ld,padL,Math.round(y-ldH)); y-=ldH+gap; }
-      var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
+      var c=document.getElementById('ctBox'); if(c && !big && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
         /* boxfight 2026-12-23 (ngchamp26, iPhone): with the Points box dragged to the bottom left, it covered the ms box, and boxvis (derby-tools.js) kept
            throwing the ms box to the top right while this put it back, over and over. The ms box now stands just above the Points box when they'd meet. */
         var hr=hud&&hud.style.display!=='none'?hud.getBoundingClientRect():null;

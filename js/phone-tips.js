@@ -27,7 +27,7 @@
      +'<p><b>Get better:</b> after each swing, look at the ms number. Early means tap later next time, late means tap sooner. Closer to 0 is better.</p>'
      +'<p><b>Use your takes:</b> you can let 2 pitches go by each turn for free. Save them for the tough ones: outside strikes, flat strikes and very high strikes.</p>'; }
   function html(){ var P=window.__PURE, N=window.__NSW&&window.__NSW.on;
-    var scr=[['The ms box','Your last swing: how many thousandths of a second early or late, and how well you hit it.'+(P||N?' It also says if it was the right swing for the pitch.':'')+' Drag it to move it.'],
+    var scr=[['The ms box','Your last swing: how many thousandths of a second early or late, and how well you hit it.'+(P||N?' It also says if it was the right swing for the pitch.':'')+(window.__phClean&&window.__phClean.big()?' Turn your phone sideways to see more.':' Drag it to move it.')],
       ['PTS','Your score. A home run is 1 point, a moneyball home run is 2, and some fields give bonus points.'],
       ['PITCHES','Pitches left this turn. In some events this shows your time or your outs instead.'],
       ['Moneyball','The gold ball. A home run on it is worth 2.'],
@@ -37,6 +37,7 @@
       :N?[['Home run %','Share of your swings this turn that were home runs.'],['Perfect swings','Right swing for the pitch, within 5 ms of perfect timing.'],['Right, wrong, bad swings','How many of your swings fit the pitch.'],['Right swing %','Share of your swings that were the right one for the pitch.'],['Average ms off','How far off perfect timing you are. Lower is better.'],['See every swing','Lists each swing with its exact ms. The game pauses while you look.']]:null;
     var top=[['Pause','The button with two bars. Tap it to stop and again to go on.'],['Ball flight','On: the camera follows the ball after you hit it. Off: the field screen stays at home plate.'],['Distance','Counts the feet as your ball flies, until it lands or hits something. Drag the number to move it; it stays there.']];
     if(window.__MK) top.push(['Move 7 8 9','Drag the swing buttons where you want them, make them bigger or smaller, then press Lock.']);
+    if(window.__phClean&&window.__phClean.on()){ top.push(['My swings','Turns the box with your swing stats on or off.']); top.splice(1,0,['More buttons','Ball flight, Distance'+(window.__MK?', Move 7 8 9':'')+' and My swings show up at the top while the game is paused.']); }
     top.push(['Menu','Graphics and more. Try Extra Light graphics if the game is choppy.'],['Close game','Leaves the game and goes back to the lobby.']);
     return '<div class="in"><div class="top"><h2>HOW TO HIT + TIPS</h2><button type="button" class="x">Back to the game</button></div><p class="clk">In an event, your turn clock keeps running while you read. Hit Now is the best place to practice.</p>'+hit()
      +'<h3>ON THE SCREEN</h3>'+list(scr)+(st?'<h3>'+(P?'PERFECT SWING BOX':'MY SWINGS BOX')+'</h3><p>Drag it to move it. Tap it to shrink or open it.</p>'+list(st):'')+'<h3>BUTTONS</h3>'+list(top)+'</div>'; }
