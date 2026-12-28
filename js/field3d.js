@@ -5625,7 +5625,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
    (measured), our banners where the sponsors hang, three speakers over the wall, our video board, white fabric held up by air. The dome's height is Claude's
    guess (nobody gives it): 125 ft at the top, about 80 over the fence. A ball off the fabric before the fence stays in play; past the fence it is a home run.
    Uses the Toronto (tor3) branches. */
-const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-31.5,-19.5], brdH:[14,38], bOff:4, spkA:[-37,-13.5,9.2], lamps:[], wallAds:[] };
+const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-31.5,-19.5], brdH:[14,38], bOff:4, spkA:[-37,-13.5,13.5], eyA:10.4, eyH:44, lamps:[], wallAds:[] };
 PAP.He=y=>{ const q=Math.abs((y-PAP.y0)/PAP.yR); return q>=1?0:PAP.H*Math.cbrt(1-q*q*q); };
 PAP.wd=y=>y>163?Math.sqrt(Math.max(1,266*266-y*y)):PAP.w;
 PAP.roofAt=(x,y)=>{ const q=Math.abs(x)/PAP.wd(y); return q>=1?0:PAP.He(y)*Math.cbrt(1-q*q*q); };
@@ -5656,9 +5656,9 @@ function papWall(){ if(R_.papw) return R_.papw; const c=rCanvas(512,512), g=c.ge
 function papFace(a0,a1){ return (g,Wc,Hc,p,sOf)=>{ papPad(g,Wc,Hc,p); g.fillStyle='rgba(255,255,255,.10)'; g.fillRect(0,0,Wc,p*0.12);
   const rec={a0,a1,p,H1:PAP.wallH-0.1,ads:[]}; PAP.wallAds.push(rec); const ad=(q0,q1,k,m)=>{ const x=sOf(q0), w=sOf(q1)-x, y=p*(m||0.4), hh=Hc-p*(m||0.4)*2, nm=teamBan(g,x,y,w,hh,k,p); rec.ads.push([x,x+w,y,y+hh,nm]); };
   if(a0<-30){ g.fillStyle='#0b0d0e'; g.fillRect(sOf(-30.2),0,sOf(-20.8)-sOf(-30.2),Hc); ad(-30,-21,6,0.45); }
-  if(a0<0&&a1>0){ const x=sOf(-5.2), w=sOf(-3.7)-x; g.fillStyle='#0c1719'; g.fillRect(x,p*0.3,w,Hc); g.strokeStyle='#2d5558'; g.lineWidth=p*0.14; g.strokeRect(x,p*0.3,w/2,Hc); g.strokeRect(x+w/2,p*0.3,w/2,Hc); g.fillStyle='#c9cfd0'; g.fillRect(x+w*0.4,Hc*0.55,p*0.12,p*0.6); g.fillRect(x+w*0.56,Hc*0.55,p*0.12,p*0.6); }
-  if(a1>30){ const x0=sOf(10.4), x1=sOf(41); g.fillStyle='#0b0d0e'; g.fillRect(x0,0,x1-x0,Hc); const K=[4,2,7,1,5,8,3,9,0,12,11,14], n=K.length, W0=(41-10.6)/n; K.forEach((k,i)=>ad(10.6+i*W0+0.1,10.6+(i+1)*W0-0.1,k,0.7)); }
-  for(const a of [-43.2,-17.2,6.9,43.2]) if(a>a0&&a<a1) ctNum(g,'250',sOf(a),Hc*0.53,p*4.6,'#f3f4ec'); }; }
+  if(a0<0&&a1>0){ const x=sOf(-PAP.eyA); g.fillStyle='#0a0b0c'; g.fillRect(x,0,sOf(PAP.eyA)-x,Hc); }   /* the wall in front of the batter's eye is black too (it covers the door in his picture) */
+  if(a1>30){ const x0=sOf(15.2), x1=sOf(41); g.fillStyle='#0b0d0e'; g.fillRect(x0,0,x1-x0,Hc); const K=[4,2,7,1,5,8,3,9,0,12], n=K.length, W0=(41-15.4)/n; K.forEach((k,i)=>ad(15.4+i*W0+0.1,15.4+(i+1)*W0-0.1,k,0.7)); }
+  for(const a of [-43.2,-17.2,12.7,43.2]) if(a>a0&&a<a1) ctNum(g,'250',sOf(a),Hc*0.53,p*4.6,'#f3f4ec'); }; }
 function papBan(a,h){ return teamBanAt(PAP.wallAds,a,h); }
 /* the fabric: a barrel vault with rounded ends, seams every 9 ft, a pool of light round every lamp, greyer toward the top like the picture */
 function papDome(){ const c=rCanvas(256,256), g=c.getContext('2d'), r=mulberry(77); g.fillStyle='#ffffff'; g.fillRect(0,0,256,256);
@@ -5684,6 +5684,13 @@ function papSpeaker(a){ const [x,y]=f65P(a,PAP.R+1.8), G=new THREE.Group(), grey
   const add=(w,h,d,m,px,py,pz)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(px,py,pz); G.add(q); return q; };
   add(4.4,11,3,grey,0,5.5,0); add(5,3.6,3.8,blk,0,12.6,0); add(3.2,2,0.2,lt,0,12.5,1.95); { const q=add(5,0.7,4.6,blk,0,14.6,0.3); q.rotation.x=0.14; } for(const v of [9,8]) add(3,0.35,0.2,blk,0,v,1.55);
   G.position.copy(W(x,y,0)); G.rotation.y=-a*Math.PI/180; scene.add(G); f65Ob(x,y,PAP.wallH,15,5,3.8,'metal','the speaker'); }
+/* papeye 2026-12-28 (DW "give the field a black batters eye"): flat black windscreen in dead center, from the wall up to 44 ft, so the pitch shows against black. A homer into it bounces back off the padding */
+function papEye(){ const a=PAP.eyA, H=PAP.eyH, off=2, c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(16); g.fillStyle='#0a0b0c'; g.fillRect(0,0,1024,512);
+  for(let k=0;k<7000;k++){ g.fillStyle=r()<0.5?'rgba(0,0,0,.22)':'rgba(80,86,90,.07)'; g.fillRect(r()*1024,r()*512,2,2); } g.fillStyle='rgba(0,0,0,.55)'; for(let k=1;k<9;k++) g.fillRect(k*1024/9-1.5,0,3,512);
+  const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const face=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}), steel=new THREE.MeshLambertMaterial({color:0x15181a,side:THREE.DoubleSide,emissive:0x050606});
+  ctCurved(-a,a,off,PAP.wallH-0.5,H,face,14); ctCurved(-a,a,off+0.6,PAP.wallH-0.5,H+0.5,steel,14);
+  for(const q of [-a,-a/3,a/3,a]){ const [x,y]=f65P(q,PAP.R+off+1.4), m=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,H+0.6,10),steel); m.position.copy(W(x,y,(H+0.6)/2)); scene.add(m); }
+  for(let q=-a;q<a-0.01;q+=1.04){ const [x,y]=f65P(q+0.52,PAP.R+off+0.6); f65Ob(x,y,PAP.wallH,H+0.5,4.9,1.4,'wood',"the batter's eye"); } }
 /* our video board on two posts over the big banner */
 function papBoard(){ const [a0,a1]=PAP.brd, [h0,h1]=PAP.brdH, frame=new THREE.MeshLambertMaterial({color:0x0d1016,side:THREE.DoubleSide,emissive:0x040506}), L=ctArc(a0,a1,PAP.bOff), p=Math.min(24,4096/L), c=rCanvas(Math.round(L*p),Math.round((h1-h0)*p)), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   ctCurved(a0,a1,PAP.bOff,h0,h1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}),16); ctCurved(a0-0.2,a1+0.2,PAP.bOff+0.5,h0-0.8,h1+0.8,frame,16);
@@ -5698,9 +5705,9 @@ function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle=
   for(const V of [WALLS.left,WALLS.right]){ const P=V.filter(q=>q[1]>5), pos=[], uv=[], idx=[]; let s=0; P.forEach((q,i)=>{ if(i) s+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]); pos.push(...W(q[0],q[1],H0).toArray(),...W(q[0],q[1],H1).toArray()); uv.push(s/3,0,s/3,(H1-H0)/3); if(i){ const k=i*2-2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } const m=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,H1,8),post); m.position.copy(W(q[0],q[1],H1/2)); scene.add(m); });
     const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,mat); m.renderOrder=8; scene.add(m); } }
 async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
-  const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
-  { const [x,y]=f65P(2.9,PAP.R-3.2), al=new THREE.MeshLambertMaterial({color:0xc3cacb,emissive:0x2b3031}), G=new THREE.Group(), B=(w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),al); m.position.set(px,py,pz); G.add(m); }; B(15,0.2,1.1,0,1.6,0); B(15,0.9,0.15,0,2.7,-0.6); for(const q of [-6.5,0,6.5]){ B(0.2,1.6,1,q,0.8,0); B(0.2,2.4,0.15,q,1.9,-0.6); } G.position.copy(W(x,y,0)); G.rotation.y=-2.9*Math.PI/180; scene.add(G); }   // the bench in center
-  papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papBoard(); window.__chCleared=()=>null; }
+  const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,11],[11,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
+  { const [x,y]=f65P(-13.2,PAP.R-3.2), al=new THREE.MeshLambertMaterial({color:0xc3cacb,emissive:0x2b3031}), G=new THREE.Group(), B=(w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),al); m.position.set(px,py,pz); G.add(m); }; B(15,0.2,1.1,0,1.6,0); B(15,0.9,0.15,0,2.7,-0.6); for(const q of [-6.5,0,6.5]){ B(0.2,1.6,1,q,0.8,0); B(0.2,2.4,0.15,q,1.9,-0.6); } G.position.copy(W(x,y,0)); G.rotation.y=13.2*Math.PI/180; scene.add(G); }   // the bench, moved out of the batter's eye
+  papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papBoard(); window.__chCleared=()=>null; }
 function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:38,k:0.62}; }
 /* past the fence: a speaker, a lamp, the board or the flag pole, else the fabric (it thumps and slides down behind the wall) */
 function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
@@ -7760,7 +7767,7 @@ function warmUp(){ // compile every shader (ball, shadow and trail included) bef
 function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let SHADOWS_ALL=false;   /* DW: one ball shadow by default; option for one per light bank */
 function setShadows(all){ SHADOWS_ALL=!!all; if(ballShadow) for(const o of ballShadow.userData.lights) o.m.visible=SHADOWS_ALL; }
-function ballVis(d,cam){ let r=0.21; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(0.21, px*1.25); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
+function ballVis(d,cam){ const r0=0.21*((window.ballP&&ballP().size)||1); let r=r0; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(r0, px*1.25*(r0/0.21)); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
 function placeBallShadow(x,y,h){
   const u=ballShadow.userData, hh=Math.max(0,h-0.55);
   u.main.position.copy(W(x,y,0.08)); let DK=1; try{ DK=Math.max(1, ballVis(camera.position.distanceTo(u.main.position))*0.55/0.21); }catch(e){} const BK=(window.__ballShK??0.6)*DK, s0=4.8/(1+Math.min(hh,60)*0.015)*0.7*BK;   /* shadowbig */   /* fenwood 2026-12-04: grows with camera distance like the ball */   /* dbwindfoul: smaller the higher the ball */   /* DW 2026-11-18: 30% smaller */ u.main.scale.set(s0,s0,1); u.main.material.opacity=Math.max(0.8,1-hh*0.003);   /* fieldfix 2026-12-05: high flies keep a readable shadow */   // the dark spot right under the ball

@@ -2356,14 +2356,15 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
   if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '50'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; return; } T.min = String(c[4] ? 50 : c[2]); H.min = String(c[4] ? 10 : c[3]);
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; }
-const BDEF = pk => /^(tgt|pif|ber)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin|lv|llp|pap)/.test(pk || '') ? 'weak' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium; 12-23: Las Vegas = Classic-M */   /* same as the game's ballDefault */
-const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0 };   /* carry order only (never shown) */
+const BDEF = pk => /^(tgt|pif|ber)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin|lv|llp)/.test(pk || '') ? 'weak' : /^pap/.test(pk || '') ? 'b16' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium; 12-23: Las Vegas = Classic-M */   /* same as the game's ballDefault */
+const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0, b16: -1 };   /* carry order only (never shown) */
 /* softballs 2026-12-24 (DW): softball fields allow only the Classic-M and Pro-M; Sandy Springs and PIF also allow the Hard Core. Same rule as the game's ballOK (index.html). ballOf = the ball an event really uses. */
 /* ballsoon 2026-12-24 (DW): the 11 inch and 16 inch balls show greyed out in every ball list until they are live. To put one live, move it from ballsSoon to balls in options.js. */
 const BSOON = OPTS.ballsSoon || { first: [], last: [] }, SOON = v => BSOON.first.concat(BSOON.last).some(x => x[0] === v), BALLS_ALL = BSOON.first.concat(OPTS.balls, BSOON.last);
 const ballPic = id => { try { const s = typeof id === 'string' ? $(id) : id; window.__ballPick && window.__ballPick(s); } catch (e) { } };
-const BALLOK = (b, pk) => !SOON(b) && (!(SOFTF(pk || '') || /^(llp|tgt|ber)/.test(pk || '')) || b === 'weak' || b === 'prom' || (b === 'hardcore' && /^(ssp|pif|ber)/.test(pk || '')));   /* DW 12-25: Columbus (ber) is a baseball field with these three balls, Pro-M to start */
-const HNBALL = (b, pk) => BALLOK(b, pk) || (!SOON(b) && !/^tgt/.test(pk || ''));   /* DW 2026-12-24: Hit Now allows every live ball on every field but Target Smash (same in the game's ballOK) */
+const B16 = (b, pk) => b === 'b16' || /^pap/.test(pk || '');   /* ball16 2026-12-28 (DW): Papa Magoos Dome plays only the 16 inch ball, and no other field has it (same in the game's ballOK) */
+const BALLOK = (b, pk) => B16(b, pk) ? b === 'b16' && /^pap/.test(pk || '') : !SOON(b) && (!(SOFTF(pk || '') || /^(llp|tgt|ber)/.test(pk || '')) || b === 'weak' || b === 'prom' || (b === 'hardcore' && /^(ssp|pif|ber)/.test(pk || '')));   /* DW 12-25: Columbus (ber) is a baseball field with these three balls, Pro-M to start */
+const HNBALL = (b, pk) => BALLOK(b, pk) || (!B16(b, pk) && !SOON(b) && !/^tgt/.test(pk || ''));   /* DW 2026-12-24: Hit Now allows every live ball on every field but Target Smash (same in the game's ballOK) */
 const ballOf = st => st.ball && (st.hn ? HNBALL : BALLOK)(st.ball, st.park) ? st.ball : BDEF(st.park);
 function ballOpts(ballId, parkId) { const pk = $(parkId).value, s = $(ballId); [...s.options].forEach(o => { o.disabled = !BALLOK(o.value, pk); o.hidden = o.disabled && !SOON(o.value); }); if (!BALLOK(s.value, pk)) s.value = BDEF(pk); ballPic(s); }
 const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) > n(BDEF(st.park)); };   /* the picked ball is hotter than this field's own ball */
@@ -3169,7 +3170,7 @@ const pureLate = () => { try { if ($('mPrac') && !$('mPrac').classList.contains(
 const pureOn = () => pureOK() && $('prPure').checked;
 function pureRow() { const ok = pureOK(); show('prPureRow', ok);
   { let n = $('prPureDws'); if (!n && onDws() && amMod()) { n = document.createElement('div'); n.id = 'prPureDws'; n.style.cssText = 'margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px'; n.innerHTML = '<b style="color:#6dff8a">Perfect Swing is not on this page.</b> This is the swing test page, which has its own swing rules. <a href="/lobby/" target="_top" style="color:#ffd13a" title="Opens the regular lobby, where Hit Now has the Perfect Swing box">Open the regular lobby</a>'; $('prPureRow').after(n); } }   /* DW 2026-12-22 looked for it here twice */ $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
-const BCARRY = { weak: 0, prom: 1, stadium: 2, hardcore: 2, b650: 3, evil: 3 };   /* how lively each ball is */
+const BCARRY = { b16: -1, weak: 0, prom: 1, stadium: 2, hardcore: 2, b650: 3, evil: 3 };   /* how lively each ball is */
 /* DW 12-22: Perfect Swing never offers a ball worse than the field's own */
 function pureBalls() { const on = pureOn(), d = BDEF($('prPark').value), lo = BCARRY[d] ?? 0; [...$('prBall').options].forEach(o => { const bad = (on && (BCARRY[o.value] ?? 9) < lo) || !HNBALL(o.value, $('prPark').value); o.disabled = bad; o.hidden = bad && !SOON(o.value); }); const c = $('prBall').selectedOptions[0]; if (!c || c.disabled) $('prBall').value = d; ballPic('prBall'); }
 $('prPark').addEventListener('change', () => setTimeout(pureBalls, 0));

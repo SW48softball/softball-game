@@ -383,7 +383,7 @@ const LEVEL_ZOOM = 1.035 + Math.max(0, Math.abs(LEVEL_RAD)-1.0*Math.PI/180)*0.9;
 const BATTER_SHIFT_FT = 0.42;                  // DW 2026-11-16: about 5 in farther from the plate than in the video
 const BATTER_SHIFT_PX = BATTER_SHIFT_FT * (function(){ const R=CAM.R,t=CAM.t; const z=R[2][0]*2.57+R[2][2]*0.67+t[2]; return CAM.f*K/z; })();
 const BATTER_ORIGIN = {x:1591*K + BATTER_SHIFT_PX, y:0};  // batter sprite box origin on the canvas
-const BALL_DIAM_FT = 3.82/12;                  // 12 in circumference softball
+const BALL_DIAM_FT = 3.82/12*((window.ballP&&ballP().size)||1);   /* ball16 2026-12-28: the 16 inch ball is drawn 16/12 as big */                  // 12 in circumference softball
 const G = 32.17;                               // ft/s^2
 const SUN = {sx:0.60, sz:-0.77};               // shadow offset per foot of height, from the batter's shadow in the video
 /* Visual lift (DW 2026-11-16: pitches looked too flat from the close camera). Drawn height = real height x (1 + VIS_LIFT*sin(pi*u)),
