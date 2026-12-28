@@ -7,7 +7,7 @@
     leave: 'Leave this event and go back to the lobby.', hAssign: 'Hand every player a random hitter from the event\'s list.',
     hStart: 'Start the next round (or the event).', hEnd: 'End the round now and count what everyone has so far.', hDelete: 'Delete this event for everyone.',
     hDraft: 'Let the players take turns picking their hitters.', hEdit: 'Change the event\'s settings before it starts.',
-    vJoin: 'Talk with the players in this event by microphone.', vMute: 'Turn your microphone off or on.', vLeave: 'Stop the event voice chat.', vMic: 'Pick which microphone to use.',
+    vJoin: 'DW can talk live in an event. Everyone else can listen.', vMute: 'Turn the sound off or on.', vLeave: 'Leave voice.', vMic: 'Pick which microphone to use.',
     chatIn: 'Type a message to the players in this event.', chatGo: 'Send your message.',
     cKind: 'What kind of event.', cName: 'The event name everyone sees in the lobby.', cPwOn: 'Open to anyone, or only people who know the password.', cPw: 'The password players type to join.',
     cPitches: 'How many pitches each hitter gets a round.',
