@@ -190,7 +190,7 @@ export const CP_PLACE = PLACE;
    round robin or drop down tournament they still have another game or how many games if brodie knows".
    How many games hitter u still has: {m: his next game, min, max}, or null when he is done. min = max when it is the same however his games end. */
 export function cpLeft(cp, u) {
-  if (kindOf(cp) === 'rr') { const R = cp.m.filter(m => m.w == null && !m.bye && (m.A === u || m.B === u || cpVal(cp, m.a) === u || cpVal(cp, m.b) === u)); return R.length ? { m: R[0], min: R.length, max: R.length } : null; }
+  if (kindOf(cp) === 'rr') { const R = cp.m.filter(m => m.w == null && !m.bye && (m.A === u || m.B === u || cpVal(cp, m.a) === u || cpVal(cp, m.b) === u)); return R.length ? { m: R.find(m => m.op) || R[0], min: R.length, max: R.length } : null; }
   const m0 = cp.m.find(m => m.w == null && !m.bye && (m.A === u || m.B === u)); if (!m0) return null;
   const bye = q => { const v = cpVal(cp, q); if (v != null || q.e != null) return v === BYE; const g = cp.m[q.m], a = bye(g.a), b = bye(g.b); return q.t === 'W' ? a && b : a || b; };   /* a slot that is sure to end up a bye, also before the game it comes from has both its hitters */
   const go = (m, t, k) => { const x = cp.m.find(x => (x.a.m === m.id && x.a.t === t) || (x.b.m === m.id && x.b.t === t));
@@ -202,7 +202,7 @@ export function cpLeft(cp, u) {
 }
 /* hitter u lost his last game but still plays: {id: the lost game, k: Brodie's clip ('' = none), next, min, max}; null when he won it, is out, or is done */
 export function cpStill(cp, u) {
-  const ms = cp.m.filter(m => m.w != null && !m.bye && (m.A === u || m.B === u)).sort((x, y) => (x.g || 0) - (y.g || 0) || x.id - y.id), m = ms[ms.length - 1];
+  const ms = cp.m.filter(m => m.w != null && !m.bye && (m.A === u || m.B === u)).sort((x, y) => (x.en || 0) - (y.en || 0) || (x.g || 0) - (y.g || 0) || x.id - y.id), m = ms[ms.length - 1];   /* en, op: when it ended and being played now, in a flow bracket (flow.js) */
   if (!m || (m.ff !== 3 && (m.w === 0 ? m.A : m.B) === u)) return null;
   const L = cpLeft(cp, u); if (!L) return null; const K = kindOf(cp), o = String(u).split('~')[0];
   const many = (cp.seeds || []).filter(s => String(s).split('~')[0] === o).length > 1;   /* more than one hitter: no number, it would be for one of them only */

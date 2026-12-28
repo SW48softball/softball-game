@@ -9,7 +9,9 @@ import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisco
          connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, endBefore, limitToFirst, orderByKey } from './fb/firebase-database.js?v=2';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
-import * as CP from './compass.js?v=12';
+import * as CP from './compass.js?v=13';
+import * as FL from './flow.js?v=1';   /* flow 2026-12-28 (DW): in a bracket every game starts as soon as both its hitters are ready. How it works: the top of flow.js */
+import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=1';
 import { OPTS } from './options.js?v=644';
 import { addResult, boxes } from './leaders.js?v=2';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
@@ -84,18 +86,14 @@ const myEntries = d => { const a = (d && d.assign) || {}, me0 = me && me.uid; re
 function expand(d) { if (d.config && d.config.mac && !(d.state || {}).mac) d.config.mac = false;   /* DW 2026-12-25: the Macenko Challenge is off, even for events made with it; one already being played finishes */
   /* oneper 2026-12-27 (DW: "Hitters per player is supposed to be 1 only"): the choice is gone, and an event made with 2 to 4 that has not handed its hitters out yet gives 1 each. One already handed out finishes as it is */
   if (d.config && d.config.per > 1 && !((d.draft || {}).per > 1) && !Object.keys(d.assign || {}).some(e => e.includes('~'))) d.config.per = 1;
-  const real = d.players || {}, ps = { ...real }; for (const e of Object.keys(d.assign || {})) if (e.includes('~') && real[own(e)]) ps[e] = { ...real[own(e)] }; d.realPlayers = real; d.players = ps; return d; }
-const TB_SWINGS = 3, TB_MAX = 2;   /* hit-offs (DW 12-19): 3 swings each, then 1 swing; still tied = farhit */
+  const real = d.players || {}, ps = { ...real }; for (const e of Object.keys(d.assign || {})) if (e.includes('~') && real[own(e)]) ps[e] = { ...real[own(e)] }; d.realPlayers = real; d.players = ps; return FL.flowView(d, me && me.uid); }
+/* TB_SWINGS, TB_MAX, tbSw, tbLast, bigDE, farPair, farWin (flow.js): hit-offs (DW 12-19): 3 swings each, then 1 swing; still tied = farhit */
 /* farhit 2026-12-24 (DW: "whoever hits it further wherever it lands in the field wins on the final tie breaker"): when the last hit-off is still tied (the 1-swing one;
    round robin's only one; the 5-pitch one of a big double elimination), the farthest fair ball in it wins, homer or not (row.far; a foul or a miss = 0).
    Level to the foot (or neither put one in play) = another 1-swing hit-off. Never the seed. A row from an old page has no far: then both go by longest home run. */
-const tbLast = (cp, lv, big) => lv >= TB_MAX || !!big || (cp || {}).kind === 'rr';
-const farPair = (a, b) => a && b && a.far != null && b.far != null ? [a.far | 0, b.far | 0] : [((a || {}).long) | 0, ((b || {}).long) | 0];
-const farWin = (a, b) => { const [x, y] = farPair(a, b); return x === y ? null : x > y ? 0 : 1; };
 const farTx = (f, w) => f ? ', ' + f[w ? 1 : 0] + ' ft to ' + f[w ? 0 : 1] + ' ft' : '';
-const tbSw = lv => lv > 1 ? 1 : TB_SWINGS, swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
+const swTxt = lv => tbSw(lv) + (tbSw(lv) === 1 ? ' swing' : ' swings');
 /* bigde 2026-12-17 (DW): double elimination with more than 16 players: a tie is ONE 5-pitch hit-off with a moneyball; still tied = the farthest hit wins (farhit) */
-const BIG_SW = 5, bigDE = cp => !!(cp && cp.kind === 'double' && (cp.seeds || []).filter(u => u && u !== CP.BYE).length > 16);
 const tbN = st => st && st.tb ? (st.tb.big ? BIG_SW : tbSw(st.tb.level)) : 0, tbTxt = st => st && st.tb && st.tb.big ? BIG_SW + ' pitches with a moneyball' : swTxt(st && st.tb ? st.tb.level : 1);
 /* DW 2026-12-10 event types. Every head-to-head type runs on the bracket engine (state fmt 'compass' + cp.kind); 'rounds' = Round by Round Knockout */
 const isBr = f => !!f && f !== 'rounds';
@@ -857,7 +855,7 @@ async function openEvent(eid, isNew) {
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
   if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && !pickBusy(st0) && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
-    { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() });
+    { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp(), fl: 1 });   /* fl: this page knows flow brackets */
       /* two people took the last draft spot at the same moment: the later one watches */
       if (!pl0[me.uid] && isDraftCfg(cfg)) { try { const P = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, L = Object.keys(P).sort((a, b) => (P[a].at || 0) - (P[b].at || 0) || (a < b ? -1 : 1));
         if (L.indexOf(me.uid) >= maxU) await remove(ref(db, 'eventData/' + eid + '/players/' + me.uid)); } catch (e) { } }
@@ -889,7 +887,7 @@ function alertGone() { const eid = cur && cur.eid; if (!eid) return; setTimeout(
    players/<uid> row was gone (taken off just as the host pressed Start), so the database refused his score and he was sent out of every turn.
    A player who is in the round gets his row back before his turn opens; a kicked or banned player is still refused by the rules. */
 const inRound = st => !!(st && (st.round ?? -1) >= 0 && [...(st.alive || []), ...((st.hist || {})[0] || [])].some(e => own(e) === me.uid));
-const seatSet = eid => Promise.race([set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp() }).then(() => true, () => false), new Promise(r => setTimeout(r, 8000, false))]);
+const seatSet = eid => Promise.race([set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp(), fl: 1 }).then(() => true, () => false), new Promise(r => setTimeout(r, 8000, false))]);
 let seatBusy = '', seatTried = '';
 function seatBack(k, force) { const eid = cur.eid; if (seatBusy === k) return true; if (seatTried === k) return false;   /* true = wait for the row; one try per turn */
   seatBusy = seatTried = k; seatSet(eid).then(ok => { console.log('seat back', ok); seatBusy = ''; if (cur && cur.eid === eid) maybePlay(force); }); return true; }
@@ -910,7 +908,7 @@ function drawEvent() { const t0 = performance.now(); try { drawEvent0(); markGon
 /* DW 2026-12-16: a player who left the event shows greyed out (back to normal when he returns) */
 /* DW 12-17: greyed players were still scoring (phone turns leave the lobby page, presence lags). Anyone hitting right now or whose score changed in the last 3 minutes is NOT gone. */
 const actSeen = {}, actAt = {}; let actEid = '';
-function noteActivity() { if (!cur) return; const first = actEid !== cur.eid; actEid = cur.eid; const sc = (cur.data || {}).scores || {};
+function noteActivity() { if (!cur) return; const first = actEid !== cur.eid; actEid = cur.eid; const sc = (cur.data || {}).rawScores || (cur.data || {}).scores || {};
   for (const [rk, rows] of Object.entries(sc)) if (!(rk === 'draft' && isAny((cur.data || {}).config))) for (const [slot, row] of Object.entries(rows || {})) { const k = cur.eid + '|' + rk + '|' + slot, j = JSON.stringify(row);
     if (!first && actSeen[k] !== j) actAt[own(slot)] = Date.now(); actSeen[k] = j; } }
 function activeU(o) { if (!cur) return false; if (Date.now() - (actAt[o] || 0) < 180000) return true;
@@ -974,7 +972,7 @@ function drawEvent0() {
   const r = st.round ?? -1;
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') :
-    roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
+    st.flow ? flTxt(st) : roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span></div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
@@ -986,10 +984,11 @@ function drawEvent0() {
     rows.push({ u: MACU, name: st.macStep ? ev.hostName + ' (host)' : 'Computer', hitter: MAC, ...(mc || {}), done: st.macStep ? !!(mc || {}).done : !!(sc[cu] || {}).done, alive: true, wait: st.macStep === 'champ' });
     rows = rows.filter(x => x.alive).concat(rows.filter(x => !x.alive));
   } else if (st.fmt === 'compass' && r >= 0 && st.cp) {   /* head to head: this round's games, two rows each */
-    const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [];
-    for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue;
-      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (tbLast(st.cp, st.tb.level, st.tb.big) ? ' (then the farthest hit)' : '') : '') }); { const ab = m.w === 1 ? [m.B, m.A] : [m.A, m.B]; out.push(...ab.map(u => ({ ...(byU[u] || { u }), alive: true }))); } }   /* DW 12-21: a decided game lists its winner first (DW2 won the final 9-8 but safetdawgmd was on top) */
-    rows = out.concat(rows.filter(x => !alive.includes(x.u)).map(x => ({ ...x, alive: false })));
+    const byU = Object.fromEntries(rows.map(x => [x.u, x])), out = [], shown = new Set();
+    for (const id of (st.tb ? st.tb.mids : (st.cp.waves || [])[r]) || []) { const m = st.cp.m[id]; if (!m || !m.A || !m.B || m.bye) continue; if (st.flow && m.w != null && !flNew(m)) continue;   /* flow: my own last game stays for a minute */ shown.add(m.A).add(m.B);
+      const rowOf = u => st.flow && m.w != null ? { ...(byU[u] || { u }), sw: 0, pts: 0, hr: 0, mb: 0, long: 0, ...(((d.rawScores || {})[m.wv0] || {})[u] || {}), done: true } : { ...(byU[u] || { u }) };
+      out.push({ head: 'Game ' + m.g + ' · ' + CP.cpGameName(st.cp, m) + (st.flow && m.w != null ? ' · over' : '') + (st.tb ? ' · TIED ' + (m.sc || [])[0] + '-' + (m.sc || [])[1] + ', HIT-OFF: ' + tbTxt(st) + ' each' + (tbLast(st.cp, st.tb.level, st.tb.big) ? ' (then the farthest hit)' : '') : '') }); { const ab = m.w === 1 ? [m.B, m.A] : [m.A, m.B]; out.push(...ab.map(u => ({ ...rowOf(u), alive: true }))); } }   /* DW 12-21: a decided game lists its winner first (DW2 won the final 9-8 but safetdawgmd was on top) */
+    rows = out.concat(rows.filter(x => !(st.flow ? shown.has(x.u) : alive.includes(x.u))).map(x => ({ ...x, alive: false })));
   } else rows = r >= 0 ? ffLast(st, r, rankRows(rows.filter(x => x.alive))).concat(rows.filter(x => !x.alive)) : rows;
   /* outstand 2026-12-24 (DW: "Once greyed out this list should just go into the final standings instead of being here at all"): anyone who is out leaves the scores and is listed
      with his place under them. In a bracket, a hitter who is still in but not in this set of games stays here, not greyed. */
@@ -997,7 +996,7 @@ function drawEvent0() {
     const idle = rows.filter(x => !x.head && !x.alive && st.cp && !st.mac && outP[x.u] == null && inBr(st.cp, x.u));
     rows = rows.filter(x => x.head || x.alive).concat(idle.length ? [{ head: 'Still in, not hitting right now' }] : [], idle.map(x => ({ ...x, idle: true }))); }
   let rank = 0;
-  { const sof = isPureCfg(cfg) ? null : sofEv(cur.data, ev), t = r < 0 ? 'Players' : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
+  { const sof = isPureCfg(cfg) ? null : sofEv(cur.data, ev), t = r < 0 ? 'Players' : st.flow ? (flOpen(st).length ? 'Games being played now' : st.cp.m.some(m => m.w == null) ? 'The next games start in a few seconds' : 'The last game') : roundName(plan, r) + ' scores';   /* DW 12-19: SOF next to Hitters */
     const nB = r < 0 || ev.status === 'done' ? Object.keys(players).length : alive.length, h = esc(t) + (nB ? ' (' + nB + ')' : '') + (sof ? ' <span title="Strength of Field: the average rating of the hitters in this event" style="font-size:15px;color:var(--gold);cursor:help">SOF ' + sof + '</span>' : ''); if ($('boardTitle').innerHTML !== h) $('boardTitle').innerHTML = h; }
   const cpMode = st.fmt === 'compass' && !st.mac, wOK = canWatch() && st.status === 'hitting' && ev.status === 'running';   /* hostwatch */
   const pitchesNow = st.tb ? tbN(st) : turnOf(cfg.setup) ? (turnOf(cfg.setup).t ? '⏱' : 'outs') : (cfg.pitches || 10);
@@ -1030,10 +1029,10 @@ function drawEvent0() {
   { let ot = $('ownerTake'); if (!ot) { ot = document.createElement('button'); ot.id = 'ownerTake'; ot.textContent = 'Take over hosting (moderator)'; ot.title = 'For a stuck event whose host left: you become the host and your lobby moves the event on. The Macenko Challenge is skipped; the final\'s winner is the champion.'; ot.style.margin = '12px 0 0 8px';
       ot.onclick = () => { if (confirm('Take over hosting "' + ((cur.ev || {}).name || 'this event') + '"?')) takeHost(true); }; $('ownerDel').after(ot); }
     show('ownerTake', amMod() && !isHost && (ev.status === 'running' || ev.status === 'open')); }   /* DW 2026-12-17: moderators too, waiting events too */
-  const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && alive.every(u => (sc[u] || {}).done || gfIs(st, u)) && !ehOpen(st), between = r >= 0 && ev.status !== 'done' && (allDone || st.status === 'done');
+  const hitting = st.status === 'hitting', allDone = r >= 0 && hitting && !st.flow && alive.every(u => (sc[u] || {}).done || gfIs(st, u)) && !ehOpen(st), between = r >= 0 && !st.flow && ev.status !== 'done' && (allDone || st.status === 'done');
   let topHost = '';
   if (isHost) {
-    ehTick(d, st); gfTick(d, st);
+    if (st.flow) flowTick(); else { ehTick(d, st); gfTick(d, st); }
     const n = Object.keys(players).length;
     const drOn = !!(d.draft && d.draft.order && !d.draft.done);
     const selfPick = cfg.hitPick === 'draft';   /* DW 2026-12-15: the event says how hitters are handed out */
@@ -1048,6 +1047,7 @@ function drawEvent0() {
     $('hStart').disabled = r < 0 ? (pickBusy(st) && !!pickHold || nE < needN || (selfPick && !Object.keys(assign).length)) : false;   /* onepick: a late joiner with no hitter gets one at the start (fillMissing) */   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
     $('hostNote').textContent = r < 0 && nE >= 2 && nE < needN ? 'Waiting for ' + (needN - nE) + ' more hitter' + (needN - nE === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (nE === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick && !Object.keys(assign).length ? 'Start the hitter draft, then start.' : isPureCfg(cfg) ? 'Ready. Everyone hits with their own hitter. Players can still join until you start.' : anyP ? anyCount(d) + ' Anyone who hasn\'t picked when you start gets a random hitter from the list.' : Object.keys(assign).length ? 'Ready. Anyone without a hitter gets a random one when you start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
+      : st.flow ? 'Each game starts by itself as soon as both its hitters are ready' + (FL.CHAMP_LAST && (st.cp.kind === 'drop' || !st.cp.kind || st.cp.kind === 'double') ? '; the championship is played last, by itself' : '') + '. A game that runs out of time counts what both have.'
       : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -1059,7 +1059,7 @@ function drawEvent0() {
     if (!between && autoNext.iv) { clearInterval(autoNext.iv); autoNext = { key: null }; }
     /* DW 2026-12-16 live: a player who never opens his game (or leaves) never posts "done", because the 5-minute clock runs in his own browser.
        The host's lobby ends the round by itself ROUND_MAX after it started (DW 12-16: 5 minutes), counting what everyone has. */
-    roundGuard = hitting && !allDone && st.t ? { key: cur.eid + '/' + r + '/' + st.t, at: st.t + roundMaxOf(st) } : null;   /* DW 2026-12-16: hit-offs 1 minute (+15 s for the game to load) */
+    roundGuard = hitting && !allDone && st.t && !st.flow ? { key: cur.eid + '/' + r + '/' + st.t, at: st.t + roundMaxOf(st) } : null;   /* DW 2026-12-16: hit-offs 1 minute (+15 s for the game to load) */
     /* DW 2026-12-09: a button between rounds to go on: in the results pop-up and at the top of the event */
     { const go = between && !$('hStart').classList.contains('hide') && $('hStart').style.display !== 'none', txt = $('hStart').textContent;
       show('mResGo', go); $('mResGo').textContent = txt + ' ▶';
@@ -1075,6 +1075,7 @@ function drawEvent0() {
      arrive (evSnap), and the pop-up was drawn once, from the round before the final was decided. The final pop-up now waits for the saved result, like the fireworks. */
   const finWait = ev.status === 'done' && st.status !== 'done';
   if (finWait) { /* leave the pop-up that is up, if any, until the result is here */ }
+  else if (st.flow) flowPop(d, st, players, assign, cfg, ev, imIn);
   else if (between || ev.status === 'done') { const pk = cur.eid + '/' + skOf(st) + '/' + (st.macStep || '') + '/' + ev.status; if (resShown !== pk && r >= 0 && !playing) { resShown = pk; if (imIn || ev.status === 'done') popResults(d, st, players, assign, cfg, ev); } }
   else if (resShown && !resShown.endsWith('/done') && $('mRes') && !$('mRes').classList.contains('hide')) show('mRes', false);
   drawLive(ev); drawChampWatch(d, st, players, assign, sc);
@@ -1157,7 +1158,7 @@ async function hbTick() { if (!me || !me.uid) return;
   const st0 = d.state || {}, nowS = Date.now() + srvOff;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
-  const stalled = ev.status === 'running' && typeof st0.t === 'number' && nowS - st0.t > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
+  const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
   if (ev.by === me.uid && amMod() && !ev.hourly && !(d.config || {}).modTook && !stalled && !document.hidden) { await hostBack(eid); return; }   /* hostkeep: my event, and I'm back on its page */
   { const hs = hsState(); if (hs && hs.ok && (nowS < hs.at + 30e3 || schedWait(ev))) { if (nowS >= hs.at && hsFirst(hs)) await hsTake(hs); return; } }   /* hoststart: counting down (or starting) without the host */
   if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;
@@ -1243,17 +1244,17 @@ const turnFor = (n, extra) => Math.max(60e3, Math.ceil((n || 8) * 18750 / 5000) 
 const roundMaxOf = st => window.__lbRoundMax || (turnFor(st && st.tb ? tbN(st) : cfgN((cur && cur.data && cur.data.config) || {})) + LOAD_MS);
 /* DW 12-17: players who are done see how long the round has left on the event page */
 setInterval(() => { try { const el = $('rndLeft'); if (!el) return; const st = cur && cur.data && cur.data.state || {};
-  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running');
+  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running' && (!st.flow || (st.myGame != null && !(st.eh || {})[st.myGame])));   /* flow: the clock of my own game */
   if (!on) { if (!el.classList.contains('hide')) show('rndLeft', false); const t0 = $('rndTop'); if (t0 && !t0.classList.contains('hide')) show('rndTop', false); return; }
   const left = Math.max(0, st.t + roundMaxOf(st) - (Date.now() + srvOff)), m = Math.floor(left / 60000), sx = Math.floor(left % 60000 / 1000);
-  const txt = '⏱ ' + (st.tb ? 'Hit-off' : 'Round') + ' time left: ' + m + ':' + String(sx).padStart(2, '0'); if (el.textContent !== txt) el.textContent = txt; show('rndLeft', false); const tp = $('rndTop'); if (tp) { const t2 = '⏱ ' + m + ':' + String(sx).padStart(2, '0') + (st.tb ? ' hit-off left' : ' left in round'); if (tp.textContent !== t2) tp.textContent = t2; show('rndTop', true); } } catch (e) { } }, 1000); let roundGuard = null, roundGuardDone = '', srvOff = 0;
+  const txt = '⏱ ' + (st.tb ? 'Hit-off' : 'Round') + ' time left: ' + m + ':' + String(sx).padStart(2, '0'); if (el.textContent !== txt) el.textContent = txt; show('rndLeft', false); const tp = $('rndTop'); if (tp) { const t2 = '⏱ ' + m + ':' + String(sx).padStart(2, '0') + (st.tb ? ' hit-off left' : st.flow ? ' left in your game' : ' left in round'); if (tp.textContent !== t2) tp.textContent = t2; show('rndTop', true); } } catch (e) { } }, 1000); let roundGuard = null, roundGuardDone = '', srvOff = 0;
 try { onValue(ref(db, '.info/serverTimeOffset'), x => { srvOff = x.val() || 0; }); } catch (e) { }
 /* DW 2026-12-17 live: the round was ended while he still had his moneyball left. Nobody (host button, round timer) ends a round while a hitter
    is ACTIVELY hitting (DW 20:20Z): still on this event, and he swung in the last 45 s or his turn started under 60 s ago (loading, warm-ups).
    A player who stopped swinging or left does not hold the round up. */
 const ACT = {};
-function actScan() { try { if (!cur || !cur.data) return; const st = cur.data.state || {}; if (st.status !== 'hitting') return; const now = Date.now(), all = cur.data.scores || {};
-  for (const rk of Object.keys(all).filter(k => k === String(skOf(st)) || k.startsWith(st.round + 'e'))   /* String: skOf is a number in a normal round, so no swing there was ever seen and the round clock cut hitters off mid-swing (WW, 12-23) */) for (const [slot, x] of Object.entries(all[rk] || {})) { if (!x) continue; const k = cur.eid + '/' + rk + '/' + slot, a = ACT[k]; if (!a) ACT[k] = { sw: x.sw | 0, first: now, last: now }; else if ((x.sw | 0) !== a.sw) { a.sw = x.sw | 0; a.last = now; } } } catch (e) { } }
+function actScan() { try { if (!cur || !cur.data) return; const st = cur.data.state || {}; if (st.status !== 'hitting') return; const now = Date.now(), all = cur.data.rawScores || cur.data.scores || {}, fk = st.flow ? flKeys(st) : null;
+  for (const rk of Object.keys(all).filter(k => fk ? fk.has(k) : k === String(skOf(st)) || k.startsWith(st.round + 'e'))   /* String: skOf is a number in a normal round, so no swing there was ever seen and the round clock cut hitters off mid-swing (WW, 12-23) */) for (const [slot, x] of Object.entries(all[rk] || {})) { if (!x) continue; const k = cur.eid + '/' + rk + '/' + slot, a = ACT[k]; if (!a) ACT[k] = { sw: x.sw | 0, first: now, last: now }; else if ((x.sw | 0) !== a.sw) { a.sw = x.sw | 0; a.last = now; } } } catch (e) { } }
 setInterval(actScan, 1000);
 /* bonusclock 2026-12-24 (DW: "if you hit the last pitch out it keeps going you have to add plenty of time for them to be able to finish"): WW's round was ended by
    the host's page with 15 homers in 18 swings and still hitting. A hitter on his last pitch or a bonus pitch has BONUS_MS after every swing on his own clock,
@@ -1262,7 +1263,7 @@ const BONUS_MS = 90e3;
 function onBonus(rk, slot, n) { if (!cur || !cur.data || !(((cur.data.config || {}).setup) || {}).extra) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
   return !!(x && !x.done && a && (x.sw | 0) >= n - 1 && Date.now() - a.last < BONUS_MS + 20e3); }
 const rdN = st => st.tb ? tbN(st) : cfgN((cur.data || {}).config);
-function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; actScan();   /* a hidden tab's timers run once a minute: look at the newest swings first */ const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
+function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; if (st.flow) return flStill(st); actScan();   /* a hidden tab's timers run once a minute: look at the newest swings first */ const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
   /* DW 2026-12-18 (Midnight DERB, phone host + phone hitters): End round went through while everyone was still loading or hitting on phones, because
      phones leave the lobby page (no presence) and nobody had a score row yet. Now: anyone who swung in the last 45 s, on any device, is hitting,
      and in the first 2 minutes of a round anyone without a finished row is still loading in. */
@@ -1280,7 +1281,7 @@ window.__lbStill = stillHitting;
    the round is 75 s+ old, and that holds for 30 s -> Brodie reminds him (every 90 s, 3 times a round) and End round now pulses. */
 let nudgeK = '', nudgeSince = 0, nudgeN = 0, nudgeAt = 0;
 setInterval(() => { try { const hb = $('hEnd'); if (SIM || !cur || !cur.data || (cur.ev || {}).host !== me.uid) { if (hb) hb.classList.remove('pulseGo'); return; }
-  const st = cur.data.state || {}, rk = skOf(st), k = cur.eid + '/' + rk + '/' + (st.t || ''); if (st.status !== 'hitting' || st.mac) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
+  const st = cur.data.state || {}, rk = skOf(st), k = cur.eid + '/' + rk + '/' + (st.t || ''); if (st.status !== 'hitting' || st.mac || st.flow) { nudgeSince = 0; if (hb) hb.classList.remove('pulseGo'); return; }
   if (k !== nudgeK) { nudgeK = k; nudgeSince = 0; nudgeN = 0; nudgeAt = 0; }
   const sc = (cur.data.scores || {})[rk] || {}, al = st.alive || [], done = al.filter(x => (sc[x] || {}).done), wait = al.filter(x => !(sc[x] || {}).done), act = stillHitting().map(o => o.slot);
   /* DW 2026-12-18: "It said as host I could move on ... But there was one guy still hitting" (Dingerkid123 at 10/12): anyone who has started the
@@ -1439,7 +1440,7 @@ function ehLines(d, st) { if (st.tb || !st.eh || !st.cp) return ''; const nm = u
    can see it, put in the chat what is going on, and have the announcer say there is one hitoff or two hitoffs." */
 function hoList(d, st) { const out = []; if (!st || st.status !== 'hitting' || !st.cp || st.mac) return out; const cp = st.cp;
   if (st.tb) { const sk = (d.scores || {})[skOf(st)] || {}; for (const id of st.tb.mids || []) { const m = cp.m[id]; if (m) out.push({ id: 'tb' + st.round + '_' + st.tb.level + '_' + id, m, x: sk[m.A] || {}, y: sk[m.B] || {}, lv: st.tb.level, big: st.tb.big }); } }
-  else for (const [id, e] of Object.entries(st.eh || {})) { if (!e || e.w != null) continue; const m = cp.m[id]; if (!m) continue; const sk = (d.scores || {})[st.round + 'e' + id + '_' + e.lv] || {}; out.push({ id: 'eh' + st.round + '_' + e.lv + '_' + id, m, x: sk[m.A] || {}, y: sk[m.B] || {}, lv: e.lv, big: e.big }); }
+  else for (const [id, e] of Object.entries(st.eh || {})) { if (!e || e.w != null) continue; const m = cp.m[id]; if (!m || (st.flow && m.w != null)) continue; const sk = (d.scores || {})[st.round + 'e' + id + '_' + e.lv] || {}; out.push({ id: 'eh' + (m.wv0 ?? st.round) + '_' + e.lv + '_' + id, m, x: sk[m.A] || {}, y: sk[m.B] || {}, lv: e.lv, big: e.big }); }
   return out; }
 let hoSaid = '', hoSayAt = 0;
 function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d.players || {}, A = d.assign || {};
@@ -1451,7 +1452,7 @@ function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d
       const N = o.big ? BIG_SW : tbSw(o.lv), sw = q => (q.done ? 'done, ' + (q.sw | 0) + ' of ' + N + ' pitches' : (q.sw | 0) + ' of ' + N + ' pitches'), pt = q => PTS(q) + ' point' + (PTS(q) === 1 ? '' : 's');   /* DW 12-19: "the 0 should be 0 points and the 2/3 should be pitches" */
       return '<div style="margin-top:4px">Game ' + o.m.g + (o.lv > 1 ? ' (hit-off #' + o.lv + ')' : '') + ': ' + nm(o.m.A) + ' <span class="muted">(' + hit(o.m.A) + ')</span> <b style="color:#f5c84b">' + pt(o.x) + '</b> <span class="muted" style="font-size:12px">(' + sw(o.x) + ')</span>'
         + ' &nbsp;vs&nbsp; ' + nm(o.m.B) + ' <span class="muted">(' + hit(o.m.B) + ')</span> <b style="color:#f5c84b">' + pt(o.y) + '</b> <span class="muted" style="font-size:12px">(' + sw(o.y) + ')</span></div>'; }).join('')
-    + '<div class="muted" style="font-size:12px;margin-top:4px;font-weight:400">' + (L[0].big ? BIG_SW + ' pitches each with a moneyball' : ((st.cp || {}).kind === 'rr' ? 'Round robin hit-off: ' : 'A tied game is settled by a hit-off: ') + swTxt(L[0].lv) + ' each') + (tbLast(st.cp, L[0].lv, L[0].big) ? '; still tied = the farthest hit wins, homer or not.' : '.') + ' The rest of the event waits for it.</div>';
+    + '<div class="muted" style="font-size:12px;margin-top:4px;font-weight:400">' + (L[0].big ? BIG_SW + ' pitches each with a moneyball' : ((st.cp || {}).kind === 'rr' ? 'Round robin hit-off: ' : 'A tied game is settled by a hit-off: ') + swTxt(L[0].lv) + ' each') + (tbLast(st.cp, L[0].lv, L[0].big) ? '; still tied = the farthest hit wins, homer or not.' : '.') + (st.flow ? ' The other games go on.' : ' The rest of the event waits for it.') + '</div>';
   if (el.innerHTML !== h) el.innerHTML = h; el.style.display = L.length ? '' : 'none';
   const key = L.map(o => o.id).sort().join(',');
   if (!L.length) { hoSaid = ''; return; }
@@ -1467,8 +1468,9 @@ function hoTop(d, st, ev) { hoResults(d, st, ev); const L = hoList(d, st), P = d
 /* honames 2026-12-23 (DW: "the hitoffs don't say the usernames or hitters names"): username (hitter) in every hit-off line, and the host's page writes who won each one. */
 const hoWho = (d, u) => (((d.players || {})[own(u)] || {}).name || '?') + ((d.assign || {})[u] ? ' (' + hn(d.assign[u]) + ')' : '');
 const hoLvOf = k => { const m = /(?:t|e\d+_)(\d+)$/.exec(String(k)); return m ? +m[1] : 0; };   /* hit-off number from a score key: 0t2, 1e38_2 */
-function hoChat(d, t) { t = t.slice(0, 200); if (Object.values(d.chat || {}).some(m => m && m.t === t)) return;   /* another host already wrote it */
-  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t, at: serverTimestamp() }).catch(() => { }); }
+function hoChat(d, t) { t = t.slice(0, 200); const eid = cur.eid;   /* another page of the host may write it too: a short random wait, then whoever is first */
+  setTimeout(() => { if (Object.values((cur && cur.eid === eid && cur.data ? cur.data : d).chat || {}).some(m => m && m.t === t)) return;
+    push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t, at: serverTimestamp() }).catch(() => { }); }, Math.random() * 1500); }
 function hoDone(d, st) { const out = []; if (!st || !st.cp) return out;   /* decided hit-offs: {m, w, a, b, ff} (a = the winner's points) */
   for (const m of Object.values(st.cp.m || {})) { if (!m) continue; const e = !st.tb && (st.eh || {})[m.id], x = m.w != null && m.tb === 'hitoff' ? m : e && e.w != null ? e : null, l = x && (x.tbs || [])[x.tbs.length - 1];
     if (l) out.push({ m, w: x.w, a: l[x.w], b: l[1 - x.w], ff: x.ff, far: x.far || null }); }
@@ -1476,6 +1478,70 @@ function hoDone(d, st) { const out = []; if (!st || !st.cp) return out;   /* dec
 function hoResults(d, st, ev) { if (ev.host !== me.uid || ev.status !== 'running') return; const sk = 'sbHoRes_' + cur.eid; let done = []; try { done = JSON.parse(LS(sk) || '[]'); } catch (x) { }
   for (const o of hoDone(d, st)) { if (done.includes(o.m.id)) continue; done.push(o.m.id); LS(sk, JSON.stringify(done.slice(-300)));
     hoChat(d, '⚔ Game ' + o.m.g + ' hit-off: ' + hoWho(d, o.w ? o.m.B : o.m.A) + ' beat ' + hoWho(d, o.w ? o.m.A : o.m.B) + ', ' + o.a + '-' + o.b + (o.ff ? ' (forfeit)' : o.far ? ' (farthest hit' + farTx(o.far, o.w) + ')' : o.a === o.b ? ' (longest home run)' : '') + '.'); } }
+/* ---------- flow brackets (flow.js): the lobby's side ---------- */
+/* a bracket plays this way when every page in it knows how (players/<uid>/fl, written when he joins); otherwise it is played in sets as before. Not with the Macenko Challenge or 2+ hitters a player */
+const flowOk = (d, cfg) => { const P = Object.values(d.realPlayers || d.players || {}); return isBr(cfg.fmt) && !cfg.mac && !Q.get('noflow') && P.length > 1 && P.every(p => p && p.fl) && !Object.keys(d.assign || {}).some(e => e.includes('~')); };
+/* the clocks and forfeit rules below read cur.data: here they see what is really saved, not this player's picture of it */
+const rawDo = fn => { const k = cur.data; if (!k.rawState) return fn(); cur.data = { ...k, state: k.rawState, scores: k.rawScores }; try { return fn(); } finally { cur.data = k; } };
+const flOpen = st => st.cp.m.filter(m => m.op), flNew = m => !!m.en && Date.now() + srvOff - m.en < 60e3;
+const flTxt = st => { const G = st.cp.m.filter(m => m.g && !m.bye), n = G.filter(m => m.w != null).length, o = flOpen(st).length; return n + ' of ' + G.length + ' games done' + (o ? ' · ' + o + ' being played now' : ''); };
+const flKeys = st => new Set(flOpen(st).flatMap(m => { const e = (cur.data.rawState.eh || {})[m.id], w = String(m.wv0); return e ? [w, w + 'e' + m.id + '_' + e.lv] : [w]; }));
+const flGone = (st, u) => { const m = flOpen(st).find(m => m.A === u || m.B === u); return m ? rawDo(() => goneFor(FL.gameView(cur.data.state, { ...m, wv: m.wv0 }), u)) : 0; };
+/* who is hitting right now in game m (same tests as stillHitting) */
+function flHit(v, m) { const rk = String(v.round), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), age = typeof v.t === 'number' ? now + srvOff - v.t : 0, out = [];
+  for (const slot of v.alive) { const x = sc[slot]; if ((x && x.done) || gfIs(v, slot)) continue; const a = ACT[cur.eid + '/' + rk + '/' + slot], pr = (lobbyPeople || {})[own(slot)], here = pr && pr.ev === cur.eid;
+    if ((x && a && now - a.last < 60e3) || onBonus(rk, slot, rdN(v)) || age < 120e3 || (here && a && now - a.first < 60e3)) out.push({ slot, id: m.id, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: x ? x.sw | 0 : 0 }); }
+  return out; }
+function flStill() { actScan(); return rawDo(() => { const st = cur.data.state, cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp);
+  return FL.openGames(st, cp).flatMap(m => { const e = (st.eh || {})[m.id]; if (!e) return flHit(FL.gameView(st, m), m); const sk = (cur.data.scores || {})[FL.ehKey(m, e)] || {};
+    return [m.A, m.B].filter(u => !(sk[u] || {}).done).map(slot => ({ slot, id: m.id, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: (sk[slot] || {}).sw | 0 })); }); }); }
+/* the referee (FL.flowHost): on the host's page, once a second and whenever something changes */
+const FLH = { eid: '', run: null, doneAt: 0, runAt: 0 };
+const flowRules = () => ({ now: Date.now() + srvOff, TS: serverTimestamp(), auto: AUTO_MS, max: (v, e) => roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : v), bonus: onBonus, win: goneWin, out: (v, u) => goneOut(v, u, window.__lbGoneMs || 30e3),
+  hitting: (v, m) => { const L = flHit(v, m); return L.length > 0 && (Date.now() + srvOff < v.t + roundMaxOf(v) + 10 * 60e3 || L.some(h => onBonus(String(v.round), h.slot, rdN(v)))); } });
+function flowTick() { if (!cur || !cur.data || !me || (cur.ev || {}).host !== me.uid) return; const st = cur.data.state || {}, eid = cur.eid;
+  if (cur.ev.status === 'open' && st.flow && Date.now() - FLH.runAt > 5000) { FLH.runAt = Date.now(); update(ref(db, 'events/' + eid), { status: 'running' }).catch(() => { }); }   /* started, but that save was lost */
+  if (cur.ev.status !== 'running') return;
+  if (st.fl && st.status === 'done' && Date.now() - FLH.doneAt > 5000) { FLH.doneAt = Date.now(); update(ref(db, 'events/' + eid), { status: 'done' }).catch(() => { }); return; }   /* the last save only half got through */
+  if (!st.flow) return; actScan();
+  if (FLH.eid !== eid) { FLH.eid = eid; const raw = () => cur && cur.eid === eid && cur.data && cur.data.rawState ? { state: cur.data.rawState, scores: cur.data.rawScores } : null;
+    FLH.run = FL.flowHost({ M: { ref, update, runTransaction }, db, eid, raw, step: d => rawDo(() => FL.flowStep(d, flowRules())), champ: u => champName(cur.data, u),
+      /* this computer's clock can be wrong or jump: a game runs out of time only when the database's own clock (the heartbeat) agrees (roundover) */
+      sure: async r => { const hb = +(await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0, d = raw(); return !!d && r.over.every(id => hb >= ((d.state.gs || {})[id] || {}).t + roundMaxOf({}) - 20e3); },
+      after: r => { if (r.forfeits.length) flowGone(eid, r.forfeits); } }); }
+  FLH.run(); }
+setInterval(() => { try { flowTick(); } catch (e) { console.warn('flow', e); } }, 1000);
+async function flowGone(eid, us) { const d = cur.data, P = d.players || {}, out = [];
+  for (const u of us) { const k = (d.kicked || {})[own(u)], n = (P[own(u)] || {}).name || (k && k.n) || await get(ref(db, 'users/' + own(u) + '/name')).then(x => x.val(), () => null) || 'A player', m = flOpen(d.state).find(m => m.A === u || m.B === u);
+    out.push('📣 ' + n + (k ? ' was removed from the event and forfeits' : ' left, did not come back in time and forfeits') + (m && champG(d.state.cp, m) ? ' (still the champion if ahead when the game ends).' : m ? ' Game ' + m.g + '.' : ' this game.')); }
+  for (const t of out) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { }); }
+/* a moderator's End round now: only the games nobody is hitting in */
+async function flowEnd(byHand) { const st = cur.data.state, sh = flStill(), G = flOpen(st).filter(m => !(cur.data.rawState.eh || {})[m.id] && !((cur.data.rawState.gs || {})[m.id] || {}).ov && !sh.some(h => h.id === m.id)), up = {};
+  if (!G.length) { if (byHand) alert('There is no game to end: ' + (sh.length ? sh.map(h => h.n + ' (' + h.sw + ' swings so far)').join(', ') + (sh.length === 1 ? ' is' : ' are') + ' still hitting. Each game ends by itself when both hitters finish.' : 'the next games start by themselves in a few seconds.')); return; }
+  for (const m of G) up['gs/' + m.id + '/ov'] = serverTimestamp();
+  try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up); push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: ('🛑 ' + me.name + ' ended ' + G.map(m => 'Game ' + m.g).join(', ') + ' by hand.').slice(0, 200), at: serverTimestamp() }).catch(() => { }); }
+  catch (e) { alert('Could not end the game: ' + (e && e.message || e)); } }
+/* what comes next for hitter u, in words ('' = nothing) */
+function flNext(d, st, u) { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); const L = CP.cpLeft(cp, u), nm = o => ((d.players || {})[own(o)] || {}).name || 'your next opponent'; if (!L) return cp.m.some(x => x.w == null) ? 'The other games go on.' : 'That was the last game: the champion is crowned next.'; const m = L.m;
+  if (cp.kind === 'rr') return 'Your next game starts as soon as somebody you have not met yet is free.';
+  const o = m.A === u ? m.B : m.A; let src = m.A === u ? m.b : m.a, f = src && src.m != null ? cp.m[src.m] : null;
+  while (f && !f.g && f.w == null) { src = CP.cpVal(cp, f.a) == null ? f.a : f.b; f = src.m != null ? cp.m[src.m] : null; }   /* a bye in between: the real game behind it */
+  const hold = FL.CHAMP_LAST && FL.isTitle(cp, m) && cp.m.some(x => !FL.isTitle(cp, x) && x.w == null && x.A !== CP.BYE && x.B !== CP.BYE), T = 'Next: ' + (m.g ? 'Game ' + m.g + ' (' + CP.cpGameName(cp, m) + ')' : CP.cpGameName(cp, m));
+  if (hold) return T + (o ? ' against ' + nm(o) : f && f.g ? ', against the ' + (src.t === 'W' ? 'winner' : 'loser') + ' of Game ' + f.g : '') + '. It starts when all the other games are done.';
+  if (!o) return T + (f && f.g ? ', against the ' + (src.t === 'W' ? 'winner' : 'loser') + ' of Game ' + f.g + '. It starts as soon as that game is over.' : '. It starts as soon as your opponent is known.');
+  return T + ' against ' + nm(o) + (cp.m.some(x => x.op && (x.A === o || x.B === o)) ? '. It starts as soon as both of you are ready.' : '. It starts in a few seconds.'); }
+/* my line on the event page while I have no game going */
+function flMine(d, st, ME, hoMine, hoR) { const cp = st.cp, m = st.myLast != null ? cp.m[st.myLast] : null; let h = '';
+  if (m && hoMine && hoR.m.id === m.id) h = hoMine;
+  else if (m) { const k = m.A === ME ? 0 : 1, won = m.w === k && m.ff !== 3, opp = k ? m.A : m.B; h = '<div style="margin-top:6px;color:' + (won ? 'var(--green)' : '#ff6b6b') + '"><b>You ' + (won ? 'beat ' : 'lost to ') + esc(((d.players || {})[own(opp)] || {}).name || '?') + ', ' + ((m.sc || [])[k] | 0) + '-' + ((m.sc || [])[1 - k] | 0) + ', in Game ' + m.g + (m.ff ? ' (forfeit)' : '') + '.</b></div>'; }
+  const o = cp.kind && cp.kind !== 'rr' ? outIn(cp, ME) : null; if (o) return h + '<div style="margin-top:6px"><b>You are out.</b> Stay and watch, or chat.' + BACKLB + '</div>';
+  if (!CP.cpLeft(cp, ME)) return h + '<div class="muted" style="margin-top:6px">You have played all your games. Stay and watch.' + BACKLB + '</div>';
+  return h + '<div style="margin-top:6px">' + esc(flNext(d, st, ME)) + '</div>'; }
+/* my game is over: its result pops up for a moment (once), and goes away when my next game starts or after 15 seconds */
+function flowPop(d, st, players, assign, cfg, ev, imIn) { const up = resShown && resShown.startsWith(cur.eid + '/g') && $('mRes') && !$('mRes').classList.contains('hide');
+  if (st.myGame != null) { if (up) show('mRes', false); return; } const m = st.myLast != null ? st.cp.m[st.myLast] : null; if (!m || playing || !flNew(m)) return;
+  const pk = cur.eid + '/g' + m.id; if (resShown === pk) return; resShown = pk; popResults(d, st, players, assign, cfg, ev); setTimeout(() => { if (resShown === pk && !$('mRes').classList.contains('hide')) show('mRes', false); }, 15e3); }
+
 /* roundover 2026-12-25 (9 PM Official: round 2 was moved on after 2 minutes with nearly everyone mid-turn, and nobody had pressed anything): the next step never checked that
    the round was over. It ran on whatever this page held, so a "next step" left over from the round before (a second page of the host's, a page asleep in the background) cut off
    the round being played. Now it asks the database first: the same round as this page shows, and ended or everyone finished. state/mv keeps what moved each round on (btn, auto), state/mvNo what was refused. */
@@ -1490,7 +1556,7 @@ async function roundOver(why) { const eid = cur.eid, E = 'eventData/' + eid, st 
   if (same && (f.status === 'done' || (f.status === 'hitting' && !left && !ehOpen(f)))) return true;
   console.warn('next round refused', why, 'left', left, 'same', same); update(ref(db, E + '/state'), { mvNo: { k: why || '', p: PAGE_ID, r: f.round ?? -1, left, same, at: serverTimestamp() } }).catch(() => { }); return false; }
 async function hostAdvance(why) {
-  if (advancing) return; advancing = true;
+  if (advancing || (cur && (cur.data.state || {}).flow)) return;   /* flow: flowTick starts every game */ advancing = true;
   { let ok = false; try { ok = await roundOver(why || 'btn'); } catch (e) { console.warn('round check', e); } if (!ok) { advancing = false; autoNext = { key: null }; setTimeout(() => { if (cur) evDraw(); }, 3000); return; } }
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && !isAny(cf0) && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
   mvWhy = why || 'btn'; try { if (!(await pickWait())) await hostAdvance1(); } finally { advancing = false; }
@@ -1510,7 +1576,7 @@ const curSu = () => (((cur || {}).data || {}).config || {}).setup || {};
 const ctS = (q, su) => { const n = bonOf(q, su); return n > 0 ? '<b class="ctS" title="' + n + ' Champ Stadium bonus point' + (n === 1 ? '' : 's') + '">' + (n > 5 ? '*&nbsp;(' + n + ')' : '*'.repeat(n)) + '</b>' : ''; };
 const ctKey = any => any ? '<b class="ctS">*</b> = Champ Stadium bonus point' : '';
 /* one bracket game: hitter u's stars in it (its round's scores; hit-offs keep their own) */
-const ctG = (cp, m, u) => { try { const w = (cp.waves || []).findIndex(a => (a || []).includes(m.id)); return w < 0 ? '' : ctS(((((cur.data || {}).scores || {})[w]) || {})[u]); } catch (e) { return ''; } };
+const ctG = (cp, m, u) => { try { const R = (cur.data || {}).rawScores, w = R ? m.wv0 ?? m.wv ?? -1 : (cp.waves || []).findIndex(a => (a || []).includes(m.id)); return w < 0 ? '' : ctS((((R || (cur.data || {}).scores || {})[w]) || {})[u]); } catch (e) { return ''; } };
 const PTS = q => q ? (isFtEv() ? ftOf(q) : (q.pts ?? q.hr ?? 0)) : 0;   /* distchal: in a Total Distance event the score is the total feet */
 const SCV = q => isFtEv() ? ftTxt(ftOf(q)) : ((q || {}).pts ?? (q || {}).hr ?? 0);   /* the score as shown */
 function champName(d, u) { return u === MACU ? MAC : ((d.players || {})[u] || {}).name + ' (' + hn((d.assign || {})[u]) + ')'; }
@@ -1593,6 +1659,8 @@ async function hostAdvance1() {
     if (isBr(cfg.fmt)) {
       let cp = preCpOk(d) ? st.preCp : makeCp(us, cfg.fmt);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
+      /* both saves go out at once: a host on a phone leaves this page for his turn right after the first one, and the second was sometimes lost (the event stayed "open") */
+      if (flowOk(d, cfg)) { await Promise.all([update(ref(db, E), { state: clean(FL.flowStart(cp, { nsw: nsOn() ? 1 : 0, er }, serverTimestamp())) }), update(ref(db, 'events/' + eid0), { status: 'running' })]); return; }
       await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, er, t: serverTimestamp() }) });
     } else {
       const plan = planFor(cfg, us.length);
@@ -1697,6 +1765,7 @@ async function startMac(d, cfg, r, u, extra) {
 const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v && v['.sv']) ? v : v === undefined ? null : v));
 $('hEnd').onclick = () => endRound(true);
 async function endRound(byHand) {
+  if (cur && (cur.data.state || {}).flow) return flowEnd(byHand);
   if (byHand && !amMod()) { toast('Only moderators can end a round. It moves on by itself when everyone is done.'); return; }
   if (byHand) { const sh = stillHitting(); if (sh.length) { alert('You can\'t end the round yet: ' + sh.map(h => h.n + ' (' + h.sw + ' swings so far)').join(', ') + (sh.length === 1 ? ' is' : ' are') + ' still hitting. It moves on by itself when they finish.'); return; } }
   const st = cur.data.state || {}, sc = (cur.data.scores || {})[skOf(st)] || {}, u = {};
@@ -1780,7 +1849,8 @@ async function myIn(eid, e) { const x = MYIN[eid]; if (x && (x.v || x.st === 'do
 async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || !me.uid || cur || playing || hrPrac || window.__phOn) { upLobShow(null); return; }
   const runs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.status === 'running').slice(-40); let hit = null;
   for (const [eid, e] of runs) { if (!(await myIn(eid, e))) continue; const x = MYIN[eid], g = k => get(ref(db, 'eventData/' + eid + '/state/' + k)).then(s => s.val());
-    if (await g('status') !== 'hitting') continue; const tk = await g('t'); if (x && x.free === tk && Date.now() - x.freeAt < 40e3) continue;   /* nothing for me to hit in this round, and it hasn't moved */
+    const stt = await g('status'); if (stt === 'flow') { const w = await g('now/' + me.uid); if (!w || !w.k) continue; const q = (await get(ref(db, 'eventData/' + eid + '/scores/' + w.k + '/' + me.uid))).val() || {}; if (q.done) continue; hit = { eid, name: e.name || 'your event', k: eid + '/' + w.k + '/' + (w.t || '') }; swffNote(hit.k, q.sw | 0); break; }   /* flow: only my own small record is read */
+    if (stt !== 'hitting') continue; const tk = await g('t'); if (x && x.free === tk && Date.now() - x.freeAt < 40e3) continue;   /* nothing for me to hit in this round, and it hasn't moved */
     const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}; if (st.status !== 'hitting' || st.mac) continue;
     const asg = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}, sc = (await get(ref(db, 'eventData/' + eid + '/scores/' + skOf(st)))).val() || {};
     const mine = Object.keys(asg).filter(k => own(k) === me.uid && (st.alive || []).includes(k) && !(sc[k] || {}).done && !gfIs(st, k));
@@ -1882,7 +1952,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name , intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = '../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
@@ -2068,6 +2138,7 @@ function preNext() {   /* which of my hitters most likely hits next, and in whic
   const d = cur && cur.data, st = (d && d.state) || {}, cfg = (d && d.config) || {}; if (!d || st.mac || st.tb || (cur.ev || {}).status === 'done') return null;
   const mine = myEntries(d).filter(e => (d.assign || {})[e]), sc = (d.scores || {})[skOf(st)] || {}, r = st.round | 0;
   let e = mine.find(x => (st.alive || []).includes(x) && !(sc[x] || {}).done), round = r;
+  if (!e && st.flow) { const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); for (const x of mine) { const L = CP.cpLeft(cp, x); if (L) { e = x; round = L.m.wv != null ? L.m.wv : r + 1; break; } } if (!e) return null; }   /* flow: my next game, whichever set it is from */
   if (!e) { round = r + 1; const fin = st.cp ? CP.cpFinal(st.cp) : {}; e = mine.find(x => st.cp ? !fin[x] : (st.alive || []).includes(x)); }
   if (!e) return null; const pitches = cfg.pitches || 10; return { e, hitter: d.assign[e], pitches, round, sig: preSig(d.assign[e], pitches, round) }; }
 function preload() {
@@ -2119,7 +2190,7 @@ function sideNow() { if (!playing || playing.practice) return; try { drawSide();
 const sideSet = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 /* sideaway 2026-12-24 (DW: "right side of batter/pitcher screen isn't updating much in his tournaments"): in Cody P33's derby 4 of the 14 hitters in one round had
    left the event. Their rows sat at 0 with nothing saying why, so the list looked stuck. Now the row says so: forfeit, or away (not in the event and no pitch for 45 s). */
-const outTx = (st, u, x, S, sc) => x.done || S !== sc ? '' : gfIs(st, u) ? 'forfeit' : goneFor(st, u) >= 45e3 ? 'away' : '';
+const outTx = (st, u, x, S, sc) => x.done || S !== sc ? '' : gfIs(st, u) ? 'forfeit' : (st.flow ? flGone(st, u) : goneFor(st, u)) >= 45e3 ? 'away' : '';
 const outHt = t => '<b style="color:#ff9d8a" title="' + (t === 'forfeit' ? 'Left the event and did not come back in time: this game is a forfeit' : 'Not in the event right now. A minute away is a forfeit') + '">' + t + '</b>';
 function drawSide() {
   if (!cur || !playing) return;
@@ -2519,6 +2590,7 @@ function finalPlaces(d, st) {
 const inBr = (cp, u) => Object.values(cp.seeds || {}).includes(u);
 function outPlaces(d, st) { const out = {}; try {
   if (!st.cp || st.mac) { const fin = finalPlaces(d, st), al = st.mac ? [] : st.alive || []; for (const u in fin) if (u !== CP.BYE && !al.includes(u)) out[u] = fin[u]; return out; }
+  if (st.flow) return FL.flowPlaces(st.cp);   /* flow: later games may be over before earlier ones, so a place comes from the bracket itself, not from who is out so far */
   const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp); const named = CP.cpFinal(cp), last = {}, us = Object.values(cp.seeds || {}).filter(u => u && u !== CP.BYE);
   cp.m.forEach((m, i) => { if (m.bye || m.w == null) return; for (const u of [m.A, m.B]) if (u) last[u] = Math.max(last[u] ?? -1, m.wv != null ? m.wv : i); });
   const now = new Set(); for (const id of (st.tb ? st.tb.mids : (cp.waves || [])[st.round]) || []) { const m = cp.m[id]; if (m && !m.bye) { now.add(m.A); now.add(m.B); } }   /* this set's games are still on the board */
@@ -2856,7 +2928,7 @@ function bracketView(cp, players, assign, curWave, hitting) {
 }
 /* DW 2026-12-17: "in the final standings list everyone and what position they finished" (places from finalPlaces: everyone, shared places for the same round out) */
 function standHtml(d, st, players, assign, noHead, only) { try { const fin = only || finalPlaces(d, st), tot = {}, L = eloLive(d, st);
-      for (const [k, R] of Object.entries(d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0, mb: 0, ct: 0 }; t.ct += x.ct | 0; t.pts += PTS(x); t.hr += x.hr | 0; t.mb += x.mb | 0; t.long = Math.max(t.long, x.long | 0); } }
+      for (const [k, R] of Object.entries(d.rawScores || d.scores || {})) { if (!/^\d+$/.test(k)) continue; for (const [u, x] of Object.entries(R || {})) { const t = tot[u] = tot[u] || { pts: 0, hr: 0, long: 0, mb: 0, ct: 0 }; t.ct += x.ct | 0; t.pts += PTS(x); t.hr += x.hr | 0; t.mb += x.mb | 0; t.long = Math.max(t.long, x.long | 0); } }
       const us = Object.keys(fin).filter(u => u !== CP.BYE && u !== MACU && fin[u]).sort((a, b) => fin[a] - fin[b] || (tot[b] || {}).pts - (tot[a] || {}).pts);
       const cnt = {}; us.forEach(u => cnt[fin[u]] = (cnt[fin[u]] || 0) + 1);
       if (!us.length) return ''; const anyMb = us.some(u => (tot[u] || {}).mb);
@@ -2870,10 +2942,11 @@ function compassHtml(d, st, players, assign, cfg) {
     return '<div class="muted" style="font-size:14px">' + (CP.KINDS[k] || 'Bracket') + ' if it started now: ' + n + ' hitters, ' + cp.waves.length + ' rounds, ' + games + ' head-to-head games' + (k === 'double' ? ' (one more if the championship needs a deciding game)' : '') + '.' + (k === 'compass' ? ' Every hitter plays until his place is decided.' : '') + (cfg.mac ? ' Then the champion hits off against Mike Macenko.' : '') + '</div>'; }
   const cp = st.cp, plan = st.plan || [];   /* the final standings are above, in #finStand */
   const steps = (cfg.mac ? plan.concat([2]) : plan).map((k, i) => '<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:6px;' + (i === r && st.status !== 'done' ? 'background:#c8102e;color:#fff' : i < r || st.status === 'done' && i === r ? 'background:#1f3d8a' : 'border:1px solid #2f4a85') + '">' + roundName(plan, i) + '</span>').join('→ ');
-  let html = '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
+  let html = st.flow ? '<div style="font-size:15px;margin-bottom:10px;color:var(--gold);font-weight:700">' + esc(flTxt(st)) + '</div>' : '<div style="font-size:14px;margin-bottom:10px">' + steps + '</div>';
   const lastDone = st.mac ? (cp.waves || []).length - 1 : (st.status === 'done' ? r : r - 1);
   html += bracketView(cp, players, assign, st.mac ? -1 : r, st.status === 'hitting');   /* DW 2026-12-17: live scores, then the bracket, then the earlier rounds */
   let past = '';
+  if (st.flow) { const ms = cp.m.filter(m => m.w != null && !m.bye && m.g).sort((x, y) => (y.en || 0) - (x.en || 0) || y.g - x.g); return html + (ms.length ? '<h3 class="cond" style="font-size:19px;margin:18px 0 4px">Finished games, newest first</h3><div class="res">' + ms.map(m => gameLine(cp, m, players, assign)).join('') + '</div>' : ''); }
   for (let i = lastDone; i >= 0; i--) {
     const ms = ((cp.waves || [])[i] || []).map(id => cp.m[id]).filter(m => m && m.w != null && m.g);
     if (ms.length) past += '<h4 class="cond" style="font-size:17px;margin:8px 0 4px">' + roundName(plan, i) + ' results</h4><div class="res">' + ms.map(m => gameLine(cp, m, players, assign)).join('') + '</div>';
@@ -2889,14 +2962,15 @@ function compassMine(d, st, sc, ME = me.uid) {
   if (st.tb && st.tb.mids && !st.mac) { const t = st.tb.mids.map(id => cp.m[id]).find(x => x.A === ME || x.B === ME);
     if (t) { const opp = t.A === ME ? t.B : t.A; return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + t.g + '! Hit-off' + (st.tb.level > 1 ? ' #' + st.tb.level : '') + ' against ' + esc(hoWho(d, opp)) + ': ' + tbTxt(st) + ' each' + (tbLast(st.cp, st.tb.level, st.tb.big) ? '; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : '') + '.</b>' + ((sc[ME] || {}).done ? ' You are done; waiting.' : '') + '</div>'; }
     if (!fin) return '<div class="muted" style="margin-top:6px">Waiting for a hit-off to break a tie.</div>'; }
-  const hoR = hoDone(d, st).filter(o => o.m.A === ME || o.m.B === ME).pop(), hoMine = !hoR ? '' : (() => { const won = (o => (o.w ? o.m.B : o.m.A) === ME)(hoR), opp = hoR.m.A === ME ? hoR.m.B : hoR.m.A;   /* honames: DW lost his hit-off 3-1 and nothing told him, so he waited for a second one */
+  const hoR = hoDone(d, st).filter(o => o.m.A === ME || o.m.B === ME).sort((x, y) => (x.m.en || 0) - (y.m.en || 0)).pop(), hoMine = !hoR ? '' : (() => { const won = (o => (o.w ? o.m.B : o.m.A) === ME)(hoR), opp = hoR.m.A === ME ? hoR.m.B : hoR.m.A;   /* honames: DW lost his hit-off 3-1 and nothing told him, so he waited for a second one */
     return '<div style="margin-top:6px;color:' + (won ? 'var(--green)' : '#ff6b6b') + '"><b>You ' + (won ? 'won' : 'lost') + ' the Game ' + hoR.m.g + ' hit-off, ' + (won ? hoR.a + '-' + hoR.b : hoR.b + '-' + hoR.a) + ', against ' + esc(hoWho(d, opp)) + (hoR.ff ? ' (forfeit)' : hoR.far ? ' (farthest hit' + farTx(hoR.far, hoR.w) + ')' : hoR.a === hoR.b ? ' (longest home run)' : '') + '.</b></div>'; })();
   if (fin) return hoMine + '<div style="margin-top:6px"><b>You finished ' + CP.ordinal(fin) + '.</b>' + (st.mac && st.champU === ME && (d.state || {}).status !== 'done' && !((d.state || {}).macLine) ? ' Now the Macenko Challenge.' : ' Stay and watch, or chat.') + BACKLB + '</div>';
   if (st.mac) return '';
+  if (st.flow && st.myGame == null) return flMine(d, st, ME, hoMine, hoR);
   if (m) { const opp = m.A === ME ? m.B : m.A, P = (d.players || {})[opp] || {}, e = !st.tb && (st.eh || {})[m.id];
     if (hoMine && hoR.m.id === m.id) return hoMine;
     if (e && e.w == null) return '<div style="margin-top:6px;color:#ff6b6b"><b>Tied in Game ' + m.g + '! Hit-off' + (e.lv > 1 ? ' #' + e.lv : '') + ' against ' + esc(hoWho(d, opp)) + ': ' + (e.big ? BIG_SW + ' pitches with a moneyball' : swTxt(e.lv)) + ' each.</b>' + ((((d.scores || {})[st.round + 'e' + m.id + '_' + e.lv] || {})[ME] || {}).done ? ' You are done; waiting for the other hitter.' : '') + '</div>';
-    return '<div style="margin-top:6px">' + roundName(st.plan || [], r) + ', Game ' + m.g + ' (' + esc(CP.cpGameName(cp, m)) + '): you against <b>' + cuN(own(opp), P.name || '?') + '</b> (' + pl((d.assign || {})[opp]) + ').' + ((sc[ME] || {}).done && st.status === 'hitting' ? ' You are done; waiting for the other hitters.' : '') + '</div>'; }
+    return '<div style="margin-top:6px">' + (st.flow ? '' : roundName(st.plan || [], r) + ', ') + 'Game ' + m.g + ' (' + esc(CP.cpGameName(cp, m)) + '): you against <b>' + cuN(own(opp), P.name || '?') + '</b> (' + pl((d.assign || {})[opp]) + ').' + ((sc[ME] || {}).done && st.status === 'hitting' ? (st.flow ? ' You are done; waiting for ' + esc(P.name || 'the other hitter') + ' to finish.' : ' You are done; waiting for the other hitters.') : '') + '</div>'; }
   if (cp.kind && cp.kind !== 'rr') { const o = outIn(cp, ME); if (o) return '<div style="margin-top:6px"><b>You are out</b> (lost Game ' + o.g + '). Stay and watch, or chat.' + BACKLB + '</div>'; }
   if (cp.kind === 'rr' && !cp.m.some(x => x.w == null && (x.A === ME || x.B === ME))) return '<div class="muted" style="margin-top:6px">You have played all your games. Stay and watch the standings.' + BACKLB + '</div>';
   return '<div class="muted" style="margin-top:6px">You sit out this round; your next game comes up next round.</div>';
@@ -2914,7 +2988,7 @@ function popResults(d, st, players, assign, cfg, ev) {
       (st.macLine ? '<div style="margin-top:10px;font-size:22px"><b>' + esc(st.macLine) + '</b></div>' : '') + (st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' : '') + '</div>' + (ev.status === 'done' ? standHtml(d, st, players, assign) : '');
   } else if (st.fmt === 'compass' && st.cp) {
     const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[r] || {};
-    const ms = ((cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
+    const ms = (st.flow ? [st.myLast] : (cp.waves || [])[r] || []).map(id => cp.m[id]).filter(m => m && m.g);
     /* the host has not stored the winners yet: show the scores as they stand */
     const nm = u => '<span data-gu="' + esc(u) + '">' + esc((players[u] || {}).name || '?') + '</span> (' + esc(hn(assign[u]) || '') + ')';
     const tsc = (d.scores || {})[skOf(st)] || {}, inTb = st.tb ? st.tb.mids || [] : [];
@@ -2929,7 +3003,7 @@ function popResults(d, st, players, assign, cfg, ev) {
       if (!st.tb && PTS(a) === PTS(b)) return '<div><span class="muted">Game ' + m.g + ' · ' + esc(CP.cpGameName(cp, m)) + ':</span> ' + nm(m.A) + ' ' + PTS(a) + ', ' + nm(m.B) + ' ' + PTS(b) + '. <b style="color:#ff6b6b">Tied: hit-off next, ' + (bigDE(cp) ? BIG_SW + ' pitches with a moneyball each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : swTxt(1) + ' each') + '.</b></div>';
       if (st.tb) return '<div class="muted">Game ' + m.g + ': waiting for the hit-offs.</div>';
       m.w = PTS(a) > PTS(b) ? 0 : 1; m.sc = [PTS(a), PTS(b)]; return gameLine(cp, m, players, assign); });
-    if (st.tb) title = 'Hit-off results';
+    if (st.tb) title = 'Hit-off results'; if (st.flow && ms[0]) title = 'Game ' + ms[0].g + ' result';
     if (ev.status === 'done' && st.champ) title = 'Final results';
     /* DW 2026-12-09: final 1-8 standings at the top of the final results */
     let stand = '';
@@ -2945,7 +3019,7 @@ function popResults(d, st, players, assign, cfg, ev) {
   if (st.tieBy && ev.status === 'done' && !st.cp) body += '<div style="color:#ffd23f;font-weight:700;font-size:18px;margin-top:8px">' + esc(tieTxt(st.tieBy)) + '</div>';
   const macNext = !st.mac && cfg.mac && r >= plan.length - 1 && ev.status !== 'done';
   $('mResT').innerHTML = title; $('mResB').innerHTML = (st.mac && ev.status !== 'done' ? '' : eloMine(d, st)) + body;
-  $('mResN').textContent = ev.status === 'done' ? '' : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : (r >= plan.length - 1 && !st.tb) ? 'That was the last game: the champion is crowned next' : 'Next round starts in a few seconds';   /* DW 12-19: it said next round with the Crown button up */
+  $('mResN').textContent = ev.status === 'done' ? '' : st.flow ? flNext(d, st, me.uid) : macNext ? 'Next: the champion hits off against Mike Macenko' + (cfg.macBy !== 'cpu' ? ', live' : '') : st.macStep === 'champ' ? 'Macenko hits next, live' : (r >= plan.length - 1 && !st.tb) ? 'That was the last game: the champion is crowned next' : 'Next round starts in a few seconds';   /* DW 12-19: it said next round with the Crown button up */
   show('mRes');
 }
 $('mResX').onclick = () => show('mRes', false);
@@ -3532,7 +3606,7 @@ let eloLiveC = { k: '' };
 function eloLive(d, st) { try {
   const er = st.er; if (!er || (st.round ?? -1) < 0 || !cur) return null;
   const sc = (d.scores || {})[skOf(st)] || {}, done = st.status === 'done' || (cur.ev || {}).status === 'done' || !!st.mac;
-  const k = [cur.eid, skOf(st), st.t, st.status, done, Object.keys(er).length, Object.values(st.gf || {}).length, Object.values(st.eh || {}).filter(e => e && e.w != null).length, Object.values(sc).filter(x => x && x.done).length].join('/');
+  const k = [cur.eid, skOf(st), st.t, st.status, done, Object.keys(er).length, Object.values(st.gf || {}).length, Object.values(st.eh || {}).filter(e => e && e.w != null).length, Object.values(sc).filter(x => x && x.done).length, st.flow ? st.cp.m.filter(m => m.w != null).length : ''].join('/');
   if (eloLiveC.k !== k) { const s2 = done ? st : eloNow(st, sc, rs => movers(st, st.round | 0, rankRows(rs), (st.plan || [])[(st.round | 0) + 1] | 0), PTS, u => gfIs(st, u)), v = eloSoFar(s2, er, own, done ? eloBest(d, st) : {}, eloKf(eloKind(d.config || {})));
     const all = Object.values(st.cp ? st.cp.seeds || {} : (st.hist || {})[0] || {}), inNow = st.cp ? [] : Object.values((s2.hist || {})[s2.round] || {});
     const eOut = e => st.cp ? (st.cp.kind === 'rr' ? !st.cp.m.some(m => m.w == null && (m.A === e || m.B === e || cpHas(st.cp, m, e))) : CP.cpFinal(st.cp)[e] || (st.cp.kind && outIn(st.cp, e))) : !inNow.includes(e);
@@ -4053,7 +4127,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '191';
+const PTV = '192';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4638,7 +4712,7 @@ function typeIntro() { if (!cur || !playing || playing.noWU || playing.practice 
 /* the bracket with the games of this round that are already decided on points filled in (no forfeit, no hit-off), like provWins but for every bracket type */
 function stillCp(st, d) { const cp = JSON.parse(JSON.stringify(st.cp)), sc = (d.scores || {})[st.round] || {};
   if (st.status === 'hitting') for (const id of (cp.waves || [])[st.round] || []) { const m = cp.m[id]; if (!m || m.w != null || !m.A || !m.B || (st.gf && (st.gf[m.A] || st.gf[m.B])) || (st.eh && st.eh[id]) || (st.tb && (st.tb.mids || []).includes(id))) continue;
-    const a = sc[m.A], b = sc[m.B]; if (a && b && a.done && b.done && PTS(a) !== PTS(b)) m.w = PTS(a) > PTS(b) ? 0 : 1; }
+    const a = sc[m.A], b = sc[m.B]; if (a && b && a.done && b.done && PTS(a) !== PTS(b)) { m.w = PTS(a) > PTS(b) ? 0 : 1; if (st.flow) m.en = 9e15; } }
   CP.cpResolve(cp); return cp; }
 function stillMine(d, ev) { const st = d.state || {}; if (!st.cp || st.mac || st.champ || ev.status !== 'running') return []; const cp = stillCp(st, d);
   return myEntries(d).map(u => { const s = CP.cpStill(cp, u); return { u, cp, s, begun: !!s && s.next.wv === st.round && !!((d.scores || {})[st.round] || {})[u] }; }).filter(x => x.s); }   /* begun = he is already hitting (or has hit) that next game */
@@ -4646,10 +4720,10 @@ function stillSay(eid, d, ev) { const st = d.state || {};
   for (const { s, begun } of stillMine(d, ev)) { const had = String(LS('sbStillSaid') || '').split('|'), key = 'm' + s.id; if (had[0] === eid && had.includes(key)) continue;
     if (!begun && playing && !playing.practice && !playing.ending && s.next.wv !== st.round) continue;   /* hitting with his other hitter: said after that turn */
     LS('sbStillSaid', (had[0] === eid ? had : [eid]).concat(key).join('|')); if (!begun && s.k) brSay(s.k); } }
-function drawStill(d, ev) { const b = $('stillBox'); if (!b) return; const L = stillMine(d, ev).filter(x => !x.begun), many = myEntries(d).length > 1;
+function drawStill(d, ev) { const b = $('stillBox'), st = d.state || {}; if (!b) return; const L = stillMine(d, ev).filter(x => !x.begun), many = myEntries(d).length > 1;
   const h = L.map(({ u, cp, s }) => { const n = s.next, opp = n.A === u ? n.B : n.B === u ? n.A : null, br = n.br === 'L' ? ' You drop to the losers bracket.' : n.br === 'C' ? ' You drop to the Consolation bracket.' : '';
     const left = n.br === 'G' ? 'One more game, for the championship.' : s.min === s.max ? 'You still have <b>' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.' : 'You still have <b>at least ' + s.min + ' more game' + (s.min > 1 ? 's' : '') + '</b>.';
-    return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
+    return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g && !(st.flow && cp.kind === 'rr' && !n.op) ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('stillBox', !!h); }
 let brBusy = false; const BR_KEEP = ['lg_tied', 'lg_mac_you', 'lg_swing_ff', ...Object.keys(BR_STILL)];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
 async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (BR_TYPE[k]) { if (!cur || typeOf(cur.data) !== k || LS('sbTypeSaid') === typeKey(cur.eid, cur.data)) continue; LS('sbTypeSaid', typeKey(cur.eid, cur.data)); } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
@@ -4725,7 +4799,7 @@ setInterval(() => { try {
   /* forfeit */
   if (st.gf && mine.some(e => st.gf[e]) && once('gf' + skOf(st))) brSay('lg_forfeit');
   /* my round is done, others still going */
-  const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && st.status === 'hitting' && (st.alive || []).some(u => !mine.includes(u) && !(sc[u] || {}).done && !gfIs(st, u)) && once('rd' + skOf(st))) brSay(roundDom(sc, mine) ? 'lg_round_done' : 'lg_round_wait');   /* DW 12-20: "I don't want to hear good round unless I dominated" */   /* DW 12-19: it said 'waiting for the others' when he was the last one and the champion was already up */
+  const sc = (d.scores || {})[skOf(st)] || {}; if (!playing && ev.status === 'running' && !st.mac && mine.every(e => !sc[e] || sc[e].done) && mine.some(e => sc[e] && sc[e].done) && st.status === 'hitting' && brRoundOpen() && once('rd' + skOf(st))) brSay(roundDom(sc, mine) ? 'lg_round_done' : 'lg_round_wait');   /* DW 12-20: "I don't want to hear good round unless I dominated" */   /* DW 12-19: it said 'waiting for the others' when he was the last one and the champion was already up */
   /* advsay 2026-12-25: said as soon as the round is decided. It used to wait for the next round to start, and by then his next turn was loading, which drops the line. */
   { const go = brEv.cut !== r && !(playing && !playing.ending) ? cutNow(d, st, ev) : null;
     if (go) { brEv.cut = r; if (mine.some(e => (st.alive || []).includes(e)) && LS('sbCutSaid') !== eid + '/' + r) { const inNow = mine.some(e => go.includes(e)); brSay(inNow ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(inNow ? 'made' : 'missed'); } } }
@@ -4919,7 +4993,7 @@ document.addEventListener('change', ev => { const t = ev.target; if (!t || (t.id
 setInterval(() => { try { grifWatch('cPark'); grifWatch('prPark'); } catch (e) { } }, 1000);
 
 /* DW 12-19: drop a queued 'waiting for the others' line once the round or event is over */
-function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) || {}, ev = (cur && cur.ev) || {}; if (ev.status === 'done' || st.status !== 'hitting' || st.champ) return false; const sc = (d.scores || {})[skOf(st)] || {}; return (st.alive || []).some(u => !(sc[u] || {}).done && !gfIs(st, u)); } catch (e) { return true; } }
+function brRoundOpen() { try { const d = cur && cur.data, st = (d && d.state) || {}, ev = (cur && cur.ev) || {}; if (ev.status === 'done' || st.status !== 'hitting' || st.champ) return false; const sc = (d.scores || {})[skOf(st)] || {}, mg = st.flow ? (st.myGame != null ? st.cp.m[st.myGame] : null) : 0; if (mg === null) return false;   /* flow: only the hitter I face can keep me waiting */ return (mg ? [mg.A, mg.B] : st.alive || []).some(u => own(u) !== me.uid && !(sc[u] || {}).done && !gfIs(st, u)); } catch (e) { return true; } }
 
 BR_TXT.lg_swing_ff = "Swing, or you'll forfeit!";
 BR_TXT.lg_hourly = "This is an hourly OFFICIAL Derby, run by the game. It shows up five minutes before the hour, and starts by itself, right on the hour. It counts toward your Official rating, but it is not a qualifier for the Championship.";   /* DW 12-20 */
