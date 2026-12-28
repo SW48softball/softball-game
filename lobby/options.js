@@ -583,6 +583,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "West Valley College (Transformed) (LF-310, LC-365, CF-385, RC-365, RF-325)"
 ],
 [
+"wds",
+"Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"
+],
+[
 "pap",
 "Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
 ]
@@ -612,6 +616,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "weak",
 "Classic-M (.40 COR / 325 compression)"
+],
+[
+"usa",
+"USA (.52 COR / 300 compression)"
 ],
 [
 "b16",
