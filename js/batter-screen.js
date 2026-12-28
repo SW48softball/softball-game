@@ -764,7 +764,7 @@ function batterCell(now){
     const P = SPR[HITTER.sheet];
     const LM=P.load||LOAD_MS, CT=SWING_CONTACT_MS, cf=P.contact||0;
     const kf = P.preload ? (e<CT ? (P.__k0||0)+e/CT*((cf-P.from)-(P.__k0||0)) : (cf-P.from)+(e-CT)/(1000/P.fps))   /* DW 2026-12-21 (Hendo): load already done slowly while the pitch came in; swing goes from there to contact */
-            : P.load ? (e<LM ? e/LM*(P.real-P.from) : e<CT ? (P.real-P.from)+(e-LM)/(CT-LM)*(cf-P.real) : (cf-P.from)+(e-CT)/(1000/P.fps))
+            : P.load ? (e<LM ? (P.__s0<0 ? (e<70 ? P.__s0*(1-Math.max(0,e)/70) : (e-70)/(LM-70)*(P.real-P.from)) : e/LM*(P.real-P.from)) : e<CT ? (P.real-P.from)+(e-LM)/(CT-LM)*(cf-P.real) : (cf-P.from)+(e-CT)/(1000/P.fps))
                       : (e<LOAD_MS ? e/LOAD_MS*(P.real-P.from) : (P.real-P.from)+(e-LOAD_MS)/(1000/(P.fps||15))), k=Math.floor(kf);   /* DW 2026-11-30: Runway swings stride only after the key */
     const idx = Math.min(P.n-1, P.from + k);
     if(k < P.n-P.from+12*((P.fps||15)/15)){ const c=sprCell(idx); if(e>=(P.load||LOAD_MS) && idx<P.n-1){ c.nx=sprCell(idx+1); c.a=kf-k; } return c; }
@@ -789,7 +789,7 @@ function batterCell(now){
   const i0 = n<=m ? n : 2*m-n, i1 = (n+1)<=m ? n+1 : 2*m-(n+1), c=sprCell(i0);
   if(i1>=0 && i1!==i0){ c.nx=sprCell(i1); c.a=nf-n; } return c;
 }
-function startSwing(){ try{ const P0=SPR[HITTER.sheet]; if(P0&&P0.preload){ { const kb=P0.waggle?(P0.__x0||0):0; P0.__k0=kb+(P0.__g||0)*(P0.real-P0.from-kb); } P0.__plK=0; P0.__g=0; } }catch(e){} batterMode='swing'; batterSwingStart=performance.now(); }
+function startSwing(){ try{ const P0=SPR[HITTER.sheet]; if(P0&&P0.preload){ { const kb=P0.waggle?(P0.__x0||0):0; P0.__k0=kb+(P0.__g||0)*(P0.real-P0.from-kb); } P0.__plK=0; P0.__g=0; } else if(P0&&P0.load){ P0.__s0=0; if(batterMode==='stance'){ const m=P0.stance, n=Math.floor(Math.max(0,performance.now()-batterT0)/(1000/(P0.sfps||P0.fps||15)))%(2*m); P0.__s0=Math.min(0,(n<=m?n:2*m-n)-P0.from); } }   /* nojump 2026-12-27 (OklahomaKings: "jittery before the swing"): the older swings start from the picture that is showing (it used to cut straight to `from`); contact comes at the same moment */ }catch(e){} batterMode='swing'; batterSwingStart=performance.now(); }
 /* Keypad 0 starts his swing. DW 2026-11-16: the full 1.0 s load took too long, so the leg lift is sped up and the bat reaches the hitting zone about 0.3 s after the key. */
 const SWING_FROM = 9, SWING_REAL = 21, LOAD_MS = 100;   // DW 2026-11-16 (2nd cut): leg lift in 0.1 s, bat in the zone ~0.3 s after the key
 /* DW 2026-11-16: hitter picker. #2 is the lefty from C0766, #4 the righty from C0767; each can be mirrored into the other box.
