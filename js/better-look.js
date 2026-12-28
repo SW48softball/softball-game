@@ -5,17 +5,18 @@
    - shade: the batter screen's park picture gets real corner shading (under the wall, stands, mound), painted into the picture once
    - fence: a soft shadow on the warning track at the foot of the outfield wall, in every view
    - players: a hitter's cut-out edges are cleaned once, as each picture goes to the graphics card (edgeClean in js/gl2d.js)
-   Test: ?look=0 turns it all off. Extra Light never uses it. */
+   2026-12-28 (DW: more): stronger contrast, corner shading, fence shadow and grain; sharp photo trees and palms (TREES, palmTex2 in js/field3d.js).
+   Test: ?edge=1 also cleans the hitters' edges on a phone. ?look=0 turns it all off. Extra Light never uses it. */
 (function(){
-  let on=!window.__XLITE, force=false; try{ const q=new URL(location.href).searchParams.get('look'); if(q!=null) { on=q!=='0'; force=q==='1'; } }catch(e){}
-  const L=window.__LOOK={on, ao:0.62}; if(!on || !window.THREE) return; const T=window.THREE;
+  let on=!window.__XLITE, force=false, edge=false; try{ const q=new URL(location.href).searchParams.get('look'); if(q!=null) { on=q!=='0'; force=q==='1'; } edge=new URL(location.href).searchParams.get('edge')==='1'; }catch(e){}
+  const L=window.__LOOK={on, edge, ao:0.80}; if(!on || !window.THREE) return; const T=window.THREE;
 
   /* color: three.js runs this for every park material that does not opt out. sqrt/square stand in for the exact sRGB curve. */
   const C=T.ShaderChunk, was='vec3 CustomToneMapping( vec3 color ) { return color; }';
   if(C.tonemapping_pars_fragment.indexOf(was)<0){ console.error('better-look: three.js changed'); L.on=false; return; }
   C.tonemapping_pars_fragment=C.tonemapping_pars_fragment.replace(was,`vec3 CustomToneMapping( vec3 color ) {
     vec3 x=color*toneMappingExposure; x=mix(x,1.0-0.28*exp(-(x-0.72)/0.28),step(0.72,x)); vec3 c=sqrt(clamp(x,0.0,1.0)); float l=dot(c,vec3(0.3,0.59,0.11));
-    float l2=mix(l,l*l*(3.0-2.0*l),0.42*smoothstep(0.03,0.30,l)); c=mix(c+(l2-l),c*(l2/max(l,0.001)),0.45);
+    float l2=mix(l,l*l*(3.0-2.0*l),0.49*smoothstep(0.03,0.30,l)); c=mix(c+(l2-l),c*(l2/max(l,0.001)),0.45);
     c*=mix(vec3(0.95,0.99,1.06),vec3(1.012,1.004,0.975),smoothstep(0.10,0.65,l));
     c=clamp(c,0.0,1.0); return c*c; }`);
   L.renderer=r=>{ r.toneMapping=T.CustomToneMapping; r.toneMappingExposure=1.04;
@@ -26,7 +27,7 @@
   L.build=()=>{ const X=window.__F3X; if(!X) return; const S=X.scene, amb=[]; S.traverse(o=>{ if(o.isAmbientLight) amb.push(o); });
     for(const a of amb){ const h=new T.HemisphereLight(X.PARK.day?0xf4f8ff:0xf2f5ff,X.PARK.day?0x7c7f70:0x5d6068,a.intensity*1.04); a.parent.add(h); a.parent.remove(a); }
     try{ fenceShade(X); }catch(e){ console.error('fenceShade',e); } };
-  function fenceShade(X){ if(X.PARK.photo) return; const pos=[], col=[], idx=[], N=96, WD=[0,1.2,3.4,8], AL=[0.62,0.40,0.15,0];
+  function fenceShade(X){ if(X.PARK.photo) return; const pos=[], col=[], idx=[], N=96, WD=[0,1.2,3.4,8], AL=[0.72,0.48,0.19,0];
     for(let i=0;i<=N;i++){ const a=-45+90*i/N, t=a*Math.PI/180, r=X.fenceR(a); for(let k=0;k<4;k++){ const p=X.W((r-WD[k])*Math.sin(t),(r-WD[k])*Math.cos(t),0.12); pos.push(p.x,p.y,p.z); col.push(0,0,0,AL[k]); }
       if(i<N) for(let k=0;k<3;k++){ const b=i*4+k; idx.push(b,b+4,b+1, b+1,b+4,b+5); } }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('color',new T.Float32BufferAttribute(col,4)); g.setIndex(idx);

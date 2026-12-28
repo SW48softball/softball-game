@@ -228,7 +228,7 @@ function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was u
         float dirt=smoothstep(0.02,0.08,col.r-col.g)*(1.0-grass);${PARK.ber?' dirt=smoothstep(0.012,0.040,col.r-col.g)*(1.0-grass);':PARK.pap?' dirt=smoothstep(0.004,0.03,col.r-col.g)*(1.0-grass);':''}${PARK.cin?' float redT=dirt; grass=max(grass,dirt); dirt=0.0;':''}
         float chalk=smoothstep(0.55,0.8,lum);
         // turf: fibre + rubber crumb, slight colour drift, wear patches
-        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'0.85*mix(0.75,1.0,near)':'0.55*mix(0.45,1.0,near)'};
+        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'1.10*mix(0.80,1.0,near)':'0.55*mix(0.45,1.0,near)'};
         vec3 turf=col*tf*(0.93+0.14*bg.r)*(0.96+0.08*bg2.g);
         turf=mix(turf, turf*vec3(1.05,1.0,0.86), (bg.g-0.5)*0.6);        // a few tired, yellower patches
 ${PARK.ber?`        { /* bercrisp 2026-12-25 (DW "too blurry. Can you use the real turf and grass"): close-up turf blades and rubber crumb, brown turf and mowed grass, 5 ft to a tile up close, bigger clumps farther out */
@@ -244,7 +244,7 @@ ${PARK.ber?`        { /* bercrisp 2026-12-25 (DW "too blurry. Can you use the re
         ${PARK.cin?'':'turf*=vec3(0.92,1.03,1.0);'}
         if(${(PARK.cin||PARK.pif)?'false':'true'}){ float of=smoothstep(150.0,175.0,p.y+abs(p.x)*0.35); float cb=sign(sin(p.y*3.14159/15.0+0.4)); turf*=1.0+0.055*cb*of; }`:''}
         // clay: grain, pebbles, cleat marks, damp darker spots
-        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.35*mix(0.5,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
+        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.60*mix(0.55,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
         vec3 clay=col*cl; clay=mix(clay, clay*vec3(0.82,0.8,0.82), smoothstep(0.55,0.75,bg.r)*0.5);
         vec3 o=mix(col, turf, grass); o=mix(o, clay, dirt);
         o=mix(o, col*(1.0+(gr-0.5)*0.3), chalk*(1.0-grass));
@@ -4436,12 +4436,24 @@ function aubPoles(){ const pm=new THREE.MeshLambertMaterial({color:0x5a4634}), t
    leaves. card: hgt = card height in tree sizes (x s ft), bot = card bottom above the ground (crown-only pictures get a trunk under them). */
 const TREES={ tex:{}, set:null, sets:{ aub:['a_big','a_top','a_b3l','a_b3r'], grif:['g_round','g_willow','g_round','g_round'] },
   card:{ g_willow:{hgt:30,bot:0}, g_round:{hgt:22,bot:11}, a_big:{hgt:34,bot:12}, a_top:{hgt:27,bot:15}, a_b3l:{hgt:27,bot:15}, a_b3r:{hgt:25,bot:15} } };
-async function treesReady(set){ TREES.set=null; try{
+/* trees2 2026-12-28 (DW: more graphics): the old cut-outs are 100 to 400 dots wide, so they looked brown and smeared behind the fence. With the better look on, the same
+   spots get sharp photo trees (media/trees2.js). Size and everything a ball can hit stay exactly those of the old card (TREES.old = its width and height). */
+TREES.old={ g_willow:[440,386], g_round:[396,194], a_big:[250,195], a_top:[146,100], a_b3l:[157,94], a_b3r:[125,74] };
+TREES.news=[['dk',[1,1.03,0.94]],['lf',[0.87,0.92,0.84]],['tw',[0.86,0.92,0.83]],['big',[0.86,0.97,0.88]],['dk',[1.08,1.08,0.92]],['lf',[0.80,0.87,0.81]]];
+async function treesReady(set){ TREES.set=null; TREES.sharp=false;
+  if(LOOKON) try{ if(!(window.__MEDIA||{}).tree_n_dk) await new Promise(res=>window.__loadJS('media/trees2.js'+window.__AV('media/trees2.js'),res,res));
+    const M=window.__MEDIA||{}, K=['dk','lf','tw','big']; if(K.every(k=>M['tree_n_'+k])){ await Promise.all(K.map(async k=>{ if(TREES.tex['n_'+k]) return; const t=await loadTex(M['tree_n_'+k]); if(PHONE && t.image) t.image=shrinkImg(t.image,320);   /* phones: a quarter of the memory */
+      t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; TREES.tex['n_'+k]=t; })); TREES.set=set; TREES.sharp=true; return; } }catch(e){ console.error('trees2',e); }
+  try{
   if(!(window.__MEDIA||{}).tree_a_big) await new Promise(res=>window.__loadJS('media/trees.js'+window.__AV('media/trees.js'),res,res));
   const M=window.__MEDIA||{}; for(const k of TREES.sets[set]){ if(!M['tree_'+k]) return; if(!TREES.tex[k]){ const t=await loadTex(M['tree_'+k]); t.generateMipmaps=true; TREES.tex[k]=t; } }
   TREES.set=set; }catch(e){ console.error('trees',e); } }
 function treeCard(x,y,s,seed){ const r=mulberry(seed+77), L=TREES.sets[TREES.set], k=L[Math.floor(r()*L.length)%L.length], tex=TREES.tex[k], C=TREES.card[k];
-  const h=C.hgt*s*(0.92+r()*0.16), w=h*tex.image.width/tex.image.height, z0=C.bot*s;
+  const h=C.hgt*s*(0.92+r()*0.16), w=TREES.sharp?h*TREES.old[k][0]/TREES.old[k][1]:h*tex.image.width/tex.image.height, z0=C.bot*s;
+  if(TREES.sharp){ const q=mulberry(seed*7+5), [nk,c]=TREES.news[Math.floor(q()*TREES.news.length)%TREES.news.length], nt=TREES.tex['n_'+nk], H=z0+h, wd=Math.max(H*nt.image.width/nt.image.height,Math.min(w*0.8,H*1.1)), g=(PARK.day?1:0.25)*(0.94+q()*0.12);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nt, alphaTest:0.4, transparent:false, toneMapped:false})); sp.material.color.setRGB(Math.pow(c[0]*g,2.2),Math.pow(c[1]*g,2.2),Math.pow(c[2]*g,2.2));
+    sp.center.set(0.5,0); sp.scale.set(q()<0.5?-wd:wd,H,1); sp.position.copy(W(x,y,-0.3)); scene.add(sp);
+    aubOb(x,y,z0+h*0.25,z0+h,Math.max(12*s,w*0.8),Math.max(12*s,w*0.8),'leaves','a tree',{cyl:true}); return; }
   if(z0>0){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.55*s,0.9*s,z0+h*0.35,6),AUB.trunkMat||(AUB.trunkMat=new THREE.MeshLambertMaterial({color:0x3b3026}))); tr.position.copy(W(x,y,(z0+h*0.35)/2)); scene.add(tr); }
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, alphaTest:0.45, transparent:false, toneMapped:false, color:PARK.day?0xffffff:0x3c4440}));   /* swe2: trees at night are dark shapes */
   sp.center.set(0.5,0); sp.scale.set(r()<0.5?-w:w,h,1); sp.position.copy(W(x,y,z0)); scene.add(sp);
@@ -6731,7 +6743,18 @@ function lvNet(){ const t=sweNetTex(), L=ctArc(-46,46,LV.dep); t.repeat.set(L/8,
   P.push(pole(LV.mA+0.01,LV.netOff(46))); for(let k=1;k<=9;k++){ const a=LV.mA+(46-LV.mA)*k/9; P.push(pole(a,LV.netOff(46))); }
   const Q=[]; for(let i=1;i<P.length;i++) Q.push(P[i-1],P[i]); scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Q),new THREE.LineBasicMaterial({color:0x1a1c1e}))); }
 /* a palm tree card */
-function lvPalmTex(seed){ const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.clearRect(0,0,256,512);
+/* palm2 2026-12-28: a palm with real fronds (each a curved rib with rows of thin leaflets, sunlit on top, dead ones hanging under the crown), painted once while the park loads */
+function palmTex2(seed){ const K=PHONE?1:2, c=rCanvas(256*K,512*K), g=c.getContext('2d'), r=mulberry(seed); g.scale(K,K); g.lineCap='round'; const lean=(r()-0.5)*30, tx=128+lean, ty=120, at=y=>{ const u=(512-y)/392; return 128+lean*u*u; };
+  for(let y=512;y>ty;y-=1){ const w=5.2+2.2*Math.max(0,(y-440)/72)+(Math.floor(y/5)%2?0.5:0), x=at(y), q=g.createLinearGradient(x-w,0,x+w,0), d=(Math.floor(y/5)%2?1:0.86); const C=(a,b,e)=>`rgb(${a*d|0},${b*d|0},${e*d|0})`; q.addColorStop(0,C(150,128,100)); q.addColorStop(0.45,C(128,106,82)); q.addColorStop(1,C(62,50,40)); g.fillStyle=q; g.fillRect(x-w,y,w*2,1.3); }
+  const frond=(an,L,dr,h,sa,li)=>{ const ca=Math.cos(an), sn=Math.sin(an), cx=tx+ca*L*0.62, cy=ty+sn*L*1.0-10, ex=tx+ca*L*(1.08-dr*0.25), ey=ty+sn*L*0.62+L*dr, P=u=>[(1-u)*(1-u)*tx+2*u*(1-u)*cx+u*u*ex,(1-u)*(1-u)*ty+2*u*(1-u)*cy+u*u*ey];
+    for(let j=3;j<40;j++){ const u=j/40, [x,y]=P(u), [x2,y2]=P(Math.min(1,u+0.03)), t=Math.atan2(y2-y,x2-x), l=(4+12*Math.sin(Math.PI*Math.min(1,u*0.8+0.14)))*(0.85+r()*0.3); for(const s of [-1,1]){ const b=t+s*(0.55+r()*0.25), up=Math.sin(b)<0;
+        g.strokeStyle=`hsl(${h+r()*12},${sa}%,${li+(up?10:-6)+r()*8}%)`; g.lineWidth=1.25; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+Math.cos(b)*l*0.6,y+Math.sin(b)*l*0.6,x+Math.cos(b)*l,y+Math.sin(b)*l*0.9+l*0.16); g.stroke(); } }
+    g.strokeStyle=`hsl(${h-8},${sa}%,${li+12}%)`; g.lineWidth=1.6; g.beginPath(); g.moveTo(tx,ty); g.quadraticCurveTo(cx,cy,ex,ey); g.stroke(); };
+  for(let k=0;k<4;k++) frond((k%2?0.5:Math.PI-0.5)+(r()-0.5)*0.5,26+r()*10,0.75+r()*0.2,38,32,30);   // dead ones hanging under the crown
+  for(let k=0;k<6;k++) frond((k%2?0.12:Math.PI-0.12)+(r()-0.5)*0.7,78+r()*22,0.42+r()*0.28,88,40,17);
+  for(let k=0;k<11;k++) frond(-Math.PI*1.0+k*Math.PI/10+(r()-0.5)*0.2,80+r()*26,0.10+r()*0.30,86,44,25);
+  const t=rTex(c,{rep:false}); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; return t; }
+function lvPalmTex(seed){ if(LOOKON) return palmTex2(seed); const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.clearRect(0,0,256,512);
   g.strokeStyle='#7a6248'; g.lineWidth=13; g.lineCap='round'; const lean=(r()-0.5)*30; g.beginPath(); g.moveTo(128,512); g.quadraticCurveTo(128+lean*0.3,300,128+lean,120); g.stroke();
   g.strokeStyle='rgba(60,46,32,.6)'; g.lineWidth=2; for(let y=500;y>130;y-=9){ const f=(512-y)/392, x=128+lean*f*f; g.beginPath(); g.moveTo(x-6,y); g.lineTo(x+6,y-3); g.stroke(); }
   const tx=128+lean, ty=120; for(let k=0;k<11;k++){ const an=-Math.PI+k*Math.PI/10+(r()-0.5)*0.25, L=70+r()*40, dr=0.55+r()*0.3; g.strokeStyle=k%2?'#4f7a2e':'#3f6826'; g.lineWidth=5;
