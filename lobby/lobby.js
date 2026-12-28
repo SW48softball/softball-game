@@ -1850,15 +1850,15 @@ async function myIn(eid, e) { const x = MYIN[eid]; if (x && (x.v || x.st === 'do
    device only knew that his turn wasn't finished, not that he was batting it somewhere else. Every turn writes each pitch to rp/<event>/<slot>, so a page that didn't start the turn
    looks there first: a pitch in the last 45 s, or a turn opened in the last 75 s (the start box waits up to a minute), means he is hitting. The page he left the turn from still calls him at once. */
 const upMine = (k, set) => { try { if (set) sessionStorage.setItem('sbTurnTab', k); else return (sessionStorage.getItem('sbTurnTab') || '').startsWith(k); } catch (e) { return false; } };
-async function upElsewhere(eid, st, slots) { if (upMine(eid + '/' + skOf(st) + '/')) return false;
+async function upElsewhere(eid, st, slots, sk = skOf(st)) { if (upMine(eid + '/' + sk + '/')) return false;
   if (evNow() - (+st.t || 0) < 12e3) return true;   /* the round just started: his other page may still be opening the game */
   for (const u of slots) { const r = (await get(query(ref(db, RPK(eid, u)), orderByKey(), limitToLast(2)))).val() || {};
-    if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + skOf(st) + '/') && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
+    if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + sk + '/') && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
   return false; }
 async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || !me.uid || cur || playing || hrPrac || window.__phOn) { upLobShow(null); return; }
   const runs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.status === 'running').slice(-40); let hit = null;
   for (const [eid, e] of runs) { if (!(await myIn(eid, e))) continue; const x = MYIN[eid], g = k => get(ref(db, 'eventData/' + eid + '/state/' + k)).then(s => s.val());
-    const stt = await g('status'); if (stt === 'flow') { const w = await g('now/' + me.uid); if (!w || !w.k) continue; const q = (await get(ref(db, 'eventData/' + eid + '/scores/' + w.k + '/' + me.uid))).val() || {}; if (q.done) continue; hit = { eid, name: e.name || 'your event', k: eid + '/' + w.k + '/' + (w.t || '') }; swffNote(hit.k, q.sw | 0); break; }   /* flow: only my own small record is read */
+    const stt = await g('status'); if (stt === 'flow') { const w = await g('now/' + me.uid); if (!w || !w.k) continue; const q = (await get(ref(db, 'eventData/' + eid + '/scores/' + w.k + '/' + me.uid))).val() || {}; if (q.done || await upElsewhere(eid, w, [me.uid], w.k)) continue; hit = { eid, name: e.name || 'your event', k: eid + '/' + w.k + '/' + (w.t || '') }; swffNote(hit.k, q.sw | 0); break; }   /* flow: only my own small record is read */
     if (stt !== 'hitting') continue; const tk = await g('t'); if (x && x.free === tk && Date.now() - x.freeAt < 40e3) continue;   /* nothing for me to hit in this round, and it hasn't moved */
     const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}; if (st.status !== 'hitting' || st.mac) continue;
     const asg = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}, sc = (await get(ref(db, 'eventData/' + eid + '/scores/' + skOf(st)))).val() || {};
