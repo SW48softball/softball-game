@@ -4382,7 +4382,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Update messages</b> show only in the lobby now, never while you are hitting.</li>' +
     '<li><b>Rules reminder:</b> on phones and iPads, Brodie reminds you once a day to press <b>Rules</b> next to an event.</li>' +
     '<li><b>Field pictures:</b> on a computer, rest the mouse on a field for 1 second in the field picker to see it big.</li>' +
-    '<li><b>Hit Now wind:</b> a wind blowing straight across only pushes the ball sideways now, so it no longer costs you distance.</li>' +
     '<li><b>Weather:</b> no field is ever colder than 60 degrees.</li>' +
     '<li><b>Fields:</b> center field at Maimonides Park looks right now, the padded fence has a fuller thump, and the Santa hat is off Champ Stadium.</li>' +
     '<li><b>Phone fixes:</b> buttons work while you are zoomed in, the chat box stays in view while you type, the warm-up sign no longer covers the 7, and Rules opens on a weak signal.</li>' +
