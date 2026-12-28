@@ -28,7 +28,8 @@ if (process.argv[2] === 'full') {
     const DP = path.join(LOB, 'daily-past.json'), P = fs.existsSync(DP) ? JSON.parse(fs.readFileSync(DP)) : { through: '20261219', t: {} }, ymd = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t)).replace(/-/g, '');
     for (let t = Date.UTC(+P.through.slice(0, 4), P.through.slice(4, 6) - 1, +P.through.slice(6) + 1, 17); ymd(t) < ymd(Date.now()); t += 864e5) {   /* the Daily Challenge: each finished day once, for Best average finish */
       const L = Object.entries(curl(`${DB}/daily/${ymd(t)}.json?auth=${tok}`) || {}).filter(x => x[1] && x[1].n).sort(([, a], [, b]) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0));
-      L.forEach(([u, r], i) => { const x = P.t[u] = P.t[u] || [r.n, 0, 0]; x[0] = r.n; x[1] += i + 1; x[2]++; }); P.through = ymd(t); console.log('daily', P.through, L.length); }
+      let pl = 0; L.forEach(([u, r], i) => { if (!i || (r.pts | 0) !== (L[i - 1][1].pts | 0)) pl = i + 1;   /* same points = same place (DW 2026-12-28), like dcPl in lobby.js */
+        const x = P.t[u] = P.t[u] || [r.n, 0, 0]; x[0] = r.n; x[1] += pl; x[2]++; }); P.through = ymd(t); console.log('daily', P.through, L.length); }
     fs.writeFileSync(DP, JSON.stringify(P));
   } finally { try { curl(ID + 'delete?key=' + KEY, { idToken: tok }); } catch (e) { } }
 }
