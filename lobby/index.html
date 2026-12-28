@@ -382,11 +382,6 @@ tr.me td{background:rgba(255,210,63,.07)}
       <h2 class="cond" style="font-size:22px">Lobby chat</h2>
       <div class="chat" id="lChat"></div>
       <div style="display:flex;gap:8px;margin-top:8px"><input id="lChatIn" autocomplete="off" maxlength="200" placeholder="Say something to everyone"><button id="lChatGo">Send</button></div>
-      <h2 class="cond" style="font-size:22px;margin-top:16px">Lobby voice</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="lvJoin">🎤 Join lobby voice</button><button id="lvMute" class="hide">Mute</button><button id="lvLeave" class="hide">Leave voice</button></div>
-      <div style="margin-top:6px"><label for="lvMic">Microphone</label> <select id="lvMic"><option value="">Default microphone</option></select></div>
-      <div class="people" id="lvList" style="margin-top:6px"></div><div class="muted" id="lvErr" style="color:#ff6b6b"></div>
-      <div class="muted" style="font-size:12px">Talk with everyone in the lobby. Opening an event switches you to that event's voice. Wear headphones so voices don't echo.</div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Users in the Lobby <span class="muted" id="onCount"></span></h2>
       <div class="people" id="onList"></div>
     </div>
@@ -430,16 +425,16 @@ tr.me td{background:rgba(255,210,63,.07)}
       <h2 class="cond secH" id="usersH" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted secN" id="evOnCount"></span></h2>
       <div class="people" id="evOnList"></div>
       <button id="evInvite" style="display:none;margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
-      <h2 class="cond secH" id="voiceH" style="font-size:22px;margin-top:14px">Voice <span class="muted secN" id="voiceN"></span></h2>
-      <div class="voice" id="voiceBox">
+      <h2 class="cond secH hide" id="voiceH" style="font-size:22px;margin-top:14px">DW live <span class="muted secN" id="voiceN"></span></h2>
+      <div class="voice hide" id="voiceBox">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="go" id="vJoin">🎤 Join voice</button>
+          <button class="go" id="vJoin">🔊 Listen to DW</button>
           <button id="vMute" class="hide">Mute</button>
           <button id="vLeave" class="hide red">Leave voice</button>
         </div>
-        <label for="vMic">Microphone</label><select id="vMic"><option value="">Default microphone</option></select>
+        <div id="vMicRow" class="hide"><label for="vMic">Microphone</label><select id="vMic"><option value="">Default microphone</option></select></div>
         <div class="people" id="vList"></div>
-        <div class="muted" style="font-size:12px;margin-top:6px">Wear headphones so the game and other voices don't echo.</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Only DW can talk. Nobody else's microphone is used.</div>
         <div class="err" id="vErr"></div>
       </div>
       <div style="margin-top:16px"><button type="button" class="go evBack" onclick="document.getElementById('leave').click()" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button></div>
@@ -608,7 +603,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 </div>
 
 <script>/* mine 2026-12-26: the score list is rebuilt with every new score; start the pulse where the old row's pulse was, so it never jumps */ (function(){ var b=document.getElementById('sideBoard'); new MutationObserver(function(){ b.style.setProperty('--pd',-(performance.now()%1600)+'ms'); }).observe(b,{childList:true}); })();</script>
-<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=18"></script><script src="tips.js?v=11"></script>
+<script src="pccheck.js?v=5"></script><script src="myhitter.js?v=18"></script><script src="tips.js?v=12"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -632,9 +627,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 648</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 649</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=46"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=648"></script>
+<script src="../js/brphrases.js?v=46"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=649"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
