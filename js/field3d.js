@@ -7697,7 +7697,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const wAx=alE*ux*kA + (W0x-al*ux)*kC, wAz=alE*uz*kA + (W0z-al*uz)*kC;
   const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=!REAL_WIND&&Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
   const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);
-  const gT0=opts.gustT0, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
+  const gT0=null /* nogust 2026-12-28 (DW: "Lets do no gusts for now"): a ball feels the wind shown all the way; opts.gustT0 brings the gusts back */, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
   // DW: an opposite-field slicer (lefty to left, righty to right) sometimes hooks on toward the line
   const hand=opts.hand||0, oppo=hand && sprayDeg*hand< -8, slice=oppo && evMph>55 && rng()<SLICE_CHANCE ? Math.sign(sprayDeg)*(0.04+0.045*rng())*Math.min(1,(Math.abs(sprayDeg)-8)/15+0.4) : 0;
   /* DW 2026-11-18: a ball hit with no spin knuckles on its way out (more with strong hitters): small random side-to-side and up/down dancing */
