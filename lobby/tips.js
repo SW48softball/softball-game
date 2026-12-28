@@ -3,7 +3,6 @@
   const ID = {
     nameIn: 'The name everyone sees in the lobby and on the scoreboard.', ownerIn: 'Owner passcode (only for the owner\'s name).', nameGo: 'Go into the lobby.',
     rename: 'Pick a different name.', newEv: 'Make your own Home Run Derby event that others can join.',
-    lvJoin: 'Talk with everyone in the lobby by microphone.', lvMute: 'Turn your microphone off or on.', lvLeave: 'Stop the lobby voice chat.', lvMic: 'Pick which microphone to use.',
     lChatIn: 'Type a message to everyone in the lobby.', lChatGo: 'Send your message.',
     leave: 'Leave this event and go back to the lobby.', hAssign: 'Hand every player a random hitter from the event\'s list.',
     hStart: 'Start the next round (or the event).', hEnd: 'End the round now and count what everyone has so far.', hDelete: 'Delete this event for everyone.',
