@@ -371,8 +371,8 @@ function setPresence(ev) {
 let lobbyEvents = {}, lobbyPeople = {};
 /* onlist 2026-12-27 (DW: "don't show who is online unless they click to see who is online"): every open lobby used to get an update each time anybody came, went or changed
    screen, the biggest steady cost of the database. Now presence is watched only for me and the people in the event I'm in. The whole list is read only while somebody has it
-   open (PR.open) or is on lobby voice. So lobbyPeople is NOT everybody: ask prKnown(uid) before treating a missing row as "gone", and prAll() / prGet() for one look. */
-const PR = { open: false, join: false, off: null, fullOk: false, all: {}, one: {}, subs: {}, known: {}, n: null, nAt: 0, look: null, lookAt: 0, draw: 0 };
+   open (PR.open). So lobbyPeople is NOT everybody: ask prKnown(uid) before treating a missing row as "gone", and prAll() / prGet() for one look. */
+const PR = { open: false, off: null, fullOk: false, all: {}, one: {}, subs: {}, known: {}, n: null, nAt: 0, look: null, lookAt: 0, draw: 0 };
 const prKnown = u => PR.fullOk || !!PR.known[u];
 function prChanged() { lobbyPeople = PR.fullOk ? PR.all : PR.one; seenRate(); seenMark(); if (!me) return;
   if (cur) { drawEvOn(); if (!playing) { clearTimeout(PR.draw); PR.draw = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } } else { drawLobby(); try { drawSite(); } catch (e) { } } }
@@ -382,7 +382,7 @@ function prSync() { if (!me || !me.uid) return; const w = new Set([me.uid]);
   for (const u of Object.keys(PR.subs)) if (!w.has(u)) { PR.subs[u](); delete PR.subs[u]; delete PR.known[u]; delete PR.one[u]; }
   for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); }, () => { }); } }
 /* start or stop the whole list */
-function prNeed() { const want = PR.open || PR.join || (V.on && V.eid === 'lobby');
+function prNeed() { const want = PR.open;
   if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(PR.all).length); prChanged(); }, () => { });
   else if (!want && PR.off) { PR.off(); PR.off = null; PR.fullOk = false; PR.all = {}; prChanged(); } }
 function prShow(on) { PR.open = !!on; secUsers(PR.open); prNeed(); if (!cur) drawLobby(); else drawEvOn(); }
@@ -445,12 +445,10 @@ function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { papOn(); try { localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
-  const vCarry = V.on && V.eid !== 'lobby' ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the event -> back on lobby voice */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
   setPresence(null); myStatsLoad(); bdgLoad();
-  if (vCarry) voiceJoin('lobby').then(() => { if (vCarry.muted) setMute(true); }).catch(() => { });
   evWatch();
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
   PR.open = false; secUsers(false); prNeed(); prSync(); prCount();
@@ -554,9 +552,8 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
   $('onCount').textContent = [PR.n == null ? '' : PR.n + ' online', SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') + ' registered' : ''].filter(Boolean).join(' / ').replace(/^(.+)$/, '($1)');   /* DW 12-18: online / registered */
-  $('onList').innerHTML = !PR.open ? '' : !PR.fullOk ? '<span class="muted" style="background:none">Loading...</span>' : ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + (p.voice ? '🎤 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(phRow(p) ? boardR(u) : p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
+  $('onList').innerHTML = !PR.open ? '' : !PR.fullOk ? '<span class="muted" style="background:none">Loading...</span>' : ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(phRow(p) ? boardR(u) : p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>').join('');
   drawEvOn();
-  voiceSync();
   const now = Date.now();
   /* DW 2026-12-16: waiting events with nobody on them (the host left) clutter the list: hide them after 3 minutes (the host and the owner still see them) */
   const empty = (eid, e) => { if (schedOpen(e) && evNow() < +e.startAt + 900e3) return false; const gone = !!(EVHB[eid] || {}).gone;   /* onlist: evAlive() */
@@ -843,7 +840,7 @@ $('pwGo').onclick = async () => {
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
   try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
-  const vCarry = V.on ? { muted: V.muted } : null;   /* DW 2026-12-11: on voice in the lobby -> start on voice in the event */
+  const vCarry = V.on && !V.hear ? { muted: V.muted } : null;   /* DW on voice in one event -> on voice in the next one */
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} }; PR.open = false; secUsers(false); prNeed(); prSync(); delete MYIN[eid];
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
@@ -2184,58 +2181,57 @@ $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) retu
   push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
 $('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
 
-/* ---------- voice (inside an event): every computer talks straight to every other one (WebRTC);
+/* ---------- voice (inside an event only, and only DW talks; DW 2026-12-28: "remove event voice except for me"). Players see the box only while DW is on:
+   Listen to DW = no microphone, V.hear, and a connection to DW alone. DW's computer talks straight to each listener's (WebRTC);
    Firebase only carries the hand-shake messages under rtc/<event>/<to>/<from>. ---------- */
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
-const V = { on: false, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
+const V = { on: false, hear: false, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
 async function listMics() {
   try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); const sel = $('vMic'), keep = sel.value || LS('sbLobbyMic') || '';
     sel.innerHTML = '<option value="">Default microphone</option>' + ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => '<option value="' + esc(d.deviceId) + '">' + esc(d.label || 'Microphone ' + (i + 1)) + '</option>').join('');
-    sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
-    const l2 = $('lvMic'); if (l2) { l2.innerHTML = sel.innerHTML; l2.value = sel.value; } } catch (e) { }
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : ''; } catch (e) { }
 }
 listMics(); try { navigator.mediaDevices.addEventListener('devicechange', listMics); } catch (e) { }
-/* DW 2026-12-09: pick the microphone in the main lobby too (same choice as the event's) */
-if ($('lvMic')) $('lvMic').onchange = () => { $('vMic').value = $('lvMic').value; $('vMic').onchange(); };
 async function getMic() {
   const id = $('vMic').value;
   return navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
 }
 $('vMic').onchange = async () => {
-  LS('sbLobbyMic', $('vMic').value); { const l2 = $('lvMic'); if (l2) l2.value = $('vMic').value; }
+  LS('sbLobbyMic', $('vMic').value);
   if (!V.on) return;
   try { const s = await getMic(), t = s.getAudioTracks()[0]; t.enabled = !V.muted;
     for (const P of Object.values(V.peers)) for (const sd of P.pc.getSenders()) if (sd.track && sd.track.kind === 'audio') await sd.replaceTrack(t);
-    V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; if ($('lvErr')) $('lvErr').textContent = 'Could not switch microphone: ' + e.message; }
+    V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; }
 };
 $('vJoin').onclick = () => voiceJoin();
-/* DW 2026-12-08: voice in the main lobby too. Members sit under presence/<uid>/voice; hand-shakes under rtc/lobby/ */
-$('lvJoin').onclick = () => voiceJoin('lobby'); $('lvLeave').onclick = () => voiceLeave(); $('lvMute').onclick = () => setMute(!V.muted);
-const memRef = u => ref(db, V.eid === 'lobby' ? 'presence/' + u + '/voice' : 'eventData/' + V.eid + '/voice/' + u);
-const VMAX = 10;   /* DW 2026-12-11: at most 10 in a voice room; the lobby splits into Room 1, 2, 3 ... */
-function lobbyRooms() { const R = {}; for (const [u, p] of Object.entries(lobbyPeople || {})) if (p && p.voice) { const n = p.voice.room | 0 || 1; (R[n] = R[n] || {})[u] = { name: p.name, muted: !!p.voice.muted }; } return R; }
-function voiceMem(room) { if (room === 'lobby') { const R = lobbyRooms(); return R[V.room || 1] || {}; }
-  return (cur && cur.data && cur.data.voice) || {}; }
+const memRef = u => ref(db, 'eventData/' + V.eid + '/voice/' + u);
+const VMAX = 25;   /* most listeners at once: DW's computer sends its sound to each one */
+/* DW's row on voice. The database rules let nobody but DW's account save the name DW there. */
+const vDW = n => ukey(n || '') === 'dw';
+const vTalker = () => amOwner && !!me && vDW(me.name);
+const dwOn = mem => Object.keys(mem).find(u => mem[u] && vDW(mem[u].name));
+const voiceMem = () => (cur && cur.data && cur.data.voice) || {};
 $('vLeave').onclick = () => voiceLeave();
 $('vMute').onclick = $('sMute').onclick = () => setMute(!V.muted);
-async function voiceJoin(room) {
-  const lob = room === 'lobby'; if ((!lob && !cur) || V.on) return; const ER = lob ? $('lvErr') : $('vErr'); ER.textContent = '';
+const vRow = () => ({ name: me.name, muted: V.hear || V.muted, ...(V.hear ? { hear: true } : {}), t: serverTimestamp() });
+async function voiceJoin() {
+  if (!cur || V.on) return; const ER = $('vErr'); ER.textContent = '';
   if (!navigator.mediaDevices || !window.RTCPeerConnection) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
+  const hear = !vTalker(); if (hear) { if (!dwOn(voiceMem())) return; } else
   try { V.stream = await getMic(); } catch (e) { ER.textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
-  if (lob) { PR.join = true; prNeed(); for (let i = 0; i < 50 && !PR.fullOk; i++) await new Promise(r => setTimeout(r, 100)); if (cur || V.on) { PR.join = false; prNeed(); if (V.stream && !V.on) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; } return; }   /* onlist */
-    const R = lobbyRooms(); let n = 1; while (Object.keys(R[n] || {}).filter(u => u !== me.uid).length >= VMAX) n++; V.room = n; }
-  else { const em = Object.keys((cur.data && cur.data.voice) || {}).filter(u => u !== me.uid); if (em.length >= VMAX) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; ER.textContent = 'Event voice is full (' + VMAX + ' people). Text chat still works.'; return; } }
-  listMics();
-  V.on = true; V.eid = lob ? 'lobby' : cur.eid; V.muted = false; PR.join = false;
+  if (!cur || V.on) { if (!V.on && V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; } return; }   /* he left the event while the browser asked for the microphone */
+  if (hear && Object.keys(voiceMem()).filter(u => u !== me.uid).length > VMAX) { ER.textContent = 'Already ' + VMAX + ' people listening, the most there can be. Text chat still works.'; return; }
+  if (!hear) listMics();
+  V.on = true; V.hear = hear; V.gone = 0; V.eid = cur.eid; V.muted = false;
   try { V.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
-  meter(me.uid, V.stream);
+  if (!hear) meter(me.uid, V.stream);
   const inbox = ref(db, 'rtc/' + V.eid + '/' + me.uid); await remove(inbox).catch(() => { });
   V.inbox = inbox;
   onChildAdded(inbox, s => subFrom(s.key));
   onChildRemoved(inbox, s => { const r = V.subs[s.key]; if (r) { off(r); delete V.subs[s.key]; } });
   const mine = memRef(me.uid);
   onDisconnect(mine).remove(); onDisconnect(inbox).remove();
-  await set(mine, lob ? { muted: false, room: V.room, t: serverTimestamp() } : { name: me.name, muted: false, t: serverTimestamp() });
+  await set(mine, vRow());
   voiceSync();
   drawVoice();
 }
@@ -2246,25 +2242,26 @@ function subFrom(from) {
 }
 function voiceLeave() {
   if (!V.on) return;
-  const eid = V.eid; V.on = false; prNeed();
+  const eid = V.eid; V.on = false; V.hear = false;
   for (const u of Object.keys(V.peers)) dropPeer(u);
   Object.values(V.subs).forEach(r => off(r)); V.subs = {}; if (V.inbox) { off(V.inbox); remove(V.inbox).catch(() => { }); V.inbox = null; }
   if (V.stream) V.stream.getTracks().forEach(t => t.stop()); V.stream = null;
-  remove(ref(db, eid === 'lobby' ? 'presence/' + me.uid + '/voice' : 'eventData/' + eid + '/voice/' + me.uid)).catch(() => { });
+  remove(ref(db, 'eventData/' + eid + '/voice/' + me.uid)).catch(() => { });
   try { V.ac && V.ac.close(); } catch (e) { } V.ac = null; V.an = {}; V.level = {};
   drawVoice();
 }
 function setMute(m) {
-  if (!V.on) return; V.muted = m; V.stream.getAudioTracks().forEach(t => t.enabled = !m);
+  if (!V.on) return; V.muted = m; if (V.hear) { Object.values(V.audio).forEach(a => a.muted = m); return drawVoice(); } V.stream.getAudioTracks().forEach(t => t.enabled = !m);
   update(memRef(me.uid), { muted: m }).catch(() => { }); drawVoice();
 }
 function send(to, m) { push(ref(db, 'rtc/' + V.eid + '/' + to + '/' + me.uid), m).catch(() => { }); }
 function mkPeer(u, init) {
   const pc = new RTCPeerConnection(ICE), P = { pc, init, queue: [] }; V.peers[u] = P;
-  V.stream.getTracks().forEach(t => pc.addTrack(t, V.stream));
+  if (V.hear) pc.addTransceiver('audio', { direction: 'recvonly' }); else V.stream.getTracks().forEach(t => pc.addTrack(t, V.stream));
   pc.onicecandidate = e => { if (e.candidate) send(u, { c: JSON.stringify(e.candidate) }); };
-  pc.ontrack = e => { let a = V.audio[u]; if (!a) { a = document.createElement('audio'); a.autoplay = true; document.body.appendChild(a); V.audio[u] = a; }
-    a.srcObject = e.streams[0]; a.play().catch(() => { }); meter(u, e.streams[0]); };
+  pc.ontrack = e => { if (!V.hear) return;   /* nobody is heard but DW */
+    let a = V.audio[u]; if (!a) { a = document.createElement('audio'); a.autoplay = true; document.body.appendChild(a); V.audio[u] = a; }
+    a.muted = V.muted; a.srcObject = e.streams[0]; a.play().catch(() => { }); meter(u, e.streams[0]); };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && P.init) offer(u, true); drawVoice(); };
   if (init) offer(u);
   return P;
@@ -2280,7 +2277,7 @@ function dropPeer(u) {
   delete V.an[u]; delete V.level[u];
 }
 async function onSig(from, m) {
-  if (!V.on || !m) return;
+  if (!V.on || !m || (V.hear && !vDW((voiceMem()[from] || {}).name))) return;
   let P = V.peers[from]; if (!P) P = mkPeer(from, false);
   if (m.sdp) {
     const d = JSON.parse(m.sdp);
@@ -2295,11 +2292,12 @@ async function onSig(from, m) {
 }
 /* who is in voice: connect to newcomers (the lower id calls), drop leavers */
 function voiceSync() {
-  const room = V.on ? V.eid : null, mem = voiceMem(room);
-  if (V.on && (room === 'lobby' || (cur && room === cur.eid))) {
-    if (!mem[me.uid] && V.stream) { /* our entry vanished (reconnect): put it back */
-      set(memRef(me.uid), room === 'lobby' ? { muted: V.muted, room: V.room || 1, t: serverTimestamp() } : { name: me.name, muted: V.muted, t: serverTimestamp() }).catch(() => { }); }
-    for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u) mkPeer(u, true);
+  const room = V.on ? V.eid : null, mem = voiceMem();
+  if (V.on && cur && room === cur.eid) {
+    if (V.hear) { if (dwOn(mem)) V.gone = 0; else if (!V.gone) { V.gone = Date.now(); setTimeout(voiceSync, 21000); } else if (Date.now() - V.gone > 20000) return voiceLeave(); }   /* DW left voice (20 s for a short drop) */
+    if (!mem[me.uid]) { /* our entry vanished (reconnect): put it back */
+      set(memRef(me.uid), vRow()).catch(() => { }); }
+    for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u && (!V.hear || vDW(mem[u].name))) mkPeer(u, true);
     for (const u of Object.keys(V.peers)) if (!mem[u]) dropPeer(u);
   }
   drawVoice();
@@ -2315,16 +2313,12 @@ setInterval(() => {
   if (ch) drawVoice();
 }, 150);
 function drawVoice() {
-  { const R = lobbyRooms(), inL = V.on && V.eid === 'lobby'; show('lvJoin', !inL); show('lvMute', inL); show('lvLeave', inL); $('lvMute').textContent = V.muted ? 'Unmute' : 'Mute';
-    const ks = Object.keys(R).map(Number).sort((a, b) => a - b), many = ks.length > 1 || (inL && (V.room || 1) > 1);
-    $('lvList').innerHTML = ks.map(n => { const mine = inL && (V.room || 1) === n, lm = R[n];
-      return (many ? '<span class="muted" style="background:none;font-weight:bold">Room ' + n + ' (' + Object.keys(lm).length + '/' + VMAX + ')' + (mine ? ', yours' : '') + ':</span>' : '') + Object.entries(lm).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !mine ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
-      return '<span class="' + (mine && V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + cuN(u, m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join(''); }).join('') || '<span class="muted" style="background:none">' + (PR.fullOk ? 'Nobody is on voice yet.' : 'Join, or press See who is online below, to see who is on voice.') + '</span>'; }
-  const mem = (cur && cur.data && cur.data.voice) || {}, inV = V.on && cur && V.eid === cur.eid;
-  show('vJoin', !inV); show('vMute', inV); show('vLeave', inV);
-  $('vMute').textContent = $('sMute').textContent = V.muted ? 'Unmute' : 'Mute';
-  const html = Object.entries(mem).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !inV ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
-    return '<span class="' + (V.level[u] ? 'talk ' : '') + (m.muted ? 'mute' : '') + '">' + (m.muted ? '🔇 ' : '🎤 ') + cuN(u, m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join('');
+  const mem = voiceMem(), inV = V.on && cur && V.eid === cur.eid;
+  const talker = vTalker(), box = talker || inV || !!dwOn(mem), who = V.hear ? ' DW' : ''; show('voiceH', box); show('voiceBox', box); if ($('vMicRow')) show('vMicRow', talker);
+  show('vJoin', !inV); show('vMute', inV); show('vLeave', inV); $('vJoin').textContent = talker ? '🎤 Talk to this event' : '🔊 Listen to DW'; $('vLeave').textContent = talker ? 'Stop talking' : 'Stop listening';
+  $('vMute').textContent = $('sMute').textContent = (V.muted ? 'Unmute' : 'Mute') + who;
+  const html = Object.entries(mem).map(([u, m]) => { const P = V.peers[u], st = u === me.uid || !inV || (V.hear && !vDW(m.name)) ? '' : !P ? ' (waiting)' : P.pc.connectionState === 'connected' ? '' : P.pc.connectionState === 'failed' ? ' (no connection)' : ' (connecting)';
+    return '<span class="' + (V.level[u] ? 'talk ' : '') + (m.muted && vDW(m.name) ? 'mute' : '') + '">' + (vDW(m.name) ? (m.muted ? '🔇 ' : '🎤 ') : '🔊 ') + cuN(u, m.name) + (u === me.uid ? ' (you)' : '') + st + '</span>'; }).join('');
   secSync({ voice: Object.keys(mem).length, voiceOn: !!inV });
   $('vList').innerHTML = html || '<span class="muted" style="background:none">Nobody is on voice yet.</span>';
   show('sideVoice', inV); $('sVList').innerHTML = html;
@@ -4332,7 +4326,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 648, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 649, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4578,7 +4572,7 @@ function roundDom(sc, mine) { try { const P = q => q.pts != null ? q.pts | 0 : q
   let best = null; for (const u in sc) { if (mine.includes(u)) continue; const q = sc[u]; if (q && (q.sw | 0) > 0) best = Math.max(best == null ? 0 : best, P(q)); }
   return best != null && pts >= best + 3; } catch (e) { return false; } }
 const BR_TXT = { lg_perfect: "You are going into Perfect Swing mode. The results are all on you!", lg_tie_next: "It's a tie, so it goes to the next longest home run!", lg_welcome: "Welcome to the lobby! To join a derby, click an event in the Events list, then click Join. Or make your own with the gold Create button.", lg_practice: "Want to warm up? Click Hit Now to take some practice swings.", lg_official: "The Official DW Derby starts at 9 PM Eastern. Find it in the Events list and click Join.", lg_bye: "You got a bye in the bracket! You'll hit in the next round.", lg_joined: "You're in! Waiting for the event creator to start the derby.", lg_too_late: "Sorry, this event has already started, so you can't join it. You can watch, or pick another event.", lg_host: "You made this event. When everyone is in, click Start.", lg_draft: "The draft is on. Pick your hitter when it's your turn.", lg_start: "The derby is starting. Get ready to hit!", lg_round_done: "Nice round! Waiting for the other hitters to finish.", lg_round_wait: "Waiting for the other hitters to finish.", lg_made_cut: "Congratulations, you made the next round!", lg_missed_cut: "Tough break, you didn't make the next round. Thanks for playing. Stick around and watch, or join another event.", lg_won_match: "You won your matchup! On to the next round.", lg_losers: "You lost this one, but you're not out. You drop to the losers bracket.", lg_out: "You've been knocked out. Thanks for playing!", lg_tied: "You're tied! Get ready for a hit-off.", lg_forfeit: "You were away from the event too long, so your round was forfeited.", lg_champ: "You won the derby! Congratulations, champ!", lg_over: "The derby is over. Check the final standings.", lg_mac: "Now the champion takes on Mike Macenko!", lg_mac_you: "You won the bracket! Now you take on Mike Macenko.", lg_chat_tip: "While you wait, say hi in the event chat.",
-  t1: "Here's a quick tour of the lobby.", t2: "Hit Now lets you take practice swings with any hitter, any time. It doesn't count in any event.", t3: "Create makes your own derby. You pick the format, the field, the ball and how many pitches, and other players can join.", t4: "This is the Events list. Click an event to see what it's about, then click Join to get in.", t5: "The gold banner is the Official DW Derby, every night at 9 PM Eastern. Winners qualify for the Championship.", t6: "Leaders shows the top players: wins, home runs, ratings and longest home runs. Click a title to see the top 100.", t7: "This list shows who's in the lobby right now. Click a name to see that player's event history.", t8: "Use the lobby chat to talk to everyone, find opponents, or invite people to your event.", t9: "Join lobby voice to talk with your microphone. You can mute yourself any time.", t10: "How to explains the keys and how to swing.", t11: "What's new shows the newest fields and rules.", t12: "If something goes wrong, click Report a problem and tell us what happened. The moderators will see it.", t13: "Have an idea? Put it in the Suggestion box.", t14: "Account is where you change your username or sign out.", t15: "Use this slider to turn me up or down, or mute me. Enjoy the derby!",
+  t1: "Here's a quick tour of the lobby.", t2: "Hit Now lets you take practice swings with any hitter, any time. It doesn't count in any event.", t3: "Create makes your own derby. You pick the format, the field, the ball and how many pitches, and other players can join.", t4: "This is the Events list. Click an event to see what it's about, then click Join to get in.", t5: "The gold banner is the Official DW Derby, every night at 9 PM Eastern. Winners qualify for the Championship.", t6: "Leaders shows the top players: wins, home runs, ratings and longest home runs. Click a title to see the top 100.", t7: "This list shows who's in the lobby right now. Click a name to see that player's event history.", t8: "Use the lobby chat to talk to everyone, find opponents, or invite people to your event.", t10: "How to explains the keys and how to swing.", t11: "What's new shows the newest fields and rules.", t12: "If something goes wrong, click Report a problem and tell us what happened. The moderators will see it.", t13: "Have an idea? Put it in the Suggestion box.", t14: "Account is where you change your username or sign out.", t15: "Use this slider to turn me up or down, or mute me. Enjoy the derby!",
   e1: "This board shows every hitter's score as it happens.", e2: "The bracket shows who's playing who and who moves on.", e3: "The event chat on the left is just for this event.", e4: "Back to Lobby takes you out, but stay here while the event runs, or you could forfeit." };
 /* play one clip; resolves when it ends (or after a safe time). Never while the player is hitting. */
 /* DW 12-19: Brodie's clip said "join it from the gold banner at the top" (the banner is under Hit Now); new clip under a new name so no browser plays a cached old one */
@@ -4676,7 +4670,7 @@ async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = 
       brCap(BR_TXT[key], stop); await brPlay(key); if (!brVolOf()) await new Promise(r => setTimeout(r, 1500 + BR_TXT[key].length * 55)); }
   } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
 function brTour(force) { if (!force && LS('sbTourDone')) return; LS('sbTourDone', '1'); BRL.said.welcome = 1;
-  runTour([['t1', null], ['t2', '#hrPrac'], ['t3', '#newEv'], ['t4', '#evList'], ['t5', '#offPromo'], ['t6', '#leadBtn'], ['t7', '#onTg'], ['t8', '#lChat'], ['t9', '#lvJoin'], ['t10', '#howTo'], ['t11', '#wnLink'], ['t12', '#report'], ['t13', '#suggest'], ['t14', '#acctBtn'], ['t15', '#vLobby .brCtl']], 'lobby'); }
+  runTour([['t1', null], ['t2', '#hrPrac'], ['t3', '#newEv'], ['t4', '#evList'], ['t5', '#offPromo'], ['t6', '#leadBtn'], ['t7', '#onTg'], ['t8', '#lChat'], ['t10', '#howTo'], ['t11', '#wnLink'], ['t12', '#report'], ['t13', '#suggest'], ['t14', '#acctBtn'], ['t15', '#vLobby .brCtl']], 'lobby'); }
 function evTour(force) { if (!force && LS('sbEvTourDone')) return; LS('sbEvTourDone', '1');
   runTour([['e1', '#board'], ['e2', '#bracket'], ['e3', '#chat'], ['e4', '#leave']], 'event'); }
 /* what's going on: checked every second */
