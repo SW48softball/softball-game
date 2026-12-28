@@ -205,7 +205,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Steven Smith",
 "Mike Snyder",
 "Greg Downing",
-"Isaiah Mack"
+"Isaiah Mack",
+"Jordan Jarrell"
 ]
 ],
 [
