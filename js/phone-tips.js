@@ -27,7 +27,7 @@
      +'<p><b>Get better:</b> after each swing, look at the ms number. Early means tap later next time, late means tap sooner. Closer to 0 is better.</p>'
      +'<p><b>Use your takes:</b> you can let 2 pitches go by each turn for free. Save them for the tough ones: outside strikes, flat strikes and very high strikes.</p>'; }
   function html(){ var P=window.__PURE, N=window.__NSW&&window.__NSW.on;
-    var scr=[['The ms box','Your last swing: how many thousandths of a second early or late, and how well you hit it.'+(P||N?' It also says if it was the right swing for the pitch.':'')+(window.__phClean&&window.__phClean.big()?' Turn your phone sideways to see more.':' Drag it to move it.')],
+    var scr=[['The ms box','Your last swing: how many thousandths of a second early or late, and how well you hit it.'+(P||N?' It also says if it was the right swing for the pitch.':'')+(window.__phClean&&window.__phClean.big()?' Drag it to move it. Turn your phone sideways to see more.':' Drag it to move it.')],
       ['PTS','Your score. A home run is 1 point, a moneyball home run is 2, and some fields give bonus points.'],
       ['PITCHES','Pitches left this turn. In some events this shows your time or your outs instead.'],
       ['Moneyball','The gold ball. A home run on it is worth 2.'],

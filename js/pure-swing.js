@@ -114,20 +114,20 @@
     if(h!==last){ last=h; bx.innerHTML=h; } put(); }
   P.box=box;
   /* statspot 2026-12-22 (DW): the stats start lower left and can be dragged anywhere (the spot is remembered). Phones keep their upper right spot until moved. */
-  const XY='sbXY_pureBox'; let dg=null;
+  const XY=()=>window.__spotK?__spotK('sbXY_pureBox'):'sbXY_pureBox' /* spotkeep 2026-12-28 */; let dg=null;
   /* sides 2026-12-22 (DW): lower left = the stats, then the ms box above them; the swing pad is on the right, above the Home Run Derby box. Gives the left edge and the bottom edge of the free spot, above a swing pad or controller map that sits there. */
   P.corner=()=>{ const r=document.getElementById('stage').getBoundingClientRect(), x=r.left+Math.max(10,r.width*0.025); let y=Math.min(r.bottom,innerHeight)-10;
     for(const id of ['keyOv','padMap']){ const o=document.getElementById(id), q=o&&o.getBoundingClientRect(); if(q&&q.width&&getComputedStyle(o).visibility!=='hidden'&&q.left<x+200&&q.bottom>y-180&&q.top>r.top+r.height*0.4) y=Math.min(y,q.top-8); } return {x,y}; };
-  function put(){ try{ if(dg||!bx) return; const sg=bx.offsetParent; if(!sg) return; const W=sg.clientWidth, H=sg.clientHeight, w=bx.offsetWidth, h=bx.offsetHeight; if(!W||!H||!w) return; let x,y,v=null; try{ v=JSON.parse(ls(XY)||'null'); }catch(e){}
+  function put(){ try{ if(dg||!bx) return; const sg=bx.offsetParent; if(!sg) return; const W=sg.clientWidth, H=sg.clientHeight, w=bx.offsetWidth, h=bx.offsetHeight; if(!W||!H||!w) return; let x,y,v=null; try{ v=JSON.parse(ls(XY())||'null'); }catch(e){}
       bx.__onPad=0;
       if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1])){ x=v[0]*W; y=v[1]*H; }
-      else { if(document.documentElement.classList.contains('phoneUI')) return; const S0=sg.getBoundingClientRect(), z=P.corner(); x=z.x-S0.left; y=z.y-S0.top-h; bx.__onPad=1; }
+      else { if(document.documentElement.classList.contains('phoneUI')){ if(bx.style.top) bx.style.left=bx.style.top=bx.style.right=''; return; } const S0=sg.getBoundingClientRect(), z=P.corner(); x=z.x-S0.left; y=z.y-S0.top-h; bx.__onPad=1; }
       x=Math.round(Math.max(0,Math.min(W-w,x)))+'px'; y=Math.round(Math.max(0,Math.min(H-h,y)))+'px';
       if(bx.style.left!==x||bx.style.top!==y){ bx.style.right='auto'; bx.style.left=x; bx.style.top=y; } }catch(e){} }
   function drag(el){ el.addEventListener('pointerdown',e=>{ if(e.button) return; const r=el.getBoundingClientRect(); dg={x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,on:0}; el.__moved=0; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
     el.addEventListener('pointermove',e=>{ if(!dg) return; if(!dg.on && Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<5) return; dg.on=1; const sg=el.offsetParent, R=sg.getBoundingClientRect();
       el.style.right='auto'; el.style.left=Math.max(0,Math.min(sg.clientWidth-el.offsetWidth,e.clientX-dg.dx-R.left))+'px'; el.style.top=Math.max(0,Math.min(sg.clientHeight-el.offsetHeight,e.clientY-dg.dy-R.top))+'px'; });
-    const end=()=>{ if(!dg) return; const on=dg.on; dg=null; if(!on) return; el.__moved=1; setTimeout(()=>{ el.__moved=0; },300); const sg=el.offsetParent; lset(XY,JSON.stringify([parseFloat(el.style.left)/sg.clientWidth,parseFloat(el.style.top)/sg.clientHeight])); };
+    const end=()=>{ if(!dg) return; const on=dg.on; dg=null; if(!on) return; el.__moved=1; setTimeout(()=>{ el.__moved=0; },300); const sg=el.offsetParent; lset(XY(),JSON.stringify([parseFloat(el.style.left)/sg.clientWidth,parseFloat(el.style.top)/sg.clientHeight])); };
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); }
   setInterval(put,300);
 
