@@ -115,7 +115,7 @@
       var tb=document.querySelector('header .titlebox'), T=tb&&tb.getBoundingClientRect(); if(T&&T.width&&x<T.right&&x+w>T.left&&y<T.bottom&&y+h>T.top) y=Math.round(T.bottom+4);
       if(s.left!==x+'px') s.left=x+'px'; if(s.top!==y+'px') s.top=y+'px'; }catch(e){} }
   function build(){ hud=document.createElement('div'); hud.id='phHud';
-    hud.innerHTML='<div class="phRow"><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
+    hud.innerHTML='<div class="phRow"><div class="b" id="phHr">HR<i>0</i></div><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
     document.body.appendChild(hud);
     /* phbr 2026-12-19 (DW): Points + pitches left now start in the bottom right; one-time reset of spots saved before */ try{ if(!localStorage.getItem('sbPhBR1219')){ localStorage.setItem('sbPhBR1219','1'); localStorage.removeItem('sbXY_phHud'); } }catch(e){}
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
@@ -142,9 +142,9 @@
         else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
         else if(ous && !p.lim){ lab='OUTS'; left=Math.min(ous,Math.max(0,(p.sw|0)-(p.hr|0)))+' of '+ous; }
         else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(p.sw|0); } else left=String(Math.max(0,N-(p.sw|0))); } }
-      var pz=!!window.__paused, k=pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
+      var pz=!!window.__paused, hr=String(p.hr|0), k=hr+'|'+pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;
-      hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
+      hud.querySelector('#phHr i').textContent=hr; hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074;'; pb.setAttribute('aria-label',pz?'Resume':'Pause'); }catch(e){} }
   /* phfield 2026-12-19 (DW): while the field screen shows a hit, phones hide the SWING keypad, put the ms box in the bottom left and
      the live feet counter right under it. Back on the batter screen the keypad and the ms box return. */
