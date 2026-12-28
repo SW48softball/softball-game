@@ -7398,7 +7398,7 @@ async function wvcBuild(){ const P=PKD(); R3.gap=()=>88; r3Grass(0x6a6a4a,0x6a6a
   FOD.board=Object.assign({},FOD.board,{a:14.3,off:7,W:33,H:16.5,h0:9.5,postHex:0x20283a}); fodScoreboard();
   for(const a of [-18.6,18.6]) cinSign(a,5,5,4,(g,Wc,Hc,p)=>{ g.clearRect(0,0,Wc,Hc); g.fillStyle='#0f1c3a'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#e4572a'; g.lineWidth=p*0.22; g.beginPath(); g.arc(Wc/2,Hc/2,Wc*0.45,0,7); g.stroke(); ctFit(g,'WV',Wc/2,Hc*0.42,Wc*0.66,Hc*0.46,'900','#f4f2ee'); ctFit(g,'VIKINGS',Wc/2,Hc*0.72,Wc*0.62,Hc*0.17,'900','#e4572a'); });
   const glow=makeGlow(); for(const a of [-31,-11,29]) r3Light(a,R3.R(a)+16,88,6,glow,true); }
-/* ==== wds 2026-12-28 (DW "Build Woodside complex in Mauston, Wisconsin. Call it Woodside. Make it 3d hitable stuff. all artificial turf ... Fences are 320-365-380-365-320.
+/* ==== wds 2026-12-28, v1024 (DW "Build Woodside complex in Mauston, Wisconsin. Call it Woodside. Make it 3d hitable stuff. all artificial turf ... Fences are 320-365-380-365-320.
    75 foot bases not like the 70 footers in the picture ... use the real trees and objects. And the sky"): built from his three pictures. The camera of the behind-the-plate one was
    solved from the plate, bases and rubber, so the red turf, the woods, the light poles, their red scoreboard, the picnic shelter and the next field's yellow pole stand at the angles
    they have there. The woods and the sky are the picture itself (media/woodside.js); single trees cut from it stand in front. Everything past the fence stops a ball.
