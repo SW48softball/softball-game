@@ -284,9 +284,10 @@ function bpQuit(){ const q=BP.st; if(!q) return; let w=$('teamPick'); if(w) w.re
   const done=()=>{ LS('sbBpCur',null); BP.st=null; showHome('quit'); };
   w.querySelector('#bpSave').onclick=()=>{ const all=bpCareer(), c=all[q.name]=all[q.name]||{sessions:0, long:0}; for(const k of BPK) c[k]=(c[k]|0)+(q[k]|0); c.long=Math.max(c.long|0,q.long|0); c.sessions++; c.lastAt=Date.now(); LS('sbBpStats',JSON.stringify(all)); done(); };
   w.querySelector('#bpNoSave').onclick=done; w.querySelector('#bpBack').onclick=()=>w.remove(); }
-window.__bpSetup=function(){ if(!BP.on||BP.setup) return; BP.setup=true; const p=dbPlayer(LS('sbBpBatter')||''), D=TEAMS.find(t=>t.name===LS('sbBpDefense'))||TEAMS[1];
+/* bpdef 2026-12-28 (DW): Dan Smith plays defense in batting practice (all his fielders are made in 3D) unless another team is picked. A new key, so the old saved picks don't count */
+window.__bpSetup=function(){ if(!BP.on||BP.setup) return; BP.setup=true; const p=dbPlayer(LS('sbBpBatter')||''), D=window.__bpDefTeam();
   if(!p){ BP.on=false; window.__bpOn=false; LS('sbGameType','game'); return; }
-  try{ BP.st=JSON.parse(LS('sbBpCur')||'null'); }catch(e){} if(!BP.st||BP.st.name!==p.name||BP.st.def!==D.name) BP.st=Object.assign(bpNew(),{name:p.name, def:D.name}); BP.st.real=LS('sbBpPitch')==='real';
+  try{ BP.st=JSON.parse(LS('sbBpCur')||'null'); }catch(e){} if(!BP.st||BP.st.name!==p.name||!BP.st.t0) BP.st=Object.assign(bpNew(),{name:p.name}); BP.st.def=D.name;   /* a session in progress keeps its stats */ BP.st.real=LS('sbBpPitch')==='real';
   S.half=D===TEAMS[0]?1:0; batTeam().lineup=[p]; applySides(); S.order=0; S.outs=0; S.bases=[null,null,null,null]; S.balls=1; S.strikes=1; S.hrs=0; HR_LIMIT=0;
   window.__intro={done:true}; M.mode='cpuhit'; M.cpuSide=true; AUTOPITCH=false; window.__autoDef=true; bpSaveCur();
   setTimeout(()=>{ try{ setUpBatter(false); renderCount(); bpHud(); }catch(e){ console.error('bp',e); } },50); };
@@ -324,7 +325,7 @@ function bpTick(){ if(!BP.on||!BP.st) return; window.__autoDef=true; AUTOPITCH=f
   if(BP.cur){ const q=BP.st, sw=BP.swung===BP.cur, hit=BP.contact===BP.cur; q.pitches++;
     if(sw||hit){ q.swings++; if(BP.strike) q.swk++; if(!hit){ q.miss++; q.last='Swing and miss'; } } else { q.takes++; q.last='Took '+(BP.strike?'a strike':'a ball'); }
     BP.cur=null; BP.swung=null; BP.contact=null; BP.strike=null; S.outs=0; S.bases=[null,null,null,null]; try{ renderCount(); }catch(e){} bpSaveCur(); bpHud(); }
-  if(!BP.idle){ BP.idle=performance.now(); return; } if(performance.now()-BP.idle<300) return; BP.idle=0;   /* next pitch right away */
+  if(!BP.idle){ BP.idle=performance.now(); return; } if(performance.now()-BP.idle<1300) return; BP.idle=0;   /* bppause 2026-12-28 (DW: "pause a little longer between pitches"): 1.3 s, was 0.3 */
   try{ selectTarget(autoPick()); }catch(e){ console.error('bp pitch',e); } }
 
 /* ===== DW 2026-11-25: Infield drill. Rapid-fire grounders at one infielder (slow rollers to lasers, at him / glove side / backhand).
@@ -491,9 +492,9 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
   let order=dSel.slice(); w.querySelectorAll('.hsDP').forEach(c=>c.addEventListener('change',()=>{ order=order.filter(n=>n!==c.value); if(c.checked) order.push(c.value); }));
   q('#hsAll').onclick=()=>{ w.querySelectorAll('.hsDP').forEach(c=>{ if(!c.checked){ c.checked=true; if(!order.includes(c.value)) order.push(c.value); } }); sync(); };
   q('#hsNone').onclick=()=>{ w.querySelectorAll('.hsDP').forEach(c=>c.checked=false); order=[]; sync(); };
-  q('#hsDate').value=$('wxDate').value||'2026-06-15'; { const bb=LS('sbBpBatter'), bd=LS('sbBpDefense'), tS=q('#hsBpTeam'), gTeam=g=>{ const n=String(g.teamName||g.team||''); return g.grp?-1:TEAMS.findIndex(t=>n===t.name||n.indexOf(t.name+' ')===0||n.indexOf(t.name+'/')===0); }, fill=()=>{ const G=window.__GUESTS||[], t=tS.value==='g'?{lineup:G.filter(g=>gTeam(g)<0)}:(TEAMS[+tS.value]||TEAMS[0]), ti0=TEAMS.indexOf(t), L=(t.lineup0||t.lineup).concat(ti0<0?[]:G.filter(g=>gTeam(g)===ti0 && !(t.lineup0||t.lineup).some(p=>p.name===g.name)));   /* bpteams 2026-12-11 */ q('#hsBpBat').innerHTML=L.map(p=>'<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>').join(''); };
+  q('#hsDate').value=$('wxDate').value||'2026-06-15'; { const bb=LS('sbBpBatter'), bd=LS('sbBpDef2'), tS=q('#hsBpTeam'), gTeam=g=>{ const n=String(g.teamName||g.team||''); return g.grp?-1:TEAMS.findIndex(t=>n===t.name||n.indexOf(t.name+' ')===0||n.indexOf(t.name+'/')===0); }, fill=()=>{ const G=window.__GUESTS||[], t=tS.value==='g'?{lineup:G.filter(g=>gTeam(g)<0)}:(TEAMS[+tS.value]||TEAMS[0]), ti0=TEAMS.indexOf(t), L=(t.lineup0||t.lineup).concat(ti0<0?[]:G.filter(g=>gTeam(g)===ti0 && !(t.lineup0||t.lineup).some(p=>p.name===g.name)));   /* bpteams 2026-12-11 */ q('#hsBpBat').innerHTML=L.map(p=>'<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>').join(''); };
     let ti=bb?TEAMS.findIndex(t=>(t.lineup0||t.lineup).some(p=>p.name===bb)):-1; const gb=(window.__GUESTS||[]).find(p=>p.name===bb); if(ti<0 && gb) ti=gTeam(gb); tS.value=(ti<0 && gb)?'g':String(Math.max(0,ti)); fill(); tS.addEventListener('change',fill);
-    if(bb && [...q('#hsBpBat').options].some(o=>o.value===bb)) q('#hsBpBat').value=bb; q('#hsBpDef').value=names.includes(bd)?bd:TEAMS[1].name; }
+    if(bb && [...q('#hsBpBat').options].some(o=>o.value===bb)) q('#hsBpBat').value=bb; q('#hsBpDef').value=names.includes(bd)?bd:'Dan Smith'; }
   const real=windSelect.value==='city'||windSelect.value==='random'; if(!real){ w.querySelector('input[name=hsWind][value=pick]').checked=true; q('#hsDir').value=windSelect.value; q('#hsMph').value=$('windRange').value; q('#hsChg').value=$('wxChange').value; }
   const homes=()=>{ const v=q('#hsVis').value, cur=q('#hsHome').value, rest=names.filter(n=>n!==v); q('#hsHome').innerHTML=rest.map(n=>'<option>'+esc(n)+'</option>').join(''); q('#hsHome').value=rest.includes(cur)?cur:(rest.includes(TEAMS[1].name)?TEAMS[1].name:rest[0]); };
   homes(); q('#hsVis').onchange=homes; q('#hsLineups').onclick=()=>window.lineupEditor(w, q('#hsVis').value); q('#hsCut2').addEventListener('change',e=>e.target.dataset.u=1); q('#hsCutF').addEventListener('change',e=>e.target.dataset.u=1);
@@ -550,11 +551,11 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
   if(val('hsWind')==='real'){ LS('sbWind','city'); LS('sbWxDate',q('#hsDate').value); } else { LS('sbWind',q('#hsDir').value); LS('sbWindPick',q('#hsDir').value); try{ sessionStorage.setItem('sbHomeWind',JSON.stringify({mph:+q('#hsMph').value,chg:+q('#hsChg').value})); }catch(e){} }
       try{ sessionStorage.setItem('sbHomeGo','1'); if(val('hsType')!=='psb') sessionStorage.setItem('sbDrillGo',val('hsType')); }catch(e){} (window.__ldGo?__ldGo():location.reload()); return; }
     const dby=val('hsType')==='derby', bpm=val('hsType')==='bp'; LS('sbGameType',dby?'derby':bpm?'bp':'game'); if(dby) LS('sbDerbyState',null);
-    if(bpm){ LS('sbBpBatter',q('#hsBpBat').value); LS('sbBpDefense',q('#hsBpDef').value); LS('sbBpPitch',val('hsBpP')||'bp'); LS('sbBpCur',null); LS('sbBpSave1',null); }
+    if(bpm){ LS('sbBpBatter',q('#hsBpBat').value); LS('sbBpDef2',q('#hsBpDef').value); LS('sbBpPitch',val('hsBpP')||'bp'); LS('sbBpCur',null); LS('sbBpSave1',null); }
     if(dby){ const ticked=[...new Set([...w.querySelectorAll('.hsDP:checked')].map(c=>c.value))]; order=order.filter(n=>ticked.includes(n)).concat(ticked.filter(n=>!order.includes(n))); LS('sbDerbyPlayers',JSON.stringify(window.__capDbOrder||order)); LS('sbDbMac',null); LS('sbDerbyCut2',window.__capDbOrder?'0':q('#hsCut2').value); LS('sbDerbyCutF',window.__capDbOrder?'0':q('#hsCutF').value); }
     LS('sbInnings',q('#hsInn').value); { const fv=q('#hsFakes').value; LS('sbFakes',fv); try{ FAKES_ON=fv==='1'; $('btnFakes').textContent=FAKES_ON?'Fakes: on':'Fakes: off'; }catch(e){} }
     const vis=(dby||bpm)?TEAMS[0].name:q('#hsVis').value, hom=(dby||bpm)?TEAMS[1].name:q('#hsHome').value;
-    if(vis!==TEAMS[0].name || hom!==TEAMS[1].name) window.teamsPick(vis,hom);
+    if(vis!==TEAMS[0].name || hom!==TEAMS[1].name || (TEAMS.bpSwap && !dby && !bpm)) window.teamsPick(vis,hom);
     LS('sbPark',q('#hsPark').value); { const bv=q('#hsBall').value; try{ if(bv===ballDefault(q('#hsPark').value)) localStorage.removeItem('sbBall'); else localStorage.setItem('sbBall',bv); }catch(e){} } if(!dby&&!bpm) LS('sbMode',val('hsMode')); LS('sbUserSide',q('#hsSide').value); LS('sbHrLimit',q('#hsHr').value); LS('sbResume','on');
     if(val('hsWind')==='rand'){ const D=['inL','inLC','inC','inRC','inR','rl','lr','outL','outLC','outC','outRC','outR']; q('#hsDir').value=D[Math.floor(Math.random()*D.length)]; q('#hsMph').value=String(window.__rndWindMph()); }   /* wind13 2026-12-08: Random wind = a picked wind chosen at random */
   if(val('hsWind')==='real'){ LS('sbWind','city'); LS('sbWxDate',q('#hsDate').value); }

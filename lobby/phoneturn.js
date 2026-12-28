@@ -28,7 +28,7 @@
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
-      await import('./live-relay.js?v=1').catch(() => { });   /* liverelay: before the Firebase library */
+      await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
       const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
       const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
       if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
@@ -45,7 +45,7 @@
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
   const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
-  let stNow = null;
+  let stNow = null, FLM = null;   /* FLM: flow.js (a bracket where every game starts by itself): stNow is then this turn's own game, as a round */
   /* clinch 2026-12-24 (DW): same as lbClinch in lobby.js. The round's scores are only watched from the pitch before his last one on. */
   let clS = null, clFn = null, clOn = false;
   function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=1').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
@@ -68,7 +68,7 @@
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
-    await import('./live-relay.js?v=1').catch(() => { });   /* liverelay: before the Firebase library */
+    await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
     const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
@@ -78,7 +78,8 @@
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
     /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
        stop, save what he has and tell him */
-    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const st = snap.val(); stNow = st; if (!st || done) return;
+    if (T && T.eid && !T.mac) FLM = await import('./flow.js?v=1').catch(() => null);
+    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const raw = snap.val(), st = FLM && raw ? FLM.turnView(raw, T.round, T.slot) : raw; stNow = st; if (T.fh && FLM) flowPhone(raw); if (!st || done) return;
       const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
       if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
       else live = st.status === 'hitting' && String(st.tb ? st.round + 't' + st.tb.level : st.round) === String(T.round);
@@ -98,6 +99,24 @@
       start(0); }
     if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
+  /* flow 2026-12-28 (DW: every game of a bracket that can be played starts by itself): the host's lobby page starts them, and on a phone that page is closed while the host hits.
+     So the other games don't wait for the host's own turn, the game page does the same job meanwhile (flow.js, FL.flowHost). It never forfeits anyone for leaving
+     (it can't see who is here) and never finishes the event: his lobby page does that when he is back. It listens only to the scores of the games being played now. */
+  const FP = { raw: null, sc: {}, on: {}, seen: {}, run: null };
+  function flowPhone(raw) { FP.raw = raw; if (!FLM.isFlow(raw)) return; const want = new Set(); for (const m of FLM.openGames(raw, raw.cp)) { want.add(String(m.wv)); const e = (raw.eh || {})[m.id]; if (e) want.add(FLM.ehKey(m, e)); }
+    for (const k of want) if (!FP.on[k]) FP.on[k] = M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + k), x => { FP.sc[k] = x.val() || {}; for (const u in FP.sc[k]) { const id = k + '/' + u, sw = FP.sc[k][u].sw | 0; if (!FP.seen[id] || FP.seen[id].sw !== sw) FP.seen[id] = { sw, at: Date.now() }; } }, () => { });
+    for (const k in FP.on) if (!want.has(k)) { FP.on[k](); delete FP.on[k]; delete FP.sc[k]; }
+    if (FP.run) return; let off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; });
+    const h = T.fh, P = q => q ? q.pts ?? q.hr ?? 0 : 0, swung = (k, u, ms) => { const s = FP.seen[k + '/' + u]; return !!s && Date.now() - s.at < ms; };
+    const rules = () => ({ now: Date.now() + off, TS: M.serverTimestamp(), auto: h.auto, max: (v, e) => e ? e.big ? h.big : h.h[e.lv > 1 ? 1 : 0] : h.r, out: () => false,
+      bonus: (k, u, n) => { const x = (FP.sc[k] || {})[u] || {}; return !!T.extra && !x.done && (x.sw | 0) >= n - 1 && swung(k, u, 110e3); },
+      hitting: v => { const k = String(v.round), late = Date.now() + off - v.t - h.r; return late < 600e3 && v.alive.some(u => !((FP.sc[k] || {})[u] || {}).done && swung(k, u, late > 0 && T.extra ? 110e3 : 60e3)); },
+      win: (v, cp, m, ms, k) => { const t = v.round + '~2', gf = v.gf || {}, sc = FP.sc[k || String(v.round)] || {}, a = sc[m.A] || {}, b = sc[m.B] || {}, ga = gf[m.A] === t && !a.done, gb = gf[m.B] === t && !b.done; if (!ga && !gb) return null;
+        if (P(a) !== P(b) && FLM.isTitle(cp, m)) return (P(a) > P(b) ? ga && !gb && !b.done : gb && !ga && !a.done) ? null : { w: P(a) > P(b) ? 0 : 1, ff: (P(a) > P(b) ? ga : gb) ? 1 : null };
+        if (ga !== gb) return { w: ga ? 1 : 0, ff: 1 }; if (cp.kind === 'rr') return { w: 0, ff: 3 }; return { w: P(a) !== P(b) ? P(a) > P(b) ? 0 : 1 : cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1, ff: 2 }; } });
+    const ready = () => FP.raw && FLM.openGames(FP.raw, FP.raw.cp).every(m => { const e = (FP.raw.eh || {})[m.id]; return FP.sc[String(m.wv)] && (!e || FP.sc[FLM.ehKey(m, e)]); });   /* never decide on scores that have not arrived */
+    FP.run = FLM.flowHost({ M, db, eid: T.eid, raw: () => ready() ? { state: FP.raw, scores: FP.sc } : null, step: d => { const r = FLM.flowStep(d, rules()); return r && r.done ? null : r; }, sure: async () => true, champ: () => '' });
+    setInterval(() => { if (conn) FP.run(); }, 1000); }
   /* phwatch 2026-12-26 (Judd2021: "clicking the option to view another hitter ... just pops up black"): the host's and moderators' Watch box plays the pitches the hitter's
      page sends to rp/<event>/<slot>. Only the lobby page sent them, and on phones that page is closed during a turn, so nobody hitting on a phone could be watched.
      Same records as rpSendTick in lobby.js; T.rpls = the game settings the lobby picked for this turn. A failed send never touches the turn. */
@@ -132,7 +151,7 @@
     if (T.daily) return put('daily/' + T.daily + '/' + window.__ptUid, { ...row, n: T.name }, true).catch(() => { last = ''; });   /* formats 2026-12-20: Daily Challenge shot */
     const save = () => put('eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot, (T.slot === 'MACENKO' ? { ...row } : { ...row, name: T.name }));
     return save().catch(e => { if (!/permission/i.test(String(e && (e.code || e.message))) || T.slot === 'MACENKO') throw e;   /* seatback 2026-12-22 (Buccobeard_bozo: "It didn't even let me hit"): refused because his spot in the event was gone: take it back once and save again (same as lobby.js) */
-        return (seatP || (seatP = M.set(M.ref(db, 'eventData/' + T.eid + '/players/' + window.__ptUid), { name: T.name, at: M.serverTimestamp() }).then(() => true, () => false))).then(ok => { if (!ok) throw e; return save(); }); })
+        return (seatP || (seatP = M.set(M.ref(db, 'eventData/' + T.eid + '/players/' + window.__ptUid), { name: T.name, at: M.serverTimestamp(), fl: 1 }).then(() => true, () => false))).then(ok => { if (!ok) throw e; return save(); }); })
       .catch(e => { last = ''; if (/permission/i.test(String(e && (e.code || e.message)))) { try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'perm'); } });
   }
   function flush() { return ready ? ready.then(() => lastRow && !lastRow.done && lastRaw ? Promise.resolve(post({ ...lastRaw, done: false }))   /* DW 2026-12-22: lastRow already has the pitches from before a rejoin; sending it again counted them twice */.then(() => { const sl = swList(); return sl && conn ? M.update(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), { sl }) : null; }) : null).catch(() => { }) : Promise.resolve(); }
@@ -140,7 +159,7 @@
      hear it there. So Brodie says it here, once it is sure, before the page goes back. sbCutSaid keeps the lobby from saying it again. */
   let advSaid = false, cpM = null;
   function advSay() { if (advSaid || !T.eid || T.mac || T.daily || !/^\d+$/.test(String(T.round)) || !stNow || stNow.mac) return; const st = stNow, r = +T.round; let k = '', id = r;
-    try { if (st.cp) { const quiet = ['compass', 'rr'].includes(st.cp.kind || 'compass'); if (!cpM) { cpM = {}; import('./compass.js?v=12').then(m => { cpM = m; }).catch(() => { }); } if (!cpM.cpResolve) return;
+    try { if (st.cp) { const quiet = ['compass', 'rr'].includes(st.cp.kind || 'compass'); if (!cpM) { cpM = {}; import('./compass.js?v=13').then(m => { cpM = m; }).catch(() => { }); } if (!cpM.cpResolve) return;
         const cp = JSON.parse(JSON.stringify(st.cp)), m = ((cp.waves || [])[r] || []).map(i => cp.m[i]).find(x => x && (x.A === T.slot || x.B === T.slot)); if (!m) return;
         if (m.w == null) { if (!clFn || !clS || !lastRow) return; const o = m.A === T.slot ? m.B : m.A, P = x => x.pts != null ? x.pts | 0 : x.hr | 0, lost = clS[o] && clS[o].done && P(clS[o]) > P(lastRow) && !(st.gf && (st.gf[o] || st.gf[T.slot]));
           if (!lost && (quiet || clFn({ state: st, scores: { [r]: clS } }, r, T.slot, lastRow) !== 'win')) return; m.w = (m.A === T.slot) !== !!lost ? 0 : 1; cpM.cpResolve(cp); }
