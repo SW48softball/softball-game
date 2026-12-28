@@ -83,11 +83,11 @@
   /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
      After a drag, a turn of the phone or the address bar coming and going, any box that ends up partly off the screen is pulled back inside it. */
   var KEEP=['keyOv','pauseBanner','derbyHud','bpHud','ctBox','wuTag'];
-  function keepIn(){ try{ var W=innerWidth, H=innerHeight; for(var i=0;i<KEEP.length;i++){ var el=document.getElementById(KEEP[i]); if(!el||el.style.display==='none'||!el.style.left) continue;
+  function keepIn(){ try{ var W=innerWidth, H=innerHeight; for(var i=0;i<KEEP.length;i++){ var el=document.getElementById(KEEP[i]); if(!el||el.__dr||el.style.display==='none'||!el.style.left) continue;
         var r=el.getBoundingClientRect(); if(!r.width) continue; var dx=0, dy=0;
         if(r.width<=W){ if(r.left<0) dx=-r.left; else if(r.right>W) dx=W-r.right; } if(r.height<=H){ if(r.top<0) dy=-r.top; else if(r.bottom>H) dy=H-r.bottom; }
         if(dx||dy){ var cs=getComputedStyle(el); el.style.left=((parseFloat(cs.left)||0)+dx)+'px'; el.style.top=((parseFloat(cs.top)||0)+dy)+'px'; } } }catch(e){} }
-  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem(__spotK('sbXY_wuTag'))) return; if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
+  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem(__spotK('sbXY_wuTag'))) return; if(!w||w.__dr||!k||w.style.display==='none'||k.style.display==='none') return;
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width) return;
       /* wuclear 2026-12-27 (DW, iPhone): 7, 8 and 9 are loose buttons now, so the pad itself has no size: the warm-up sign sat on top of the 7. It goes above that button, or under it */
       if(k.classList.contains('kFree')){ var L=[].filter.call(k.querySelectorAll('button'),function(x){ return x.offsetWidth>0; }).map(function(x){ return x.getBoundingClientRect(); }), on=function(d){ return L.filter(function(r){ return a.left<r.right+2&&a.right>r.left-2&&a.top+d<r.bottom+4&&a.bottom+d>r.top-4; }); }, c=on(0);
