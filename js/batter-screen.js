@@ -5033,7 +5033,10 @@ try{ const CA=JSON.parse(localStorage.getItem('sbCapActive')||'null');
 
 TEAMS.forEach(t=>{ t.rosterDef={...t.roster}; t.all=t.lineup.concat(t.bench||[]); t.def=t.lineup.map(p=>[p.name,p.pos]); if(DW_LU[t.name] && teamSetLineup(t,DW_LU[t.name])) t.def=DW_LU[t.name]; let sv=null; try{ sv=(JSON.parse(localStorage.getItem('sbLineups')||'{}')||{})[t.name]; }catch(e){} if(sv) teamSetLineup(t,sv); t.lineup0=t.all.slice(); }); TEAMS.forEach(t=>{ if(t.capDef && teamSetLineup(t,t.capDef)) t.lineup0=t.all.slice(); });   /* DW 2026-11-26: his saved lineup is the team's lineup */
 try{ const nm=TEAMS.map(t=>t.name); let v=localStorage.getItem('sbVisTeam'), h=localStorage.getItem('sbHomeTeam'); if(!nm.includes(v)) v=localStorage.getItem('sbVisitors')==='Resmondo'?'Resmondo':'Dan Smith'; if(!nm.includes(h)||h===v) h=(v==='Dan Smith')?'Resmondo':(v==='Resmondo'?'Dan Smith':nm.find(n=>n!==v));
-  const V=TEAMS.find(t=>t.name===v), Hh=TEAMS.find(t=>t.name===h), rest=TEAMS.filter(t=>t!==V&&t!==Hh); TEAMS.splice(0,TEAMS.length,V,Hh,...rest); }catch(e){}   /* [0] visitors, [1] home, then the others */   /* DW 2026-11-24: the real lineups, kept for the home screen */
+  const V=TEAMS.find(t=>t.name===v), Hh=TEAMS.find(t=>t.name===h), rest=TEAMS.filter(t=>t!==V&&t!==Hh); TEAMS.splice(0,TEAMS.length,V,Hh,...rest);
+  /* bpdef 2026-12-28: only the first two teams can take the field, so the batting practice defense moves up to second (this page only, the saved teams stay) */
+  window.__bpDefTeam=()=>{ let n=null; try{ n=localStorage.getItem('sbBpDef2'); }catch(e){} return TEAMS.find(t=>t.name===n)||TEAMS.find(t=>t.name==='Dan Smith')||TEAMS[1]; };
+  if(window.__bpOn){ const D=window.__bpDefTeam(), i=TEAMS.indexOf(D); if(i>1){ TEAMS.splice(i,1); TEAMS.splice(1,0,D); TEAMS.bpSwap=true; } } }catch(e){}   /* [0] visitors, [1] home, then the others */   /* DW 2026-11-24: the real lineups, kept for the home screen */
    /* the Visitors / Home menus */
 for(const t of TEAMS) for(const p of t.lineup0) p.teamName=t.name;
 setTimeout(()=>{ try{ if(window.__derbySetup) window.__derbySetup(); if(window.__bpSetup) window.__bpSetup(); }catch(e){ console.error('derby',e); } try{ if(LINEUP[0]!==batTeam().lineup[0]) newGame(); }catch(e){}   /* teams were switched and no saved game put them in place */
