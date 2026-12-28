@@ -113,8 +113,8 @@ try{
  function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } /* ctvis 2026-12-17: always installed; show() checks the mode (a lobby game can turn into a derby after it loads) */
   var pend=null, seenField=false;
   var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; } }catch(e){} return r; };
-  var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}'
-   +'html.phoneUI:not(.phField) #ctBox{min-width:0;padding:4px 10px 5px;font-size:13px;margin-left:0!important}html.phoneUI:not(.phField) #ctBox .h{font-size:11px}html.phoneUI:not(.phField) #ctBox .m{font-size:20px;margin:0}html.phoneUI:not(.phField) #ctBox .l{font-size:11.5px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .nsw{font-size:15px!important;margin-top:1px!important}';
+  var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}#ctBox .ev{font-size:18px;line-height:1.25;color:#fff;white-space:nowrap}#ctBox .ev i{font-style:normal;color:#4fc3f7}html.msBox #ctBox{min-width:344px;box-sizing:border-box}#ctBox .msI{line-height:1.25;white-space:nowrap}#ctBox .msI>:first-child{font-size:21px}#ctBox .msI .pt{color:#ffd23f;font-size:19px}#ctBox .msI .pt b{font-size:28px;line-height:1}#ctBox .msI .ln b{color:#ffd23f}#ctBox .msI .sub{color:#cbd5df;font-size:13px}#ctBox .msI .low b{color:#ff4d5a}#ctBox .msI .go{color:#6dff8a}#ctBox .msI .wu{color:#4fc3f7;font-size:18px}#ctBox .msI+.m{border-top:1px solid rgba(79,195,247,.5);margin-top:6px;padding-top:6px}'
+   +'html.phoneUI:not(.phField) #ctBox{min-width:0;padding:4px 10px 5px;font-size:13px;margin-left:0!important}html.phoneUI:not(.phField) #ctBox .h{font-size:11px}html.phoneUI:not(.phField) #ctBox .m{font-size:20px;margin:0}html.phoneUI:not(.phField) #ctBox .l{font-size:11.5px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .ev{font-size:14px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .nsw{font-size:15px!important;margin-top:1px!important}';
   document.head.appendChild(st);
   /* ctstay 2026-12-23 (DW: "leave up the ms box don't make it disappear"): the box stays up, showing the last swing, until the next swing or the next hitter's turn.
      So on phones and iPads it is smaller and finds a spot that never sits on a swing key, the warm-up sign, the Points box, the stats box or the top buttons. */
@@ -123,7 +123,7 @@ try{
   function rects(q){ var o=[]; document.querySelectorAll(q).forEach(function(e){ var r=e.getBoundingClientRect(); if(r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden') o.push(r); }); return o; }
   function clash(a,L){ return L.some(function(b){ return a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4; }); }
   var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #pureBox, #hudPitch, header .titlebox';
-  function saved(){ try{ return !!localStorage.getItem('sbXY_ctBox'); }catch(e){ return false; } }
+  function saved(){ try{ return !!(window.__boxSaved&&window.__boxSaved('ctBox')); }catch(e){ return false; } }
   /* leftside 2026-12-24 (Mutalator; DW: "the swing stats need to be on the opposite side for lefties than righties", "but the boxes can't cover the buttons"): a lefty gets the ms box
      and MY SWINGS (js/new-swing.js) on the other side of the picture. Never over a swing button, the derby box or each other; no room there = the usual side. A box somebody dragged stays where he put it. */
   var lefty=function(){ try{ return HAND()>0&&!window.__PURE; }catch(e){ return false; } };
@@ -132,23 +132,37 @@ try{
       hd=document.getElementById('derbyHud'), d=hd&&hd.getBoundingClientRect(), L=rects('#keyOv, #derbyHud, #nswBox, #windChip, #hudPitch, header .titlebox'), ok=function(x,y){ return !clash({left:x-w,top:y,right:x,bottom:y+h},L); }, set=function(x,y,up){ el.style.left='auto'; el.style.right=Math.round(S.right-x)+'px'; el.style.top=up?'auto':Math.round(y-S.top)+'px'; el.style.bottom=up?Math.round(S.bottom-y-h)+'px':'auto'; return true; };
     if(d&&d.width){ var y0=Math.min(d.top,S.bottom)-10-h; if(y0>=t&&ok(R,y0)) return set(R,y0,true); }
     for(var x=R;x-w>innerWidth*0.55;x-=10) if(ok(x,t)) return set(x,t); return false; }
-  function free(){ var sg=document.getElementById('stage'); if(!sg) return; if(el.parentElement!==sg){ sg.appendChild(el); el.style.position=''; } var S=sg.getBoundingClientRect(), k=S.width/(sg.offsetWidth||S.width)||1, b=el.getBoundingClientRect(), w=b.width, h=b.height, L=rects(ALLQ), W=innerWidth, bt=Math.min(innerHeight,S.bottom)-6-h, x0=Math.max(0,S.left)+6, best=null;
+  function free(){ if(el.__dr) return;   /* spotkeep 2026-12-28: never while a finger is dragging it. This check ran every half second and took the box away in the middle of a drag, so the drop was never saved */ var sg=document.getElementById('stage'), pc=window.__phClean, cl=!!(pc&&pc.on()); if(!sg||cl&&pc.big()) return;   /* phclean 2026-12-28 (DW): lefties bottom left, righties bottom right; held tall js/phone-clean.js has its place */ if(el.parentElement!==sg){ sg.appendChild(el); el.style.position=''; } var S=sg.getBoundingClientRect(), k=S.width/(sg.offsetWidth||S.width)||1, b=el.getBoundingClientRect(), w=b.width, h=b.height, L=rects(ALLQ), W=innerWidth, bt=Math.min(innerHeight,S.bottom)-6-h, x0=Math.max(0,S.left)+6, best=null;
     for(var x=x0;x<=Math.max(x0,W*0.36-w)&&!best;x+=10) for(var y=bt;y>=Math.max(4,S.top+4);y-=8) if(!clash({left:x,top:y,right:x+w,bottom:y+h},L)){ best=[x,y]; break; }
-    if(lefty()){ var x1=Math.min(W,S.right)-6-w, c2=null; L=L.concat(rects('#lastHit')); for(var y2=bt;y2>=Math.max(4,S.top+4)&&!c2;y2-=8) for(var x2=x1;x2>=W*0.64;x2-=10) if(!clash({left:x2,top:y2,right:x2+w,bottom:y2+h},L)){ c2=[x2,y2]; break; } if(c2) best=c2; }
+    if(lefty()!==cl){ var x1=Math.min(W,S.right)-6-w, c2=null; L=L.concat(rects('#lastHit')); for(var y2=bt;y2>=Math.max(4,S.top+4)&&!c2;y2-=8) for(var x2=x1;x2>=W*0.64;x2-=10) if(!clash({left:x2,top:y2,right:x2+w,bottom:y2+h},L)){ c2=[x2,y2]; break; } if(c2) best=c2; }
     if(!best) best=[Math.max(x0,W*0.36-w),bt]; el.style.right='auto'; el.style.bottom='auto'; el.style.left=Math.round((best[0]-S.left)/k)+'px'; el.style.top=Math.round((best[1]-S.top)/k)+'px';
     var n=el.getBoundingClientRect(); if(Math.abs(n.left-best[0])>1) el.style.left=(parseFloat(el.style.left)+(best[0]-n.left)/k)+'px'; if(Math.abs(n.top-best[1])>1) el.style.top=(parseFloat(el.style.top)+(best[1]-n.top)/k)+'px'; }
   function up(){ return el.style.display==='block'&&el.style.opacity!=='0'; }
   window.__swBoxes={lefty:lefty,rects:rects,clash:clash};
-  function off(){ el.style.opacity='0'; el.style.display='none'; upKey=null; }
+  /* mscard 2026-12-28 (DW: "On the computer for the ms box get rid of the word Contact. Add in player name, points, pitches, takes. Get rid of the Home Run Derby box. And put the my swings section like it is as a box under ms box"):
+     on computers the ms box is always up: the turn on top, the last swing under it. js/new-swing.js sends the turn's lines (read from the hidden derby box) and keeps MY SWINGS right under this box */
+  var info='', home=function(){ return !!document.querySelector('#teamPick.home'); };
+  function card(){ return document.documentElement.classList.contains('msBox'); }
+  function low(){ var n=document.getElementById('nswBox'), sg=document.getElementById('stage'), S0=sg.getBoundingClientRect(), h=n&&n.__under&&n.offsetHeight?n.offsetHeight+6:0, x=Math.round(Math.max(10,S0.width*0.025))+'px', L=!lefty() /* DW 2026-12-28: left side for lefties, right side for righties */, s=el.style, b=Math.round(Math.max(0,S0.bottom-innerHeight)+12+h)+'px';
+    if(el.parentElement!==sg) sg.appendChild(el); if(s.position) s.position=''; var l=L?'auto':x, r=L?x:'auto'; if(s.left!==l) s.left=l; if(s.right!==r) s.right=r; if(s.top!=='auto') s.top='auto'; if(s.bottom!==b) s.bottom=b; }
+  function put(){ if(home()){ if(el.style.display!=='none') el.style.display='none'; return; } if(el.style.display!=='block') el.style.display='block'; if(el.style.opacity!=='1') el.style.opacity='1'; if(el.__dr) return; if(saved()) window.__boxHold('ctBox'); else low(); }
+  try{ if(localStorage.getItem('sbCtMini')==='1') setTimeout(function(){ el.classList.add('mini'); },0); }catch(e){}
+  function mnOf(e){ return e.target.closest&&e.target.closest('#ctBox .mn'); }
+  addEventListener('pointerdown',function(e){ if(e.button||!mnOf(e)) return; e.stopImmediatePropagation(); e.preventDefault(); var m=el.classList.toggle('mini'); try{ localStorage.setItem('sbCtMini',m?'1':'0'); }catch(_){} if(card()) put(); },true);   /* the little arrow: shrink or open, kept for next time */
+  ['click','dblclick'].forEach(function(t){ addEventListener(t,function(e){ if(mnOf(e)){ e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+  window.__ctInfo=function(h){ if(info!==h||!el.querySelector('.msI')){ info=h; var q=el.querySelector('.msI'); if(!q){ q=document.createElement('div'); q.className='msI'; el.insertBefore(q,el.firstChild); } q.innerHTML=h; } put(); };
+  function off(){ if(card()){ upKey=null; if(el.querySelector('.m')) el.innerHTML='<div class="msI">'+info+'</div>'; put(); return; } el.style.opacity='0'; el.style.display='none'; upKey=null; }
   window.__ctAgain=function(){ if(upKey!==turn()||!el.firstChild) return off(); el.style.display='block'; el.style.opacity='1'; place(); };   /* phone-ui.js: back from the field screen */
-  __every(function(){ try{ if(!up()) return; if(upKey!==turn()||document.querySelector('#teamPick.home')||!(window.__derbyOn||window.__bpOn||(window.__DB&&window.__DB.on))) return off();
+  __every(function(){ try{ if(card()){ if(upKey&&upKey!==turn()) off(); return; } if(!up()) return; if(upKey!==turn()||document.querySelector('#teamPick.home')||!(window.__derbyOn||window.__bpOn||(window.__DB&&window.__DB.on))) return off();
       if((!phone()&&(!lefty()||saved()))||document.documentElement.classList.contains('phField')||(typeof S!=='undefined'&&(S.pitchInFlight||S.playing))||el.matches(':active')) return;
       if(!phone()){ if(clash(el.getBoundingClientRect(),rects('#keyOv, #derbyHud, #nswBox'))) place(); return; }
       if(clash(el.getBoundingClientRect(),rects(saved()?KEYQ:ALLQ+(lefty()?', #lastHit':'')))) free(); }catch(e){} },500);
   var el=document.createElement('div'); el.id='ctBox'; (document.getElementById('stage')||document.body).appendChild(el);
-  function place(){ if(phone()){ if(!saved()||clash(el.getBoundingClientRect(),rects(KEYQ))) free(); return; } if(saved()) return; if(lefty()&&right()) return; try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
+  function place(){ if(el.__dr) return; if(card()) return put(); if(phone()){ if(!saved()||clash(el.getBoundingClientRect(),rects(KEYQ))) free(); return; } if(saved()) return; if(lefty()&&right()) return; try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
     if(sg0&&window.__PURE&&__PURE.corner&&!document.documentElement.classList.contains('phoneUI')){ var pq=document.getElementById('pureBox'), z=__PURE.corner(), S1=sg0.getBoundingClientRect(), zt=pq&&pq.__onPad&&pq.offsetHeight?pq.getBoundingClientRect().top-8:z.y; el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(z.x-S1.left)+'px'; el.style.bottom=Math.round(S1.bottom-zt)+'px'; return; }   /* sides 12-22: above the Perfect Swing stats, lower left */
-    if(sg0&&kk){ var kb=kk.getBoundingClientRect(), S0=sg0.getBoundingClientRect(); if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
+    if(sg0&&kk&&kk.style.top){ var S0=sg0.getBoundingClientRect(), kt=parseFloat(kk.style.top), kh=kk.__ph||97, kb={left:parseFloat(kk.style.left),top:kt,width:1};   /* padul 2026-12-28: the pad is hidden while the field shows, so where it belongs is read from its style */
+      if(kt+kh/2<S0.top+S0.height/2){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,S0.width*0.025))+'px'; el.style.bottom='50px'; return; }   /* the swing buttons start in the upper left: the ms box has the lower left corner, just above the LAST HIT line */
+      if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
     if(k){ var b=k.getBoundingClientRect(); if(b.width>0 && getComputedStyle(k).display!=='none' && b.left>R.left+R.width/2 && b.top<R.top+260) r=Math.max(14, vr-b.left+12); } el.style.right=(R.right-vr+r)+'px'; }catch(e){} }
   /* ctvis 2026-12-17 (DW: no ms box in lobby derbies): if the box ends up out of view or under something (a moved swing pad, a saved spot
      from another window size), put it back in a spot that is on screen: lower left of the picture, then upper left. */
@@ -158,12 +172,13 @@ try{
       el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,(sg?sg.getBoundingClientRect().width:innerWidth)*0.025))+'px'; el.style.bottom='250px'; if(vis()) return;
       el.style.bottom='auto'; el.style.top='70px'; el.style.zIndex='9050'; }catch(e){} }
   function show(p){ if(!window.__derbyOn && !window.__bpOn && !(window.__DB&&window.__DB.on)) return; place(); var a=Math.abs(Math.round(p.d)), on=a<=15, c=on?'#9fe39f':a<=45?'#ffd54a':'#ff6b6b';
-    el.innerHTML='<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div><div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>';
+    el.innerHTML=(card()?'<div class="msI">'+info+'</div>':'<div class="h">'+(p.lbl==='Swing and miss'?'SWING':'CONTACT')+(p.wu?' · WARM-UP':'')+'</div>')+'<div class="m" style="color:'+c+'">'+(on?'Right on time':a+' ms '+(p.d<0?'early':'late'))+'</div><div class="l">'+(p.lbl?p.lbl.charAt(0).toUpperCase()+p.lbl.slice(1):'')+'</div>'
+     +(p.bb&&!phone()?'<div class="ev"><i>EV</i> '+Math.round(p.bb.ev)+' mph &nbsp;<i>Launch</i> '+(Math.round(p.bb.la)||0)+'°</div>':'');   /* evla 2026-12-28 (teezy, DW; computers only until DW picks the phone layout): exit velocity and launch angle of the hit, the same numbers its flight uses. Not on a miss */
     el.style.display='block'; if(window.__boxHold) window.__boxHold('ctBox'); requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()||lefty()) setTimeout(place,60); }
   var missT=0;
   __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(typeof S!=='undefined' && S.pitchInFlight && typeof ball!=='undefined' && ball && !ball.done && performance.now()-M.t<4000) return;   /* wait until the missed pitch is over */
       missT=M.t; pend=null; show({d:M.d, lbl:'Swing and miss', wu:M.wu}); return; }   /* ctmiss 2026-12-17 */
-    var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')); if(!pend) return;
+    var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')); if(!pend) return; if(!pend.bb&&typeof S!=='undefined') pend.bb=S.hitInfo;   /* evla: the final hit, after every rule has changed it */
     if(up){ if(!seenField){ seenField=true; show(pend); } else { if(el.style.display!=='block'){ el.style.display='block'; } el.style.opacity='1'; } return; }   /* ctfield 2026-12-11: shown on the field screen too */ if(!seenField && (performance.now()-pend.t<1500 || (typeof S!=='undefined' && S.playing))) return;   /* wait until the field screen has come and gone (no field screen: when the play ends) */
     if(document.querySelector('#teamPick.home')){ pend=null; return; }
     var p=pend; pend=null; show(p); }catch(e){} },100);
@@ -181,12 +196,14 @@ try{
  /* keepspot 2026-12-26 (DW: "it should remember where everything is on the screen so no one has to move them around every time they play"): the spot was saved but lost again.
     The ms box was placed while still hidden (so it was measured wrong) and thrown back to its normal spot when a hit put the field screen over it; the warm-up box was reset the same way.
     Now a box with a saved spot always goes back to it: pulled inside a smaller window for now, but the saved spot itself only changes when the player drags it or double-clicks it. */
- function sv(id){ var v=LSg('sbXY_'+id); return v&&v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number'&&isFinite(v[0])&&isFinite(v[1])?v:null; }
- function hold(id){ var el=document.getElementById(id), v=el&&sv(id); if(!v||el.__dr||el.style.display==='none') return false; var R=document.documentElement; if(R.classList.contains('phField')) return true;   /* phones: phone-ui.js places it while the field shows */
+ function sk(k){ if(k==='sbXY_ctBox'&&document.documentElement.classList.contains('msBox')) return 'sbXY_ctBox2';   /* mscard 2026-12-28: the new, bigger box on computers starts everyone at its new place; the old spot is kept, not used */ return window.__spotK?window.__spotK(k):k; }   /* spotkeep 2026-12-28: phones keep a spot for tall and one for sideways */
+ function sv(id){ var v=LSg(sk('sbXY_'+id)); return v&&v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number'&&isFinite(v[0])&&isFinite(v[1])?v:null; }
+ function hold(id){ var el=document.getElementById(id), v=el&&sv(id); if(!el||el.__dr) return false; if(!v&&window.__spotK&&el.__home&&el.parentElement!==el.__home) back(el);   /* spotkeep: turned to a way it was never moved in: its normal place */ if(!v||el.style.display==='none') return false; var R=document.documentElement;
   var w=el.offsetWidth, h=el.offsetHeight, up=BOX[id]?h/2:0; if(!w||!h) return false; var x=Math.round(Math.max(0,Math.min(innerWidth-w,v[0]*innerWidth))), y=Math.round(Math.max(up,Math.min(innerHeight-h+up,v[1]*innerHeight)));
   if(R.classList.contains('phoneUI')){ var B=window.__swBoxes; if(B&&B.clash({left:x,top:y-up,right:x+w,bottom:y-up+h},B.rects('#keyOv button'))) return false; }   /* never on a swing button */
   if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }
   var s=el.style, l=(x-(parseFloat(getComputedStyle(el).marginLeft)||0))+'px', t=y+'px'; if(s.position!=='fixed') s.position='fixed'; if(s.right!=='auto') s.right='auto'; if(s.bottom!=='auto') s.bottom='auto'; if(s.left!==l) s.left=l; if(s.top!==t) s.top=t; return true; }
+ function back(el){ var c=el.__css0; if(!c) return; if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=c.pos; el.style.left=c.left; el.style.top=c.top; el.style.right=c.right; el.style.bottom=c.bottom; if(el.id==='ctBox'&&window.__ctAgain) window.__ctAgain(); }
  window.__boxHold=hold; window.__boxSaved=function(id){ return !!sv(id); };
  function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0=el.__css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right, bottom:el.style.bottom};
   el.style.pointerEvents='auto'; el.style.cursor='move'; el.style.touchAction='none'; el.style.userSelect='none'; el.title='Drag to move. Double-click to put it back.';
@@ -194,10 +211,10 @@ try{
   el.addEventListener('pointerdown',function(e){ if(e.button) return; el.style.animation='none';   /* the pulse changes its size: measure it still */ var r=el.getBoundingClientRect(); dr=el.__dr={x:e.clientX, y:e.clientY, dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height, mv:0}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('pointermove',function(e){ if(!dr) return; if(!dr.mv){ if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return;   /* a tap is not a move */ dr.mv=1; if(el.parentElement!==document.body){ var q=el.getBoundingClientRect(); at(el,q.left,mid?q.top+q.height/2:q.top); try{ el.setPointerCapture(e.pointerId); }catch(_){} } } var r=el.getBoundingClientRect(), x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-dr.h,e.clientY-dr.dy));
     at(el,x,(mid?y+dr.h/2:y)); e.preventDefault(); e.stopPropagation(); });
-  function end(e){ if(!dr) return; var mv=dr.mv; dr=el.__dr=null; var o=cbo(el); if(mv) try{ localStorage.setItem(key,JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} el.style.animation=''; if(e) e.stopPropagation(); }
-  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  function end(e){ if(!dr) return; var mv=dr.mv; dr=el.__dr=null; var o=cbo(el); if(mv) try{ localStorage.setItem(sk(key),JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} el.style.animation=''; if(e) e.stopPropagation(); }
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); ['pointerup','pointercancel'].forEach(function(t){ addEventListener(t,function(){ if(dr) end(); }); });   /* spotkeep: the finger lifted somewhere else */
   el.addEventListener('click',function(e){ e.stopPropagation(); });
-  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; el.style.bottom=css0.bottom; if(id==='ctBox'&&window.__ctAgain) window.__ctAgain(); });
+  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(sk(key)); }catch(_){} back(el); });
   addEventListener('resize',function(){ hold(id); }); }
  __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el){ mk(el); hold(id); } } },500);
 })();
@@ -374,7 +391,7 @@ try{
     expRange: 'Pitcher experience: an experienced pitcher hits his spots more often against weaker hitters.',
     windRange: 'Wind speed in miles per hour.',
     wxChange: 'How much the wind can change during the game (0% = steady).',
-    wxTemp: 'Temperature. A softball goes soft in the heat and flies shorter; cool air (down to 50 F) carries it farther.',
+    wxTemp: 'Temperature. A softball goes soft in the heat and flies shorter; cool air (down to 60 F) carries it farther.',
     wxHum: 'Humidity. Damp air carries the ball less; dry air (down to 10%) a little farther.',
     wxDate: 'Game date: sets the typical wind and weather for that time of year at the field\'s city.',
     pvH: 'Batter view: how high the camera sits behind the plate (feet).',
@@ -467,6 +484,7 @@ try{
   const hid = new Set();
   function pitching() { try { return typeof S !== 'undefined' && !!S.pitchInFlight && typeof ball !== 'undefined' && !!ball && !ball.done && !ball.hit; } catch (e) { return false; } }
   function inMiddle(el, W, H) { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+    const sr = (el.id === 'ctBox' || el.id === 'phHud' || el.id === 'nswBox') && document.getElementById('stage'); if (sr && r.top >= sr.getBoundingClientRect().bottom - 2) return false;   /* phclean: under the picture they cover nothing */
     if (el.id === 'ctBox' && (r.right < W * 0.45 || r.left > W * 0.55)) return false;   /* ctstay 2026-12-23: the ms box stays up at the side */
     if (r.width > W * 0.9 && r.height > H * 0.9) return false;   /* the whole-screen game layers */
     return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.2 && r.top < H * 0.85; }
@@ -945,23 +963,36 @@ try{ (function(){
     if(buf.replace(/[\s.,!?]+/g,'')) out.push({t:buf}); return out; }
   function sayText(t){ return new Promise(function(res){ var done=false, fin=function(){ if(!done){ done=true; res(); } };
       try{ var u=new SpeechSynthesisUtterance(t.replace(/^[\s,;:]+/,'').trim()); u.__br=1; try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05;
+        window.__annU=u;   /* kept, or Chrome can forget the voice line and never say it ended */
+        var at=performance.now(); u.onstart=function(){ ttsLag=Math.max(0,Math.min(300,performance.now()-at)); };
         u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ return fin(); }
-      setTimeout(fin, t.length*95+2500); }).then(function(){ return idle(4000); }); }
-  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */ return wait(150).then(function(){ return idle(6000); }); }
+      setTimeout(fin, t.length*95+2500); }); }
+  /* smoothsay 2026-12-28 (IKNOWWHOWINS: "The announcing is chopping when announcing who is versus who"): every clip and every name used to be started by itself after
+     the last one was noticed to be over, which left a dead stop at every join (0.15 to 0.26 s, longer while the game was still loading). Now all the clips of a line are
+     downloaded before he starts, clips next to each other are lined up as one piece, and a username starts right as the clip before it ends (the computer voice takes a moment to begin: ttsLag). */
+  var ttsLag=0;
+  function pieces(parts){ var out=[], run=null, prev=''; parts.forEach(function(x){ if(!x.k){ run=null; out.push(x); prev=x.t; return; }
+      var g=/[.!?]\s*$/.test(prev)?0.22:/[,;:]\s*$/.test(prev)?0.1:0.05; if(run){ run.ks.push(x.k); run.gaps.push(g); run.t+=' '+x.t; } else out.push(run={ks:[x.k],gaps:[g],t:x.t}); if(x.t) prev=x.t; }); return out; }
+  function sayClips(p,thenName){ var B=BRK(); try{ B.play(p.ks,{text:p.t,gaps:p.gaps}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */
+    var t0=Date.now(), cap=6000+p.ks.length*5000; return new Promise(function(res){ (function f(){ var over=true; try{ over=!B.busy() || (thenName && B.cur && B.cur.nodes && !B.q.length && B.endsAt-performance.now()<=ttsLag*0.7); }catch(e){} if(over || Date.now()-t0>cap) return res(); setTimeout(f,20); })(); }); }
+  function ready(parts){ var B=BRK(), ks=parts.filter(function(x){ return x.k; }).map(function(x){ return x.k; }); if(!ks.length || !B || !B.loadSure) return Promise.resolve(); return Promise.race([Promise.all(ks.map(function(k){ return B.loadSure(k,0); })).catch(function(){}), wait(4000)]); }
+  window.__annReady=function(text){ try{ if(annOn()) ready(split(String(text||'').trim())); }catch(e){} };   /* fetch a line's clips ahead of time */
   window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
-    return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
-      parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
+    var parts=split(text), L=pieces(parts);
+    return ready(parts).then(function(){ return idle(9000); }).then(function(){ var p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
+      L.forEach(function(x,i){ p=p.then(function(){ return x.ks?sayClips(x,!!L[i+1]):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
 
   try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,400); }catch(e){}
-  var saying=false, seenT=null, seenAt=0;
+  var saying=false, seenT=null, seenAt=0, calmAt=0;
   function tick(){ try{ var t=window.__dbIntro, D=window.__DB; if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
-      if(t!==seenT){ seenT=t; seenAt=Date.now(); }
+      if(t!==seenT){ seenT=t; seenAt=Date.now(); calmAt=0; window.__annReady(t); }
       if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
       if(saying) return;
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       if(window.__frHold && window.__frHold()) return;   /* finalround 2026-12-20: "Welcome to the FINAL ROUND!" goes first */
-      saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
+      if(!calmAt) calmAt=Date.now(); if(window.__gameReady && !window.__gameReady() && Date.now()-calmAt<4000) return;   /* smoothsay: not while the screen is still catching up from loading (4 s at most) */
+      saying=true; var jn=window.__junoSay; window.__junoSay=''; (jn?window.__annSay(jn):Promise.resolve()).then(function(){ return window.__annSay(t); }).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
 /* windcall 2026-12-17 (DW): wind over 5 mph -> the announcer tells the hitter how hard and which way before his first pitch */
@@ -985,8 +1016,10 @@ try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
     if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
+    if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;   /* smoothsay: never in the middle of the matchup line */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
-    clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+    clearInterval(tm); try{ var D8=window.__DB; if(D8) D8.wait=Math.max(D8.wait||0,performance.now()+1800); }catch(e){}   /* smoothsay: the first pitch waits for it */
+    setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default
@@ -996,7 +1029,7 @@ try{ (function(){
   function shown(el){ var cs=getComputedStyle(el); return cs.display!=='none' && cs.visibility!=='hidden' && +cs.opacity>0.5; }
   function inView(el){ var r=el.getBoundingClientRect(); if(r.width<10||r.top<0||r.left<0||r.bottom>innerHeight||r.right>innerWidth) return false;
     var pe=el.style.pointerEvents; el.style.pointerEvents='auto'; var a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); el.style.pointerEvents=pe; return !!(a && (a===el || el.contains(a))); }
-  setInterval(function(){ try{ ['ctBox','wuTag'].forEach(function(id){ var el=document.getElementById(id); if(!el || (id==='ctBox' && performance.now()-(window.__ctT||0)>1500)) return;   /* ctstay 2026-12-23: the ms box stays up now, so a menu or a pop-up over it later is not a lost box */
+  setInterval(function(){ try{ ['ctBox','wuTag'].forEach(function(id){ var el=document.getElementById(id); if(!el || el.__dr || (id==='ctBox' && performance.now()-(window.__ctT||0)>1500)) return;   /* ctstay 2026-12-23: the ms box stays up now, so a menu or a pop-up over it later is not a lost box */
       if(!shown(el) || inView(el)) return;
       if(id==='ctBox' && document.documentElement.classList.contains('phField')) return;   /* boxfight 2026-12-23: on phones phone-ui.js places it while the field shows */
       if(id==='wuTag' && document.querySelector('#field3d.show')) return;   /* keepspot 12-26: the field screen over it is not a lost box */

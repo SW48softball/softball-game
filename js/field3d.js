@@ -55,7 +55,8 @@ const PARKS={
   tor:{ name:'Toronto', LF:328, LC:368, CF:400, RC:359, RF:328, fr:a=>torFr(a), wallH:a=>torWallH(a), hardWall:()=>false, grass:true, turfDef:'tor', tor3:true, noFile:true, topHex:0xf4f4f4, dome:true },
   tok:{ name:'Tokyo Dome', LF:328, LC:361, CF:400, RC:361, RF:328, fr:a=>tokFr(a), wallH:()=>13, hardWall:()=>false, grass:true, turfDef:'tok', tor3:true, tok:true, noFile:true, topHex:0x0a1a12, dome:true },   /* tok3 2026-12-21 (DW "Tokyo Dome real 3d field"): real fences 100 m / 110 m / 122 m, 4 m green wall, turf with dirt pits, our boards, roof closed */   /* tor3 2026-12-20 (DW): the Toronto dome (real 2023 fences: 328-368-381-400-372-359-328), our own signs, our video board with box scores, roof closed */
   met:{ name:'Metrodome', LF:343, LC:385, CF:408, RC:367, RF:327, fr:a=>metFr(a), noWarp:true, wallH:a=>a<13?7:23, hardWall:()=>false, grass:false, turfDef:'met', tor3:true, met:true, noFile:true, poleEach:true, poleTop:60, poleGlow:true, poleScrW:4, topHex:0xf4f4f4, topR:0.21, dome:true },   /* met 2026-12-24 (DW): the Metrodome, Minneapolis, from his picture: its own turf, 343-385-408-367-327, the 23 ft baggy in right, roof closed */
-  jack:{ name:'Jack Murphy Stadium', LF:327, LC:370, CF:405, RC:370, RF:330, fr:a=>jackFr(a), wallH:()=>8.5, hardWall:()=>false, grass:true, turfDef:'jack', day:true, tor3:true, jack:true, noFile:true, poleEach:true, poleTop:70, topHex:0xf4f4f4, topR:0.21, sky:[[0,[70,134,212]],[.3,[112,174,236]],[.42,[140,194,240]],[.5,[186,214,236]],[1,[150,165,170]]] },   /* jack 2026-12-27 (DW): Jack Murphy Stadium, San Diego, real fences 327-370-405-370-330, built in 3D from his picture */
+  jack:{ name:'Jack Murphy Stadium', LF:327, LC:370, CF:405, RC:370, RF:330, fr:a=>jackFr(a), wallH:()=>8.5, hardWall:()=>false, grass:true, turfDef:'jack', day:true, tor3:true, jack:true, noFile:true, poleEach:true, poleTop:70, topHex:0xffffff, topR:0.78, sky:[[0,[70,134,212]],[.3,[112,174,236]],[.42,[140,194,240]],[.5,[186,214,236]],[1,[150,165,170]]] },   /* jack 2026-12-27 (DW): Jack Murphy Stadium, San Diego, real fences 327-370-405-370-330, built in 3D from his picture */
+  pap:{ name:'Papa Magoos Dome', LF:250, LC:250, CF:250, RC:250, RF:250, fr:()=>250, noWarp:true, wallH:()=>8, hardWall:()=>false, grass:false, turfDef:'pap', tor3:true, pap:true, noFile:true, rubber:38, poleTop:40, poleGlow:true, poleScrW:3, topHex:0x123a3c, topR:0.21, dome:true },   /* pap 2026-12-28 (DW): Papa Magoos / Go Pro Sports Dome, 16 inch softball indoors: 250 ft all the way round, 38 ft rubber, 60 ft bases, built in 3D from his picture */
   mai:{ name:'Maimonides Park', LF:315, LC:368, CF:412, RC:372, RF:325, fr:a=>maiFr(a), wallH:a=>maiWallH(a), hardWall:()=>false, grass:false, turfDef:'mai', day:true, mai:true, noFile:true, topHex:0x1d5246, homeDirt:[200,154,106] },   /* mai 2026-12-21 (DW "make real 3d"): Maimonides Park, Coney Island, Brooklyn (315-412-325), turf, built in 3D from his picture */
   lv:{ name:'Las Vegas', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', day:true, lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21 (DW "Make 3d real field of this artificial turf field called Las Vegas ... make a day and night. Fences are Fenway (Men's Main Field) 274-303-308-297-256"): built in 3D from his pictures */
   lv2:{ name:'Las Vegas (night)', LF:274, LC:303, CF:308, RC:297, RF:256, wallH:a=>a<-15.5?25:9, hardWall:()=>false, grass:false, turfDef:'lv', lv:true, noFile:true, topHex:0xf2c418, poleEach:true, poleTop:42 },   /* lv 2026-12-21: the same field at night, lights on */
@@ -122,11 +123,13 @@ function loadParkFile(){
   return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
 const FIELD_X0=-(PARK.fieldXW||300), FIELD_X1=PARK.fieldXW||300, FIELD_Y0=-60, FIELD_Y1=PARK.fieldY1||420;   // texture covers these feet (x right, y toward center field)
 const EYE_Y=PARK.CF+10, EYE_HALF_W=PARK_ID.startsWith('dea')?60:/^tgt/.test(PARK_ID)?40:70,   /* DW 2026-11-19: Deaconess eye 10 ft shorter on each side */ EYE_H=48;   // batter's eye: 10 ft behind the 385 ft fence (DW)
+const RUB_Y=PARK.rubber||50;   /* pap 2026-12-28: how far the pitcher stands, ft */
 const FENCE_LINE=PARK.LF, FENCE_H=15;
 const POLE_D=s=>PARK.poleEach?(s<0?PARK.LF:PARK.RF):FENCE_LINE;   /* grif 2026-12-19 (DW): Griffith's right field pole stands at 320, not at the left field's 405 */   /* FENCE_H: the night park's wall, also the panel texture's height; fenceH(a) is the real wall at angle a */
 const fenceH = a => PARK.wallH(a);   // DW: 325 down the lines, 365 to the gaps, 385 to center
 const fenceR = a => { if(PARK.fr) return PARK.fr(a); const x=Math.min(45,Math.abs(a)), G=a<0?PARK.LC:PARK.RC, L=a<0?PARK.LF:PARK.RF; return x<=22.5 ? PARK.CF-(PARK.CF-G)*x/22.5 : G-(G-L)*(x-22.5)/22.5; }; window.__fenceR=fenceR;   // DW: even steps 325 -> 365 -> 385
 const WALLS = {"left": [[-245.36605307173198, 214.25335469952387], [-228.93941861647525, 195.32465009545322], [-212.51278416121852, 176.39594549138258], [-196.08614970596182, 157.4672408873119], [-179.65951525070508, 138.53853628324126], [-163.23288079544838, 119.6098316791706], [-146.80624634019165, 100.68112707509995], [-130.37961188493495, 81.75242247102929], [-113.95297742967821, 62.82371786695864], [-97.5263429744215, 43.895013262887986], [-81.09970851916479, 24.96630865881733], [-64.67307406390808, 6.037604054746673], [-48.24643960865136, -12.891100549323983], [-31.819805153394636, -31.819805153394636]], "back": [[-31.81980515339464, -31.819805153394636], [-25.810939635797066, -36.86184199300464], [-19.017821778331477, -40.783850416649244], [-11.646857029613447, -43.46666218300807], [-3.922008423644619, -44.82876141412855], [3.9220084236446073, -44.82876141412855], [11.646857029613436, -43.466662183008076], [19.017821778331466, -40.78385041664925], [25.810939635797077, -36.86184199300463], [31.819805153394636, -31.819805153394647]], "right": [[31.819805153394636, -31.819805153394636], [48.24643960865136, -12.891100549323983], [64.67307406390808, 6.037604054746673], [81.09970851916479, 24.96630865881733], [97.5263429744215, 43.895013262887986], [113.95297742967821, 62.82371786695864], [130.37961188493495, 81.75242247102929], [146.80624634019165, 100.68112707509995], [163.23288079544838, 119.6098316791706], [179.65951525070508, 138.53853628324126], [196.08614970596182, 157.4672408873119], [212.51278416121852, 176.39594549138258], [228.93941861647525, 195.32465009545322], [245.36605307173198, 214.25335469952387]]};                                          // low black walls along the foul sides and behind home (feet)
+if(PARK.pap){ WALLS.left.splice(0,3); WALLS.right.splice(-3); }   /* pap: the low side walls end at the 250 ft fence */
 const W = (x,y,h=0)=>new THREE.Vector3(x,h,-y);                  // feet -> three.js (x right, up, -z toward center)
 const FT = 0.3048, MPH = 0.44704;
 
@@ -222,10 +225,10 @@ function realGround(mat,premul){   /* aubglow 2026-12-19: premul = the map was u
         vec4 bg=texture2D(tBig,p/120.0), bg2=texture2D(tBig,p/23.0+0.5);
         float lum=dot(col,vec3(0.3,0.59,0.11));
         float grass=smoothstep(0.0,0.05,col.g-max(col.r,col.b));
-        float dirt=smoothstep(0.02,0.08,col.r-col.g)*(1.0-grass);${PARK.ber?' dirt=smoothstep(0.012,0.040,col.r-col.g)*(1.0-grass);':''}${PARK.cin?' float redT=dirt; grass=max(grass,dirt); dirt=0.0;':''}
+        float dirt=smoothstep(0.02,0.08,col.r-col.g)*(1.0-grass);${PARK.ber?' dirt=smoothstep(0.012,0.040,col.r-col.g)*(1.0-grass);':PARK.pap?' dirt=smoothstep(0.004,0.03,col.r-col.g)*(1.0-grass);':''}${PARK.cin?' float redT=dirt; grass=max(grass,dirt); dirt=0.0;':''}
         float chalk=smoothstep(0.55,0.8,lum);
         // turf: fibre + rubber crumb, slight colour drift, wear patches
-        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'0.85*mix(0.75,1.0,near)':'0.55*mix(0.45,1.0,near)'};
+        float fib=mix(d1.r,d2.r,0.35); float tf=1.0+(fib-0.5)*${LOOKON?'1.10*mix(0.80,1.0,near)':'0.55*mix(0.45,1.0,near)'};
         vec3 turf=col*tf*(0.93+0.14*bg.r)*(0.96+0.08*bg2.g);
         turf=mix(turf, turf*vec3(1.05,1.0,0.86), (bg.g-0.5)*0.6);        // a few tired, yellower patches
 ${PARK.ber?`        { /* bercrisp 2026-12-25 (DW "too blurry. Can you use the real turf and grass"): close-up turf blades and rubber crumb, brown turf and mowed grass, 5 ft to a tile up close, bigger clumps farther out */
@@ -241,7 +244,7 @@ ${PARK.ber?`        { /* bercrisp 2026-12-25 (DW "too blurry. Can you use the re
         ${PARK.cin?'':'turf*=vec3(0.92,1.03,1.0);'}
         if(${(PARK.cin||PARK.pif)?'false':'true'}){ float of=smoothstep(150.0,175.0,p.y+abs(p.x)*0.35); float cb=sign(sin(p.y*3.14159/15.0+0.4)); turf*=1.0+0.055*cb*of; }`:''}
         // clay: grain, pebbles, cleat marks, damp darker spots
-        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.35*mix(0.5,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
+        vec4 c1=texture2D(tDet,p/7.0+0.21), c2=texture2D(tDet,mat2(0.6,0.8,-0.8,0.6)*p/${LOOKON?'4.1':'2.6'}); float gr=mix(c1.g,c2.g,${LOOKON?'0.55':'0.4'}); float cl=(1.0+(gr-0.5)*${LOOKON?'1.60*mix(0.55,1.0,near)':'0.75*mix(0.45,1.0,near)'})*(1.0+(c1.b-0.5)*0.6)*(0.92+0.16*bg2.r);
         vec3 clay=col*cl; clay=mix(clay, clay*vec3(0.82,0.8,0.82), smoothstep(0.55,0.75,bg.r)*0.5);
         vec3 o=mix(col, turf, grass); o=mix(o, clay, dirt);
         o=mix(o, col*(1.0+(gr-0.5)*0.3), chalk*(1.0-grass));
@@ -925,9 +928,10 @@ const INF={"ready": {"n": 18, "cols": 18, "rows": 1, "wpx": 386, "hpx": 676, "cx
 const FT_PX=6.2/640;       // the player is ~6.2 ft tall; ~640 px in the full-size frames
 const AFPS={ready:10, move_right:15, dive_right:22, getup:9, throw:14};
 const RUN_LOOP=[5,6,7,8,9,10,11,12,13];   // the running stride part of the move
-const BASES={W:[0,106,'2nd'], A:[-53,53,'3rd'], D:[53,53,'1st'], S:[0,50,'the pitcher'], X:[0,0,'home']};
-const SPOTS={ '3B':[-58.5,65.5,'IF']   /* DW 2026-11-25: 5 ft closer to the line */, 'SS':[-42,118,'IF'],   /* DW 2026-11-19: shortstop 4 ft toward third */ 'MI':[8,127,'IF'], '2B':[40,114,'IF'], '1B':[58.5,65.5,'IF'], 'LF':[-157,243,'OF'], 'CF':[0,292,'OF'], 'RF':[157,243,'OF'], 'C':[0,-6,'C'], 'P':[PARK.pif?-0.55:0,50,'P']   /* PIF: his foot on the rubber */, 'R':[3,0.7,'R'] , 'R1':[53,53,'BR'], 'R2':[0,106,'BR'], 'R3':[-53,53,'BR']};
-const BASE_FT=[70,75,80,85,90].includes(+window.__baseFt)?+window.__baseFt:75, BK=BASE_FT/75; if(BK!==1){ for(const k of ['W','A','D']){ BASES[k][0]*=BK; BASES[k][1]*=BK; } for(const k of ['3B','SS','MI','2B','1B','R1','R2','R3']){ SPOTS[k][0]*=BK; SPOTS[k][1]*=BK; } }   /* the infielders play the same spots relative to the bags */
+const BASES={W:[0,106,'2nd'], A:[-53,53,'3rd'], D:[53,53,'1st'], S:[0,RUB_Y,'the pitcher'], X:[0,0,'home']};
+const SPOTS={ '3B':[-58.5,65.5,'IF']   /* DW 2026-11-25: 5 ft closer to the line */, 'SS':[-42,118,'IF'],   /* DW 2026-11-19: shortstop 4 ft toward third */ 'MI':[8,127,'IF'], '2B':[40,114,'IF'], '1B':[58.5,65.5,'IF'], 'LF':[-157,243,'OF'], 'CF':[0,292,'OF'], 'RF':[157,243,'OF'], 'C':[0,-6,'C'], 'P':[PARK.pif?-0.55:0,RUB_Y,'P']   /* PIF: his foot on the rubber */, 'R':[3,0.7,'R'] , 'R1':[53,53,'BR'], 'R2':[0,106,'BR'], 'R3':[-53,53,'BR']};
+const BASE_FT=[60,70,75,80,85,90].includes(+window.__baseFt)?+window.__baseFt:75, BK=BASE_FT/75; if(BK!==1){ for(const k of ['W','A','D']){ BASES[k][0]*=BK; BASES[k][1]*=BK; } for(const k of ['3B','SS','MI','2B','1B','R1','R2','R3']){ SPOTS[k][0]*=BK; SPOTS[k][1]*=BK; } }   /* the infielders play the same spots relative to the bags */
+if(PARK.pap) for(const k of ['LF','CF','RF']){ SPOTS[k][0]*=0.70; SPOTS[k][1]*=0.70; }   /* pap: the outfielders stand about 45 ft in front of the 250 ft fence */
    // R = the batter running to 1st; DW 2026-11-17: LF/RF 20 ft closer to the lines, then another 20 ft (DW: still too far off)
 const FIELDERS={bases:[null,null,null,null], on:true, list:[], align:{strikes:1, hand:1}, target:null, play:null};
 let OF_2K_SHIFT=7;
@@ -1243,7 +1247,7 @@ const THROW_WIND_AIM=0.7;
 function throwBall(P,from,to,t0,speed){ const d=Math.hypot(to[0]-from[0],to[1]-from[1]), dur0=Math.max(0.25,d/speed), Q=physThrow(from,to,t0,speed,5,3.5,false);
   P.ballFly={from,to,t0,dur:Q.dur,arc:Math.min(d*0.35, 32.2*dur0*dur0/8),fn:Q.fn,len:d,ux:Q.ux,uy:Q.uy,phys:true}; }   // DW: weaker arm = slower throw with more hump; 2026-12-02 flown through the wind
 window.__wt={throwBall:(...a)=>throwBall(...a),ofThrow:(...a)=>ofThrow(...a),W:()=>WIND};   /* test hook */
-const PITCHER_SPOT={pos:'P', kind:'P', x:0, y:50};
+const PITCHER_SPOT={pos:'P', kind:'P', x:0, y:RUB_Y};
 // DW: every base is covered all the time. If a base's own man is busy with the ball, the next one in line takes it.
 const COVER_ORDER={D:['1B','P','2B'], W:'nearest:SS,MI,2B,P', A:['3B','SS','MI'], X:['C'], S:['P']};   // DW: 2nd = whoever of SS/MI/2B/pitcher is closest and isn't playing the ball   // DW: if the 1st baseman is making the play the pitcher covers 1st
 function assignCover(P){ const busy=new Set([P.fielder&&P.fielder.pos, P.diver&&P.diver.f.pos, P.cutter&&P.cutter.pos].filter(Boolean)), used=new Set(); P.cover={};
@@ -1251,7 +1255,7 @@ function assignCover(P){ const busy=new Set([P.fielder&&P.fielder.pos, P.diver&&
     if(typeof order==='string'){ const [bx,by]=bagSpot(k); order=order.split(':')[1].split(',').map(p=>FIELDERS.list.find(g=>g.pos===p)).filter(g=>g&&!busy.has(g.pos)&&!used.has(g.pos)).sort((a,b)=>Math.hypot(a.x-bx,a.y-by)-Math.hypot(b.x-bx,b.y-by)).map(g=>g.pos); }
     for(const pos of order){ if(busy.has(pos)||used.has(pos)) continue; used.add(pos);
       const f=FIELDERS.list.find(g=>g.pos===pos); P.cover[k]=f; if(!f.task) f.task={type:'cover', base:k}; break; } } }
-function bagSpot(k){ const b=BASES[k]; if(k==='X') return [-1.8,0.9]; if(k==='S') return [0,50]; if(k==='D') return [b[0]-1.34,b[1]+1.06]; if(k==='A') return [b[0]+0.64,b[1]+1.52]; return [b[0]*0.97,b[1]*0.97+ (k==='W'?2:0)]; }
+function bagSpot(k){ const b=BASES[k]; if(k==='X') return [-1.8,0.9]; if(k==='S') return [0,RUB_Y]; if(k==='D') return [b[0]-1.34,b[1]+1.06]; if(k==='A') return [b[0]+0.64,b[1]+1.52]; return [b[0]*0.97,b[1]*0.97+ (k==='W'?2:0)]; }
 const ROSTER={
 "P": {
 "name": "Faron Fry",
@@ -2739,7 +2743,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
           /* DW 2026-11-22: on 1st he faces home, left foot on the edge of the bag toward 2nd, right foot off toward 2nd.
              On 3rd: left foot on the edge toward home, right foot off toward home (so he faces the infield) */
           const B=BS[bi], u=(a,b)=>{ const l=Math.hypot(a,b)||1; return [a/l,b/l]; };
-          { const th=u(-B[0],-B[1]), pm=u(-B[0],50*BK-B[1]), lk=u(th[0]+pm[0],th[1]+pm[1]); I.ht=Math.atan2(lk[0],-lk[1]);   /* DW 2026-11-30: looking in between the pitcher and home */
+          { const th=u(-B[0],-B[1]), pm=u(-B[0],(PARK.rubber||50*BK)-B[1]), lk=u(th[0]+pm[0],th[1]+pm[1]); I.ht=Math.atan2(lk[0],-lk[1]);   /* DW 2026-11-30: looking in between the pitcher and home */
             const nx=u(nb[0]-B[0],nb[1]-B[1]);   /* toward the next base; the 2 ft bags at 1st and 3rd sit inside the corner, 2nd is centred on its point */
             I.bagT = bi===1 ? [B[0]+nx[0]*0.95, B[1]+nx[1]*0.95] : bi===0 ? [B[0]+th[0]*1.0+nx[0]*1.95, B[1]+th[1]*1.0+nx[1]*1.95] : [B[0]+th[0]*1.95+u(-th[1],th[0])[0]*0.85, B[1]+th[1]*1.95+u(-th[1],th[0])[1]*0.85]; } } else I.bagT=null; } else I.bagT=null;
       let om=0; if(I.h==null) I.h=I.ht; else { let d=I.ht-I.h; d=Math.atan2(Math.sin(d),Math.cos(d)); if(Math.abs(d)>2) I.whirl=true; else if(Math.abs(d)<0.12) I.whirl=false; const st=d*Math.min(1,dt*(I.whirl?6:12)); I.h+=st; om=dt>0?st/dt:0; }
@@ -2811,7 +2815,7 @@ RUN3D.fielder=function(f,I,dt,P){
       else if(!(st && ttc>0.3) && ttc<(m.lead||m.pick-0.12) && ttc>-0.25 && Math.hypot(f.x-T.tx,f.y-T.ty)<9){ if(st){ const c2='infield_throw', m2=M[c2]; if(ttc<m2.pick-0.12){ start(c2,m2.pick-ttc,'catch',home); I.got=true; } } else { start(clip,m.pick-ttc,'catch',home); I.got=true; } } }
     /* the throw: the release in the move lands on the game's release */
     const dwW=I.act && I.act.dw!=null && I.act.mode==='catch' && I.act.t<M[I.act.clip].waist && P.pending && P.pending.at-now>0.3;
-    if(P.pending && P.pending.f===f && I.thr!==P.pending && !dwW){ I.thr=P.pending; if(I.act && I.act.dw!=null){ I.pa=I.cur; I.pw=1; } const k=P.pending.k, B=BASES[k]||[0,50], bear=Math.atan2(B[0]-f.x,-(B[1]-f.y));
+    if(P.pending && P.pending.f===f && I.thr!==P.pending && !dwW){ I.thr=P.pending; if(I.act && I.act.dw!=null){ I.pa=I.cur; I.pw=1; } const k=P.pending.k, B=BASES[k]||[0,RUB_Y], bear=Math.atan2(B[0]-f.x,-(B[1]-f.y));
       const clip=f.kind==='OF'?'infield_stand_and_throw':(I.act&&M[I.act.clip]&&M[I.act.clip].rel&&I.act.mode==='catch'?I.act.clip:'infield_throw'), m=M[clip];
       start(clip,m.rel-Math.max(0,P.pending.at-now)-0.05,'throw',bear-m.yaw*mir); I.wa=Math.max(I.wa,0.6); }
     /* the tag: the man at the bag with the ball bends down to the runner coming in when it is not a force */
@@ -2896,7 +2900,7 @@ window.__RUN3D=RUN3D; RUN3D._dbg=()=>({scene,camera,renderer,FIELDERS});
 function pit3D(){ return !!(RUN3D.ready && RUN3D.mv && !window.__noFld3D && (flight || DEF.on)); }   /* once the ball is hit (or in defense practice) the pitcher is a 3D fielder like the rest */
 function updateFielders(dt,t){
   for(const f of FIELDERS.list){
-    f.grp.visible=f.sh.visible=FIELDERS.on && !window.__noPeople && !(window.__derbyOn && f.kind!=='P') && (f.kind!=='P' || Math.hypot(f.x,f.y-50)>1.5 || pit3D()) && (f.kind!=='R' || !!f.running) && (f.kind!=='BR' || !!f.on); if(!f.grp.visible) continue;
+    f.grp.visible=f.sh.visible=FIELDERS.on && !window.__noPeople && !(window.__derbyOn && f.kind!=='P') && (f.kind!=='P' || Math.hypot(f.x,f.y-RUB_Y)>1.5 || pit3D()) && (f.kind!=='R' || !!f.running) && (f.kind!=='BR' || !!f.on); if(!f.grp.visible) continue;
     f.acc+=dt*AFPS[f.anim]*(f.animRate||1); while(f.acc>=1){ f.acc-=1; if(!f.once || f.fi<INF[f.anim].n-1) f.fi++; }
     drawFielder(f);
   }
@@ -3016,9 +3020,9 @@ function rwPerson(fin){ try{ const H=(typeof HITTER!=='undefined')?HITTER:null, 
 function placePerson(who,key,x,y,flip){ const P=PPL[who]; if(!P) return; if(who==='p' && PARK.pif) x-=0.55;   /* pif 2026-12-23: his foot on the rubber */ let d=PEOPLE[key]; P.mesh.material=P.mats[key]; if(who==='b'){ const rp=rwPerson(false);   /* DW: always his still stance */ if(rp){ d=rp.d; P.mesh.material=rp.mat; flip=!flip; } }   /* the swing sheets are drawn as a righty seen from behind home (the generic picture is the other way) */
   const w=d.w/d.ppf, h=d.h/d.ppf; P.mesh.scale.set(w,h,1); P.mesh.position.set(-d.ax/d.ppf, -(d.h-d.ay)/d.ppf, 0);
   P.grp.position.copy(W(x,y,0)); P.grp.scale.x=flip?-1:1; P.grp.rotation.order='YXZ'; P.grp.rotation.y=Math.atan2(camera.position.x-P.grp.position.x, camera.position.z-P.grp.position.z); { const dx=camera.position.x-P.grp.position.x, dz=camera.position.z-P.grp.position.z, dy=camera.position.y-(P.grp.position.y+h*0.5); P.grp.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz)); }   /* DW 2026-12-02: face the camera up and down too */
-  const pf=who==='p'&&FIELDERS.list.find(g=>g.kind==='P'); P.grp.visible=FIELDERS.on && !window.__noPeople && !(pf && (Math.hypot(pf.x,pf.y-50)>1.5 || pit3D())); }
+  const pf=who==='p'&&FIELDERS.list.find(g=>g.kind==='P'); P.grp.visible=FIELDERS.on && !window.__noPeople && !(pf && (Math.hypot(pf.x,pf.y-RUB_Y)>1.5 || pit3D())); }
 function updatePeople(){ const after=!!flight, lefty=FIELDERS.align.hand>0;
-  placePerson('p', after?'p_fin':'p_set', 0, 50, false); if(after && flight.pitHit && flight.lastT!=null && PPL.p){ const e=flight.lastT-flight.pitHit.t; if(e>0 && e<1.6) PPL.p.grp.rotation.z=0.22*Math.sin(Math.PI*Math.min(1,e/1.6))*(flight.pitHit.off<0?-1:1); }   /* pithit: the flat picture (no 3D players) rocks to the side */
+  placePerson('p', after?'p_fin':'p_set', 0, RUB_Y, false); if(after && flight.pitHit && flight.lastT!=null && PPL.p){ const e=flight.lastT-flight.pitHit.t; if(e>0 && e<1.6) PPL.p.grp.rotation.z=0.22*Math.sin(Math.PI*Math.min(1,e/1.6))*(flight.pitHit.off<0?-1:1); }   /* pithit: the flat picture (no 3D players) rocks to the side */
   placePerson('b', after?'b_fin':'b_stance', lefty?2.99:-2.99, 0.67, !lefty); const rn=FIELDERS.list.find(g=>g.kind==='R'); if(rn&&rn.running) PPL.bGone=true; if(PPL.bGone&&PPL.b) PPL.b.grp.visible=false; }
 function dirtRecolor(t,rgb){ try{ const img=t.image, c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0);
   const D=g.getImageData(0,0,c.width,c.height), d=D.data; let sum=0,n=0;
@@ -3043,6 +3047,7 @@ const TURF_LOOKS={ solid:{A:[78,112,46],B:[78,112,46],pat:'solid',dirt:[112,78,5
   jack:{nat:1,rollY:1,pat:'solid',A:[104,127,66],B:[104,127,66],dirt:[186,134,98],track:14},   /* jack 2026-12-27: grass, dirt and the red-brown track, colours from DW's picture */
   tor:{nat:1,roll:1,rollK:0.17,rollW:24,pat:'solid',A:[96,129,67],B:[96,129,67],dirt:[202,133,91]},   /* tor3 2026-12-20 (DW: match his picture): grass/turf and dirt colours sampled from his photo, ~24 ft light/dark bands (light 122,161,90 / dark 84,120,64) */
   lv:{grain:0.55,arc:85,pits:'lv',pat:'solid',A:[81,146,54],B:[81,146,54],dirt:[132,92,70]},   /* lv 2026-12-21: Las Vegas: bright green turf (DW "brighten it up"), brown dirt only in the cut-outs */
+  pap:{pat:'solid',A:[122,165,76],B:[122,165,76],dirt:[122,106,107]},   /* pap 2026-12-28: only the fallback; papPaint draws the whole ground */
   met:{pat:'solid',A:[117,145,55],B:[117,145,55],dirt:[227,154,72]},   /* met 2026-12-24: only the fallback; metPaint draws the whole ground */
   tok:{roll:1,rollK:0.035,rollW:15,pits:1,pat:'solid',A:[96,162,58],B:[96,162,58],dirt:[172,104,68]},   /* tok3 2026-12-21: the Tokyo Dome's bright green turf (sampled from DW's picture), dirt only in the sliding pits */
   hou:{nat:1,rollY:1,pat:'solid',A:[108,158,56],B:[100,148,52],dirt:[150,94,60]},   /* hou3 2026-12-19 (DW): Houston's grass, its dirt and its mowing: straight bands across the field */   /* osc 2026-12-18: Osceola County Stadium, grass + dirt from DW's 3rd photo */
@@ -3236,7 +3241,7 @@ window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrig
 function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); }).concat(junoReady())); }
 /* juno 2026-12-25 (DW): Juno Athletics banners on the 1st and 4th batter's eye panels. The pictures load only when Champions is built; a new picture
    needs a new file name (_v2). A slow or missing file never holds the park up more than 6 seconds: the panel just stays green. */
-const JUNO_PICS={juno1:'logos/juno_swing_v1.webp', juno4:'logos/juno_mr3_v1.webp', santa:'logos/santa_hat_v1.webp'};
+const JUNO_PICS={juno1:'logos/juno_swing_v2.webp', juno4:'logos/juno_mr3_v1.webp'};
 function junoReady(){ return Object.keys(JUNO_PICS).map(k=>{ if(CHAD[k]) return null; const im=new Image(); im.src=JUNO_PICS[k]; return Promise.race([im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); }); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
@@ -3316,7 +3321,7 @@ function chBuildWall(){
       CH.Z.unshift({id:k,mesh:fm,u0:U(f[0]),v0:V(f[3]),u1:U(f[2]),v1:V(f[1]),draw:r.draw}); } }
   for(let k=0;k<CH_PIL.length;k++){ const top=k>=8?52.5:53; chPillar(chA(CH_PIL[k]),top); }
   /* santa 2026-12-25 (DW): a giant Santa hat on the middle spire of the batter's eye (rendered with real fur, soft see-through edge). Only a picture: it
-     never touches a batted ball. To take it down, remove 'santa' from JUNO_PICS. */
+     never touches a batted ball. Taken down 2026-12-27 (DW): to put it back up, add santa:'logos/santa_hat_v1.webp' to JUNO_PICS. */
   if(CHAD.santa){ const im=CHAD.santa, a=chA(CH_PIL[6]), B=CH.back-2.4, hw=20, da=hw/(fenceR(a)+B)*180/Math.PI, off=da*0.032, c=chCanvas(hw,hw,window.__phone?16:32), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
     const m=chFace(a-da/2+off,a+da/2+off,50.6,50.6+hw,c,{basic:true,alpha:true,back:B,order:4}), M=m.material; M.map.premultiplyAlpha=true; M.map.needsUpdate=true; M.premultipliedAlpha=true; M.alphaTest=0.01; M.depthWrite=false; M.color.setScalar(0.93); }
   /* juno 2026-12-25 (DW): both banners the same size, between the pillars; clicking one shows it big */
@@ -4055,7 +4060,7 @@ function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       if(d>=F.dep*0.45 && d<=F.dep+2 && B.h>=F.roofB-2.5 && B.h<=F.roofB+4.3) return lerp(1,'the roof'); } }
   return null; }
 function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr || fl.foul)) return;
-  const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:PARK.met?metGone:PARK.jack?jackGone:PARK.jake?jakeGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:PARK.lv?lvGone:PARK.cin?cinGone:PARK.pif?pifGone:(PARK.ssp||PARK.r3)?r3Gone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
+  const GONE=PARK.ct?ctGone:PARK.hou3?houGone:PARK.grf?grGone:PARK.tor3?(PARK.tok?tokGone:PARK.met?metGone:PARK.jack?jackGone:PARK.jake?jakeGone:PARK.pap?papGone:torGone):PARK.polo3?poloGone:PARK.swe?sweGone:PARK.fod?fodGone:PARK.mai?maiGone:PARK.lv?lvGone:PARK.cin?cinGone:PARK.pif?pifGone:(PARK.ssp||PARK.r3)?r3Gone:f65Gone, S=fl.samples, g=GONE(S); if(!g) return;
   if(PARK.pif && g.what==='the giant can'){ pifCanDrop(fl,g); return; }   /* pif 2026-12-22: the can is a balloon */
   if(PARK.lv && g.lv){ lvBounce(fl,g); return; }   /* lv 2026-12-21: the slope, the back wall, the net */
   if(g.eye){ f65Eye(fl,g); return; }
@@ -4432,12 +4437,24 @@ function aubPoles(){ const pm=new THREE.MeshLambertMaterial({color:0x5a4634}), t
    leaves. card: hgt = card height in tree sizes (x s ft), bot = card bottom above the ground (crown-only pictures get a trunk under them). */
 const TREES={ tex:{}, set:null, sets:{ aub:['a_big','a_top','a_b3l','a_b3r'], grif:['g_round','g_willow','g_round','g_round'] },
   card:{ g_willow:{hgt:30,bot:0}, g_round:{hgt:22,bot:11}, a_big:{hgt:34,bot:12}, a_top:{hgt:27,bot:15}, a_b3l:{hgt:27,bot:15}, a_b3r:{hgt:25,bot:15} } };
-async function treesReady(set){ TREES.set=null; try{
+/* trees2 2026-12-28 (DW: more graphics): the old cut-outs are 100 to 400 dots wide, so they looked brown and smeared behind the fence. With the better look on, the same
+   spots get sharp photo trees (media/trees2.js). Size and everything a ball can hit stay exactly those of the old card (TREES.old = its width and height). */
+TREES.old={ g_willow:[440,386], g_round:[396,194], a_big:[250,195], a_top:[146,100], a_b3l:[157,94], a_b3r:[125,74] };
+TREES.news=[['dk',[1,1.03,0.94]],['lf',[0.87,0.92,0.84]],['tw',[0.86,0.92,0.83]],['big',[0.86,0.97,0.88]],['dk',[1.08,1.08,0.92]],['lf',[0.80,0.87,0.81]]];
+async function treesReady(set){ TREES.set=null; TREES.sharp=false;
+  if(LOOKON) try{ if(!(window.__MEDIA||{}).tree_n_dk) await new Promise(res=>window.__loadJS('media/trees2.js'+window.__AV('media/trees2.js'),res,res));
+    const M=window.__MEDIA||{}, K=['dk','lf','tw','big']; if(K.every(k=>M['tree_n_'+k])){ await Promise.all(K.map(async k=>{ if(TREES.tex['n_'+k]) return; const t=await loadTex(M['tree_n_'+k]); if(PHONE && t.image) t.image=shrinkImg(t.image,320);   /* phones: a quarter of the memory */
+      t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; TREES.tex['n_'+k]=t; })); TREES.set=set; TREES.sharp=true; return; } }catch(e){ console.error('trees2',e); }
+  try{
   if(!(window.__MEDIA||{}).tree_a_big) await new Promise(res=>window.__loadJS('media/trees.js'+window.__AV('media/trees.js'),res,res));
   const M=window.__MEDIA||{}; for(const k of TREES.sets[set]){ if(!M['tree_'+k]) return; if(!TREES.tex[k]){ const t=await loadTex(M['tree_'+k]); t.generateMipmaps=true; TREES.tex[k]=t; } }
   TREES.set=set; }catch(e){ console.error('trees',e); } }
 function treeCard(x,y,s,seed){ const r=mulberry(seed+77), L=TREES.sets[TREES.set], k=L[Math.floor(r()*L.length)%L.length], tex=TREES.tex[k], C=TREES.card[k];
-  const h=C.hgt*s*(0.92+r()*0.16), w=h*tex.image.width/tex.image.height, z0=C.bot*s;
+  const h=C.hgt*s*(0.92+r()*0.16), w=TREES.sharp?h*TREES.old[k][0]/TREES.old[k][1]:h*tex.image.width/tex.image.height, z0=C.bot*s;
+  if(TREES.sharp){ const q=mulberry(seed*7+5), [nk,c]=TREES.news[Math.floor(q()*TREES.news.length)%TREES.news.length], nt=TREES.tex['n_'+nk], H=z0+h, wd=Math.max(H*nt.image.width/nt.image.height,Math.min(w*0.8,H*1.1)), g=(PARK.day?1:PARK.jake?0.5:0.25)*(0.94+q()*0.12);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nt, alphaTest:0.4, transparent:false, toneMapped:false})); sp.material.color.setRGB(Math.pow(c[0]*g,2.2),Math.pow(c[1]*g,2.2),Math.pow(c[2]*g,2.2));
+    sp.center.set(0.5,0); sp.scale.set(q()<0.5?-wd:wd,H,1); sp.position.copy(W(x,y,-0.3)); scene.add(sp);
+    aubOb(x,y,z0+h*0.25,z0+h,Math.max(12*s,w*0.8),Math.max(12*s,w*0.8),'leaves','a tree',{cyl:true}); return; }
   if(z0>0){ const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.55*s,0.9*s,z0+h*0.35,6),AUB.trunkMat||(AUB.trunkMat=new THREE.MeshLambertMaterial({color:0x3b3026}))); tr.position.copy(W(x,y,(z0+h*0.35)/2)); scene.add(tr); }
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, alphaTest:0.45, transparent:false, toneMapped:false, color:PARK.day?0xffffff:PARK.jake?0x8b968a:0x3c4440}));   /* swe2: trees at night are dark shapes */
   sp.center.set(0.5,0); sp.scale.set(r()<0.5?-w:w,h,1); sp.position.copy(W(x,y,z0)); scene.add(sp);
@@ -5451,15 +5468,16 @@ function metGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    navy from center to right, like his picture) with banners between the concrete fins and a ring of lights on the rim. The big scoreboard stands in the gap in
    right center (OUR video board). Past the rim: the Mission Valley hills and a spiral ramp (the towers in his picture are downtown, which the real park never saw).
    Our own signs only. The decks and the board sit closer than the real ones so softball home runs reach them (like Toronto). Uses the Toronto (tor3) branches. */
-const JACK={ aE:47, eyA:6.5, eyD:12.4, eyH:36, wallD:13, wallH:17.5, plD0:13.6, plD1:46, lgD0:38, lgH0:43, lgD1:58, suH:8, upD0:58.6, upD1:112, rimD:113,
+const JACK={ aE:47, eyA:6.5, eyD:12.4, eyH:36, wallD:13, wallH:17.5, plD0:13.6, plD1:66, lgD0:58, lgH0:43, lgD1:90, suH:8, upD0:90.6, upD1:166, rimD:167,   /* DW 2026-12-27: "go back in a little more like not so straight up": deeper, flatter decks (were 32, 20 and 53 ft deep at 20, 24 and 29 degrees; now 52, 32 and 75 ft at 13, 16 and 18) */
+ 
   gap:[22.6,38], brd:[25,35.6], brdD:33, brdH:[29,80], org:-9, signs:[], wallAds:[] };
 JACK.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
-JACK.plH=d=>17.8+0.36*(d-13.6);
-JACK.lgH=d=>43.6+0.45*(d-38);
-JACK.lgT=JACK.lgH(58);                                   // top of the loge deck = foot of the suites
+JACK.plH=d=>17.8+0.23*(d-13.6);
+JACK.lgH=d=>43.6+0.28*(d-JACK.lgD0);
+JACK.lgT=JACK.lgH(JACK.lgD1);                                   // top of the loge deck = foot of the suites
 JACK.suT=JACK.lgT+JACK.suH;
-JACK.upH=d=>JACK.suT+0.6+0.55*(d-58.6);
-JACK.upT=JACK.upH(112);
+JACK.upH=d=>JACK.suT+0.6+0.33*(d-JACK.upD0);
+JACK.upT=JACK.upH(JACK.upD1);
 JACK.inGap=a=>a>JACK.gap[0]&&a<JACK.gap[1];
 function jackFr(a){ const V=[[-45,327],[-24,370],[0,405],[24,370],[45,330]], q=Math.max(-45,Math.min(45,a));
   for(let i=1;i<V.length;i++) if(q<=V[i][0]){ const f=(q-V[i-1][0])/(V[i][0]-V[i-1][0]), s=f*f*(3-2*f)*0.35+f*0.65; return V[i-1][1]+(V[i][1]-V[i-1][1])*s; } return 330; }
@@ -5511,11 +5529,34 @@ function jackRamp(a,off,Rr,H){ const [x,y]=f65P(a,JACK.R(a)+off), c=rCanvas(512,
   g.fillStyle='#b3ac9f'; for(let x2=0;x2<512;x2+=64) g.fillRect(x2,0,9,512);
   const m=new THREE.Mesh(new THREE.CylinderGeometry(Rr,Rr,H,28,1,true),new THREE.MeshLambertMaterial({map:rTex(c),side:THREE.DoubleSide,emissive:0x1a1917})); m.position.copy(W(x,y,H/2)); scene.add(m);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(Rr+1,Rr+1,2.4,28),jackConcrete()); cap.position.copy(W(x,y,H)); scene.add(cap); f65Ob(x,y,0,H+1,Rr*2,Rr*2,'concrete','the building',{cyl:true}); }
+/* jackrows 2026-12-28 (DW: "The crowd is straight up. They need tiered back 3d like"): real rows. Every row is its own step (riser, floor, a line of seats with people), so each deck climbs and
+   runs back from the field. Replaces the flat seat pictures. jackSteps draws any deck: F(f,k) = [x, y, height], f along the deck 0..1, k from the first row 0 to the last 1; U(f) = feet along it. */
+const JACK_BAY=34;   // feet from one stair to the next
+function jackFan(g,x,y,k,r){ const pick=a=>a[Math.floor(r()*a.length)], shirt=pick(['#f0f0ee','#f0f0ee','#e6e2d8','#1c284a','#1c284a','#3c5482','#e27828','#c82c2a','#96989e','#2c2c32','#78aadc','#e6be6e','#60966e','#d67882']), skin=pick(['#e0b090','#d9a988','#c78f6b','#e6bd9e','#8a5a3c','#6b432c']), hat=pick(['#1d2d5c','#1d2d5c','#f0f0ee','#c9b48a','#4a3423','#2a2420','#17181b','#d8752c']);
+  g.fillStyle=shirt; g.beginPath(); g.moveTo(x-0.8*k,y); g.lineTo(x-0.74*k,y-1.75*k); g.quadraticCurveTo(x,y-2.35*k,x+0.74*k,y-1.75*k); g.lineTo(x+0.8*k,y); g.closePath(); g.fill(); g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(x+0.34*k,y-1.8*k,0.44*k,1.8*k);
+  g.fillStyle=skin; g.beginPath(); g.ellipse(x,y-2.62*k,0.38*k,0.48*k,0,0,7); g.fill(); g.fillStyle=hat; g.beginPath(); g.ellipse(x,y-2.8*k,0.43*k,0.4*k,0,Math.PI,0); g.fill(); g.fillRect(x-0.43*k,y-2.84*k,0.86*k,0.12*k); }
+/* eight different rows of seats, two stairs wide, so the crowd never repeats in stripes (seat colour, how full); see-through above them */
+function jackSit(seed,seat,full){ const ph=window.__phone?0.5:1, Wc=2048*ph, h=80*ph, c=rCanvas(Wc,h*8), g=c.getContext('2d'), r=mulberry(seed), ky=h/4.1, kx=Wc/(2*JACK_BAY), S=q=>`rgb(${Math.min(255,seat[0]*q)|0},${Math.min(255,seat[1]*q)|0},${Math.min(255,seat[2]*q)|0})`;
+  for(let v=0;v<8;v++) for(const b of [0,1]){ g.save(); g.beginPath(); g.rect(0,v*h,Wc,h); g.clip(); g.translate(b*Wc/2,(v+1)*h); g.scale(kx/ky,1);
+    for(let x=3.5;x<33.2;x+=1.9){ const q=0.92+r()*0.16; g.fillStyle=S(q*0.55); g.fillRect(x*ky,-2.2*ky,1.9*ky,2.2*ky); g.fillStyle=S(q); g.fillRect((x+0.1)*ky,-2.2*ky,1.7*ky,1.5*ky); g.fillStyle=S(q*1.22); g.fillRect((x+0.1)*ky,-2.2*ky,1.7*ky,0.28*ky); }
+    for(let x=4.45;x<33.4;x+=1.9) if(r()<full) jackFan(g,(x+(r()-0.5)*0.3)*ky,0,ky*(0.95+r()*0.14),r); g.restore(); }
+  const t=rTex(c); t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return new THREE.MeshBasicMaterial({map:t,vertexColors:true,side:THREE.DoubleSide,alphaTest:0.4}); }
+function jackStepM(){ if(R_.jackst) return R_.jackst; const c=rCanvas(512,64), g=c.getContext('2d'); g.fillStyle='#a5a29a'; g.fillRect(0,0,512,40); g.fillStyle='#6b6a66'; g.fillRect(0,40,512,24); g.fillStyle='#d6d2c8'; g.fillRect(0,36,512,4); g.fillStyle='#cfcbc0'; g.fillRect(0,0,51,36); g.fillStyle='#98958c'; g.fillRect(0,40,51,24);
+  const t=rTex(c); t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=8; return R_.jackst=new THREE.MeshBasicMaterial({map:t,vertexColors:true,side:THREE.DoubleSide}); }
+/* n rows; k0..k1 = how bright the first and the last row are (the back rows of a covered deck sit in the shade) */
+function jackSteps(sit,N,n,F,U,o){ o=o||{}; const S={p:[],u:[],c:[],i:[]}, C={p:[],u:[],c:[],i:[]}, k0=o.k0||1, k1=o.k1||0.9, us=[]; for(let i=0;i<=N;i++) us.push(U(i/N)/JACK_BAY);   // the steps repeat at every stair, the crowd at every second one
+  const add=(B,lo,hi,vA,vB,cA,cB)=>{ const b=B.p.length/3; for(let i=0;i<=N;i++){ B.p.push(...W(...lo[i]).toArray(),...W(...hi[i]).toArray()); const u=B===C?us[i]/2:us[i]; B.u.push(u,vA,u,vB); B.c.push(cA,cA,cA,cB,cB,cB); if(i<N){ const k=b+i*2; B.i.push(k,k+2,k+1,k+1,k+2,k+3); } } };
+  const at=k=>{ const q=[]; for(let i=0;i<=N;i++) q.push(F(i/N,k)); return q; }, H=(q,m,dh)=>q.map((v,i)=>[v[0],v[1],m[i][2]+(dh||0)]); let prev=at(-0.5/n);
+  for(let j=0;j<n;j++){ const A=at(j/n), M=at((j+0.5)/n), B=at((j+1)/n), T=at((j+0.6)/n), f=k0+(k1-k0)*j/Math.max(1,n-1), v=(j*5+(o.seed||0))%8/8;
+    add(S,H(A,prev,j?0:-0.4),H(A,M),0,0.375,f*0.45,f*0.62); add(S,H(A,M),H(B,M),0.44,1,f,f*0.6); add(C,H(T,M),H(T,M,4.1*(1.12-0.34*j/Math.max(1,n-1))),v+0.002,v+0.123,f*0.5,f*1.08); prev=M; }
+  for(const [B,m] of [[S,jackStepM()],[C,sit]]){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); g.setIndex(B.i); g.computeBoundingSphere(); scene.add(new THREE.Mesh(g,m)); } }
+/* an outfield deck, a0..a1 degrees, d0..d1 feet behind the fence, floor height hf(d) */
+function jackRows(a0,a1,d0,d1,hf,sit,o){ o=o||{}; const L=ctArc(a0,a1,(d0+d1)/2); jackSteps(sit,Math.max(4,Math.round((a1-a0)/1.5)),Math.round((d1-d0)/(o.rd||5)),(f,k)=>{ const a=a0+(a1-a0)*f, d=d0+(d1-d0)*k, P=f65P(a,JACK.R(a)+d); return [P[0],P[1],hf(d)]; },f=>f*Math.max(1,Math.round(L/JACK_BAY))*JACK_BAY,o); }
 /* the loge and the upper deck carried on down each foul line, above the foul stand */
-const JACK_FD={d0:52,h0:46,d1:126,k:0.5,s0:-46};
+const JACK_FD={d0:60,h0:46,d1:166,k:0.33,s0:-46};
 function jackFoulDeck(fs,crowd,conc,shade,k0){ const D=JACK_FD, flip=fs.n[0]>0, pt=(q,d,h)=>W(fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,h), L=fs.L-60, hT=D.h0+D.k*(D.d1-D.d0);
   const band=(dA,hA,dB,hB,m,us,vs)=>{ const g=new THREE.BufferGeometry().setFromPoints([pt(D.s0,dA,hA),pt(L,dA,hA),pt(L,dB,hB),pt(D.s0,dB,hB)]); g.setIndex([0,1,2,0,2,3]); const u=(L-D.s0)/(us||64), v=vs||1; g.setAttribute('uv',new THREE.Float32BufferAttribute(flip?[u,0,0,0,0,v,u,v]:[0,0,u,0,u,v,0,v],2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,m)); };
-  band(D.d0,D.h0,D.d1,hT,crowd,64,(D.d1-D.d0)*1.09/32); band(D.d0,D.h0-6,D.d1,D.h0-6,shade); band(D.d1+0.5,0,D.d1+0.5,hT+3,conc,16); 
+  jackSteps(crowd,12,21,(f,k)=>{ const q=D.s0+(L-D.s0)*f, d=D.d0+(D.d1-D.d0)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,D.h0+D.k*(d-D.d0)]; },f=>(L-D.s0)*f,{k0:1.1,k1:0.76,seed:k0}); band(D.d0,D.h0-6,D.d1,D.h0-6,shade); band(D.d1+0.5,0,D.d1+0.5,hT+3,conc,16); 
   const c=rCanvas(2048,96), g=c.getContext('2d'); g.fillStyle='#1c2f52'; g.fillRect(0,0,2048,96); g.fillStyle='#d2cabc'; g.fillRect(0,0,2048,10); g.fillRect(0,88,2048,8);
   for(let i=0;i<8;i++){ const [t,bg,fg]=TOR_ADS[(i+k0)%TOR_ADS.length]; houBox(g,i*256+34,18,188,62,bg,'#ffffff',3); ctFit(g,t,i*256+128,50,168,34,'bold',fg); }
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); band(D.d0-0.2,D.h0-6.2,D.d0-0.2,D.h0+1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),170,1);
@@ -5528,10 +5569,12 @@ function jackCorner(fs,low,up,conc){ const sd=fs.n[0]>0?1:-1, a=sd*JACK.aE, E0=f
       for(let j=0;j<=M;j++) uv[(i*(M+1)+j)*2]=u/64; }
     for(let i=0;i<N;i++) for(let j=0;j<M;j++){ const k=i*(M+1)+j, k2=k+M+1; idx.push(k,k2,k+1,k+1,k2,k2+1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,m)); };
+  const steps=(p0,p1,q0,q1,m,n,o)=>{ const P=(f,k)=>{ const t=t0+(t1-t0)*f, L=(x,y)=>x+(y-x)*f, d=L(p0[0]+(p1[0]-p0[0])*k,q0[0]+(q1[0]-q0[0])*k), h=L(p0[1]+(p1[1]-p0[1])*k,q0[1]+(q1[1]-q0[1])*k); return [E0[0]+(E1[0]-E0[0])*f+Math.sin(t)*sd*d,E0[1]+(E1[1]-E0[1])*f+Math.cos(t)*d,h]; };
+    const A=P(0,0.5), B=P(0.5,0.5), C=P(1,0.5), len=Math.hypot(B[0]-A[0],B[1]-A[1])+Math.hypot(C[0]-B[0],C[1]-B[1]); jackSteps(m,N,n,P,f=>f*Math.max(1,Math.round(len/JACK_BAY))*JACK_BAY,o); };
   const D=JACK_FD, F=CT.foul, hT=D.h0+D.k*(D.d1-D.d0), navy=new THREE.MeshLambertMaterial({color:0x1c2f52,side:THREE.DoubleSide,emissive:0x080d18});
-  band([0.5,8.5],[JACK.plD1,JACK.plH(JACK.plD1)],[0.6,4],[F.dep,4+F.slope*F.dep],low,3.2); band([0.5,0],[0.5,8.5],[0.6,0],[0.6,4],navy,1);
-  band([JACK.lgD0,36.4],[JACK.lgD0,JACK.lgH0],[D.d0,D.h0-6],[D.d0,D.h0+1],navy,1); band([JACK.lgD0,JACK.lgH0],[JACK.upD0,JACK.upH(JACK.upD0)],[D.d0,D.h0],[D.d0+4,D.h0+2],low,1);
-  band([JACK.upD0,JACK.upH(JACK.upD0)],[JACK.upD1,JACK.upT],[D.d0+4,D.h0+2],[D.d1,hT],up,1.9); band([JACK.rimD,0],[JACK.rimD,JACK.upT+3.4],[D.d1+0.5,0],[D.d1+0.5,hT+3],conc,6); }
+  steps([0.5,8.5],[JACK.plD1,JACK.plH(JACK.plD1)],[0.6,4],[F.dep,4+F.slope*F.dep],low,13,{k0:1.1,k1:0.36}); band([0.5,0],[0.5,8.5],[0.6,0],[0.6,4],navy,1);
+  band([JACK.lgD0,36.4],[JACK.lgD0,JACK.lgH0],[D.d0,D.h0-6],[D.d0,D.h0+1],navy,1); steps([JACK.lgD0,JACK.lgH0],[JACK.upD0,JACK.upH(JACK.upD0)],[D.d0,D.h0],[D.d0+4,D.h0+2],low,6,{k0:1.1,k1:0.5});
+  steps([JACK.upD0,JACK.upH(JACK.upD0)],[JACK.upD1,JACK.upT],[D.d0+4,D.h0+2],[D.d1,hT],up,15,{k0:1.1,k1:0.76}); band([JACK.rimD,0],[JACK.rimD,JACK.upT+3.4],[D.d1+0.5,0],[D.d1+0.5,hT+3],conc,6); }
 /* the scoreboard in the right center gap: our video board between two concrete towers, our name on top */
 function jackBoard(conc,dark){ const [a0,a1]=JACK.brd, [h0,h1]=JACK.brdH, off=JACK.brdD, L=ctArc(a0,a1,off), p=Math.min(20,4096/L), c=rCanvas(Math.round(L*p),Math.round((h1-h0)*p)), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   ctCurved(a0,a1,off,h0,h1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}),16); TOR.board={c,g,t,p}; TOR.side=null; TOR.city='SAN DIEGO';
@@ -5543,10 +5586,13 @@ function jackBoard(conc,dark){ const [a0,a1]=JACK.brd, [h0,h1]=JACK.brdH, off=JA
   jackSign('top',a0-0.4,a1+0.4,h1+7,h1+16,'the Slowpitch 27 sign');
   try{ const hTop=c.height*(1-0.12-0.2)-p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('jack card',e); }
   torBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) torBoardDraw(); }catch(e){} },500); }
+/* the lower stand down each foul line, in rows too (ctFoulStand still makes its back wall and gives the line) */
+function jackFoulLow(s,sit,conc){ const hid=new THREE.MeshBasicMaterial({visible:false}); CT.aisleM=hid; const fs=ctFoulStand(s,hid,conc), F=CT.foul, n=Math.max(4,Math.round(F.dep/4.8)); CT.aisleM=conc;
+  jackSteps(sit,14,n,(f,k)=>{ const q=fs.L*f, d=0.6+(F.dep-0.6)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,4+F.slope*d]; },f=>fs.L*f,{k0:1.04,k1:0.6,seed:s+1}); return fs; }
 async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(1984), E=JACK.aE, [g0,g1]=JACK.gap, ey=JACK.eyA;
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x6f7170); }catch(e){}
   const conc=jackConcrete(), dark=new THREE.MeshLambertMaterial({color:0x1a2028,side:THREE.DoubleSide,emissive:0x07090c}), shade=new THREE.MeshBasicMaterial({color:0x20242a,side:THREE.DoubleSide}), eyeM=new THREE.MeshLambertMaterial({color:0x101a2c,side:THREE.DoubleSide,emissive:0x05080e});
-  const NAVY=[44,64,92], ORNG=[232,98,34], crowd=jackSeats(23,NAVY,0.86), crowd2=jackSeats(57,NAVY,0.62), upO=jackSeats(81,ORNG,0.16), upN=jackSeats(35,NAVY,0.05), upR=jackSeats(91,NAVY,0.42), empty=jackSeats(12,[24,36,56],0);
+  const NAVY=[44,64,92], ORNG=[232,98,34], crowd=jackSit(23,NAVY,0.88), crowd2=jackSit(57,NAVY,0.66), upO=jackSit(81,ORNG,0.17), upN=jackSit(35,NAVY,0.06), upR=jackSit(91,NAVY,0.42), empty=jackSeats(12,[24,36,56],0);
   empty.color.setHex(0x9aa0aa);                                                                       // the covered sections behind the pitcher
   /* the fence */
   const RUNS=[[-45,-24,[[-39.5,-33.5,1],[-32,-26,0]],[[-42.8,PARK.LF]]],[-24,-7,[[-20.5,-15.5,2],[-14,-8.5,3]],[[-22.6,PARK.LC]]],[-7,7,[],[[0,PARK.CF]]],[7,24,[[8.5,14,5],[15.5,20.5,0]],[[22.6,PARK.RC]]],[24,45,[[25.5,30.5,4]],[[43,PARK.RF]],[32,40.5]]];
@@ -5556,10 +5602,10 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
   const pt=[lvPalmTex(11),lvPalmTex(12),lvPalmTex(13)]; [-43,-37,-31,-24.5,-18,-11.5,10.5,17,23.6,30,36.6,43].forEach((a,k)=>{ const [x,y]=f65P(a+(r()-0.5),JACK.R(a)+7); lvPalm(x,y,27+r()*7,pt[k%3]); });
   /* the old concrete wall with our signs */
   for(const [a0,a1,n,ads] of [[-E,-ey,7,[2,3,4,5,6,8,7]],[ey,E,7,[7,6,8,9,0,1,2]]])   /* DW 2026-12-27: Juno (7) on both sides of the batter's eye, Shore OL (8) and Resmondo (6) next to them */
-     houFace(a0,a1,JACK.wallD,0,JACK.wallH,(g,Wc,Hc,p,sOf)=>{ jackPad(g,Wc,Hc,p,'#223c63'); g.save(); g.translate(0,p*0.4); jackRow('old',a0,a1,9.4,n,0,{clear:true,pad:0.4,gap:0.1,ads})(g,Wc,p*8.1,p,sOf); g.restore(); },{px:20,emi:0.32,N:50});
+     houFace(a0,a1,JACK.wallD,0,JACK.wallH,(g,Wc,Hc,p,sOf)=>{ jackPad(g,Wc,Hc,p,'#0c0d0f'); g.save(); g.translate(0,p*0.4); jackRow('old',a0,a1,9.4,n,0,{clear:true,pad:0.4,gap:0.1,ads})(g,Wc,p*8.1,p,sOf); g.restore(); },{px:20,emi:0.32,N:50});
   ctStrip(-E,E,()=>JACK.wallD,()=>JACK.wallH,()=>JACK.wallH+0.7,conc,80);
   /* plaza seats all the way round (they run under the scoreboard too) */
-  const pl=(a,d)=>JACK.plH(d); houBank(-E,-ey-1.5,JACK.plD0,JACK.plD1,pl,crowd,50); houBank(ey+1.5,g0,JACK.plD0,JACK.plD1,pl,crowd,24); houBank(g0,g1,JACK.plD0,JACK.brdD+2,pl,crowd,24); houBank(g1,E,JACK.plD0,JACK.plD1,pl,crowd,16);
+  const pl=(a,d)=>JACK.plH(d); for(const [q0,q1,dd,sd] of [[-E,-ey-1.5,JACK.plD1,0],[ey+1.5,g0,JACK.plD1,1],[g0,g1,JACK.brdD+2,2],[g1,E,JACK.plD1,3]]) jackRows(q0,q1,JACK.plD0,dd,JACK.plH,crowd,{k0:1.12,k1:0.34,seed:sd});
   /* the batter's eye */
   ctCurved(-ey,ey,JACK.eyD,0,JACK.eyH,eyeM,14); houBank(-ey,ey,JACK.eyD,JACK.eyD+1.4,()=>JACK.eyH,eyeM,14); for(const s of [-1,1]) houSide(s*ey,JACK.eyD,JACK.plD1,()=>0,()=>JACK.eyH,eyeM);
   houBank(-ey-1.5,ey+1.5,JACK.plD0,JACK.plD1,pl,empty,16);
@@ -5569,16 +5615,16 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
     houFace(A0,A1,JACK.lgD0,36.4,JACK.lgH0,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#1c2f52'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#d2cabc'; g.fillRect(0,0,Wc,p*0.8); g.fillRect(0,Hc-p*0.6,Wc,p*0.6); jackRow('fas',A0,A1,36.4,n,sd,{clear:true,pad:1.3,skip:(q0,q1)=>q1>-ey-1.5&&q0<ey+1.5})(g,Wc,Hc,p,sOf); },{px:16,emi:0.36,N});
     houBank(A0,A1,JACK.lgD0,JACK.lgD1,flat(36.4),shade,N); ctStrip(A0,A1,()=>JACK.plD1,flat(JACK.plH(JACK.plD1)),flat(36.4),shade,N);
     const lg=(a,d)=>JACK.lgH(d); const cut=(f)=>{ if(A0<0){ f(A0,-ey-1.5,0); f(-ey-1.5,ey+1.5,1); f(ey+1.5,A1,0); } else f(A0,A1,0); };
-    cut((q0,q1,eye)=>houBank(q0,q1,JACK.lgD0,JACK.lgD1,lg,eye?empty:crowd2,Math.max(8,Math.round(q1-q0))));
+    cut((q0,q1,eye)=>eye?houBank(q0,q1,JACK.lgD0,JACK.lgD1,lg,empty,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.lgD0,JACK.lgD1,JACK.lgH,crowd2,{k0:1.1,k1:0.5,seed:sd}));
     houFace(A0,A1,JACK.lgD1,JACK.lgT,JACK.suT,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#3a3d40'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#c9c1b3'; g.fillRect(0,0,Wc,p*1.7); const q=mulberry(611+sd);
         for(let x=0;x<Wc;x+=p*12){ const gr=g.createLinearGradient(0,p*2,0,Hc-p*2.4); gr.addColorStop(0,'#26323f'); gr.addColorStop(1,'#6f8294'); g.fillStyle=gr; g.fillRect(x+p*0.5,p*2,p*11,Hc-p*4.4); g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(x+p*0.5,p*2,p*11,p*1.1);
           for(let k=0;k<7;k++){ g.fillStyle='#d8a82c'; g.fillRect(x+p*(0.7+k*1.55),Hc-p*2.2,p*1.25,p*1.9); if(q()<0.55){ g.fillStyle=['#f0f0ee','#1d2d5c','#c8302e','#8aa6c8'][Math.floor(q()*4)]; g.fillRect(x+p*(0.75+k*1.55),Hc-p*2.5,p*1.1,p*1.6); g.fillStyle='#c99a78'; g.beginPath(); g.arc(x+p*(1.3+k*1.55),Hc-p*2.9,p*0.42,0,Math.PI*2); g.fill(); } }
           g.fillStyle='#a69f92'; g.fillRect(x-p*0.4,p*1.7,p*0.9,Hc); }
         if(A0<0){ const x0=sOf(-ey-1.5), x1=sOf(ey+1.5); g.fillStyle='#141e30'; g.fillRect(x0,0,x1-x0,Hc); } },{px:12,emi:0.36,N}); jackSign('su',A0,A1,0,99,'the suites','glass');
-    const uh=(a,d)=>JACK.upH(d), up=(q0,q1,m)=>houBank(q0,q1,JACK.upD0,JACK.upD1,uh,m,Math.max(8,Math.round(q1-q0)));
+    const uh=(a,d)=>JACK.upH(d), up=(q0,q1,m)=>m===empty?houBank(q0,q1,JACK.upD0,JACK.upD1,uh,m,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.upD0,JACK.upD1,JACK.upH,m,{k0:1.1,k1:0.76,seed:2});
     ctStrip(A0,A1,()=>JACK.lgD1+0.3,flat(JACK.suT),flat(JACK.upH(JACK.upD0)+2.4),conc,N);                // the rail in front of the upper deck
     if(A0<0){ up(A0,JACK.org,upO); up(JACK.org,-ey-1.5<JACK.org?JACK.org+0.01:-ey-1.5,upN); up(-ey-1.5,ey+1.5,empty); up(ey+1.5,A1,upN); } else up(A0,A1,upR);
-    ctStrip(A0,A1,()=>JACK.rimD,()=>0,flat(JACK.upT+3.4),conc,N); houSide(A0,0,JACK.rimD,(a,d)=>d<JACK.wallD?0:0,(a,d)=>d<JACK.wallD?0:d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(58.6,d))+0.5,conc); houSide(A1,JACK.wallD,JACK.rimD,()=>0,(a,d)=>d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(58.6,d))+0.5,conc);
+    ctStrip(A0,A1,()=>JACK.rimD,()=>0,flat(JACK.upT+3.4),conc,N); houSide(A0,0,JACK.rimD,(a,d)=>d<JACK.wallD?0:0,(a,d)=>d<JACK.wallD?0:d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(JACK.upD0,d))+0.5,conc); houSide(A1,JACK.wallD,JACK.rimD,()=>0,(a,d)=>d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(JACK.upD0,d))+0.5,conc);
     /* the rim: concrete fins with our banners between them and the ring of lights on top (left side and the right corner) */
     const F0=A0, F1=A0<0?JACK.org-1.5:A1, h0=JACK.upT+1.5, h1=h0+15, m=Math.max(2,Math.round((F1-F0)/4.4)), fin=new THREE.MeshLambertMaterial({color:0xcfc7b9,emissive:0x23211e});
     houFace(F0,F1,JACK.rimD+0.6,h0+2.2,h1-2,jackRow('rim',F0,F1,h0+2.2,m,sd+1,{clear:true,pad:0.2,gap:0.12}),{px:14,emi:0.36,N,alpha:true});
@@ -5588,8 +5634,8 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
   /* the ad board on the upper deck rim in right center */
   { const a0=13.4, a1=19.6, h0=JACK.upT+7, h1=h0+15; houFace(a0,a1,JACK.rimD-1,h0,h1,(g,Wc,Hc,p)=>{ houBox(g,0,0,Wc,Hc,'#121418','#5a5f66',p*0.35); ctFit(g,'SOFTBALL CENTER',Wc/2,Hc*0.4,Wc*0.88,Hc*0.36,'bold','#ffd23f'); ctFit(g,'DWSlowpitch.com',Wc/2,Hc*0.74,Wc*0.7,Hc*0.2,'bold','#ffffff'); },{px:24,emi:0.4}); jackSign('rim',a0,a1,h0,h1,'the Softball Center sign');
     for(const a of [a0+1,a1-1]){ const [x,y]=f65P(a,JACK.R(a)+JACK.rimD+0.5), m=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,h0-JACK.upT+2,8),dark); m.position.copy(W(x,y,(h0+JACK.upT-2)/2+1)); scene.add(m); } }
-  jackBoard(conc,dark); jackHills(); jackRamp(23.2,190,30,92); jackRamp(38.4,185,30,92);
-  CT.aisleM=conc; TOR.fs=[ctFoulStand(-1,crowd2,conc), ctFoulStand(1,crowd,conc)]; jackFoulDeck(TOR.fs[0],upO,conc,shade,3); jackFoulDeck(TOR.fs[1],upR,conc,shade,6); jackCorner(TOR.fs[0],crowd2,upO,conc); jackCorner(TOR.fs[1],crowd,upR,conc);
+  jackBoard(conc,dark); jackHills(); jackRamp(23.2,240,30,88); jackRamp(38.4,235,30,88);
+  CT.aisleM=conc; TOR.fs=[jackFoulLow(-1,crowd2,conc), jackFoulLow(1,crowd,conc)]; jackFoulDeck(TOR.fs[0],upO,conc,shade,3); jackFoulDeck(TOR.fs[1],upR,conc,shade,6); jackCorner(TOR.fs[0],crowd2,upO,conc); jackCorner(TOR.fs[1],crowd,upR,conc);
   window.__chCleared=()=>null; }
 function jackFlagO(){ const a=21.4, [x,y]=f65P(a,JACK.R(a)+JACK.wallD+2), b=JACK.plH(15); f65Ob(x,y,b,72,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:72, k:1.0}; }
 /* where a ball over the fence meets a palm, the old wall, a sign, the board, the eye or the seats */
@@ -5605,7 +5651,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
       if(dB>=JACK.plD0-0.6 && dB<=(gap?JACK.brdD+2:JACK.plD1) && B.h<=JACK.plH(dB)) return lerp(1,'the seats');
       if(!gap){ q=face(JACK.lgD0,36.4,JACK.lgH0+0.6,'fas','the ribbon board','concrete'); if(q) return q;
         if(dB>JACK.lgD0-1 && dB<=JACK.lgD1 && B.h<36.4 && dA<=JACK.plD1 && dB>JACK.plD1) return lerp(1,'the seats');
-        if(dB>=JACK.lgD0 && dB<=JACK.lgD1 && B.h>30 && B.h<=JACK.lgH(dB)) return lerp(1,'the second deck');
+        if(dB>=JACK.lgD0 && dB<=JACK.lgD1 && B.h>36 && B.h<=JACK.lgH(dB)) return lerp(1,'the second deck');
         q=face(JACK.lgD1,JACK.lgT-1,JACK.suT+2.4,'none','the suites','glass'); if(q) return q;
         if(dB>=JACK.upD0 && dB<=JACK.upD1 && B.h<=JACK.upH(dB)) return lerp(1,'the upper deck');
         q=face(JACK.rimD-4,0,200,'lamp',null)||face(JACK.rimD-1,0,JACK.upT+3.4,'rim','the upper deck')||face(JACK.rimD-0.5,0,200,'rim',null); if(q) return q; }
@@ -5614,6 +5660,102 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
       if(d2<0.6 && d>=0.6 && A.h+(B.h-A.h)*Math.max(0,Math.min(1,(0.6-d2)/Math.max(1e-6,d-d2)))<4) break;
       if(d>=0.6 && d<=F.dep && B.h<=4+F.slope*d) return lerp(1,'the crowd');
       const D=JACK_FD; if(d>=D.d0 && d<=D.d1+1 && B.h>=D.h0-6 && B.h<=D.h0+D.k*(d-D.d0)+1) return lerp(1,'the upper deck'); } }
+  return null; }
+/* ==== pap 2026-12-28 (DW "the 16 inch softball indoor field called Papa Magoos/Go Pro Sports Dome. 250 foot fence all the way around. 38 foot pitching rubber.
+   60 foot bases. Make it 3d and hitable."): the air dome built in 3D from his picture ====
+   The turf, its light and dark stripes, the brown cut-outs, the pitcher's circle and the painted pitching mat were measured on the picture. 8 ft green padding
+   (measured), our banners where the sponsors hang, three speakers over the wall, our video board, white fabric held up by air. The dome's height is Claude's
+   guess (nobody gives it): 125 ft at the top, about 80 over the fence. A ball off the fabric before the fence stays in play; past the fence it is a home run.
+   Uses the Toronto (tor3) branches. */
+const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-31.5,-19.5], brdH:[14,38], bOff:4, spkA:[-37,-13.5,9.2], eyA:5.2, eyH:44, lamps:[], wallAds:[] };
+PAP.He=y=>{ const q=Math.abs((y-PAP.y0)/PAP.yR); return q>=1?0:PAP.H*Math.cbrt(1-q*q*q); };
+PAP.wd=y=>y>163?Math.sqrt(Math.max(1,266*266-y*y)):PAP.w;
+PAP.roofAt=(x,y)=>{ const q=Math.abs(x)/PAP.wd(y); return q>=1?0:PAP.He(y)*Math.cbrt(1-q*q*q); };
+PAP.offLamp=(x,y,h)=>{ for(const s of PAP.lamps) if(Math.abs(h-s[2])<=1.6 && Math.hypot(x-s[0],y-s[1])<=3) return true; return false; };
+/* the ground, in feet: striped turf (7.5 ft stripes toward center), brown base paths and infield ring, the circle, the painted mat, all lines but the foul lines */
+function papPaint(t,ext){ const w=t.image.width, h=t.image.height, c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, kx=(ext[1]-ext[0])/w, ky=(ext[3]-ext[2])/h, r=mulberry(38), q2=Math.SQRT1_2;
+  const LT=[152,193,74], DK=[88,133,78], DI=[122,106,107], cl=(v)=>v<0?0:v>1?1:v, aa=Math.max(kx,0.06), sm=v=>cl(v/aa+0.5);   // sm: inside = 1, soft over one pixel
+  for(let y=0,i=0;y<h;y++){ const Y=ext[3]-(y+0.5)*ky; for(let x=0;x<w;x++,i+=4){ const X=ext[0]+(x+0.5)*kx, ax=Math.abs(X), e=(ax-Y)*q2, hr=Math.hypot(X,Y), cr=Math.hypot(X,Y-53);
+      /* e = ft outside the foul line. turf inside the infield: 3.3 ft in from the lines, 13.5 ft from home, 50.5 ft from the circle */
+      const fairIn=Math.min(-3.3-e, hr-13.3, 50.5-cr), fairOut=Math.min(cr-84,-e+3.9), foul=Math.min(e-3.9, hr-13.8, Y+13.5), circ=8.6-Math.hypot(X,Y-57);
+      let tf=Math.max(sm(fairIn), sm(fairOut), sm(foul)); tf*=1-sm(circ);
+      const st=sm(3.75-Math.abs(((ax+7.5)%15)-7.5));   // 1 = a light stripe; the middle one runs over home plate
+      const k=e>0?0:st, a=(r()+r()-1), n=a*13;
+      const drift=(Math.sin(X*0.07+Y*0.031)+Math.sin(Y*0.083-X*0.02))*2.2;
+      for(let j=0;j<3;j++){ const T=DK[j]+(LT[j]-DK[j])*k+n+drift, D=DI[j]+a*30+drift*1.6; d[i+j]=D+(T-D)*tf; } d[i+3]=255; } }
+  g.putImageData(im,0,0);
+  const s=1/kx, sy=1/ky, box=(x0,y0,x1,y1,col)=>{ g.fillStyle=col; g.fillRect((x0-ext[0])*s,(ext[3]-y1)*sy,(x1-x0)*s,(y1-y0)*sy); };
+  /* the pitching mat with its two white rails and the rubber across it at 38 ft (the game's own L-screen and pitcher stand on it) */
+  box(-1.75,36.4,1.75,45.8,'rgba(66,98,66,.92)'); box(-1.1,36.4,-0.82,45.8,'rgba(238,242,236,.95)'); box(0.82,36.4,1.1,45.8,'rgba(238,242,236,.95)'); box(-0.82,38,0.82,38.42,'#f1f1ec');
+  /* the running lane to first */
+  g.strokeStyle='rgba(236,240,232,.9)'; g.lineWidth=0.36*s; const L=(P)=>{ g.beginPath(); P.forEach(([a,o],i)=>{ const X=(a+o)*q2, Y=(a-o)*q2, u=(X-ext[0])*s, v=(ext[3]-Y)*sy; i?g.lineTo(u,v):g.moveTo(u,v); }); g.stroke(); }; L([[30,0],[30,3],[60,3],[60,0]]);
+  t.image=c; t.needsUpdate=true; }
+function papPad(g,Wc,Hc,p){ g.fillStyle='#17494c'; g.fillRect(0,0,Wc,Hc); for(let x=0;x<Wc;x+=p*5){ const gr=g.createLinearGradient(x,0,x+p*5,0); gr.addColorStop(0,'rgba(0,0,0,.34)'); gr.addColorStop(0.07,'rgba(150,230,225,.05)'); gr.addColorStop(0.5,'rgba(160,235,230,.10)'); gr.addColorStop(0.93,'rgba(150,230,225,.03)'); gr.addColorStop(1,'rgba(0,0,0,.36)'); g.fillStyle=gr; g.fillRect(x,0,p*5,Hc); }
+  const r=mulberry(250); for(let k=0;k<Wc*Hc/900;k++){ g.fillStyle=`rgba(${r()<0.5?'0,0,0':'190,230,225'},${r()*0.05})`; g.fillRect(r()*Wc,r()*Hc,1+r()*4,1+r()*3); } }
+function papWall(){ if(R_.papw) return R_.papw; const c=rCanvas(512,512), g=c.getContext('2d'); papPad(g,512,512,51.2); const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const m=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide,emissive:0x0b1c1d}); m.userData.panelFt=10; return R_.papw=m; }
+/* the padding in one long picture: the big banner in left, the door and bench in center, a row of banners on black in right, 250 painted five times */
+function papFace(a0,a1){ return (g,Wc,Hc,p,sOf)=>{ papPad(g,Wc,Hc,p); g.fillStyle='rgba(255,255,255,.10)'; g.fillRect(0,0,Wc,p*0.12);
+  const rec={a0,a1,p,H1:PAP.wallH-0.1,ads:[]}; PAP.wallAds.push(rec); const ad=(q0,q1,k,m)=>{ const x=sOf(q0), w=sOf(q1)-x, y=p*(m||0.4), hh=Hc-p*(m||0.4)*2, nm=teamBan(g,x,y,w,hh,k,p); rec.ads.push([x,x+w,y,y+hh,nm]); };
+  if(a0<-30){ g.fillStyle='#0b0d0e'; g.fillRect(sOf(-30.2),0,sOf(-20.8)-sOf(-30.2),Hc); ad(-30,-21,6,0.45); }
+  if(a0<0&&a1>0){ const x=sOf(-5.2), w=sOf(-3.7)-x; g.fillStyle='#0c1719'; g.fillRect(x,p*0.3,w,Hc); g.strokeStyle='#2d5558'; g.lineWidth=p*0.14; g.strokeRect(x,p*0.3,w/2,Hc); g.strokeRect(x+w/2,p*0.3,w/2,Hc); g.fillStyle='#c9cfd0'; g.fillRect(x+w*0.4,Hc*0.55,p*0.12,p*0.6); g.fillRect(x+w*0.56,Hc*0.55,p*0.12,p*0.6); }
+  if(a1>30){ const x0=sOf(10.4), x1=sOf(41); g.fillStyle='#0b0d0e'; g.fillRect(x0,0,x1-x0,Hc); const K=[4,2,7,1,5,8,3,9,0,12,11,14], n=K.length, W0=(41-10.6)/n; K.forEach((k,i)=>ad(10.6+i*W0+0.1,10.6+(i+1)*W0-0.1,k,0.7)); }
+  for(const a of [-43.2,-17.2,6.9,43.2]) if(a>a0&&a<a1) ctNum(g,'250',sOf(a),Hc*0.53,p*4.6,'#f3f4ec'); }; }
+function papBan(a,h){ return teamBanAt(PAP.wallAds,a,h); }
+/* the fabric: a barrel vault with rounded ends, seams every 9 ft, a pool of light round every lamp, greyer toward the top like the picture */
+function papDome(){ const c=rCanvas(256,256), g=c.getContext('2d'), r=mulberry(77); g.fillStyle='#ffffff'; g.fillRect(0,0,256,256);
+  { const gr=g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'rgba(48,66,60,.42)'); gr.addColorStop(0.035,'rgba(60,78,70,.16)'); gr.addColorStop(0.2,'rgba(255,255,255,0)'); gr.addColorStop(0.62,'rgba(255,255,255,0)'); gr.addColorStop(0.95,'rgba(60,78,70,.20)'); gr.addColorStop(1,'rgba(48,66,60,.42)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
+  for(let k=0;k<60;k++){ g.fillStyle=`rgba(70,90,80,${r()*0.035})`; g.fillRect(r()*256,0,1+r()*5,256); }
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const NY=84, NA=48, pos=[], uv=[], col=[], idx=[]; let V=0, y9=null, H9=0;
+  for(let i=0;i<=NY;i++){ const q=-1+2*i/NY, s=Math.sign(q)*(1-Math.pow(1-Math.abs(q),1.9)), y=PAP.y0+PAP.yR*s, He=PAP.He(y), wd=PAP.wd(y); if(y9!=null) V+=Math.hypot(y-y9,He-H9); y9=y; H9=He; let L=0, px=null, ph=0;
+    for(let j=0;j<=NA;j++){ const th=(j/NA-0.5)*Math.PI, sn=Math.sin(th), x=wd*Math.sign(sn)*Math.pow(Math.abs(sn),2/3), hh=He*Math.pow(Math.max(0,Math.cos(th)),2/3); if(px!=null) L+=Math.hypot(x-px,hh-ph); px=x; ph=hh; pos.push(...W(x,y,hh).toArray()); uv.push(L/60,V/9);
+      let lit=0; for(const p of PAP.lamps){ const dd=(p[0]-x)**2+(p[1]-y)**2+(p[2]-hh)**2; lit+=Math.exp(-dd/1500); } lit=Math.min(1,lit); const u=Math.min(1,hh/115), bk=Math.max(0,Math.min(1,(y-150)/105)), k=(0.66-0.27*Math.pow(u,1.4)+0.20*lit)*(1-0.36*bk*bk*(3-2*bk));   /* darker at the far end, like the picture, so the ball shows against it */ col.push(Math.min(1,k*(0.98-0.07*u-0.05*bk)),Math.min(1,k*1.02),Math.min(1,k*(0.99-0.12*u-0.05*bk))); } }
+  for(let i=0;i<NY;i++) for(let j=0;j<NA;j++){ const a=i*(NA+1)+j, b=a+NA+1; idx.push(a,b,a+1,a+1,b,b+1); }
+  const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); G.setIndex(idx); scene.add(new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:t,vertexColors:true,side:THREE.DoubleSide,fog:false}))); }
+/* the lamps hanging under the fabric: two rows over the field (a ball off one drops and is live) and a ring just past the fence (those shatter, home run) */
+function papLamps(glowTex){ const box=new THREE.MeshLambertMaterial({color:0x33383a,emissive:0x101314}), lit=new THREE.MeshBasicMaterial({color:0xffffff,fog:false}), inn=[], L=PAP.lamps;
+  for(const y of [-20,40,100,160]) for(const s of [-1,1]) L.push([s*(y>150?100:118),y]); L.push([-48,212],[48,212]); for(const p of L) p[2]=PAP.roofAt(p[0],p[1])-7;
+  const n0=L.length; for(const a of [-40,-24,-8,8,24,40]){ const [x,y]=f65P(a,PAP.R+4); L.push([x,y,Math.min(58,PAP.roofAt(x,y)-6)]); }
+  const n=L.length, M=(geo,m)=>{ const q=new THREE.InstancedMesh(geo,m,n); q.frustumCulled=false; scene.add(q); return q; }, A=M(new THREE.BoxGeometry(5,1,2.6),box), B=M(new THREE.BoxGeometry(4.6,0.25,2.2),lit), C=M(new THREE.CylinderGeometry(0.07,0.07,1,5),box), m4=new THREE.Matrix4(), qt=new THREE.Quaternion(), one=new THREE.Vector3(1,1,1);
+  L.forEach(([x,y,h],i)=>{ qt.setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.atan2(x,y)); A.setMatrixAt(i,m4.compose(W(x,y,h),qt,one)); B.setMatrixAt(i,m4.compose(W(x,y,h-0.6),qt,one)); const top=Math.max(h+1,PAP.roofAt(x,y)+1), l=top-h; C.setMatrixAt(i,m4.compose(W(x,y,h+l/2),qt,new THREE.Vector3(1,l,1)));
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0.42,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); sp.scale.set(17,12,1); sp.position.copy(W(x,y,h-0.5)); scene.add(sp);
+    if(i>=n0){ f65Ob(x,y,h-1.6,h+1.6,6.2,3.4,'metal','a light tower'); lampAdd(x,y,h-1.6,h+1.6,6.2,3.4,'a light tower',sp); } });
+  L.length=n; PAP.n0=n0; }
+/* a grey box with a black hood on the wall (three of them in the picture) */
+function papSpeaker(a){ const [x,y]=f65P(a,PAP.R+1.8), G=new THREE.Group(), grey=new THREE.MeshLambertMaterial({color:0x5b6366,emissive:0x14181a}), blk=new THREE.MeshLambertMaterial({color:0x17191b,emissive:0x050607}), lt=new THREE.MeshLambertMaterial({color:0xb9c3c4,emissive:0x2c3233});
+  const add=(w,h,d,m,px,py,pz)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(px,py,pz); G.add(q); return q; };
+  add(4.4,11,3,grey,0,5.5,0); add(5,3.6,3.8,blk,0,12.6,0); add(3.2,2,0.2,lt,0,12.5,1.95); { const q=add(5,0.7,4.6,blk,0,14.6,0.3); q.rotation.x=0.14; } for(const v of [9,8]) add(3,0.35,0.2,blk,0,v,1.55);
+  G.position.copy(W(x,y,0)); G.rotation.y=-a*Math.PI/180; scene.add(G); f65Ob(x,y,PAP.wallH,15,5,3.8,'metal','the speaker'); }
+/* papeye 2026-12-28 (DW "give the field a black batters eye"): flat black windscreen in dead center, 44 ft high, so the pitch shows against black. DW 12-27 8:19 PM: half as wide (46 ft) and 2 ft behind the green fence. A homer into it bounces back off the padding */
+function papEye(){ const a=PAP.eyA, H=PAP.eyH, off=2, c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(16); g.fillStyle='#0a0b0c'; g.fillRect(0,0,1024,512);
+  for(let k=0;k<7000;k++){ g.fillStyle=r()<0.5?'rgba(0,0,0,.22)':'rgba(80,86,90,.07)'; g.fillRect(r()*1024,r()*512,2,2); } g.fillStyle='rgba(0,0,0,.55)'; for(let k=1;k<5;k++) g.fillRect(k*1024/5-1.5,0,3,512);
+  const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const face=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}), steel=new THREE.MeshLambertMaterial({color:0x15181a,side:THREE.DoubleSide,emissive:0x050606});
+  ctCurved(-a,a,off,0,H,face,10); ctCurved(-a,a,off+0.6,0,H+0.5,steel,10);
+  for(const q of [-a,-a/3,a/3,a]){ const [x,y]=f65P(q,PAP.R+off+1.4), m=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,H+0.6,10),steel); m.position.copy(W(x,y,(H+0.6)/2)); scene.add(m); }
+  for(let q=-a;q<a-0.01;q+=1.04){ const [x,y]=f65P(q+0.52,PAP.R+off+0.6); f65Ob(x,y,PAP.wallH,H+0.5,4.9,1.4,'wood',"the batter's eye"); } }
+/* our video board on two posts over the big banner */
+function papBoard(){ const [a0,a1]=PAP.brd, [h0,h1]=PAP.brdH, frame=new THREE.MeshLambertMaterial({color:0x0d1016,side:THREE.DoubleSide,emissive:0x040506}), L=ctArc(a0,a1,PAP.bOff), p=Math.min(24,4096/L), c=rCanvas(Math.round(L*p),Math.round((h1-h0)*p)), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  ctCurved(a0,a1,PAP.bOff,h0,h1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}),16); ctCurved(a0-0.2,a1+0.2,PAP.bOff+0.5,h0-0.8,h1+0.8,frame,16);
+  for(const a of [a0+2,a1-2]){ const [x,y]=f65P(a,PAP.R+PAP.bOff+1.2), m=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,h0+4,12),frame); m.position.copy(W(x,y,h0/2+2)); scene.add(m); }
+  TOR.board={c,g:c.getContext('2d'),t,p}; TOR.side=null;
+  for(let a=a0;a<a1-0.01;a+=1){ const m=a+0.5, [x,y]=f65P(m,PAP.R+PAP.bOff+0.4); f65Ob(x,y,h0-0.8,h1+0.8,4.9,1.4,'glass','the video board'); }
+  try{ const hTop=c.height*(1-0.12-0.2)-p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('dome card',e); }
+  const tick=()=>{ try{ if(document.hidden) return; torBoardDraw(); }catch(e){} }; torBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(tick,500); }
+/* black netting over the low walls down both sides, on thin posts */
+function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle='rgba(12,14,14,.85)'; g.lineWidth=2; for(let i=0;i<=64;i+=16){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,64); g.moveTo(0,i); g.lineTo(64,i); g.stroke(); } const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter;
+  const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}), post=new THREE.MeshLambertMaterial({color:0x20262a,emissive:0x07090a}), H0=4, H1=16;
+  for(const V of [WALLS.left,WALLS.right]){ const P=V.filter(q=>q[1]>5), pos=[], uv=[], idx=[]; let s=0; P.forEach((q,i)=>{ if(i) s+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]); pos.push(...W(q[0],q[1],H0).toArray(),...W(q[0],q[1],H1).toArray()); uv.push(s/3,0,s/3,(H1-H0)/3); if(i){ const k=i*2-2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } const m=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,H1,8),post); m.position.copy(W(q[0],q[1],H1/2)); scene.add(m); });
+    const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,mat); m.renderOrder=8; scene.add(m); } }
+async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
+  const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
+  { const [x,y]=f65P(-13.2,PAP.R-3.2), al=new THREE.MeshLambertMaterial({color:0xc3cacb,emissive:0x2b3031}), G=new THREE.Group(), B=(w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),al); m.position.set(px,py,pz); G.add(m); }; B(15,0.2,1.1,0,1.6,0); B(15,0.9,0.15,0,2.7,-0.6); for(const q of [-6.5,0,6.5]){ B(0.2,1.6,1,q,0.8,0); B(0.2,2.4,0.15,q,1.9,-0.6); } G.position.copy(W(x,y,0)); G.rotation.y=13.2*Math.PI/180; scene.add(G); }   // the bench, moved out of the batter's eye
+  papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papBoard(); window.__chCleared=()=>null; }
+function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:38,k:0.62}; }
+/* past the fence: a speaker, a lamp, the board or the flag pole, else the fabric (it thumps and slides down behind the wall) */
+function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
+  for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
+    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
+      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit('the roof','fence'); } }
   return null; }
 /* ==== jake 2026-12-27 (DW "cleveland real field lets make it 3d ... make the scoreboards real and working and everything hittable", "call the field The Jake", "Put our banners on but put Juno
    the most prominent", "even the juno thumbnail"): the downtown Cleveland ballpark, built in 3D from his night picture; park id cleReal (it replaces the flat photo) ====
@@ -6513,7 +6655,7 @@ function fodGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    the flag, trees and beach umbrellas in right center, blue bleachers behind the right field wall (8 ft, one row of banners),
    the boardwalk, the beach and the ocean. Four light towers with rings round the lamps. Turf field, red-orange base paths and track,
    tan circles round home and the pitcher. DW 2026-12-21: every banner on the fence is one of OUR banners. Daytime. ==== */
-const MAI={ eyA0:-4, eyA1:6, eyH:40, brd:{a0:-34, a1:-17, off:30, h0:21, H:30}, blA0:18, blA1:47, blD0:4, blD1:58 };
+const MAI={ eyA0:-4, eyA1:6, eyB0:-5, eyOff:5, eyH:40, brd:{a0:-34, a1:-17, off:30, h0:21, H:30}, blA0:18, blA1:47, blD0:4, blD1:58 };
 MAI.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 MAI.blH=(a,d)=>9+0.22*(d-MAI.blD0);   /* the right field bleachers */
 function maiFr(a){ const V=[[-45,315],[-22.5,368],[0,412],[22.5,372],[45,325]], q=Math.max(-45,Math.min(45,a));
@@ -6526,13 +6668,20 @@ function maiWall(){ if(R_.maiw) return R_.maiw; const c=rCanvas(512,512), g=c.ge
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.MeshLambertMaterial({map:t, side:THREE.DoubleSide, emissive:0x061410}); m.userData.panelFt=10; return R_.maiw=m; }
 /* the wall face: banners in rows (two rows in left, one in right), the distance numbers, and the plain green under the batter's eye */
+/* maieye 2026-12-27 (DW "the batters eye and fence are sitting in on the field"): the center wall is one run with the rest of the fence. The banners carry on
+   under both ends of the batter's eye, only the middle (behind the pitcher) stays plain with the 412, and the eye stands 5 ft behind the fence (MAI.eyOff),
+   its left end tucked behind the taller left field wall (MAI.eyB0). */
+function maiCenterFace(){ return (g,Wc,Hc,p,sOf)=>{ g.fillStyle='#2e7a6a'; g.fillRect(0,0,Wc,Hc); const rec={a0:MAI.eyA0,a1:MAI.eyA1,p,H1:Hc/p,ads:[]}; MAI.wallAds.push(rec);
+  const y=p*0.25, h=Hc-p*0.85, b=(a0,a1,k)=>{ const x0=sOf(a0), x1=sOf(a1)-p*0.35; rec.ads.push([x0,x1,y,y+h,teamBan(g,x0,y,x1-x0,h,k,p)]); };
+  b(MAI.eyA0,-1.8,1); b(3.8,MAI.eyA1,4);
+  ctNum(g,'412',sOf(0.8),Hc*0.5,Math.min(Hc*0.55,p*4.4),'#f2f4ec'); }; }
 MAI.wallAds=[];
 function maiWallBanner(a,h){ return teamBanAt(MAI.wallAds,a,h); }
 function maiWallFace(rows,seed,nums,a0r,a1r){ return (g,Wc,Hc,p,sOf)=>{ const r=mulberry(seed); g.fillStyle='#2e7a6a'; g.fillRect(0,0,Wc,Hc); if(!rows) { for(const [a,txt] of (nums||[])) ctNum(g,String(txt),sOf(a),Hc*0.5,Math.min(Hc*0.55,p*4.4),'#f2f4ec'); return; }
   const rec={a0:a0r,a1:a1r,p,H1:Hc/p,ads:[]}; MAI.wallAds.push(rec);
   const rh=(Hc-p*0.5)/rows; let k=seed;
   /* teamban 2026-12-21 (DW): real team banners (logos, team colours) instead of our words on colours; the two rows are offset so the same team is never stacked */
-  for(let j=0;j<rows;j++){ let x=-r()*p*6; k=seed+j*7; while(x<Wc){ const w=p*(14+Math.floor(r()*3)*3), y=p*0.25+j*rh; const nm=teamBan(g,x,y,w-p*0.35,rh-p*0.35,k++,p); rec.ads.push([x,x+w,y,y+rh-p*0.35,nm]); x+=w; } }
+  for(let j=0;j<rows;j++){ let x=-r()*p*6; if(a0r===MAI.eyA1) x=0; k=seed+j*7; while(x<Wc-p){ let w=p*(14+Math.floor(r()*3)*3); if(a1r===MAI.eyA0 && Wc-x-w<p*12) w=Wc-x; const y=p*0.25+j*rh;   /* maieye: whole banners where the walls meet in center */ const nm=teamBan(g,x,y,w-p*0.35,rh-p*0.35,k++,p); rec.ads.push([x,x+w,y,y+rh-p*0.35,nm]); x+=w; } }
   for(const [a,txt] of (nums||[])){ const cx=sOf(a), w=p*8, y0=rows>1?p*0.25+rh:p*0.25; rec.ads=rec.ads.filter(b=>!(b[1]>cx-w/2 && b[0]<cx+w/2 && b[2]<=y0+1 && b[3]>=y0+1)); g.fillStyle='#1d5246'; g.fillRect(cx-w/2,y0,w,rh-p*0.35); g.strokeStyle='#f2f4ec'; g.lineWidth=p*0.3; g.strokeRect(cx-w/2+p*0.3,y0+p*0.3,w-p*0.6,rh-p*0.95); ctNum(g,String(txt),cx,y0+rh*0.48,rh*0.62,'#f2f4ec'); } }; }
 /* crowd in the blue bleachers: blue seats, a scattered crowd in summer colours */
 function maiCrowdTex(seed,fill){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(seed||5), rows=16, rh=512/rows;
@@ -6653,14 +6802,15 @@ function maiBlock(a,off,w,d,h,front,roofCol,name,snd){ const [x,y]=f65P(a,MAI.R(
 async function maiBuild(){ const r=mulberry(1904); await treesReady('grif'); MAI.wallAds=[]; await teamBansReady();   /* teamban */
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x9a958a); }catch(e){}
   const concrete=new THREE.MeshLambertMaterial({color:0xa9a59c, side:THREE.DoubleSide}), dark=new THREE.MeshLambertMaterial({color:0x22302c, side:THREE.DoubleSide});
-  /* the wall: two rows of banners in left, plain green with 412 under the batter's eye, one row in right */
+  /* the wall: two rows of banners in left, one row in center (plain round the 412) and in right */
   houFace(-45,MAI.eyA0,-0.35,0.6,16-0.35,maiWallFace(2,3,[[-42.5,315]],-45,MAI.eyA0),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
-  houFace(MAI.eyA0,MAI.eyA1,-0.35,0.6,8-0.35,maiWallFace(0,9,[[0.8,412]]),{po:true,emi:0.28});
+  houFace(MAI.eyA0,MAI.eyA1,-0.35,0.6,8-0.35,maiCenterFace(),{po:true,emi:0.28,px:40});
   houFace(MAI.eyA1,45,-0.35,0.6,8-0.35,maiWallFace(1,17,[[42.5,325]],MAI.eyA1,45),{po:true,emi:0.28,px:40,maxW:teamBanMaxW()});
-  /* the batter's eye: dark green boards, 40 ft */
-  ctCurved(MAI.eyA0,MAI.eyA1,2.5,0,MAI.eyH,houFaceMat(()=>{ const c=rCanvas(512,256), g=c.getContext('2d'), q=mulberry(4); g.fillStyle='#24403c'; g.fillRect(0,0,512,256); for(let x=0;x<512;x+=16){ g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x,0,2,256); } for(let k=0;k<2500;k++){ g.fillStyle=`rgba(255,255,255,${q()*0.03})`; g.fillRect(q()*512,q()*256,2,2); } return c; }),12);
-  ctStrip(MAI.eyA0,MAI.eyA1,()=>2.5,()=>MAI.eyH,()=>MAI.eyH+0.6,dark,12);
-  for(let a=MAI.eyA0;a<MAI.eyA1-0.01;a+=1){ const b=Math.min(MAI.eyA1,a+1), m=(a+b)/2, [x,y]=f65P(m,MAI.R(m)+2.6); f65Ob(x,y,0,MAI.eyH,(b-a)*Math.PI/180*MAI.R(m)+0.6,2.4,'wood',"the batter's eye"); }
+  /* the batter's eye: dark green boards, 40 ft, standing 5 ft behind the fence; the shade low on it is the gap behind the wall */
+  ctCurved(MAI.eyB0,MAI.eyA1,MAI.eyOff,0,MAI.eyH,houFaceMat(()=>{ const c=rCanvas(512,256), g=c.getContext('2d'), q=mulberry(4); g.fillStyle='#24403c'; g.fillRect(0,0,512,256); for(let x=0;x<512;x+=16){ g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(x,0,2,256); } for(let k=0;k<2500;k++){ g.fillStyle=`rgba(255,255,255,${q()*0.03})`; g.fillRect(q()*512,q()*256,2,2); } const sh=g.createLinearGradient(0,256*0.66,0,256*0.82); sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=sh; g.fillRect(0,256*0.66,512,256*0.34); return c; }),12);
+  ctStrip(MAI.eyB0,MAI.eyA1,()=>MAI.eyOff,()=>MAI.eyH,()=>MAI.eyH+0.6,dark,12);
+  for(const a of [MAI.eyB0,MAI.eyA1]) houSide(a,MAI.eyOff,MAI.eyOff+1.5,()=>0,()=>MAI.eyH+0.6,dark);
+  for(let a=MAI.eyB0;a<MAI.eyA1-0.01;a+=1){ const b=Math.min(MAI.eyA1,a+1), m=(a+b)/2, [x,y]=f65P(m,MAI.R(m)+MAI.eyOff+0.1); f65Ob(x,y,0,MAI.eyH,(b-a)*Math.PI/180*MAI.R(m)+0.6,2.4,'wood',"the batter's eye"); }
   /* behind the left field wall: a walkway, then the amusement park ground */
   maiBoard(); maiCoaster();
   /* the rides behind left (lattice towers) and the red parachute tower behind center */
@@ -6790,7 +6940,18 @@ function lvNet(){ const t=sweNetTex(), L=ctArc(-46,46,LV.dep); t.repeat.set(L/8,
   P.push(pole(LV.mA+0.01,LV.netOff(46))); for(let k=1;k<=9;k++){ const a=LV.mA+(46-LV.mA)*k/9; P.push(pole(a,LV.netOff(46))); }
   const Q=[]; for(let i=1;i<P.length;i++) Q.push(P[i-1],P[i]); scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Q),new THREE.LineBasicMaterial({color:0x1a1c1e}))); }
 /* a palm tree card */
-function lvPalmTex(seed){ const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.clearRect(0,0,256,512);
+/* palm2 2026-12-28: a palm with real fronds (each a curved rib with rows of thin leaflets, sunlit on top, dead ones hanging under the crown), painted once while the park loads */
+function palmTex2(seed){ const K=PHONE?1:2, c=rCanvas(256*K,512*K), g=c.getContext('2d'), r=mulberry(seed); g.scale(K,K); g.lineCap='round'; const lean=(r()-0.5)*30, tx=128+lean, ty=120, at=y=>{ const u=(512-y)/392; return 128+lean*u*u; };
+  for(let y=512;y>ty;y-=1){ const w=5.2+2.2*Math.max(0,(y-440)/72)+(Math.floor(y/5)%2?0.5:0), x=at(y), q=g.createLinearGradient(x-w,0,x+w,0), d=(Math.floor(y/5)%2?1:0.86); const C=(a,b,e)=>`rgb(${a*d|0},${b*d|0},${e*d|0})`; q.addColorStop(0,C(150,128,100)); q.addColorStop(0.45,C(128,106,82)); q.addColorStop(1,C(62,50,40)); g.fillStyle=q; g.fillRect(x-w,y,w*2,1.3); }
+  const frond=(an,L,dr,h,sa,li)=>{ const ca=Math.cos(an), sn=Math.sin(an), cx=tx+ca*L*0.62, cy=ty+sn*L*1.0-10, ex=tx+ca*L*(1.08-dr*0.25), ey=ty+sn*L*0.62+L*dr, P=u=>[(1-u)*(1-u)*tx+2*u*(1-u)*cx+u*u*ex,(1-u)*(1-u)*ty+2*u*(1-u)*cy+u*u*ey];
+    for(let j=3;j<40;j++){ const u=j/40, [x,y]=P(u), [x2,y2]=P(Math.min(1,u+0.03)), t=Math.atan2(y2-y,x2-x), l=(4+12*Math.sin(Math.PI*Math.min(1,u*0.8+0.14)))*(0.85+r()*0.3); for(const s of [-1,1]){ const b=t+s*(0.55+r()*0.25), up=Math.sin(b)<0;
+        g.strokeStyle=`hsl(${h+r()*12},${sa}%,${li+(up?10:-6)+r()*8}%)`; g.lineWidth=1.25; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+Math.cos(b)*l*0.6,y+Math.sin(b)*l*0.6,x+Math.cos(b)*l,y+Math.sin(b)*l*0.9+l*0.16); g.stroke(); } }
+    g.strokeStyle=`hsl(${h-8},${sa}%,${li+12}%)`; g.lineWidth=1.6; g.beginPath(); g.moveTo(tx,ty); g.quadraticCurveTo(cx,cy,ex,ey); g.stroke(); };
+  for(let k=0;k<4;k++) frond((k%2?0.5:Math.PI-0.5)+(r()-0.5)*0.5,26+r()*10,0.75+r()*0.2,38,32,30);   // dead ones hanging under the crown
+  for(let k=0;k<6;k++) frond((k%2?0.12:Math.PI-0.12)+(r()-0.5)*0.7,78+r()*22,0.42+r()*0.28,88,40,17);
+  for(let k=0;k<11;k++) frond(-Math.PI*1.0+k*Math.PI/10+(r()-0.5)*0.2,80+r()*26,0.10+r()*0.30,86,44,25);
+  const t=rTex(c,{rep:false}); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; return t; }
+function lvPalmTex(seed){ if(LOOKON) return palmTex2(seed); const c=rCanvas(256,512), g=c.getContext('2d'), r=mulberry(seed); g.clearRect(0,0,256,512);
   g.strokeStyle='#7a6248'; g.lineWidth=13; g.lineCap='round'; const lean=(r()-0.5)*30; g.beginPath(); g.moveTo(128,512); g.quadraticCurveTo(128+lean*0.3,300,128+lean,120); g.stroke();
   g.strokeStyle='rgba(60,46,32,.6)'; g.lineWidth=2; for(let y=500;y>130;y-=9){ const f=(512-y)/392, x=128+lean*f*f; g.beginPath(); g.moveTo(x-6,y); g.lineTo(x+6,y-3); g.stroke(); }
   const tx=128+lean, ty=120; for(let k=0;k<11;k++){ const an=-Math.PI+k*Math.PI/10+(r()-0.5)*0.25, L=70+r()*40, dr=0.55+r()*0.3; g.strokeStyle=k%2?'#4f7a2e':'#3f6826'; g.lineWidth=5;
@@ -7344,7 +7505,7 @@ function pifGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 async function build(){ await loadParkFile();
-  const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
+  const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
 
   // outer ground (concourse / lots at night)
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000), new THREE.MeshBasicMaterial({color:0x0c0e0d}));
@@ -7358,7 +7519,7 @@ async function build(){ await loadParkFile();
   if(PARK.sspPhotoGround){ try{ const t=await sspTex(PKD().fieldHi); if(t){ const m=new THREE.Mesh(new THREE.PlaneGeometry(250,190), sspPhotoGrain(realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}))));
     m.rotation.x=-Math.PI/2; m.position.copy(W(0,81,0.01)); m.renderOrder=0; scene.add(m); } }catch(e){ console.error('ssp4 ground',e); } }   /* DW 2026-11-23: his broadcast picture's dirt and grass */   /* DW 2026-11-23 */
   // sharp infield patch (20 px/ft, x -80..80, y -6..150) with feathered edges, so low cameras (the pitching view) stay crisp
-  if(!PARK.groundPhoto){ const t=await loadTex(TEX.fieldHi); turfRecolor(t,[-80,80,-6,150]); baseWarp(t,[-80,80,-6,150],true); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(t,[-80,80,-6,150]); if(PARK.pif) pifPaint(t,[-80,80,-6,150]); if(PARK.met) await metPaint(t,[-80,80,-6,150]); if(PARK.r3==='dea') evvPaint(t,[-80,80,-6,150]); patchTrim(t,[-80,80,-6,150]); t.premultiplyAlpha=true; const m=new THREE.Mesh(new THREE.PlaneGeometry(160,156), realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),true));   /* aubglow 2026-12-19 (DW: white marks on the Auburn infield): the sharp infield picture fades out at its edges; uploaded straight, some graphics cards turned its see-through edge pixels white and blurred them onto the field. Uploaded premultiplied, the clear pixels stay clear */
+  if(!PARK.groundPhoto){ const t=await loadTex(TEX.fieldHi); turfRecolor(t,[-80,80,-6,150]); baseWarp(t,[-80,80,-6,150],true); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(t,[-80,80,-6,150]); if(PARK.pif) pifPaint(t,[-80,80,-6,150]); if(PARK.met) await metPaint(t,[-80,80,-6,150]); if(PARK.pap) papPaint(t,[-80,80,-6,150]); if(PARK.r3==='dea') evvPaint(t,[-80,80,-6,150]); patchTrim(t,[-80,80,-6,150]); t.premultiplyAlpha=true; const m=new THREE.Mesh(new THREE.PlaneGeometry(160,156), realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),true));   /* aubglow 2026-12-19 (DW: white marks on the Auburn infield): the sharp infield picture fades out at its edges; uploaded straight, some graphics cards turned its see-through edge pixels white and blurred them onto the field. Uploaded premultiplied, the clear pixels stay clear */
     m.rotation.x=-Math.PI/2; m.position.copy(W(0,72,0.01)); m.renderOrder=0; scene.add(m); }
 
   // night sky (realism pass): stars, thin cloud, light haze over the park
@@ -7372,7 +7533,7 @@ async function build(){ await loadParkFile();
   if(PARK.ct){ try{ await ctBuild(); }catch(e){ console.error('colt stadium build',e); } }
   if(PARK.aub3){ try{ await aubBuild(); }catch(e){ console.error('auburn build',e); } }
   if(PARK.hou3){ try{ await houBuild(); }catch(e){ console.error('houston build',e); } }
-  if(PARK.tor3){ try{ await (PARK.tok?tokBuild:PARK.met?metBuild:PARK.jack?jackBuild:PARK.jake?jakeBuild:torBuild)(); }catch(e){ console.error('toronto/tokyo build',e); } }
+  if(PARK.tor3){ try{ await (PARK.tok?tokBuild:PARK.met?metBuild:PARK.jack?jackBuild:PARK.jake?jakeBuild:PARK.pap?papBuild:torBuild)(); }catch(e){ console.error('toronto/tokyo build',e); } }
   if(PARK.grf){ try{ await grBuild(); }catch(e){ console.error('griffith build',e); } }
   if(PARK.polo3){ try{ await poloBuild(); }catch(e){ console.error('polo grounds build',e); } }
   if(PARK.tgt){ try{ await tgBuild(); }catch(e){ console.error('target smash build',e); } }   /* tsmash 2026-12-19 */
@@ -7387,7 +7548,7 @@ async function build(){ await loadParkFile();
   try{ if(PARK.cin || [].concat(AUB.obs||[],F65.obs||[]).some(o=>o.name==='a tree')) setTimeout(critSheets,2500); }catch(e){}   /* critreal: the bird and squirrel pictures, only where there are trees */
 
   // outfield fence: plain black from the yellow line down, pole to pole
-  const blackMat=(PARK.ssp||PARK.cin||PARK.pif||PARK.r3==='dea')?sspChainMat():PARK.f65?f65Wood():PARK.ct?ctWood():PARK.aub3?aubWood():PARK.hou3?houWall():PARK.tor3?(PARK.tok?tokWall():PARK.met?metWall():PARK.jack?jackWall():PARK.jake?jakeWall():torWall()):(PARK.grf||PARK.polo3)?grWall():PARK.mai?maiWall():PARK.lv?lvWood():realFenceMat(), PANEL=blackMat.userData.panelFt;   // realism pass: padded vinyl panels
+  const blackMat=(PARK.ssp||PARK.cin||PARK.pif||PARK.r3==='dea')?sspChainMat():PARK.f65?f65Wood():PARK.ct?ctWood():PARK.aub3?aubWood():PARK.hou3?houWall():PARK.tor3?(PARK.tok?tokWall():PARK.met?metWall():PARK.jack?jackWall():PARK.jake?jakeWall():PARK.pap?papWall():torWall()):(PARK.grf||PARK.polo3)?grWall():PARK.mai?maiWall():PARK.lv?lvWood():realFenceMat(), PANEL=blackMat.userData.panelFt;   // realism pass: padded vinyl panels
   if(!PARK.photo){ const N=180;
     // the wall in runs of equal height (Cleveland: 19 ft in left, steps down to 9 ft)
     const segs=[]; for(let i=0;i<=N;i++){ const a=-45+90*i/N, h=fenceH(a); if(!segs.length||segs.at(-1).h!==h) segs.push({h,a:[]}); segs.at(-1).a.push(a); }
@@ -7416,7 +7577,7 @@ async function build(){ await loadParkFile();
   }
 
   // sharp home-plate area: plate, batter's boxes (6 in off the plate, no back lines), no catcher's box
-  if(!PARK.r3 && !PARK.cin && !PARK.pif && !PARK.met){ const t=await loadTex(TEX.home); if(PARK.dirt||PARK.homeDirt) dirtRecolor(t,PARK.homeDirt||PARK.dirt);
+  if(!PARK.r3 && !PARK.cin && !PARK.pif && !PARK.met && !PARK.pap){ const t=await loadTex(TEX.home); if(PARK.dirt||PARK.homeDirt) dirtRecolor(t,PARK.homeDirt||PARK.dirt);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(30,30), realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})));
     m.rotation.x=-Math.PI/2; m.position.copy(W(0,0,0.02)); m.renderOrder=1; scene.add(m); }
 
@@ -7531,7 +7692,7 @@ async function build(){ await loadParkFile();
       const obp=PA?(n('H')+n('BB'))/PA:0, slg=AB?(n('1B')+2*n('2B')+3*n('3B')+4*n('HR'))/AB:0;
       drawBoardCard({name:b.name, pos:b.pos, obp:f(obp), hr:n('HR'), rbi:n('RBI'), pa:[], lineup:L.map((p,i)=>({name:p.name, line:'0-0', up:i===0})), innings:[], runs:0, hits:0, outs:0}); } }catch(e){}
   renderer.domElement.addEventListener('click',e=>{ const r=renderer.domElement.getBoundingClientRect(); const it=boardHitTest(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); if(it) boardZoom(it); });   /* DW: click a screen or ad to see it full size */   /* DW 2026-11-17: video board left of the batter's eye */   // realism pass: windscreen panels on a steel frame   // DW: 10 ft behind the center-field fence
-  if(!PARK.photo){ buildFlag(PARK.champ?chFlagO():PARK.f65?f65FlagO():PARK.ct?ctFlagO():PARK.aub3?aubFlagO():PARK.hou3?houFlagO():PARK.grf?grFlagO():PARK.tor3?(PARK.tok?tokFlagO():PARK.met?metFlagO():PARK.jack?jackFlagO():PARK.jake?jakeFlagO():torFlagO()):PARK.polo3?poloFlagO():PARK.swe?sweFlagO():PARK.fod?fodFlagO():PARK.mai?maiFlagO():PARK.lv?lvFlagO():PARK.cin?(PARK.ber?berFlagO:cinFlagO)():PARK.pif?pifFlagO():PARK.r3?r3FlagO():undefined); if(PARK.pif) pifFlags(); if(PARK.ct) ctTexasFlag(); } else if(CLE_PHOTO_().flag) buildFlag(photoFlagSpot()); else { scene.add(new THREE.AmbientLight(0xffffff,0.75)); const sun=new THREE.DirectionalLight(0xfff1dc,1.6); sun.position.copy(W(0,-200,140)); scene.add(sun); }   // photo parks have their own flag in the picture (but keep the park lights)
+  if(!PARK.photo){ buildFlag(PARK.champ?chFlagO():PARK.f65?f65FlagO():PARK.ct?ctFlagO():PARK.aub3?aubFlagO():PARK.hou3?houFlagO():PARK.grf?grFlagO():PARK.tor3?(PARK.tok?tokFlagO():PARK.met?metFlagO():PARK.jack?jackFlagO():PARK.jake?jakeFlagO():PARK.pap?papFlagO():torFlagO()):PARK.polo3?poloFlagO():PARK.swe?sweFlagO():PARK.fod?fodFlagO():PARK.mai?maiFlagO():PARK.lv?lvFlagO():PARK.cin?(PARK.ber?berFlagO:cinFlagO)():PARK.pif?pifFlagO():PARK.r3?r3FlagO():undefined); if(PARK.pif) pifFlags(); if(PARK.ct) ctTexasFlag(); } else if(CLE_PHOTO_().flag) buildFlag(photoFlagSpot()); else { scene.add(new THREE.AmbientLight(0xffffff,0.75)); const sun=new THREE.DirectionalLight(0xfff1dc,1.6); sun.position.copy(W(0,-200,140)); scene.add(sun); }   // photo parks have their own flag in the picture (but keep the park lights)
   // light towers, left center and right center: the night photo added as light, plus a glow on the lamps
   const glowTex=makeGlow();
   if(!PARK.photo && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif && !PARK.tgt && !PARK.fod && !PARK.polo3) for(const s of [-1,1]){ const a=s*24*Math.PI/180, R=fenceR(24)+75; realLightTower(R*Math.sin(a), R*Math.cos(a), glowTex); }   // realism pass: 3D steel towers
@@ -7684,14 +7845,20 @@ function impactLoad(a){ for(const k in IMPACT_SRC){ if(IMPACT_BUF[k]) continue; 
 addEventListener('pointerdown',()=>{ const a=fAudio(); if(a) impactLoad(a); }); addEventListener('keydown',()=>{ try{ const a=fAudio(); if(a) impactLoad(a); }catch(e){} });
 window.__impDuck=function(){ try{ const now=performance.now(); for(const el of document.querySelectorAll('audio,video')){ if(el.paused||el.muted) continue; if(el.__duckUntil && el.__duckUntil>now){ el.__duckUntil=now+650; continue; } const v0=el.volume; el.__duckV=v0; el.__duckUntil=now+650; el.volume=v0*0.4; const back=()=>{ if(performance.now()<el.__duckUntil){ setTimeout(back,80); return; } if(Math.abs(el.volume-el.__duckV*0.4)<0.02) el.volume=el.__duckV; el.__duckUntil=0; }; setTimeout(back,650); } }catch(e){} };   /* hitsnd: crowd and music dip under a wall/board/pole hit */
 function impactSlap(a,kind,ms){ try{ const t0=a.currentTime+0.005, src=a.createBufferSource(); src.buffer=noiseBuf(a,0.09); const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=kind==='fence'?1300:kind==='wood'?1700:2200; bp.Q.value=1.1; const g=a.createGain(); g.gain.setValueAtTime(0.9*ms,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+(kind==='fence'?0.07:0.05)); src.connect(bp).connect(g).connect(a.destination); src.start(t0); }catch(e){} }   /* hitsnd: a mid slap laptop and phone speakers can play */
+/* padbody 2026-12-28 (DW: the padded fence "doesn't always seem to be" making its soft thump): nearly all of the thump was bass under 400 Hz, which phone, tablet and laptop speakers can't play.
+   This adds the dull middle of a ball hitting a pad (no click), a little stronger on touch devices. */
+const PAD_TOUCH=(()=>{ try{ return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches; }catch(e){ return false; } })();
+function impactPad(a,ms){ try{ const t0=a.currentTime+0.005, k=(PAD_TOUCH?1.5:1)*Math.max(0.5,ms), out=a.createBiquadFilter(); out.type='lowpass'; out.frequency.value=1200; out.connect(a.destination);
+  const o=a.createOscillator(), g=a.createGain(); o.type='triangle'; o.frequency.setValueAtTime(620,t0); o.frequency.exponentialRampToValueAtTime(400,t0+0.1); g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.5*k,t0+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.14); o.connect(g).connect(out); o.start(t0); o.stop(t0+0.16);
+  const n=a.createBufferSource(), bp=a.createBiquadFilter(), h=a.createGain(); n.buffer=noiseBuf(a,0.14); bp.type='bandpass'; bp.frequency.value=620; bp.Q.value=0.8; h.gain.setValueAtTime(1.3*k,t0); h.gain.exponentialRampToValueAtTime(0.0001,t0+0.13); n.connect(bp).connect(h).connect(out); n.start(t0); }catch(e){} }
 function impactSound(kind, vel){ if(kind==='lamp'){ try{ window.__impDuck(); }catch(e){} synthImpact('glass',40); lampZap(); lampOhh(); return; } if(kind==='body'){ padThump(0.6+0.4*Math.min(1,(vel||60)/120)); return; } if(kind==='gong'||kind==='splash'||kind==='leaves'||kind==='net'||kind==='balloon'){ try{ chHitSound(kind,1); }catch(e){} return; } if(kind!=='grass' && kind!=='click' && kind!=='mesh') try{ window.__impDuck(); }catch(e){}
   if(kind==='metal'||kind==='concrete'){ const ch=window.__chHitSound||(typeof chHitSound==='function'?chHitSound:null); if(ch){ ch(kind,0.8); return; } }   /* polesnd 2026-12-16 DW: a foul pole (and a hard wall) was silent at every park but Champ Stadium: 'metal'/'concrete' only played after the Champions build set __chHitSound */ const a=fAudio(); if(!a) return; impactLoad(a);
   const bufs=(IMPACT_BUF[kind]||[]).filter(Boolean);
   if(bufs.length){ try{ const src=a.createBufferSource(), g=a.createGain(), ms=Math.min(1,Math.max(0.3,(vel||20)/40));
-      src.buffer=bufs[Math.floor(Math.random()*bufs.length)]; src.playbackRate.value=0.96+Math.random()*0.08; g.gain.value=1.9*ms; if(kind==='fence'||kind==='wood') impactSlap(a,kind,ms); if(kind==='fence'){ const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1100; lp.Q.value=0.5; const lp2=a.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=1800; g.gain.value=Math.max(1.0,g.gain.value)*1.25;   /* padthump 2026-12-05 */ src.connect(lp).connect(lp2).connect(g).connect(a.destination); } else src.connect(g).connect(a.destination); src.start(a.currentTime+0.005); return; }catch(e){} }
+      src.buffer=bufs[Math.floor(Math.random()*bufs.length)]; src.playbackRate.value=0.96+Math.random()*0.08; g.gain.value=1.9*ms; if(kind==='fence'||kind==='wood') impactSlap(a,kind,ms); if(kind==='fence'){ impactPad(a,ms); const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1100; lp.Q.value=0.5; const lp2=a.createBiquadFilter(); lp2.type='lowpass'; lp2.frequency.value=1800; g.gain.value=Math.max(1.0,g.gain.value)*1.25;   /* padthump 2026-12-05 */ src.connect(lp).connect(lp2).connect(g).connect(a.destination); } else src.connect(g).connect(a.destination); src.start(a.currentTime+0.005); return; }catch(e){} }
   synthImpact(kind, vel); }
 function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
-  const t0=a.currentTime+0.005, ms=Math.min(1,Math.max(0.25,(vel||20)/40)), out=a.createGain(); out.gain.value=(kind==='grass'||kind==='click')?0.9:1.6; out.connect(a.destination); if(kind==='fence'||kind==='wood') impactSlap(a,kind,ms);
+  const t0=a.currentTime+0.005, ms=Math.min(1,Math.max(0.25,(vel||20)/40)), out=a.createGain(); out.gain.value=(kind==='grass'||kind==='click')?0.9:1.6; out.connect(a.destination); if(kind==='fence'||kind==='wood') impactSlap(a,kind,ms); if(kind==='fence') impactPad(a,ms);
   const tone=(f,dur,vol,type='sine',f2)=>{ const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t0+dur*0.8);
     g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g).connect(out); o.start(t0); o.stop(t0+dur+0.05); };
   const hiss=(dur,vol,ftype,freq,q)=>{ const src=a.createBufferSource(); src.buffer=noiseBuf(a,dur); const f=a.createBiquadFilter(); f.type=ftype; f.frequency.value=freq; f.Q.value=q||0.7; const g=a.createGain();
@@ -7724,7 +7891,9 @@ let flight=null, camMode='fixed'; const __chase=()=>!!(window.__playLive || ((wi
 function setWeather(o){ Object.assign(WEATHER,o); if(PARK.dome){ WEATHER.temp=72; WEATHER.hum=50; WEATHER.change=0; }   /* dome 2026-12-20 (DW): the weather can't be changed in the domes */ WEATHER.temp=Number(WEATHER.temp); WEATHER.hum=Number(WEATHER.hum); WEATHER.change=Number(WEATHER.change); if(WEATHER.change>0 && WIND.mode && WIND.mode!=='random' && WIND.next===Infinity) WIND.next=0; }
 function weatherMul(){ const t=Math.max(50,Math.min(105,WEATHER.temp)), h=Math.max(10,Math.min(100,WEATHER.hum)); return 1 - 0.006*(t-70)/10 - 0.0012*(h-40) - (WEATHER.day?0.01:0); }   /* wxcool 2026-12-15 DW: a softball's core softens in heat and humidity (lower compression = lower exit speed), firms up in cool, dry air. DW picked chart C (humidity-heavy): 110 mph ball loses 0.66 mph per 10 F and 1.3 mph per 10% humidity from 70 F/40%; gain stops at 50 F / 10% */
 /* realwind 2026-12-27 (DW: "turn the wind on in hit now with your real physics and solutions on crosswind and let me try it out"): in Hit Now only, the ball feels the whole wind
-   (no softening, no extra for soft or hard hits) and a wind across only pushes it sideways: it no longer costs distance, and by DW's 12-07 rule it never adds any. Everywhere else the wind numbers below still count. */
+   (no softening, no extra for soft or hard hits) and a wind across has no cost of its own.
+   crossreal 2026-12-28 (DW: "lets use real physics"): there a foul pole to foul pole wind costs a ball hit toward the side it comes from, helps a ball hit toward the side it blows to, and drifts a ball to center that way.
+   DW's 12-07 rule (a wind across never adds distance) now counts only outside Hit Now, with the other wind numbers below. */
 const REAL_WIND=/[?&]hn=1(&|$)/.test(location.search), REAL_TAIL=0.7;   /* REAL_TAIL (DW 2026-12-27, a 588 ft homer was "far fetched"): a wind out adds 70% as much */
 const WIND_EFFECT=0.45, WIND_CROSS=1.8, WIND_SOFT=1.4, WIND_LOW=0.7, WIND_REF_H=60, SLICE_CHANCE=0.4, CROSS_DRAG=0.8, HEAD_GROW=0.05, TAIL_SOFT=2.0;   // share of the flag-height wind the ball actually feels (tuned to DW: never past 490, ~390 for top hitters into a 10 mph wind)
 const GB_OF_R=130*((typeof BASE_FT!=='undefined'?BASE_FT:75)/75);   /* DW 2026-11-24: where the infield ends and the outfield grass starts, for grounders (ft from home) */
@@ -7741,14 +7910,14 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const ux=Math.sin(sp0), uz=Math.cos(sp0), W0x=windMph*MPH*Math.sin(wd), W0z=windMph*MPH*Math.cos(wd), al=W0x*ux+W0z*uz;
   const soft=1+WIND_SOFT*Math.max(0,Math.min(1,(100-evMph)/40));           // a 60 mph blooper feels ~1.9x the wind of a 100 mph shot
   // DW: a wind in the hitter's face (or across it) stands the ball up: stronger winds hurt more than in proportion, and a crosswind costs carry too
-  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH)*Math.max(0,Math.min(1,(65-Math.abs(((windDir%360)+540)%360-180))/20)), headMph=Math.max(0,-al/MPH)+(REAL_WIND?0:crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph)));   /* a crosswind only stands it up when it isn't also helping it out */
+  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH)*(REAL_WIND?1:Math.max(0,Math.min(1,(65-Math.abs(((windDir%360)+540)%360-180))/20))), headMph=Math.max(0,-al/MPH)+(REAL_WIND?0:crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph)));   /* a crosswind only stands it up when it isn't also helping it out */
   const headK=1+HEAD_GROW*Math.max(0,headMph-8), alongMph=tailMph-headMph;
   const softness=Math.max(0,Math.min(1,(108-evMph)/40));
   const kA=REAL_WIND?(alongMph>0?REAL_TAIL:1):WIND_EFFECT*(alongMph<0?(1-0.45*(opts.cut||0))*headK:1+TAIL_SOFT*softness)*soft,   /* DW: a stiff wind out makes a home run hitter out of anyone */ kC=REAL_WIND?1:WIND_EFFECT*WIND_CROSS*soft, alE=alongMph*MPH;
   const wAx=alE*ux*kA + (W0x-al*ux)*kC, wAz=alE*uz*kA + (W0z-al*uz)*kC;
-  const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
+  const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=!REAL_WIND&&Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
   const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);
-  const gT0=opts.gustT0, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
+  const gT0=null /* nogust 2026-12-28 (DW: "Lets do no gusts for now"): a ball feels the wind shown all the way; opts.gustT0 brings the gusts back */, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
   // DW: an opposite-field slicer (lefty to left, righty to right) sometimes hooks on toward the line
   const hand=opts.hand||0, oppo=hand && sprayDeg*hand< -8, slice=oppo && evMph>55 && rng()<SLICE_CHANCE ? Math.sign(sprayDeg)*(0.04+0.045*rng())*Math.min(1,(Math.abs(sprayDeg)-8)/15+0.4) : 0;
   /* DW 2026-11-18: a ball hit with no spin knuckles on its way out (more with strong hitters): small random side-to-side and up/down dancing */
@@ -7779,7 +7948,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
         const vn=Math.abs(dot)/FT, low=hf<3, hard=PARK.hardWall&&PARK.hardWall(a), e=Math.min(0.85,(low?0.45:0.22)+0.3*Math.min(1,vn/90)+(hard?0.12:0)+0.08*rng());
         const kick=(low?rng()<0.8:rng()<0.3+0.3*Math.min(1,vn/90)) ? (rng()-0.5)*(low?1.1:0.8) : (rng()-0.5)*0.15;   // ricochet off at an angle
         let rx=(v[0]-2*dot*nx)*e, rz=(v[2]-2*dot*ny)*e; const sp=Math.hypot(rx,rz), tx=-ny, tz=nx; rx+=tx*kick*sp; rz+=tz*kick*sp;
-        v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; if(PARK.met && a>MET.bagA && hf>7){ v[0]*=0.5; v[2]*=0.5; }   /* met: the baggy has slack, the ball drops off it */ if(PARK.tok||PARK.met||PARK.mai||PARK.cin||PARK.pif||PARK.jack||PARK.jake){ try{ wallAt.sign=PARK.jake?jakeBanAt(a,hf):PARK.jack?jackBanAt(a,hf):PARK.met?metBan(a,hf):PARK.pif?pifBanAt(a,hf):PARK.cin?(PARK.ber?berBanAt:cinBanAt)(a,hf):PARK.tok?tokWallBanner(a,hf):maiWallBanner(a,hf); }catch(e){} }   /* tok3 2026-12-21 (DW): which banner it hit */ q[0]=p[0]; q[2]=p[2]; }
+        v=[ rx, v[1]*(low?0.35:0.6), rz ]; wallAt.vn=vn; wallAt.low=low; if(PARK.met && a>MET.bagA && hf>7){ v[0]*=0.5; v[2]*=0.5; }   /* met: the baggy has slack, the ball drops off it */ if(PARK.tok||PARK.met||PARK.mai||PARK.cin||PARK.pif||PARK.jack||PARK.jake||PARK.pap){ try{ wallAt.sign=PARK.jake?jakeBanAt(a,hf):PARK.pap?papBan(a,hf):PARK.jack?jackBanAt(a,hf):PARK.met?metBan(a,hf):PARK.pif?pifBanAt(a,hf):PARK.cin?(PARK.ber?berBanAt:cinBanAt)(a,hf):PARK.tok?tokWallBanner(a,hf):maiWallBanner(a,hf); }catch(e){} }   /* tok3 2026-12-21 (DW): which banner it hit */ q[0]=p[0]; q[2]=p[2]; }
     }
     // DW: a home run that hits the batter's eye drops straight down behind the fence
     if(hr && !eyeHit && !PARK.photo && !/^cs/.test(PARK_ID) && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif && yf>=EYE_Y && Math.abs(xf)<=EYE_HALF_W && hf<=EYE_H && v[2]>0){ eyeHit=true; impacts.push({t,kind:'wood',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.3, Math.min(v[1],0)*0.3, -v[2]*0.06]; q[2]=EYE_Y*FT-0.05; }
@@ -7794,6 +7963,7 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
     /* tok3 2026-12-21: a ball that reaches the Tokyo Dome roof thuds off the fabric and drops (it stays in play, like the real ground rule) */
     if(PARK.tok && !opts.noRoof && !roofHit && v[1]>0 && hf>=TOK.roofAt(xf,yf)-0.3){ roofHit=true; impacts.push({t,kind:'fence',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.45, -Math.abs(v[1])*0.2, v[2]*0.45]; q[1]=p[1]; }
     if(PARK.met && !opts.noRoof && !roofHit && hf>70){ const up=v[1]>0 && hf>=MET.roofAt(xf,yf)-0.3; if(up || metOffSpk(xf,yf,hf)){ roofHit=true; impacts.push({t,kind:up?'fence':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*(up?0.45:-0.12), -Math.abs(v[1])*0.2, v[2]*(up?0.45:-0.12)]; q[0]=p[0]; q[1]=p[1]; q[2]=p[2]; } }   /* met 2026-12-24: off the roof or a hanging speaker = still in play, the real ground rule */
+    if(PARK.pap && !opts.noRoof && !roofHit && !hr && r<PAP.R && hf>30){ const up=v[1]>0 && hf>=PAP.roofAt(xf,yf)-0.3; if(up || PAP.offLamp(xf,yf,hf)){ roofHit=true; impacts.push({t,kind:up?'fence':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*(up?0.5:-0.12), -Math.abs(v[1])*0.2, v[2]*(up?0.5:-0.12)]; q[0]=p[0]; q[1]=p[1]; q[2]=p[2]; } }   /* pap 2026-12-28: off the fabric or a lamp before the fence = still in play */
     /* DW: and one that reaches the video board clangs off its face and drops */
     if(hr && !boardHit && typeof VB!=='undefined' && VB.r && !PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif && !PARK.tgt){ const th=VB.a*Math.PI/180, along=xf*Math.sin(th)+yf*Math.cos(th), lat=xf*Math.cos(th)-yf*Math.sin(th), lat0=VB.x*Math.cos(th)-VB.y*Math.sin(th);
       if(along>=VB.r-0.3 && Math.abs(lat-lat0)<=VB.W/2+1 && hf>=-1 && hf<=VB.bottom+VB.H+2.8+VB.W*0.115){ boardHit=true; impacts.push({t,kind:hf>=VB.bottom-1?'glass':'metal',v:Math.hypot(v[0],v[1],v[2])}); v=[v[0]*0.15, Math.min(v[1],0)*0.3, v[2]*-0.08]; q[0]=p[0]; q[2]=p[2]; } }
@@ -7854,7 +8024,7 @@ function warmUp(){ // compile every shader (ball, shadow and trail included) bef
 function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 let SHADOWS_ALL=false;   /* DW: one ball shadow by default; option for one per light bank */
 function setShadows(all){ SHADOWS_ALL=!!all; if(ballShadow) for(const o of ballShadow.userData.lights) o.m.visible=SHADOWS_ALL; }
-function ballVis(d,cam){ let r=0.21; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(0.21, px*1.25); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
+function ballVis(d,cam){ const r0=0.21*((window.ballP&&ballP().size)||1); let r=r0; try{ const c=cam||camera, H=Math.max(200,(renderer.domElement.clientHeight||renderer.domElement.height||600)), fv=(c&&c.fov||45)*Math.PI/180, px=2*Math.tan(fv/2)*d/H; r=Math.max(r0, px*1.25*(r0/0.21)); }catch(e){} return r/0.55; }   /* DW 2026-12-04: true size, never under ~2 px across */   /* DW 2026-12-03: true 12 in ball (3.82 in across) out to 135 ft from the camera (the net is ~128 ft from the home camera) */   /* DW: true 12 in ball up close, never bigger than the old ball (0.55 ft) out in the field */
 function placeBallShadow(x,y,h){
   const u=ballShadow.userData, hh=Math.max(0,h-0.55);
   u.main.position.copy(W(x,y,0.08)); let DK=1; try{ DK=Math.max(1, ballVis(camera.position.distanceTo(u.main.position))*0.55/0.21); }catch(e){} const BK=(window.__ballShK??0.6)*DK, s0=4.8/(1+Math.min(hh,60)*0.015)*0.7*BK;   /* shadowbig */   /* fenwood 2026-12-04: grows with camera distance like the ball */   /* dbwindfoul: smaller the higher the ball */   /* DW 2026-11-18: 30% smaller */ u.main.scale.set(s0,s0,1); u.main.material.opacity=Math.max(0.8,1-hh*0.003);   /* fieldfix 2026-12-05: high flies keep a readable shadow */   // the dark spot right under the ball
@@ -7930,7 +8100,7 @@ function bodyK(name){ if(!name) return [1,1]; try{ const L=RUN3D.lookK&&RUN3D.lo
 const HRBALLS=[]; window.__hrBalls=HRBALLS;
 /* DW 2026-11-23 home run derby L-screen: 7 x 7 ft, 6 ft in front of the rubber, square to home. Its arm-side edge sits just inside his throwing hand
    (a righty, hand 0.7 ft to the 3rd base side), so the pitch goes by it and his body is covered. A batted ball that reaches it drops at its foot. */
-const LSCR={y:44, x0:0.0, xu:5.35, x1:7.0, hl:3.5, h:7, g:null};   /* DW 2026-11-23: tall part right beside him, the short part on the pitcher's left; his pitching arm side is open */
+const LSCR={y:RUB_Y-6, x0:0.0, xu:5.35, x1:7.0, hl:3.5, h:7, g:null};   /* DW 2026-11-23: tall part right beside him, the short part on the pitcher's left; his pitching arm side is open */
 function lsIn(x,h){ x-=window.__pitDX||0; if(window.__derbyOn && window.__pitLefty) x=-x; const r=0.16; return h>=-0.1 && x>=LSCR.x0-r && x<=LSCR.x1+r && h<=(x<=LSCR.xu+r?LSCR.h:LSCR.hl)+r; }   /* tall part next to him, the short part on his left (1st base side) */
 function lScreen(on){ if(on && !LSCR.g && typeof scene!=='undefined' && scene){ const g=new THREE.Group(), L=LSCR;
     const red=new THREE.MeshStandardMaterial({color:0xc41e26, roughness:0.45, metalness:0.35});
