@@ -977,7 +977,7 @@ try{ (function(){
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       if(window.__frHold && window.__frHold()) return;   /* finalround 2026-12-20: "Welcome to the FINAL ROUND!" goes first */
       if(!calmAt) calmAt=Date.now(); if(window.__gameReady && !window.__gameReady() && Date.now()-calmAt<4000) return;   /* smoothsay: not while the screen is still catching up from loading (4 s at most) */
-      saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
+      saying=true; var jn=window.__junoSay; window.__junoSay=''; (jn?window.__annSay(jn):Promise.resolve()).then(function(){ return window.__annSay(t); }).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
 /* windcall 2026-12-17 (DW): wind over 5 mph -> the announcer tells the hitter how hard and which way before his first pitch */

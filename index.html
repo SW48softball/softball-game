@@ -104,9 +104,9 @@ function ready(){ if(!document.body) return false; if(!R.classList.contains('boo
 function done(){ if(fin) return; fin=true; tgt=100; }
 function step(){ if(!d.isConnected) return; if(!fin && document.readyState!=='loading' && ready()) done();
   if(cur<tgt) cur=Math.min(tgt,cur+Math.max(0.4,(tgt-cur)*0.12)); else if(!fin) cur+=Math.max(0,(Math.min(tgt+45,95)-cur))*0.004;
-  draw(); if(fin && cur>=100){ d.style.opacity='0'; setTimeout(function(){ d.remove(); st.remove(); },450); return; } requestAnimationFrame(step); }
+  draw(); if(fin && cur>=100 && !window.__junoHold){ d.style.opacity='0'; setTimeout(function(){ d.remove(); st.remove(); },450); return; } requestAnimationFrame(step); }
 draw(); requestAnimationFrame(step); document.addEventListener('DOMContentLoaded',function(){ window.__ldp(94); });
-addEventListener('load',function(){ window.__ldp(97); setTimeout(done,6000); }); setTimeout(done,45000); })();</script>
+addEventListener('load',function(){ window.__ldp(97); setTimeout(done,6000); }); setTimeout(done,45000); })();</script><script src="js/juno-load.js"></script>
 
 <style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}#btnMusic.hot,#btnCrowd.hot{background:#e0283a;color:#fff;border-color:#ff4d5a}.titlebox .fvtop.active{background:#e0283a!important;color:#fff!important;border-color:#e0283a!important}</style>
 <script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-30: no bare page while loading */ (function(){ const R=document.documentElement; R.classList.add('boot'); let seen=false, t0=0;

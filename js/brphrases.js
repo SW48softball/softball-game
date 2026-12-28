@@ -7,6 +7,7 @@
 (function(){
   /* [what the line says, clip] (the clip may say it slightly differently, e.g. "first base" for "1st base") */
   var PH=[
+    ["This Home Run Derby is brought to you by Juno Athletics.","juno_brought"],["Check out the Juno MR-3!","juno_mr3"],   /* junoload 2026-12-28 (js/juno-load.js) */
     ["you're hitting as","ph_youre_hitting_as"],["and","ph_and"],["against","against"],
     ["You get two warm-up swings before we start pitching.","ph_warmups"],
     ["This is a compass bracket.", "../lobby/lg_type_compass"],["This is a double elimination bracket.", "../lobby/lg_type_double"],["This is a drop down bracket.", "../lobby/lg_type_drop"],["This is a single elimination bracket.", "../lobby/lg_type_single"],["This is a round robin.", "../lobby/lg_type_rr"],   /* bracket type 2026-12-27: first sentence of BR_TYPE in lobby/lobby.js, the clip says it all */
