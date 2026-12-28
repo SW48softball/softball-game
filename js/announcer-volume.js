@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=984'.slice(2); window.__gameVer=V;
+(function(){ const V='v=991'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -141,6 +141,7 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
       const dist=fl.landed?Math.round(fl.landed.dist):0; if(BR.active() && dist>=300){ BR.mood=ex; BR.preload([FT(dist)]); }
       const sp=BR.special(D,Math.max(carry,dist),fl);   /* squirrel 2026-12-19: DW's "420 or over" = the distance the game shows (with backspin); the flat no-spin carry is never 420 */   /* hrcalls 2026-12-19 (DW): special calls in place of the normal one */
       let i=Math.floor(Math.random()*(ex?(long||dist>=420?HR_X.length:4):3)); if(ex && HR_X[i]==='hr_x_16' && !(fl.la>=30)) i=6;   /* a line drive is no moonshot: "He launched it!" */
+      if(ex && (i===2||i===7) && !((window.__flDist?window.__flDist(fl):dist)>410)) i=[0,1,3][Math.floor(Math.random()*3)];   /* crushed410 2026-12-28 (DW): "He crushed that one!" / "He absolutely crushed it!" only when the shown distance (projected if it hit something) is over 410 ft */
       const lead_ms=(ex||sp)?1500:450, when=Math.max(250,(tc!=null?tc*1000:1800)-lead_ms);
       setTimeout(()=>{ if(window.__lastFl!==fl) return; fl.__brSaid=true;
         if(sp){ if(BR.active() && KEYS.has(sp[0])){ BR.stop(); BR.play([sp[0]],{text:sp[1],excited:true,prot:true}); } else { try{ _cancel&&_cancel(); }catch(e){} speakRaw(sp[1],true); } return; }

@@ -204,7 +204,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Joe Dowlen",
 "Steven Smith",
 "Mike Snyder",
-"Greg Downing"
+"Greg Downing",
+"Isaiah Mack",
+"Jordan Jarrell"
 ]
 ],
 [
@@ -222,7 +224,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Demario Boyd",
 "Mike Echeverria",
 "Vincent Granados",
-"Corey Miller"
+"Corey Miller",
+"Isaac Gonzalez",
+"Mateo Pacheco"
 ]
 ],
 [
@@ -239,7 +243,9 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Donald Hollingsworth",
 "Steven Paramore",
 "Travis Tucker",
-"Ben Dunn"
+"Ben Dunn",
+"Wyatte Velasco",
+"Taylor Albrecht"
 ]
 ],
 [
@@ -258,7 +264,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Wendell Rieves",
 "Cabot Van Til",
 "Wade Beasley",
-"Eric Keller"
+"Eric Keller",
+"Eric Mattos"
 ]
 ],
 [
