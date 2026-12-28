@@ -22,9 +22,10 @@
    +'#phHud{flex-direction:column;align-items:flex-end;gap:5px}#phHud .phRow{display:flex;gap:8px;align-items:center}'
    +'html.phoneUI #phHud #windChip{position:static;transform:none;translate:none;opacity:1;margin:0;width:0;min-width:100%;box-sizing:border-box;white-space:normal;text-align:right;font:600 11.5px/1.25 "Barlow Condensed",system-ui,sans-serif!important;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(8,14,24,.66);color:#fff;pointer-events:none}'
    +'html.phoneUI #phHud #windChip .warr{margin-right:3px}'
-   /* lessinfo 2026-12-23 (DW: "give less info on a phone since there is less room"): the wind line is only the wind; while the field shows a hit, the wind line, Pause and the
+   /* lessinfo 2026-12-23 (DW: "give less info on a phone since there is less room"): the wind line is only the wind; windball 2026-12-28 (DW: "even if written small i think phones and
+      ipads need wind and what ball"): the wind, calm too, and the ball, one small line; no temperature or humidity. While the field shows a hit, the wind line, Pause and the
       last hit leave the picture, so only the ms box, the feet and the score are left */
-   +'html.phoneUI #phHud #windChip .wx{display:none}html.phoneUI #phHud #windChip{width:auto;min-width:0}'
+   +'html.phoneUI #phHud #windChip .wx:not(.ballnm){display:none}html.phoneUI #phHud #windChip{width:auto;min-width:0;max-width:330px;font-size:13px!important}html.phoneUI #phHud #windChip .ballnm{white-space:nowrap}html.phoneUI.phBig #phHud #windChip{max-width:none;white-space:nowrap}'
    +'html.phoneUI.phField #phHud #windChip, html.phoneUI.phField #phPause, html.phoneUI.phField #lastHit{display:none!important}'
    +'html.phoneUI #btnFieldView{display:none!important}'   /* nofv 2026-12-21 (DW): no Field view button on phones, to save space (hits still switch to the field by themselves) */
    +'#phHud .b{background:rgba(8,14,24,.72);border:1px solid rgba(255,214,0,.55);border-radius:10px;padding:6px 12px;letter-spacing:.04em}'
@@ -108,11 +109,11 @@
       n.textContent='NEW: move your 7, 8 and 9 buttons! Tap "Move 7 8 9" at the top of the screen'; ld.appendChild(n); } }catch(e){}
   /* opplive 2026-12-28 (Dboothe22, iPhone: "can we get the person we are hitting against numbers as they hit on the screen? It doesn't show on phone"; DW: "as little space as possible"):
      head to head, one thin line on the score box: his name, HR, PTS and what he has left. lobby/phoneturn.js keeps window.__phOpp = {n, hr, pts, lab, left, end}; no opponent = no line.
-     Held tall the wind stands on the same line; sideways it stays above it (side by side they reached over the plate). It is part of the score box: dragged with it, no spot of its own. */
+     Held tall the wind and ball line stands under it; sideways above it (side by side they reached over the plate). It is part of the score box: dragged with it, no spot of its own. */
   var os=document.createElement('style'); os.textContent='#phHud .phTop{display:contents}#phOpp{display:none}#phHud.vs .phTop{display:flex;flex-direction:column-reverse;gap:5px;align-items:flex-end}'
    +'#phHud.vs #phOpp{display:flex;align-items:baseline;gap:8px;box-sizing:border-box;padding:2px 9px 3px;border-radius:8px;background:rgba(8,14,24,.72);font-size:15px;line-height:1.1;letter-spacing:.04em;white-space:nowrap}'
-   +'#phOpp .n{max-width:8em;overflow:hidden;text-overflow:ellipsis;color:#9fd0ff}#phOpp i{font-style:normal;color:#ffd600;margin-left:3px}#phHud.vs #windChip{flex:none;white-space:nowrap!important}'
-   +'html.phBig #phHud.vs .phTop{order:2;flex-direction:row;align-items:center;gap:12px}html.phBig #phHud.vs #phOpp{font-size:30px;gap:16px;padding:5px 18px 7px;border-radius:12px}html.phBig.phVs:not(.phShort):not(.phNmv) #nswBox{top:calc(var(--kht) + 160px)!important}';
+   +'#phOpp .n{max-width:8em;overflow:hidden;text-overflow:ellipsis;color:#9fd0ff}#phOpp i{font-style:normal;color:#ffd600;margin-left:3px}#phHud.vs #windChip{flex:none}'
+   +'html.phBig #phHud .phTop{order:2;display:flex;flex-direction:column;align-items:center;gap:6px}html.phoneUI.phBig #phHud #windChip{font-size:22px!important;padding:4px 14px 5px}html.phBig #phHud.vs #phOpp{font-size:30px;gap:16px;padding:5px 18px 7px;border-radius:12px}html.phBig.phVs:not(.phShort):not(.phNmv) #nswBox{top:calc(var(--kht) + 200px)!important}';
   document.head.appendChild(os);
   var hud=null, last='', oLast='';
   function opp(){ var o=window.__phOpp, k=o?[o.n,o.hr,o.pts,o.ft,o.lab,o.left,o.end].join('|'):''; if(k===oLast) return; oLast=k; var e=hud.querySelector('#phOpp'); hud.classList.toggle('vs',!!o); R.classList.toggle('phVs',!!o); e.textContent=''; if(!o) return;
