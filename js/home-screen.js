@@ -281,7 +281,7 @@ function bpQuit(){ const q=BP.st; if(!q) return; let w=$('teamPick'); if(w) w.re
    +'<div class="hsNote">Outs this session: ground out '+(q.go+(q.o1|0))+', fly out '+q.fo+', pop out '+q.po+', line out '+q.lo+', foul out '+q.fl+'. BP stats are kept apart from game stats. RP7 = 7 × SLG ÷ (1 − OBP); OBP = (hits + walks) ÷ (at bats + walks).</div>'
    +'<div class="hsGo"><button type="button" id="bpSave">Save BP stats</button><button type="button" class="sec" id="bpNoSave">Don\'t save</button><button type="button" class="sec" id="bpBack">Keep hitting</button></div></div>';
   document.body.appendChild(w); for(const ev of ['keydown','keyup','keypress']) w.addEventListener(ev,x=>x.stopPropagation());
-  const done=()=>{ LS('sbBpCur',null); BP.st=null; showHome('quit'); };
+  const done=()=>{ LS('sbBpCur',null); BP.st=null; if(window.__phBp){ window.__phBp(); return; } showHome('quit'); };
   w.querySelector('#bpSave').onclick=()=>{ const all=bpCareer(), c=all[q.name]=all[q.name]||{sessions:0, long:0}; for(const k of BPK) c[k]=(c[k]|0)+(q[k]|0); c.long=Math.max(c.long|0,q.long|0); c.sessions++; c.lastAt=Date.now(); LS('sbBpStats',JSON.stringify(all)); done(); };
   w.querySelector('#bpNoSave').onclick=done; w.querySelector('#bpBack').onclick=()=>w.remove(); }
 /* bpdef 2026-12-28 (DW): Dan Smith plays defense in batting practice (all his fielders are made in 3D) unless another team is picked. A new key, so the old saved picks don't count */

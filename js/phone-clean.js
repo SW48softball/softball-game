@@ -1,5 +1,5 @@
 /* phone-clean 2026-12-27 (OklahomaKings, iPhone: "way too much going on, on one screen when you're hitting"; DW picked the layout): phones and iPads, new swing only.
-   - while you hit, Move 7 8 9, Ball flight, Distance, the pitch chip and a calm wind line are off the screen; the buttons come back when the game is paused.
+   - while you hit, Move 7 8 9, Ball flight, Distance and the pitch chip are off the screen; the buttons come back when the game is paused.
    - the ms box also says how far the last ball went. Held sideways: bottom left for a lefty, bottom right for a righty (free() in js/derby-tools.js).
      Held tall: big letters between the swing buttons, under the picture.
    - MY SWINGS (js/new-swing.js) is off unless the player turns it on with the "My swings" button, there while paused (saved per device, sbPhMySw).
@@ -8,7 +8,7 @@
 (function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')) return;
   var BIG=1.5, get=function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set=function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} };
   var css=document.createElement('style'); css.textContent=
-    'html.phClean:not(.phPz) #flightGrp,html.phClean:not(.phPz):not(.kMove) #mkBtn,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit,html.phClean.phCalm #phHud #windChip{display:none!important}'
+    'html.phClean:not(.phPz) #flightGrp,html.phClean:not(.phPz):not(.kMove) #mkBtn,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
    +'html:not(.phClean) #mySwBtn,html.phClean:not(.phMySw) #nswBox{display:none!important}'
    +'#mySwBtn{pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}'
    +'#ctBox .phLh{font-size:14px;line-height:1.25;color:#fff}'
@@ -22,7 +22,7 @@
    +'html.phBig #ctBox>*{font-size:32px!important;line-height:1.25!important;margin:0!important}html.phBig #ctBox .m{font-size:52px!important;line-height:1.15!important}html.phBig.phClean.phoneUI #ctBox .nsw{font-size:40px!important}html.phBig #ctBox .ev{font-size:26px!important}html.phoneUI #ctBox:not(.wu) .h{display:none}html.phBig #ctBox .l{display:none}html.phBig #ctBox .phLh{display:block}html.phBig #ctBox .h{display:none}html.phBig #ctBox.wu .h{display:block;font-size:24px!important}'
    +'html.phBig.kTall #phHud:not(.mvd){left:0!important;right:0!important;bottom:auto!important;top:var(--kht)!important;align-items:center}'
    +'html.phBig #phHud .b{font-size:34px;padding:12px 24px}html.phBig #phHud .b i{font-size:44px}html.phBig #phPause{font-size:32px;padding:16px 28px}'
-   +'html.phBig #nswBox{position:fixed!important;left:50%!important;right:auto!important;top:calc(var(--kht) + 110px)!important;transform:translateX(-50%);font-size:26px!important;padding:8px 20px 10px!important;cursor:pointer}'
+   +'html.phBig #nswBox{position:fixed!important;left:50%!important;right:auto!important;top:calc(var(--kht) + 150px)!important;transform:translateX(-50%);font-size:26px!important;padding:8px 20px 10px!important;cursor:pointer}'
    +'html.phBig.phShort #nswBox{left:32px!important;top:'+'calc(var(--phT) + 8px)!important;transform:none;font-size:18px!important;padding:4px 12px 6px!important}html.phBig.phNmv #nswBox{left:var(--nx)!important;top:var(--ny)!important;transform:none}';
   document.head.appendChild(css);
   var btn=null, lh='', lhFor=null, seen=null, my=get('sbPhMySw')==='1';
@@ -32,12 +32,12 @@
   function sv(k,v){ if(R.style.getPropertyValue(k)!==v) R.style.setProperty(k,v); }
   function label(){ if(btn){ var t='My swings: '+(my?'on':'off'); if(btn.textContent!==t) btn.textContent=t; } }
   function size(){ var g=document.getElementById('stage'), o=on(), W=innerWidth; if(!g) return; tog('phClean',o); tog('phBig',o&&innerHeight>W*1.42);   /* iPads held tall keep the normal picture: no room under it */
-    if(big()){ var w=g.clientWidth; if(w) sv('--phH',Math.round(w*9/16*BIG)+'px'); sv('--phM',Math.round(g.getBoundingClientRect().bottom+64)+'px'); sv('--phT',Math.round(g.getBoundingClientRect().top)+'px'); tog('phShort',(parseFloat(R.style.getPropertyValue('--kht'))||0)+440>innerHeight); } }   /* phShort: no room for MY SWINGS under the score */
+    if(big()){ var w=g.clientWidth; if(w) sv('--phH',Math.round(w*9/16*BIG)+'px'); sv('--phM',Math.round(g.getBoundingClientRect().bottom+64)+'px'); sv('--phT',Math.round(g.getBoundingClientRect().top)+'px'); tog('phShort',(parseFloat(R.style.getPropertyValue('--kht'))||0)+480>innerHeight); } }   /* phShort: no room for MY SWINGS under the score */
   function last(){ var e=document.getElementById('lastHit'), t=e&&!e.hidden?e.textContent.trim():'', c=document.getElementById('ctBox'); if(seen===null) seen=t; var sw=window.__NSW&&window.__NSW.cur; if(t!==seen){ seen=t; lh=t; lhFor=sw; }
     if(!c||!c.firstChild) return; var h=c.querySelector('.h'), w=!!(h&&/WARM/.test(h.textContent)); if(c.classList.contains('wu')!==w) c.classList.toggle('wu',w);
     if(lh&&sw&&lhFor===sw&&on()&&!c.querySelector('.phLh')){ var d=document.createElement('div'); d.className='l phLh'; d.textContent=lh.replace(/ \((bounce|over the limit)\)/,''); c.appendChild(d); if(!big()&&!R.classList.contains('phField')&&window.__ctAgain) window.__ctAgain(); } }
   function tick(){ size(); if(!on()) return; tog('phPz',window.__paused); tog('phMySw',my); if(my&&big()) nspot();
-    var w=document.getElementById('windChip'); tog('phCalm',!w||/calm/i.test(w.textContent)); last();
+    last();
     if(!btn){ var tb=document.querySelector('header .titlebox'); if(tb){ btn=document.createElement('button'); btn.type='button'; btn.id='mySwBtn'; btn.title='Show your swing stats on the hitting screen, or leave them off'; label(); btn.onclick=function(e){ e.stopPropagation(); btn.blur(); my=!my; set('sbPhMySw',my?'1':'0'); label(); tick(); }; tb.appendChild(btn); } } }
   /* MY SWINGS held tall stands on the whole screen, not on the picture, so it has its own saved spot (its corner, as a share of the screen) */
   var NK='sbPhMySwAt', nd=null;
@@ -46,3 +46,18 @@
   window.__phClean={ on:on, big:big, drag:function(x,y){ var r=nput(x,y); nd=[r.left/innerWidth,r.top/innerHeight]; tog('phNmv',true); }, drop:function(){ if(nd) set(NK,JSON.stringify(nd)); nd=null; nspot(); } };
   addEventListener('resize',size); tick(); (window.__every||setInterval)(tick,150);
 }catch(e){ console.error('[js/phone-clean.js]',e); } })();
+
+/* phbp 2026-12-28 (DW: "batting practice doesn't load on my phone"): the moderators' Batting Practice on phones and iPads. It opens in the lobby's own tab, so quitting goes back
+   to the lobby. The stats box is short (the whole table is on the Quit page), and held tall the swing pad and the stats stand big under the picture. */
+(function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')||!window.__bpOn||!/[?&]bp=1/.test(location.search)) return;
+  window.__phBp=function(){ location.replace('lobby/'); };
+  var s=document.createElement('style'); s.textContent='html.bpOn #bpHud h3,html.bpOn #bpHud .sub,html.bpOn #bpHud .bpG{display:none!important}html.bpOn #bpHud{width:300px;padding:5px 10px}html.bpOn #btnRecBat,html.bpOn #btnDefRec,html.bpOn #hudPitch,html.bpOn #touch{display:none!important}'
+   +'html.bpOn .stage .windchip{max-width:none!important}html.bpOn .stage .windchip .wx:not(.ballnm){display:none}'
+   +'html.bpTall .stage .windchip{font-size:20px!important}html.bpTall #keyOv{position:fixed!important;left:50%!important;right:auto!important;bottom:auto!important;top:var(--bpK)!important;transform:translateX(-50%) scale(var(--bpZ,2.5))!important;transform-origin:top center!important}'
+   +'html.bpTall #bpHud{zoom:2;left:50%!important;right:auto!important;bottom:auto!important;top:calc(var(--bpH)/2)!important;transform:translateX(-50%)}'
+   +'html.bpTall #teamPick.home .hsCard{width:94vw;font-size:22px}html.bpTall #teamPick.home table{font-size:21px!important}html.bpTall #teamPick.home .hsGo button{font-size:30px;padding:20px 26px}';
+  document.head.appendChild(s);
+  function fit(){ var g=document.getElementById('stage'), k=document.getElementById('keyOv'), t=innerHeight>innerWidth*1.42; if(R.classList.contains('bpTall')!==t) R.classList.toggle('bpTall',t); if(!t||!g) return;
+    var y=Math.round(g.getBoundingClientRect().bottom+20), H=k?k.offsetHeight:0, z=Math.max(1.4,Math.min(2.5,(innerHeight-y-420)/(H||230))), h=Math.round(H*z); R.style.setProperty('--bpZ',z.toFixed(2)); R.style.setProperty('--bpK',y+'px'); R.style.setProperty('--bpH',(y+h+20)+'px'); }
+  addEventListener('resize',fit); fit(); (window.__every||setInterval)(fit,300);
+}catch(e){ console.error('[js/phone-clean.js #bp]',e); } })();

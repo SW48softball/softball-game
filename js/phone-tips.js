@@ -32,7 +32,7 @@
       ['PITCHES','Pitches left this turn. In some events this shows your time or your outs instead.'],
       ['The line with a name','Only when you hit against one other player: that player\'s home runs, points and pitches left, live.'],
       ['Moneyball','The gold ball. A home run on it is worth 2.'],
-      ['Wind','How hard it blows and which way, seen from home plate. Out helps the ball carry, in holds it up.'],
+      ['Wind and Ball','The small line by your score. How hard the wind blows and which way, seen from home plate: out helps the ball carry, in holds it up. Then the ball being used.'],
       ['Strike zone','A pitch with an arc 7 to 10 ft high that lands in the box behind the plate is a strike. One that hits the plate is a ball.']];
     var st=P?[['Home runs','Home runs out of all your swings this time.'],['Average off','How far off perfect timing you are on average. Lower is better.'],['In a row','Perfect Swing home runs in a row now, and your best run.'],['Right, wrong, bad','How many of your swings fit the pitch.'],['In, Mid, Out','Home run % on inside, middle and outside pitches.']]
       :N?[['Home run %','Share of your swings this turn that were home runs.'],['Perfect swings','Right swing for the pitch, within 5 ms of perfect timing.'],['Right, wrong, bad swings','How many of your swings fit the pitch.'],['Right swing %','Share of your swings that were the right one for the pitch.'],['Average ms off','How far off perfect timing you are. Lower is better.'],['See every swing','Lists each swing with its exact ms. The game pauses while you look.']]:null;
