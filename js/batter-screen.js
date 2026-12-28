@@ -11,7 +11,7 @@ const NIGHT = true;   // night build: the 3D night park rendered from the same s
 /* Night lights: shadow offset per foot of height (ft on the ground), and how dark. Two towers behind home plus the two outfield towers you can see. */
 const LIGHTS = [ {sx:-0.9, sz:1.1, a:.2}, {sx:0.9, sz:1.1, a:.2}, {sx:-1.87, sz:-4.2, a:.06}, {sx:1.87, sz:-4.2, a:.06} ];   // two towers behind home (shadows fall away from you), two in the outfield
 /* DW 2026-11-18: Field drop-down (night build). The park id is shared with the 3D park through window.__PARK */
-const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'ber', 'ber2', 'met', 'pif', 'pif2', 'cin', 'cin2', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'polo', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor', 'mai', 'jack', 'lv', 'lv2'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [70,75,80,85,90].includes(v)?v:(SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
+const PARK_ID=(()=>{ let id='night'; try{ id=new URLSearchParams(location.search).get('park')||localStorage.getItem('sbPark')||'cs3'; }catch(e){} return ['night', 'ber', 'ber2', 'met', 'pif', 'pif2', 'cin', 'cin2', 'tgt', 'tgtk', 'swe', 'swe2', 'fod', 'polo', 'melDay', 'cle', 'cleReal', 'fen', 'fen65Real', 'atl', 'atlReal', 'dea', 'deaReal', 'dea2Real', 'ana', 'anaReal', 'arl', 'arlReal', 'aub', 'aubReal', 'bak', 'bakReal', 'ben', 'benReal', 'cen', 'cenReal', 'colt', 'coltReal', 'com', 'comReal', 'cms', 'cmsReal', 'cro57', 'cro57Real', 'wvc', 'wvcReal', 'hou', 'houReal', 'cs', 'csReal', 'cs2Real', 'cs3', 'cs4', 'ssp', 'sspReal', 'ssp2Real', 'ssp4', 'llp', 'llpReal', 'custom', 'gvl', 'osc', 'grif', 'tok', 'tor', 'mai', 'jack', 'pap', 'lv', 'lv2'].includes(id)&&true?id:'night'; })(); window.__PARK=PARK_ID; const SOFT_PARK=/^dea/.test(PARK_ID), BASE_KEY=PARK_ID==='pap'?'sbBasesPap':/^ssp/.test(PARK_ID)?'sbBasesSSP':SOFT_PARK?'sbBasesSB':'sbBasesBB', BASE_FT=(()=>{ let v=0; try{ v=+localStorage.getItem(BASE_KEY); }catch(e){} return [60,70,75,80,85,90].includes(v)?v:(PARK_ID==='pap'?60:SOFT_PARK?70:/^ssp/.test(PARK_ID)?80:75); })(); window.__baseFt=BASE_FT;
 try{ if(PARK_ID==='custom'){ const _a=JSON.parse(localStorage.getItem('sbStadiums')||'{}'), _c=_a[localStorage.getItem('sbStadium')||'']; if(_c && _c.turf) localStorage.setItem('sbTurf',_c.turf); } }catch(e){}   /* a built stadium carries its own turf */
 const BG_GEN = PARK_ID!=='night' || BASE_FT!==75 || (()=>{ try{ return (localStorage.getItem('sbTurf')||'std')!=='std' || (localStorage.getItem('sbWall')||'park')!=='park'; }catch(e){ return false; } })();   /* a different turf or wall on the night park: its plate-view backdrop is drawn fresh too */   // DW (page size): other parks' backdrops are drawn by the 3D park when the page opens, not stored in the page
 window.__GENB=!window.__derbyOn;   /* lazy3 2026-12-14: generic batter sheets only outside the derby */
@@ -369,10 +369,10 @@ function withPlateCam(fn){ // draw the batter from your original camera spot, th
 
 /* ===== Real-world scene layout ===== */
 const PLATE_FRONT_Z = PLATE_BACK_IN/12;      // 1.417 ft
-const RUBBER_FRONT_Z = 50;                    // slow pitch: 50 ft, back point of plate to front of rubber
-const PITCHER_FEET = {X:0, Z:50.3};           // planted on the rubber at set position
+const RUBBER_FRONT_Z = PARK_ID==='pap' ? 38 : 50;   /* pap 2026-12-28 (DW): 16 inch softball, 38 ft */                    // slow pitch: 50 ft, back point of plate to front of rubber
+const PITCHER_FEET = {X:0, Z:RUBBER_FRONT_Z+0.3};           // planted on the rubber at set position
 const PITCHER_SPRITE_PX_PER_FT = 108*0.55;    // sprite pixels per foot (a ~6 ft pitcher in his set stance)
-const RELEASE_3D = {X:-0.70, Y:2.5, Z:48.4};   // hand position at frame 12 of his delivery, a stride in front of the rubber
+const RELEASE_3D = {X:-0.70, Y:2.5, Z:RUBBER_FRONT_Z-1.6};   // hand position at frame 12 of his delivery, a stride in front of the rubber
 const BATTER_FEET = {X:2.57+0.42, Z:0.67};          // where batter #2 stood in C0766 (lefty box)
 /* The camera panned slowly during the swing clip; these per-frame offsets (canvas px), measured by tracking home plate, cancel it so his feet stay put. */
 const BATTER_STAB = [[-0.0, -0.0], [0.9, -0.4], [2.1, -0.7], [3.5, -0.8], [4.9, -0.6], [6.4, -0.3], [7.9, 0.0], [9.3, 0.4], [10.4, 0.8], [11.3, 1.3], [11.9, 1.8], [12.7, 2.3], [13.6, 2.8], [14.8, 3.2], [16.1, 3.7], [17.4, 4.4], [18.7, 5.1], [19.9, 5.6], [20.9, 5.9], [22.2, 6.2], [23.6, 6.3], [25.1, 6.6], [26.7, 6.9], [27.8, 7.3], [28.4, 7.8], [28.3, 8.3], [28.1, 8.6], [28.5, 8.8], [29.8, 9.0], [31.8, 9.1], [33.6, 9.1], [35.0, 9.0], [35.8, 8.9], [35.9, 9.0], [35.8, 9.2], [35.7, 9.4], [35.9, 9.7], [36.3, 9.8], [36.3, 9.9], [35.9, 9.9], [35.6, 10.0], [35.9, 9.9], [37.0, 9.8], [38.3, 9.7], [39.6, 9.8], [40.5, 9.9], [41.1, 10.2], [41.1, 10.3], [41.1, 10.5], [41.4, 10.7], [42.1, 10.8]];
@@ -396,7 +396,7 @@ const ARC_BONUS_FT = {low:0, strike:0, high:0, waste:0}; // no visual-only arc: 
    L-screen (window.__pitDX, ft) move over with him, so the pitch still lands where it was aimed. */
 const PIT_FOOT={p09_C0121:[31,22],p32_C1207:[15,13],p48_C2622:[-27,27],p36_C1396:[36,23],p39_C1662:[33,22],p35_C1366:[40,25],p34_C1323:[71,17],miron:[42,15],mooch:[-22,-11],mooch_back:[18,20],mooch_knee:[32,-6],mooch_kid:[-10,-8],purcell:[26,10],p37_C1408:[-18,16],p27_C0970:[-26,30],p20_C0612:[-72,20],p43_C2230:[74,25],p18_C0547:[20,21],p17_C0522:[-31,35],p28_C0993:[-51,32],p22_C0739:[-10,29],p44_C2237:[-28,20],p38_C1465:[-28,22],p16_C0397:[-44,30],p12_C0184:[-24,19],p30_C1165:[-29,20],p14_C0194:[-45,31],p49_C2957:[-2,30]}, PIT_FOOT_D=[36,20], PIT_ON=/^pif2?$/.test(PARK_ID);
 function pitPlant(clip,K){ const pq=project(PITCHER_FEET.X,0,PITCHER_FEET.Z), o={x:pq.x,y:pq.y,s:pq.s,d:pq.d,dX:0,dY:0}; if(!PIT_ON) return o;
-  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?-0.42:0.42,0,49.8), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
+  const L=!!(clip&&clip.lefty), F=(clip&&PIT_FOOT[clip.id])||(L?[-PIT_FOOT_D[0],PIT_FOOT_D[1]]:PIT_FOOT_D), q=project(L?-0.42:0.42,0,RUBBER_FRONT_Z-0.2), k=pq.s/PITCHER_SPRITE_PX_PER_FT;
   o.x=q.x-F[0]*k*K[0]; o.y=q.y-F[1]*k*K[1]; o.dX=(o.x-pq.x)/pq.s; o.dY=(pq.y-o.y)/pq.s; return o; }
 const PITCH_FRAME_MS = 90, RELEASE_FRAME = 13, DELIVERY_FROM = 8;  // pitcher sheet: 14 frames; ball leaves the hand going into frame 13
 
@@ -459,6 +459,7 @@ const CITY_WX={
   torontoRoof:{city:'Toronto, ON (roof closed)', roof:true},   /* tor3 2026-12-20 */
   newyork:{city:'New York, NY', brg:45, mph:[12.5,12.5,12.5,12,10.5,9.5,9,9,9.5,10.5,11.5,12], from:[300,300,300,290,200,200,210,210,200,290,300,300]},   /* polo3 2026-12-21: Polo Grounds, Manhattan (estimated monthly winds) */
   metroRoof:{city:'Minneapolis, MN (roof closed)', roof:true},
+  papDome:{city:'Go Pro Sports Dome (indoors)', roof:true},   /* pap 2026-12-28 */
   tokyoRoof:{city:'Tokyo, Japan (roof closed)', roof:true},   /* tok3 2026-12-21 */
   lasvegas:{city:'Las Vegas, NV', brg:45, mph:[7.5,8.5,10,11,11,11,10,9.5,8.5,8,7.5,7], from:[220,220,230,230,230,220,190,190,220,220,220,220]},   /* lv 2026-12-21: Las Vegas (Harry Reid Airport normals, my estimates; mostly from the south-west) */
   dyersville:{city:'Dyersville, IA', brg:45, mph:[12.5,12.3,12.6,12.8,11,10,8.6,8.6,9.5,10.9,12,12.3], from:[300,300,300,200,190,190,200,200,190,200,300,300]},   /* fod 2026-12-21: Dreams (Field of Dreams); Dubuque airport normals, the nearest station (estimated directions) */
@@ -468,7 +469,7 @@ const CITY_WX={
   orlando:{city:'Lake Buena Vista, FL', brg:45, mph:[8.5,9,9.3,9,8.3,7.4,6.8,6.6,7.4,8.4,8.3,8.2], from:[350,0,110,110,100,150,170,160,80,50,20,350]},
   sandiego:{city:'San Diego, CA', brg:45, mph:[6,6.6,7.5,7.9,7.9,7.8,7.5,7.4,7.1,6.5,5.9,5.6], from:[300,300,290,290,280,270,280,290,290,290,300,310]},   /* jack 2026-12-27: Jack Murphy Stadium (San Diego airport normals, my estimates; the sea breeze from the west) */
   saratoga:{city:'Saratoga, CA', brg:45, mph:[5,6,7,8,9,9.5,9,8.5,7.5,6,5,5], from:[320,320,320,320,320,320,320,320,320,320,320,320]} };
-const PARK_CITY={night:'viera', ber:'columbus', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', cin:'cincinnati', pif:'sherbrooke', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', tok:'tokyoRoof', met:'metroRoof', fod:'dyersville', mai:'brooklyn', jack:'sandiego', polo:'newyork', lv:'lasvegas'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
+const PARK_CITY={night:'viera', ber:'columbus', cle:'cleveland', fen:'boston', atl:'atlanta', dea:'evansville', ana:'anaheim', arl:'arlington', aub:'chicago', bak:'philadelphia', ben:'detroit', cen:'philadelphia', colt:'houston', com:'chicago', cms:'philadelphia', cro:'cincinnati', cin:'cincinnati', pif:'sherbrooke', wvc:'saratoga', hou:'houstonRoof', cs:'orlando', ssp:'maryville', llp:'yaphank', osc:'orlando', grif:'washington', swe:'euless', tor:'torontoRoof', tok:'tokyoRoof', pap:'papDome', met:'metroRoof', fod:'dyersville', mai:'brooklyn', jack:'sandiego', polo:'newyork', lv:'lasvegas'}   /* swe 2026-12-20: Softball World, Euless TX, uses the Arlington (DFW) weather */;
 function wxCity(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:'night').replace(/Real$/,'').replace(/\d+$/,''); return CITY_WX[PARK_CITY[id]||'viera']; }
 function wxMonth(){ const v=($('wxDate')&&$('wxDate').value)||'2026-06-15', m=parseInt(v.split('-')[1],10); return (m>=1&&m<=12?m:6)-1; }
 let CITY_DRAW=null;
@@ -527,7 +528,7 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
   /* humdrop 2026-12-20 DW: 'lets drop the default humidity at each field by 10' (home runs fell ~8% after v680). The table stays the real climate;
      HUM_DROP comes off each field's starting humidity and HUM_FLOOR_DROP off its humidity floor ("Field Weather" tab, cell E2). */
   const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; }
-  if(/^(hou|tor|tok|met)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
+  if(/^(hou|tor|tok|met|pap)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
     t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }
@@ -3887,7 +3888,7 @@ function playBall(){ sprWarm(); PB.ok=true; const el=document.createElement('div
 __every(checkPlayBall,300);
 try{ const tb=$('teamBox'); if(tb){ const st=document.createElement('style'); st.textContent='#teamBox{pointer-events:auto;cursor:pointer}#teamBox:hover caption{color:#6fb4ff}'; document.head.appendChild(st); tb.title='Click for the box score'; tb.addEventListener('click',e=>{ if(e.target.closest('.pname')) return; e.stopPropagation(); showBox(true); }); } }catch(e){}
 setTimeout(()=>{ try{ const pw=$('parkWrap'), ref=$('selVis'), l=document.createElement('label'); if(ref && ref.parentElement){ l.className=ref.parentElement.className; l.style.cssText=ref.parentElement.style.cssText; } l.title='Distance between the bases. Softball fields start at 70 ft, baseball fields at 75 ft (the page reloads; your game resumes)'; l.append('Bases ');
-    const sel=document.createElement('select'); sel.id='selBases'; if(ref){ sel.className=ref.className; sel.style.cssText=ref.style.cssText; } sel.innerHTML=[70,75,80,85,90].map(v=>'<option value="'+v+'">'+v+' ft</option>').join(''); sel.value=String(BASE_FT); l.appendChild(sel);
+    const sel=document.createElement('select'); sel.id='selBases'; if(ref){ sel.className=ref.className; sel.style.cssText=ref.style.cssText; } sel.innerHTML=(PARK_ID==='pap'?[60,70]:[70,75,80,85,90]).map(v=>'<option value="'+v+'">'+v+' ft</option>').join(''); sel.value=String(BASE_FT); l.appendChild(sel);
     sel.onchange=()=>{ try{ saveGame(); }catch(_){} try{ localStorage.setItem(BASE_KEY,sel.value); }catch(_){} location.reload(); }; pw.after(l); }catch(e){} },40);
 /* Menu: Board photo = Wide (16:9 picture fills the board) or Classic (picture panel beside the numbers) */
 try{ window.__vbWide = localStorage.getItem('sbBoardWide')!=='0'; }catch(e){ window.__vbWide=true; }
@@ -5777,7 +5778,7 @@ $('btnSim').onclick=()=>{
 (function(){
   const plate=project(0,0,0.7), mound=project(PITCHER_FEET.X,0,PITCHER_FEET.Z);
   $('scaleInfo').innerHTML =
-    `<div><span>Rubber to plate</span><span>50 ft</span></div>`+
+    `<div><span>Rubber to plate</span><span>${RUBBER_FRONT_Z} ft</span></div>`+
     `<div><span>Camera</span><span>13.8 ft behind the plate, 4.2 ft high</span></div>`+
     `<div><span>Pitcher vs batter on screen</span><span>${(plate.s/mound.s).toFixed(1)}× smaller, as through your lens</span></div>`;
 })();
