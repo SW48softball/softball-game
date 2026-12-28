@@ -6,7 +6,7 @@
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from './fb/firebase-auth.js';
 import { getDatabase, ref, set, update, remove, push, get, onValue, off, onDisconnect, serverTimestamp,
-         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, limitToFirst, orderByKey } from './fb/firebase-database.js?v=2';
+         connectDatabaseEmulator, query, orderByChild, limitToLast, onChildAdded, onChildRemoved, increment, runTransaction, startAt, equalTo, endAt, endBefore, limitToFirst, orderByKey } from './fb/firebase-database.js?v=2';
 import { FIREBASE_CONFIG, SHEET_URL } from './config.js?v=119';
 var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, promoEdit = false;   /* sitestats: siteConfig/stats {hr, done, reg} */
 import * as CP from './compass.js?v=12';
@@ -691,7 +691,7 @@ setInterval(async () => { if (BG || !me || !me.uid) return;
       if (run) { await update(ref(db, 'events/' + eid), { created: serverTimestamp() }); continue; }   /* started early by hand: its age counts from now */
       const here = cur && cur.eid === eid && cur.data;
       if (evNow() < +e.startAt) { if (here && Date.now() - WHEN.full > 60e3 && Object.keys(cur.data.players || {}).length >= maxUsers(cur.data.config || {})) { WHEN.full = Date.now(); await dropGone(); } continue; }   /* full early: players who closed the page give their spot back */
-      if (!here) { if ((playing && !playing.practice) || (cur && cur.ev && cur.ev.status === 'running')) continue;   /* busy in another event: this one starts when he is out of it */
+      if (!here) { if (DC.play /* dcresume: his Daily Challenge shot is on screen */ || (playing && !playing.practice) || (cur && cur.ev && cur.ev.status === 'running')) continue;   /* busy in another event: this one starts when he is out of it */
         if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
       const d = cur.data; if (((d.state || {}).round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) continue;
       if (await dropGone()) continue;
@@ -1842,7 +1842,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
-  LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
+  dcHold(); LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
   LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
   { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!base || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
@@ -2434,7 +2434,7 @@ const tgRes = (p, e) => { if(e.w){ p.wu=Math.max(p.wu|0,(e.wu|0)+1); return p; }
     else { p.tkAll=(p.tkAll|0)+1; if(p.ext){} else if((p.tk|0)>=2) p.sw=(p.sw|0)+1; else p.tk=(p.tk|0)+1; }
     return p; };
 const tgSame = (x, y) => { const a = String(x || '').split('/'), b = String(y || '').split('/'); return x === y || (a.length === b.length && a.length > 3 && a.every((v, i) => i === 3 ? Math.abs((+v || 0) - (+b[3] || 0)) < 15000 : v === b[i])); };
-function tgPrev(key, hitter) { try { const g = JSON.parse(LS('sbTurnG') || 'null'), t = JSON.parse(LS('sbTurnB') || 'null'); if (!g || !t || !g.p || g.k !== t.k || !tgSame(t.k, key) || g.h !== hitter) return null;
+function tgPrev(key, hitter, G, B0) { try { const g = JSON.parse(G || LS('sbTurnG') || 'null'), t = JSON.parse(B0 || LS('sbTurnB') || 'null'); if (!g || !t || !g.p || g.k !== t.k || !tgSame(t.k, key) || g.h !== hitter) return null;
   const p = g.p, e = g.e, n0 = t.n | 0; if (e) { tgRes(p, e); if (t.x && e.hr && (p.sw | 0) >= n0 + (p.ext | 0)) p.ext = (p.ext | 0) + 1; }
   const B = t.b || { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, mb: 0 }, tot = { pts: B.pts + (p.pts | 0), hr: B.hr + (p.hr | 0), sw: B.sw + (p.sw | 0), long: Math.max(B.long, p.long | 0), hd: B.hd + Math.round(p.hd || 0), mb: (B.mb | 0) + (p.mb | 0), ct: (B.ct | 0) + (p.ct | 0), far: Math.max(B.far | 0, p.far | 0) };
   return { p, tot, ft: (e && e.hr && e.ft) | 0, tk: p.tk | 0, wu: tot.sw > 0 ? 2 : p.wu | 0, over: !t.l && (p.sw | 0) >= n0 + (p.ext | 0) }; } catch (e) { return null; } }
@@ -3478,14 +3478,30 @@ async function ratingsOpen() {
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off');
   rateTop('derby'); if (pureOK()) pureTop();
 }
-/* a player's record is 4 KB: the top list is kept for 10 minutes on this device */
-async function topRated(K, N) { const k = 'sbTopR_' + K; let c = null; try { c = JSON.parse(LS(k) || 'null'); } catch (e) { } if (c && c.N >= N && Date.now() - c.at < 600e3) return c.rows.slice(0, N);
-  const s = await get(query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(N))), rows = []; s.forEach(x => { const v = x.val() || {}, e = v.elo && v.elo[K]; if (e && e.r != null && v.name) { const t = (v.timing || {})[K] || {}; rows.push({ u: x.key, n: v.name, r: e.r, e: e.n | 0, t: { O: t.O | 0, e: t.e | 0, l: t.l | 0, E: t.E | 0, L: t.L | 0 } }); } });
-  rows.sort((a, b) => b.r - a.r); try { LS(k, JSON.stringify({ at: Date.now(), N, rows })); } catch (e) { } return rows; }
+/* min10 2026-12-28 (DW: "Make the leaderboards a minimum 10 events to qualify unless its hr distance"): wins, Win %, home runs and rating need 10 events, and so do the
+   two ratings-leader crowns. The longest home run lists are open to everyone; Average distance keeps its 100 home runs. */
+const EV_MIN = 10;
+/* the players with the best rating and 10+ rated events, best first. A player's record is 4 KB, so it never reads further down than it must:
+   Unofficial = from the top down in small steps (nearly everyone up there has 10). Official = few have 10 yet, so only the rating of each player who has (from the Leaders sums)
+   is read, a few bytes each. */
+async function ratedTop(K, N, more = Math.ceil(N * .3) + 4) { const out = []; let cur0 = null, n = N === 1 ? 1 : N + 4;
+  for (let page = 0; page < 8 && out.length < N; page++) { const got = [];
+    const s = await get(cur0 ? query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), endBefore(cur0[0], cur0[1]), limitToLast(n)) : query(ref(db, 'users'), orderByChild('elo/' + K + '/r'), limitToLast(n)));
+    s.forEach(x => { const v = x.val() || {}, e = v.elo && v.elo[K]; got.push([e && e.r != null ? e.r : null, x.key, v.name, e ? e.n | 0 : 0]); });
+    const low = got[0]; for (const [r, u, nm, e] of got.reverse()) if (r != null && nm && e >= EV_MIN) out.push({ u, n: nm, r, e });
+    if (got.length < n || low[0] == null) break; cur0 = low; n = more; }
+  return out.slice(0, N); }
+/* the top list is kept for 10 minutes on this device */
+async function topRated(K, N) { const k = 'sbTop10_' + K; let c = null; try { c = JSON.parse(LS(k) || 'null'); } catch (e) { } if (c && c.N >= N && Date.now() - c.at < 600e3) return c.rows.slice(0, N);
+  let us = null; if (K === 'off') try { const S = await leadState(); us = Object.entries(S.T.off).filter(([, t]) => t[1] >= EV_MIN - 2).map(([i]) => S.U[i]); } catch (e) { }
+  let rows; if (us && us.length <= 400) { const er = await eloRead(us, K); rows = us.filter(u => er[u][1] >= EV_MIN).map(u => ({ u, r: er[u][0], e: er[u][1] })).sort((a, b) => b.r - a.r).slice(0, N);
+    await Promise.all(rows.map(async x => { x.n = (await get(ref(db, 'users/' + x.u + '/name'))).val() || '?'; })); }   /* today's username */
+  else rows = await ratedTop(K, N);
+  try { LS(k, JSON.stringify({ at: Date.now(), N, rows })); } catch (e) { } return rows; }
 async function rateTop(K) {
   try { const rows = await topRated(K, 50);
-    if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">No official derbies played yet. The next one is tonight at 9 PM Eastern.</div>'; return; }
-    $('mRateTop').outerHTML = rows.length ? '<table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th></tr></thead><tbody>' + rows.map((x, i) => { return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">No rated events yet.</div>';
+    if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">Nobody has ' + EV_MIN + ' official events yet. The next one is tonight at 9 PM Eastern.</div>'; return; }
+    $('mRateTop').outerHTML = rows.length ? '<div class="muted" style="font-size:12px;margin-bottom:4px">' + EV_MIN + ' or more events to be on this list.</div><table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th></tr></thead><tbody>' + rows.map((x, i) => { return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n"><b>' + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">Nobody has ' + EV_MIN + ' rated events yet.</div>';
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
     if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
     const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
@@ -3821,8 +3837,8 @@ async function resSave(d, st, cfg, ev) {
 const ET = t => { const s = new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York' }); return new Date(s); };
 function etDayKey(t) { const d = ET(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function etWeekKey(t) { const d = ET(t); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-/* DW 2026-12-21 (DNGRZ's suggestions): 20+ events for Win % and 100+ home runs for Average distance. Official has far fewer events (nobody had 20 yet), so its Win % stays at 5 for now. */
-const WP_MIN = { derby: 20, off: 5 }, WP_NOTE = K => '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, ' + WP_MIN[K] + ' or more events.</div>';
+/* DW 2026-12-21 (DNGRZ's suggestions): 20+ events for Win % and 100+ home runs for Average distance. Official has far fewer events, so its Win % needs 10 (5 until 2026-12-28). */
+const WP_MIN = { derby: 20, off: EV_MIN }, EV_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">' + EV_MIN + ' or more events.</div>', WP_NOTE = K => '<div class="muted" style="font-size:11px;margin-top:3px">Events won out of events played with 4+ players, ' + WP_MIN[K] + ' or more events.</div>';
 const AVG_MIN = 100, AVG_NOTE = '<div class="muted" style="font-size:11px;margin-top:3px">Average home run distance, ' + AVG_MIN + ' or more home runs.</div>';
 /* ---------- badges 2026-12-24 ----------
    DW: "Give everyone that won a 9 PM Official qualifier a badge and when someone hovers over it it says what its for" (golden ticket that says QUALIFIED), and
@@ -3853,7 +3869,7 @@ async function bdgLoad() { if (BG || playing || hrPrac || Date.now() - (bdgLoad.
     const s = await get(query(ref(db, 'results'), orderByChild('official'), startAt(true, c.last ? c.last + '-' : '-'), endAt(true, 'A')));
     s.forEach(x => { const r = x.val() || {}, id = x.key; if (id > c.last && evMade(id) < Date.now() - 36 * 3600e3) c.last = id;   /* a day and a half back, so a long event that finishes late is never missed */ if (r.official && r.champ && r.champ.u && isNightly(id)) c.w[id] = r.champ.u; });
     LS('sbBdgQ', JSON.stringify(c)); BDG.q = {}; Object.keys(c.w).sort().forEach(id => (BDG.q[c.w[id]] = BDG.q[c.w[id]] || []).push(evMade(id))); } catch (e) { console.warn('badges', e && e.message); }
-  for (const k of ['off', 'derby']) try { const s = await get(query(ref(db, 'users'), orderByChild('elo/' + k + '/r'), limitToLast(1))); s.forEach(x => { const v = x.val() || {}; if (v.name && v.elo && v.elo[k] && v.elo[k].r != null) BDG[k] = x.key; }); } catch (e) { }
+  for (const k of ['off', 'derby']) try { const x = (await ratedTop(k, 1, 2))[0]; if (x) BDG[k] = x.u; } catch (e) { }
   if (JSON.stringify(BDG) === was || playing || hrPrac) return;
   try { if (cur) { drawEvent(); drawEvOn(); } else drawLobby(); drawLChat(); } catch (e) { } }
 setInterval(() => { try { if (me && me.name && !document.hidden) bdgLoad(); } catch (e) { } }, 60e3);
@@ -3900,7 +3916,7 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
     return '<h3 class="cond ldT" data-k="lg" title="Click for the top 100" style="margin:14px 0 4px;cursor:pointer">Longest home run overall <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? thin ? lbRows(top, (u, t) => [dn(t.h), ballOf(u, t.lg), t.w, t.pk]) : '<table><thead><tr><th></th><th class="n">Distance</th><th>Player</th><th>Hitter used</th><th>Ball</th><th>Wind</th><th>Field</th></tr></thead><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td class="n"><b>' + t.lg + ' ft</b></td><td><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + bdg(u) + esc(t.n || '?') + '</span></td><td>' + esc(dn(t.h) || '–') + '</td><td>' + esc(ballOf(u, t.lg) || '–') + '</td><td>' + esc(t.w || '–') + '</td><td class="muted" title="' + esc(t.ev) + '">' + esc(t.pk || '–') + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   for (const [, t] of all) t.wp = t.e4 >= WP_MIN[K] ? Math.round(t.w / t.e4 * 1000) / 10 : 0;   /* DW 12-19: win % = wins / events with 4+ players */
   for (const [u, t] of all) { const q = T2[u]; t.ad = q && q.hr >= AVG_MIN ? Math.round(q.hd / q.hr) : 0; t.adn = q ? q.hr : 0; }
-  const table = (rows, key, lab, N = 10) => { const top = rows.filter(([, t]) => t[key] > 0).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, N);
+  const table = (rows, key, lab, N = 10) => { const top = rows.filter(([, t]) => t[key] > 0 && (key === 'ad' || t.ev >= EV_MIN)).sort((a, b) => b[1][key] - a[1][key] || b[1].hr - a[1].hr).slice(0, N);
     return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td style="overflow-wrap:anywhere"><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + bdg(u) + esc(t.n) + '</span></td><td class="n" style="white-space:nowrap"><b>' + t[key] + (key === 'ad' ? ' ft' : key === 'wp' ? '%' : '') + '</b></td><td class="n muted" style="white-space:nowrap">' + (key === 'ad' ? t.adn + ' HR' : key === 'wp' ? t.w + ' of ' + t.e4 : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   const rateHtml = async N => { let rate = '<div class="muted">Nobody yet.</div>';
   try { const rows = await topRated(K, N);
@@ -3912,8 +3928,8 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
   const hookT = () => document.querySelectorAll('#mLead .ldT').forEach(h => h.onclick = async () => { const k = h.dataset.k, box = h.closest('.ldGrid');   /* DW 2026-12-16: click a title for its top 100 */
     const body = k === 'r' ? '<h3 class="cond" style="margin:10px 0 4px">Top rating</h3>' + await rateHtml(100) : k === 'lg' ? lgTable(100) : k.startsWith('lb_') ? lbBig(k.slice(3)) : table(all, k, LAB[k], 100);
     { const j = $('ldJump'); if (j) j.remove(); } document.querySelectorAll('#mLead .ldGrid').forEach(g => { if (g !== box) g.remove(); });
-    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE(K) : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
-  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE(K) + '</div><div>' + table(all, 'hr', 'Most home runs') + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin-top:8px">' + ['nw', ...LB_BALLS.map(x => x[0])].map(lbSmall).join('') + '</div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
+    box.outerHTML = '<div class="ldGrid"><button id="ldBack" style="margin:6px 0">← All leaders</button><div style="max-height:60vh;overflow:auto">' + body.replace(/ <span class="muted"[^<]*top 100 ›<\/span>/, ' (top 100)') + '</div>' + (k === 'ad' ? AVG_NOTE : k === 'wp' ? WP_NOTE(K) : k === 'w' || k === 'hr' || k === 'r' ? EV_NOTE : '') + '</div>'; $('ldBack').onclick = () => leadersOpen(tab); });
+  const grid = '<div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px"><div>' + table(all, 'w', 'Most wins (events with 4+ players)') + EV_NOTE + '</div><div>' + table(all, 'wp', 'Win %') + WP_NOTE(K) + '</div><div>' + table(all, 'hr', 'Most home runs') + EV_NOTE + '</div><div><h3 class="cond ldT" data-k="r" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">Top rating <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + rate + EV_NOTE + '</div><div>' + table(all, 'ad', 'Average distance') + AVG_NOTE + '</div></div><div class="ldGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin-top:8px">' + ['nw', ...LB_BALLS.map(x => x[0])].map(lbSmall).join('') + '</div><div class="ldGrid">' + lgTable(10) + '<div class="muted" style="font-size:11px;margin-top:3px">Each player\'s longest home run, any number of events. Wind is the wind at that home run (events before Dec 17 show the event\'s wind setting).</div></div>';
   const qual = K === 'off' ? await qualHtml(S) : ''; if (gone()) return;
   /* DW 2026-12-26: "At the top of the leaderboards have a button for each leaderboard to jump to" */
   const jump = '<div id="ldJump" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px">' + [['w', 'Most wins'], ['wp', 'Win %'], ['hr', 'Most home runs'], ['r', 'Top rating'], ['ad', 'Average distance'], ['lb_nw', 'Longest, no wind'], ...LB_BALLS.map(([k, n]) => ['lb_' + k, lbPic(k) + esc(n)]), ['lg', 'Longest overall'], ...(qual ? [['q', '🎟 Qualifiers']] : [])].map(([k, n]) => '<button data-j="' + k + '" title="Jump to this leaderboard" style="font-size:13px;padding:5px 9px">' + n + '</button>').join('') + '</div>';
@@ -4021,13 +4037,13 @@ setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
 var phNote = '';   /* var: drawEvent may read it before this line runs */
 const phWhyTxt = w => ({ perm: 'the database would not take your score', auth: 'your phone was not signed in inside the game', notLive: 'the game thought your turn was already over', bounced: 'the game page closed before your turn started', noT: 'the game lost the turn details' })[w] || '';
 function phLoopTrip(k, why, L) { const w = (why && why.why) || '?';
-  phNote = 'Your turn kept going back to the lobby' + (phWhyTxt(w) ? ' (' + phWhyTxt(w) + ')' : '') + '. Tap Try again.';
+  phNote = 'Your turn kept going back to the lobby' + (phWhyTxt(w) ? ' (' + phWhyTxt(w) + ')' : '') + '. Tap Try again.'; if (/^daily\//.test(String(k))) toast('Your Daily Challenge shot kept going back to the lobby. Your pitches are saved: wait 5 minutes, then click Daily Challenge to finish it.');
   try { let ls = 0; for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); ls += kk.length + (localStorage.getItem(kk) || '').length; }
     if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/phLoop'), { k: String(k).slice(0, 200), n: L.n | 0, why: w, gt: String(LS('sbGameType') || ''), ls, ua: String(navigator.userAgent || '').slice(0, 200), at: serverTimestamp() }).catch(() => { }); } catch (e) { }
   setTimeout(() => { try { if (playing && playing.key === k) finishPlay(false); dismissed = k; drawEvent(); } catch (e) { } }, 0); }
 function phoneGo(turn, n, evname) {
   if (turn && turn.key && !turn.hitnow) { let L = null; try { L = JSON.parse(LS('sbPhLoop') || 'null'); } catch (e) { }
-    const sw = turn.base ? turn.base.sw | 0 : 0;
+    const sw = turn.base ? turn.base.sw | 0 : turn.sw0 | 0;
     if (!L || L.k !== turn.key || Date.now() - (+L.at || 0) > 300000 || sw > (L.sw | 0)) L = { k: turn.key, n: 0, sw };
     L.n++; L.at = Date.now(); LS('sbPhLoop', JSON.stringify(L));
     if (L.n >= 3) { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { } return phLoopTrip(turn.key, why, L); }
@@ -4038,7 +4054,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '190';
+const PTV = '191';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4326,7 +4342,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 649, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 650, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5264,11 +5280,11 @@ const DC_AVG_MIN = 3;   /* days played before a player shows in Best average fin
 function dcAvg(P) { return Object.entries(P.t || {}).map(([u, [n, sum, d]]) => ({ u, n, sum, d, avg: sum / d })).sort((a, b) => a.avg - b.avg || b.d - a.d); }   /* best average finishing place, past days only (DW 12-20) */
 function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today\'s Daily Challenge shows here once the hourly derbies are set up.</div>';
   dcWatchMine(); const myRow = DC.mineDay === P.day && dcTook(DC.mine) ? { u: me.uid, n: me.name, ...DC.mine } : null;
-  const rows = Object.entries(DC.day === P.day ? DC.rows || {} : {}).map(([u, r]) => ({ u, ...r })).filter(r => r.n && r.u !== me.uid); if (myRow) rows.push(myRow); const mine = myRow;
+  const rows = Object.entries(DC.day === P.day ? DC.rows || {} : {}).map(([u, r]) => ({ u, ...r })).filter(r => r.n && r.u !== me.uid); if (myRow) rows.push(myRow); const mine = myRow, open = dcOpen(P, mine);
   rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); const rk = mine ? rows.indexOf(mine) + 1 : 0;
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(dn(P.hitter)) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
-    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR)' + (rk <= 10 ? ' · #' + rk : '') + '</div>'
+    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR)' + (rk <= 10 ? ' · #' + rk : '') + '</div>' + (open ? '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Your shot was cut off. Pick it up where you left it.">⚾ Finish your daily shot (' + dcLeft(P, open) + ' left)</button>' : '')
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map((r, i) => '<div class="lr"><i>' + (i + 1) + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
@@ -5303,28 +5319,40 @@ function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), 
   $('dcTopX').onclick = () => show('mDcTop', false); show('mDcTop'); }
 /* DW 2026-12-24: "I don't remember brodie saying I get 2" warm-ups: he now says it before the first one, as in the derbies (clip ph_warmups) */
 const DC_WU = 'You get two warm-up swings before we start pitching.';
+/* dcresume 2026-12-28 (spoono: "Anyone else have problems with the daily challenge backing you out mid derby?"): a shot that was cut off (page closed, phone ran out of memory, Close game)
+   could not be opened again, about 1 in 8 every day. Now the button goes back into it with the pitches that are left. Only on the same device: its own count (sbTurnG, with the pitch that was
+   in the air) must be at least the saved one, so leaving never gives a pitch back. dcHold keeps that count when another turn starts in between. */
+function dcHold() { try { const g = LS('sbTurnG'), b = LS('sbTurnB'); if (g && b && /^daily\//.test(JSON.parse(g).k || '')) LS('sbDcG', JSON.stringify({ g, b })); } catch (e) { } }
+function dcTg(k, h) { const tg = tgPrev(k, h); if (tg) return tg; try { const o = JSON.parse(LS('sbDcG') || 'null'); return o && tgPrev(k, h, o.g, o.b); } catch (e) { return null; } }
+function dcOpen(P, m) { if (!P || !m || m.done || !((m.sw | 0) > 0 || (m.hr | 0) > 0)) return null; const k = 'daily/' + P.day + '/' + me.uid + '/d'; const tg = dcTg(k, P.hitter); return tg && (tg.p.sw | 0) >= (m.sw | 0) && (tg.p.hr | 0) >= (m.hr | 0) ? tg : null; }
+const dcLeft = (P, tg) => Math.max(1, P.pitches - (tg.p.sw | 0));
 async function dcGo() { if (playing || hrPrac || cur) { toast('Finish or leave what you are doing first, then take your Daily Challenge shot.'); return; }
-  const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid; let fresh = false, wuSay = '';
+  const P = dcPlan(); if (!P) return; const path = 'daily/' + P.day + '/' + me.uid; let fresh = false, wuSay = '', sw0 = 0;
   try { const ex = (await get(ref(db, path))).val();   /* DW 12-21: a shot that never got a pitch in (page reloaded while loading) can be started again */
-    if (ex && (ex.done || (ex.sw | 0) > 0 || (ex.hr | 0) > 0)) { toast('You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.'); dcLoad(true); return; }
+    const go = dcOpen(P, ex);
+    if (ex && !go && (ex.done || (ex.sw | 0) > 0 || (ex.hr | 0) > 0)) { toast(ex.done ? 'You already took today\'s Daily Challenge shot. A new one starts at midnight Eastern.' : 'You already started today\'s Daily Challenge shot. It can only be finished on the device you started it on.'); dcLoad(true); return; }
+    if (go && (go.p.sw | 0) >= P.pitches) {   /* the pitch in the air when he left was his last one */
+      await update(ref(db, path), { ...fitRow({ pts: go.p.pts | 0, hr: go.p.hr | 0, sw: go.p.sw | 0, long: go.p.long | 0, hd: Math.round(go.p.hd || 0), ...(go.p.ct ? { ct: go.p.ct | 0 } : {}) }), done: true }); toast('Your last pitch was already thrown, so your Daily Challenge shot is finished: ' + (go.p.pts | 0) + ' points.'); dcLoad(true); return; }
     fresh = !ex; if (!ex) await set(ref(db, path), { n: me.name, h: P.hitter, pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false, at: serverTimestamp() }); }
   catch (e) { toast('Could not start the Daily Challenge' + (/permission/i.test(String(e)) ? ' (the new database rules are not published yet).' : '.')); return; }
-  { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = fresh ? null : tgPrev(k, P.hitter); if (tg) delete tg.p.ord;   /* dcreset 2026-12-23: no record = a new shot (or DW reset it): don't bring back the old shot's pitches from this browser */   /* turnguard: a reload during the first pitch doesn't give it back */
+  { const k = 'daily/' + P.day + '/' + me.uid + '/d', tg = fresh ? null : dcTg(k, P.hitter); if (tg) { delete tg.p.ord; sw0 = tg.p.sw | 0; }   /* dcreset 2026-12-23: no record = a new shot (or DW reset it): don't bring back the old shot's pitches from this browser */   /* turnguard: a reload during the first pitch doesn't give it back */
     if (!tg || !((tg.p.wu | 0) || (tg.p.sw | 0) || (tg.p.tkAll | 0))) wuSay = DC_WU;   /* not when he comes back to a shot whose warm-ups are used */
-    LS('sbTurnG', null); LS('sbTurnC', tg ? JSON.stringify({ k, p: tg.p }) : null); LS('sbTurnB', JSON.stringify({ k, b: null, n: P.pitches })); }
+    LS('sbDcG', null); LS('sbTurnG', tg ? JSON.stringify({ k, h: P.hitter, p: tg.p, e: null }) : null);   /* dcresume: still there if he is cut off again before the next pitch */
+    LS('sbTurnC', tg ? JSON.stringify({ k, p: tg.p }) : null); LS('sbTurnB', JSON.stringify({ k, b: null, n: P.pitches })); }
   if (!LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   applySetup({ ...P.setup, ann: P.setup.ann || 'brodie' }, null, String(P.day) >= '20261224'); LS('sbDbDist', null); LS('sbDbLong', null); LS('sbDbOuts', null); LS('sbDbTimed', null);
   LS('sbGameType', 'derby'); LS('sbDerbyPlayers', JSON.stringify([P.hitter])); LS('sbDerbyCut2', '0'); LS('sbDerbyCutF', '0'); LS('sbDbMac', null); LS('sbDerbyState', null); LS('sbDerbySave1', null); LS('sbDerbyTarget', null);
   /* DW 12-20: Brodie explains the Daily Challenge when you get in it. PCs: said while the game loads (it never holds the first pitch).
      Phones leave this page for the game, so the line is said first (at most 11 s), then the game opens. */
-  if (window.__lbMob) { try { toast('📅 Daily Challenge: loading your shot…'); await Promise.race([brPlay('lg_daily'), new Promise(r => setTimeout(r, 11000))]); } catch (e) { } }
+  if (sw0) toast('📅 Daily Challenge: back to your shot, ' + (P.pitches - sw0) + ' pitch' + (P.pitches - sw0 === 1 ? '' : 'es') + ' left.');   /* dcresume: no welcome line twice */
+  else if (window.__lbMob) { try { toast('📅 Daily Challenge: loading your shot…'); await Promise.race([brPlay('lg_daily'), new Promise(r => setTimeout(r, 11000))]); } catch (e) { } }
   else { BRL.q = BRL.q.filter(k => k !== 'lg_daily'); BRL.q.unshift('lg_daily'); brPump(); }
-  if (window.__lbMob) return phoneGo({ key: 'daily/' + P.day, daily: P.day, round: 'daily', slot: me.uid, hitter: P.hitter, left: P.pitches, pitches: P.pitches, name: me.name, intro: wuSay }, P.pitches, 'Daily Challenge');
+  if (window.__lbMob) return phoneGo({ key: 'daily/' + P.day, daily: P.day, round: 'daily', slot: me.uid, hitter: P.hitter, left: P.pitches, pitches: P.pitches, name: me.name, intro: wuSay, sw0 }, P.pitches, 'Daily Challenge');
   DC.play = { path, N: P.pitches, last: '', maxSw: 0, best: null, done: false };
   hrPrac = true; $('play').classList.add('hrprac'); show('play');
   $('game').src = '../index.html?home=0&mp=1&dbn=' + P.pitches + '&evname=' + encodeURIComponent('Daily Challenge') + (wuSay ? '&intro=' + encodeURIComponent(wuSay) : '') + '&v=' + Date.now().toString(36);
   setTimeout(() => { try { focusGame(); } catch (e) { } }, 1500); }
-setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) { update(ref(db, D.path), { ...D.best, done: true }).catch(() => { }); dcSwSave(D.path.split('/')[1], ''); } lbLdK = 'daily'; dcLoad(true); return; }
+setInterval(() => { const D = DC.play; if (!D) return; if (!hrPrac) { DC.play = null; if (D.best && !D.done && (D.best.sw | 0) > 0) { /* dcresume: Close game leaves the shot open, he can finish it later today */ dcSwSave(D.path.split('/')[1], ''); } lbLdK = 'daily'; dcLoad(true); return; }
   let s = null; try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; const Db = w && w.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { } if (!s) return;
   const p = s.list[0]; let row = fitRow({ pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), ph: phOf($('game').contentWindow), ...(p.ct ? { ct: p.ct | 0 } : {}) }); row.done = (!!s.over || row.sw >= D.N) && row.sw > 0;   /* batload 2026-12-23 (Debo'sChickenShack): backing out before the first pitch used to close the day's shot for good */
   if (row.sw < D.maxSw) return; D.maxSw = row.sw; D.best = row; const j = JSON.stringify(row); if (j === D.last || D.done) return; D.last = j;
@@ -5359,10 +5387,10 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   DC.wOff = onValue(ref(db, 'daily/' + day + '/' + me.uid), s => { DC.mine = s.val() || null; DC.mineDay = day; DC.mineOk = true; try { if (lbLdK === 'daily') lbLdDraw(); } catch (e) { } try { window.__dcSync && window.__dcSync(); } catch (e) { } }, () => { }); } catch (e) { } }
 (function () { const b = $('dcBtn'); if (!b) return;
   b.onclick = () => { const P = dcPlan(), mine = P && DC.mineDay === P.day && dcTook(DC.mine) && DC.mine;
-    if (mine) { try { lbLdK = 'daily'; lbLdDraw(); const c = $('lbLdC'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } toast('You already took today\'s shot: ' + (mine.pts | 0) + ' points. A new Daily Challenge starts at midnight Eastern.'); return; }
+    if (mine && !dcOpen(P, mine)) { try { lbLdK = 'daily'; lbLdDraw(); const c = $('lbLdC'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } toast((mine.done ? 'You already took today\'s shot: ' : 'Today\'s shot was started on another device: ') + (mine.pts | 0) + ' points. A new Daily Challenge starts at midnight Eastern.'); return; }
     dcGo(); };
-  const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; dcWatchMine(); const loaded = DC.mineOk && DC.mineDay === P.day, took = !!(loaded && dcTook(DC.mine));
-    b.classList.toggle('dcPulse', !!loaded && !took); b.classList.toggle('dcDone', took); b.textContent = took ? '📅 DAILY CHALLENGE ✓' : '📅 DAILY CHALLENGE'; };
+  const sync = () => { const P = dcPlan(); b.style.display = P ? '' : 'none'; if (!P) return; dcWatchMine(); const loaded = DC.mineOk && DC.mineDay === P.day, open = loaded && dcOpen(P, DC.mine), took = !!(loaded && !open && dcTook(DC.mine));
+    b.classList.toggle('dcPulse', !!loaded && !took); b.classList.toggle('dcDone', took); b.textContent = took ? '📅 DAILY CHALLENGE ✓' : open ? '📅 FINISH DAILY CHALLENGE' : '📅 DAILY CHALLENGE'; };
   window.__dcSync = sync; __lbEvery(sync, 2000); setTimeout(sync, 1500); })();
 
 /* DW 12-21: "Can you make so just i (DW) can hover over a player username and see his full name and email?"

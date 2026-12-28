@@ -12,7 +12,7 @@ def g(p, q=''): return json.load(urllib.request.urlopen(DB + '/' + p + '.json?au
 try:
     st, pub = g('siteConfig/stats') or {}, g('siteConfig/pub') or {}
     res = g('results', '&orderBy="at"&limitToLast=150') or {}
-    rate = {k: g('users', '&orderBy="elo/%s/r"&limitToLast=12' % k) or {} for k in ('off', 'derby')}
+    rate = {k: g('users', '&orderBy="elo/%s/r"&limitToLast=60' % k) or {} for k in ('off', 'derby')}
     night = {k: v for k, v in (g('results', '&orderBy="official"&equalTo=true&limitToFirst=60') or {}).items() if not k.startswith('H')}
     running = sum(1 for v in (g('events', '&orderBy="created"&limitToLast=300') or {}).values() if isinstance(v, dict) and v.get('status') in ('running', 'open'))
     import datetime, zoneinfo
@@ -31,6 +31,6 @@ def slim(eid, r):
 out = {'saved': max(st.get('at', 0), pub.get('at', 0)), 'stats': st, 'pub': pub, 'people': people, 'running': running, 'daily': daily,
        'results': sorted((slim(k, v) for k, v in res.items() if isinstance(v, dict)), key=lambda r: r['at'] or 0),
        'nightly': [slim(k, v) for k, v in night.items() if isinstance(v, dict)],
-       'rate': {k: sorted(([v.get('name'), round(v['elo'][k]['r']), v['elo'][k].get('n', 0)] for v in d.values() if v.get('name') and v.get('elo', {}).get(k, {}).get('r') is not None), key=lambda t: -t[1])[:10] for k, d in rate.items()}}
+       'rate': {k: sorted(([v.get('name'), round(v['elo'][k]['r']), v['elo'][k].get('n', 0)] for v in d.values() if v.get('name') and v.get('elo', {}).get(k, {}).get('r') is not None and v['elo'][k].get('n', 0) >= 10), key=lambda t: -t[1])[:10] for k, d in rate.items()}}
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 print('saved', OUT, os.path.getsize(OUT), 'bytes,', len(out['results']), 'results')
