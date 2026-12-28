@@ -3626,9 +3626,8 @@ document.querySelectorAll('#lbLdTabs button').forEach(b => b.onclick = () => { l
 function drawSite() { lbLdDraw(); let b = $('siteStats'); if (!b) { b = document.createElement('div'); b.id = 'siteStats'; const sc = $('lbStatC'); if (sc) sc.appendChild(b); else { const pr = $('playRow'); if (!pr) return; (($('newHint') || pr)).before(b); } }
   const f = n => Number(n || 0).toLocaleString('en-US');
   b.style.display = SITE ? '' : 'none'; if (!SITE) return;
-  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span>' + (PR.n == null ? '' : '<span title="People in the lobby (counted every 10 minutes)">👥 In the lobby now <b>' + f(PR.n) + '</b></span>') + (SITE.reg ? '<span class="ptReg" title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
-  if (b.innerHTML !== h) b.innerHTML = h;
-  if (SITE.reg >= 10000) document.querySelectorAll('.ptN').forEach(e => { e.textContent = f(SITE.reg); }); }   /* DW 12-27: the live count on the ballpark scoreboard (lobby/party) */
+  const h = $('lbStatC') ? '<span title="Home runs hit in every finished event">⚾ Home runs hit <b>' + f(SITE.hr) + '</b></span><span title="Events finished with 2 or more players">🏆 Tournaments played <b>' + f(SITE.done) + '</b></span>' + (PR.n == null ? '' : '<span title="People in the lobby (counted every 10 minutes)">👥 In the lobby now <b>' + f(PR.n) + '</b></span>') + (SITE.reg ? '<span title="Everyone who has made an account">📝 Registered <b>' + f(SITE.reg) + '</b></span>' : '') : '<span title="Home runs hit in every finished event">⚾ <b>' + f(SITE.hr) + '</b> home runs</span><span title="Events finished with 2 or more players">🏆 <b>' + f(SITE.done) + '</b> tournaments completed</span>';
+  if (b.innerHTML !== h) b.innerHTML = h; }
 /* leadlight 2026-12-26 (DW: "don't ever load all 4500 events for anyone ever"): everything up to the last daily run comes added up from leaders-past.json on our own
    server; only events finished since then are read, and this browser keeps the sum, so it never reads the same event twice. NEVER read all of results/ again. */
 let LDS = null, ldBusy = null, ldAt = 0;
@@ -4342,7 +4341,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 655, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 656, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4376,7 +4375,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Brodie:</b> he tells you what kind of bracket you are in before it starts, and if you lose but still have games left, he tells you that too. A gold box on the event page says the same. He says a hitter\'s name only the first time you meet a player, and saves "crushed" for homers over 410 feet.</li>' +
     '<li><b>New swings:</b> Demario "Mac Rio" Boyd, Patrick Center, Sage Delaunay, Joe Dowlen and Buddy Wolf.</li>' +
     '<li><b>New looks:</b> Travis Clark has his neon green Victus Beacon, Cody Herring and Jake Inness wear the real Worshams jersey, Richard Rollice has his own hair and beard, and Jerry Williams pitches with a gold Crown logo on his glove. Marcus Celestine, Chase Churchill and 26 of the newest hitters are sharper.</li>' +
-    '<li><b>10,000 registered players!</b> The lobby is blue and purple to celebrate. Thank you for playing and sharing the game.</li>' +
+    '<li><b>10,000 registered players!</b> Thank you for playing and sharing the game.</li>' +
     '<li><b>Simpler lobby:</b> finished events are off the list (click a player\'s name to see past results), chat keeps the last 50 messages, and you see who is online when you click for it.</li>' +
     '<li><b>One hitter per player:</b> every event now gives each player 1 hitter.</li>' +
     '<li><b>Update messages</b> show only in the lobby now, never while you are hitting.</li>' +
