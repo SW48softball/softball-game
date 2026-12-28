@@ -99,7 +99,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
       gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return true; }
     catch(err){ console.warn('edgeClean',err); edgeClean.off=true; return false; }
     finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.useProgram(prog); gl.viewport(0,0,W,H); gl.enable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,e.tex); } }
-  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; CL=null; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; CL=null; CHK=null; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
   cv.addEventListener('webglcontextrestored',()=>{ try{ init(); lost=false; }catch(e){ console.warn('gpudraw restore',e); } });
 
   /* ---------- state ---------- */
@@ -129,7 +129,24 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
     for(const e of L){ if(bytes<=BUDGET*0.85) break; drop(e); } }
   function drop(e){ if(e.tex) gl.deleteTexture(e.tex); e.tex=null; bytes-=e.bytes; e.bytes=0; reg.delete(e); if(e.map) e.map.delete(e.key); }
   function freeAll(){ for(const e of [...reg]) drop(e); try{ rcTrim(true); }catch(e){} }
-  function region(im, x, y, w, h, dyn, iw, ih){   /* a texture holding (x,y,w,h) of the picture */
+  /* novanish 2026-12-28 (Zurrk: the batter "would disappear every other second"): when the graphics card is short of memory a hitter picture can arrive empty, with no error, and
+     it was kept that way, so he was gone each time his bat wiggle came round to it. Each hitter picture is now looked at once, right after it is sent (in its tiny mipmap,
+     about 8 to 15 dots wide). An empty one is sent again after making room; until it works the last good picture is drawn, and if it keeps failing the whole sheet is loaded again. */
+  let CHK=null; const chkPx=new Uint8Array(16*16*4);
+  function isEmpty(e,w,h){ const l=Math.max(0,Math.floor(Math.log2(Math.max(w,h)))-3), mw=Math.max(1,w>>l), mh=Math.max(1,h>>l); try{ if(!CHK) CHK=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,CHK); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,l);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) return false; chkPx.fill(255); gl.readPixels(0,0,mw,mh,gl.RGBA,gl.UNSIGNED_BYTE,chkPx); for(let i=3;i<mw*mh*4;i+=4) if(chkPx[i]>12) return false; return true; }
+    catch(err){ return false; } finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); } }
+  function region(im, x, y, w, h, dyn, iw, ih){
+    const hit=!dyn && typeof im.src==='string' && im.src.startsWith('rw:') && w*h>2000; if(!hit) return region0(im,x,y,w,h,dyn,iw,ih);
+    const key=x+','+y+','+w+','+h, B=im.__bad||(im.__bad=new Map()), was=B.get(key), good=()=>{ const o=im.__good; if(!o || !o.tex) return null; o.used=frameId; return o; };
+    if(was && frameId<was.next) return good();
+    const old=maps.get(im), had=old&&old.get(key), ups=had?had.ups:0; let e=region0(im,x,y,w,h,dyn,iw,ih); if(!e) return good();
+    if(e.ups===ups && had===e){ im.__good=e; return e; }   /* already on the card */
+    if(!e.mip || !isEmpty(e,w,h)){ B.delete(key); im.__good=e; return e; }
+    drop(e); for(const o of [...reg].filter(o=>o.used<frameId-60)) drop(o);
+    e=region0(im,x,y,w,h,dyn,iw,ih); if(e && e.mip && !isEmpty(e,w,h)){ B.delete(key); im.__good=e; return e; }
+    if(e) drop(e); const n=(was?was.n:0)+1; B.set(key,{n, next:frameId+30}); stats.empty=(stats.empty|0)+1; if(n>=3 && window.__rwRedo) setTimeout(()=>window.__rwRedo(im),0); return good(); }
+  function region0(im, x, y, w, h, dyn, iw, ih){   /* a texture holding (x,y,w,h) of the picture */
     let M=maps.get(im); if(!M){ M=new Map(); maps.set(im,M); }
     const key=x+','+y+','+w+','+h; let e=M.get(key);
     const ver=dyn?(im.__fv!=null?'g'+im.__fv+':'+iw+'x'+ih:'f'+frameId):(im.__v|0)+':'+iw+'x'+ih;   /* smooth 2026-12-20: the 3D fielders layer bumps __fv when it is redrawn (every 2nd frame), so it is not re-sent on the frames in between */
