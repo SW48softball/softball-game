@@ -5450,15 +5450,16 @@ function metGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
    navy from center to right, like his picture) with banners between the concrete fins and a ring of lights on the rim. The big scoreboard stands in the gap in
    right center (OUR video board). Past the rim: the Mission Valley hills and a spiral ramp (the towers in his picture are downtown, which the real park never saw).
    Our own signs only. The decks and the board sit closer than the real ones so softball home runs reach them (like Toronto). Uses the Toronto (tor3) branches. */
-const JACK={ aE:47, eyA:6.5, eyD:12.4, eyH:36, wallD:13, wallH:17.5, plD0:13.6, plD1:46, lgD0:38, lgH0:43, lgD1:58, suH:8, upD0:58.6, upD1:112, rimD:113,
+const JACK={ aE:47, eyA:6.5, eyD:12.4, eyH:36, wallD:13, wallH:17.5, plD0:13.6, plD1:66, lgD0:58, lgH0:43, lgD1:90, suH:8, upD0:90.6, upD1:166, rimD:167,   /* DW 2026-12-27: "go back in a little more like not so straight up": deeper, flatter decks (were 32, 20 and 53 ft deep at 20, 24 and 29 degrees; now 52, 32 and 75 ft at 13, 16 and 18) */
+ 
   gap:[22.6,38], brd:[25,35.6], brdD:33, brdH:[29,80], org:-9, signs:[], wallAds:[] };
 JACK.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
-JACK.plH=d=>17.8+0.36*(d-13.6);
-JACK.lgH=d=>43.6+0.45*(d-38);
-JACK.lgT=JACK.lgH(58);                                   // top of the loge deck = foot of the suites
+JACK.plH=d=>17.8+0.23*(d-13.6);
+JACK.lgH=d=>43.6+0.28*(d-JACK.lgD0);
+JACK.lgT=JACK.lgH(JACK.lgD1);                                   // top of the loge deck = foot of the suites
 JACK.suT=JACK.lgT+JACK.suH;
-JACK.upH=d=>JACK.suT+0.6+0.55*(d-58.6);
-JACK.upT=JACK.upH(112);
+JACK.upH=d=>JACK.suT+0.6+0.33*(d-JACK.upD0);
+JACK.upT=JACK.upH(JACK.upD1);
 JACK.inGap=a=>a>JACK.gap[0]&&a<JACK.gap[1];
 function jackFr(a){ const V=[[-45,327],[-24,370],[0,405],[24,370],[45,330]], q=Math.max(-45,Math.min(45,a));
   for(let i=1;i<V.length;i++) if(q<=V[i][0]){ const f=(q-V[i-1][0])/(V[i][0]-V[i-1][0]), s=f*f*(3-2*f)*0.35+f*0.65; return V[i-1][1]+(V[i][1]-V[i-1][1])*s; } return 330; }
@@ -5529,15 +5530,15 @@ function jackSteps(sit,N,n,F,U,o){ o=o||{}; const S={p:[],u:[],c:[],i:[]}, C={p:
   const add=(B,lo,hi,vA,vB,cA,cB)=>{ const b=B.p.length/3; for(let i=0;i<=N;i++){ B.p.push(...W(...lo[i]).toArray(),...W(...hi[i]).toArray()); const u=B===C?us[i]/2:us[i]; B.u.push(u,vA,u,vB); B.c.push(cA,cA,cA,cB,cB,cB); if(i<N){ const k=b+i*2; B.i.push(k,k+2,k+1,k+1,k+2,k+3); } } };
   const at=k=>{ const q=[]; for(let i=0;i<=N;i++) q.push(F(i/N,k)); return q; }, H=(q,m,dh)=>q.map((v,i)=>[v[0],v[1],m[i][2]+(dh||0)]); let prev=at(-0.5/n);
   for(let j=0;j<n;j++){ const A=at(j/n), M=at((j+0.5)/n), B=at((j+1)/n), T=at((j+0.6)/n), f=k0+(k1-k0)*j/Math.max(1,n-1), v=(j*5+(o.seed||0))%8/8;
-    add(S,H(A,prev,j?0:-0.4),H(A,M),0,0.375,f*0.45,f*0.62); add(S,H(A,M),H(B,M),0.44,1,f,f*0.6); add(C,H(T,M),H(T,M,4.1),v+0.002,v+0.123,f*0.5,f*1.08); prev=M; }
+    add(S,H(A,prev,j?0:-0.4),H(A,M),0,0.375,f*0.45,f*0.62); add(S,H(A,M),H(B,M),0.44,1,f,f*0.6); add(C,H(T,M),H(T,M,4.1*(1.12-0.34*j/Math.max(1,n-1))),v+0.002,v+0.123,f*0.5,f*1.08); prev=M; }
   for(const [B,m] of [[S,jackStepM()],[C,sit]]){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3)); g.setIndex(B.i); g.computeBoundingSphere(); scene.add(new THREE.Mesh(g,m)); } }
 /* an outfield deck, a0..a1 degrees, d0..d1 feet behind the fence, floor height hf(d) */
-function jackRows(a0,a1,d0,d1,hf,sit,o){ o=o||{}; const L=ctArc(a0,a1,(d0+d1)/2); jackSteps(sit,Math.max(4,Math.round((a1-a0)/1.5)),Math.round((d1-d0)/(o.rd||3.6)),(f,k)=>{ const a=a0+(a1-a0)*f, d=d0+(d1-d0)*k, P=f65P(a,JACK.R(a)+d); return [P[0],P[1],hf(d)]; },f=>f*Math.max(1,Math.round(L/JACK_BAY))*JACK_BAY,o); }
+function jackRows(a0,a1,d0,d1,hf,sit,o){ o=o||{}; const L=ctArc(a0,a1,(d0+d1)/2); jackSteps(sit,Math.max(4,Math.round((a1-a0)/1.5)),Math.round((d1-d0)/(o.rd||5)),(f,k)=>{ const a=a0+(a1-a0)*f, d=d0+(d1-d0)*k, P=f65P(a,JACK.R(a)+d); return [P[0],P[1],hf(d)]; },f=>f*Math.max(1,Math.round(L/JACK_BAY))*JACK_BAY,o); }
 /* the loge and the upper deck carried on down each foul line, above the foul stand */
-const JACK_FD={d0:52,h0:46,d1:126,k:0.5,s0:-46};
+const JACK_FD={d0:60,h0:46,d1:166,k:0.33,s0:-46};
 function jackFoulDeck(fs,crowd,conc,shade,k0){ const D=JACK_FD, flip=fs.n[0]>0, pt=(q,d,h)=>W(fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,h), L=fs.L-60, hT=D.h0+D.k*(D.d1-D.d0);
   const band=(dA,hA,dB,hB,m,us,vs)=>{ const g=new THREE.BufferGeometry().setFromPoints([pt(D.s0,dA,hA),pt(L,dA,hA),pt(L,dB,hB),pt(D.s0,dB,hB)]); g.setIndex([0,1,2,0,2,3]); const u=(L-D.s0)/(us||64), v=vs||1; g.setAttribute('uv',new THREE.Float32BufferAttribute(flip?[u,0,0,0,0,v,u,v]:[0,0,u,0,u,v,0,v],2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,m)); };
-  jackSteps(crowd,12,18,(f,k)=>{ const q=D.s0+(L-D.s0)*f, d=D.d0+(D.d1-D.d0)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,D.h0+D.k*(d-D.d0)]; },f=>(L-D.s0)*f,{k0:1.04,k1:0.94,seed:k0}); band(D.d0,D.h0-6,D.d1,D.h0-6,shade); band(D.d1+0.5,0,D.d1+0.5,hT+3,conc,16); 
+  jackSteps(crowd,12,21,(f,k)=>{ const q=D.s0+(L-D.s0)*f, d=D.d0+(D.d1-D.d0)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,D.h0+D.k*(d-D.d0)]; },f=>(L-D.s0)*f,{k0:1.1,k1:0.76,seed:k0}); band(D.d0,D.h0-6,D.d1,D.h0-6,shade); band(D.d1+0.5,0,D.d1+0.5,hT+3,conc,16); 
   const c=rCanvas(2048,96), g=c.getContext('2d'); g.fillStyle='#1c2f52'; g.fillRect(0,0,2048,96); g.fillStyle='#d2cabc'; g.fillRect(0,0,2048,10); g.fillRect(0,88,2048,8);
   for(let i=0;i<8;i++){ const [t,bg,fg]=TOR_ADS[(i+k0)%TOR_ADS.length]; houBox(g,i*256+34,18,188,62,bg,'#ffffff',3); ctFit(g,t,i*256+128,50,168,34,'bold',fg); }
   const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); band(D.d0-0.2,D.h0-6.2,D.d0-0.2,D.h0+1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),170,1);
@@ -5553,9 +5554,9 @@ function jackCorner(fs,low,up,conc){ const sd=fs.n[0]>0?1:-1, a=sd*JACK.aE, E0=f
   const steps=(p0,p1,q0,q1,m,n,o)=>{ const P=(f,k)=>{ const t=t0+(t1-t0)*f, L=(x,y)=>x+(y-x)*f, d=L(p0[0]+(p1[0]-p0[0])*k,q0[0]+(q1[0]-q0[0])*k), h=L(p0[1]+(p1[1]-p0[1])*k,q0[1]+(q1[1]-q0[1])*k); return [E0[0]+(E1[0]-E0[0])*f+Math.sin(t)*sd*d,E0[1]+(E1[1]-E0[1])*f+Math.cos(t)*d,h]; };
     const A=P(0,0.5), B=P(0.5,0.5), C=P(1,0.5), len=Math.hypot(B[0]-A[0],B[1]-A[1])+Math.hypot(C[0]-B[0],C[1]-B[1]); jackSteps(m,N,n,P,f=>f*Math.max(1,Math.round(len/JACK_BAY))*JACK_BAY,o); };
   const D=JACK_FD, F=CT.foul, hT=D.h0+D.k*(D.d1-D.d0), navy=new THREE.MeshLambertMaterial({color:0x1c2f52,side:THREE.DoubleSide,emissive:0x080d18});
-  steps([0.5,8.5],[JACK.plD1,JACK.plH(JACK.plD1)],[0.6,4],[F.dep,4+F.slope*F.dep],low,12,{k0:1.04,k1:0.6}); band([0.5,0],[0.5,8.5],[0.6,0],[0.6,4],navy,1);
-  band([JACK.lgD0,36.4],[JACK.lgD0,JACK.lgH0],[D.d0,D.h0-6],[D.d0,D.h0+1],navy,1); steps([JACK.lgD0,JACK.lgH0],[JACK.upD0,JACK.upH(JACK.upD0)],[D.d0,D.h0],[D.d0+4,D.h0+2],low,5,{k0:1.02,k1:0.7});
-  steps([JACK.upD0,JACK.upH(JACK.upD0)],[JACK.upD1,JACK.upT],[D.d0+4,D.h0+2],[D.d1,hT],up,15,{k0:1.04,k1:0.94}); band([JACK.rimD,0],[JACK.rimD,JACK.upT+3.4],[D.d1+0.5,0],[D.d1+0.5,hT+3],conc,6); }
+  steps([0.5,8.5],[JACK.plD1,JACK.plH(JACK.plD1)],[0.6,4],[F.dep,4+F.slope*F.dep],low,13,{k0:1.1,k1:0.36}); band([0.5,0],[0.5,8.5],[0.6,0],[0.6,4],navy,1);
+  band([JACK.lgD0,36.4],[JACK.lgD0,JACK.lgH0],[D.d0,D.h0-6],[D.d0,D.h0+1],navy,1); steps([JACK.lgD0,JACK.lgH0],[JACK.upD0,JACK.upH(JACK.upD0)],[D.d0,D.h0],[D.d0+4,D.h0+2],low,6,{k0:1.1,k1:0.5});
+  steps([JACK.upD0,JACK.upH(JACK.upD0)],[JACK.upD1,JACK.upT],[D.d0+4,D.h0+2],[D.d1,hT],up,15,{k0:1.1,k1:0.76}); band([JACK.rimD,0],[JACK.rimD,JACK.upT+3.4],[D.d1+0.5,0],[D.d1+0.5,hT+3],conc,6); }
 /* the scoreboard in the right center gap: our video board between two concrete towers, our name on top */
 function jackBoard(conc,dark){ const [a0,a1]=JACK.brd, [h0,h1]=JACK.brdH, off=JACK.brdD, L=ctArc(a0,a1,off), p=Math.min(20,4096/L), c=rCanvas(Math.round(L*p),Math.round((h1-h0)*p)), g=c.getContext('2d'), t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   ctCurved(a0,a1,off,h0,h1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}),16); TOR.board={c,g,t,p}; TOR.side=null; TOR.city='SAN DIEGO';
@@ -5568,7 +5569,7 @@ function jackBoard(conc,dark){ const [a0,a1]=JACK.brd, [h0,h1]=JACK.brdH, off=JA
   try{ const hTop=c.height*(1-0.12-0.2)-p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('jack card',e); }
   torBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) torBoardDraw(); }catch(e){} },500); }
 /* the lower stand down each foul line, in rows too (ctFoulStand still makes its back wall and gives the line) */
-function jackFoulLow(s,sit,conc){ const hid=new THREE.MeshBasicMaterial({visible:false}); CT.aisleM=hid; const fs=ctFoulStand(s,hid,conc), F=CT.foul, n=Math.max(4,Math.round(F.dep/3.8)); CT.aisleM=conc;
+function jackFoulLow(s,sit,conc){ const hid=new THREE.MeshBasicMaterial({visible:false}); CT.aisleM=hid; const fs=ctFoulStand(s,hid,conc), F=CT.foul, n=Math.max(4,Math.round(F.dep/4.8)); CT.aisleM=conc;
   jackSteps(sit,14,n,(f,k)=>{ const q=fs.L*f, d=0.6+(F.dep-0.6)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,4+F.slope*d]; },f=>fs.L*f,{k0:1.04,k1:0.6,seed:s+1}); return fs; }
 async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(1984), E=JACK.aE, [g0,g1]=JACK.gap, ey=JACK.eyA;
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x6f7170); }catch(e){}
@@ -5586,7 +5587,7 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
      houFace(a0,a1,JACK.wallD,0,JACK.wallH,(g,Wc,Hc,p,sOf)=>{ jackPad(g,Wc,Hc,p,'#0c0d0f'); g.save(); g.translate(0,p*0.4); jackRow('old',a0,a1,9.4,n,0,{clear:true,pad:0.4,gap:0.1,ads})(g,Wc,p*8.1,p,sOf); g.restore(); },{px:20,emi:0.32,N:50});
   ctStrip(-E,E,()=>JACK.wallD,()=>JACK.wallH,()=>JACK.wallH+0.7,conc,80);
   /* plaza seats all the way round (they run under the scoreboard too) */
-  const pl=(a,d)=>JACK.plH(d); for(const [q0,q1,dd,sd] of [[-E,-ey-1.5,JACK.plD1,0],[ey+1.5,g0,JACK.plD1,1],[g0,g1,JACK.brdD+2,2],[g1,E,JACK.plD1,3]]) jackRows(q0,q1,JACK.plD0,dd,JACK.plH,crowd,{k0:1.06,k1:0.5,seed:sd});
+  const pl=(a,d)=>JACK.plH(d); for(const [q0,q1,dd,sd] of [[-E,-ey-1.5,JACK.plD1,0],[ey+1.5,g0,JACK.plD1,1],[g0,g1,JACK.brdD+2,2],[g1,E,JACK.plD1,3]]) jackRows(q0,q1,JACK.plD0,dd,JACK.plH,crowd,{k0:1.12,k1:0.34,seed:sd});
   /* the batter's eye */
   ctCurved(-ey,ey,JACK.eyD,0,JACK.eyH,eyeM,14); houBank(-ey,ey,JACK.eyD,JACK.eyD+1.4,()=>JACK.eyH,eyeM,14); for(const s of [-1,1]) houSide(s*ey,JACK.eyD,JACK.plD1,()=>0,()=>JACK.eyH,eyeM);
   houBank(-ey-1.5,ey+1.5,JACK.plD0,JACK.plD1,pl,empty,16);
@@ -5596,16 +5597,16 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
     houFace(A0,A1,JACK.lgD0,36.4,JACK.lgH0,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#1c2f52'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#d2cabc'; g.fillRect(0,0,Wc,p*0.8); g.fillRect(0,Hc-p*0.6,Wc,p*0.6); jackRow('fas',A0,A1,36.4,n,sd,{clear:true,pad:1.3,skip:(q0,q1)=>q1>-ey-1.5&&q0<ey+1.5})(g,Wc,Hc,p,sOf); },{px:16,emi:0.36,N});
     houBank(A0,A1,JACK.lgD0,JACK.lgD1,flat(36.4),shade,N); ctStrip(A0,A1,()=>JACK.plD1,flat(JACK.plH(JACK.plD1)),flat(36.4),shade,N);
     const lg=(a,d)=>JACK.lgH(d); const cut=(f)=>{ if(A0<0){ f(A0,-ey-1.5,0); f(-ey-1.5,ey+1.5,1); f(ey+1.5,A1,0); } else f(A0,A1,0); };
-    cut((q0,q1,eye)=>eye?houBank(q0,q1,JACK.lgD0,JACK.lgD1,lg,empty,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.lgD0,JACK.lgD1,JACK.lgH,crowd2,{k0:1.04,k1:0.62,seed:sd}));
+    cut((q0,q1,eye)=>eye?houBank(q0,q1,JACK.lgD0,JACK.lgD1,lg,empty,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.lgD0,JACK.lgD1,JACK.lgH,crowd2,{k0:1.1,k1:0.5,seed:sd}));
     houFace(A0,A1,JACK.lgD1,JACK.lgT,JACK.suT,(g,Wc,Hc,p,sOf)=>{ g.fillStyle='#3a3d40'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#c9c1b3'; g.fillRect(0,0,Wc,p*1.7); const q=mulberry(611+sd);
         for(let x=0;x<Wc;x+=p*12){ const gr=g.createLinearGradient(0,p*2,0,Hc-p*2.4); gr.addColorStop(0,'#26323f'); gr.addColorStop(1,'#6f8294'); g.fillStyle=gr; g.fillRect(x+p*0.5,p*2,p*11,Hc-p*4.4); g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(x+p*0.5,p*2,p*11,p*1.1);
           for(let k=0;k<7;k++){ g.fillStyle='#d8a82c'; g.fillRect(x+p*(0.7+k*1.55),Hc-p*2.2,p*1.25,p*1.9); if(q()<0.55){ g.fillStyle=['#f0f0ee','#1d2d5c','#c8302e','#8aa6c8'][Math.floor(q()*4)]; g.fillRect(x+p*(0.75+k*1.55),Hc-p*2.5,p*1.1,p*1.6); g.fillStyle='#c99a78'; g.beginPath(); g.arc(x+p*(1.3+k*1.55),Hc-p*2.9,p*0.42,0,Math.PI*2); g.fill(); } }
           g.fillStyle='#a69f92'; g.fillRect(x-p*0.4,p*1.7,p*0.9,Hc); }
         if(A0<0){ const x0=sOf(-ey-1.5), x1=sOf(ey+1.5); g.fillStyle='#141e30'; g.fillRect(x0,0,x1-x0,Hc); } },{px:12,emi:0.36,N}); jackSign('su',A0,A1,0,99,'the suites','glass');
-    const uh=(a,d)=>JACK.upH(d), up=(q0,q1,m)=>m===empty?houBank(q0,q1,JACK.upD0,JACK.upD1,uh,m,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.upD0,JACK.upD1,JACK.upH,m,{k0:1.05,k1:0.92,seed:2});
+    const uh=(a,d)=>JACK.upH(d), up=(q0,q1,m)=>m===empty?houBank(q0,q1,JACK.upD0,JACK.upD1,uh,m,Math.max(8,Math.round(q1-q0))):jackRows(q0,q1,JACK.upD0,JACK.upD1,JACK.upH,m,{k0:1.1,k1:0.76,seed:2});
     ctStrip(A0,A1,()=>JACK.lgD1+0.3,flat(JACK.suT),flat(JACK.upH(JACK.upD0)+2.4),conc,N);                // the rail in front of the upper deck
     if(A0<0){ up(A0,JACK.org,upO); up(JACK.org,-ey-1.5<JACK.org?JACK.org+0.01:-ey-1.5,upN); up(-ey-1.5,ey+1.5,empty); up(ey+1.5,A1,upN); } else up(A0,A1,upR);
-    ctStrip(A0,A1,()=>JACK.rimD,()=>0,flat(JACK.upT+3.4),conc,N); houSide(A0,0,JACK.rimD,(a,d)=>d<JACK.wallD?0:0,(a,d)=>d<JACK.wallD?0:d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(58.6,d))+0.5,conc); houSide(A1,JACK.wallD,JACK.rimD,()=>0,(a,d)=>d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(58.6,d))+0.5,conc);
+    ctStrip(A0,A1,()=>JACK.rimD,()=>0,flat(JACK.upT+3.4),conc,N); houSide(A0,0,JACK.rimD,(a,d)=>d<JACK.wallD?0:0,(a,d)=>d<JACK.wallD?0:d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(JACK.upD0,d))+0.5,conc); houSide(A1,JACK.wallD,JACK.rimD,()=>0,(a,d)=>d<JACK.lgD0?JACK.plH(d):d<JACK.lgD1?JACK.lgH(d)+0.5:JACK.upH(Math.max(JACK.upD0,d))+0.5,conc);
     /* the rim: concrete fins with our banners between them and the ring of lights on top (left side and the right corner) */
     const F0=A0, F1=A0<0?JACK.org-1.5:A1, h0=JACK.upT+1.5, h1=h0+15, m=Math.max(2,Math.round((F1-F0)/4.4)), fin=new THREE.MeshLambertMaterial({color:0xcfc7b9,emissive:0x23211e});
     houFace(F0,F1,JACK.rimD+0.6,h0+2.2,h1-2,jackRow('rim',F0,F1,h0+2.2,m,sd+1,{clear:true,pad:0.2,gap:0.12}),{px:14,emi:0.36,N,alpha:true});
@@ -5615,7 +5616,7 @@ async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; const r=mulberry(198
   /* the ad board on the upper deck rim in right center */
   { const a0=13.4, a1=19.6, h0=JACK.upT+7, h1=h0+15; houFace(a0,a1,JACK.rimD-1,h0,h1,(g,Wc,Hc,p)=>{ houBox(g,0,0,Wc,Hc,'#121418','#5a5f66',p*0.35); ctFit(g,'SOFTBALL CENTER',Wc/2,Hc*0.4,Wc*0.88,Hc*0.36,'bold','#ffd23f'); ctFit(g,'DWSlowpitch.com',Wc/2,Hc*0.74,Wc*0.7,Hc*0.2,'bold','#ffffff'); },{px:24,emi:0.4}); jackSign('rim',a0,a1,h0,h1,'the Softball Center sign');
     for(const a of [a0+1,a1-1]){ const [x,y]=f65P(a,JACK.R(a)+JACK.rimD+0.5), m=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,h0-JACK.upT+2,8),dark); m.position.copy(W(x,y,(h0+JACK.upT-2)/2+1)); scene.add(m); } }
-  jackBoard(conc,dark); jackHills(); jackRamp(23.2,190,30,92); jackRamp(38.4,185,30,92);
+  jackBoard(conc,dark); jackHills(); jackRamp(23.2,240,30,88); jackRamp(38.4,235,30,88);
   CT.aisleM=conc; TOR.fs=[jackFoulLow(-1,crowd2,conc), jackFoulLow(1,crowd,conc)]; jackFoulDeck(TOR.fs[0],upO,conc,shade,3); jackFoulDeck(TOR.fs[1],upR,conc,shade,6); jackCorner(TOR.fs[0],crowd2,upO,conc); jackCorner(TOR.fs[1],crowd,upR,conc);
   window.__chCleared=()=>null; }
 function jackFlagO(){ const a=21.4, [x,y]=f65P(a,JACK.R(a)+JACK.wallD+2), b=JACK.plH(15); f65Ob(x,y,b,72,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:72, k:1.0}; }
@@ -5632,7 +5633,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
       if(dB>=JACK.plD0-0.6 && dB<=(gap?JACK.brdD+2:JACK.plD1) && B.h<=JACK.plH(dB)) return lerp(1,'the seats');
       if(!gap){ q=face(JACK.lgD0,36.4,JACK.lgH0+0.6,'fas','the ribbon board','concrete'); if(q) return q;
         if(dB>JACK.lgD0-1 && dB<=JACK.lgD1 && B.h<36.4 && dA<=JACK.plD1 && dB>JACK.plD1) return lerp(1,'the seats');
-        if(dB>=JACK.lgD0 && dB<=JACK.lgD1 && B.h>30 && B.h<=JACK.lgH(dB)) return lerp(1,'the second deck');
+        if(dB>=JACK.lgD0 && dB<=JACK.lgD1 && B.h>36 && B.h<=JACK.lgH(dB)) return lerp(1,'the second deck');
         q=face(JACK.lgD1,JACK.lgT-1,JACK.suT+2.4,'none','the suites','glass'); if(q) return q;
         if(dB>=JACK.upD0 && dB<=JACK.upD1 && B.h<=JACK.upH(dB)) return lerp(1,'the upper deck');
         q=face(JACK.rimD-4,0,200,'lamp',null)||face(JACK.rimD-1,0,JACK.upT+3.4,'rim','the upper deck')||face(JACK.rimD-0.5,0,200,'rim',null); if(q) return q; }
