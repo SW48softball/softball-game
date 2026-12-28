@@ -527,7 +527,7 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
     cleveland:[61,70,46,67], detroit:[61,69,46,65], boston:[61,67,46,63]};
   /* humdrop 2026-12-20 DW: 'lets drop the default humidity at each field by 10' (home runs fell ~8% after v680). The table stays the real climate;
      HUM_DROP comes off each field's starting humidity and HUM_FLOOR_DROP off its humidity floor ("Field Weather" tab, cell E2). */
-  const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; }
+  const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; WXC[k][0]=Math.max(60,WXC[k][0]); WXC[k][2]=Math.max(60,WXC[k][2]); }   /* temp60 2026-12-27 DW: never under 60 F at any field */
   if(/^(hou|tor|tok|met|pap)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
