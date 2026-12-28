@@ -12,7 +12,7 @@ var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, pro
 import * as CP from './compass.js?v=13';
 import * as FL from './flow.js?v=1';   /* flow 2026-12-28 (DW): in a bracket every game starts as soon as both its hitters are ready. How it works: the top of flow.js */
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=1';
-import { OPTS } from './options.js?v=644';
+import { OPTS } from './options.js?v=663';
 import { addResult, boxes } from './leaders.js?v=2';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
@@ -2411,7 +2411,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -2423,7 +2423,7 @@ const WXC = { columbus: [63, 67, 48, 60], lasvegas: [81, 27, 66, 20], sherbrooke
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
 const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HUM_DROP; WXC[k][3] -= HUM_FLOOR_DROP; WXC[k][0] = Math.max(60, WXC[k][0]); WXC[k][2] = Math.max(60, WXC[k][2]); }   /* temp60 2026-12-27 DW: never under 60 F at any field */   /* DW 12-20: every field's default humidity 10 lower (same as game v708) */
-const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
+const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', cleReal: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor|tok|met|pap)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
 const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
@@ -3696,7 +3696,9 @@ function modWatch() { if (modOn) return; modOn = true;   /* onValue, not watch()
   watch(ref(db, 'siteConfig/pub'), s => { SITEP = s.val() || null; sitePick(); });   /* DW 12-20: leaders keep updating with no moderator on */
   watch(ref(db, 'noCreate'), s => { NOCREATE = s.val() || {}; try { $('newEv').style.display = NOCREATE[me.uid] ? 'none' : ''; } catch (e) { } });
   watch(ref(db, 'siteConfig/promo'), s => { PROMO = s.val() || null; promoDraw(); });
-  watch(query(ref(db, 'bcast'), limitToLast(2)), bcSnap);   /* DW talks to everyone */
+  /* bcnew 2026-12-28 (DW: cut the database downloads): this asked for the last two of DW's voice clips, however old: about 240 KB on every lobby load, for clips from Dec 18. Now only
+     clips from the last few minutes are asked for. The 5 s wait lets the server's clock arrive first; the 10-minute steps let everybody ask for the same thing. */
+  setTimeout(() => watch(query(ref(db, 'bcast'), orderByKey(), startAt(keyAt(Math.floor((evNow() - 60e3) / 600e3) * 600e3)), limitToLast(2)), bcSnap), 5000);   /* DW talks to everyone */
   setTimeout(statsRefresh, 20e3); setInterval(statsRefresh, 600e3); }
 /* sitestats 2026-12-18 (DW): "at the top of lobby have a home run counter [and] a tournaments completed counter. Where it says how many people are in the
    lobby put / then how many are registered." An owner's or moderator's lobby adds them up every 10 minutes (results = finished events with 2+ players,
@@ -4140,7 +4142,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = '../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36);
 }
-const PTV = '192';
+const PTV = '193';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4307,7 +4309,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['ber', 'ber2', 'cin', 'cin2', 'tgtk', 'lv', 'lv2', 'fod', 'jack', 'mai', 'met', 'ana', 'arl', 'aubReal', 'cle', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'pap', 'pif', 'pif2', 'polo', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
+const FIELD_PICS = new Set(['ber', 'ber2', 'cin', 'cin2', 'tgtk', 'lv', 'lv2', 'fod', 'jack', 'mai', 'met', 'ana', 'arl', 'aubReal', 'cle', 'cleReal', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'pap', 'pif', 'pif2', 'polo', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal']);
 const FPV = { jack: 3, ana: 2, arl: 2, cle: 2, wvc: 2, hou: 2, houReal: 2, tgtk: 2, lv2: 2, cin: 2, cin2: 2, deaReal: 2, dea2Real: 2, ssp: 2, sspReal: 2, ssp2Real: 2, wvcReal: 2 };   /* fieldpics 2026-12-18: re-shot pictures get a new number */
 const fPic = v => 'fields/' + v + '.webp?v=' + (FPV[v] || 1);
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
@@ -4428,7 +4430,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 661, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 664, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4848,6 +4850,8 @@ setInterval(() => { try {
    plays for everyone in the lobby or on an event page. Someone hitting an event turn hears it when the turn ends (kept 3 min). Brodie waits while DW talks. */
 const BC = { rec: null, t0: 0, timer: null, seen: {}, q: [], first: true, busy: false, sending: false, cur: null, cancel: false };
 const BC_MAX = 30;
+/* the first key Firebase could give something saved at this moment (its keys start with the time) */
+function keyAt(t) { const C = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'; let k = ''; for (let i = 0; i < 8; i++) { k = C[t % 64] + k; t = Math.floor(t / 64); } return k; }
 function bcDraw() { document.querySelectorAll('.bcCtl').forEach(w => { const b = w.querySelector('.bcGo'), x = w.querySelector('.bcX');
     if (BC.rec) { const t = Math.floor((Date.now() - BC.t0) / 1000); b.textContent = '■ Send to everyone (' + t + ' / ' + BC_MAX + ' s)'; b.className = 'bcGo red'; x.style.display = ''; }
     else { b.textContent = BC.sending ? 'Sending…' : '📣 Talk to everyone'; b.className = 'bcGo'; x.style.display = 'none'; } }); }
@@ -4871,6 +4875,7 @@ async function bcSend(b) { if (!b || b.size < 600) return; BC.sending = true; bc
     const e = bcEid(); if (!e) throw new Error('not official');
     await set(ref(db, 'bcast/' + k), { a: d, u: me.uid, by: me.name, e, at: serverTimestamp() });
     let ks = []; try { ks = JSON.parse(LS('sbBcKeys') || '[]'); } catch (e) { } ks.push(k); while (ks.length > 3) remove(ref(db, 'bcast/' + ks.shift())).catch(() => { }); LS('sbBcKeys', JSON.stringify(ks));
+    setTimeout(() => { remove(ref(db, 'bcast/' + k)).catch(() => { }); }, 120e3);   /* bcnew: everyone here has it by now; a player who is hitting keeps his own copy until his turn ends */
     bcToast('📣 Sent. Everyone in this event hears it now.');
   } catch (e) { bcToast(String(e && e.message).includes('not official') ? 'Only works inside your Official event.' : String(e && e.message).includes('too long') ? 'Too long to send. Keep it under 30 seconds.' : 'Could not send (the new Firebase rules are not published yet).'); }
   BC.sending = false; bcDraw(); }
@@ -5604,4 +5609,4 @@ function chatTyping() { const a = document.activeElement; return !!a && (a.id ==
       if (!on) { if (w.dataset.ns) { w.disabled = false; delete w.dataset.ns; } continue; } if (w.value !== v) { w.value = v; if (w.onchange) w.onchange(); if (w.oninput) w.oninput(); } if (!w.disabled) { w.disabled = true; w.dataset.ns = '1'; w.title = 'No wind for now, while we see how the new swing plays.'; } } }, 400);
 })();
 /* liverelay 2026-12-28: DW sees which way the live data comes, next to the lobby number */
-setInterval(() => { try { const L = window.__LR, v = $('lbVer'); if (!L || !L.on || !v) return; const t = L.last === 'server' ? ' · your server' : L.last ? ' · Firebase' : ''; if (v.dataset.lr !== t) { v.dataset.lr = t; v.textContent = v.textContent.replace(/ · (your server|Firebase)$/, '') + t; } } catch (e) { } }, 3000);
+setInterval(() => { try { const L = window.__LR, v = $('lbVer'); if (!L || !L.on || !v || !amOwner) return; const t = L.last === 'server' ? ' · your server' : L.last ? ' · Firebase' : ''; if (v.dataset.lr !== t) { v.dataset.lr = t; v.textContent = v.textContent.replace(/ · (your server|Firebase)$/, '') + t; } } catch (e) { } }, 3000);

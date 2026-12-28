@@ -1481,11 +1481,27 @@ setTimeout(function(){ try{ const OC=window.OfflineAudioContext||window.webkitOf
   dec(BIGCRACK_SRC,b=>{ if(!__bigBuf) __bigBuf=b; });
   dec(C450_SRC,b=>{ if(!__c450Buf) __c450Buf=b; });
 }catch(e){} },0);   /* after the whole script has run (__audioCtx is declared further down) */
+/* ball16hits 2026-12-28 (DW): the 16 inch ball has its own real bat sounds (balls/b16-hits.js, cut from his 16 inch video). Three groups by what the ball does:
+   long = carries 225+ ft (the dome's fence is 250), bad = mishit, grounder, popup or short, good = the rest. A random one each time, never the same one twice in a row.
+   Decoded when the page loads, like the other cracks, so the first swing has its sound. Leading silence is cut because some browsers keep the mp3's start padding. */
+const __b16={buf:{bad:[],good:[],long:[]},last:{}}; let __b16Asked=false;
+function loadB16(){ if(__b16Asked||!window.__B16HITS) return; __b16Asked=true;
+  try{ const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext, oc=new OC(1,1,(__audioCtx&&__audioCtx.sampleRate)||44100);
+    const trim=b=>{ const x=b.getChannelData(0); let pk=0; for(let i=0;i<x.length;i++) pk=Math.max(pk,Math.abs(x[i])); let i=0; while(i<x.length&&Math.abs(x[i])<pk*0.2) i++; i=Math.max(0,i-Math.round(b.sampleRate*0.003));
+      const o=oc.createBuffer(1,Math.max(1,x.length-i),b.sampleRate), y=o.getChannelData(0), fi=Math.round(b.sampleRate*0.002); for(let j=0;j<y.length;j++) y[j]=x[i+j]*(j<fi?j/fi:1); return o; };
+    Object.keys(__b16.buf).forEach(k=>(__B16HITS[k]||[]).forEach((m,n)=>{ try{ const bin=Uint8Array.from(atob(m),c=>c.charCodeAt(0)).buffer; const pr=oc.decodeAudioData(bin,b=>{ if(b) __b16.buf[k].push({n:n,b:trim(b)}); },()=>{}); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }));
+  }catch(e){ __b16Asked=false; } }
+function b16Kind(bb,carry){ if(carry>=225) return 'long'; return (bb.mishit||bb.la<6||bb.la>48||carry<110)?'bad':'good'; }
+function playB16(bb,carry){ loadB16(); try{ const g=FIELD3D.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,{spin:bb.spin||0,cut:bb.cut||0,noRoof:true}); if(g&&g.landed) carry=g.landed.dist; }catch(e){}   /* a ball off the dome's roof still sounds as hard as it was hit */ const k=b16Kind(bb,carry), L=__b16.buf[k]; if(!L.length) return false;
+  try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const P=L.length>1?L.filter(o=>o.n!==__b16.last[k]):L, o=P[Math.floor(Math.random()*P.length)]; __b16.last[k]=o.n;
+    const src=a.createBufferSource(), g=a.createGain(); src.buffer=o.b; g.gain.value={bad:0.5,good:0.75,long:0.95}[k]; src.connect(g).connect(crackOut(a)); src.start(); window.__b16Played=k+o.n; return true; }catch(e){ return false; } }
+setTimeout(function(){ try{ if(window.__B16HITS){ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)(); loadB16(); } }catch(e){} },0);
 function playCrackHit(bb){ let carry=0;
   try{ const F=window.FIELD3D; if(F && F.simulate){ const o={spin:bb.spin||0,cut:bb.cut||0}, gc=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,o), c=gc&&gc.landed?gc.landed.dist:0;
       if(c>=450){ const gh=F.simulate(bb.ev,bb.la,bb.spray,false,undefined,undefined,o); if(gh && gh.hr && !gh.foul){ window.__lastCarry=c; loadC450(); if(__c450Buf){ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__c450Buf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); window.__c450Played=(window.__c450Played|0)+1; return; } } } } }catch(e){}   /* crack450 2026-12-13 */
   try{ const F=window.FIELD3D; if(F && F.simulate){ const g=F.simulate(bb.ev,bb.la,bb.spray,true,undefined,undefined,{spin:bb.spin||0,cut:bb.cut||0}); carry=g&&g.landed?g.landed.dist:0; } }catch(e){}   /* bigcrack 2026-12-20 (DW2 "the cool crack never happened"): 420+ is measured like the distance the game shows, WITH the hitter's backspin; the no-spin carry almost never reached 420, so the big crack and big cheer had stopped playing */
   window.__lastCarry=carry;
+  if(window.ballKind&&ballKind()==='b16'&&playB16(bb,carry)) return;   /* ball16hits */
   if(carry>=420){ if(window.__bigClip) window.__bigRec=true; loadBigCrack(); if(__bigBuf){ try{ const a=__audioCtx; if(a.state==='suspended') a.resume(); const src=a.createBufferSource(); src.buffer=__bigBuf; const g=a.createGain(); g.gain.value=1.0; src.connect(g).connect(crackOut(a)); src.start(); return; }catch(e){} } }
   playCrack(bb.q); }
 /* iphonecrack 2026-12-21 (Zurrk/DW: "weird sound on contact" on iPhone, the 420+/450+ cracks were fine): those big cracks play at normal speed; the normal crack was sped up/slowed down with playbackRate, which Safari on iPhone resamples badly. On touch devices the pitch change is now done here in plain JS (smooth interpolation, cached per speed) and the clip plays at normal speed, so it sounds like it does on a computer. */
@@ -5719,7 +5735,7 @@ function lbCompose(im,Q,V){ if(!im || !Q || !window.__lbData) return null;
 let __lbLast=''; __every(()=>{ try{ if(typeof F3D==='undefined' || !F3D.ready || typeof S==='undefined') return;
   const tot=(i,k)=>TEAMS[i].lineup.reduce((a,p)=>a+((S.box[p.name]||{})[k]|0),0), b=curBatter(), L=line(b.conf||{});
   const d={ls:boardLS(), hits:[tot(0,'H'),tot(1,'H')], err:[tot(0,'E'),tot(1,'E')], b:S.balls|0, s:S.strikes|0, o:Math.min(3,S.outs|0), mph:window.__lastEv||'', avg:(L.AVG&&L.AVG!=='—')?L.AVG:'', ab:(S.order%LINEUP.length)+1, dby:window.__dbBoard?window.__dbBoard():null};
-  if(PARK_ID==='tor'||PARK_ID==='tok'||PARK_ID==='met'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
+  if(PARK_ID==='tor'||PARK_ID==='tok'||PARK_ID==='met'||PARK_ID==='cleReal'){ try{ const bi=S.half?1:0, up=(()=>{ try{ return curBatter().name; }catch(e){ return ''; } })(); d.box=TEAMS.slice(0,2).map((t,i)=>({name:t.name, rows:(t.lineup||[]).map(p=>{ const x=S.box[p.name]||{}, ab=(x.AB|0)||Math.max(0,(x.PA|0)-(x.BB|0)); return [p.name, ab, x.R|0, x.H|0, x.HR|0, x.RBI|0, i===bi&&p.name===up]; })})); }catch(e){} }   /* tor3 2026-12-20 (DW): the Toronto side boards show the visitors' box score (left) and the home box score (right) */
   const j=JSON.stringify(d)+'|'+(window.__LBcardN|0); if(j===__lbLast) return; __lbLast=j; window.__lbData=d; F3D.call('setLiveBoard', d);
   /* boardovl 2026-12-14: no full-size re-bake here any more (lbOverlay draws the board each frame) */
   }catch(e){} }, 400);
