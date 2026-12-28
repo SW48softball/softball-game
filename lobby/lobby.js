@@ -1777,6 +1777,15 @@ let upLob = null, upLobN = 0, upLobAt = 0;
 const MYIN = {};
 async function myIn(eid, e) { const x = MYIN[eid]; if (x && (x.v || x.st === 'done' || (e.status !== 'done' && Date.now() - x.at < 60e3))) return x.v;
   let v; try { v = !!(await get(ref(db, 'eventData/' + eid + '/players/' + me.uid))).val(); } catch (er) { return false; } MYIN[eid] = { v, at: Date.now(), st: e.status }; return v; }
+/* upother 2026-12-28 (DW, trying a derby on his computer and phone: "It said 'you are up to bat' even though I was hitting"): the lobby left open in another tab or on another
+   device only knew that his turn wasn't finished, not that he was batting it somewhere else. Every turn writes each pitch to rp/<event>/<slot>, so a page that didn't start the turn
+   looks there first: a pitch in the last 45 s, or a turn opened in the last 75 s (the start box waits up to a minute), means he is hitting. The page he left the turn from still calls him at once. */
+const upMine = (k, set) => { try { if (set) sessionStorage.setItem('sbTurnTab', k); else return (sessionStorage.getItem('sbTurnTab') || '').startsWith(k); } catch (e) { return false; } };
+async function upElsewhere(eid, st, slots) { if (upMine(eid + '/' + skOf(st) + '/')) return false;
+  if (evNow() - (+st.t || 0) < 12e3) return true;   /* the round just started: his other page may still be opening the game */
+  for (const u of slots) { const r = (await get(query(ref(db, RPK(eid, u)), orderByKey(), limitToLast(2)))).val() || {};
+    if (Object.entries(r).some(([k, v]) => v && String(v.k || '').startsWith(eid + '/' + skOf(st) + '/') && evNow() - (+v.at || 0) < (k === '~on' ? 75e3 : 45e3))) return true; }
+  return false; }
 async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || !me.uid || cur || playing || hrPrac || window.__phOn) { upLobShow(null); return; }
   const runs = Object.entries(lobbyEvents || {}).filter(([, e]) => e && e.status === 'running').slice(-40); let hit = null;
   for (const [eid, e] of runs) { if (!(await myIn(eid, e))) continue; const x = MYIN[eid], g = k => get(ref(db, 'eventData/' + eid + '/state/' + k)).then(s => s.val());
@@ -1784,6 +1793,7 @@ async function upLobbyCheck() { try { if ((SIM && !Q.get('swfftest')) || !me || 
     const st = (await get(ref(db, 'eventData/' + eid + '/state'))).val() || {}; if (st.status !== 'hitting' || st.mac) continue;
     const asg = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}, sc = (await get(ref(db, 'eventData/' + eid + '/scores/' + skOf(st)))).val() || {};
     const mine = Object.keys(asg).filter(k => own(k) === me.uid && (st.alive || []).includes(k) && !(sc[k] || {}).done && !gfIs(st, k));
+    if (mine.length && await upElsewhere(eid, st, mine)) continue;
     if (mine.length) { hit = { eid, name: e.name || 'your event', k: eid + '/' + skOf(st) + '/' + (st.t || '') }; swffNote(hit.k, mine.reduce((a, k) => a + ((sc[k] || {}).sw | 0), 0)); break; } else if (x) { x.free = tk; x.freeAt = Date.now(); } }
   upLobShow(hit); } catch (e) { } }
 function upLobShow(hit) { let bar = $('upCallBar');
@@ -1841,6 +1851,7 @@ function startPlay(key, hitter, pitches, round, slot) {
     return T.o ? { outs: Math.max(1, T.o - (base ? Math.max(0, (base.sw | 0) - (base.hr | 0)) : 0)) } : { timed: Math.max(5, base && base.tl != null ? base.tl : T.t) }; })();
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
+  if (!isMac) upMine(key, 1);
   playing = { key, round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
   dcHold(); LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
   LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
@@ -4341,7 +4352,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 659, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 660, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
