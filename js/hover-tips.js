@@ -8,7 +8,7 @@
 (function(){
   if(window.__hoverTips || !window.matchMedia || !matchMedia('(any-hover:hover) and (any-pointer:fine)').matches) return;
   const T=window.__hoverTips={wait:1000}, R=document.documentElement, $id=i=>document.getElementById(i);
-  const lefty=()=>{ try{ return HAND()>0; }catch(e){ return false; } }, derby=()=>!!window.__derbyOn, newSw=()=>!!(window.__NSW&&window.__NSW.on);
+  const lefty=()=>{ try{ return HAND()>0; }catch(e){ return false; } }, derby=()=>!!window.__derbyOn, newSw=()=>!!((window.__NSW||window.__NSWG||{}).on);
 
   /* ---- swing and pitch buttons */
   const timing=()=>window.__PURE?' The right swing within '+(window.__PURE.WIN||39)+' ms is always a home run.':newSw()?' Within 5 ms on the right pitch is a perfect swing.':'';
