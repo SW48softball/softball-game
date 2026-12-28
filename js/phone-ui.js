@@ -5,6 +5,15 @@
    - DW 2026-12-14: one set of swing buttons only (the SWING keypad on the left); the old right-hand touch pad
      (Pull pwr/Power/Gap/Pull/Cut/Hole/Keep/SWING, Buttons on/off, its menu and Pitch buttons) is hidden in the derby. A Pause button sits in the top right. ==== */
 (function(){ try{ if(typeof PHONE_LITE==='undefined' || !PHONE_LITE) return; var R=document.documentElement; R.classList.add('phoneUI');
+  /* spotkeep 2026-12-28 (DW, iPhone: "after I move things around the screen it doesn't save where i move them to", "when I change it to vertical on phone all the buttons are off the
+     screen down below it"). Two causes. 1. On an iPhone innerWidth and innerHeight shrink while two fingers zoom the page, so a spot saved while zoomed was a share of the wrong size:
+     back at full size the buttons sat far below the picture. The game now always gets the full, unzoomed size. 2. Tall and sideways shared one spot, so moving a box one way moved it
+     the other way too. __spotK gives each way its own name (tall = _t); computers don't have it and keep the plain name. */
+  (function(){ try{ var g=function(p){ var d=Object.getOwnPropertyDescriptor(window,p); return d&&d.get&&d.configurable?function(){ return d.get.call(window); }:null; }, w=g('innerWidth'), h=g('innerHeight'); if(!w||!h) return;
+    var full=function(){ return R.clientWidth||0; }, zoomed=function(a,W){ return a>0&&W>0&&a<W*0.97; };
+    Object.defineProperty(window,'innerWidth',{configurable:true,enumerable:true,get:function(){ var a=w(), W=full(); return zoomed(a,W)?W:a; },set:function(v){ Object.defineProperty(window,'innerWidth',{configurable:true,enumerable:true,writable:true,value:v}); }});
+    Object.defineProperty(window,'innerHeight',{configurable:true,enumerable:true,get:function(){ var a=w(), W=full(); return zoomed(a,W)?Math.round(h()*W/a):h(); },set:function(v){ Object.defineProperty(window,'innerHeight',{configurable:true,enumerable:true,writable:true,value:v}); }}); }catch(e){} })();
+  window.__spotK=function(k){ return innerHeight>innerWidth?k+'_t':k; };
   var st=document.createElement('style'); st.id='phoneUiCss';
   st.textContent='html.phoneUI #annVolTop, html.phoneUI #liteTop{display:none!important}'
    +'html.phoneUI.derbyOn #derbyHud{display:none!important}'
@@ -73,12 +82,12 @@
       e.preventDefault(); e.stopPropagation(); fsBt=null; }catch(x){} },true);
   /* phonefix2 2026-12-15 (DW: boxes MUST stay draggable on phones, else they're in the way): dragging stays on.
      After a drag, a turn of the phone or the address bar coming and going, any box that ends up partly off the screen is pulled back inside it. */
-  var KEEP=['keyOv','pauseBanner','derbyHud','bpHud','ctBox','wuTag','phHud'];
+  var KEEP=['keyOv','pauseBanner','derbyHud','bpHud','ctBox','wuTag'];
   function keepIn(){ try{ var W=innerWidth, H=innerHeight; for(var i=0;i<KEEP.length;i++){ var el=document.getElementById(KEEP[i]); if(!el||el.style.display==='none'||!el.style.left) continue;
         var r=el.getBoundingClientRect(); if(!r.width) continue; var dx=0, dy=0;
         if(r.width<=W){ if(r.left<0) dx=-r.left; else if(r.right>W) dx=W-r.right; } if(r.height<=H){ if(r.top<0) dy=-r.top; else if(r.bottom>H) dy=H-r.bottom; }
         if(dx||dy){ var cs=getComputedStyle(el); el.style.left=((parseFloat(cs.left)||0)+dx)+'px'; el.style.top=((parseFloat(cs.top)||0)+dy)+'px'; } } }catch(e){} }
-  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem('sbXY_wuTag')) return; if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
+  function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem(__spotK('sbXY_wuTag'))) return; if(!w||!k||w.style.display==='none'||k.style.display==='none') return;
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width) return;
       /* wuclear 2026-12-27 (DW, iPhone): 7, 8 and 9 are loose buttons now, so the pad itself has no size: the warm-up sign sat on top of the 7. It goes above that button, or under it */
       if(k.classList.contains('kFree')){ var L=[].filter.call(k.querySelectorAll('button'),function(x){ return x.offsetWidth>0; }).map(function(x){ return x.getBoundingClientRect(); }), on=function(d){ return L.filter(function(r){ return a.left<r.right+2&&a.right>r.left-2&&a.top+d<r.bottom+4&&a.bottom+d>r.top-4; }); }, c=on(0);
@@ -98,6 +107,13 @@
       n.style.cssText='margin-top:6px;padding:8px 14px;border:1px solid rgba(255,214,0,.6);border-radius:10px;background:rgba(255,214,0,.1);color:#ffd600;font:700 16px/1.35 system-ui,sans-serif;text-align:center;max-width:92vw';
       n.textContent='NEW: move your 7, 8 and 9 buttons! Tap "Move 7 8 9" at the top of the screen'; ld.appendChild(n); } }catch(e){}
   var hud=null, last='';
+  /* spotkeep: the saved spot, checked again and again: pulled inside the screen and just below the Menu / Close game buttons if it would sit under them; no spot for this way of holding = its normal place */
+  function hudHold(){ try{ if(!hud||hud.__dr||!hud.offsetWidth) return; var s=hud.style, v=null; try{ v=JSON.parse(localStorage.getItem(__spotK('sbXY_phHud'))||'null'); }catch(e){}
+      var ok=v&&v.length===2&&typeof v[0]==='number'&&typeof v[1]==='number'&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(!ok){ hud.classList.remove('mvd'); if(s.left||s.top){ s.left=s.top=s.right=s.bottom=s.width=''; } return; }
+      hud.classList.add('mvd');   /* a class: the browser writes the four sides as one "inset", so looking for "left" in the style missed it and tall kept the Points box in its own place */
+      s.width='max-content'; s.right='auto'; s.bottom='auto'; var w=hud.offsetWidth, h=hud.offsetHeight, x=Math.round(Math.max(0,Math.min(innerWidth-w,v[0]*innerWidth))), y=Math.round(Math.max(0,Math.min(innerHeight-h,v[1]*innerHeight)));
+      var tb=document.querySelector('header .titlebox'), T=tb&&tb.getBoundingClientRect(); if(T&&T.width&&x<T.right&&x+w>T.left&&y<T.bottom&&y+h>T.top) y=Math.round(T.bottom+4);
+      if(s.left!==x+'px') s.left=x+'px'; if(s.top!==y+'px') s.top=y+'px'; }catch(e){} }
   function build(){ hud=document.createElement('div'); hud.id='phHud';
     hud.innerHTML='<div class="phRow"><div class="b" id="phPts">PTS<i>0</i></div><div class="b" id="phLeft">LEFT<i>-</i></div><button id="phPause" type="button" title="Pause or resume the game" aria-label="Pause">&#10074;&#10074;</button></div>';
     document.body.appendChild(hud);
@@ -105,12 +121,11 @@
     /* phonefix2: the Points / pitches-left box drags too (not by its Pause button); spot saved in sbXY_phHud */
     /* hudspot 2026-12-20 (TacticalChicken0 on iPhone: Points/pitches hidden top left behind Menu/Close game): a TAP on the box (no drag) saved
        [null,null], which reopened it at 0,0 under the buttons. Only a real drag saves now, and a saved spot must be two numbers 0..1. */
-    try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'), okv=v&&v.length===2&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null&&v[0]>=0&&v[0]<=1&&v[1]>=0&&v[1]<=1; if(v&&!okv){ localStorage.removeItem('sbXY_phHud'); v=null; } if(v){ hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(v[0]*innerWidth)+'px'; hud.style.top=Math.round(v[1]*innerHeight)+'px'; } }catch(e){}
-    addEventListener('resize',function(){ try{ var v=JSON.parse(localStorage.getItem('sbXY_phHud')||'null'); if(dr||!v||!hud.offsetWidth) return; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.round(Math.max(0,Math.min(innerWidth-hud.offsetWidth,v[0]*innerWidth)))+'px'; hud.style.top=Math.round(Math.max(0,Math.min(innerHeight-hud.offsetHeight,v[1]*innerHeight)))+'px'; }catch(e){} });
-    hud.style.pointerEvents='auto'; hud.style.touchAction='none'; var dr=null;
-    hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
-    hud.addEventListener('pointermove',function(e){ if(!dr) return; dr.mv=true; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
-    var end=function(){ if(!dr) return; var mv=dr.mv; dr=null; var fx=parseFloat(hud.style.left)/innerWidth, fy=parseFloat(hud.style.top)/innerHeight; if(!mv||!isFinite(fx)||!isFinite(fy)) return; try{ localStorage.setItem('sbXY_phHud',JSON.stringify([fx,fy])); }catch(e){} };
+    addEventListener('resize',hudHold);
+    hud.style.pointerEvents='auto'; hud.style.touchAction='none'; hudHold(); var dr=null;
+    hud.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; var r=hud.getBoundingClientRect(); dr=hud.__dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ hud.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
+    hud.addEventListener('pointermove',function(e){ if(!dr) return; dr.mv=true; hud.classList.add('mvd'); hud.style.width='max-content'; hud.style.right='auto'; hud.style.bottom='auto'; hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,e.clientX-dr.dx))+'px'; hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,e.clientY-dr.dy))+'px'; });
+    var end=function(){ if(!dr) return; var mv=dr.mv; dr=hud.__dr=null; var fx=parseFloat(hud.style.left)/innerWidth, fy=parseFloat(hud.style.top)/innerHeight; if(!mv||!isFinite(fx)||!isFinite(fy)) return; try{ localStorage.setItem(__spotK('sbXY_phHud'),JSON.stringify([fx,fy])); }catch(e){} };
     hud.addEventListener('pointerup',end); hud.addEventListener('pointercancel',end);
     var pb=hud.querySelector('#phPause');
     pb.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ if(window.__setPaused) window.__setPaused(!window.__paused); }catch(x){} upd(); },true); }
@@ -138,9 +153,10 @@
     el.style.setProperty('left',x+'px','important'); el.style.setProperty('top',y+'px','important');
     var r=el.getBoundingClientRect(), dx=r.left-x, dy=r.top-y; if(Math.abs(dx)>0.5) el.style.setProperty('left',(x-dx)+'px','important'); if(Math.abs(dy)>0.5) el.style.setProperty('top',(y-dy)+'px','important'); }   /* a transformed stage moves fixed boxes: correct by what the screen shows */
   function ldEl(){ var f=document.getElementById('field3d'), R=f&&f.shadowRoot; return (R&&R.getElementById('liveDist'))||document.getElementById('liveDist'); }
+  function mine(){ var c=document.getElementById('ctBox'); return !!(c&&c.__dr||window.__boxSaved&&window.__boxSaved('ctBox')); }   /* spotkeep: the player moved the ms box: it stays there while the field shows too */
   function field(){ try{ var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')&&R.classList.contains('derbyOn'));
       if(up!==fOn){ fOn=up; R.classList.toggle('phField',up);
-        ['ctBox','liveDist'].forEach(function(id){ if(id==='liveDist'&&window.__ldSpot&&window.__ldSpot()){ delete fSave[id]; return; } var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
+        ['ctBox','liveDist'].forEach(function(id){ if(id==='liveDist'&&window.__ldSpot&&window.__ldSpot()||id==='ctBox'&&mine()){ delete fSave[id]; return; } var el=id==='liveDist'?ldEl():document.getElementById(id); if(!el) return;
           if(up) fSave[id]=el.style.cssText; else if(fSave[id]!=null){ el.style.cssText=fSave[id]; delete fSave[id]; } });
         if(!up){ var c=document.getElementById('ctBox'); if(c && window.__ctAgain) window.__ctAgain(); } }   /* ctstay 2026-12-23 (DW): the ms box stays up */
       if(!up) return;
@@ -148,7 +164,7 @@
       var ld=window.__ldSpot&&window.__ldSpot()?null:ldEl()   /* lddrag 12-26: the player moved it */, ldShown=ld&&ld.style.display!=='none'&&ld.getBoundingClientRect().width>0, ldH=ldShown?ld.getBoundingClientRect().height:0;
       if(ld && !('liveDist' in fSave)) fSave.liveDist=ld.style.cssText;
       if(ldShown){ ld.style.setProperty('transform','none','important'); fixAt(ld,padL,Math.round(y-ldH)); y-=ldH+gap; }
-      var c=document.getElementById('ctBox'); if(c && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
+      var c=document.getElementById('ctBox'); if(c && !mine() && c.style.display==='block'){ if(!('ctBox' in fSave)) fSave.ctBox=c.style.cssText; var cr=c.getBoundingClientRect(), ch=cr.height, cy=Math.round(y-ch);
         /* boxfight 2026-12-23 (ngchamp26, iPhone): with the Points box dragged to the bottom left, it covered the ms box, and boxvis (derby-tools.js) kept
            throwing the ms box to the top right while this put it back, over and over. The ms box now stands just above the Points box when they'd meet. */
         var hr=hud&&hud.style.display!=='none'?hud.getBoundingClientRect():null;
@@ -162,7 +178,6 @@
   var chipDy=0;
   function clearTop(){ try{ var ck=document.getElementById('phClock'); R.classList.toggle('phClk',!!(ck&&ck.style.display!=='none')); }catch(e){}   /* boxfight: the turn clock sat on top of the strike call */
     try{ var tb=document.querySelector('header .titlebox'); if(!tb) return; var T=tb.getBoundingClientRect(); if(!T.width) return;
-      if(hud && hud.style.display!=='none' && rx(hud.getBoundingClientRect(),T)){ hud.style.left=''; hud.style.top=''; hud.style.right=''; hud.style.bottom=''; }   /* keepspot 12-26: only for now, the saved spot is kept for when the phone is turned back */
       var ch=document.querySelector('.stage .hud'); if(!ch) return; var C=ch.getBoundingClientRect(); if(!C.width) return;
       var sc=ch.offsetHeight?C.height/ch.offsetHeight:1, top0=C.top-chipDy*sc, need=(top0<T.bottom+4 && C.left<T.right && C.right>T.left)?Math.ceil((T.bottom+4-top0)/sc):0;
       if(need!==chipDy){ chipDy=need; ch.style.transform=need?'translateY('+need+'px)':''; } }catch(e){} }   /* chipfix 2026-12-21 (mbaker84, Android: "pitch" glitching top left): windstay (sandbox-derby-ui.js) sets this chip's margin-top every second, so the drop now uses transform; the two fought and the chip jumped between 3 spots */
@@ -180,6 +195,6 @@
       if(prev && avg>prev*0.92){ lock=true; return set(from); }   /* the last step didn't help */
       if(avg>22 && lv<K.length-1){ prev=avg; from=lv; set(avg>40?K.length-1:lv+1); }   /* ipadlag 2026-12-25: a very choppy iPad goes straight to the smallest */ else prev=0; }
     requestAnimationFrame(f); })();
-  function tick(){ upd(); unclash(); keepIn(); clearTop(); pzText(); }
+  function tick(){ upd(); unclash(); keepIn(); hudHold(); clearTop(); pzText(); }
   function go(){ if(!document.body) return setTimeout(go,200); tick(); if(window.__every){ window.__every(tick,250); window.__every(field,50); } else { setInterval(tick,250); setInterval(field,50); } }
   go(); }catch(e){ try{ console.warn('phoneui',e); }catch(_){} } })();

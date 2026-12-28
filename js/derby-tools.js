@@ -123,7 +123,7 @@ try{
   function rects(q){ var o=[]; document.querySelectorAll(q).forEach(function(e){ var r=e.getBoundingClientRect(); if(r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden') o.push(r); }); return o; }
   function clash(a,L){ return L.some(function(b){ return a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4; }); }
   var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #pureBox, #hudPitch, header .titlebox';
-  function saved(){ try{ return !!localStorage.getItem('sbXY_ctBox'); }catch(e){ return false; } }
+  function saved(){ try{ return !!(window.__boxSaved&&window.__boxSaved('ctBox')); }catch(e){ return false; } }
   /* leftside 2026-12-24 (Mutalator; DW: "the swing stats need to be on the opposite side for lefties than righties", "but the boxes can't cover the buttons"): a lefty gets the ms box
      and MY SWINGS (js/new-swing.js) on the other side of the picture. Never over a swing button, the derby box or each other; no room there = the usual side. A box somebody dragged stays where he put it. */
   var lefty=function(){ try{ return HAND()>0&&!window.__PURE; }catch(e){ return false; } };
@@ -181,12 +181,14 @@ try{
  /* keepspot 2026-12-26 (DW: "it should remember where everything is on the screen so no one has to move them around every time they play"): the spot was saved but lost again.
     The ms box was placed while still hidden (so it was measured wrong) and thrown back to its normal spot when a hit put the field screen over it; the warm-up box was reset the same way.
     Now a box with a saved spot always goes back to it: pulled inside a smaller window for now, but the saved spot itself only changes when the player drags it or double-clicks it. */
- function sv(id){ var v=LSg('sbXY_'+id); return v&&v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number'&&isFinite(v[0])&&isFinite(v[1])?v:null; }
- function hold(id){ var el=document.getElementById(id), v=el&&sv(id); if(!v||el.__dr||el.style.display==='none') return false; var R=document.documentElement; if(R.classList.contains('phField')) return true;   /* phones: phone-ui.js places it while the field shows */
+ function sk(k){ return window.__spotK?window.__spotK(k):k; }   /* spotkeep 2026-12-28: phones keep a spot for tall and one for sideways */
+ function sv(id){ var v=LSg(sk('sbXY_'+id)); return v&&v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number'&&isFinite(v[0])&&isFinite(v[1])?v:null; }
+ function hold(id){ var el=document.getElementById(id), v=el&&sv(id); if(!el||el.__dr) return false; if(!v&&window.__spotK&&el.__home&&el.parentElement!==el.__home) back(el);   /* spotkeep: turned to a way it was never moved in: its normal place */ if(!v||el.style.display==='none') return false; var R=document.documentElement;
   var w=el.offsetWidth, h=el.offsetHeight, up=BOX[id]?h/2:0; if(!w||!h) return false; var x=Math.round(Math.max(0,Math.min(innerWidth-w,v[0]*innerWidth))), y=Math.round(Math.max(up,Math.min(innerHeight-h+up,v[1]*innerHeight)));
   if(R.classList.contains('phoneUI')){ var B=window.__swBoxes; if(B&&B.clash({left:x,top:y-up,right:x+w,bottom:y-up+h},B.rects('#keyOv button'))) return false; }   /* never on a swing button */
   if(el.parentElement!==document.body){ el.__home=el.__home||el.parentElement; document.body.appendChild(el); }
   var s=el.style, l=(x-(parseFloat(getComputedStyle(el).marginLeft)||0))+'px', t=y+'px'; if(s.position!=='fixed') s.position='fixed'; if(s.right!=='auto') s.right='auto'; if(s.bottom!=='auto') s.bottom='auto'; if(s.left!==l) s.left=l; if(s.top!==t) s.top=t; return true; }
+ function back(el){ var c=el.__css0; if(!c) return; if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=c.pos; el.style.left=c.left; el.style.top=c.top; el.style.right=c.right; el.style.bottom=c.bottom; if(el.id==='ctBox'&&window.__ctAgain) window.__ctAgain(); }
  window.__boxHold=hold; window.__boxSaved=function(id){ return !!sv(id); };
  function mk(el){ if(el.__drg) return; el.__drg=1; var id=el.id, mid=BOX[id], key='sbXY_'+id, dr=null, css0=el.__css0={pos:el.style.position, left:el.style.left, top:el.style.top, right:el.style.right, bottom:el.style.bottom};
   el.style.pointerEvents='auto'; el.style.cursor='move'; el.style.touchAction='none'; el.style.userSelect='none'; el.title='Drag to move. Double-click to put it back.';
@@ -194,10 +196,10 @@ try{
   el.addEventListener('pointerdown',function(e){ if(e.button) return; el.style.animation='none';   /* the pulse changes its size: measure it still */ var r=el.getBoundingClientRect(); dr=el.__dr={x:e.clientX, y:e.clientY, dx:e.clientX-r.left, dy:e.clientY-r.top, h:r.height, mv:0}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('pointermove',function(e){ if(!dr) return; if(!dr.mv){ if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<5) return;   /* a tap is not a move */ dr.mv=1; if(el.parentElement!==document.body){ var q=el.getBoundingClientRect(); at(el,q.left,mid?q.top+q.height/2:q.top); try{ el.setPointerCapture(e.pointerId); }catch(_){} } } var r=el.getBoundingClientRect(), x=Math.max(0,Math.min(innerWidth-r.width,e.clientX-dr.dx)), y=Math.max(0,Math.min(innerHeight-dr.h,e.clientY-dr.dy));
     at(el,x,(mid?y+dr.h/2:y)); e.preventDefault(); e.stopPropagation(); });
-  function end(e){ if(!dr) return; var mv=dr.mv; dr=el.__dr=null; var o=cbo(el); if(mv) try{ localStorage.setItem(key,JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} el.style.animation=''; if(e) e.stopPropagation(); }
+  function end(e){ if(!dr) return; var mv=dr.mv; dr=el.__dr=null; var o=cbo(el); if(mv) try{ localStorage.setItem(sk(key),JSON.stringify([(parseFloat(el.style.left)+o[0])/innerWidth, (parseFloat(el.style.top)+o[1])/innerHeight])); }catch(_){} el.style.animation=''; if(e) e.stopPropagation(); }
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   el.addEventListener('click',function(e){ e.stopPropagation(); });
-  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(key); }catch(_){} if(el.__home && el.parentElement!==el.__home) el.__home.appendChild(el); el.style.position=css0.pos; el.style.left=css0.left; el.style.top=css0.top; el.style.right=css0.right; el.style.bottom=css0.bottom; if(id==='ctBox'&&window.__ctAgain) window.__ctAgain(); });
+  el.addEventListener('dblclick',function(e){ e.stopPropagation(); try{ localStorage.removeItem(sk(key)); }catch(_){} back(el); });
   addEventListener('resize',function(){ hold(id); }); }
  __every(function(){ for(var id in BOX){ var el=document.getElementById(id); if(el){ mk(el); hold(id); } } },500);
 })();

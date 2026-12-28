@@ -288,7 +288,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=995'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=996'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -343,7 +343,7 @@ try{
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
   let el=null, kind='', side='', dr=null;
-  const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } };
+  const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } }, spk=k=>window.__spotK?__spotK(k):k;   /* spotkeep 2026-12-28: phones keep a spot for tall and one for sideways */
   /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
      Menu > Graphics > "Swing keys: Thumbs". Left edge = 7 LF power, 8 middle power, 4 cut; right edge = 9 RF power (push for a righty), 5 gap (DW 12-21 layout).
      The two columns are fixed to the screen edges, so they never drag. Computers and the normal pad are unchanged. */
@@ -372,20 +372,20 @@ try{
       bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; g.appendChild(bt); });
     el.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; const r=el.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
     el.addEventListener('pointermove',e=>{ if(!dr) return; el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-dr.dx))+'px'; el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-dr.dy))+'px'; });
-    const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight,(parseFloat(el.style.top)+el.offsetHeight)/innerHeight]); localStorage.setItem('sbXY_keyOv_'+kind+side,v); if(kind==='swing') localStorage.setItem('sbXY_keyOv_'+kind+(side==='L'?'R':'L'),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
+    const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight,(parseFloat(el.style.top)+el.offsetHeight)/innerHeight]); localStorage.setItem(spk('sbXY_keyOv_'+kind+side),v); if(kind==='swing') localStorage.setItem(spk('sbXY_keyOv_'+kind+(side==='L'?'R':'L')),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
     document.body.appendChild(el); }
   function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; } if(!el.offsetHeight && side===sd && el.style.top) return;   /* padjump 2026-12-23: hidden (the field view is up) = leave it where it is. It was placed with a guessed height, so after every hit it came back too high and dropped a third of a second later, under the thumb */   /* righty stands on the left of the plate from behind it, so the keys go right */
-    let v=null; try{ v=JSON.parse(localStorage.getItem('sbXY_keyOv_'+kind+sd)||'null'); }catch(e){}
+    let v=null; try{ v=JSON.parse(localStorage.getItem(spk('sbXY_keyOv_'+kind+sd))||'null'); }catch(e){}
     /* padfit 2026-12-22 (DW): the swing pad is shorter now, so a pad kept in the lower half is held by its bottom edge (v[2]). Spots saved with the old tall pad (265 px): near the bottom on a computer = back to the normal spot. */
     if(v && v[2]==null && kind==='swing' && window.__derbyOn){ const b=v[1]+265/innerHeight, K='sbXY_keyOv_'+kind; if(b>0.65 && !document.documentElement.classList.contains('phoneUI')) v=null; else v[2]=Math.min(1,b);
-      try{ for(const q of ['L','R']) if(v) localStorage.setItem(K+q,JSON.stringify(v)); else localStorage.removeItem(K+q); }catch(e){} }
+      try{ for(const q of ['L','R']) if(v) localStorage.setItem(spk(K+q),JSON.stringify(v)); else localStorage.removeItem(spk(K+q)); }catch(e){} }
     el.__ph=el.offsetHeight;
     if(v){ el.style.left=Math.round(Math.max(0,Math.min(innerWidth-(el.offsetWidth||220),v[0]*innerWidth)))+'px'; el.style.top=Math.round(v[2]>0.5?Math.max(0,v[2]*innerHeight-el.offsetHeight):v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
       const x=(sd==='R'&&kind!=='swing')?r.right-w-Math.max(10,r.width*0.025):r.left+Math.max(10,r.width*0.025);
       const y=kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
-      let yy=y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel']){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
+      let yy=document.documentElement.classList.contains('kUp')?r.bottom+14:y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel']){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
         if(x<q.right && x+w>q.left && yy<q.bottom && yy+h>q.top){ yy=(q.top-h-8>=r.top+4)?q.top-h-8:q.bottom+8; } }
       let xx=x; if(kind==='swing' && window.__PURE && !document.documentElement.classList.contains('phoneUI')){   /* sides 2026-12-22 (DW): Perfect Swing: the pad sits right above the Home Run Derby box and moves with it when that box shrinks */
         const o=document.getElementById('derbyHud'), q=o&&o.getBoundingClientRect(); if(q&&q.width){ xx=Math.min(q.left,innerWidth-w-8); yy=q.top-h-8; if(yy<r.top+4){ yy=q.bottom+8; if(yy+h>innerHeight-4){ xx=Math.max(8,q.left-w-8); yy=Math.min(q.bottom,innerHeight-8)-h; } } }
@@ -397,7 +397,7 @@ try{
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
       if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
       { const R0=document.documentElement, on=el.__split===1; if(R0.classList.contains('kSide')!==on) R0.classList.toggle('kSide',on); }   /* keysdown: Side buttons sit low, so the boxes beside them step aside */
-      const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && el.offsetHeight && el.offsetHeight!==el.__ph) || (!dr && !localStorage.getItem('sbXY_keyOv_'+kind+sd))) place();
+      const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && el.offsetHeight && el.offsetHeight!==el.__ph) || (!dr && !localStorage.getItem(spk('sbXY_keyOv_'+kind+sd)))) place();
       if(el.__split===1){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
       for(const bt of el.querySelectorAll('button')){ if(bt.__fixed) continue; const o=bt.__src||bt.__lab; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
       const stg=document.getElementById('stage'); el.style.display=(document.querySelector('.intro,.playball,#teamPick') || window.__homeHold)?'none':'';
