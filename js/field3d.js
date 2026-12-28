@@ -3240,7 +3240,7 @@ window.__chLinks=Object.assign(window.__chLinks||{}, {lambright:'https://lambrig
 function chAdsReady(){ const M=window.__MEDIA||{}; return Promise.all(['chad_sbc','chad_sw48','chad_sw48band','chad_sticker','chad_lambright'].map(k=>{ if(!M[k]||CHAD[k]) return null; const im=new Image(); im.src=M[k]; return im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}); }).concat(junoReady())); }
 /* juno 2026-12-25 (DW): Juno Athletics banners on the 1st and 4th batter's eye panels. The pictures load only when Champions is built; a new picture
    needs a new file name (_v2). A slow or missing file never holds the park up more than 6 seconds: the panel just stays green. */
-const JUNO_PICS={juno1:'logos/juno_swing_v1.webp', juno4:'logos/juno_mr3_v1.webp'};
+const JUNO_PICS={juno1:'logos/juno_swing_v2.webp', juno4:'logos/juno_mr3_v1.webp'};
 function junoReady(){ return Object.keys(JUNO_PICS).map(k=>{ if(CHAD[k]) return null; const im=new Image(); im.src=JUNO_PICS[k]; return Promise.race([im.decode().then(()=>{ CHAD[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); }); }
 function chChampAds(g,x,y,w,h){ const S=CHAD.chad_sbc, B=CHAD.chad_sw48; if(!S||!B) return false;
   g.save(); g.fillStyle='#cc3540'; g.fillRect(x,y,w,h);
