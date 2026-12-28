@@ -948,22 +948,35 @@ try{ (function(){
     if(buf.replace(/[\s.,!?]+/g,'')) out.push({t:buf}); return out; }
   function sayText(t){ return new Promise(function(res){ var done=false, fin=function(){ if(!done){ done=true; res(); } };
       try{ var u=new SpeechSynthesisUtterance(t.replace(/^[\s,;:]+/,'').trim()); u.__br=1; try{ if(typeof ANN!=='undefined' && ANN.voice) u.voice=ANN.voice; }catch(e){} u.rate=1.05;
+        window.__annU=u;   /* kept, or Chrome can forget the voice line and never say it ended */
+        var at=performance.now(); u.onstart=function(){ ttsLag=Math.max(0,Math.min(300,performance.now()-at)); };
         u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ return fin(); }
-      setTimeout(fin, t.length*95+2500); }).then(function(){ return idle(4000); }); }
-  function sayClip(k,t){ var B=BRK(); try{ B.play([k],{text:t}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */ return wait(150).then(function(){ return idle(6000); }); }
+      setTimeout(fin, t.length*95+2500); }); }
+  /* smoothsay 2026-12-28 (IKNOWWHOWINS: "The announcing is chopping when announcing who is versus who"): every clip and every name used to be started by itself after
+     the last one was noticed to be over, which left a dead stop at every join (0.15 to 0.26 s, longer while the game was still loading). Now all the clips of a line are
+     downloaded before he starts, clips next to each other are lined up as one piece, and a username starts right as the clip before it ends (the computer voice takes a moment to begin: ttsLag). */
+  var ttsLag=0;
+  function pieces(parts){ var out=[], run=null, prev=''; parts.forEach(function(x){ if(!x.k){ run=null; out.push(x); prev=x.t; return; }
+      var g=/[.!?]\s*$/.test(prev)?0.22:/[,;:]\s*$/.test(prev)?0.1:0.05; if(run){ run.ks.push(x.k); run.gaps.push(g); run.t+=' '+x.t; } else out.push(run={ks:[x.k],gaps:[g],t:x.t}); if(x.t) prev=x.t; }); return out; }
+  function sayClips(p,thenName){ var B=BRK(); try{ B.play(p.ks,{text:p.t,gaps:p.gaps}); }catch(e){ return Promise.resolve(); }   /* everyword 2026-12-23: never the computer voice */
+    var t0=Date.now(), cap=6000+p.ks.length*5000; return new Promise(function(res){ (function f(){ var over=true; try{ over=!B.busy() || (thenName && B.cur && B.cur.nodes && !B.q.length && B.endsAt-performance.now()<=ttsLag*0.7); }catch(e){} if(over || Date.now()-t0>cap) return res(); setTimeout(f,20); })(); }); }
+  function ready(parts){ var B=BRK(), ks=parts.filter(function(x){ return x.k; }).map(function(x){ return x.k; }); if(!ks.length || !B || !B.loadSure) return Promise.resolve(); return Promise.race([Promise.all(ks.map(function(k){ return B.loadSure(k,0); })).catch(function(){}), wait(4000)]); }
+  window.__annReady=function(text){ try{ if(annOn()) ready(split(String(text||'').trim())); }catch(e){} };   /* fetch a line's clips ahead of time */
   window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
-    return idle(9000).then(function(){ var parts=split(text), p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
-      parts.forEach(function(x){ p=p.then(function(){ return x.k?sayClip(x.k,x.t):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
+    var parts=split(text), L=pieces(parts);
+    return ready(parts).then(function(){ return idle(9000); }).then(function(){ var p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
+      L.forEach(function(x,i){ p=p.then(function(){ return x.ks?sayClips(x,!!L[i+1]):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
 
   try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,400); }catch(e){}
-  var saying=false, seenT=null, seenAt=0;
+  var saying=false, seenT=null, seenAt=0, calmAt=0;
   function tick(){ try{ var t=window.__dbIntro, D=window.__DB; if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
-      if(t!==seenT){ seenT=t; seenAt=Date.now(); }
+      if(t!==seenT){ seenT=t; seenAt=Date.now(); calmAt=0; window.__annReady(t); }
       if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
       if(saying) return;
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       if(window.__frHold && window.__frHold()) return;   /* finalround 2026-12-20: "Welcome to the FINAL ROUND!" goes first */
+      if(!calmAt) calmAt=Date.now(); if(window.__gameReady && !window.__gameReady() && Date.now()-calmAt<4000) return;   /* smoothsay: not while the screen is still catching up from loading (4 s at most) */
       saying=true; window.__annSay(t).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
@@ -988,8 +1001,10 @@ try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
     if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
+    if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;   /* smoothsay: never in the middle of the matchup line */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
-    clearInterval(tm); setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+    clearInterval(tm); try{ var D8=window.__DB; if(D8) D8.wait=Math.max(D8.wait||0,performance.now()+1800); }catch(e){}   /* smoothsay: the first pitch waits for it */
+    setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default
