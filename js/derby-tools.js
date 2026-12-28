@@ -485,7 +485,7 @@ try{
   function pitching() { try { return typeof S !== 'undefined' && !!S.pitchInFlight && typeof ball !== 'undefined' && !!ball && !ball.done && !ball.hit; } catch (e) { return false; } }
   function inMiddle(el, W, H) { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
     const sr = (el.id === 'ctBox' || el.id === 'phHud' || el.id === 'nswBox') && document.getElementById('stage'); if (sr && r.top >= sr.getBoundingClientRect().bottom - 2) return false;   /* phclean: under the picture they cover nothing */
-    if (el.id === 'ctBox' && (r.right < W * 0.45 || r.left > W * 0.55)) return false;   /* ctstay 2026-12-23: the ms box stays up at the side */
+    if ((el.id === 'ctBox' || el.id === 'phHud' /* opplive 2026-12-28: with the opponent or the wind on it the phone's score box is taller and was hidden during every pitch */) && (r.right < W * 0.45 || r.left > W * 0.55)) return false;   /* ctstay 2026-12-23: the ms box stays up at the side */
     if (r.width > W * 0.9 && r.height > H * 0.9) return false;   /* the whole-screen game layers */
     return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.2 && r.top < H * 0.85; }
   const SKIP = el => el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HEADER' || el.id === 'derbyHud' || el.id === 'keyOv' || el.id === 'field3d' || el.id === 'verTag' || el.classList.contains('stage') || el.querySelector && el.querySelector('canvas');

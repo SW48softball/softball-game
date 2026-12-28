@@ -910,7 +910,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   const _tpT=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, r=_tpT.apply(this,arguments); try{ if(on() && !was && S.pitchInFlight) T.lastP=performance.now(); }catch(e){} return r; };
   /* no field screen: the flight is worked out at once (same fences, walls and screens as the 3D park) */
   const _sf=showField3D; showField3D=function(bb){ if(!on()) return _sf.apply(this,arguments);
-    let res=null; try{ const F=window.FIELD3D; if(F && F.quick) res=F.quick(bb.ev,bb.la,bb.spray,{spin:bb.spin||0,cut:bb.cut||0,hand:HAND(),knuckle:bb.knuckle||0}); }catch(e){ console.error('tm quick',e); }
+    let res=null; try{ const F=window.FIELD3D; if(F && F.quick) res=F.quick(bb.ev,bb.la,bb.spray,{spin:bb.spin||0,cut:bb.cut||0,carry:bb.carry,hand:HAND(),knuckle:bb.knuckle||0}); }catch(e){ console.error('tm quick',e); }
     if(!res) res={hr:false, foul:Math.abs(bb.spray)>45, wall:false, dist:0};
     const hr=!!(res.hr && !res.foul); res={hr, foul:!!res.foul, wall:false, dist:res.dist|0, caught:!hr && !res.foul, caughtBy:'', fl:res.fl};
     try{ const p=cur(); if(hr && p){ say((res.dist|0)>=420?'tm_homer2':'tm_homer');

@@ -45,6 +45,14 @@
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
   const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  /* opplive 2026-12-28 (Dboothe22: the opponent's numbers don't show on a phone; DW: as little space as possible): head to head, js/phone-ui.js draws window.__phOpp as one thin line on the score box.
+     Only that one hitter's score line is listened to (about 0.2 KB each time he swings), never the round's. Forfeit = same mark as gfIs in lobby.js. */
+  let opRow = {};
+  function oppDraw() { const o = T.opp; if (!o) return; const x = opRow, sw = x.sw | 0, hr = x.hr | 0, t = o.T; let lab = 'LEFT', left = Math.max(0, ((T.pitches | 0) || 8) - sw);
+    if (t && t.o) { lab = 'OUTS'; left = Math.min(t.o, Math.max(0, sw - hr)) + ' of ' + t.o; } else if (t) { lab = 'PITCHES'; left = sw; }
+    const key = String(T.round).replace(/e.*$/, ''), out = !x.done && stNow && stNow.gf && stNow.gf[o.u] === key + '~2' && !/e/.test(String(T.round));
+    window.__phOpp = { n: o.n, hr, pts: x.pts ?? hr, ft: o.ft ? Math.round(o.ft === 'far' ? Math.max(x.far | 0, x.long | 0) : x.hd || 0) : null, lab, left, end: x.done ? 'DONE' : out ? 'FORFEIT' : '' }; }
+  function oppWatch() { if (!T.opp || !T.opp.u || !T.eid || T.mac) return; oppDraw(); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.opp.u), s => { opRow = s.val() || {}; oppDraw(); }, () => { }); }
   let stNow = null, FLM = null;   /* FLM: flow.js (a bracket where every game starts by itself): stNow is then this turn's own game, as a round */
   /* clinch 2026-12-24 (DW): same as lbClinch in lobby.js. The round's scores are only watched from the pitch before his last one on. */
   let clS = null, clFn = null, clOn = false;
@@ -74,12 +82,12 @@
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
     M.onValue(M.ref(db, '.info/connected'), x => { conn = !!x.val(); });   /* connlimit */
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
-    if (!auth.currentUser) throw new Error('not signed in'); window.__ptUid = auth.currentUser.uid;
+    if (!auth.currentUser) throw new Error('not signed in'); window.__ptUid = auth.currentUser.uid; oppWatch();
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
     /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
        stop, save what he has and tell him */
     if (T && T.eid && !T.mac) FLM = await import('./flow.js?v=1').catch(() => null);
-    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const raw = snap.val(), st = FLM && raw ? FLM.turnView(raw, T.round, T.slot) : raw; stNow = st; if (T.fh && FLM) flowPhone(raw); if (!st || done) return;
+    if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const raw = snap.val(), st = FLM && raw ? FLM.turnView(raw, T.round, T.slot) : raw; stNow = st; oppDraw(); if (T.fh && FLM) flowPhone(raw); if (!st || done) return;
       const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
       if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
       else live = st.status === 'hitting' && String(st.tb ? st.round + 't' + st.tb.level : st.round) === String(T.round);

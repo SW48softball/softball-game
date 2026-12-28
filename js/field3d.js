@@ -3675,14 +3675,22 @@ function sspSeg(g,ch,x,y,h,on){ const w=h*0.55, t=h*0.12, segs=SSB_SEG[ch]||'';
   for(const k of 'abcdefg'){ const lit=on&&segs.includes(k); g.fillStyle=lit?'#ff2a14':'#2a0805'; g.shadowColor=lit?'rgba(255,40,20,0.9)':'transparent'; g.shadowBlur=lit?h*0.12:0; const r=S[k]; g.fillRect(r[0],r[1],r[2],r[3]); } g.shadowBlur=0; }
 function sspNum(g,v,cx,y,h,digits){ const s=v==null?'':String(v), w=h*0.55, gap=h*0.18, tot=digits*w+(digits-1)*gap; let x=cx-tot/2;
   for(let i=0;i<digits;i++){ const ch=s.length>=digits-i? s[s.length-(digits-i)] : null; sspSeg(g,ch,x,y,h,ch!=null); x+=w+gap; } }
+/* sspderby 2026-12-28 (DW): in the derby the board showed the regular game's runs, and those also count warm-up homers and the hitters before.
+   Now it shows the derby's own numbers, like every other field: home runs, pitches (or outs, or the clock) left, points, and the hitter's name. */
+function sspDerbyDraw(g,b){ const pts=b.L==='PTS', cx=pts?[190,512,834]:[280,744], lab=(s,x,w)=>ctFit(g,s,x,52,w,40,'italic bold','#f2f2ee');
+  const num=(v,x)=>{ const s=String(v==null?'':v), h=150; if(!s.includes(':')){ sspNum(g,s,x,92,h,Math.max(2,s.length)); return; }
+    const [m,q]=s.split(':'), k=110, y=112, dw=k*0.73; sspNum(g,m,x-dw*1.25,y,k,m.length); sspNum(g,q,x+dw*0.75,y,k,2); g.fillStyle='#ff2a14'; for(const o of [0.32,0.62]) g.fillRect(x-dw*0.62,y+k*o,12,12); };   /* the clock of a timed derby */
+  lab('HOME RUNS',cx[0],290); num(b.hr|0,cx[0]); lab(String(b.lab||'PITCHES LEFT').toUpperCase(),cx[1],300); num(b.over?'':b.tot?b.left|0:b.left,cx[1]); if(pts){ lab('POINTS',cx[2],290); num(b.pts|0,cx[2]); }
+  ctFit(g,String(b.n||'').toUpperCase(),512,352,940,96,'bold','#f2f2ee'); }
 function sspBoardDraw(d){ const B=window.__SSB; if(!B) return; const g=B.g, Wd=1024, Hd=460;
   g.fillStyle='#0c0c0d'; g.fillRect(0,0,Wd,Hd); g.strokeStyle='#d9d9d6'; g.lineWidth=8; g.strokeRect(6,6,Wd-12,Hd-12);
   g.fillStyle='#f2f2ee'; g.font='italic bold 46px Arial, Helvetica, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  if(d&&d.dby) sspDerbyDraw(g,d.dby); else {
   g.fillText('GUEST',190,52); g.fillText('INNING',512,52); g.fillText('HOME',834,52); g.fillText('BALL',150,330); g.fillText('STRIKE',500,330); g.fillText('OUT',820,330);
   g.font='bold 34px Arial, Helvetica, sans-serif'; g.fillText('H',418,165); g.fillText('E',606,165);
   const ls=(d&&d.ls)||[], sc=i=>ls[i]?(ls[i].r|0):0, inn=Math.max(1,...ls.map(t=>(t.inn||[]).filter(v=>v!=null).length));
   sspNum(g,d?sc(0):null,190,92,150,2); sspNum(g,d?inn:null,512,92,150,2); sspNum(g,d?sc(1):null,834,92,150,2);
-  sspNum(g,d?(d.b|0):null,265,285,92,1); sspNum(g,d?(d.s|0):null,655,285,92,1); sspNum(g,d?(d.o|0):null,915,285,92,1);
+  sspNum(g,d?(d.b|0):null,265,285,92,1); sspNum(g,d?(d.s|0):null,655,285,92,1); sspNum(g,d?(d.o|0):null,915,285,92,1); }
   B.tex.needsUpdate=true; if(FOD.cv&&FOD.cv.ssb) FOD.cv.n=(FOD.cv.n|0)+1; }
 function sspScoreboard(o){ o=o||{}; const a=o.a!=null?o.a:17.8, R=fenceR(a)+(o.off||9), th=a*Math.PI/180, grp=new THREE.Group(); grp.position.copy(W(R*Math.sin(th),R*Math.cos(th),0)); grp.lookAt(W(0,0,0));
   const c=document.createElement('canvas'); c.width=1024; c.height=460; const tex=sspCanvasTex(c); window.__SSB={c,g:c.getContext('2d'),tex}; sspBoardDraw(window.__LBD||null);
@@ -8015,11 +8023,11 @@ const REAL_WIND=/[?&]hn=1(&|$)/.test(location.search), REAL_TAIL=0.7;   /* REAL_
 const WIND_EFFECT=0.45, WIND_CROSS=1.8, WIND_SOFT=1.4, WIND_LOW=0.7, WIND_REF_H=60, SLICE_CHANCE=0.4, CROSS_DRAG=0.8, HEAD_GROW=0.05, TAIL_SOFT=2.0;   // share of the flag-height wind the ball actually feels (tuned to DW: never past 490, ~390 for top hitters into a 10 mph wind)
 const GB_OF_R=130*((typeof BASE_FT!=='undefined'?BASE_FT:75)/75);   /* DW 2026-11-24: where the infield ends and the outfield grass starts, for grounders (ft from home) */
 function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windDir=WIND.dir, opts={}){
-  // opts.spin: extra backspin lift a hitter puts on it (0..1, ~+20 ft at 1); opts.cut: 0..1, how well he cuts it through a wind blowing in
+  // opts.spin: extra backspin lift a hitter puts on it (0..1, ~+20 ft at 1); opts.cut: 0..1, how well he cuts it through a wind blowing in; opts.carry: extra carry of a perfect swing on a few deep fields (js/new-swing.js), 1 = none
   const spinCl=(opts.spin||0)*0.09, rng=opts.seed!=null?mulberry(opts.seed):Math.random;
   // returns samples in feet: {t,x,y,h} until it comes to rest, plus the outcome
   const k=0.5*BALL.rho*BALL.area/BALL.mass, dt=1/240, s=sprayDeg*Math.PI/180, l=laDeg*Math.PI/180;
-  const evE=evMph*(opts.noWeather?1:weatherMul())*(window.ballP?ballP().carry:1)*((/^cs/.test(PARK_ID||'')&&!opts.noPark&&!window.__derbyOn)?(1-0.035*Math.max(0,Math.min(1,(26-Math.abs(sprayDeg))/8))):1);   /* DW 2026-11-22: Champions, 380 to 380 plays big */   /* DW 2026-11-21: the non-baseball-field ball flies about 40 ft less */   // heat, humidity and daylight take some life out of the ball
+  const evE=evMph*(opts.carry||1)*(opts.noWeather?1:weatherMul())*(window.ballP?ballP().carry:1)*((/^cs/.test(PARK_ID||'')&&!opts.noPark&&!window.__derbyOn)?(1-0.035*Math.max(0,Math.min(1,(26-Math.abs(sprayDeg))/8))):1);   /* DW 2026-11-22: Champions, 380 to 380 plays big */   /* DW 2026-11-21: the non-baseball-field ball flies about 40 ft less */   // heat, humidity and daylight take some life out of the ball
   let p=[0,1.5*FT,0.9*FT], v=[evE*MPH*Math.cos(l)*Math.sin(s), evE*MPH*Math.sin(l), evE*MPH*Math.cos(l)*Math.cos(s)]; // x right, up, forward (m)
   const wd=windDir*Math.PI/180, sp0=sprayDeg*Math.PI/180, against=Math.cos(wd-sp0)<0;
   // DW: wind should visibly push the ball, more the softer it's hit and the higher it goes.
