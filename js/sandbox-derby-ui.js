@@ -288,7 +288,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1010'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1012'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -340,9 +340,11 @@ try{
    +'.kPick .kR{top:50%!important;bottom:auto!important;transform:translateY(-50%)}.kPick .kGo{width:132px;height:132px;min-height:0;border-radius:50%;background:rgba(200,16,46,.78);border:2px solid #fff;font:800 28px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;align-items:center}'
    +'.kPick .kGo small{display:block;font:600 11px/1.15 Inter,system-ui,sans-serif;letter-spacing:0;margin-top:5px;max-width:110px;text-align:center}'
    +'';
+  st.textContent+='html:not(.phoneUI):has(.stage:not(.popout) #field3d.show) #keyOv.kSw{display:none}';   /* padul: gone while the full field shows */
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
   let el=null, kind='', side='', dr=null;
+  const KY=()=>kind==='swing'&&!window.__PURE&&!document.documentElement.classList.contains('phoneUI')?'sbXY_keyOv2_':'sbXY_keyOv_';   /* padul 2026-12-28: a new place on computers, so everyone starts there; the old spot (lower left, where the boxes are now) is kept, not used */
   const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } }, spk=k=>window.__spotK?__spotK(k):k;   /* spotkeep 2026-12-28: phones keep a spot for tall and one for sideways */
   /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
      Menu > Graphics > "Swing keys: Thumbs". Left edge = 7 LF power, 8 middle power, 4 cut; right edge = 9 RF power (push for a righty), 5 gap (DW 12-21 layout).
@@ -352,7 +354,7 @@ try{
   const SPLIT_L=['ppL','power','cut'], SPLIT_R=['ppR','gap'], PICK=['ppL','power','ppR','cut','gap'];
   const split=k=>{ try{ if(k!=='swing' || !document.documentElement.classList.contains('phoneUI')) return 0; const mk=window.__MK&&window.__MK.mode(); if(mk!=null) return mk; const v=localStorage.getItem('sbSplitKeys'); return v==='1'?1:v==='2'?2:0; }catch(e){ return 0; } };
   function build(k){ if(el) el.remove(); kind=k; side='';
-    el=document.createElement('div'); el.className='kOv'; el.id='keyOv'; const sp=split(k); el.__split=sp;
+    el=document.createElement('div'); el.className='kOv'+(k==='swing'?' kSw':''); el.id='keyOv'; const sp=split(k); el.__split=sp;
     let src=[...document.querySelectorAll(k==='pitch'?'.board .zb[data-z]':'.board .zb.sw')];
     if(sp===3){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); window.__MK.fill(el,by); document.body.appendChild(el); window.__MK.place(); return; }   /* move-keys 2026-12-23: 7, 8, 9 as movable buttons (js/move-keys.js) */
     if(sp){ const by={}; src.forEach(o=>{ by[o.dataset.s]=o; }); el.classList.add('kSplit'); if(sp===2) el.classList.add('kPick'); el.innerHTML='<div class="kL kg"></div><div class="kR kg"></div>';
@@ -372,11 +374,12 @@ try{
       bt.onclick=e=>{ e.stopPropagation(); o.click(); bt.blur(); }; g.appendChild(bt); });
     el.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; const r=el.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; try{ el.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); e.stopPropagation(); });
     el.addEventListener('pointermove',e=>{ if(!dr) return; el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-dr.dx))+'px'; el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-dr.dy))+'px'; });
-    const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight,(parseFloat(el.style.top)+el.offsetHeight)/innerHeight]); localStorage.setItem(spk('sbXY_keyOv_'+kind+side),v); if(kind==='swing') localStorage.setItem(spk('sbXY_keyOv_'+kind+(side==='L'?'R':'L')),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
+    const end=()=>{ if(!dr) return; dr=null; try{ const v=JSON.stringify([parseFloat(el.style.left)/innerWidth,parseFloat(el.style.top)/innerHeight,(parseFloat(el.style.top)+el.offsetHeight)/innerHeight]); localStorage.setItem(spk(KY()+kind+side),v); if(kind==='swing') localStorage.setItem(spk(KY()+kind+(side==='L'?'R':'L')),v); }catch(e){} };   /* paddrag 2026-12-19: a moved SWING pad stays put for lefty and righty hitters alike */
     el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+    el.addEventListener('dblclick',e=>{ const t=document.elementFromPoint(e.clientX,e.clientY); if(t&&t.closest('button')) return; try{ for(const q of ['L','R']) localStorage.removeItem(spk(KY()+kind+q)); }catch(_){} place(); });   /* padul: like the other boxes, a double-click puts it back */
     document.body.appendChild(el); }
   function place(){ const sd=hand()>0?'L':'R'; if(el.__split){ side=sd; return; } if(!el.offsetHeight && side===sd && el.style.top) return;   /* padjump 2026-12-23: hidden (the field view is up) = leave it where it is. It was placed with a guessed height, so after every hit it came back too high and dropped a third of a second later, under the thumb */   /* righty stands on the left of the plate from behind it, so the keys go right */
-    let v=null; try{ v=JSON.parse(localStorage.getItem(spk('sbXY_keyOv_'+kind+sd))||'null'); }catch(e){}
+    let v=null; try{ v=JSON.parse(localStorage.getItem(spk(KY()+kind+sd))||'null'); }catch(e){}
     /* padfit 2026-12-22 (DW): the swing pad is shorter now, so a pad kept in the lower half is held by its bottom edge (v[2]). Spots saved with the old tall pad (265 px): near the bottom on a computer = back to the normal spot. */
     if(v && v[2]==null && kind==='swing' && window.__derbyOn){ const b=v[1]+265/innerHeight, K='sbXY_keyOv_'+kind; if(b>0.65 && !document.documentElement.classList.contains('phoneUI')) v=null; else v[2]=Math.min(1,b);
       try{ for(const q of ['L','R']) if(v) localStorage.setItem(spk(K+q),JSON.stringify(v)); else localStorage.removeItem(spk(K+q)); }catch(e){} }
@@ -384,8 +387,9 @@ try{
     if(v){ el.style.left=Math.round(Math.max(0,Math.min(innerWidth-(el.offsetWidth||220),v[0]*innerWidth)))+'px'; el.style.top=Math.round(v[2]>0.5?Math.max(0,v[2]*innerHeight-el.offsetHeight):v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
       const x=(sd==='R'&&kind!=='swing')?r.right-w-Math.max(10,r.width*0.025):r.left+Math.max(10,r.width*0.025);
-      const y=kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
-      let yy=document.documentElement.classList.contains('kUp')?r.bottom+14:y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel']){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
+      const UL=kind==='swing'&&!window.__PURE&&!document.documentElement.classList.contains('phoneUI');   /* padul 2026-12-28 (DW: "On computers lets default this to the upper left and it disappears when full field"): under the PITCH line */
+      const y=UL?r.top+46:kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
+      let yy=document.documentElement.classList.contains('kUp')?r.bottom+14:y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel'].concat(UL?['nswBox']:[])){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
         if(x<q.right && x+w>q.left && yy<q.bottom && yy+h>q.top){ yy=(q.top-h-8>=r.top+4)?q.top-h-8:q.bottom+8; } }
       let xx=x; if(kind==='swing' && window.__PURE && !document.documentElement.classList.contains('phoneUI')){   /* sides 2026-12-22 (DW): Perfect Swing: the pad sits right above the Home Run Derby box and moves with it when that box shrinks */
         const o=document.getElementById('derbyHud'), q=o&&o.getBoundingClientRect(); if(q&&q.width){ xx=Math.min(q.left,innerWidth-w-8); yy=q.top-h-8; if(yy<r.top+4){ yy=q.bottom+8; if(yy+h>innerHeight-4){ xx=Math.max(8,q.left-w-8); yy=Math.min(q.bottom,innerHeight-8)-h; } } }
@@ -397,7 +401,7 @@ try{
       if(!k){ if(el){ el.remove(); el=null; kind=''; } return; }
       if(k!==kind || !el || !el.isConnected || (el.__split||0)!==split(k)) build(k);
       { const R0=document.documentElement, on=el.__split===1; if(R0.classList.contains('kSide')!==on) R0.classList.toggle('kSide',on); }   /* keysdown: Side buttons sit low, so the boxes beside them step aside */
-      const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && el.offsetHeight && el.offsetHeight!==el.__ph) || (!dr && !localStorage.getItem(spk('sbXY_keyOv_'+kind+sd)))) place();
+      const sd=hand()>0?'L':'R'; if(sd!==side || (!dr && el.offsetHeight && el.offsetHeight!==el.__ph) || (!dr && !localStorage.getItem(spk(KY()+kind+sd)))) place();
       if(el.__split===1){ const L=el.querySelector('.kL'), Rk=el.querySelector('.kR'); if(L&&Rk){ const t=Math.round(L.getBoundingClientRect().top)+'px'; if(Rk.style.top!==t){ Rk.style.top=t; Rk.style.bottom='auto'; } } }   /* thumbkeys: the right column starts level with the left one */
       for(const bt of el.querySelectorAll('button')){ if(bt.__fixed) continue; const o=bt.__src||bt.__lab; if(!o) continue; const h=o.innerHTML; if(bt.__h!==h){ bt.__h=h; bt.innerHTML=h; } }
       const stg=document.getElementById('stage'); el.style.display=(document.querySelector('.intro,.playball,#teamPick') || window.__homeHold)?'none':'';

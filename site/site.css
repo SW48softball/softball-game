@@ -69,10 +69,20 @@ header nav a:hover,header nav a.on{color:#fff;background:#ffffff14}
 .ticker{display:flex;align-items:stretch;background:#fff;color:#0a1631;font:600 18px/1 var(--cd);overflow:hidden;border-block:3px solid var(--red)}
 .tLab{background:var(--red);color:#fff;padding:12px 16px;white-space:nowrap;letter-spacing:.05em;flex:none}
 .tWrap{overflow:hidden;flex:1;display:flex;align-items:center}
-.tRun{white-space:nowrap;padding-left:100%;animation:run 70s linear infinite}
+.tRun{white-space:nowrap;padding-left:16px}
+.tRun.go{padding-left:0;animation:run 45s linear infinite}   /* the list is in there twice, so half way is the start again: never an empty bar */
 .tRun span{margin-right:44px}.tRun b{color:var(--red2)}
 .ticker:hover .tRun{animation-play-state:paused}
-@keyframes run{to{transform:translateX(-100%)}}
+@keyframes run{to{transform:translateX(-50%)}}
+@media(max-width:560px){.ticker{font-size:16px}.tLab{padding:10px 12px}}
+
+/* Juno banners */
+.juno{padding-top:20px;padding-bottom:20px}
+.juno img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 10px 30px #0006}
+/* widths follow the picture shapes, so all three stand equally tall */
+.junoRow{display:grid;grid-template-columns:774fr 2720fr 774fr;gap:16px;align-items:stretch}
+.junoTwo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.junoRow{grid-template-columns:1fr 1fr;gap:12px}.junoRow .mid{grid-column:1/-1;order:-1}.junoTwo{grid-template-columns:1fr;gap:12px}}
 
 /* videos */
 .player{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:22px}
