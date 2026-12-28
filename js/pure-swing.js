@@ -37,7 +37,7 @@
      The swing and the timing pick the direction (like the regular swings: pull and push to their side, early more to the pull side, late more the other way).
      At 0 ms it goes FAR; the farther off, the shorter, and at 39 ms it just clears the fence in the direction it was hit (DW 12-22), at every field. */
   /* the ball matters for distance only (DW 12-22): 445 ft at 0 ms with the Stadium ball, more or less by the ball's own carry; a pure swing is a home run with any ball */
-  const FAR=445+Math.round(((((window.BALLS||{})[window.ballKind?ballKind():'']||{}).carry||1)-1)*430);
+  const FAR=window.ballKind&&ballKind()==='b16'?296:445+Math.round(((((window.BALLS||{})[window.ballKind?ballKind():'']||{}).carry||1)-1)*430);   /* ball16 2026-12-28 (DW): nobody but Matusik clears 300 ft with the 16 inch ball */
   const near={};   /* the shortest home run in each direction (every 6 degrees), found once */
   function* solve(d,b,w0){ const H=HAND(), s0=w0!=null?w0:Math.round(clamp({'7':H*32,'8':0,'9':-H*32}[b]-H*d*(b==='8'?.3:.2)+gauss()*3,-43,43)), nk=clamp(Math.round(s0/6)*6,-42,42); let n0=0;
     if(w0==null){ if(!near[nk]) near[nk]=(yield* solve(WIN,b,nk)).dist||400; n0=near[nk]; }
