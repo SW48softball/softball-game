@@ -4442,7 +4442,8 @@ TREES.old={ g_willow:[440,386], g_round:[396,194], a_big:[250,195], a_top:[146,1
 TREES.news=[['dk',[1,1.03,0.94]],['lf',[0.87,0.92,0.84]],['tw',[0.86,0.92,0.83]],['big',[0.86,0.97,0.88]],['dk',[1.08,1.08,0.92]],['lf',[0.80,0.87,0.81]]];
 async function treesReady(set){ TREES.set=null; TREES.sharp=false;
   if(LOOKON) try{ if(!(window.__MEDIA||{}).tree_n_dk) await new Promise(res=>window.__loadJS('media/trees2.js'+window.__AV('media/trees2.js'),res,res));
-    const M=window.__MEDIA||{}, K=['dk','lf','tw','big']; if(K.every(k=>M['tree_n_'+k])){ await Promise.all(K.map(async k=>{ if(TREES.tex['n_'+k]) return; const t=await loadTex(M['tree_n_'+k]); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; TREES.tex['n_'+k]=t; })); TREES.set=set; TREES.sharp=true; return; } }catch(e){ console.error('trees2',e); }
+    const M=window.__MEDIA||{}, K=['dk','lf','tw','big']; if(K.every(k=>M['tree_n_'+k])){ await Promise.all(K.map(async k=>{ if(TREES.tex['n_'+k]) return; const t=await loadTex(M['tree_n_'+k]); if(PHONE && t.image) t.image=shrinkImg(t.image,320);   /* phones: a quarter of the memory */
+      t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; TREES.tex['n_'+k]=t; })); TREES.set=set; TREES.sharp=true; return; } }catch(e){ console.error('trees2',e); }
   try{
   if(!(window.__MEDIA||{}).tree_a_big) await new Promise(res=>window.__loadJS('media/trees.js'+window.__AV('media/trees.js'),res,res));
   const M=window.__MEDIA||{}; for(const k of TREES.sets[set]){ if(!M['tree_'+k]) return; if(!TREES.tex[k]){ const t=await loadTex(M['tree_'+k]); t.generateMipmaps=true; TREES.tex[k]=t; } }
@@ -6743,7 +6744,7 @@ function lvNet(){ const t=sweNetTex(), L=ctArc(-46,46,LV.dep); t.repeat.set(L/8,
   const Q=[]; for(let i=1;i<P.length;i++) Q.push(P[i-1],P[i]); scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Q),new THREE.LineBasicMaterial({color:0x1a1c1e}))); }
 /* a palm tree card */
 /* palm2 2026-12-28: a palm with real fronds (each a curved rib with rows of thin leaflets, sunlit on top, dead ones hanging under the crown), painted once while the park loads */
-function palmTex2(seed){ const c=rCanvas(512,1024), g=c.getContext('2d'), r=mulberry(seed); g.scale(2,2); g.lineCap='round'; const lean=(r()-0.5)*30, tx=128+lean, ty=120, at=y=>{ const u=(512-y)/392; return 128+lean*u*u; };
+function palmTex2(seed){ const K=PHONE?1:2, c=rCanvas(256*K,512*K), g=c.getContext('2d'), r=mulberry(seed); g.scale(K,K); g.lineCap='round'; const lean=(r()-0.5)*30, tx=128+lean, ty=120, at=y=>{ const u=(512-y)/392; return 128+lean*u*u; };
   for(let y=512;y>ty;y-=1){ const w=5.2+2.2*Math.max(0,(y-440)/72)+(Math.floor(y/5)%2?0.5:0), x=at(y), q=g.createLinearGradient(x-w,0,x+w,0), d=(Math.floor(y/5)%2?1:0.86); const C=(a,b,e)=>`rgb(${a*d|0},${b*d|0},${e*d|0})`; q.addColorStop(0,C(150,128,100)); q.addColorStop(0.45,C(128,106,82)); q.addColorStop(1,C(62,50,40)); g.fillStyle=q; g.fillRect(x-w,y,w*2,1.3); }
   const frond=(an,L,dr,h,sa,li)=>{ const ca=Math.cos(an), sn=Math.sin(an), cx=tx+ca*L*0.62, cy=ty+sn*L*1.0-10, ex=tx+ca*L*(1.08-dr*0.25), ey=ty+sn*L*0.62+L*dr, P=u=>[(1-u)*(1-u)*tx+2*u*(1-u)*cx+u*u*ex,(1-u)*(1-u)*ty+2*u*(1-u)*cy+u*u*ey];
     for(let j=3;j<40;j++){ const u=j/40, [x,y]=P(u), [x2,y2]=P(Math.min(1,u+0.03)), t=Math.atan2(y2-y,x2-x), l=(4+12*Math.sin(Math.PI*Math.min(1,u*0.8+0.14)))*(0.85+r()*0.3); for(const s of [-1,1]){ const b=t+s*(0.55+r()*0.25), up=Math.sin(b)<0;
