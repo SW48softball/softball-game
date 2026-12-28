@@ -7671,7 +7671,9 @@ let flight=null, camMode='fixed'; const __chase=()=>!!(window.__playLive || ((wi
 function setWeather(o){ Object.assign(WEATHER,o); if(PARK.dome){ WEATHER.temp=72; WEATHER.hum=50; WEATHER.change=0; }   /* dome 2026-12-20 (DW): the weather can't be changed in the domes */ WEATHER.temp=Number(WEATHER.temp); WEATHER.hum=Number(WEATHER.hum); WEATHER.change=Number(WEATHER.change); if(WEATHER.change>0 && WIND.mode && WIND.mode!=='random' && WIND.next===Infinity) WIND.next=0; }
 function weatherMul(){ const t=Math.max(50,Math.min(105,WEATHER.temp)), h=Math.max(10,Math.min(100,WEATHER.hum)); return 1 - 0.006*(t-70)/10 - 0.0012*(h-40) - (WEATHER.day?0.01:0); }   /* wxcool 2026-12-15 DW: a softball's core softens in heat and humidity (lower compression = lower exit speed), firms up in cool, dry air. DW picked chart C (humidity-heavy): 110 mph ball loses 0.66 mph per 10 F and 1.3 mph per 10% humidity from 70 F/40%; gain stops at 50 F / 10% */
 /* realwind 2026-12-27 (DW: "turn the wind on in hit now with your real physics and solutions on crosswind and let me try it out"): in Hit Now only, the ball feels the whole wind
-   (no softening, no extra for soft or hard hits) and a wind across only pushes it sideways: it no longer costs distance, and by DW's 12-07 rule it never adds any. Everywhere else the wind numbers below still count. */
+   (no softening, no extra for soft or hard hits) and a wind across has no cost of its own.
+   crossreal 2026-12-28 (DW: "lets use real physics"): there a foul pole to foul pole wind costs a ball hit toward the side it comes from, helps a ball hit toward the side it blows to, and drifts a ball to center that way.
+   DW's 12-07 rule (a wind across never adds distance) now counts only outside Hit Now, with the other wind numbers below. */
 const REAL_WIND=/[?&]hn=1(&|$)/.test(location.search), REAL_TAIL=0.7;   /* REAL_TAIL (DW 2026-12-27, a 588 ft homer was "far fetched"): a wind out adds 70% as much */
 const WIND_EFFECT=0.45, WIND_CROSS=1.8, WIND_SOFT=1.4, WIND_LOW=0.7, WIND_REF_H=60, SLICE_CHANCE=0.4, CROSS_DRAG=0.8, HEAD_GROW=0.05, TAIL_SOFT=2.0;   // share of the flag-height wind the ball actually feels (tuned to DW: never past 490, ~390 for top hitters into a 10 mph wind)
 const GB_OF_R=130*((typeof BASE_FT!=='undefined'?BASE_FT:75)/75);   /* DW 2026-11-24: where the infield ends and the outfield grass starts, for grounders (ft from home) */
@@ -7688,12 +7690,12 @@ function simulate(evMph, laDeg, sprayDeg, noFence=false, windMph=WIND.mph, windD
   const ux=Math.sin(sp0), uz=Math.cos(sp0), W0x=windMph*MPH*Math.sin(wd), W0z=windMph*MPH*Math.cos(wd), al=W0x*ux+W0z*uz;
   const soft=1+WIND_SOFT*Math.max(0,Math.min(1,(100-evMph)/40));           // a 60 mph blooper feels ~1.9x the wind of a 100 mph shot
   // DW: a wind in the hitter's face (or across it) stands the ball up: stronger winds hurt more than in proportion, and a crosswind costs carry too
-  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH)*Math.max(0,Math.min(1,(65-Math.abs(((windDir%360)+540)%360-180))/20)), headMph=Math.max(0,-al/MPH)+(REAL_WIND?0:crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph)));   /* a crosswind only stands it up when it isn't also helping it out */
+  const crossMph=Math.hypot(W0x-al*ux, W0z-al*uz)/MPH, tailMph=Math.max(0,al/MPH)*(REAL_WIND?1:Math.max(0,Math.min(1,(65-Math.abs(((windDir%360)+540)%360-180))/20))), headMph=Math.max(0,-al/MPH)+(REAL_WIND?0:crossMph*CROSS_DRAG*Math.max(0,1-1.6*tailMph/Math.max(1,windMph)));   /* a crosswind only stands it up when it isn't also helping it out */
   const headK=1+HEAD_GROW*Math.max(0,headMph-8), alongMph=tailMph-headMph;
   const softness=Math.max(0,Math.min(1,(108-evMph)/40));
   const kA=REAL_WIND?(alongMph>0?REAL_TAIL:1):WIND_EFFECT*(alongMph<0?(1-0.45*(opts.cut||0))*headK:1+TAIL_SOFT*softness)*soft,   /* DW: a stiff wind out makes a home run hitter out of anyone */ kC=REAL_WIND?1:WIND_EFFECT*WIND_CROSS*soft, alE=alongMph*MPH;
   const wAx=alE*ux*kA + (W0x-al*ux)*kC, wAz=alE*uz*kA + (W0z-al*uz)*kC;
-  const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
+  const wLx=alE*ux*kA, wLz=alE*uz*kA, xOn=!REAL_WIND&&Math.hypot(wAx-wLx,wAz-wLz)>1e-4;   /* crosswind 2026-12-07: along-the-ball wind only (for the speed check) */
   const wAt=h=>WIND_LOW+(1-WIND_LOW)*Math.min(1.35,h/WIND_REF_H);
   const gT0=opts.gustT0, gF=x=>Math.max(0,1+0.25*Math.sin(x*0.9)+0.15*Math.sin(x*2.7+1)+0.1*Math.sin(x*5.3+2)), g0=gT0!=null?Math.max(0.3,gF(gT0)):1;   /* DW 2026-12-02: the wind keeps gusting while the ball is in the air (same gusts as the flag) */              // wind is lighter near the ground, stronger up high
   // DW: an opposite-field slicer (lefty to left, righty to right) sometimes hooks on toward the line
