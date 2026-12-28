@@ -27,8 +27,10 @@ const SHOW_AS = { 'Kyle Pearson': 'Kyle Pearson\u00a023', 'Kyle Pearson (FL)': '
 const dnC = t => String(t || '').replace(/\((Kyle Pearson(?: \(FL\))?)\)$/, (_, n) => '(' + dn(n) + ')');   /* "user (hitter)" saved by events from before the new names */
 /* DW 2026-12-20: R or L after each hitter's name in the hitter lists */
 const bh = n => BATS[n] ? ' <span class="bh" title="Bats ' + (BATS[n] === 'L' ? 'left' : 'right') + '">' + BATS[n] + '</span>' : '';
-/* DW 2026-12-28: "next to each hitter where players are picked ... a rating 1 to 10 with 10 being the top" = "just be their power", 10 down to 6, everyone else 5 (HR_10 in bats.js, made by tools/hitter_ratings.cjs) */
-const r10 = n => { const r = (BATM.HR_10 || {})[n]; return r ? ' <span class="r10" title="Power: ' + r + ' out of 10">' + r + '</span>' : ''; }, r10T = n => { const r = (BATM.HR_10 || {})[n]; return r ? ' · ' + r : ''; };
+/* DW 2026-12-28: "next to each hitter where players are picked ... a rating 1 to 10 with 10 being the top" = "just be their power" (the power the derby really uses, so his baseball-field homers count), 10 down to 6, everyone else 5 (HR_10 in bats.js, made by tools/hitter_ratings.cjs).
+   DW same day: "don't put a rating by others or creators": no number in the Creator Team and Others lists, nor anywhere for a hitter who is only there (Drew Henderson, also on Bay Area, keeps his there) */
+const r10v = (n, t) => PRAC_TEAMS.includes(t) || PRAC_ONLY.has(n) ? 0 : (BATM.HR_10 || {})[n];
+const r10 = (n, t) => { const r = r10v(n, t); return r ? ' <span class="r10" title="Power: ' + r + ' out of 10">' + r + '</span>' : ''; }, r10T = (n, t) => { const r = r10v(n, t); return r ? ' · ' + r : ''; };
 const R10N = '<div class="muted" style="font-size:13px;margin:4px 0"><span class="r10" style="margin-left:0">10</span> = power. 10 is the top.</div>';
 const bhT = n => BATS[n] ? ' (' + BATS[n] + ')' : '';
 
@@ -752,7 +754,7 @@ $('newEv').onclick = async (clk) => {
   lgFill(); $('cLgRow').style.display = '';
   evNote(!!clk && !!LS('sbLobbySetup2'));
   $('cTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' +
-    ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + r10(n) + '</label>').join('') + '</div>').join('');
+    ns.map(n => '<label' + '' + '><input type="checkbox" class="cH" value="' + esc(n) + '"> ' + pl(n) + bh(n) + r10(n, t) + '</label>').join('') + '</div>').join('');
   $('cTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => teamAllNone(a));
   /* DW 2026-12-09: remember the hitters picked last time */
   evHitters(); poSync();
@@ -3244,14 +3246,14 @@ $('tgPlay').onclick = () => { if (playing) return; $('hrPrac').onclick(); if (!$
   try { $('mPrac').querySelector('h2').textContent = '🎯 Target Smash (Kids)'; } catch (e) { } $('prPark').value = 'tgtk'; $('prType').value = 'prac'; $('prType').onchange(); $('prPark').dispatchEvent(new Event('change', { bubbles: true })); };
 /* DW 2026-12-11: Home run practice for anyone in the lobby: any hitter, endless derby pitches, nothing posted */
 $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
-  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n) + '</option>').join('') + '</optgroup>').join('');
+  const sel = $('prHit'); if (!sel.options.length) { sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n, t) + '</option>').join('') + '</optgroup>').join('');
     $('prPark').innerHTML = OPTS.parks.filter(([v]) => !OFFP(v) && (!DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3')).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prPark').innerHTML += TG_PARKS.map(([v, t]) => '<option value="' + v + '">' + esc(t) + '</option>').join('');   /* tsmash 2026-12-19: Target Smash fields, Hit Now only (no events, no ratings) */
     $('prBall').innerHTML = BALLS_ALL.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(BSHORT(t)) + '</option>').join('');
     $('prPit').innerHTML = '<option value="">Game pitcher (default)</option>' + OPTS.pitchers.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
     $('prWind').innerHTML = '<option value="calm">No wind</option><option value="random">Random wind</option>' + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
     $('prMph').innerHTML = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => '<option value="' + n + '">' + n + ' mph</option>').join('');
-    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(dn(n)) + bh(n) + r10(n) + '</label>').join('') + '</div>').join('');
+    $('prTeams').innerHTML = TEAMS.map(([t, ns], ti) => '<div class="t"><h3>' + esc(t) + ' <a data-t="' + ti + '">all / none</a></h3>' + ns.map(n => '<label' + '' + '><input type="checkbox" class="prH" value="' + esc(n) + '"> ' + esc(dn(n)) + bh(n) + r10(n, t) + '</label>').join('') + '</div>').join('');
     $('prTeams').querySelectorAll('a[data-t]').forEach(a => a.onclick = () => teamAllNone(a));
     $('prType').onchange = () => { const one = $('prType').value === 'prac'; show('prOneRow', one); show('prMultiRow', !one); show('prRealRow', one); };   /* realpitch 2026-12-19: Pitching + fakes for one-hitter practice */
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
@@ -3774,7 +3776,7 @@ const amMod = () => amOwner || !!(me && me.name && MODS[ukey(me.name)]);
 /* DW 2026-12-17: Batting Practice for moderators only. The lobby marks a moderator's browser (sbMod) so the game page lets ?bp=1 through. */
 setInterval(() => { try { const m = !!(me && me.uid && amMod()); show('modBp', m); if (m) LS('sbMod', '1'); else if (LS('sbMod')) LS('sbMod', null); } catch (e) { } }, 1500);
 $('modBp').onclick = () => { if (!amMod()) return; const sel = $('bpHit');
-  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n) + '</option>').join('') + '</optgroup>').join('');
+  if (!sel.options.length) sel.innerHTML = TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => '<option value="' + esc(n) + '">' + esc(dn(n)) + bhT(n) + r10T(n, t) + '</option>').join('') + '</optgroup>').join('');
   if (LS('sbBpBatter') && [...sel.options].some(o => o.value === LS('sbBpBatter'))) sel.value = LS('sbBpBatter'); $('bpPitch').value = LS('sbBpPitch') === 'real' ? 'real' : 'bp'; show('mBp'); };
 $('bpX').onclick = () => show('mBp', false);
 $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);

@@ -33,6 +33,9 @@
    +'#phHud .b i{font-style:normal;color:#ffd600;margin-left:6px;font-size:24px}'
    +'#phPause{pointer-events:auto;all:unset;cursor:pointer;background:rgba(8,14,24,.72);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;font:800 18px/1 "Barlow Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.05em;pointer-events:auto}'
    +'#phPause.on{background:#c8102e;border-color:#fff}'
+   /* topbtn 2026-12-28 (DW, iPhone: "the close game and menu and maybe others don't seem to work when the phone is sideways"): they were about 17 points tall and 3 points from the top edge, where Safari takes a tap
+      for itself (it brings its bars back). Sideways they are bigger, sit lower, and a tap just around them counts too */
+   +'@media (orientation:landscape) and (max-height:560px){html.phoneUI header .titlebox{padding-top:16px}html.phoneUI header .titlebox button{position:relative;font-size:15px!important;padding:9px 13px!important;opacity:.92}html.phoneUI header .titlebox button::after{content:"";position:absolute;left:-3px;right:-3px;top:-12px;bottom:-14px}html.phoneUI header .titlebox>*{flex:none}html.phoneUI header #flightGrp button,html.phoneUI header #mkBtn,html.phoneUI header #mySwBtn{font-size:12.5px!important;padding:10px 9px!important;white-space:nowrap!important}html.phoneUI header .viewbar{top:62px!important;max-height:calc(100vh - 78px)!important}}'
    +'html.phoneUI #exitBtn{pointer-events:auto!important}'   /* phonefix 2026-12-15: the header is pointer-events none on phones; Close game must still take taps */
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
@@ -92,6 +95,10 @@
   function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem(__spotK('sbXY_wuTag'))) return; if(!w||w.__dr||!k||w.style.display==='none'||k.style.display==='none') return;
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width) return;
       /* wuclear 2026-12-27 (DW, iPhone): 7, 8 and 9 are loose buttons now, so the pad itself has no size: the warm-up sign sat on top of the 7. It goes above that button, or under it */
+      /* topbtn 2026-12-28: held sideways there is no room above the 7, so the sign covered Menu and Close game. There it stands beside the 7, halfway up */
+      if(k.classList.contains('kFree')&&innerWidth>innerHeight&&innerHeight<600){ var rt=0; [].forEach.call(k.querySelectorAll('button'),function(x){ var r=x.getBoundingClientRect(); if(r.width&&r.left+r.width/2<innerWidth*0.35) rt=Math.max(rt,r.right); }); var al=a.left+(a.width-w.offsetWidth)/2, to=(rt||4)+10-al;
+        if(w.style.top!=='50%') w.style.top='50%'; if(Math.abs(to)>2) w.style.left=((parseFloat(getComputedStyle(w).left)||0)+to)+'px'; w.__side=1; return; }
+      if(w.__side){ w.__side=0; w.style.left='14px'; w.style.top='50%'; return; }
       if(k.classList.contains('kFree')){ var L=[].filter.call(k.querySelectorAll('button'),function(x){ return x.offsetWidth>0; }).map(function(x){ return x.getBoundingClientRect(); }), on=function(d){ return L.filter(function(r){ return a.left<r.right+2&&a.right>r.left-2&&a.top+d<r.bottom+4&&a.bottom+d>r.top-4; }); }, c=on(0);
         if(c.length){ var up=Math.min.apply(null,c.map(function(r){ return r.top; }))-14-a.bottom, dn=Math.max.apply(null,c.map(function(r){ return r.bottom; }))+14-a.top, H=innerHeight, d=a.top+up>=4&&!on(up).length?up:a.bottom+dn<=H-4&&!on(dn).length?dn:0;
           if(d) w.style.top=((parseFloat(getComputedStyle(w).top)||0)+d)+'px'; } return; }
