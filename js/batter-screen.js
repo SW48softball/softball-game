@@ -5365,7 +5365,7 @@ function annHit(res,bb,field){ const b=curBatterPrev||curBatter(), n=b.name, fn=
   if(res.foul && S._foulOut){ S._foulOut=false; return ANN.pick([`Foul ball with two strikes. That is a foulout, ${n} is out.`,`Fouled off, and that is a foulout. ${n} is retired.`,`Foul ball. Two strikes on him, so it is a foulout.`]); }
   if(res.foul) return ANN.pick(['Fouled away.','Foul ball, out of play.','Just foul.']) + (S.strikes>=3?'':' Count is '+ANN.count()+'.');
   if(res.hrOut) return ANN.pick([`${n} hits it over the ${fn} fence, but they are over the home run limit. Home run for out.`,`That one is gone to ${fn}, and it is a dead ball out. They have used all ${HR_LIMIT} home runs.`]);
-  if(res.hr) return ANN.pick([`${n} hits a high fly ball to ${fn}, way back, and gone! Home run, ${res.dist} feet.`,`Swung on and belted to ${fn}. That ball is out of here! ${n} with a home run.`,`Crushed! ${n} sends one over the ${fn} fence.`]);
+  if(res.hr) return ANN.pick([`${n} hits a high fly ball to ${fn}, way back, and gone! Home run, ${res.dist} feet.`,`Swung on and belted to ${fn}. That ball is out of here! ${n} with a home run.`,...(res.dist>410?[`Crushed! ${n} sends one over the ${fn} fence.`]:[])]);   /* crushed410 2026-12-28 (DW): over 410 ft only */
   if(res.grd) return `${kind} to ${fn}, it bounces over the fence. Ground-rule double for ${n}.`;
   if(res.caught) return ANN.pick([`${kind} to ${fn}... caught by ${res.caughtBy.replace(/ \(.*\)/,'')}. One away.`.replace('One away',S.outs===1?'One away':S.outs===2?'Two away':'That\'s the out'),`${n} lifts a ${kind}, and it's hauled in.`]);
   if(res.outAt1st) return ANN.pick([`${kind} hit to ${fn}, fielded, the throw to first... he's out.`,`${n} hits it on the ground, the throw is in time. Out at first.`]);
