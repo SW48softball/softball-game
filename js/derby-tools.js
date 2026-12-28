@@ -374,7 +374,7 @@ try{
     expRange: 'Pitcher experience: an experienced pitcher hits his spots more often against weaker hitters.',
     windRange: 'Wind speed in miles per hour.',
     wxChange: 'How much the wind can change during the game (0% = steady).',
-    wxTemp: 'Temperature. A softball goes soft in the heat and flies shorter; cool air (down to 50 F) carries it farther.',
+    wxTemp: 'Temperature. A softball goes soft in the heat and flies shorter; cool air (down to 60 F) carries it farther.',
     wxHum: 'Humidity. Damp air carries the ball less; dry air (down to 10%) a little farther.',
     wxDate: 'Game date: sets the typical wind and weather for that time of year at the field\'s city.',
     pvH: 'Batter view: how high the camera sits behind the plate (feet).',
