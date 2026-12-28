@@ -99,7 +99,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
       gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return true; }
     catch(err){ console.warn('edgeClean',err); edgeClean.off=true; return false; }
     finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.useProgram(prog); gl.viewport(0,0,W,H); gl.enable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,e.tex); } }
-  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; CL=null; CHK=null; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
+  cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; CL=null; CHK=null; PEND.length=0; reg.clear(); bytes=0; maps=new WeakMap(); RC.clear(); RSEEN.clear(); rcBytes=0; });
   cv.addEventListener('webglcontextrestored',()=>{ try{ init(); lost=false; }catch(e){ console.warn('gpudraw restore',e); } });
 
   /* ---------- state ---------- */
@@ -133,19 +133,29 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
      it was kept that way, so he was gone each time his bat wiggle came round to it. Each hitter picture is now looked at once, right after it is sent (in its tiny mipmap,
      about 8 to 15 dots wide). An empty one is sent again after making room; until it works the last good picture is drawn, and if it keeps failing the whole sheet is loaded again. */
   let CHK=null; const chkPx=new Uint8Array(16*16*4);
-  function isEmpty(e,w,h){ const l=Math.max(0,Math.floor(Math.log2(Math.max(w,h)))-3), mw=Math.max(1,w>>l), mh=Math.max(1,h>>l); try{ if(!CHK) CHK=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,CHK); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,l);
-      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) return false; chkPx.fill(255); gl.readPixels(0,0,mw,mh,gl.RGBA,gl.UNSIGNED_BYTE,chkPx); for(let i=3;i<mw*mh*4;i+=4) if(chkPx[i]>12) return false; return true; }
-    catch(err){ return false; } finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); } }
+  /* smooth 2026-12-28 (daily check): reading the picture back right away made the game wait for the graphics card to finish it (50-80 ms per new swing picture in
+     the cloud test, between pitches and in any upload during play). The read now goes into a buffer the card fills on its own; it is looked at a frame or two later. */
+  const PEND=[];
+  function chkStart(e,w,h,im,key){ const l=Math.max(0,Math.floor(Math.log2(Math.max(w,h)))-3), mw=Math.max(1,w>>l), mh=Math.max(1,h>>l); let buf=null; try{ if(!CHK) CHK=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,CHK); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,l);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) return false; buf=gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buf); gl.bufferData(gl.PIXEL_PACK_BUFFER,mw*mh*4,gl.STREAM_READ);
+      gl.readPixels(0,0,mw,mh,gl.RGBA,gl.UNSIGNED_BYTE,0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null); const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); PEND.push({e,im,key,buf,sync,n:mw*mh*4,t:performance.now()}); return true; }
+    catch(err){ try{ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null); if(buf) gl.deleteBuffer(buf); }catch(_){} return false; } finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); } }
+  function chkPoll(){ for(let i=PEND.length-1;i>=0;i--){ const p=PEND[i]; let ready=false; try{ ready=gl.getSyncParameter(p.sync,gl.SYNC_STATUS)===gl.SIGNALED; }catch(err){} if(!ready && performance.now()-p.t<3000) continue;
+      PEND.splice(i,1); let empty=false;
+      try{ if(ready && p.e.tex){ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,p.buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,chkPx,0,p.n); empty=true; for(let j=3;j<p.n;j+=4) if(chkPx[j]>12){ empty=false; break; } } }catch(err){ empty=false; }
+      try{ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null); gl.deleteSync(p.sync); gl.deleteBuffer(p.buf); }catch(err){}
+      if(!p.e.tex) continue; const B=p.im.__bad||(p.im.__bad=new Map());
+      if(!empty){ B.delete(p.key); p.im.__good=p.e; continue; }
+      drop(p.e); for(const o of [...reg].filter(o=>o.used<frameId-60)) drop(o);   /* make room; the next draw sends it again */
+      const was=B.get(p.key), n=(was?was.n:0)+1; B.set(p.key,{n, next:performance.now()+(n<2?0:500)}); stats.empty=(stats.empty|0)+1; if(n>=4 && window.__rwRedo) setTimeout(()=>window.__rwRedo(p.im),0); } }
   function region(im, x, y, w, h, dyn, iw, ih){
     const hit=!dyn && typeof im.src==='string' && im.src.startsWith('rw:') && w*h>2000; if(!hit) return region0(im,x,y,w,h,dyn,iw,ih);
     const key=x+','+y+','+w+','+h, B=im.__bad||(im.__bad=new Map()), was=B.get(key), good=()=>{ const o=im.__good; if(!o || !o.tex) return null; o.used=frameId; return o; };
-    if(was && frameId<was.next) return good();
+    if(PEND.length) chkPoll(); if(was && performance.now()<was.next) return good();
     const old=maps.get(im), had=old&&old.get(key), ups=had?had.ups:0; let e=region0(im,x,y,w,h,dyn,iw,ih); if(!e) return good();
     if(e.ups===ups && had===e){ im.__good=e; return e; }   /* already on the card */
-    if(!e.mip || !isEmpty(e,w,h)){ B.delete(key); im.__good=e; return e; }
-    drop(e); for(const o of [...reg].filter(o=>o.used<frameId-60)) drop(o);
-    e=region0(im,x,y,w,h,dyn,iw,ih); if(e && e.mip && !isEmpty(e,w,h)){ B.delete(key); im.__good=e; return e; }
-    if(e) drop(e); const n=(was?was.n:0)+1; B.set(key,{n, next:frameId+30}); stats.empty=(stats.empty|0)+1; if(n>=3 && window.__rwRedo) setTimeout(()=>window.__rwRedo(im),0); return good(); }
+    if(!e.mip || !chkStart(e,w,h,im,key)){ B.delete(key); im.__good=e; }
+    return e; }   /* checked a frame or two later (chkPoll) */
   function region0(im, x, y, w, h, dyn, iw, ih){   /* a texture holding (x,y,w,h) of the picture */
     let M=maps.get(im); if(!M){ M=new Map(); maps.set(im,M); }
     const key=x+','+y+','+w+','+h; let e=M.get(key);
@@ -321,7 +331,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
       const u0=(qx0-px)/pw, v0=(qy0-py)/ph, u1=(qx1-px)/pw, v1=(qy1-py)/ph;
       const smp=!st.smooth?smpNear:e.mip?smpMip:smpLin;
       quadTex(e, smp, m, u0,v0,u1,v1, [0.5/pw,0.5/ph,1-0.5/pw,1-0.5/ph]); } }
-  function newFrame(){ frameId++; if(frameId%30===0){ evict(); rcTrim(false); } stats.tex=bytes; stats.rcBytes=rcBytes; }
+  function newFrame(){ frameId++; if(PEND.length) chkPoll(); if(frameId%30===0){ evict(); rcTrim(false); } stats.tex=bytes; stats.rcBytes=rcBytes; }
 
   /* ---------- size: the screen's real pixels ---------- */
   function fit(){ const w=cv.clientWidth; if(!w) return; let k=w*(window.devicePixelRatio||1)/1920; const lite=(function(){ try{ return localStorage.getItem('sbLite')==='1'; }catch(e){ return false; } })(); k=Math.max(0.5,Math.min(lite?0.75:(phone?1:2),lite?k*0.7:k)); if(window.__XLITE) k=Math.max(0.4,Math.min(0.5,k*0.5)); else if(phone && window.__phK) k=Math.max(0.5,k*window.__phK);   /* phlag 2026-12-22: a choppy phone draws a little smaller (js/phone-ui.js) */   /* xlite 2026-12-18 */   /* litefix 2026-12-16 (DW jitter, Iris Xe laptop): Light graphics only capped at 1440 px wide, so in a laptop-sized window it drew the same pixels as full graphics. Now it also draws 30% smaller than the window. */   /* phonemem2 2026-12-13: phones max 1920x1080 */   /* smooth 2026-12-10: Light graphics */
