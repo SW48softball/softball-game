@@ -4994,7 +4994,7 @@ function torBoards(){ const steel=new THREE.MeshLambertMaterial({color:0x4a5260,
   try{ const hTop=TOR.board.c.height*(1-0.12-0.2)-TOR.board.p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/TOR.board.c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('tor card',e); }   /* the batter card the other parks' video boards show */
   const tick=()=>{ try{ if(document.hidden) return; torBoardDraw(); torSideDraw(0); torSideDraw(1); }catch(e){} };
   torBoardDraw(); torSideDraw(0,true); torSideDraw(1,true); (window.__every||((f,ms)=>setInterval(f,ms)))(tick,500); }
-async function torBuild(){ const glowTex=makeGlow(); TOR.signs=[]; await junoBansReady('wa');
+async function torBuild(){ const glowTex=makeGlow(); TOR.signs=[]; await junoBansReady('w_farmer');
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x12151c); }catch(e){}
   const crowd=new THREE.MeshBasicMaterial({map:torCrowdTex(23), color:0xe6e8ee}), crowd2=new THREE.MeshBasicMaterial({map:torCrowdTex(57), color:0xdfe2ea}), crowd3=new THREE.MeshBasicMaterial({map:torCrowdTex(81), color:0xd0d4de});
   const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a});
@@ -5130,14 +5130,15 @@ const TEAM_BAN=[
   ['envy','#ffffff','#f2c230','','', 'the Envy banner'],
   ['','#1d6fe0','#ffffff','PLAY THE HR DERBY FREE','#ffffff','the Home Run Derby banner']];
 const TEAM_BAN_IM={};
-/* junoban 2026-12-28 (DW: "swap out the plane ones for nice ones you create"): drawn Juno Athletics banners instead of the plain signs, in five shapes
-   (width / height) so nothing gets squeezed, two designs that take turns (a = the MR-3 bats, b = Mason Farmer, "Swing Juno"), plus 'ta' for the tall Metrodome banner. Each field loads only
-   the ones it shows, 6 seconds at most; without them the plain sign is drawn. A changed picture needs a new file name (_v2). */
-const JUNO_BAN={w:6.3,l:4.58,m:3.44,c:2.6,s:1.6}, JUNO_BAN_IM={}; let junoBanN=0;
-function junoBansReady(list){ junoBanN=0; return Promise.all(list.split(' ').map(k=>{ if(JUNO_BAN_IM[k]) return null; const im=new Image(); im.src='logos/juno_'+k+'_v1.webp'; return Promise.race([im.decode().then(()=>{ JUNO_BAN_IM[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); })); }
-function junoBan(g,x,y,w,h){ const ar=w/h, L=Object.keys(JUNO_BAN_IM).filter(k=>k!=='ta'); if(!L.length) return false;
-  const d=k=>Math.abs(Math.log(ar/JUNO_BAN[k[0]])), best=Math.min(...L.map(d)); if(best>0.3) return false; const T=L.filter(k=>d(k)<best+0.001).sort();
-  g.save(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(JUNO_BAN_IM[T[junoBanN++%T.length]],x,y,w,h); g.restore(); return true; }
+/* junoban 2026-12-28 (DW: "swap out the plane ones for nice ones you create", "make the long banners a different juno hitter from the juno major team on each
+   banner"): drawn Juno Athletics banners instead of the plain signs. Shapes by width / height so nothing gets squeezed: w, l, m, c, s. The long ones show a Juno
+   Major hitter with his own Juno bat; a field lists its banners in the order its signs are drawn, never the same hitter twice. s_mr3 (short signs) and t_mr3
+   (the tall Metrodome one) show the bats. Waits 6 seconds at most; without a picture the plain sign is drawn. A changed picture needs a new file name (_v2). */
+const JUNO_BAN={w:6.3,l:4.58,m:3.44,c:2.6,s:1.6}, JUNO_BAN_IM={}; let junoBanL=[], junoBanN={};
+function junoBansReady(list){ junoBanL=list.split(' '); junoBanN={}; return Promise.all(junoBanL.map(k=>{ if(JUNO_BAN_IM[k]) return null; const im=new Image(); im.src='logos/juno_'+k+'_v1.webp'; return Promise.race([im.decode().then(()=>{ JUNO_BAN_IM[k]=im; }).catch(()=>{}), new Promise(r=>setTimeout(r,6000))]); })); }
+function junoBan(g,x,y,w,h){ const ar=w/h, d=k=>Math.abs(Math.log(ar/(JUNO_BAN[k[0]]||99))), L=junoBanL.filter(k=>JUNO_BAN_IM[k]); if(!L.length) return false;
+  const best=Math.min(...L.map(d)); if(best>0.3) return false; const T=L.filter(k=>d(k)<best+0.001), c=T[0][0], n=junoBanN[c]||0; junoBanN[c]=n+1;
+  g.save(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(JUNO_BAN_IM[T[n%T.length]],x,y,w,h); g.restore(); return true; }
 /* sharper banners (DW 12-21 "really blurry"): wider pictures on computers with Full graphics; phones and Light graphics keep 4096 */
 function teamBanMaxW(){ try{ if(window.__phone || (window.__gfxLevel && window.__gfxLevel()>0)) return 4096; return Math.min(8192, renderer.capabilities.maxTextureSize||4096); }catch(e){ return 4096; } }
 function teamBanSrc(k){ const M=window.__MEDIA||{}; return k==='sbc'?M.chad_sbc:k==='sw48'?(M.chad_sw48||(window.__CH_LOGOS||{}).sw48):((window.__CH_LOGOS||{})[k]||(typeof TEAM_LOGO_SRC!=='undefined'&&TEAM_LOGO_SRC[k])||null); }
@@ -5236,7 +5237,7 @@ function tokBoards(){ const steel=new THREE.MeshLambertMaterial({color:0x4a5260,
   tokLetters();
   const tick=()=>{ try{ if(document.hidden) return; torBoardDraw(); torSideDraw(0); torSideDraw(1); }catch(e){} };
   torBoardDraw(); torSideDraw(0,true); torSideDraw(1,true); (window.__every||((f,ms)=>setInterval(f,ms)))(tick,500); }
-async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[]; TOR.city='TOKYO'; await junoBansReady('la mb'); await teamBansReady();   /* teamban */
+async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[]; TOR.city='TOKYO'; await junoBansReady('l_nevoso m_harris'); await teamBansReady();   /* teamban */
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x14171c); }catch(e){}
   const crowd=new THREE.MeshBasicMaterial({map:tokCrowdTex(31), color:0xe2e5ec}), crowd2=new THREE.MeshBasicMaterial({map:tokCrowdTex(67), color:0xdadee8});
   const concrete=new THREE.MeshLambertMaterial({color:0x3c4048, side:THREE.DoubleSide, emissive:0x0e1014}), dark=new THREE.MeshLambertMaterial({color:0x141a24, side:THREE.DoubleSide, emissive:0x05070a});
@@ -5394,7 +5395,7 @@ function metCurtain(g,Wc,Hc,p,sOf){ const gr=g.createLinearGradient(0,0,0,Hc); g
   if(MET.pl){ const L=MET.pl, tot=L.reduce((q,m)=>q+m.naturalWidth/m.naturalHeight*h,0), A0=sOf(6.6), gp=(sOf(44)-A0-tot)/(L.length-1), aOf=X=>{ let lo=MET.curA, hi=MET.aE; for(let i=0;i<24;i++){ const q=(lo+hi)/2; if(sOf(q)<X) lo=q; else hi=q; } return lo; }; let x=A0;
     for(const m of L){ const w=m.naturalWidth/m.naturalHeight*h, f=p*0.7; g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(x+p*0.4,y0+p*0.5,w,h); g.fillStyle='#f7f7f2'; g.fillRect(x,y0,w,h); g.imageSmoothingQuality='high'; g.drawImage(m,x+f,y0+f,w-2*f,h-2*f); torSign('bk',aOf(x),aOf(x+w),MET.brd[0],MET.brd[1]+0.5,'the player banner','fence'); x+=w+gp; } return; }
   MET_CUR.forEach((k,i)=>{ const B=TEAM_BAN[k], [key,bg,trim,txt,fg,name]=B, a=8.2+i*4.35, w=p*17.5, x=sOf(a)-w/2, im=key&&TEAM_BAN_IM[key], half=w/2/p/(MET.R(a)+MET.bk)*180/Math.PI;
-    g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(x+p*0.4,y0+p*0.5,w,h); g.fillStyle='#f7f7f2'; g.fillRect(x,y0,w,h); if(key==='juno' && JUNO_BAN_IM.ta){ g.imageSmoothingQuality='high'; g.drawImage(JUNO_BAN_IM.ta,x+p*0.6,y0+p*0.6,w-p*1.2,h-p*1.2);   /* its own tall shape */
+    g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(x+p*0.4,y0+p*0.5,w,h); g.fillStyle='#f7f7f2'; g.fillRect(x,y0,w,h); if(key==='juno' && JUNO_BAN_IM.t_mr3){ g.imageSmoothingQuality='high'; g.drawImage(JUNO_BAN_IM.t_mr3,x+p*0.6,y0+p*0.6,w-p*1.2,h-p*1.2);   /* its own tall shape */
       torSign('bk',a-half,a+half,MET.brd[0],MET.brd[1]+0.5,'the Juno sign','fence'); return; }
     g.fillStyle=bg; g.fillRect(x+p*0.6,y0+p*0.6,w-p*1.2,h-p*1.2); g.fillStyle=trim; g.fillRect(x+p*0.6,y0+h-p*6.2,w-p*1.2,p*5.6);
     if(im){ const q=Math.min((w-p*2.4)/im.naturalWidth,(h-p*8.4)/im.naturalHeight), iw=im.naturalWidth*q, ih=im.naturalHeight*q; g.imageSmoothingQuality='high'; g.drawImage(im,x+(w-iw)/2,y0+p*0.6+(h-p*6.8-ih)/2,iw,ih); }
@@ -5425,7 +5426,7 @@ function metOffSpk(x,y,h){ for(const s of MET.spk) if(Math.abs(h-s[2])<=s[3] && 
 /* nice foul poles: a tall yellow pole with a wide lit screen, a ring at each joint and a cap */
 function metPoles(){ const m=new THREE.MeshPhongMaterial({color:0xffd23f,shininess:90,specular:0x9a8a50,emissive:0x8a6c00}), T=PARK.poleTop; for(const s of [-1,1]){ const p=POLE_D(s)/Math.SQRT2-0.6, FH=fenceH(s*45); for(const h of [FH+1.2,FH+(T-FH)/3,FH+(T-FH)*2/3]){ const q=new THREE.Mesh(new THREE.CylinderGeometry(0.82,0.82,0.55,20),m); q.position.copy(W(s*p,p,h)); scene.add(q); }
     const b=new THREE.Mesh(new THREE.SphereGeometry(0.95,20,14),m); b.position.copy(W(s*p,p,T+0.5)); scene.add(b); const pad=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,6.4,20),new THREE.MeshLambertMaterial({color:0x14306a,emissive:0x050c1c})); pad.position.copy(W(s*p,p,3.2)); scene.add(pad); } }
-async function metBuild(){ const glowTex=makeGlow(); TOR.signs=[]; MET.wallAds=[]; MET.spk=[]; TOR.city='MINNEAPOLIS'; MET.curH1=88; await junoBansReady('ma mb ta'); await teamBansReady(); await metPlayers();
+async function metBuild(){ const glowTex=makeGlow(); TOR.signs=[]; MET.wallAds=[]; MET.spk=[]; TOR.city='MINNEAPOLIS'; MET.curH1=88; await junoBansReady('m_branch m_rainer m_herren t_mr3'); await teamBansReady(); await metPlayers();
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x101218); }catch(e){}
   const mat=(s,f,c)=>new THREE.MeshBasicMaterial({map:metCrowdTex(s,f),color:c,side:THREE.DoubleSide}), crowd=mat(31,0.86,0xd4d8e2), crowd2=mat(67,0.78,0xc8ccd8), few=mat(12,0.06,0xaab0c4);
   const concrete=new THREE.MeshLambertMaterial({color:0x3a3f49,side:THREE.DoubleSide,emissive:0x0c0e12}), dark=new THREE.MeshLambertMaterial({color:0x12151d,side:THREE.DoubleSide,emissive:0x040508}), black=new THREE.MeshBasicMaterial({color:0x080a10,side:THREE.DoubleSide});
@@ -5567,9 +5568,10 @@ const JACK_FD={d0:60,h0:46,d1:166,k:0.33,s0:-46};
 function jackFoulDeck(fs,crowd,conc,shade,k0){ const D=JACK_FD, flip=fs.n[0]>0, pt=(q,d,h)=>W(fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,h), L=fs.L-60, hT=D.h0+D.k*(D.d1-D.d0);
   const band=(dA,hA,dB,hB,m,us,vs)=>{ const g=new THREE.BufferGeometry().setFromPoints([pt(D.s0,dA,hA),pt(L,dA,hA),pt(L,dB,hB),pt(D.s0,dB,hB)]); g.setIndex([0,1,2,0,2,3]); const u=(L-D.s0)/(us||64), v=vs||1; g.setAttribute('uv',new THREE.Float32BufferAttribute(flip?[u,0,0,0,0,v,u,v]:[0,0,u,0,u,v,0,v],2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g,m)); };
   jackSteps(crowd,12,21,(f,k)=>{ const q=D.s0+(L-D.s0)*f, d=D.d0+(D.d1-D.d0)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,D.h0+D.k*(d-D.d0)]; },f=>(L-D.s0)*f,{k0:1.1,k1:0.76,seed:k0}); band(D.d0,D.h0-6,D.d1,D.h0-6,shade); band(D.d1+0.5,0,D.d1+0.5,hT+3,conc,16); 
-  const q=window.__phone?1:2, c=rCanvas(2048*q,96*q), g=c.getContext('2d'); g.scale(q,q); g.fillStyle='#1c2f52'; g.fillRect(0,0,2048,96); g.fillStyle='#d2cabc'; g.fillRect(0,0,2048,10); g.fillRect(0,88,2048,8);
-  for(let i=0;i<8;i++){ const [t,bg,fg,name]=TOR_ADS[(i+k0)%TOR_ADS.length]; if(name!=='the Juno sign' || !junoBan(g,i*256+34,18,188,62)){ houBox(g,i*256+34,18,188,62,bg,'#ffffff',3); ctFit(g,t,i*256+128,50,168,34,'bold',fg); } }
-  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); band(D.d0-0.2,D.h0-6.2,D.d0-0.2,D.h0+1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),170,1);
+  const q=teamBanMaxW()>=8192?2:1, c=rCanvas(4096*q,96*q), g=c.getContext('2d'); g.scale(q,q); g.fillStyle='#1c2f52'; g.fillRect(0,0,4096,96); g.fillStyle='#d2cabc'; g.fillRect(0,0,4096,10); g.fillRect(0,88,4096,8);
+  for(let i=0;i<16;i++){   /* 16 signs before the picture repeats, so the Juno hitters differ */
+     const [t,bg,fg,name]=TOR_ADS[(i%8+k0)%TOR_ADS.length]; if(name!=='the Juno sign' || !junoBan(g,i*256+34,18,188,62)){ houBox(g,i*256+34,18,188,62,bg,'#ffffff',3); ctFit(g,t,i*256+128,50,168,34,'bold',fg); } }
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); band(D.d0-0.2,D.h0-6.2,D.d0-0.2,D.h0+1,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),340,1);
   { const ge=new THREE.BufferGeometry().setFromPoints([pt(L,D.d0,0),pt(L,D.d1+0.5,0),pt(L,D.d1+0.5,hT+3),pt(L,D.d0,D.h0+1)]); ge.setIndex([0,1,2,0,2,3]); ge.computeVertexNormals(); scene.add(new THREE.Mesh(ge,conc)); } }
 /* the corner: the seats curve round from the end of the outfield decks to the foul line stand, so the bowl is closed like the real one */
 function jackCorner(fs,low,up,conc){ const sd=fs.n[0]>0?1:-1, a=sd*JACK.aE, E0=f65P(a,JACK.R(a)), Lc=fs.L-60, E1=[fs.P0[0]+fs.u[0]*Lc,fs.P0[1]+fs.u[1]*Lc], t0=JACK.aE*Math.PI/180, t1=Math.atan2(fs.n[0]*sd,fs.n[1]), N=12;
@@ -5599,7 +5601,7 @@ function jackBoard(conc,dark){ const [a0,a1]=JACK.brd, [h0,h1]=JACK.brdH, off=JA
 /* the lower stand down each foul line, in rows too (ctFoulStand still makes its back wall and gives the line) */
 function jackFoulLow(s,sit,conc){ const hid=new THREE.MeshBasicMaterial({visible:false}); CT.aisleM=hid; const fs=ctFoulStand(s,hid,conc), F=CT.foul, n=Math.max(4,Math.round(F.dep/4.8)); CT.aisleM=conc;
   jackSteps(sit,14,n,(f,k)=>{ const q=fs.L*f, d=0.6+(F.dep-0.6)*k; return [fs.P0[0]+fs.u[0]*q+fs.n[0]*d,fs.P0[1]+fs.u[1]*q+fs.n[1]*d,4+F.slope*d]; },f=>fs.L*f,{k0:1.04,k1:0.6,seed:s+1}); return fs; }
-async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; await junoBansReady('la lb wa ma mb'); const r=mulberry(1984), E=JACK.aE, [g0,g1]=JACK.gap, ey=JACK.eyA;
+async function jackBuild(){ JACK.signs=[]; JACK.wallAds=[]; await junoBansReady('l_farmer l_wolf w_walsh m_valencia m_rainer m_nevoso m_harris m_herren'); const r=mulberry(1984), E=JACK.aE, [g0,g1]=JACK.gap, ey=JACK.eyA;
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x6f7170); }catch(e){}
   const conc=jackConcrete(), dark=new THREE.MeshLambertMaterial({color:0x1a2028,side:THREE.DoubleSide,emissive:0x07090c}), shade=new THREE.MeshBasicMaterial({color:0x20242a,side:THREE.DoubleSide}), eyeM=new THREE.MeshLambertMaterial({color:0x101a2c,side:THREE.DoubleSide,emissive:0x05080e});
   const NAVY=[44,64,92], ORNG=[232,98,34], crowd=jackSit(23,NAVY,0.88), crowd2=jackSit(57,NAVY,0.66), upO=jackSit(81,ORNG,0.17), upN=jackSit(35,NAVY,0.06), upR=jackSit(91,NAVY,0.42), empty=jackSeats(12,[24,36,56],0);
@@ -5756,7 +5758,7 @@ function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle=
   const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}), post=new THREE.MeshLambertMaterial({color:0x20262a,emissive:0x07090a}), H0=4, H1=16;
   for(const V of [WALLS.left,WALLS.right]){ const P=V.filter(q=>q[1]>5), pos=[], uv=[], idx=[]; let s=0; P.forEach((q,i)=>{ if(i) s+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]); pos.push(...W(q[0],q[1],H0).toArray(),...W(q[0],q[1],H1).toArray()); uv.push(s/3,0,s/3,(H1-H0)/3); if(i){ const k=i*2-2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } const m=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,H1,8),post); m.position.copy(W(q[0],q[1],H1/2)); scene.add(m); });
     const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,mat); m.renderOrder=8; scene.add(m); } }
-async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('sa'); await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
+async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('s_mr3'); await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
   const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
   { const [x,y]=f65P(-13.2,PAP.R-3.2), al=new THREE.MeshLambertMaterial({color:0xc3cacb,emissive:0x2b3031}), G=new THREE.Group(), B=(w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),al); m.position.set(px,py,pz); G.add(m); }; B(15,0.2,1.1,0,1.6,0); B(15,0.9,0.15,0,2.7,-0.6); for(const q of [-6.5,0,6.5]){ B(0.2,1.6,1,q,0.8,0); B(0.2,2.4,0.15,q,1.9,-0.6); } G.position.copy(W(x,y,0)); G.rotation.y=13.2*Math.PI/180; scene.add(G); }   // the bench, moved out of the batter's eye
   papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papBoard(); window.__chCleared=()=>null; }
@@ -6613,7 +6615,7 @@ function maiUmbrella(x,y,s,k){ const cols=[0xf5c518,0x2a62c9,0xf5c518,0x3aa0e0];
 /* a plain building block with a picture on its front */
 function maiBlock(a,off,w,d,h,front,roofCol,name,snd){ const [x,y]=f65P(a,MAI.R(a)+off), side=new THREE.MeshLambertMaterial({color:0xd8d2c4}), top=new THREE.MeshLambertMaterial({color:roofCol||0xe8c21e});
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,top,top,front||side,side]); m.position.copy(W(x,y,h/2)); m.lookAt(W(0,0,h/2)); scene.add(m); if(name) f65Ob(x,y,0,h,w,d,snd||'concrete',name); return m; }
-async function maiBuild(){ const r=mulberry(1904); await treesReady('grif'); MAI.wallAds=[]; await junoBansReady('ca cb'); await teamBansReady();   /* teamban */
+async function maiBuild(){ const r=mulberry(1904); await treesReady('grif'); MAI.wallAds=[]; await junoBansReady('c_branch c_walsh c_wolf c_valencia'); await teamBansReady();   /* teamban */
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x9a958a); }catch(e){}
   const concrete=new THREE.MeshLambertMaterial({color:0xa9a59c, side:THREE.DoubleSide}), dark=new THREE.MeshLambertMaterial({color:0x22302c, side:THREE.DoubleSide});
   /* the wall: two rows of banners in left, one row in center (plain round the 412) and in right */
