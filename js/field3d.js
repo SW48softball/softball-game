@@ -7468,7 +7468,7 @@ function wdsDugout(s){ const L=s<0?WALLS.left:WALLS.right, P0=s<0?L[L.length-1]:
 function wdsScoreDraw(d){ const B=FOD.cv; if(!B) return; const g=B.g, Wc=B.c.width, Hc=B.c.height, p=Wc/40; { const k=JSON.stringify(d||null); if(k===B.key0) return; B.key0=k; }
   g.fillStyle='#d8372b'; g.fillRect(0,0,Wc,Hc); g.strokeStyle='#f4efe9'; g.lineWidth=p*0.22; g.strokeRect(p*0.35,p*0.35,Wc-p*0.7,p*15.4);
   const lab=(t,x,y,sz,mw)=>ctFit(g,t,x,y,mw||p*9,sz,'bold','#ffffff'), win=(x,y,w,h,v,col)=>{ g.fillStyle='#140d0c'; g.fillRect(x-w/2,y-h/2,w,h); g.strokeStyle='rgba(255,255,255,.75)'; g.lineWidth=p*0.12; g.strokeRect(x-w/2,y-h/2,w,h); if(v!=null&&v!=='') ctFit(g,String(v),x,y+h*0.05,w*0.86,h*0.84,'bold',col||'#ffc83a'); };
-  const dby=d&&d.dby, ls=(d&&d.ls)||[], a=ls[0]||{}, b=ls[1]||{}, inn=Math.max(1,(a.inn||[]).length,(b.inn||[]).length);
+  const dby=d&&d.dby, ls=(d&&d.ls)||[], a=ls[0]||{}, b=ls[1]||{}, inn=Math.max(1,...ls.map(t=>{ let n=0; ((t&&t.inn)||[]).forEach((v,i)=>{ if(v!=null && v!=='') n=i+1; }); return n; }));
   lab('WOODSIDE',Wc/2,p*2,p*2.5,p*20);
   if(dby){ lab(String(dby.n||'HITTER').toUpperCase(),Wc/2,p*4.6,p*2,p*36); lab('HOME RUNS',p*8,p*7.2,p*1.5); win(p*8,p*10.4,p*8,p*4.6,dby.hr|0); lab('POINTS',Wc/2,p*7.2,p*1.5); win(Wc/2,p*10.4,p*9,p*4.6,dby.pts|0); lab(dby.lab||'PITCHES LEFT',p*32,p*7.2,p*1.5,p*12); win(p*32,p*10.4,p*8,p*4.6,dby.over?'':dby.tot?dby.left|0:dby.left); }
   else { lab(String(a.name||'GUEST').toUpperCase(),p*8,p*4.5,p*1.9,p*13); win(p*8,p*8,p*7,p*4.4,a.r|0); lab('INNING',Wc/2,p*4.5,p*1.6); win(Wc/2,p*8,p*4.6,p*4.4,inn,'#ff5a44'); lab(String(b.name||'HOME').toUpperCase(),p*32,p*4.5,p*1.9,p*13); win(p*32,p*8,p*7,p*4.4,b.r|0);
