@@ -37,13 +37,16 @@
      Wrong and bad swings keep the directions they had */
   let rightSw=false;
   const DIR=(b,d)=>{ let g=0; for(let i=0;i<6;i++) g+=Math.random(); g=(g-3)*4.2; const e=Math.max(-130,Math.min(130,d)), a=b==='7'?Math.min(-2,-25+e*22/90+g):b==='9'?Math.max(2,24+e*(e>0?19:22)/90+g):Math.max(-24,Math.min(17,e*(e>0?17:22)/90+g)); return Math.round(-HAND()*a); };
-  const PERF=5, path=o=>FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}), fly=o=>{ const f=path(o); return f.hr&&!f.foul; };
+  /* deepcarry 2026-12-28 (DW: "Give perfect swings on colt, griffith, and polo grounds a little more carry"): a perfect swing flies as if it came off the bat 5% harder (about 20 ft) at Colt and Griffith and 7% (about 28 ft) at Polo.
+     The exit speed shown stays the real one. In wind it fades out, gone at 10 mph, so windy Hit Now homers don't get longer */
+  const DEEP={colt:.05,coltReal:.05,grif:.05,polo:.07}, deep=()=>1+(DEEP[window.__parkId]||0)*(windy()?Math.max(0,1-FIELD3D.wind.mph/10):1);
+  const PERF=5, path=o=>FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,wMph:0,wDir:0}), fly=o=>{ const f=path(o); return f.hr&&!f.foul; };
   /* downline 2026-12-27 (DW: "Why wouldn't anything be pulled down the line if they push pull power? or push power?"): aim = where the swing itself sent it, 25 to 40 degrees on pull and push (move() used to stop it at 34). Close to the line it may slice foul: then the ball gets another bit of luck (seed), never another direction */
-  const perfect=(o0,aim)=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,la:29,ev:Math.max(95,o0.ev),spray:Math.max(-40,Math.min(40,aim))}); for(let i=0;i<6;i++){ D.seed=(Math.random()*4294967296)>>>0; if(Math.abs(o.spray)<=34 || !path(o).foul) break; } return o; };
+  const perfect=(o0,aim)=>{ const o=Object.assign({},o0,{mishit:null,knuckle:0,carry:deep(),la:29,ev:Math.max(95,o0.ev),spray:Math.max(-40,Math.min(40,aim))}); for(let i=0;i<6;i++){ D.seed=(Math.random()*4294967296)>>>0; if(Math.abs(o.spray)<=34 || !path(o).foul) break; } return o; };
   /* ability 2026-12-27 (DW: "A perfect swing doesn't mean every player hits it the same distance. Their distance should still be based on their ability"): the 122 mph top above made nearly every hitter's
      longest ball the same. The strongest hitter keeps his distance; the others come off the bat slower by their power. What was a home run stays one: he then gets just enough to clear the fence, so only the distance changes */
   const ABIL=0.28, able=(o,bv,seeded)=>{ if(!FIELD3D.quick || o.la<15 || o.ev<80) return o; const cut=Math.round(ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv))); if(cut<1) return o;
-    const w=FIELD3D.wind, one=e=>{ const c=Object.assign({},o,{ev:e}); if(seeded) return fly(c); const f=FIELD3D.quick(e,o.la,o.spray,{spin:o.spin,cut:o.cut,hand:HAND(),knuckle:o.knuckle||0,seed:(Math.random()*4294967296)>>>0,wMph:windy()?w.mph:0,wDir:w.dir}); return f.hr&&!f.foul; };
+    const w=FIELD3D.wind, one=e=>{ const c=Object.assign({},o,{ev:e}); if(seeded) return fly(c); const f=FIELD3D.quick(e,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:o.knuckle||0,seed:(Math.random()*4294967296)>>>0,wMph:windy()?w.mph:0,wDir:w.dir}); return f.hr&&!f.foul; };
     let lo=o.ev-cut, hi=o.ev; const low=Object.assign({},o,{ev:lo}); if(one(lo) || !one(hi)) return low;
     while(hi-lo>2){ const m=(lo+hi)>>1; if(one(m)) hi=m; else lo=m; } return Object.assign({},o,{ev:seeded?hi:Math.min(o.ev,hi+1)}); };   /* a few flights at most, about 3 ms at contact; 1 mph spare because the real hit gets its own luck */
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
