@@ -14,7 +14,7 @@ import { OPTS } from './options.js?v=644';
 import { addResult, boxes } from './leaders.js?v=2';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
-import { secInit, secSync, secSpot, secUsers } from './sections.js?v=2';
+import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { BATS, HR_RANK } from './bats.js?v=47';
 import * as BATM from './bats.js?v=47';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
@@ -1021,7 +1021,7 @@ function drawEvent0() {
     const n = outP ? Object.keys(outP).length : 0, oh = n ? '<h3 class="cond secH" style="font-size:21px;margin:0 0 6px" title="Everyone who is out, with the place he finished. Points and home runs are his totals from every round.">Final standings (' + n + (st.mac ? ' players' : ' out so far') + ')</h3>' + standHtml(d, st, players, assign, true, outP) : '';
     if (os.__h !== oh) { os.__h = oh; os.innerHTML = oh; } }   /* ctstar */
   drawBracket(d, st, players, assign, cfg);
-  secSync({ phase: ev.status === 'done' || ev.status === 'closed' ? 2 : r < 0 ? 0 : 1, bracket: !$('bracket').childNodes.length ? '' : isBr(cfg.fmt) || st.fmt === 'compass' ? 'Bracket' : 'Rounds' });   /* evsec */
+  secSync({ ev: cur.eid, r1Over: r > 0 || (r === 0 && st.status === 'done') || ev.status === 'done' || ev.status === 'closed' /* evfold */, phase: ev.status === 'done' || ev.status === 'closed' ? 2 : r < 0 ? 0 : 1, bracket: !$('bracket').childNodes.length ? '' : isBr(cfg.fmt) || st.fmt === 'compass' ? 'Bracket' : 'Rounds' });   /* evsec */
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
