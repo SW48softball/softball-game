@@ -40,10 +40,12 @@ try{
   const OFF=new Set(['arlReal','bakReal','csReal','cs2Real','comReal','llp','llpReal']);
   /* DW 2026-12-15: the Home Run Derby uses only these 19 fields (home screen derby list and the in-game Menu while a derby is on) */
   /* lv v758: re-shipped so the CDN gets a fresh hash with Las Vegas in the list */
-  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','ber','ber2','cin','cin2','pif','pif2','cle','cleReal','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','ssp','sspReal','ssp2Real','wvcReal','wvc','mai','jack','met','lv','lv2']); try{ if(Date.now()>=Date.UTC(2026,11,29,16) || window.__PARK==='wds') DERBY.add('wds'); }catch(e){} /* wdsat 2026-12-28 (DW): Woodside comes out Tue Dec 29 11 AM ET */ try{ if(localStorage.getItem('sbOwner')==='1' || window.__PARK==='pap') DERBY.add('pap'); }catch(e){}   /* papdw 2026-12-27 (DW): Papa Magoos Dome shows only for the owner for now (or while it is being played) */
+  const DERBY=window.__DERBY_PARKS=new Set(['ana','arl','aubReal','cs3','ber','ber2','cin','cin2','pif','pif2','cle','cleReal','coltReal','colt','deaReal','dea2Real','dea','fen65Real','fen','hou','houReal','gvl','grif','tok','tor','polo','swe','swe2','fod','night','osc','sspReal','ssp2Real','wvcReal','wvc','mai','jack','met','lv','lv2']); try{ if(Date.now()>=Date.UTC(2026,11,29,16) || window.__PARK==='wds') DERBY.add('wds'); }catch(e){} /* wdsat 2026-12-28 (DW): Woodside comes out Tue Dec 29 11 AM ET */ try{ if(localStorage.getItem('sbOwner')==='1' || window.__PARK==='pap') DERBY.add('pap'); }catch(e){}   /* papdw 2026-12-27 (DW): Papa Magoos Dome shows only for the owner for now (or while it is being played) */
+  /* sspgone 2026-12-29 (DW): Sandy Springs #3 (Built) and (Built, photo ground) are in no field list any more (day and night are real 3D now). It still loads for old events and saved games; while it is being played its row shows. */
+  const GONE=new Set(['ssp','ssp4']);
   const derbyNow=id=>{ if(id==='hsPark'){ const r=document.querySelector('input[name=hsType]:checked'), s=document.getElementById('hsType'); return (r?r.value:s?s.value:'')==='derby'; } return !!window.__derbyOn; };
   const derbyFilter=()=>{ for(const id of ['hsPark','selPark']){ const sel=document.getElementById(id); if(!sel) continue; const on=derbyNow(id);
-      for(const o of sel.options){ const h=on && !DERBY.has(o.value); if(o.hidden!==h) o.hidden=h; }
+      for(const o of sel.options){ const h=on && !DERBY.has(o.value) || GONE.has(o.value) && !o.selected; if(o.hidden!==h) o.hidden=h; }
       if(id==='hsPark'){ const was=sel.__dbOn; sel.__dbOn=on;   /* DW 2026-12-15: the derby starts on Champ Stadium */
         if(on && (was!==true) && sel.value!=='cs3' || on && !DERBY.has(sel.value)){ sel.value='cs3'; sel.dispatchEvent(new Event('change',{bubbles:true})); } } } };
   __every(derbyFilter,400);   /* llpoff 2026-12-07 */
@@ -82,7 +84,7 @@ try{
     const btn=document.createElement('button'), pan=document.createElement('div');
     btn.type='button'; btn.className='fpBtn'; pan.className='fpPan'; pan.hidden=true;
     /* short name + an arrow and "pick" so it reads as a list (DW 2026-11-24 thought there was only 1 field); re-read every second because the game sets the value without a change event */
-    const label=()=>{ const o=sel.selectedOptions[0]; const t=(o?o.textContent:'Field').replace(/ \(LF.*/,''); if(btn.__t!==t){ btn.__t=t; btn.innerHTML=''; const a=document.createElement('span'); a.className='fpName'; a.textContent=t; const c=document.createElement('span'); c.className='fpMore'; { const on=[...sel.options].filter(x=>!x.disabled).length, off=sel.options.length-on; c.textContent='Pick from '+on+' playable fields'+(off?' ('+off+' greyed out, coming later)':'')+' ▾'; } btn.append(a,c); } };
+    const label=()=>{ const o=sel.selectedOptions[0]; const t=(o?o.textContent:'Field').replace(/ \(LF.*/,''); if(btn.__t!==t){ btn.__t=t; btn.innerHTML=''; const a=document.createElement('span'); a.className='fpName'; a.textContent=t; const c=document.createElement('span'); c.className='fpMore'; { const on=[...sel.options].filter(x=>!x.disabled && !GONE.has(x.value)).length, off=[...sel.options].filter(x=>x.disabled).length; c.textContent='Pick from '+on+' playable fields'+(off?' ('+off+' greyed out, coming later)':'')+' ▾'; } btn.append(a,c); } };
     __every(label,1000);
     sel.style.display='none'; sel.parentNode.insertBefore(btn,sel.nextSibling); document.body.appendChild(pan); label();
     sel.addEventListener('change',label);

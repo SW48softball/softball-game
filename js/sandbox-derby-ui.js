@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1033'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1034'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -418,7 +418,7 @@ try{
 /* ==== v518 script 89: psbfix 2026-12-04 ==== */
 try{
 /* psbfix 2026-12-04 */
-(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
+(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10,Numpad7:4,Numpad8:5,Numpad9:6,Numpad4:1,Numpad5:2,Numpad6:3,Numpad1:7,Numpad2:8,Numpad3:9,Numpad0:10};   /* kppitch 2026-12-29: letters or keypad */
   const why=()=>{ const r=[]; try{ if(!PB.ok) r.push('park still loading'); if(window.__paused) r.push('game paused (press Space)'); if(S.pitchInFlight) r.push('pitch in flight'); if(S.playing) r.push('hit view open'); if(window.__playLive) r.push('play still live'); if(gameFinal()) r.push('game over'); if(document.querySelector('.intro,.playball,#teamPick')) r.push('start screen open'); }catch(e){ r.push(String(e&&e.message||e)); } return r; };
   const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; d.style.display=t?'':'none'; };
   let quiet=0;
