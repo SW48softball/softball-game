@@ -123,7 +123,7 @@ export function flowView(d, me) {
   const R = my ? my.wv : last ? last.wv : Math.max(0, ...(open.length ? open : cp.m.filter(m => m.en != null)).map(m => m.wv0));
   const show = open.concat(last && !my ? [last] : []).sort((x, y) => (x === my ? -1 : y === my ? 1 : 0) || x.g - y.g), ids = show.map(m => m.id);   /* my own game first */
   const S = { ...sc }, cur = {}, gf = {}, eh = {};
-  for (const m of show.slice().reverse()) { const w = m.wv0, was = w + '~2';   /* my last game first in line to be replaced: an opponent of mine may be hitting again */
+  for (const m of (last && !my ? [last] : []).concat(open)) { const w = m.wv0, was = w + '~2';   /* my last game goes first, so the games being hit now replace it: an opponent of mine may be hitting again (2026-12-29: it went last, and the losers final showed his score from the winners final) */
     for (const u of [m.A, m.B]) { const x = rows(d, w)[u]; if (x) cur[u] = x; else delete cur[u]; if ((raw.gf || {})[u] === was) gf[u] = R + '~2'; else delete gf[u]; } }
   if (last && !my) for (const u of [last.A, last.B]) if (!open.some(m => m.A === u || m.B === u)) { const x = rows(d, last.wv0)[u]; if (x) cur[u] = x; }
   for (const m of show) { const e = (raw.eh || {})[m.id]; if (!e) continue; eh[m.id] = e; for (let l = 1; l <= e.lv; l++) { const x = sc[m.wv0 + 'e' + m.id + '_' + l]; if (x) S[R + 'e' + m.id + '_' + l] = x; } }
