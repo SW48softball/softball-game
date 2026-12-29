@@ -185,6 +185,20 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"ACS",
+[
+"Dalton Allen",
+"Corey Armstrong",
+"Jordan Blanchette",
+"Garrett Brown",
+"Brandon LeBlanc",
+"Emilio Lovato",
+"Chad Pearson",
+"Gavin Tanner",
+"Tyler Zinn"
+]
+],
+[
 "Anarchy",
 [
 "Jake Hathaway",
@@ -286,14 +300,49 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Chris Scott",
 "John-Michael Mathews",
 "Aaron Jackson",
-"Jarvis Riggins"
+"Jarvis Riggins",
+"Angel Ortega"
+]
+],
+[
+"CutThroat",
+[
+"Juan Castaneda",
+"Ryan Dettman",
+"Kolby Force",
+"Daunte Freeman",
+"Michael Gibson",
+"Alexander Ginestra",
+"Kyle Harmon",
+"Dylan Husted",
+"Joe Lewis",
+"Ryan Murphy",
+"Lukas Owens",
+"Martin Soares Jr",
+"Bryan Torres"
 ]
 ],
 [
 "GTL",
 [
 "Blake Madewell",
-"Eric Soto"
+"Eric Soto",
+"Nick Horsley"
+]
+],
+[
+"JPS",
+[
+"Jayden Darnell",
+"Brendan Vasquez",
+"Luke Hendrixson",
+"Caleb Horton",
+"Jimmy Pannell",
+"Ryan Taylor",
+"Garrett Grisham",
+"Rian Cellers",
+"Tim Bowser",
+"Colton Patterson"
 ]
 ],
 [
