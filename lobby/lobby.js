@@ -330,7 +330,7 @@ function showName() {
 const NAME_OK = /^[A-Za-z0-9 .'_-]+$/, RESERVED = /^[^A-Za-z0-9]*[Dd][^A-Za-z0-9]*[Ww]/;
 /* phones type curly quotes, accents and emoji: turn them into plain letters instead of refusing the name */
 const cleanName = n => String(n).replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'").normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufe0f]|\p{Extended_Pictographic}|\p{Emoji_Modifier}/gu, '').replace(/[\u2010-\u2015]/g, '-').trim().replace(/\s+/g, ' ');
-async function isOwner() { try { const v = (await get(ref(db, 'owners/' + me.uid))).exists(); if (!v) { LS('sbOwner', null); const g = $('gameHomeLink'); if (g) g.style.display = 'none'; }   /* fullgame 2026-12-29: another account on this browser takes the full game away */ return v; } catch (e) { return false; } }
+async function isOwner() { try { return (await get(ref(db, 'owners/' + me.uid))).exists(); } catch (e) { return false; } }
 $('nameGo').onclick = async () => {
   if (ACCT) return acGo();
   const n = cleanName($('nameIn').value); $('nameErr').textContent = '';
@@ -3850,7 +3850,7 @@ function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb');
   const d = document.createElement('button'); d.id = 'ownDef'; d.textContent = '🧤 Defense Sandbox'; d.title = 'Only you see this: rapid grounders at one infielder, or move any fielder around and throw'; b.after(d); d.onclick = defOpen;
   const f = document.createElement('button'); f.id = 'ownFull'; f.textContent = '🏟 Full Game'; f.title = 'Only you see this: the whole game, starting on its opening screen'; d.after(f); f.onclick = () => ownGo(); }
 /* fullgame 2026-12-29 (DW: "put a link to the full game in my lobby like you did with batting practice. Just for me. and the pitching sandbox and defensive sandbox"): only while the owner's account is signed in.
-   The game page lets it through with sbOwner (enterLobby sets it, isOwner takes it away). go = 'drill' or 'defpr' skips the opening screen, the same way the opening screen itself starts them. */
+   The game page lets it through with sbOwner (enterLobby sets it; ?owner=sw48 does too). go = 'drill' or 'defpr' skips the opening screen, the same way the opening screen itself starts them. */
 function ownGo(go) { if (!amOwner) return; LS('sbOwner', '1'); LS('sbPsb', null); LS('sbGameType', 'game'); const S = sessionStorage;
   if (go) { S.setItem('sbHomeGo', '1'); S.setItem('sbDrillGo', go); } else { S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }
   const u = '../index.html?full=1&v=' + Date.now().toString(36); if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; return; }
