@@ -3349,7 +3349,7 @@ function fitGame() { const box = $('gameBox'), f = $('game'); if (!box || !f) re
 try { new ResizeObserver(fitGame).observe($('gameBox')); } catch (e) { } addEventListener('resize', fitGame);   /* the 1 s re-check is gone: the size watcher covers it */
 
 /* DW 2026-12-11: How to video, button beside Create event */
-const HOWTO = 'howto/hr_derby_how_to.mp4?v=3';
+const HOWTO = 'howto/hr_derby_how_to.mp4?v=4';
 $('howTo').onclick = () => { const v = $('howVid'); show('mHow'); howCards(); $('howMsg').textContent = '';
   v.onerror = () => { $('howMsg').textContent = 'The how-to video is not ready yet. Check back soon.'; };
   if (!v.src) v.src = HOWTO; v.play().catch(() => { }); };
@@ -3359,7 +3359,7 @@ function howCards() { const box = $('howCards'); if (!box) return; const C = Obj
   $('howGuides').classList.toggle('hide', !C.length);
   box.innerHTML = C.map(c => { const lk = String(c.link || '').trim(), yt = c.type === 'yt' ? ytId(c.src) : /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '', src = c.type === 'yt' ? 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' : c.src;
     return '<button class="howC" ' + (yt ? 'data-yt="' + esc(yt) + '" title="Play the video"' : 'data-howbig="' + esc(src) + '" title="See it big"') + '><img src="' + esc(src) + '" alt=""><span>' + (yt ? '▶ ' : '🔍 ') + esc(c.t || 'How to') + '</span></button>'; }).join(''); }
-$('howCards').onclick = e => { const b = e.target.closest('.howC'); if (!b) return; try { $('howVid').pause(); } catch (er) { } if (b.dataset.howbig) { $('howBigImg').src = b.dataset.howbig; $('howBigImg').alt = b.textContent; show('mHowBig', true); } };
+$('howCards').onclick = e => { const b = e.target.closest('.howC'); if (!b) return; if (b.dataset.yt === 'E7IXsQeF49s') { e.stopPropagation(); const v = $('howVid'); v.currentTime = 0; v.play().catch(() => { }); v.scrollIntoView({ block: 'center' }); return; } /* howto4 2026-12-29: the old YouTube How to Play still shows the old swing; that card plays the new video above */ try { $('howVid').pause(); } catch (er) { } if (b.dataset.howbig) { $('howBigImg').src = b.dataset.howbig; $('howBigImg').alt = b.textContent; show('mHowBig', true); } };
 $('mHowBig').onclick = () => show('mHowBig', false);
 const howClose = () => { const v = $('howVid'); try { v.pause(); } catch (e) { } show('mHow', false); };
 $('howClose').onclick = howClose; $('mHow').onclick = e => { if (e.target === $('mHow')) howClose(); };
