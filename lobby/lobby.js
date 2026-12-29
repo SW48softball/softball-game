@@ -1683,7 +1683,11 @@ setInterval(() => { try { const st = cur && cur.data && cur.data.state, on = !!(
 /* startsave 2026-12-29 (MSGASports, 12 players: "I hit my first round, after I hit, back in lobby and everyone is gone"): round 1 and "running" were two saves, and a host on a phone
    leaves this page for his turn in the same moment as the first one, so the second was often lost. The event was then played while still marked "open": it could be deleted
    ("Close it and make a new one") or was closed for everyone as "left before starting it". Now it is one save. */
-const startSave = (eid, state, pn) => update(ref(db), { ['eventData/' + eid + '/state']: state, ['events/' + eid + '/status']: 'running', ['events/' + eid + '/pn']: pn });
+/* startwait 2026-12-29 (Horton, MSGASports): a host's phone left for the game before this save was sent, so the event never started. startQ.wait = not saved yet: phoneGo waits for it.
+   A finished 0 left over from such a start is cleared with the same save (it kept him out of round 1). */
+let startQ = null;
+const startSave = (eid, state, pn) => { const q = startQ = { eid, wait: true }, old = (((cur && cur.eid === eid && cur.data.scores) || {})[0] || {})[me.uid], p = update(ref(db), { ['eventData/' + eid + '/state']: state, ['events/' + eid + '/status']: 'running', ['events/' + eid + '/pn']: pn, ...(old ? { ['eventData/' + eid + '/scores/0/' + me.uid]: null } : {}) });
+  p.then(() => { q.wait = false; }, () => { q.wait = false; }); return p; };
 /* an event still marked "open" with a round already on (started by an old page): the host's page marks it running; with the host gone the first player here takes it over (hbTick) */
 const begunOpen = (ev, d) => !!(ev && ev.status === 'open' && d && ((d.state || {}).round ?? -1) >= 0);
 let begunAt = 0;
@@ -4248,13 +4252,17 @@ setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
    same turn; the 3rd one within 5 minutes with no new swing stops and waits for his tap on "Back to my round". The reason the game came
    back is saved on his account (users/<uid>/timing/phLoop) so DW can see it. */
 var phNote = '';   /* var: drawEvent may read it before this line runs */
-const phWhyTxt = w => ({ perm: 'the database would not take your score', auth: 'your phone was not signed in inside the game', notLive: 'the game thought your turn was already over', bounced: 'the game page closed before your turn started', noT: 'the game lost the turn details' })[w] || '';
+const phWhyTxt = w => ({ perm: 'the database would not take your score', auth: 'your phone was not signed in inside the game', notLive: 'the game thought your turn was already over', notStarted: 'the start of the event was not saved', bounced: 'the game page closed before your turn started', noT: 'the game lost the turn details' })[w] || '';
 function phLoopTrip(k, why, L) { const w = (why && why.why) || '?';
   phNote = 'Your turn kept going back to the lobby' + (phWhyTxt(w) ? ' (' + phWhyTxt(w) + ')' : '') + '. Tap Try again.'; if (/^daily\//.test(String(k))) toast('Your Daily Challenge shot kept going back to the lobby. Your pitches are saved: wait 5 minutes, then click Daily Challenge to finish it.');
   try { let ls = 0; for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); ls += kk.length + (localStorage.getItem(kk) || '').length; }
     if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/phLoop'), { k: String(k).slice(0, 200), n: L.n | 0, why: w, gt: String(LS('sbGameType') || ''), ls, ua: String(navigator.userAgent || '').slice(0, 200), at: serverTimestamp() }).catch(() => { }); } catch (e) { }
   setTimeout(() => { try { if (playing && playing.key === k) finishPlay(false); dismissed = k; drawEvent(); } catch (e) { } }, 0); }
 function phoneGo(turn, n, evname) {
+  if (turn && turn.key && !turn.hitnow && startQ && startQ.wait && startQ.eid === turn.eid) { const q = startQ, t0 = Date.now(); let said = false;   /* startwait: the start must be saved before this page goes away */
+    const iv = setInterval(() => { const mine = playing && !playing.practice && cur && cur.eid === turn.eid && String(playing.round) === String(turn.round) && playing.slot === turn.slot; if (!mine) return clearInterval(iv);
+      if (q.wait) { if (!said && Date.now() - t0 > 4000) { said = true; toast('Saving the start of your event. Please keep this page open...'); } return; }
+      clearInterval(iv); phoneGo({ ...turn, key: playing.key }, n, evname); }, 100); return; }
   if (turn && turn.key && !turn.hitnow) { let L = null; try { L = JSON.parse(LS('sbPhLoop') || 'null'); } catch (e) { }
     const sw = turn.base ? turn.base.sw | 0 : turn.sw0 | 0;
     if (!L || L.k !== turn.key || Date.now() - (+L.at || 0) > 300000 || sw > (L.sw | 0)) L = { k: turn.key, n: 0, sw };
@@ -4267,7 +4275,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '198';
+const PTV = '199';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4558,7 +4566,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 717, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 720, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
