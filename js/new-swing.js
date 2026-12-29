@@ -57,23 +57,42 @@
     const c=Object.assign({},o,{carry:(o.carry||1)+LONG[m]*Math.random()/420}), g=P(c); return g.hr&&!g.foul?c:o; };
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   const VD=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'}, HN={L:'Flat',M:'Medium',H:'High'}, GR=d=>{ const a=Math.abs(d); return a<=PERF?'Perfect timing':a<=15?'Great timing':a<=45?'Good timing':a<=90?'Average timing':'Less than stellar timing'; };   /* DW 12-23 4:14 PM: perfect 0-5 ms, great 6-15, good 16-45, average 46-90, less than stellar over 90 */
+  /* windmid 2026-12-29 (DW: "what if a rightie just late swings middle ... Could we give him as if he is pushing an outside pitch? Or some sliding scale based on wind over 10 mph"), Hit Now only: on a pitch down the middle a wind over 10 mph
+     toward one side moves the best moment of the middle swing toward that side, up to 30 ms at 20 mph (= a push), and the swing to that side counts more and more as the right one. Out to right or left and straight across count in full,
+     straight out and straight in change nothing. The ms shown counts from the new best moment, because it goes through __keyPerfect like every button's own best moment */
+  const FL={7:'I',9:'O'}, FO={7:'O',9:'I'}, WN=()=>{ const w=FIELD3D.wind; return windy()?{wMph:w.mph,wDir:w.dir}:{wMph:0,wDir:0}; };
+  const lean=()=>{ if(!HITNOW||!windy()) return 0; const w=FIELD3D.wind, s=Math.sin(w.dir*Math.PI/180), e=w.mph*Math.min(1,Math.abs(s)/Math.SQRT1_2), z=Math.max(0,Math.min(1,(e-10)/10)); return -HAND()*Math.sign(s)*(z>.97?1:z); };   /* + = toward his push side */
+  const leanM=()=>LOC(ins)==='M'?lean():0, windRight=k=>{ const z=leanM(); return Math.abs(z)===1&&k===(z>0?'9':'7'); };
+  const mix=(c1,c2,s,d)=>{ const a=q(c1,d), b=q(c2,d); return a+(b-a)*s; };
+  /* windpole 2026-12-29 (DW: "For the 20 mph in from left and a perfect pull, just make it barely go out within 20 feet of the foul pole randomly and whatever the launch angle and exit speed to do that. Usually its a line drive that cuts the wind"),
+     Hit Now only: a perfect pull on an inside pitch into a wind from his pull side, when his best hit would stay in. A line drive that just clears the fence 3 to 20 ft inside the pole. null = his best hit is out by itself, or no such ball exists */
+  const pole=o=>{ const w=FIELD3D.wind, side=HAND(), against=-side*Math.sin(w.dir*Math.PI/180); if(!HITNOW||!windy()||against<.3||!window.__fenceR) return null;
+    const P=(ev,la,s)=>FIELD3D.quick(ev,la,s,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), ok=f=>f.hr&&!f.foul;
+    D.seed=(Math.random()*4294967296)>>>0; if(ok(P(o.ev,o.la,o.spray))) return o;
+    const R=window.__fenceR(side*44), want=side*(45-Math.asin((3+17*Math.random())/R)*180/Math.PI);
+    const at=f=>{ let a=0; for(const s of f.fl.samples){ const r=Math.hypot(s.x,s.y); if(r<60) continue; a=Math.atan2(s.x,s.y)*180/Math.PI; if(r>=window.__fenceR(Math.max(-45,Math.min(45,a)))) break; } return a; };
+    for(let la=Math.round(170+40*Math.random())/10,n=0;n<4;n++,la=Math.round(la*10+30)/10){ let s=want, lo=95, hi=134; for(let k=0;k<3;k++) s+=want-at(P(120,la,s)); s=Math.round(s*10)/10; if(!ok(P(hi,la,s))) continue;
+      while(hi-lo>.6){ const m=(lo+hi)/2; if(ok(P(m,la,s))) hi=m; else lo=m; }
+      s=Math.round((s+want-at(P(hi,la,s)))*10)/10; for(let k=0;k<8;k++,hi+=.5){ const e=Math.round(hi*10)/10, f=P(e,la,s); if(ok(f)&&Math.abs(at(f)-want)<1.5) return Object.assign({},o,{ev:e,la,spray:s}); } }
+    return null; };
   const install=()=>{
+    const kp0=window.__keyPerfect; window.__keyPerfect=function(){ return kp0.apply(this,arguments)+(swingType==='power'?30*leanM():0); };
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
-        const fit=FIT[LOC(ins)]===b; rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d);
-        const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
+        const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
+        const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
-        o=able(o,bv,pf&&!windy());
+        let po=null; if(pf && b==='7' && LOC(ins)==='I' && windy() && (po=pole(o))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
         if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
-        if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
+        if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
-    const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(D.armed && !(opts&&opts.__rs)){ D.armed=false; const L=window.__RPLOG, g=L&&L[L.length-1], w={seed:D.seed,gustT0:0,wMph:0,wDir:0}; if(g&&g.ho&&g.bb&&g.bb.ev===ev) Object.assign(g.ho,w); return h0.call(this,ev,la,spray,Object.assign({},opts,w)); } return h0.apply(this,arguments); };
+    const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(D.armed && !(opts&&opts.__rs)){ D.armed=false; const L=window.__RPLOG, g=L&&L[L.length-1], w={seed:D.seed,gustT0:0,...WN()}; if(g&&g.ho&&g.bb&&g.bb.ev===ev) Object.assign(g.ho,w); return h0.call(this,ev,la,spray,Object.assign({},opts,w)); } return h0.apply(this,arguments); };
     if(!GAME){ const sk0=swingKey; swingKey=function(t){ if(t==='cut'||t==='gap') return; return sk0.apply(this,arguments); };   /* only 7, 8 and 9 */
     const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
     const hide=()=>document.querySelectorAll('#touch button[data-key="4"],#touch button[data-key="5"]').forEach(b=>{ if(/^(Cut|Gap)/.test(b.textContent.trim())) b.style.setProperty('display','none','important'); }); hide(); __every(hide,700); }
     /* the contact box also says right, wrong (one off) or bad (two off) swing for the pitch */
     const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ setPitch(res); D.cur=null; const r=tr0.apply(this,arguments); try{ let dT=d+ins*((window.__SPR||{}).loc??4); dT-=window.__keyPerfect(dT); const k=btn(), l=LOC(ins);
-        if(k){ D.cur={k,h:HAND()>0?'L':'R',l,d:Math.round(dT),p:res.peakHeight,ht:HT(res.peakHeight),st:!!res.isStrike,wu:!!(b&&b.__wu),v:Math.abs('789'.indexOf(k)-'IMO'.indexOf(l)),r:reason?'X':'N'}; D.log.push(D.cur); } }catch(e){ console.warn('newswing',e); } return r; };
+        if(k){ D.cur={k,h:HAND()>0?'L':'R',l,d:Math.round(dT),p:res.peakHeight,ht:HT(res.peakHeight),st:!!res.isStrike,wu:!!(b&&b.__wu),v:windRight(k)?0:Math.abs('789'.indexOf(k)-'IMO'.indexOf(l)),w:windRight(k)?1:0,r:reason?'X':'N'}; D.log.push(D.cur); } }catch(e){ console.warn('newswing',e); } return r; };
     const to0=window.__tmOut; window.__tmOut=function(hr){ if(D.cur&&hr) D.cur.r='H'; return to0.apply(this,arguments); };
     const ct=document.getElementById('ctBox'); if(ct){ const put=()=>{ const c=D.cur; if(!c || ct.querySelector('.nsw') || !ct.querySelector('.m')) return; const v=VD[c.v], e=document.createElement('div'), l=(t)=>{ const n=document.createElement('div'); n.className='l'; n.textContent=t; e.appendChild(n); };
         e.className='nsw'; e.style.cssText='font-size:22px;line-height:1.1;margin-top:3px;color:'+v[1]; e.textContent=c.pf?'PERFECT SWING!':v[0]; l((window.__swList?window.__swList.btn(c):c.k)+' on '+(c.l==='M'?'a ':'an ')+LN[c.l]+(c.st?' strike':' pitch')); l(HN[c.ht]+(c.st?' strike':' pitch')+' ('+c.p.toFixed(1)+' ft)');
