@@ -103,6 +103,7 @@
     ['#verTag',()=>'The version of the game you are playing.'],
     ['#pauseBanner',()=>'The game is paused. Click here or press the space bar to go on.'],
     ['#btnMenu',()=>'Open the menu: field, wind and weather, uniforms, camera, announcer, sound and graphics.'],
+    ['#pcKeyBtn',()=>'Pick your own keys for the three swings, in place of 7, 8 and 9.'],
     ['#btnFlight',()=>'On: the camera follows the ball after you hit it. Off: the field screen stays at home plate.'],
     ['.titlebox h1',()=>'The game or event you are playing.'] ];
   /* boxes the mouse passes through: found by where they are */

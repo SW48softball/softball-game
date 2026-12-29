@@ -1,5 +1,6 @@
 /* phone-clean 2026-12-27 (OklahomaKings, iPhone: "way too much going on, on one screen when you're hitting"; DW picked the layout): phones and iPads, new swing only.
-   - while you hit, Move 7 8 9, Ball flight, Distance and the pitch chip are off the screen; the buttons come back when the game is paused.
+   - while you hit, Ball flight, Distance and the pitch chip are off the screen; the buttons come back when the game is paused.
+     Move 7 8 9 stays on the screen the whole time (DW 2026-12-29: "don't hide it while you hit").
    - the ms box also says how far the last ball went. Held sideways: bottom left for a lefty, bottom right for a righty (free() in js/derby-tools.js).
      Held tall: big letters between the swing buttons, under the picture.
    - MY SWINGS (js/new-swing.js) is off unless the player turns it on with the "My swings" button, there while paused (saved per device, sbPhMySw).
@@ -8,7 +9,7 @@
 (function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')) return;
   var BIG=1.5, get=function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set=function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} };
   var css=document.createElement('style'); css.textContent=
-    'html.phClean:not(.phPz) #flightGrp,html.phClean:not(.phPz):not(.kMove) #mkBtn,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
+    'html.phClean:not(.phPz) #flightGrp,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
    +'html:not(.phClean) #mySwBtn,html.phClean:not(.phMySw) #nswBox{display:none!important}'
    +'#mySwBtn{pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}'
    +'#ctBox .phLh{font-size:14px;line-height:1.25;color:#fff}'
