@@ -2308,10 +2308,11 @@ $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) retu
 $('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
 
 /* ---------- voice (inside an event only, and only DW talks; DW 2026-12-28: "remove event voice except for me"). Players see the box only while DW is on:
-   Listen to DW = no microphone, V.hear, and a connection to DW alone. DW's computer talks straight to each listener's (WebRTC);
+   autohear 2026-12-29 (DW: "make it so they can hear me if I talk automatically"): they are connected by themselves as soon as DW is on (voiceAuto). Stop listening holds for that event (V.no).
+   Listening = no microphone, V.hear, and a connection to DW alone. DW's computer talks straight to each listener's (WebRTC);
    Firebase only carries the hand-shake messages under rtc/<event>/<to>/<from>. ---------- */
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
-const V = { on: false, hear: false, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
+const V = { on: false, hear: false, no: null, wait: 0, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
 async function listMics() {
   try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); const sel = $('vMic'), keep = sel.value || LS('sbLobbyMic') || '';
     sel.innerHTML = '<option value="">Default microphone</option>' + ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => '<option value="' + esc(d.deviceId) + '">' + esc(d.label || 'Microphone ' + (i + 1)) + '</option>').join('');
@@ -2329,7 +2330,7 @@ $('vMic').onchange = async () => {
     for (const P of Object.values(V.peers)) for (const sd of P.pc.getSenders()) if (sd.track && sd.track.kind === 'audio') await sd.replaceTrack(t);
     V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; }
 };
-$('vJoin').onclick = () => voiceJoin();
+$('vJoin').onclick = () => { V.no = null; voiceJoin(); };
 const memRef = u => ref(db, 'eventData/' + V.eid + '/voice/' + u);
 const VMAX = 25;   /* most listeners at once: DW's computer sends its sound to each one */
 /* DW's row on voice. The database rules let nobody but DW's account save the name DW there. */
@@ -2337,12 +2338,20 @@ const vDW = n => ukey(n || '') === 'dw';
 const vTalker = () => amOwner && !!me && vDW(me.name);
 const dwOn = mem => Object.keys(mem).find(u => mem[u] && vDW(mem[u].name));
 const voiceMem = () => (cur && cur.data && cur.data.voice) || {};
-$('vLeave').onclick = () => voiceLeave();
+$('vLeave').onclick = () => { if (V.hear) V.no = V.eid; voiceLeave(); };
 $('vMute').onclick = $('sMute').onclick = () => setMute(!V.muted);
 const vRow = () => ({ name: me.name, muted: V.hear || V.muted, ...(V.hear ? { hear: true } : {}), t: serverTimestamp() });
+/* DW is on: listen without a click. Up to 3 s of spread, so a full event doesn't all count the free places at the same moment. Not in a hidden tab, not while a phone is hitting,
+   and not when this account is already listening on another page (two pages would take each other's hand-shake). */
+const vCan = () => !!cur && !V.on && !!me && !vTalker() && V.no !== cur.eid && !document.hidden && !phPlay() && !!window.RTCPeerConnection && !!dwOn(voiceMem()) && !voiceMem()[me.uid] && Object.keys(voiceMem()).length <= VMAX;
+function voiceAuto() { if (V.wait || !vCan()) return; V.wait = setTimeout(() => { V.wait = 0; if (vCan()) voiceJoin().catch(() => { }); }, 200 + Math.random() * 2800); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) voiceAuto(); });
+/* a browser that blocks sound until the first tap or key: DW is heard from that tap on */
+function vWake() { if (!V.on || !V.hear) return; try { if (V.ac && V.ac.state === 'suspended') V.ac.resume().catch(() => { }); } catch (e) { } for (const a of Object.values(V.audio)) if (a.paused && a.srcObject) a.play().catch(() => { }); }
+['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, vWake, true));
 async function voiceJoin() {
   if (!cur || V.on) return; const ER = $('vErr'); ER.textContent = '';
-  if (!navigator.mediaDevices || !window.RTCPeerConnection) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
+  if (!window.RTCPeerConnection || (vTalker() && !navigator.mediaDevices)) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
   const hear = !vTalker(); if (hear) { if (!dwOn(voiceMem())) return; } else
   try { V.stream = await getMic(); } catch (e) { ER.textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
   if (!cur || V.on) { if (!V.on && V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; } return; }   /* he left the event while the browser asked for the microphone */
@@ -2426,7 +2435,7 @@ function voiceSync() {
     for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u && (!V.hear || vDW(mem[u].name))) mkPeer(u, true);
     for (const u of Object.keys(V.peers)) if (!mem[u]) dropPeer(u);
   }
-  drawVoice();
+  voiceAuto(); drawVoice();
 }
 function meter(u, stream) {
   if (!V.ac) return;
@@ -4525,7 +4534,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 691, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 693, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4566,7 +4575,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Bats and looks:</b> Greg Connell\'s Easton Hype Fire is redrawn, William Harris and Don Walsh have full-length bats, and 29 more hitters had their bats fixed to match everyone else\'s. Isaiah Worlow has his real size, number 40 and a blue Juno MR-3.</li>' +
     '<li><b>Swings start on your button:</b> the newest hitters no longer lift their leg before you press.</li>' +
     '<li><b>Brodie</b> reads the matchups without choppy gaps, says Nicholas Follo\'s name right (FOH-low), and tells you "you are up to bat" only when your time is running and you haven\'t swung yet.</li>' +
-    '<li><b>Voice:</b> only DW can talk in events now. When DW is on, press <b>Listen to DW</b> to hear. The lobby has no voice chat.</li>' +
+    '<li><b>Voice:</b> only DW can talk in events now. When DW talks, you hear it automatically, with <b>Mute</b> and <b>Stop listening</b> buttons if you want quiet. The lobby has no voice chat.</li>' +
     '<li><b>Event page:</b> the event settings fold up after you finish round 1. Press Show to see them again.</li>' +
     '<li><b>Sandy Springs Park #3:</b> the two older (Built) versions are off the field lists. The real 3D day and night versions stay.</li>' +
     '<li><b>Fixes:</b> boxes stay where you put them on computers, Enter starts your round every time, warm-up homers no longer count on the Sandy Springs scoreboard, and Hit Now derby results on phones have a Back to lobby button.</li>' +
