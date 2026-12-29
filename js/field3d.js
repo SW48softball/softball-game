@@ -6071,11 +6071,11 @@ function jakeGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
    them) mixed anew for every row, sitting on real steps. The infield grass is the grass of his third picture, the outfield stripes and all colours were measured on it.
    Fence height (9 ft) is Claude's guess. Our own signs only. Uses the Toronto (tor3) branches.
    The bowl is ONE ring of points along the walls (TIG.st): a deck is "from d0 to d1 feet behind the wall, between ring places q0 and q1". */
-const TIG={ aE:47, eyA:6.4, eyH:30, loD0:1.6, loD1:58, faB:30, faT:35.4, upN:61, upK:0.78, rfD:14, rfH:85, rfT:3.4, rA:22, brD:63, brH:[88,120], brd:[-12.6,12.6], signs:[], wallAds:[] };
+const TIG={ aE:47, eyA:6.4, eyH:30, loD0:1.6, loD1:76, faB:30, faT:35.4, upN:110, upK:0.345, w0:50, w1:58, rfD:40, rfH:77, rfT:3.4, rA:22, brD:112, brH:[79,114], brd:[-12.6,12.6], signs:[], wallAds:[] };
 TIG.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 TIG.ov=a=>{ const t=Math.max(0,Math.min(1,(a-11)/5)), u=Math.max(0,Math.min(1,(a-45)/4)); return 3-13*t*t*(3-2*t)*(1-u); };                 // where the front of the upper deck is: 3 ft behind the wall, 10 ft in FRONT of it in right
-TIG.loH=d=>5+0.33*(d-TIG.loD0);
-TIG.upH=e=>TIG.faB+4.4+TIG.upK*e;                                      // e = feet behind the front of the upper deck
+TIG.loH=d=>5+0.25*(d-TIG.loD0);
+TIG.upH=e=>TIG.faB+4.4+TIG.upK*(Math.min(e,TIG.w0)+Math.max(0,e-TIG.w1))+(e>TIG.w1?2.6:0);   /* tigrake 2026-12-29 (DW: "The crowd looks to straight up. Needs to go back as it gets higher"): 19 degrees instead of 38 and 110 ft deep instead of 61, with a walkway halfway (w0..w1); the lower deck 14 degrees */                                      // e = feet behind the front of the upper deck
 TIG.roof=a=>Math.abs(a)>=TIG.rA;
 TIG.rfAt=e=>TIG.rfH+TIG.rfT+0.12*(e-TIG.rfD);
 function tigFr(a){ const V=[[-45,340,0.35],[-22.5,365,2.1],[0,440,0],[22.5,370,-2.2],[45,325,-1.0]], q=Math.max(-45,Math.min(45,a));
@@ -6131,7 +6131,7 @@ const L=[], sw=TIG_U/54; for(let i=0;i<54;i++){ const x=(i+0.5)*sw, q=0.75+r()*0
     L.sort(()=>r()-0.5); for(const x of L){ const n=next(), z=(1.0+r()*0.12)*4.17*k, zw=z*64/96, up=(r()-0.4)*0.14*k, fl=r()<0.5; for(const dx of x<2?[0,TIG_U]:x>TIG_U-2?[0,-TIG_U]:[0]){ g.save(); g.translate((x+dx)*k,y1+0.1*k-up); if(fl) g.scale(-1,1); g.drawImage(im,n%16*64,(n/16|0)*96,64,96,-zw/2,-z,zw,z); g.restore(); } } g.restore(); }
   const t=rTex(c); t.wrapT=THREE.ClampToEdgeWrapping; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return R_.tigf=t; }
 /* rows of steps with people: q0..q1 round the ring, D0(q)..D1(q) feet behind the wall, hf(e) = floor e feet behind D0. lit(j,n) = how bright row j is; red = the first rows that have orange-red seats */
-function tigRows(q0,q1,D0,dep,hf,lit,o){ const n=Math.round(dep/(window.__phone?3.9:3)), rd=dep/n, N=Math.max(1,Math.ceil((q1-q0)/1.5)), S={p:[],u:[],c:[],i:[]}, C={p:[],u:[],c:[],i:[]}, Q=[]; for(let i=0;i<=N;i++){ const q=q0+(q1-q0)*i/N; Q.push([tigAt(q),D0(q)]); }
+function tigRows(q0,q1,D0,dep,hf,lit,o){ const n=Math.round(dep/(window.__phone?5:3.9)), rd=dep/n, N=Math.max(1,Math.ceil((q1-q0)/1.5)), S={p:[],u:[],c:[],i:[]}, C={p:[],u:[],c:[],i:[]}, Q=[]; for(let i=0;i<=N;i++){ const q=q0+(q1-q0)*i/N; Q.push([tigAt(q),D0(q)]); }
   const band=(B,e0,h0,e1,h1,v0,v1,c0,c1,sh)=>{ const b=B.p.length/3; for(let i=0;i<=N;i++){ const [T,d]=Q[i], u=T.s/TIG_U+(sh||0); B.p.push(...W(T.x+T.nx*(d+e0),T.y+T.ny*(d+e0),h0).toArray(),...W(T.x+T.nx*(d+e1),T.y+T.ny*(d+e1),h1).toArray()); B.u.push(u,v0,u,v1); B.c.push(c0,c0,c0,c1,c1,c1); if(i<N){ const k=b+i*2; B.i.push(k,k+2,k+1,k+1,k+2,k+3); } } };
   /* the stairs: a gap of 3 ft in the crowd every 27 to 36 ft, the same in every row; between them each row starts at another spot of the crowd picture, so nothing repeats */
   const sA=tigAt(q0).s, sB=tigAt(q1).s, r=mulberry(77+(o.seed||0)*13+Math.round(q0)), cut=[sA]; while(sB-cut[cut.length-1]>50) cut.push(cut[cut.length-1]+27+r()*9); cut.push(sB); const qs=s=>{ let a=q0, b=q1; for(let i=0;i<18;i++){ const m=(a+b)/2; if(tigAt(m).s<s) a=m; else b=m; } return (a+b)/2; };
@@ -6198,8 +6198,11 @@ async function tigBuild(){ tigRing(); TIG.signs=[]; TIG.wallAds=[]; const day=!!
   tigSweep(0,QE,z=>[ov(z),TIG.faB],z=>[ov(z),TIG.faB+2.6],lam(0x74abd4,0x16242f),{}); tigSweep(0,QE,z=>[ov(z)-0.25,TIG.faB+2.5],z=>[ov(z)-0.25,TIG.faB+3.1],rail,{}); tigSweep(0,QE,z=>[ov(z)+0.1,TIG.faB+3],z=>[ov(z)+0.1,TIG.faT],bas(kc(50,84,116)),{}); tigSweep(0,QE,z=>[ov(z)-0.1,TIG.faT],z=>[ov(z)-0.1,TIG.faT+0.35],rail,{});
   { const Z=[[-43.5,-37,20],[-34.5,-28,'j9'],[-25.8,-19.8,22],[-18,-12.8,'j2'],[-11.7,-6.9,24],[6.9,11.7,26],[12.8,18,'j10'],[19.6,25.2,23],[27.4,33.6,'j5'],[36.4,43,28]]; for(const [a0,a1,k] of Z){ const h0=TIG.faB-2.6, h1=TIG.faB+2.9; let nm=''; tigFace(a0,a1,a=>TIG.ov(a)-0.7,h0,h1,(g,Wc,Hc)=>{ nm=tigAd(g,0,0,Wc,Hc,k,'sign'); },{px:30,lit:day?1:0.86}); tigSign('fas',a0,a1,h0,h1,nm); } }
   /* the upper deck: bleachers in the sun in center, under the roof in left and right. The first rows have orange-red seats, like his pictures */
-  const qa=q(-TIG.rA), qb=q(TIG.rA), upE=e=>TIG.upH(e), open=(j,n)=>(day?1.28:1.05)-0.1*j/n, cov=(j,n)=>Math.max(0.42,(day?1.18:1.0)-0.72*Math.pow(j/n,0.75));
-  tigRows(0,qa,ovr,TIG.upN,upE,cov,Object.assign({seed:1,red:5},M)); tigRows(qa,qb,ovr,TIG.upN,upE,open,Object.assign({seed:2},M)); tigRows(qb,QE,ovr,TIG.upN,upE,cov,Object.assign({seed:5,red:5},M));
+  const qa=q(-TIG.rA), qb=q(TIG.rA), upE=e=>TIG.upH(e), open=k=>(day?1.28:1.05)-0.36*k, cov=k=>k<TIG.rfD/TIG.upN?(day?1.24:1.03)-0.3*k:Math.max(0.42,(day?0.86:0.8)-0.6*(k-TIG.rfD/TIG.upN));
+  { const w0=TIG.w0, w1=TIG.w1, up2=(q0,q1,f,sd,red)=>{ const kA=w0/TIG.upN, kB=w1/TIG.upN;      // front part, walkway with a wall and a rail behind it, back part
+      tigRows(q0,q1,ovr,w0-0.9,upE,(j,n)=>f(j/n*kA),Object.assign({seed:sd,red},M)); tigRows(q0,q1,z=>ov(z)+w1,TIG.upN-w1,e=>TIG.upH(w1+0.01+e),(j,n)=>f(kB+j/n*(1-kB)),Object.assign({seed:sd+3},M));
+      const y=TIG.upH(w0); tigSweep(q0,q1,z=>[ov(z)+w0,y],z=>[ov(z)+w1,y],bas(kc(118,126,128)),{}); tigSweep(q0,q1,z=>[ov(z)+w1,y],z=>[ov(z)+w1,y+2.9],bas(kc(58,92,122)),{}); tigSweep(q0,q1,z=>[ov(z)+w1-0.1,y+2.9],z=>[ov(z)+w1-0.1,y+3.3],rail,{}); };
+    up2(0,qa,cov,1,5); up2(qa,qb,open,2,0); up2(qb,QE,cov,5,5); }
   const UT=TIG.upH(TIG.upN), RB=z=>[ov(z)+TIG.upN+5,TIG.rfAt(TIG.upN+5)]; tigSweep(qa,qb,z=>[ov(z)+TIG.upN+0.4,TIG.faB+1],z=>[ov(z)+TIG.upN+0.4,UT+4],bas(kc(62,98,128)),{}); tigSweep(qa,qb,z=>[ov(z)+TIG.upN,UT+7.4],z=>[ov(z)+TIG.upN,UT+7.8],rail,{}); tigPosts(qa,qb,z=>ov(z)+TIG.upN,()=>UT+3,()=>UT+7.8,0.18,rail,9);
   /* the roofs */
   const wood=rTex(aubNoiseCanvas(256,256,'#5b5a55',0.2,31)), roofM=new THREE.MeshLambertMaterial({map:wood,side:THREE.DoubleSide,emissive:0x0c0c0c,fog:false}), under=bas(kc(34,46,60));
@@ -6207,21 +6210,21 @@ async function tigBuild(){ tigRing(); TIG.signs=[]; TIG.wallAds=[]; const day=!!
     tigSweep(q0,q1,z=>[F(z),TIG.rfAt(TIG.rfD)],RB,roofM,{uk:40}); tigSweep(q0,q1,z=>[F(z)+0.4,TIG.rfH+0.5],z=>[ov(z)+TIG.upN+5,TIG.rfAt(TIG.upN+5)-2],under,{});
     tigSweep(q0,q1,z=>[F(z),TIG.rfH],z=>[F(z),TIG.rfH+TIG.rfT],lam(0x74abd4,0x16242f),{}); tigSweep(q0,q1,z=>[F(z)-0.2,TIG.rfH+TIG.rfT-0.5],z=>[F(z)-0.2,TIG.rfH+TIG.rfT+0.3],bas(kc(46,58,70)),{});
     tigSweep(q0,q1,z=>[ov(z)+TIG.upN+0.3,TIG.faB+1],z=>[ov(z)+TIG.upN+0.3,UT+1],dark,{}); tigSweep(q0,q1,z=>[ov(z)+TIG.upN+0.3,UT+1],z=>[ov(z)+TIG.upN+0.3,TIG.rfAt(TIG.upN)],bas(kc(38,54,70)),{});
-    tigPosts(q0,q1,F,()=>TIG.upH(TIG.rfD),()=>TIG.rfH+0.3,0.6,steel,36,true); tigPosts(q0,q1,z=>ov(z)+44,()=>TIG.upH(44),()=>TIG.rfAt(44)-3,0.5,steel,36);
+    tigPosts(q0,q1,F,()=>TIG.upH(TIG.rfD),()=>TIG.rfH+0.3,0.6,steel,36,true); tigPosts(q0,q1,z=>ov(z)+TIG.rfD+34,()=>TIG.upH(TIG.rfD+34),()=>TIG.rfAt(TIG.rfD+34)-3,0.5,steel,36);
     const s=q0?1:-1, a=s*TIG.rA, o=TIG.ov(a); houSide(a,o+TIG.rfD,o+TIG.upN+5,(A,d)=>TIG.rfH+0.2,(A,d)=>TIG.rfAt(d-o),steel); }
   /* the press box on the right field roof, light blue like the picture, with our banners where theirs hung */
   { const a0=25.5, a1=44.5, h0=TIG.rfH-0.4, hM=h0+9, h1=h0+19, off=a=>TIG.ov(a)+TIG.rfD-0.6; tigFace(a0,a1,off,h0,hM,(g,Wc,Hc,p)=>{ g.fillStyle='#74aedb'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#4f8bbb'; g.fillRect(0,Hc-p*0.9,Wc,p*0.9); g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(0,0,Wc,p*0.3); const L=[20,'j6',21,'j1',24,'j11'], n=L.length, sw=Wc/n; let i=0; TIG.pb=[]; for(const k of L){ const bw=Math.min(sw*0.86,p*7*4.2), bh=p*6.4; TIG.pb.push([a0+(a1-a0)*((i+0.5)*sw-bw/2)/Wc,a0+(a1-a0)*((i+0.5)*sw+bw/2)/Wc,tigAd(g,(i+0.5)*sw-bw/2,p*1.1,bw,bh,k,'sign')]); i++; } },{px:26,lit:K,N:20});
     for(const [x0,x1,nm] of TIG.pb) tigSign('pb',x0,x1,h0+1,hM,nm); tigSign('pb',a0,a1,h0,h1,'the press box','glass');
     tigFace(a0,a1,off,hM,h1,(g,Wc,Hc,p)=>{ g.fillStyle='#35607f'; g.fillRect(0,0,Wc,Hc); for(let x=p*0.6;x<Wc-p*5;x+=p*6.4){ const gr=g.createLinearGradient(0,p*1.5,0,Hc-p); gr.addColorStop(0,day?'#1d2a35':'#6d5a34'); gr.addColorStop(1,day?'#40566a':'#c9a860'); g.fillStyle=gr; g.fillRect(x,p*1.7,p*5.6,Hc-p*3.4); g.fillStyle='rgba(255,255,255,.13)'; g.fillRect(x,p*1.7,p*5.6,p*1.3); } g.fillStyle='#2b2f33'; g.fillRect(0,0,Wc,p*0.8); },{px:16,lit:K,N:20});
-    tigSweep(q(a0),q(a1),z=>[ov(z)+TIG.rfD-2.4,h1],z=>[ov(z)+44,h1+2.6],roofM,{uk:40}); tigSweep(q(a0),q(a1),z=>[ov(z)+44,h0],z=>[ov(z)+44,h1+2.6],conc,{}); for(const a of [a0,a1]){ const o=TIG.ov(a); houSide(a,o+TIG.rfD-0.6,o+44,()=>h0,(A,d)=>h1+2.6*(d-o-TIG.rfD)/30,lam(0x4f86ad,0x121c26)); } }
+    tigSweep(q(a0),q(a1),z=>[ov(z)+TIG.rfD-2.4,h1],z=>[ov(z)+TIG.rfD+30,h1+2.6],roofM,{uk:40}); tigSweep(q(a0),q(a1),z=>[ov(z)+TIG.rfD+30,h0],z=>[ov(z)+TIG.rfD+30,h1+2.6],conc,{}); for(const a of [a0,a1]){ const o=TIG.ov(a); houSide(a,o+TIG.rfD-0.6,o+TIG.rfD+30,()=>h0,(A,d)=>h1+2.6*(d-o-TIG.rfD)/30,lam(0x4f86ad,0x121c26)); } }
   /* the scoreboard over the center field bleachers: the live board in the middle, two signs on each side */
   { const [h0,h1]=TIG.brH, D=()=>3+TIG.brD, x=[-12.6,-8.95,-4.75,4.75,8.95,12.6]; const B=tigFace(x[2],x[3],D,h0,h1,(g,Wc,Hc)=>{ g.fillStyle='#05080f'; g.fillRect(0,0,Wc,Hc); },{px:window.__phone?14:22}); TOR.board=B; TOR.side=null; TOR.city='DETROIT';
     try{ const c=B.c, hTop=c.height*(1-0.12-0.2)-B.p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('tig card',e); }
     [[0,1,'j3',1.5],[1,2,20,0],[3,4,'j8',0],[4,5,22,1.5]].forEach(([i,j,k,up])=>{ let nm=''; tigFace(x[i]+0.08,x[j]-0.08,D,h0+up,h1-1.5-up*2,(g,Wc,Hc)=>{ if(typeof k==='string'){ g.fillStyle='#0a1a3c'; g.fillRect(0,0,Wc,Hc); jakeJuno(g,0,0,Wc,Hc/2-2,+k.slice(1)); jakeJuno(g,0,Hc/2+2,Wc,Hc/2-2,+k.slice(1)+4); nm='the Juno sign'; } else nm=tigAd(g,0,0,Wc,Hc,k,'sign'); },{px:18,lit:day?1:0.95}); tigSign('board',x[i],x[j],h0,h1-1.5,nm); });
-    tigSign('board',x[2],x[3],h0-1,h1+1,'the scoreboard','glass'); tigSweep(q(x[0]),q(x[5]),()=>[D()+2,h0-1],()=>[D()+2,h1-2],bas(kc(70,76,80)),{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()+1,h0-1.2],()=>[D()+1,h1+1.2],dark,{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()-0.2,h1],()=>[D()+2.4,h1+1.2],dark,{}); tigPosts(q(x[0]+0.4),q(x[5]-0.4),()=>D()+2.4,()=>40,()=>h0+1,0.6,steel,26);
+    tigSign('board',x[2],x[3],h0-1,h1+1,'the scoreboard','glass'); tigSweep(q(x[0]),q(x[5]),()=>[D()+2,h0-1],()=>[D()+2,h1-2],bas(kc(70,76,80)),{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()+1,h0-1.2],()=>[D()+1,h1+1.2],dark,{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()-0.2,h1],()=>[D()+2.4,h1+1.2],dark,{}); tigPosts(q(x[0]+0.4),q(x[5]-0.4),()=>D()+2.4,()=>30,()=>h0+1,0.6,steel,26);
     torBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) torBoardDraw(); }catch(e){} },500); }
   /* the light towers on the roofs */
-  for(const [a,s] of [[-27.5,-1],[-44,-1],[27,1],[43.5,1]]) tigTower(q(a),40,a>25?TIG.rfH+20:TIG.rfAt(40),glowTex,s);
+  for(const [a,s] of [[-27.5,-1],[-44,-1],[27,1],[43.5,1]]) tigTower(q(a),TIG.rfD+26,a>25?TIG.rfH+20:TIG.rfAt(TIG.rfD+26),glowTex,s);
   window.__chCleared=tigCleared; }
 function tigFlagO(){ const a=-4.2, [x,y]=f65P(a,TIG.R(a)-7); f65Ob(x,y,0,125,1.4,1.4,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:125, k:1.25}; }
 /* where on the ring a spot is: {q, d} = place and feet behind the wall */
