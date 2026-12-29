@@ -154,7 +154,6 @@ window.__homeHold=(function(){ try{ if(/[?&]home=0/.test(location.search)) retur
 addEventListener('keydown',function(e){ const M=window.__MODE; if(!M||!M.cpuSide||window.__psbOn) return; const t=e.target&&e.target.tagName; if(/INPUT|SELECT|TEXTAREA/.test(t||'')) return;
   const c=e.code||'', live=!!window.__playLive;
   if(M.cpuFields() && /^Key[QWEASDZXCF]$/.test(c) && !(c==='KeyS' && window.__derbyOn)){ e.stopImmediatePropagation(); e.preventDefault(); }   /* pitch spots and throws are the computer's */
-  else if(!live && /^Numpad[0-9]$/.test(c) && window.__kpPitch && __kpPitch()) e.preventDefault();   /* kppitch 2026-12-29: the computer bats, so the keypad pitches (js/batter-screen.js) */
   else if(M.cpuBats() && (/^(Digit|Numpad)[0-9]$/.test(c) || /^Arrow/.test(e.key||''))){ e.stopImmediatePropagation(); e.preventDefault(); } },true);
 /* DW 2026-11-23 "pause is stuck on the screen": Space never pauses behind the home screen, and a click on the PAUSED sign (without dragging it) also resumes */
 addEventListener('keydown',function(e){ if(e.code!=='Space' && e.key!==' ') return; if(document.querySelector('#teamPick.home') && !window.__paused){ e.stopImmediatePropagation(); } },true);
@@ -264,7 +263,6 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--optic);outline
 .zb b{font-family:var(--display);font-size:1.35rem;color:var(--ink);line-height:1}
 .zb.active{background:var(--strike);border-color:var(--strike);color:#04121c}
 .zb.active b{color:#04121c}
-.zb b .kpn{font:inherit;color:#ffd24a;margin-left:.45em}html.phoneUI .zb b .kpn,html.phoneUI #keyOv b .kpn{display:none}#keyOv b .kpn{font:inherit;color:#ffd24a;margin-left:.45em}
 .zb.waste{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;gap:8px;padding:8px}
 .hint{font-size:.74rem;color:var(--dim);margin:0;line-height:1.5}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.72rem;font-family:var(--body)}
@@ -475,7 +473,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
         <button class="zb" data-z="9" type="button"><b>C</b>Low-Out</button>
         <button class="zb waste" data-z="10" type="button"><b>F</b>Waste pitch</button>
       </div>
-      <p class="hint">Keys <kbd>Q W E</kbd> <kbd>A S D</kbd> <kbd>Z X C</kbd> <kbd>F</kbd> to pitch. When the computer bats, the keypad pitches too: same layout, <kbd>0</kbd> = waste pitch. "In" means toward the batter, whichever box he stands in.</p>
+      <p class="hint">Keys <kbd>Q W E</kbd> <kbd>A S D</kbd> <kbd>Z X C</kbd> <kbd>F</kbd> to pitch. "In" means toward the batter, whichever box he stands in.</p>
     </div>
 
     <div class="panel">
