@@ -1,18 +1,24 @@
 /* junoload 2026-12-28 (DW: "During an event the first time you load the hitter have Brodie say 'this Home Run Derby is brought to you by Juno Athletics.' Switch it up and say
    'Check out the Juno MR-3' and show the graphics that have been made when its loading"): the loading screen of a player's first turn in each event shows the Juno graphics and
-   Brodie says one of the two lines. They take turns from event to event. Not in Hit Now, the Daily Challenge or while watching. Loaded right after the loading bar in index.html.
+   Brodie says one of the two lines. They take turns from event to event. Not in the Daily Challenge or while watching. Loaded right after the loading bar in index.html.
    The loading screen (and Play Ball!) waits until he has finished. If the browser blocks sound (iPhones, until the first tap), the line goes before the matchup line instead (js/derby-tools.js).
-   To take it down: remove this file's tag from index.html. Test: ?juno=1 or ?juno=2 shows one of them. */
+   Hit Now too (DW 2026-12-29: "in hit now also show the juno banners ... change the wording to this practice"): the first Hit Now load, then again once an hour has passed;
+   they take turns the same way. If sound was blocked there, he says it at the first tap (no matchup line in Hit Now). Not during "Check my computer".
+   To take it down: remove this file's tag from index.html. Test: ?juno=1 or ?juno=2 shows one of them (add &hn=1 for Hit Now). */
 (function(){ try{
-  var d=document.getElementById('ldBar'); if(!d) return; var q=location.search, L=localStorage, m=/[?&]juno=([12])/.exec(q), n=0;
+  var d=document.getElementById('ldBar'); if(!d) return; var q=location.search, L=localStorage, m=/[?&]juno=([12])/.exec(q), n=0, hn=/[?&]hn=1(&|$)/.test(q);
   if(m) n=+m[1];
-  else { if(/[?&](hn|watch)=1/.test(q) || !/[?&]mp=1/.test(q)) return; var k='';
+  else { if(/[?&]watch=1/.test(q) || !/[?&]mp=1/.test(q)) return; var k='';
+   if(hn){ try{ if(window.parent!==window && parent.document.getElementById('pcTag')) return; }catch(e){}
+    var ago=Date.now()-(+L.getItem('sbJunoHNt')||0); if(ago>=0 && ago<36e5) return;
+    n=L.getItem('sbJunoHN')==='1'?2:1; L.setItem('sbJunoHN',String(n)); L.setItem('sbJunoHNt',String(Date.now())); }
+   else {
     try{ if(window.parent!==window && typeof parent.__lbKey==='function') k=parent.__lbKey()||''; }catch(e){}
     if(!k && /[?&]mpTop=1/.test(q)) try{ var T=JSON.parse(sessionStorage.getItem('sbPhTurn')||'null'); if(T && !T.hitnow) k=T.key||''; }catch(e){}
     var ev=String(k).split('/')[0]; if(!ev || ev==='daily') return;
     var had=[]; try{ had=JSON.parse(L.getItem('sbJunoEv')||'[]'); }catch(e){} if(!Array.isArray(had)) had=[]; if(had.indexOf(ev)>=0) return;
-    n=L.getItem('sbJunoN')==='1'?2:1; L.setItem('sbJunoN',String(n)); L.setItem('sbJunoEv',JSON.stringify(had.concat(ev).slice(-30))); }
-  var TXT=n===1?'This Home Run Derby is brought to you by Juno Athletics.':'Check out the Juno MR-3!', KEY=n===1?'juno_brought':'juno_mr3';
+    n=L.getItem('sbJunoN')==='1'?2:1; L.setItem('sbJunoN',String(n)); L.setItem('sbJunoEv',JSON.stringify(had.concat(ev).slice(-30))); } }
+  var WHAT=hn?'This practice':'This Home Run Derby', TXT=n===1?WHAT+' is brought to you by Juno Athletics.':'Check out the Juno MR-3!', KEY=n===1?(hn?'juno_practice':'juno_brought'):'juno_mr3';
   var st=document.createElement('style'); st.textContent=
     '#ldBar.jn{gap:10px;padding:10px;box-sizing:border-box}#ldBar.jn>*{order:3}#ldBar.jn .jnT{order:1;font:800 clamp(20px,2.5vw,34px)/1.2 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 2px 8px #000}#ldBar.jn .jnT b{color:#ffe93f}'
    +'#ldBar.jn img{display:block;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.6)}#ldBar.jn .jnW{order:2;max-width:92vw;max-height:56vh}#ldBar.jn .jnL,#ldBar.jn .jnR{position:absolute;top:3vh;height:min(calc(97vh - 112px),48vw);width:auto}#ldBar.jn .jnL{left:2.5vw}#ldBar.jn .jnR{right:2.5vw}'
@@ -27,7 +33,7 @@
   new MutationObserver(function(r){ r.forEach(function(x){ x.addedNodes.forEach(function(c){ if(c.id==='ldSwNote') c.classList.add('jnTip'); }); }); }).observe(d,{childList:true});
   var img=function(c,src,alt){ var i=new Image(); i.className=c; i.alt=alt; i.src=src; d.appendChild(i); return i; }, tall=innerHeight>=innerWidth;
   var A='logos/juno_swing_v2.webp', B='logos/juno_mr3_v1.webp', C='lobby/pics/swing_juno_1224.webp';   /* Mason Farmer banner, MR-3 banner, the Swing Juno card */
-  var t=document.createElement('div'); t.className='jnT'; t.innerHTML=n===1?'This Home Run Derby is brought to you by <b>Juno Athletics</b>':'Check out the <b>Juno MR-3</b>!'; d.appendChild(t);
+  var t=document.createElement('div'); t.className='jnT'; t.innerHTML=n===1?WHAT+' is brought to you by <b>Juno Athletics</b>':'Check out the <b>Juno MR-3</b>!'; d.appendChild(t);
   img('jnP',n===1?A:B,TXT); var wide=function(){ if(n===1){ img('jnL',A,'Juno Athletics: Swing Juno'); img('jnR',B,'Juno Athletics MR-3'); } else img('jnW',C,'Swing Juno!'); };
   if(!tall) wide(); else addEventListener('resize',function f(){ if(innerHeight<innerWidth && d.isConnected){ removeEventListener('resize',f); wide(); } });
 
@@ -40,7 +46,10 @@
   var blocked=function(){ if(state==='said') return; state='blocked'; window.__junoSay=TXT; least(); };
   var play=function(){ state='on'; var p=a.play(); if(p&&p.catch) p.catch(blocked); };
   (function w(){ var busy=false; try{ busy=window.parent!==window && !!parent.__lbTalking && parent.__lbTalking(); }catch(e){} if(busy && Date.now()-t0<6000) return setTimeout(w,100); play(); })();
-  var tap=function(){ if(state!=='blocked' || !d.isConnected || !window.__junoSay) return; window.__junoSay=''; window.__junoHold=true; play(); setTimeout(end,6000); };
+  var gone=0; if(hn) (function g(){ if(d.isConnected) return setTimeout(g,300); gone=Date.now(); })();
+  var tap=function(){ if(state!=='blocked' || !window.__junoSay) return;
+    if(!d.isConnected){ if(!hn) return; window.__junoSay=''; if(Date.now()-gone<20000 && window.__annSay) window.__annSay(TXT); return; }   /* Hit Now: the first tap after loading, within 20 s */
+    window.__junoSay=''; window.__junoHold=true; play(); setTimeout(end,6000); };
   ['touchend','click','keydown'].forEach(function(e){ addEventListener(e,tap,true); });
   setTimeout(end,12000);   /* never holds the game longer than this */
 }catch(e){ window.__junoHold=false; console.error('[juno-load]',e); } })();
