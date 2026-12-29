@@ -3,6 +3,7 @@
    The button is in the lobby's row of big buttons. Same teams, order and columns as the list in Create an event, read from the same place, so a new hitter is here by himself.
    A click opens the player page (the a.pcard click in lobby.js); the hover picture is the one from the hitter lists there (it looks for .roP). */
 let X = null;
+const tn = t => t === 'Legends' ? 'All Time Legends' : t;   /* DW 2026-12-29: only this page calls them that */
 /* X: {esc, dn, bh, teams, prac: Set of hitters only practice may use, show(id, on)} */
 export function rosInit(x) { X = x; const row = document.getElementById('playRow'); if (!row || document.getElementById('rosBtn')) return;
   const b = document.createElement('button'); b.id = 'rosBtn'; b.className = 'bigBtn'; b.textContent = '👀 SEE THE HITTERS'; b.title = 'See every hitter in the game. Click a name for the player page.'; b.style.cssText = 'background:#4a2a6e;color:#fff;border-color:#c79bff';
@@ -16,7 +17,7 @@ export function rosOpen() { let m = document.getElementById('mRos'); const { esc
     m.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('roP')) e.target.click(); });
     document.getElementById('rosQ').oninput = draw; }
   function draw() { const q = document.getElementById('rosQ').value.trim().toLowerCase();
-    document.getElementById('rosL').innerHTML = teams.map(([t, ns]) => { const l = !q || t.toLowerCase().includes(q) ? ns : ns.filter(n => dn(n).toLowerCase().includes(q)); if (!l.length) return '';
-      return '<div class="t"><h3>' + esc(t) + '</h3>' + (ns.every(n => prac.has(n)) ? '<div class="muted" style="font-size:12px">Hit Now and practice events only</div>' : '')
+    document.getElementById('rosL').innerHTML = teams.map(([t, ns]) => { const l = !q || tn(t).toLowerCase().includes(q) ? ns : ns.filter(n => dn(n).toLowerCase().includes(q)); if (!l.length) return '';
+      return '<div class="t"><h3>' + esc(tn(t)) + '</h3>' + (ns.every(n => prac.has(n)) ? '<div class="muted" style="font-size:12px">Hit Now and practice events only</div>' : '')
         + l.map(n => '<div style="margin:' + (mouse ? 3 : 14) + 'px 0"><a class="pcard roP" role="button" tabindex="0" data-name="' + esc(n) + '" data-h="' + esc(n) + '" style="padding:' + (mouse ? '2px 0' : '7px 0') + ';color:#e9eef5;font-size:15px">' + esc(dn(n)) + '</a>' + bh(n) + '</div>').join('') + '</div>'; }).join('') || '<div class="muted">No hitter or team with that name.</div>'; }
   document.getElementById('rosQ').value = ''; draw(); show('mRos', true); m.querySelector('.card').scrollTop = 0; }
