@@ -6,6 +6,8 @@ window.__ldp&&__ldp(92)
 try{
 /* DW 2026-12-02: Pitching sandbox (rapid fire) */
 (function(){ let on=false; try{ on=localStorage.getItem('sbPsb')==='1' && (localStorage.getItem('sbGameType')||'game')==='game'; }catch(e){} window.__psbOn=on; if(!on) return;
+  /* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): opened from the lobby (?psb=1), both quit buttons go back there: a computer closes this tab, a phone goes to the lobby page */
+  if(/[?&]psb=1/.test(location.search)) window.__psbBack=function(){ try{ localStorage.removeItem('sbPsb'); }catch(e){} try{ if(window.opener) window.close(); }catch(e){} setTimeout(function(){ location.replace('lobby/'); },250); };
   const P=localStorage.getItem('sbPsbPitcher')||'', B=localStorage.getItem('sbPsbBatter')||'';
   const T={n:0,k:0,b:0,bb:0,so:0,hbp:0}, logs=[]; let cur=null, lastCount='', abs=0;
   const findP=n=>{ for(const t of TEAMS.concat([{lineup:window.__GUESTS||[]}])){ const p=(t.all||t.lineup0||t.lineup||[]).find(x=>x.name===n); if(p) return p; } return null; };
@@ -26,7 +28,7 @@ try{
       +'<div style="margin-top:4px;max-height:150px;overflow:auto;font-size:12px;opacity:.9">'+logs.join('')+'</div>'
       +'<div style="margin-top:7px;display:flex;gap:6px"><button id="psbReset" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#1f4fa8;color:#fff;cursor:pointer">Reset tally</button><button id="psbQuit" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#ff3340;color:#fff;cursor:pointer">Quit sandbox</button></div>';
     el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
-    el.querySelector('#psbQuit').onclick=()=>{ try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
+    el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
   const t0=performance.now(); const go=setInterval(()=>{ try{ for(const b of document.querySelectorAll('button')) if(/^Skip/.test(b.textContent) && b.offsetParent) b.click();
       if(typeof PB==='undefined' || !PB.ok || document.querySelector('.intro,.playball,#teamPick') || window.__homeHold){ if(performance.now()-t0>60000) clearInterval(go); return; }
       clearInterval(go); setup(); panel();
@@ -288,7 +290,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1027'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1028'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
