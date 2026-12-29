@@ -5,7 +5,7 @@ export const HR_RANK = ["Kyle Pearson","Tyler Ervine","Jeremy Yates","Kyle Pears
 /* DW 2026-12-27: the company of the bat each hitter swings IN THE GAME (player sheet column GJ, checked against his stance picture), for the "Bat company" drop-down
    over the hitter lists. A new hitter, or one who gets another company's bat: change him here and raise bats.js?v= in lobby.js.
    Not listed because the company isn't known: Arlis Miller, Brandon Yoder, Cory Briggs, Bradley Reckart, Jerry Williams, Chad Erickson, Patrick Center, Brett Helmer,
-   Josh Vance, Gary Levesque, Isaiah Worlow, Ira Brown, Drew Irvine, Marcus Celestine. */
+   Josh Vance, Gary Levesque, Ira Brown, Drew Irvine, Marcus Celestine. */
 export const BAT_CO = {
   "Anarchy": ["Austyn Dawe", "Filip Cabell-Washington", "Brandon Streets", "David Johnson", "Neil Smith", "Lonnie Cheatwood", "Sage Delaunay", "Kyle Slicker", "Steven Smith", "Mike Snyder", "Brandon Newton", "Billy Pearson"],
   "Axe": ["Joseph Capparelli", "Chris Anninos", "John Radich", "Drew Hall", "Jagger Harjo", "Blake Lively", "Zachary Sterry", "Shane Stratton", "Ian Heizer", "Jeff Roxby", "Billy Wright", "Marcus Yoder", "Steven Hendrickson", "Joseph Kampfer", "Kyle Pearson (FL)", "Jake Inness", "Greg Popatak", "Adam Kaminski", "Billy Malovrh", "Danny Larson", "Billy Maggard", "Brandon Traylor", "Edmund Cheatham", "Jordan Jarrell"],
@@ -13,7 +13,7 @@ export const BAT_CO = {
   "DeMarini": ["Henry Campbell", "Austin Andrews", "Jeremy Yates", "Joel Sanchez", "Zack Smith", "Orlando Castillo", "Jason Martel", "Dante Broome", "Orlando Olivera", "Brock Frentzel", "David Chabut", "Josh Fyffe", "Cody Herring", "Justin Ogletree", "Dagmar Pena", "Jordan Robinson", "Francis Fisk", "Mike Williams", "Eric Keller", "Mike Echeverria", "Blake Madewell", "Eric Soto"],
   "Easton": ["Jarred Vanderhoof", "Greg Connell", "Tyler Marshburn", "Argen Dodds", "Mitch Carriger", "Trevor MacDonald", "Tanai Alston", "Rob Banks"],
   "Greinert": ["Zach Carter", "Jesse Francis", "Chris Greinert", "William Marable", "Cabot Van Til"],
-  "Juno": ["Joe Bennett", "Andrew Collins", "Tyler Storey", "Mason Farmer", "Johnathon Williams", "Daniel Herren", "Buddy Wolf", "Don Walsh", "Matthew Valencia", "William Harris", "Jason Branch", "Erik Nevoso", "Michal Rainer", "Mark Carucci", "Phil Matte", "Bubba Mack", "Carlos Abrigo", "Kade Christensen", "Kyle Johnson", "Chase Churchill", "Jake Hathaway", "Mossy Mueller", "Adam Harrington", "Drew Henderson", "Spenser Washington", "Isaiah Mack"],
+  "Juno": ["Joe Bennett", "Andrew Collins", "Tyler Storey", "Mason Farmer", "Johnathon Williams", "Daniel Herren", "Buddy Wolf", "Don Walsh", "Matthew Valencia", "William Harris", "Jason Branch", "Erik Nevoso", "Michal Rainer", "Mark Carucci", "Phil Matte", "Bubba Mack", "Carlos Abrigo", "Kade Christensen", "Kyle Johnson", "Chase Churchill", "Jake Hathaway", "Mossy Mueller", "Adam Harrington", "Drew Henderson", "Spenser Washington", "Isaiah Mack", "Isaiah Worlow"],
   "Louisville Slugger": ["Nicholas Guillen", "Tyler Dickens", "Matthew Brady", "Justin Lutheran", "Adam Ussery", "Scott Hartling", "Demario Boyd", "Ryan Shawn Huseman", "Wendell Rieves", "Jacob Zachmann", "Greg Downing"],
   "Marucci": ["Daniel Cayton", "Danny Higa", "Richard Rollice", "Matthew Chromy", "Nicholas Follo", "Brady Bate", "Roderick Armour", "Cody Anthony", "Spencer Davis"],
   "Miken": ["Kyle Pearson", "Nathan McGray", "John Schlabach", "David Yoder", "Shawn Jones", "Josh Cardwell", "Kevin Miller", "Nick Day", "Jarod Kashner", "Mateo Pacheco"],
