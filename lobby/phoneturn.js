@@ -86,7 +86,7 @@
     /* DW 2026-12-16: a host hitting on a phone still keeps the event alive (heartbeat; only the host may write it, so others just fail quietly) */
     /* DW 2026-12-18 (Mn Omega 12 hit a whole round after the host had already moved on): watch the event; if this turn is no longer the live one,
        stop, save what he has and tell him */
-    if (T && T.eid && !T.mac) FLM = await import('./flow.js?v=1').catch(() => null);
+    if (T && T.eid && !T.mac) FLM = await import('./flow.js?v=2').catch(() => null);
     if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const raw = snap.val(), st = FLM && raw ? FLM.turnView(raw, T.round, T.slot) : raw; stNow = st; oppDraw(); if (T.fh && FLM) flowPhone(raw); if (!st || done) return;
       const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
       if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
