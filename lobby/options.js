@@ -347,7 +347,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Joe Acevedo",
 "Mike Philp",
 "Ty Smith",
-"Justin Waldher"
+"Justin Waldher",
+"Alix Garcia"
 ]
 ],
 [
