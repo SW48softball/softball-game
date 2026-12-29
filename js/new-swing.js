@@ -79,8 +79,8 @@
   const leanM=()=>LOC(ins)==='M'?lean():0, windRight=k=>{ const z=leanM(); return Math.abs(z)===1&&k===(z>0?'9':'7'); };
   const mix=(c1,c2,s,d)=>{ const a=q(c1,d), b=q(c2,d); return a+(b-a)*s; };
   /* windpole 2026-12-29 (DW: "For the 20 mph in from left and a perfect pull, just make it barely go out within 20 feet of the foul pole randomly and whatever the launch angle and exit speed to do that. Usually its a line drive that cuts the wind"),
-     Hit Now only: a perfect pull on an inside pitch into a wind from his pull side, when his best hit would stay in. A line drive that just clears the fence 3 to 20 ft inside the pole. null = his best hit is out by itself, or no such ball exists */
-  const pole=o=>{ const w=FIELD3D.wind, side=HAND(), against=-side*Math.sin(w.dir*Math.PI/180); if(!HITNOW||!windy()||against<.3||!window.__fenceR) return null;
+     Hit Now only: a perfect pull on an inside pitch into a wind from his pull side, when his best hit would stay in. A line drive that just clears the fence 3 to 20 ft inside the pole. null = no such ball exists. The same for a perfect push on an outside pitch into a wind from his push side (DW: "perfect push into a strong wind would be same as perfect pull into a strong wind") */
+  const pole=(o,b)=>{ const w=FIELD3D.wind, side=b==='9'?-HAND():HAND(), against=-side*Math.sin(w.dir*Math.PI/180); if(!HITNOW||!windy()||against<.3||!window.__fenceR) return null;
     const P=(ev,la,s)=>FIELD3D.quick(ev,la,s,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), ok=f=>f.hr&&!f.foul;
     D.seed=(Math.random()*4294967296)>>>0; if(ok(P(o.ev,o.la,o.spray))) return o;
     const R=window.__fenceR(side*44), want=side*(45-Math.asin((3+17*Math.random())/R)*180/Math.PI);
@@ -95,7 +95,7 @@
         const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
-        let po=null; if(pf && b==='7' && LOC(ins)==='I' && windy() && (po=pole(o))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
+        let po=null; if(pf && b===FIT[LOC(ins)] && b!=='8' && windy() && (po=pole(o,b))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
         if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
         if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
