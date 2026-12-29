@@ -578,7 +578,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ],
 [
 "pap",
-"Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
+"Papa Magoo's Go Pro Sports Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
 ],
 [
 "pif",
