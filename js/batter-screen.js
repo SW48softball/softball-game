@@ -759,41 +759,31 @@ function pitcherFrameAt(now){
 let batterMode = 'stance', batterT0 = performance.now(), batterSwingStart = 0;
 let ball = null;                                    // in-flight ball {t0, T, ...}
 
-/* when a preload hitter starts his leg lift: at film speed his bat then meets the ball at the front of the plate */
-function preStart(P){ const F=ball.flight||{}; return ball.t0+(F.tFront||F.T||2)*1000-(P.contact-P.from)*1000/P.fps; }
 function batterCell(now){
   if(batterMode==='swing'){
     const e0 = Math.max(0,now-batterSwingStart),   /* novanish 2026-12-28 (Zurrk, Argen Dodds): a key press can be a few ms newer than this frame's time. With the bat at the very start of its wiggle that asked for picture -1, the drawing stopped with an error and the hitter was gone */
       CV=SWING_CONTACT_MS-swingEarly, e = e0<CV ? e0*SWING_CONTACT_MS/CV : e0+swingEarly;   /* pushmeet: see swingEarlyMs */                     // DW: much less preswing. The leg lift (frames 9-18) flashes by in 0.15 s, then the swing plays at the video's 15 fps
     const P = SPR[HITTER.sheet];
     const LM=P.load||LOAD_MS, CT=SWING_CONTACT_MS, cf=P.contact||0;
-    const kf = P.preload ? (e<CT ? (P.__k0||0)+e/CT*((cf-P.from)-(P.__k0||0)) : (cf-P.from)+(e-CT)/(1000/P.fps))   /* DW 2026-12-21 (Hendo): load already done slowly while the pitch came in; swing goes from there to contact */
+    const kf = P.preload ? (e<PRE_LIFT_MS ? (P.__k0||0)+e/PRE_LIFT_MS*(P.real-P.from-(P.__k0||0)) : e<CT ? (P.real-P.from)+(e-PRE_LIFT_MS)/(CT-PRE_LIFT_MS)*(cf-P.real) : (cf-P.from)+(e-CT)/(1000/P.fps))   /* afterkey 2026-12-29 (DW: "start their swing before you push the swing button"): leg lift and stride only after the key, then the bat; contact comes at the same moment as before */
             : P.load ? (e<LM ? (P.__s0<0 ? (e<70 ? P.__s0*(1-Math.max(0,e)/70) : (e-70)/(LM-70)*(P.real-P.from)) : e/LM*(P.real-P.from)) : e<CT ? (P.real-P.from)+(e-LM)/(CT-LM)*(cf-P.real) : (cf-P.from)+(e-CT)/(1000/P.fps))
                       : (e<LOAD_MS ? e/LOAD_MS*(P.real-P.from) : (P.real-P.from)+(e-LOAD_MS)/(1000/(P.fps||15))), k=Math.floor(kf);   /* DW 2026-11-30: Runway swings stride only after the key */
     const idx = Math.min(P.n-1, P.from + k);
     if(k < P.n-P.from+12*((P.fps||15)/15)){ const c=sprCell(idx); if(e>=(P.load||LOAD_MS) && idx<P.n-1){ c.nx=sprCell(idx+1); c.a=kf-k; } return c; }
     batterMode='stance'; batterT0=now;
   }
-  /* DW 2026-12-21 (Hendo): stand still with only a slow, small bat move before the pitch (frames 0-1, feet planted). As the ball comes in he lifts his leg ONCE (preStart), up to frame `hold`; with no swing he settles back. */
+  /* afterkey 2026-12-29 (DW): until the swing key only the bat moves, feet planted. The leg lift used to run by itself while the ball came in, which looked like he swung before the button */
   { const P0=SPR[HITTER.sheet];
-    if(P0 && P0.preload){ let g=0;
-      if(ball && !ball.done && !ball.hit && now>=ball.t0){ const T=((ball.flight&&ball.flight.T)||2)*1000;
-        g=P0.waggle ? Math.max(0,Math.min(1,(now-ball.t0-T*.42)/Math.max(500,T*.42)))
-          : Math.min(P0.hold-P0.from,Math.max(0,now-preStart(P0))*P0.fps/1000)/(P0.real-P0.from);   /* DW 2026-12-23 (Hendo, Wild Bill): the leg lift waits for the ball and runs at film speed, so a well-timed key flows straight into the swing (it used to finish early and freeze) */
-        P0.__plK=g; P0.__plT=now; }
-      else if(P0.__plK>0){ g=P0.__plK*(1-(now-P0.__plT)/500); if(g<=0){ g=0; P0.__plK=0; batterT0=now; if(P0.waggle){ const n1=(P0.idle.length-1)/2, x0=(P0.__x0||0); batterT0=now-Math.asin(Math.max(-1,Math.min(1,x0/n1-1)))/Math.PI*(P0.idleMs||1600); } } }
-      P0.__g=g;
-      if(g>0){ const kb=P0.waggle?(P0.__x0||0):0, kf=kb+g*(P0.real-P0.from-kb), k=Math.floor(kf), c=sprCell(P0.from+k); if(P0.from+k+1<=P0.real){ c.nx=sprCell(P0.from+k+1); c.a=kf-k; } return c; }
+    if(P0 && P0.preload){
       const per=P0.idleMs||1600, ph=((now-batterT0)%(2*per))/per, u=ph<1?ph:2-ph;   /* slow bat sway, feet still (DW 12-21) */
-      if(P0.idle){ const L=P0.idle, am=(!P0.waggle && ball && !ball.done && !ball.hit)?Math.max(0,Math.min(1,(preStart(P0)-now)/400)):1,   /* the sway eases to the middle just before the leg lift, so nothing jumps */
-        x=(L.length-1)/2*(1+am*Math.sin(2*Math.PI*(now-batterT0)/(2*per))), j=Math.min(L.length-2,Math.floor(x)), c=sprCell(L[j]); P0.__x0=x; c.nx=sprCell(L[j+1]); c.a=x-j; return c; }
+      if(P0.idle){ const L=P0.idle, x=(L.length-1)/2*(1+Math.sin(2*Math.PI*(now-batterT0)/(2*per))), j=Math.min(L.length-2,Math.floor(x)), c=sprCell(L[j]); P0.__x0=x; c.nx=sprCell(L[j+1]); c.a=x-j; return c; }
       const c=sprCell(0); c.nx=sprCell(1); c.a=u; return c; } }
   // stance waggle: ping-pong through the frames before his leg lift at the video's 15 fps
   const m = SPR[HITTER.sheet].stance, nf = Math.max(0,(now-batterT0)/(1000/(SPR[HITTER.sheet].sfps||SPR[HITTER.sheet].fps||15))) % (2*m), n=Math.floor(nf);   /* DW 2026-11-30: a slow bat wiggle */
   const i0 = n<=m ? n : 2*m-n, i1 = (n+1)<=m ? n+1 : 2*m-(n+1), c=sprCell(i0);
   if(i1>=0 && i1!==i0){ c.nx=sprCell(i1); c.a=nf-n; } return c;
 }
-function startSwing(){ try{ const P0=SPR[HITTER.sheet]; if(P0&&P0.preload){ { const kb=P0.waggle?(P0.__x0||0):0; P0.__k0=kb+(P0.__g||0)*(P0.real-P0.from-kb); } P0.__plK=0; P0.__g=0; } else if(P0&&P0.load){ P0.__s0=0; if(batterMode==='stance'){ const m=P0.stance, n=Math.floor(Math.max(0,performance.now()-batterT0)/(1000/(P0.sfps||P0.fps||15)))%(2*m); P0.__s0=Math.min(0,(n<=m?n:2*m-n)-P0.from); } }   /* nojump 2026-12-27 (OklahomaKings: "jittery before the swing"): the older swings start from the picture that is showing (it used to cut straight to `from`); contact comes at the same moment */ }catch(e){} batterMode='swing'; batterSwingStart=performance.now(); }
+function startSwing(){ try{ const P0=SPR[HITTER.sheet]; if(P0&&P0.preload){ P0.__k0=P0.waggle?(P0.__x0||0):0; } else if(P0&&P0.load){ P0.__s0=0; if(batterMode==='stance'){ const m=P0.stance, n=Math.floor(Math.max(0,performance.now()-batterT0)/(1000/(P0.sfps||P0.fps||15)))%(2*m); P0.__s0=Math.min(0,(n<=m?n:2*m-n)-P0.from); } }   /* nojump 2026-12-27 (OklahomaKings: "jittery before the swing"): the older swings start from the picture that is showing (it used to cut straight to `from`); contact comes at the same moment */ }catch(e){} batterMode='swing'; batterSwingStart=performance.now(); }
 /* Keypad 0 starts his swing. DW 2026-11-16: the full 1.0 s load took too long, so the leg lift is sped up and the bat reaches the hitting zone about 0.3 s after the key. */
 const SWING_FROM = 9, SWING_REAL = 21, LOAD_MS = 100;   // DW 2026-11-16 (2nd cut): leg lift in 0.1 s, bat in the zone ~0.3 s after the key
 /* DW 2026-11-16: hitter picker. #2 is the lefty from C0766, #4 the righty from C0767; each can be mirrored into the other box.
@@ -1047,7 +1037,7 @@ function sprCell(idx){ idx=Math.max(0,idx|0); { const R=window.__RW[HITTER.sheet
   if(HITTER.sheet==='gc'){ if(IMG.greg) return {img:IMG.greg, r:META.greg[idx], idx}; if(window.__ldGreg) window.__ldGreg(); window.__batWait='Greg Connell'; window.__batWaitT=performance.now(); idx=Math.min(40,Math.round(idx*18/38)); return {img:(window.__blankImg||(window.__blankImg=Object.assign(document.createElement('canvas'),{width:1,height:1,src:'blank:'}))), r:META.batter4[idx], idx}; }   /* until his picture loads */
   if(HITTER.sheet==='b4') return {img:IMG.batter4, r:META.batter4[idx], idx};
   return idx<16 ? {img:IMG.batterA, r:META.batterA[idx], idx} : {img:IMG.batterB, r:META.batterB[idx-16], idx}; }
-const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15;
+const SWING_CONTACT_MS = LOAD_MS + (24-SWING_REAL)*1000/15, PRE_LIFT_MS = 170;   /* PRE_LIFT_MS: the newer hitters' leg lift and stride after the key */
 let swingAt=null, swingEarly=0;
 /* pushmeet 2026-12-25 (DW: "sometimes the push swing almost looks like the ball is past the bat when it hits"): a well-timed push meets the ball up to ~70 ms after it crosses the front of the plate
    (30 ms for the key, 4 ms for each inch outside), but the picture has the bat out over the front. So the bat gets there, and the crack and the hit come, that much sooner after the key.
