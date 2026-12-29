@@ -18,8 +18,9 @@ import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
-import { BATS, HR_RANK } from './bats.js?v=49';
-import * as BATM from './bats.js?v=49';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
+import { favInit, favMine, favOf, favPick } from './favs.js?v=1';   /* My Top 10 */
+import { BATS, HR_RANK } from './bats.js?v=50';
+import * as BATM from './bats.js?v=50';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -1099,7 +1100,7 @@ function drawEvent0() {
     (phNote && st.status === 'hitting' && !playing ? '<div style="margin-top:8px;color:#ffb36b"><b>' + esc(phNote) + '</b> <button class="go" id="phRetry">▶ Try again</button></div>' : '') +
     (rulesErr ? '<div style="margin-top:8px;color:#ff6b6b"><b>Your score could not be saved.</b> The event host must publish the new Firebase rules before players can hit with more than one hitter.</div>' : '') +
     ''
-    : players[me.uid] ? '<div class="muted">You are in. ' + (cur.ev && cur.ev.hourly ? 'It starts by itself' + (cur.ev.startAt ? ' at ' + new Date(cur.ev.startAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '.' : isPureCfg(cfg) ? 'Waiting for the host to start. You hit with your own hitter.</div><div style="margin-top:8px"><button id="evMyHit" title="Change your hitter: size, looks, uniform, number and bat">Change My Hitter</button>' : isAny(cfg) ? 'Waiting for the host to start.' : cfg.hitPick === 'draft' && !Object.keys(assign).length ? (d.draft ? 'The hitter draft is on.' : 'Waiting for the host to start the hitter draft. Once it starts, you can pre-pick your hitter while you wait for your turn.') : 'Waiting for the host to pick hitters.') + '</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : pickBusy(st) ? ' It is about to start, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : r < 0 && isDraftCfg(cfg) && Object.keys(d.realPlayers || players).length >= maxUsers(cfg) ? ' The draft is full: there is a player for every hitter.' : !isHost && shutOn(ev) ? ' The host closed it to new players.' : '') + '</div>' + (shutBack(ev, cfg, r, st, assign, nJ, maxU) ? '<div style="margin-top:8px"><b>The host opened it to new players again.</b> <button class="go" id="shutJoin">Join</button></div>' : '');
+    : players[me.uid] ? '<div class="muted">You are in. ' + (cur.ev && cur.ev.hourly ? 'It starts by itself' + (cur.ev.startAt ? ' at ' + new Date(cur.ev.startAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '.' : isPureCfg(cfg) ? 'Waiting for the host to start. You hit with your own hitter.</div><div style="margin-top:8px"><button id="evMyHit" title="Change your hitter: size, looks, uniform, number and bat">Change My Hitter</button>' : isAny(cfg) ? 'Waiting for the host to start.' : cfg.hitPick === 'draft' && !Object.keys(assign).length ? (d.draft ? 'The hitter draft is on.' : 'Waiting for the host to start the hitter draft. Once it starts, you can pre-pick your hitter while you wait for your turn.</div><div style="margin-top:8px"><button data-fav10="1" title="Pick your 10 favorite hitters in order. If you miss your pick, you get your top favorite still left">⭐ My Top 10</button>') : 'Waiting for the host to pick hitters.') + '</div>' : '<div class="muted">You are watching this event.' + (r < 0 && Object.keys(assign).length ? ' The hitters are already picked, so no one else can join.' : pickBusy(st) ? ' It is about to start, so no one else can join.' : r < 0 && d.draft ? ' The draft has started, so no one else can join.' : r < 0 && isDraftCfg(cfg) && Object.keys(d.realPlayers || players).length >= maxUsers(cfg) ? ' The draft is full: there is a player for every hitter.' : !isHost && shutOn(ev) ? ' The host closed it to new players.' : '') + '</div>' + (shutBack(ev, cfg, r, st, assign, nJ, maxU) ? '<div style="margin-top:8px"><b>The host opened it to new players again.</b> <button class="go" id="shutJoin">Join</button></div>' : '');
   if (ev.status === 'closed') { $('topGo').innerHTML = ''; $('myBar').innerHTML = '<div class="big" style="color:#ffb3b3">This event was closed.</div><div style="margin-top:6px">' + esc(ev.closedWhy || 'The host left before starting it.') + ' Make a new event or join another one.</div>' + BACKLB + (isHost || amOwner ? '<div style="margin-top:10px"><button class="go" id="evReopen">↺ Reopen this event</button></div>' : '');   /* DW 2026-12-16 */
     const rb = $('evReopen'); if (rb) rb.onclick = async () => { rb.disabled = true; try { if (ev.host !== me.uid) throw new Error('only the host can reopen it'); await update(ref(db, 'events/' + cur.eid), { status: 'open', closedWhy: null }); } catch (x) { rb.disabled = false; alert('Could not reopen: ' + ((x && x.message) || x)); } }; }
   if (!mine && isHost && st.macStep === 'mac' && st.status === 'hitting' && !(sc[MACU] || {}).done) { $('myBar').innerHTML = '<div class="big">You hit as <span style="color:var(--gold)">' + pl(MAC) + '</span></div>'; $('topGo').innerHTML = '<button class="go" id="rejoin">Back to my round</button>'; }
@@ -1639,8 +1640,9 @@ async function fillMissing() { const E = 'eventData/' + cur.eid, d = (await get(
   if (cfg.per > 1 && !Object.keys(A).some(e => e.includes('~'))) cfg.per = 1;   /* oneper */
   if (!Object.keys(A).length && cfg.hitPick === 'draft') return 0;   /* draft not done yet: Start stays greyed */
   if (isPureCfg(cfg)) { const ad = {}; for (const [u, q] of Object.entries(d.players || {})) if (!A[u]) ad[u] = pureNm((q || {}).name || 'Hitter'); const m = Object.keys(ad).length; if (m) { await update(ref(db, E + '/assign'), ad); cur.data = expand((await get(ref(db, E))).val() || {}); } return m; }
-  if (isAny(cfg)) { const D = { ...d, config: cfg }, hs = cfg.hitters || [], ad = {}; if (!hs.length) return 0;   /* everyone picks: hand out what they picked; no pick = a random hitter from the list */
-    for (const u of Object.keys(d.players || {})) anyPicks(D, u).forEach((h, k) => { const e = k ? u + '~' + (k + 1) : u; if (!A[e]) ad[e] = h || hs[Math.floor(Math.random() * hs.length)]; });
+  if (isAny(cfg)) { const D = { ...d, config: cfg }, hs = cfg.hitters || [], ad = {}; if (!hs.length) return 0;   /* everyone picks: hand out what they picked; no pick = his top favorite on the list (My Top 10), or a random one */
+    const us = Object.keys(d.players || {}), F = {}; await Promise.all(us.filter(u => anyPicks(D, u).some((h, k) => !h && !A[k ? u + '~' + (k + 1) : u])).map(async u => { F[u] = await favOf(u); }));
+    for (const u of us) { const P = anyPicks(D, u); P.forEach((h, k) => { const e = k ? u + '~' + (k + 1) : u; if (!A[e]) ad[e] = P[k] = h || favPick((F[u] || []).filter(x => !P.includes(x)), hs).h; }); }
     const m = Object.keys(ad).length; if (m) { await update(ref(db, E + '/assign'), ad); await remove(ref(db, E + '/scores/draft')).catch(() => { }); cur.data = expand((await get(ref(db, E))).val() || {}); } return m; }
   const per = Math.max(1, (cfg.per | 0) || 1), hs = cfg.hitters || [], used = new Set(Object.values(A)), add = {};
   if (!hs.length) return 0; let pool = shuffle(hs.filter(h => !used.has(h)));
@@ -2449,7 +2451,10 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
+/* sspgone 2026-12-29 (DW: "we can remove this field from the list to pick from since we made the day and night ones 3d real"): Sandy Springs #3 (Built) is in no list any more. It still loads for old events
+   (its name and picture stay in options.js / FIELD_PICS). A remembered pick or an hourly row that still has it uses the night one: same fences, same ball. */
+const PGONE = { ssp: 'sspReal', ssp4: 'sspReal' }, pNow = v => PGONE[v] || v;
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -2524,7 +2529,7 @@ function fillSetup() {
   put('cTurn', sv.timed ? 't' + tCap(sv.timed) : sv.outs ? 'o' + sv.outs : 'p'); put('cCls', sv.cls || ''); $('cTurn').onchange = () => { const p = $('cTurn').value === 'p'; $('cPitchesBox').style.opacity = p ? '' : '0.35'; }; $('cTurn').onchange(); $('cCls').onchange = () => clsSync(); clsSync();   /* formats 2026-12-20 */
   $('cSame').checked = sv.same !== false; put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
-  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', PNM(sv.pitcher)); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
+  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? pNow(sv.park) : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', PNM(sv.pitcher)); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
   delete $('cTemp').dataset.was; $('cTemp').min = '60'; $('cHum').min = '10';   /* the limits of the field shown before; wxPark below sets this field's */
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
@@ -3289,7 +3294,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champ Stadium and the Stadium ball to start; then whatever he picked last */
   const pick = (id, v) => { if (v != null && [...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); };
-  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3'); try { fieldStrip('prPark'); } catch (e) { } if (!$('prPark').__bd) { $('prPark').__bd = 1; $('prPark').addEventListener('change', () => { $('prBall').value = BDEF($('prPark').value); try { pureBalls(); } catch (e) { } tgLock(); }); } tgLock();
+  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', pNow(LS('sbPracPark')) || 'cs3'); try { fieldStrip('prPark'); } catch (e) { } if (!$('prPark').__bd) { $('prPark').__bd = 1; $('prPark').addEventListener('change', () => { $('prBall').value = BDEF($('prPark').value); try { pureBalls(); } catch (e) { } tgLock(); }); } tgLock();
   pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', PNM(LS('sbPracPit'))); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
@@ -3412,9 +3417,15 @@ function dTick() {
   if (c.mine && gone >= DRAFT_WARN && dWarned !== c.key) { dWarned = c.key;
     try { if (!SIM) { const a = brAudio('../sounds/announcer/brodie/pick_now.mp3'); brGo(a, null); } } catch (e) { } }
   if (dAutoed !== c.key && ((c.mine && gone >= DRAFT_MS) || (c.host && gone >= DRAFT_MS + 3000)) && c.left.length) { dAutoed = c.key;
-    const h = c.left[Math.floor(Math.random() * c.left.length)];
-    set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + c.turn), { pick: h, at: serverTimestamp(), auto: true }).catch(() => { dAutoed = ''; }); }
+    draftAuto(c.turn, c.left).catch(() => { if (dAutoed === c.key) dAutoed = ''; }); }
 }
+/* nobody picked in time: his highest favorite still left (My Top 10, favs.js), or a random hitter. The host's page has to look the list up, so it checks that the pick is still open. */
+async function draftAuto(turn, left) { const eid = cur.eid, l = await favOf(own(turn)); if (!cur || cur.eid !== eid) return;
+  const S = draftState(cur.data); if (!S || S.turn !== turn || cur.data.assign) return;
+  await set(ref(db, 'eventData/' + eid + '/scores/draft/' + turn), { pick: favPick(l, S.left.length ? S.left : left).h, at: serverTimestamp(), auto: true }); }
+/* the line under the draft and the "everyone picks" list: who he gets if he never picks */
+function favLine(left, late) { const l = favMine(), h = l.find(x => left.includes(x));
+  return '<div class="favMsg" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center"><span>' + late + (h ? ' you get <b style="color:var(--gold)">' + esc(dn(h)) + '</b>, your top favorite still left.' : ' you get a random hitter' + (l.length ? ', because none of your Top 10 is left.' : '. Set your Top 10 and you get your favorites first.')) + '</span><button data-fav10="1" title="Pick your 10 favorite hitters in order">⭐ My Top 10</button></div>'; }
 /* DW 2026-12-22: "Pre-picking your hitter while waiting in line ... don't show their pick until its their turn and if someone before them picks the same
    person then they would have to repick." The pre-pick stays on the player's own device (nothing is sent, so nobody can see it) and goes in by itself when
    his turn comes. A player with 2+ picks left can line up one for each, in order. */
@@ -3450,6 +3461,7 @@ function drawDraft(d, isHost, players) {
       : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(dn(auto)) + '...' : 'click a hitter below') + '</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
       + (lost ? '<div class="dLost" style="margin:6px 0;color:#ff8a8a;font-weight:700">' + esc(dn(lost.h)) + ' was just taken by ' + nm(lost.by) + '. Pick another hitter.</div>' : '')
+      + (wait > 0 ? favLine(S.left, 'If you miss your pick,') : '')
       + (canPre ? '<div class="dPreMsg" style="margin:6px 0">' + (pre.length
           ? 'Your pre-pick' + (pre.length > 1 ? 's' : '') + ': <b style="color:var(--gold)">' + pre.map((h, i) => (wait > 1 ? (i + 1) + '. ' : '') + esc(dn(h))).join(', ') + '</b> <span class="muted">Only you can see this. ' + (pre.length > 1 ? 'They go' : 'It goes') + ' in automatically when your turn comes, so keep this page open. Click another hitter to change it, or click the same one to clear it. If someone takes him first, you will have to pick again.</span>'
           : '<b style="color:var(--gold)">You can pre-pick while you wait!</b> Click the hitter you want' + (wait > 1 ? ' (up to ' + wait + ', in order)' : '') + '. Nobody else sees your pick until your turn. If someone takes him before you, you will have to pick again.') + '</div>' : '')
@@ -3457,18 +3469,18 @@ function drawDraft(d, isHost, players) {
       + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + hitBtns((d.config || {}).hitters, h => { const by = Object.keys(S.got).find(e => S.got[e] === h);
           return by ? '<button disabled title="' + esc(dn(h)) + ' is taken by ' + nm(by) + '" style="opacity:.35;text-decoration:line-through;cursor:not-allowed">' + esc(dn(h)) + bh(h) + '</button>'
             : '<button class="dPick" data-h="' + esc(h) + '"' + (myTurn ? (auto ? ' disabled' : '') + ' title="Pick ' + esc(dn(h)) + '"' : canPre ? ' title="' + (pre.includes(h) ? 'Clear your pre-pick' : 'Pre-pick ' + esc(dn(h)) + ' for your turn. Only you can see it.') + '"' + (pre.includes(h) ? ' style="outline:2px solid var(--gold);outline-offset:1px"' : '') : ' disabled title="Wait for your turn to pick" style="cursor:default"') + '>' + (canPre && pre.includes(h) ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>'; }) + '</div>')
-    + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto">Pick a random hitter for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
+    + (isHost && !S.done ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + (S.turn ? '<button id="dAuto" title="Gives them their top favorite still left, or a random hitter">Pick for ' + nm(S.turn) + '</button>' : '') + '<button id="dCancel" class="red">Cancel the draft</button></div>' : '');
   if (box.__h !== html) { box.__h = html; box.innerHTML = html;   /* only when it changed, so a click is never lost to a redraw */
   box.querySelectorAll('.dPick').forEach(b => b.onclick = () => {
     if (!myTurn) { const a = preGet(cur.data), h = b.dataset.h, i = a.indexOf(h); if (i >= 0) a.splice(i, 1); else { if (a.length >= wait) a.pop(); a.push(h); preLost = null; } preSet(cur.data, a); drawDraft(cur.data, isHost, players); return; }
     preLost = null; box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.querySelectorAll('.dPick').forEach(x => x.disabled = false); box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
-  const da = $('dAuto'); if (da) da.onclick = () => { const h = S.left[Math.floor(Math.random() * S.left.length)]; set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: h, at: serverTimestamp(), auto: true }); };
+  const da = $('dAuto'); if (da) da.onclick = () => { da.disabled = true; draftAuto(S.turn, S.left).catch(() => { da.disabled = false; }); };
   const dc = $('dCancel'); if (dc) dc.onclick = () => draftCancel(); }
-  /* DW 2026-12-17: 15-second pick clock. After 5 s with no pick Brodie tells the picker to pick; at 15 s a random
-     hitter left is picked for him (his own computer first, the host's 3 s later as a backup if he is gone). */
+  /* DW 2026-12-17: 15-second pick clock. After 5 s with no pick Brodie tells the picker to pick; at 15 s his top favorite still left (or a random
+     hitter) is picked for him (his own computer first, the host's 3 s later as a backup if he is gone). */
   if (!S.done && S.turn) { const i = S.seq.indexOf(S.turn), prev = i > 0 ? (((d.scores || {}).draft || {})[S.seq[i - 1]] || {}).at : 0;
     dClock = { key: cur.eid + '|' + S.turn, t0: prev || S.dr.t || (Date.now() + srvOff), turn: S.turn, left: S.left, mine: myTurn, host: isHost };
-    const f = box.querySelector('.dFlash'); if (f && !$('dClock')) f.insertAdjacentHTML('beforeend', ' <span id="dClock" title="Each pick has 15 seconds. When time runs out a random hitter is picked."></span>');
+    const f = box.querySelector('.dFlash'); if (f && !$('dClock')) f.insertAdjacentHTML('beforeend', ' <span id="dClock" title="Each pick has 15 seconds. When time runs out you get your top favorite still left, or a random hitter."></span>');
     dTick(); if (!dClockIv) dClockIv = setInterval(dTick, 250); }
   else dClock = null;
   if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
@@ -3495,7 +3507,7 @@ function drawAny(d, box) {
   const y = (box.querySelector('.anyL') || {}).scrollTop || 0;
   if (!put('<div class="' + (left >= 0 ? 'dFlash me' : 'big') + '">' + (left >= 0 ? 'PICK YOUR HITTER' + (many ? 'S' : '') : 'Your hitter' + (many ? 's' : ': <span style="color:var(--gold)">' + esc(now) + '</span>' + bh(now))) + '<span class="anyT"></span></div>'
     + (many ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + mine.map((h, i) => '<button class="anyS' + (i === k ? ' go' : '') + '" data-k="' + i + '" title="Pick or change hitter #' + (i + 1) + '">#' + (i + 1) + ': ' + (h ? esc(dn(h)) : 'not picked') + '</button>').join('') + '</div>' : '')
-    + '<div class="muted" style="margin:4px 0 6px">Click anyone on the list, even a hitter someone else has. You can change your pick until the event starts.' + (left >= 0 ? ' No pick by then = a random hitter.' : '') + '</div>'
+    + '<div class="muted" style="margin:4px 0 6px">Click anyone on the list, even a hitter someone else has. You can change your pick until the event starts.' + '</div>' + (left >= 0 ? favLine((d.config || {}).hitters || [], 'If you never pick,').replace(' still left.', ' on this list.').replace('Top 10 is left.', 'Top 10 is on this list.') : '')
     + '<div class="anyL" style="display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow:auto">' + hitBtns((d.config || {}).hitters, h => '<button class="anyP' + (h === now ? ' go' : '') + '" data-h="' + esc(h) + '" title="Pick ' + esc(dn(h)) + '">' + (h === now ? '✓ ' : '') + esc(dn(h)) + bh(h) + '</button>') + '</div><div class="err"></div>')) return;
   box.querySelector('.anyL').scrollTop = y;
   box.querySelectorAll('.anyS').forEach(b => b.onclick = () => { anySlot = { eid: cur.eid, k: +b.dataset.k }; drawAny(cur.data, box); });
@@ -3509,12 +3521,12 @@ import { SK } from './stance_keys.js?v=53';
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=d840781297'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=5ddddeca83'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
     const w = tip.offsetWidth || 200, h = tip.offsetHeight || 300; const R = curH && curH.r; let L = R ? R.right + 16 : x + 24, T = y - h / 2; if (L + w > innerWidth - 8) L = (R ? R.left - 16 : x - 24) - w; if (L < 8) L = Math.min(innerWidth - w - 8, (R ? R.right : x) + 16); T = Math.max(8, Math.min(innerHeight - h - 8, T)); tip.style.left = L + 'px'; tip.style.top = T + 'px'; };
-  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label, #prTeams label'); const inp = lab && lab.querySelector('input.cH, input.prH'), pk = e.target.closest && e.target.closest('.anyP'); if (pk) { curH = { n: pk.dataset.h, x: e.clientX, y: e.clientY, r: pk.getBoundingClientRect() }; showS(curH.n, e.clientX, e.clientY); } else if (inp) { const col = lab.parentElement; curH = { n: inp.value, x: e.clientX, y: e.clientY, r: (col || lab).getBoundingClientRect() }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
+  document.addEventListener('mouseover', e => { const lab = e.target.closest && e.target.closest('#cTeams label, #prTeams label'); const inp = lab && lab.querySelector('input.cH, input.prH'), pk = e.target.closest && e.target.closest('.anyP, .favP'); if (pk) { curH = { n: pk.dataset.h, x: e.clientX, y: e.clientY, r: (pk.closest('#mFav .card') || pk).getBoundingClientRect() }; showS(curH.n, e.clientX, e.clientY); } else if (inp) { const col = lab.parentElement; curH = { n: inp.value, x: e.clientX, y: e.clientY, r: (col || lab).getBoundingClientRect() }; showS(inp.value, e.clientX, e.clientY); } else if (curH) hide(); }, true);
   document.addEventListener('mousemove', e => { if (curH && tip && tip.style.display === 'block') { /* DW 12-17: picture sits beside the list, never over the names */ curH.x = e.clientX; curH.y = e.clientY; showS(curH.n, e.clientX, e.clientY); } }, true);
   document.addEventListener('click', hide, true); }
 
@@ -4511,7 +4523,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 683, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 687, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4638,7 +4650,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball. If the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
-    '<li><b>Draft:</b> 15 seconds a pick, or a random hitter is picked for you. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
+    '<li><b>Draft:</b> 15 seconds a pick, or a hitter is picked for you: your favorites first if you set <b>⭐ My Top 10</b>, or a random one. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
 /* 2026-12-25 (Evan Lang could not sign up): this box and the iPhone tip opened on top of the sign-up form. They wait until he is in the lobby. */
@@ -5189,7 +5201,7 @@ function hrFits(s, et) { if (s.days === 'wkd' && !et.wkd) return false; if (s.da
 /* DW 12-20 redesign: one row per hour of the day (hourly/hrs/h0..h23), each with its own name and rules. Older setups (rotation slots) are turned into rows. */
 /* DW 2026-12-24 "fix all the hourlies to be standard": rows saved before cfg.v 4 all read as Round by Round with the Standard cuts. The next save on the Hourly Derbies page stores them (v 4), and from then on each hour keeps what the moderators pick. */
 const hrStd = r => r ? { ...r, fmt: 'rounds', cutPct: 'std' } : r;
-function hrRows() { const r = hrRows0(); return (hrCfg().v | 0) < 4 ? r.map(hrStd) : r; }
+function hrRows() { const r = hrRows0().map(s => s && s.setup && PGONE[s.setup.park] ? { ...s, setup: { ...s.setup, park: pNow(s.setup.park) } } : s); return (hrCfg().v | 0) < 4 ? r.map(hrStd) : r; }
 function hrRows0() { const v = HR.v || {}; if (v.hrs) return Array.from({ length: 24 }, (_, h) => v.hrs['h' + h] || null);
   const sl = hrSlots(), c = hrCfg(), defs = hrDefSlots(); return Array.from({ length: 24 }, (_, h) => { const b = JSON.parse(JSON.stringify(sl.length ? sl[h % sl.length] : defs[h % defs.length])); delete b.days; delete b.from; delete b.to; delete b.pool; b.on = h !== 21 && !!(c.hours || [])[h]; return b; }); }
 /* DW 12-21: every night after the midnight hourly, each setup moves 4 spots later so the same setups don't land at the same times each day.
@@ -5479,6 +5491,9 @@ async function swOpen() { if (!window.__swList) return; let m = $('mSwings');
   swR = window.__swList.last(me && me.uid); const best = () => { swTab = ['daily', 'derby', 'hit'].filter(k => swR[k]).sort((a, b) => swR[b].at - swR[a].at)[0] || 'daily'; }; best(); const first = swTab; swDraw(); show('mSwings');
   if (me && me.uid) try { const v = (await get(ref(db, 'users/' + me.uid + '/timing/dcSw'))).val(), o = swR.daily; if (v && v.s && /^\d{8}$/.test(v.day) && (!o || +v.day > +o.k.slice(6))) { swR.daily = { k: 'daily/' + v.day, at: v.at || 0, s: v.s }; if (swTab === first) best(); swDraw(); } } catch (e) { } }
 { const b = $('mySw'); if (b) b.onclick = swOpen; }
+favInit({ uid: () => (me && me.uid) || '', LS, esc, dn, bh, btns: hitBtns, show, all: () => [...new Set(TEAMS.flatMap(([, ns]) => ns))].filter(n => !PRAC_ONLY.has(n)),
+  read: async u => (await get(ref(db, 'users/' + u + '/timing/fav'))).val() || '', write: t => { (myR.tm = myR.tm || {}).fav = t; return set(ref(db, 'users/' + me.uid + '/timing/fav'), t); }, acct: () => ((myR || {}).tm || {}).fav || '',
+  changed: () => { if (cur && !playing) try { drawEvent(); } catch (e) { } } });
 /* DW 12-23: "best average finish in the daily challenge and also have a top 100 button" */
 function dcTopOpen() { const q = (DC.avg || []).filter(x => x.d >= DC_AVG_MIN), my = q.findIndex(x => me && x.u === me.uid);
   let m = $('mDcTop'); if (!m) { m = document.createElement('div'); m.id = 'mDcTop'; m.className = 'modal hide'; document.body.appendChild(m); }
@@ -5544,7 +5559,7 @@ setTimeout(() => { try { if (LS('sbDcSay')) dcSayPlace(); } catch (e) { } }, 600
 __lbEvery(() => { if (lbLdK === 'daily' && !playing && !hrPrac && document.visibilityState === 'visible') { dcLoad(false); lbLdDraw(); } }, 5000);
 /* DW 12-20: "If I click off of create event it should close": a click on the dark area around a pop-up closes it like its Cancel/Close button.
    Only when the press also started outside the window (dragging a slider out of it doesn't close). The results window (mRes) stays: it drives the next turn. */
-(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX', mSwings: 'swX' }; let downOn = null;
+(function () { const BK = { mCreate: 'cCancel', mHave: 'haveX', mWatch: 'mWatchX', mBp: 'bpX', mPrac: 'prCancel', mHow: 'howClose', mLg: 'mLgX', mPw: 'pwCancel', mDcTop: 'dcTopX', mSwings: 'swX', mFav: 'favX' }; let downOn = null;
   document.addEventListener('mousedown', e => { downOn = e.target; }, true);
   document.addEventListener('click', e => { const m = e.target; if (!m || !m.id || !BK[m.id] || downOn !== m || m.classList.contains('hide')) return; const b = $(BK[m.id]); if (b) b.click(); else show(m.id, false); }); })();
 
