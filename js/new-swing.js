@@ -50,6 +50,11 @@
     const w=FIELD3D.wind, one=e=>{ const c=Object.assign({},o,{ev:e}); if(seeded) return fly(c); const f=FIELD3D.quick(e,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:o.knuckle||0,seed:(Math.random()*4294967296)>>>0,wMph:windy()?w.mph:0,wDir:w.dir}); return f.hr&&!f.foul; };
     let lo=o.ev-cut, hi=o.ev; const low=Object.assign({},o,{ev:lo}); if(one(lo) || !one(hi)) return low;
     while(hi-lo>2){ const m=(lo+hi)>>1; if(one(m)) hi=m; else lo=m; } return Object.assign({},o,{ev:seeded?hi:Math.min(o.ev,hi+1)}); };   /* a few flights at most, about 3 ms at contact; 1 mph spare because the real hit gets its own luck */
+  /* longms 2026-12-29 (DW: "The better the ms the better chance of a longer homer", every no-wind derby): a home run on the right swing gets extra feet: 10 on average at 0 ms (DW: "just make it 10 feet more on average"), 5 at 5 ms, none from 15 ms.
+     LONG = the most he can get at each ms, luck decides how much of it. It comes after the ball is already out (same flight seed), so nobody's home run chance changes. It travels as `carry`; the exit speed shown stays the real one. Not in wind, not with the 16 inch ball */
+  const LONG=[20,18,16,14,12,10,9,8,7,6,5,4,3,2,1], longer=(o,fit,a,pf)=>{ const m=Math.round(a), P=c=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:c.knuckle||0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); if(!FIELD3D.quick || !fit || (window.ballKind&&ballKind()==='b16') || m>=LONG.length || o.ev<80) return o;
+    if(!pf) D.seed=(Math.random()*4294967296)>>>0; D.armed=true; const f=P(o); if(!f.hr||f.foul) return o;
+    const c=Object.assign({},o,{carry:(o.carry||1)+LONG[m]*Math.random()/420}), g=P(c); return g.hr&&!g.foul?c:o; };
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   const VD=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'}, HN={L:'Flat',M:'Medium',H:'High'}, GR=d=>{ const a=Math.abs(d); return a<=PERF?'Perfect timing':a<=15?'Great timing':a<=45?'Good timing':a<=90?'Average timing':'Less than stellar timing'; };   /* DW 12-23 4:14 PM: perfect 0-5 ms, great 6-15, good 16-45, average 46-90, less than stellar over 90 */
   const install=()=>{
@@ -58,6 +63,7 @@
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         o=able(o,bv,pf&&!windy());
+        if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
         if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
