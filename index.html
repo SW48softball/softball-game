@@ -71,12 +71,24 @@ window.__pre=function(u){ try{ var l=document.createElement('link'); l.rel='prel
   const Q = new URLSearchParams(location.search);
   /* turnset 2026-12-29 (DW: "We can't have people getting different weather"): the lobby leaves this turn's field, ball, weather, wind and pitcher in sessionStorage
      sbTurnSet (this browser tab only, applySetup in lobby/lobby.js). A turn reads those here, so another tab or a page that loads again can't change them. */
-  if (Q.get('mp') === '1' && Q.get('watch') !== '1') { try {
-    const g = Storage.prototype.getItem, LSt = window.localStorage, SSt = window.sessionStorage, T = JSON.parse(g.call(SSt, 'sbTurnSet') || 'null');
-    if (T && typeof T === 'object') { window.__TURNSET = T; const has = k => Object.prototype.hasOwnProperty.call(T, k);
-      const hw = T.__hw; delete T.__hw; if (hw && g.call(SSt, 'sbHomeWind') == null) SSt.setItem('sbHomeWind', hw);   /* the wind speed is used up by the first load */
-      Storage.prototype.getItem = function (k) { return this === LSt && has(String(k)) ? T[String(k)] : g.call(this, k); }; } } catch (e) { } }
-  if (Q.get('mp') !== '1' || Q.get('watch') !== '1') return;
+  /* noholes 2026-12-29 (DW: "close all the holes, don't allow changes to anything by the player in online tournaments", "how do we stop the url hacking?"):
+     - __q is the address the lobby opened the turn with. Anything typed into it (another field, more pitches...) is put back before the game reads it.
+     - every setting of the turn is read from sbTurnSet each time, so the lobby can hand a game that stays open its next turn.
+     - OWN: the player's own saved game settings that change the field, the view of the pitch or the play count as not set in an event (not in Hit Now). */
+  const phT = Q.get('mpTop') === '1'; let QS = location.search;
+  if (phT || (Q.get('mp') === '1' && Q.get('watch') !== '1')) { try {
+    const P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem, LSt = window.localStorage, SSt = window.sessionStorage, own = Object.prototype.hasOwnProperty; let raw = null, T = null;
+    const turn = () => { const x = g.call(SSt, 'sbTurnSet'); if (x !== raw) { raw = x; T = null; try { T = JSON.parse(x || 'null'); } catch (e) { } if (typeof T !== 'object') T = null; } return T; };
+    const has = k => k.slice(0, 2) === 'sb' && !!turn() && own.call(T, k), put = (k, v) => { T[k] = v; raw = JSON.stringify(T); s.call(SSt, 'sbTurnSet', raw); };
+    if (turn()) { window.__TURNSET = turn;
+      if (T.__q && QS !== T.__q) { history.replaceState(null, '', location.pathname + T.__q); QS = location.search; }
+      if (T.__hw && g.call(SSt, 'sbHomeWind') == null) s.call(SSt, 'sbHomeWind', T.__hw);   /* the wind speed is used up by the first load */
+      const ev = window.__mpEvent = !/[?&]hn=1(&|$)/.test(QS);
+      const OWN = /^sb(Trail|PitchMark|PitchCall|Layout|FollowCam|Turf(Pat)?(:.*)?|Wall|Uniform|ParkEdit|SprayTune|Stadiums?|AutoPitch|AutoDef|Fakes|RunRule|HrLimit|Board1|BoardWide|BallShadowPct|Lineups|Pitchers|Gloves|Drill|Bases[A-Za-z]*|HomeTeam|Visitors|VisTeam)$/;
+      P.getItem = function (k) { k = String(k); if (this !== LSt) return g.call(this, k); return has(k) ? T[k] : ev && OWN.test(k) ? null : g.call(this, k); };
+      P.setItem = function (k, v) { if (this === LSt && has(String(k))) put(String(k), String(v)); return s.call(this, k, v); };
+      P.removeItem = function (k) { if (this === LSt && has(String(k))) put(String(k), null); return r.call(this, k); }; } } catch (e) { console.error('turnset', e); } }
+  if (!/[?&]mp=1(&|$)/.test(QS) || !/[?&]watch=1(&|$)/.test(QS)) return;
   window.__rpWatch = true;
   document.documentElement.classList.add('rpWatch');
   let seedLS = {}; try { seedLS = JSON.parse(Q.get('rpls') || '{}') || {}; } catch (e) { }
