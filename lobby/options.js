@@ -577,6 +577,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
 ],
 [
+"pap",
+"Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
+],
+[
 "pif",
 "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"
 ],
@@ -635,10 +639,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "wds",
 "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"
-],
-[
-"pap",
-"Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
 ]
 ],
 "ballsSoon": {"first": [["cw11", "Women's Classic W Hard Core 11 inch - not live yet"]], "last": []},
