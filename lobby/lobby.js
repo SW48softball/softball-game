@@ -14,7 +14,7 @@ import * as FL from './flow.js?v=2';   /* flow 2026-12-28 (DW): in a bracket eve
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=2';
 import { OPTS } from './options.js?v=697';
 import { addResult, boxes } from './leaders.js?v=2';
-import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
+import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor } from './elo.js?v=4';
 import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
@@ -3547,7 +3547,7 @@ import { SK } from './stance_keys.js?v=55';
    Rating change for one event: see elo.js (DW 2026-12-22: each round = moved on or went out, places count only in the final).
    The host's browser works out everyone's change when the event finishes (eventData/<eid>/elo); each player's own browser adds his change to his rating once. */
 let myR = {}, presEv = null;
-const RTIP = 'Ratings: official / unofficial. Official = DW\'s Official Home Run Derby events only. Unofficial = HR Derby events anyone makes. Practice events count for neither. Everyone starts at 1,500; beating higher-rated players moves you up more.';
+const RTIP = 'Ratings: official / unofficial. Official = DW\'s Official Home Run Derby events only. Unofficial = HR Derby events anyone makes. Practice events count for neither. Everyone starts at 1,500; beating higher-rated players moves you up more, and winning an event is always at least +5.';
 /* DW 2026-12-16: players who left the lobby have no presence row, so read their ratings once from users/<uid>/elo (1500 / 1500 when they have none) */
 const boardRC = {}, seenR = {};
 /* startrate 2026-12-27: a phone hitter's row (phoneturn.js) has no ratings. Use the ones his row had before; never seen = {} (no number shown), not a made-up 1,500 */
@@ -3635,7 +3635,7 @@ async function ratingsOpen() {
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
     (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3><div>Perfect Swing rating: <b style="color:var(--gold)">' + rLine(myR.pure) + '</b> <span class="muted">(moves in Perfect Swing events only)</span></div>' + MyHitter.stats((myR.tm || {}).pure2) + '<div style="margin-top:8px"><b>Perfect Swing leaders</b> <span class="muted">(10 swings or more)</span></div><div id="pureTop" class="muted">Loading…</div>' : '') +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Open events (not official)">Open events</button><button id="rtOff" class="rtTab" title="Official Wednesday derbies only">Official derbies</button></h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round, which is worth half as much as the others. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
+    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round, which is worth half as much as the others. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. Whoever wins an event always gains at least 5. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off');
   rateTop('derby'); if (pureOK()) pureTop();
@@ -3690,12 +3690,14 @@ async function eloSnap(d, st, cfg) {
   catch (e) { console.warn('rating start', e); setTimeout(() => { if (eloSnap.busy === eid) eloSnap.busy = null; }, 15e3); }
 }
 const cpHas = (cp, m, e) => !m.A && CP.cpVal(cp, m.a) === e || !m.B && CP.cpVal(cp, m.b) === e;   /* a round robin game further on, not filled in yet */
+const eloChamp = st => { try { const c = st.cp && CP.cpChampion(st.cp); return c ? { [own(c)]: 1 } : {}; } catch (e) { return {}; } };   /* the champion's +5 shows with his result, not a few seconds later */
 let eloLiveC = { k: '' };
 function eloLive(d, st) { try {
   const er = st.er; if (!er || (st.round ?? -1) < 0 || !cur) return null;
   const sc = (d.scores || {})[skOf(st)] || {}, done = st.status === 'done' || (cur.ev || {}).status === 'done' || !!st.mac;
-  const k = [cur.eid, skOf(st), st.t, st.status, done, Object.keys(er).length, Object.values(st.gf || {}).length, Object.values(st.eh || {}).filter(e => e && e.w != null).length, Object.values(sc).filter(x => x && x.done).length, st.flow ? st.cp.m.filter(m => m.w != null).length : ''].join('/');
-  if (eloLiveC.k !== k) { const s2 = done ? st : eloNow(st, sc, rs => movers(st, st.round | 0, rankRows(rs), (st.plan || [])[(st.round | 0) + 1] | 0), PTS, u => gfIs(st, u)), v = eloSoFar(s2, er, own, done ? eloBest(d, st) : {}, eloKf(eloKind(d.config || {})));
+  const k = [cur.eid, skOf(st), st.t, st.status, done, Object.keys(er).length, Object.values(st.gf || {}).length, Object.values(st.eh || {}).filter(e => e && e.w != null).length, Object.values(sc).filter(x => x && x.done).length, st.flow ? st.cp.m.filter(m => m.w != null).length : '', done && d.elo && d.elo.rows ? 'saved' : ''].join('/');
+  if (eloLiveC.k !== k) { const s2 = done ? st : eloNow(st, sc, rs => movers(st, st.round | 0, rankRows(rs), (st.plan || [])[(st.round | 0) + 1] | 0), PTS, u => gfIs(st, u)), v = eloSoFar(s2, er, own, done ? eloBest(d, st) : eloChamp(s2), eloKf(eloKind(d.config || {})));
+    if (done && d.elo && d.elo.rows) { const lr = Object.keys(v.by).pop(); for (const u in v.d) { const x = d.elo.rows[u]; if (!x || x.d == null || +x.d === v.d[u]) continue; if (lr != null && v.by[lr][u] != null) v.by[lr][u] += +x.d - v.d[u]; v.d[u] = +x.d; } }   /* what was really saved wins: events from before the winner's +5 (2026-12-29) keep their numbers */
     const all = Object.values(st.cp ? st.cp.seeds || {} : (st.hist || {})[0] || {}), inNow = st.cp ? [] : Object.values((s2.hist || {})[s2.round] || {});
     const eOut = e => st.cp ? (st.cp.kind === 'rr' ? !st.cp.m.some(m => m.w == null && (m.A === e || m.B === e || cpHas(st.cp, m, e))) : CP.cpFinal(st.cp)[e] || (st.cp.kind && outIn(st.cp, e))) : !inNow.includes(e);
     v.show = new Set([...v.had].filter(u => done || all.filter(e => own(e) === u).every(eOut)));   /* DW 12-22: only once he is out, or the event is decided */
@@ -3718,7 +3720,7 @@ async function eloSave(d, st, cfg) {
     const R = {}, rows = {}, pl = real; let ch;
     if (er) { const L = eloSoFar(st, er, own, all, eloKf(kind)); ch = L.d; for (const u of us) R[u] = L.R[u] || { r: ELO0, n: 0 }; for (const u of us) if (ch[u] == null) ch[u] = 0; }   /* the same numbers everyone saw during the event */
     else { await Promise.all(us.map(async u => { const x = (await get(ref(db, 'users/' + u + '/elo/' + kind)).catch(() => null))?.val() || {}; R[u] = { r: x.r != null ? +x.r : ELO0, n: x.n | 0 }; }));
-      ch = eloChanges(us, R, eloPairs(st, own, u => best[u] != null, best), eloKf(kind)); }
+      const P = eloPairs(st, own, u => best[u] != null, best); ch = winFloor(eloChanges(us, R, P, eloKf(kind)), P, best); }
     for (const a of us) rows[a] = { b: Math.round(R[a].r), d: ch[a], p: best[a], n: (pl[a] || {}).name || '' };
     await update(ref(db, 'eventData/' + eid), { elo: { kind, at: serverTimestamp(), N, rows } });
     await update(ref(db, 'events/' + eid), { elo: true }).catch(() => { });
