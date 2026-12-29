@@ -5711,8 +5711,8 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
    The turf, its light and dark stripes, the brown cut-outs, the pitcher's circle and the painted pitching mat were measured on the picture. 8 ft green padding
    (measured), our banners where the sponsors hang, three speakers over the wall, our video board, white fabric held up by air. The dome's height is Claude's
    guess (nobody gives it): 125 ft at the top, about 80 over the fence. A ball off the fabric before the fence stays in play; past the fence it is a home run.
-   Uses the Toronto (tor3) branches. */
-const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-31.5,-19.5], brdH:[14,38], bOff:4, spkA:[-37,-13.5,9.2], eyA:5.2, eyH:44, lamps:[], wallAds:[] };
+   Uses the Toronto (tor3) branches. DW 2026-12-29: the video board stands 25 ft left of the batter's eye (brd = its two edges, in degrees). */
+const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-23.1,-11.1], brdH:[14,38], bOff:4, spkA:[-37,-8,9.2], eyA:5.2, eyH:44, lamps:[], wallAds:[] };
 PAP.He=y=>{ const q=Math.abs((y-PAP.y0)/PAP.yR); return q>=1?0:PAP.H*Math.cbrt(1-q*q*q); };
 PAP.wd=y=>y>163?Math.sqrt(Math.max(1,266*266-y*y)):PAP.w;
 PAP.roofAt=(x,y)=>{ const q=Math.abs(x)/PAP.wd(y); return q>=1?0:PAP.He(y)*Math.cbrt(1-q*q*q); };
