@@ -61,3 +61,20 @@
     var y=Math.round(g.getBoundingClientRect().bottom+20), H=k?k.offsetHeight:0, z=Math.max(1.4,Math.min(2.5,(innerHeight-y-420)/(H||230))), h=Math.round(H*z); R.style.setProperty('--bpZ',z.toFixed(2)); R.style.setProperty('--bpK',y+'px'); R.style.setProperty('--bpH',(y+h+20)+'px'); }
   addEventListener('resize',fit); fit(); (window.__every||setInterval)(fit,300);
 }catch(e){ console.error('[js/phone-clean.js #bp]',e); } })();
+
+/* psblobby 2026-12-28: DW's Pitching Sandbox on his phone or iPad. Held tall the pitch buttons stand big under the picture and the sandbox box under them; sideways the box is
+   small and its settings fold away. The swing buttons, the box score and the hitter's stats are hidden (he pitches here). */
+(function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')||!window.__psbOn||!/[?&]psb=1/.test(location.search)) return; R.classList.add('psbPh');
+  var s=document.createElement('style'); s.textContent='html.psbPh #touch,html.psbPh #teamBox,html.psbPh #nowBat,html.psbPh .stage .scbug,html.psbPh .stage>.hud:not(#nowBat):not(#teamBox),html.psbPh #modeChip,html.psbPh #btnRecBat,html.psbPh #btnDefRec{display:none!important}'
+   +'html.psbPh #psbPanel{box-sizing:border-box}html.psbPh #psbPanel button{min-height:34px}html.psbPh #psbPanel select{min-height:28px;font-size:16px!important}'
+   +'html.psbTall #keyOv{position:fixed!important;left:50%!important;right:auto!important;bottom:auto!important;top:var(--psK)!important;transform:translateX(-50%) scale(var(--psZ,2))!important;transform-origin:top center!important}'
+   +'html.psbTall #psbPanel{zoom:2;width:440px!important;left:50%!important;right:auto!important;top:calc(var(--psP)/2)!important;transform:translateX(-50%)!important}html.psbTall #psbPanel div[style*="max-height"]{max-height:52px!important}'
+   +'html.psbTall #psbPick{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}html.psbTall #psbPick>div{grid-column:1/3}'
+   +'html.psbPh:not(.psbTall) #psbPanel{width:220px!important;left:4px!important;top:42px!important;right:auto!important;transform:none!important;max-height:calc(100vh - 46px);overflow:auto}html.psbPh:not(.psbTall):not(.psbSet) #psbPick,html.psbPh:not(.psbTall) #psbPanel div[style*="max-height"]{display:none!important}'
+   +'html.psbPh:not(.psbTall):not(.psbSet) #psbPanel:after{content:"Tap here for settings";display:block;margin-top:6px;color:#9fc3e8}html.psbSet:not(.psbTall) #psbPanel:after{content:"Tap here to fold settings";display:block;margin-top:6px;color:#9fc3e8}';
+  document.head.appendChild(s);
+  document.addEventListener('click',function(e){ var p=document.getElementById('psbPanel'); if(p&&p.contains(e.target)&&!e.target.closest('button,select,label,a')) R.classList.toggle('psbSet'); });
+  function fit(){ var g=document.getElementById('stage'), k=document.getElementById('keyOv'), t=innerHeight>innerWidth*1.2; if(R.classList.contains('psbTall')!==t) R.classList.toggle('psbTall',t); if(!t||!g) return;
+    var p=document.getElementById('psbPanel'), ph=p?p.getBoundingClientRect().height:640, y=Math.round(g.getBoundingClientRect().bottom+16), H=(k&&k.offsetHeight)||363, z=Math.max(1,Math.min(2.4,(innerHeight-y-ph-30)/H)); R.style.setProperty('--psZ',z.toFixed(2)); R.style.setProperty('--psK',y+'px'); R.style.setProperty('--psP',Math.round(y+H*z+16)+'px'); }
+  addEventListener('resize',fit); fit(); (window.__every||setInterval)(fit,300);
+}catch(e){ console.error('[js/phone-clean.js #psb]',e); } })();
