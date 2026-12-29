@@ -16,7 +16,7 @@ import { OPTS } from './options.js?v=672';
 import { addResult, boxes } from './leaders.js?v=2';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar } from './elo.js?v=3';
 import { clinched } from './clinch.js?v=1';
-import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
+import { secInit, secSync, secSpot, secUsers } from './sections.js?v=4';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { BATS, HR_RANK } from './bats.js?v=49';
 import * as BATM from './bats.js?v=49';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
@@ -1028,7 +1028,7 @@ function drawEvent0() {
     const n = outP ? Object.keys(outP).length : 0, oh = n ? '<h3 class="cond secH" style="font-size:21px;margin:0 0 6px" title="Everyone who is out, with the place he finished. Points and home runs are his totals from every round.">Final standings (' + n + (st.mac ? ' players' : ' out so far') + ')</h3>' + standHtml(d, st, players, assign, true, outP) : '';
     if (os.__h !== oh) { os.__h = oh; os.innerHTML = oh; } }   /* ctstar */
   drawBracket(d, st, players, assign, cfg);
-  secSync({ ev: cur.eid, r1Over: r1Done(d, st, ev, r, alive) /* evfold */, phase: ev.status === 'done' || ev.status === 'closed' ? 2 : r < 0 ? 0 : 1, bracket: !$('bracket').childNodes.length ? '' : isBr(cfg.fmt) || st.fmt === 'compass' ? 'Bracket' : 'Rounds' });   /* evsec */
+  secSync({ ev: cur.eid, rnd: r, r1Over: r1Done(d, st, ev, r, alive) /* evfold */, phase: ev.status === 'done' || ev.status === 'closed' ? 2 : r < 0 ? 0 : 1, bracket: !$('bracket').childNodes.length ? '' : isBr(cfg.fmt) || st.fmt === 'compass' ? 'Bracket' : 'Rounds' });   /* evsec */
   /* champion */
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
@@ -4492,7 +4492,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 681, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 683, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

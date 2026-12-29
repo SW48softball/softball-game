@@ -18,12 +18,15 @@ const NAME = { rules: 'the event settings', board: 'this list', out: 'the final 
 /* evfold 2026-12-28 (DW: "Minimize the event description after the 1st round"): once round 1 is over the event settings fold up for everyone, whatever he remembered.
    Opening them again counts for this event only (rulesFor) and isn't remembered. */
 let r1Over = false, evNow = null, rulesFor = null;
+/* livescore 2026-12-28 (DW: "its in the finals and I don't seem to get to watch the scores"): he had closed the scores once and that was remembered for every event after it.
+   Once hitting starts, the scores and final standings are always open; Hide counts only until the next round (boardOff) and isn't remembered. */
+let rnd = 0, boardOff = null; const boardNow = () => evNow + ':' + phase + ':' + rnd;
 let phase = 0, onOpen = null, onUsers = null, usersOn = false;   /* phase: 0 before the start, 1 hitting, 2 finished */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('sbEvSec')) || {}; } catch (e) { }
 const dev = () => PH.matches ? 'p' : 'c';
-const keyOf = k => k === 'board' ? 'board' + phase : k;   /* closing the players list before the start must not close the live scores */
+const keyOf = k => k === 'board' ? 'board0' : k;   /* only the players list before the start is remembered */
 /* onlist 2026-12-27 (DW: "don't show who is online unless they click"): the users list starts closed everywhere and isn't remembered; it is only read while it is open */
-const isOpen = k => { if (k === 'users') return usersOn; if (k === 'rules' && r1Over) return !!evNow && rulesFor === evNow; const v = (saved[dev()] || {})[keyOf(k)]; return v === 0 || v === 1 ? !!v : dev() === 'c' || (k === 'board' && phase > 0); };
+const isOpen = k => { if (k === 'users') return usersOn; if (k === 'rules' && r1Over) return !!evNow && rulesFor === evNow; if (k === 'board' && phase > 0) return boardOff !== boardNow(); const v = (saved[dev()] || {})[keyOf(k)]; return v === 0 || v === 1 ? !!v : dev() === 'c'; };
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 
 function paint() {
@@ -41,6 +44,7 @@ const oldPage = () => !$('brkH');   /* a page saved before this change: leave it
 export function secSync(i) {
   if (oldPage()) return;
   if (i.phase != null) phase = i.phase;
+  if (i.rnd != null) rnd = i.rnd;
   if (i.r1Over != null) { r1Over = i.r1Over; evNow = i.ev; }
   if (i.bracket != null) { setText($('brkT'), i.bracket); $('brkH').classList.toggle('hide', !i.bracket); }
   if (i.voice != null) setText($('voiceN'), (i.voice ? '(' + i.voice + ')' : '') + (i.voiceOn ? ' · you are on' : ''));
@@ -59,7 +63,8 @@ export function secInit(opened, users) {
   onOpen = opened; onUsers = users; paint();
   $('vEvent').addEventListener('click', e => { const h = e.target.closest('.secH'); if (!h || e.target.closest('a')) return;
     const k = h.dataset.sec, on = !isOpen(k), d = dev(); if (k === 'users') { if (onUsers) onUsers(on); return; }
-    if (k === 'rules' && r1Over) { rulesFor = on ? evNow : null; paint(); return; } (saved[d] = saved[d] || {})[keyOf(k)] = on ? 1 : 0;
+    if (k === 'rules' && r1Over) { rulesFor = on ? evNow : null; paint(); return; }
+    if (k === 'board' && phase > 0) { if (!on && !e.target.closest('.secT')) return; /* only the button closes the scores, not a click on the title or clock */ boardOff = on ? null : boardNow(); paint(); if (on && onOpen) onOpen(k); return; } (saved[d] = saved[d] || {})[keyOf(k)] = on ? 1 : 0;
     try { localStorage.setItem('sbEvSec', JSON.stringify(saved)); } catch (x) { }
     paint(); chatNew(); if (on && onOpen) onOpen(k); });
   PH.addEventListener('change', () => { paint(); if (onOpen) onOpen('turned'); });
