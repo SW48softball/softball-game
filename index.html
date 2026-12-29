@@ -4,13 +4,13 @@
 (function(){ try{ var u=navigator.userAgent||'', mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   var sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
   var gt=''; try{ gt=localStorage.getItem('sbGameType')||''; }catch(e){}
-  var bp=false; try{ bp=/[?&]bp=1/.test(location.search)&&gt==='bp'&&localStorage.getItem('sbMod')==='1'; }catch(e){}   /* phbp 2026-12-28 (DW: "batting practice doesn't load on my phone"): both phone checks sent the moderators' Batting Practice back to the lobby */
+  var bp=false; try{ bp=/[?&]bp=1/.test(location.search)&&gt==='bp'&&localStorage.getItem('sbMod')==='1'||/[?&]psb=1/.test(location.search)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game'; }catch(e){}   /* psblobby 2026-12-28 (DW): the Pitching Sandbox opens from the lobby, for DW's account only (sbPsbOk is set there) */   /* phbp 2026-12-28 (DW: "batting practice doesn't load on my phone"): both phone checks sent the moderators' Batting Practice back to the lobby */
   if(mob&&window.top===window&&location.pathname.indexOf('/phonetest/')<0&&((sa&&!/[?&]mp=1/.test(location.search)&&!bp)||(/[?&]mpTop=1/.test(location.search)&&gt!=='derby'))){   /* also: a phone turn page opened without its derby setup (e.g. an icon saved from a game page) */  try{ window.stop(); }catch(e){} location.replace('lobby/?phone=1'); } }catch(e){} })();</script><script>/* nophone 2026-12-14: DW "take off anything to do with smart phones or pads until it actually works on them". Phones/tablets get a
    "Please use a computer" page (same test as the lobby's); testers add ?phone=1. Not in the lobby's game frame (mp=1). */
 (function(){ try{ var u=navigator.userAgent||'', q=location.search;
   var mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(q)) return;
-  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp') return; }catch(e){}   /* phbp */
+  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game') return; }catch(e){}   /* phbp, psblobby */
   /* phonelive 2026-12-15 (DW "Make it live"): phones and tablets play the HR Derby through the online lobby, so the game page sends them there */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'); return;
   var t=location.href.split('#')[0]; t+=(t.indexOf('?')<0?'?':'&')+'phone=1';
@@ -21,7 +21,7 @@
 </script><script>/* derbyonly 2026-12-15 (DW): for the HR Derby launch, players only get the online lobby. The game page opened by itself
    (not the lobby's game, mp=1) goes to the lobby. DW gets the full game with ?owner=sw48 once in a browser (?owner=off undoes it). */
 (function(){ try{ var q=location.search, m=/[?&]owner=([^&]+)/.exec(q); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); }
-  if(window.top!==window||(/[?&]mp=1/.test(q)&&/[?&]mpTop=1/.test(q))||location.pathname.indexOf('/phonetest/')>=0||localStorage.getItem('sbOwner')==='1'||(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp')) return;   /* modbp 2026-12-17 DW: moderators may open Batting Practice from the lobby. derbyonly2 2026-12-17: a page typed with ?mp=1 by itself is not the lobby's game */
+  if(window.top!==window||(/[?&]mp=1/.test(q)&&/[?&]mpTop=1/.test(q))||location.pathname.indexOf('/phonetest/')>=0||localStorage.getItem('sbOwner')==='1'||(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp')||(/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game')) return;   /* modbp 2026-12-17 DW: moderators may open Batting Practice from the lobby. derbyonly2 2026-12-17: a page typed with ?mp=1 by itself is not the lobby's game */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'+(location.hash||'')); }catch(e){} })();
 </script><script>/* homeicon 2026-12-12: opened inside another app (Mail, Facebook...) = stop loading and send them to the real browser */
 (function(){ try{ var u=navigator.userAgent||'', ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
@@ -140,7 +140,7 @@ try{ (function(){ const OFF=['arlReal','bakReal','csReal','cs2Real','comReal','l
   const u=new URL(location.href); if(OFF.includes(u.searchParams.get('park'))){ u.searchParams.set('park','cs3'); history.replaceState(null,'',u.href); } })(); }catch(e){}
 </script>
 <script>window.__ldp&&__ldp(4)</script><script>/* menuresume_2026-11-24: DW 2026-11-24 defaults: field Champ Stadium, home run limit 16. Reset once, then the player's own picks stick. */
-try{ if(!localStorage.getItem('sbDef1124')){ if(!/[?&]mp=1/.test(location.search)) localStorage.setItem('sbPark','cs3');   /* DW 12-19: a new player's first lobby turn keeps the event's field */ localStorage.setItem('sbHrLimit','16');
+try{ if(!localStorage.getItem('sbDef1124')){ if(!/[?&](mp|psb)=1/.test(location.search)) localStorage.setItem('sbPark','cs3');   /* DW 12-19: a new player's first lobby turn keeps the event's field */ localStorage.setItem('sbHrLimit','16');
     /* DW 2026-11-24: Dan Smith navy shirts + navy pants, Resmondo light blue shirts + black pants ('bat' = visitors) */
     const DS={Shirt:'Navy',Pants:'Navy'}, RS={Shirt:'Light blue',Pants:'Black'}, rv=localStorage.getItem('sbVisitors')==='Resmondo', V=rv?RS:DS, H=rv?DS:RS; let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
     u.batShirt=V.Shirt; u.batPants=V.Pants; u.fldShirt=H.Shirt; u.fldPants=H.Pants; localStorage.setItem('sbUniform',JSON.stringify(u));
