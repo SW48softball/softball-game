@@ -324,6 +324,17 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Fishers",
+[
+"El Fisher",
+"Luke Jess",
+"Nathan Jess",
+"Matt Miller",
+"Zac Perkins",
+"Raymond Stoltzfus"
+]
+],
+[
 "GTL",
 [
 "Blake Madewell",
