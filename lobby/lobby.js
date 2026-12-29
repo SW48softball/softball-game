@@ -4602,7 +4602,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 725, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 726, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5769,17 +5769,28 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
    events or the cards above the chat get taller or shorter. So while a chat box is being typed in, on touch screens, it is kept in the part
    of the screen the keyboard leaves free. If the player scrolls away himself it stays where he put it until he types again. */
 function chatTyping() { const a = document.activeElement; return !!a && (a.id === 'lChatIn' || a.id === 'chatIn') && touchDev(); }
+/* ipadjump, flippinGeo 2026-12-29 (iPad): "screen is spasing out, jumping up and down. Continues even after closing keyboard". The old check
+   moved the page 4 times a second for as long as the box was the active one, also when Safari put the page right back or gave old numbers
+   after the keyboard closed (closing the keyboard on an iPad leaves the box active). Now the page is moved only while the keyboard is up, once
+   for each real change on the page (or while typing), and never again for that tap if a move does not hold. */
 (function () {
-  let el = null, iv = 0, away = false;
-  const keep = () => { if (!el || away) return; const V = window.visualViewport; if (V && V.scale > 1.05) return;   /* he zoomed in himself */
+  let el = null, iv = 0, away = false, dead = false, seen = '', done = '', miss = 0, moves = [], fw = 0, fh = 0;
+  const kbUp = () => { const V = window.visualViewport, w = Math.round(V ? V.width : innerWidth), h = V ? V.height : innerHeight;
+    if (w !== fw) { fw = w; fh = 0; } fh = Math.max(fh, h, document.documentElement.clientHeight); return h < fh * .8; };
+  const spot = () => { let y = 0, n = el; while (n) { y += n.offsetTop; n = n.offsetParent; } return y + '|' + Math.round((window.visualViewport ? visualViewport.height : innerHeight) / 20); };   /* where the box is on the page, whatever the scrolling is */
+  const keep = typed => { if (!el || away || dead) return; const V = window.visualViewport; if (V && V.scale > 1.05) return;   /* he zoomed in himself */
+    if (!kbUp()) { seen = done = ''; return; }
+    const k = spot(), still = k === seen; seen = k; if (!typed && (!still || k === done)) return;   /* wait until the page stands still, then once per change */
     const r = el.getBoundingClientRect(), top = V ? V.offsetTop : 0, bot = top + (V ? V.height : innerHeight); if (!r.height) return;
-    const d = r.bottom > bot - 10 ? r.bottom - bot + 10 : r.top < top + 10 ? r.top - top - 10 : 0; if (Math.abs(d) > 1) scrollBy(0, d); };
+    const d = r.bottom > bot - 10 ? r.bottom - bot + 10 : r.top < top + 10 ? r.top - top - 10 : 0, again = k === done; done = k; if (Math.abs(d) <= 1) { miss = 0; return; }
+    const t = Date.now(); moves = moves.filter(x => t - x < 4000); if ((again && ++miss > 1) || moves.length >= 5) { dead = true; return; }
+    moves.push(t); scrollBy(0, d); };
   const off = () => { el = null; clearInterval(iv); iv = 0; };
-  document.addEventListener('focusin', e => { off(); if (!chatTyping()) return; el = e.target; away = false; iv = setInterval(keep, 250); });
+  document.addEventListener('focusin', e => { off(); kbUp(); if (!chatTyping()) return; el = e.target; away = dead = false; seen = done = ''; miss = 0; moves = []; iv = setInterval(keep, 250); });
   document.addEventListener('focusout', off);
-  document.addEventListener('touchmove', () => { away = true; }, { passive: true });
-  document.addEventListener('input', e => { if (el && e.target === el) { away = false; keep(); } });
-  if (window.visualViewport) visualViewport.addEventListener('resize', keep);
+  const mine = () => { away = true; miss = 0; }; document.addEventListener('touchmove', mine, { passive: true }); document.addEventListener('wheel', mine, { passive: true });
+  document.addEventListener('input', e => { if (el && e.target === el) { away = false; keep(true); } });
+  kbUp();
 })();
 
 /* ---------- newswing 2026-12-23 (DW): the banner about the new swing. Once per person, from NS_T on (local flag + users/<uid>/timing/nsSeen); a thin line at the top says it is coming before that. ---------- */
