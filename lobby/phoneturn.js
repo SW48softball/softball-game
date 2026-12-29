@@ -59,7 +59,7 @@
   function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=1').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
   window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
     return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
-  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, seen1 = 0, done = false;
+  let noStart = 0, db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, seen1 = 0, done = false;
   /* connlimit 2026-12-26 (Cody Johnson, KeithMurrayLA: "Game froze after my round and didn't count my home runs"): the database can refuse a phone's new connection
      (too many at once). Every write then waited for good: no score, "left", forfeited, and the page never went back to the lobby. While there is no live connection
      the score goes by a plain web request, which needs no open connection. */
@@ -88,13 +88,17 @@
        stop, save what he has and tell him */
     if (T && T.eid && !T.mac) FLM = await import('./flow.js?v=2').catch(() => null);
     if (T && T.eid && !T.mac) M.onValue(M.ref(db, 'eventData/' + T.eid + '/state'), snap => { const raw = snap.val(), st = FLM && raw ? FLM.turnView(raw, T.round, T.slot) : raw; stNow = st; oppDraw(); if (T.fh && FLM) flowPhone(raw); if (!st || done) return;
+      /* startwait 2026-12-29 (Horton): only the bracket drawn before the start is there (state.preCp), no round yet. That is not "your turn is over": it saved him as finished with 0.
+         The start may still be on its way; after 15 s without it he goes back to the event page and nothing is saved. */
+      if (!st.status) { if (!noStart) noStart = setTimeout(() => { if (done) return; done = true; last = ''; lastRow = null; try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } M.remove(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot)).catch(() => { }).then(() => back('', 'notStarted')); }, 15000); return; }
+      clearTimeout(noStart); noStart = 0;
       const em = /^(\d+)e(\d+)_(\d+)$/.exec(String(T.round)); let live;
       if (em) { const e = (st.eh || {})[em[2]]; live = st.status === 'hitting' && !st.tb && String(st.round) === em[1] && !!e && e.w == null && String(e.lv) === em[3]; }
       else live = st.status === 'hitting' && String(st.tb ? st.round + 't' + st.tb.level : st.round) === String(T.round);
       if (live) return; done = true;
       try { const b = document.createElement('div'); b.textContent = 'The host ended this round. Your score so far counts. Back to the event...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); } catch (e) { }
       const r0 = lastRow ? { ...lastRow } : null; last = ''; lastRow = null;
-      const save = r0 && !r0.done ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name, ...(swList() ? { sl: swList() } : {}) })).catch(() => { }) : Promise.resolve();
+      const save = r0 && !r0.done && (r0.sw | 0) > 0 ? M.set(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.slot), (T.slot === 'MACENKO' ? { ...r0, done: true } : { ...r0, done: true, name: T.name, ...(swList() ? { sl: swList() } : {}) })).catch(() => { }) : Promise.resolve();
       save.then(() => { try { localStorage.removeItem('sbLobbyRound'); } catch (e) { } setTimeout(() => back('', 'notLive'), 3500); }); });
     /* fix 12-18: a phone hitter is on this page, not the lobby page, so the host saw him as "left" and forfeited him. Show him in the event while he hits. */
     /* stayhere 2026-12-23 (mbaker84: "I will be in the middle of a game ... and it will say I left"): that was written once. The lobby page he came from drops off

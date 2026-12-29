@@ -1,12 +1,12 @@
 /* swinglist 2026-12-24 (DW: "build exact ms"): every swing with its exact ms, and the average worked out in the open. Used by the game (MY SWINGS box, js/new-swing.js)
    and the lobby (the Your Swings button, lobby/lobby.js; its ?v= there must go up when this file changes).
    A list is text: "k,d,l,r,p;..." k = button 7/8/9, d = ms off (- = early), l = I/M/O inside/middle/outside (small letter = not a strike), r = H home run / N no / F foul / X miss, p = top of the pitch in feet,
-   h = L or R, the side he bats (since 2026-12-24). k goes by the swing, not the key: 7 = pull, 9 = push. A lefty pulls with the 9 key and pushes with 7, so btn() turns it into the key he pressed
+   h = L or R, the side he bats (since 2026-12-24). A 7th part, w = the right button because of the wind (Hit Now, 2026-12-29). k goes by the swing, not the key: 7 = pull, 9 = push. A lefty pulls with the 9 key and pushes with 7, so btn() turns it into the key he pressed
    (report from Mutalator 12-24: "7 on an inside strike" for a lefty who pressed 9). Older swings have no side: they show the swing without a number. */
 (function(){
-  const WHERE={I:'inside',M:'middle',O:'outside'}, RES={H:'Home run',F:'Foul',X:'Miss',N:'No'}, CAP=400, one=e=>[e.k,e.d,e.st?e.l:e.l.toLowerCase(),e.r,Math.round((e.p||0)*10)/10].concat(e.h||[]).join(','), btn=e=>e.k==='8'?'8':(e.h?(e.h==='L'?(e.k==='7'?'9':'7'):e.k)+' ':'')+(e.k==='7'?'pull':'push');
-  const parse=s=>String(s||'').split(';').map(x=>x.split(',')).filter(a=>/^[789]$/.test(a[0]) && a[1]!=='' && isFinite(+a[1]) && /^[imo]$/i.test(a[2]||'')).map(a=>({k:a[0],d:Math.round(+a[1]),l:a[2].toUpperCase(),st:a[2]===a[2].toUpperCase(),r:RES[a[3]]?a[3]:'N',p:+a[4]||0,h:a[5]==='L'||a[5]==='R'?a[5]:''}));
-  const off=e=>Math.abs('789'.indexOf(e.k)-'IMO'.indexOf(e.l));   /* 0 = the right button for that pitch, same rule as "Right swing %" in the box */
+  const WHERE={I:'inside',M:'middle',O:'outside'}, RES={H:'Home run',F:'Foul',X:'Miss',N:'No'}, CAP=400, one=e=>[e.k,e.d,e.st?e.l:e.l.toLowerCase(),e.r,Math.round((e.p||0)*10)/10].concat(e.h||(e.w?['']:[]),e.w?['w']:[]).join(','), btn=e=>e.k==='8'?'8':(e.h?(e.h==='L'?(e.k==='7'?'9':'7'):e.k)+' ':'')+(e.k==='7'?'pull':'push');
+  const parse=s=>String(s||'').split(';').map(x=>x.split(',')).filter(a=>/^[789]$/.test(a[0]) && a[1]!=='' && isFinite(+a[1]) && /^[imo]$/i.test(a[2]||'')).map(a=>({k:a[0],d:Math.round(+a[1]),l:a[2].toUpperCase(),st:a[2]===a[2].toUpperCase(),r:RES[a[3]]?a[3]:'N',p:+a[4]||0,h:a[5]==='L'||a[5]==='R'?a[5]:'',w:a[6]==='w'?1:0}));
+  const off=e=>e.w?0:Math.abs('789'.indexOf(e.k)-'IMO'.indexOf(e.l));   /* 0 = the right button for that pitch, same rule as "Right swing %" in the box */
   const sum=L=>{ let t=0; for(const e of L) t+=Math.min(CAP,Math.abs(e.d)); return {n:L.length,t,avg:L.length?t/L.length:0,hr:L.filter(e=>e.r==='H').length,right:L.filter(e=>off(e)===0).length}; };   /* same rule as "Average ms off" in the box */
   const ms=d=>d===0?'0 ms':Math.abs(d)+' ms '+(d<0?'early':'late'), col=d=>{ const a=Math.abs(d); return a<=15?'#9fe39f':a<=45?'#ffd54a':'#ff8a80'; };
   const kind=e=>{ const v=off(e); return v===0?(Math.abs(e.d)<=5?['Perfect','#6dff8a']:['Right','#6dff8a']):v===1?['Wrong','#ffd13a']:['Bad','#ff8a80']; };
