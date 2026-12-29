@@ -378,7 +378,7 @@ function prChanged() { lobbyPeople = PR.fullOk ? PR.all : PR.one; seenRate(); se
   if (cur) { drawEvOn(); if (!playing) { clearTimeout(PR.draw); PR.draw = setTimeout(() => { if (cur && !playing) drawEvent(); }, 800); } } else { drawLobby(); try { drawSite(); } catch (e) { } } }
 /* me, and in an event everyone who is in it */
 function prSync() { if (!me || !me.uid) return; const w = new Set([me.uid]);
-  if (cur) { const d = cur.data || {}; [...Object.keys(d.players || {}), ...Object.keys(d.realPlayers || {}), (cur.ev || {}).host].forEach(u => { if (u && u !== MACU && /^[\w-]{6,128}$/.test(u)) w.add(u); }); }
+  if (cur) { const d = cur.data || {}; [...Object.keys(d.players || {}), ...Object.keys(d.realPlayers || {}), (cur.ev || {}).host, (cur.ev || {}).by].forEach(u => { if (u && u !== MACU && /^[\w-]{6,128}$/.test(u)) w.add(u); }); }
   for (const u of Object.keys(PR.subs)) if (!w.has(u)) { PR.subs[u](); delete PR.subs[u]; delete PR.known[u]; delete PR.one[u]; }
   for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); }, () => { }); } }
 /* start or stop the whole list */
@@ -930,16 +930,22 @@ function markGone() { if (!cur) return; noteActivity(); setTimeout(markMe, 0); c
 const modName = n => !!(MODS[ukey(n || '')] || /^dw$/i.test(n || ''));
 /* hostkeep 2026-12-26 (DW: "hosting shouldn't move", picked for his own and moderators' events): while such a maker's page is gone, a player's page still runs the
    rounds, but the maker is shown as the host and gets the event back by itself (hbTick). byName = the maker's name, kept on the event. */
-const keepHost = ev => !!(ev && ev.by && !ev.hourly && ev.host !== ev.by && modName(ev.byName));
+const keepHost = ev => !!(ev && ev.by && !ev.hourly && ev.host !== ev.by && ev.byName);   /* DW 2026-12-29 "I thought we weren't moving hosting ever again": every maker now, not only his and moderators' events */
 function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by && ev.host !== ev.by;
   if (keepHost(ev) && !cfg.modTook) return 'Host: ' + esc(ev.byName);
   if (took && cfg.modTook && modName(ev.hostName)) return 'Host: ' + esc(ev.hostName) + ' (took over)';
   if (ev.hourly || cfg.autoHost || took) return 'Host: Automatic';
-  return 'Host: ' + esc(ev.hostName); }
+  return 'Host: ' + esc(ev.host === ev.by && ev.byName || ev.hostName); }
 /* DW 12-23: the event description says how hitters are picked, one word in all caps, right under the weather */
-const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draft: 'DRAFT', any: 'CHOICE' }[(cfg || {}).hitPick] || 'RANDOM') + '</b>' + (unevTxt(cfg) ? ' <b class="hotWx" title="Fewer hitters of the best class than players, so not everyone can get one.">Uneven hitters: ' + unevTxt(cfg) + '</b>' : '');
+const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draft: 'DRAFT', any: 'CHOICE' }[(cfg || {}).hitPick] || 'RANDOM') + '</b>' + (batOnly(cfg) ? ' <b style="color:var(--gold)">' + esc(batOnly(cfg)) + ' hitters only</b>' : '') + (unevTxt(cfg) ? ' <b class="hotWx" title="Fewer hitters of the best class than players, so not everyone can get one.">Uneven hitters: ' + unevTxt(cfg) + '</b>' : '');
 /* uneven 2026-12-29 (GripNRip6, "only major hitter, giving us A and AA"): a RANDOM or DRAFT event whose list has fewer hitters of its best class than players says so in red.
    Inside the event it counts the players in it; elsewhere it only knows that two are needed. Legends count as Major. */
+/* batonly 2026-12-29 (DW: "if its just one bat company then make it flashing big at the top that the event is Mizuno Hitters Only to choose from"): every hitter on the list (2 or more) swings
+   that company's bat (BAT_CO in bats.js). Flashes at the top of the event page until round 1 starts; the settings line says it everywhere else. */
+function batOnly(cfg) { const hs = [...new Set((cfg || {}).hitters || [])]; if (hs.length < 2 || isPureCfg(cfg)) return ''; return Object.keys(BAT_CO).find(c => hs.every(h => BAT_CO[c].includes(h))) || ''; }
+function batDraw(cfg, ev, r) { const c = r < 0 && ev.status === 'open' ? batOnly(cfg) : ''; let b = $('batOnly'); if (!c) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'batOnly'; b.className = 'dFlash'; $('evRules').before(b); }
+  const t = '⚾ ' + c + ' Hitters Only' + (hpVal(cfg.hitPick) === 'random' ? '' : ' to choose from'); if (b.textContent !== t) b.textContent = t; }
 function unevTxt(cfg) { cfg = cfg || {}; if (isAny(cfg) || isPureCfg(cfg)) return ''; const d = (cur || {}).data || {}, n = d.config === cfg ? Math.max(2, Object.keys(d.realPlayers || d.players || {}).length) : 2;
   const G = {}; for (const h of new Set(cfg.hitters || [])) { const c = LEGENDS().includes(h) ? 'Major' : clsOf(h); G[c] = (G[c] || 0) + 1; }
   const cs = HC_ORDER.filter(c => G[c]); return cs.length < 2 || G[cs[0]] >= n ? '' : 'only ' + G[cs[0]] + ' ' + cs[0] + ', the other ' + cs.slice(1).reduce((a, c) => a + G[c], 0) + ' are ' + cs.slice(1).join(' or '); }
@@ -990,6 +996,7 @@ function drawEvent0() {
     st.flow ? flTxt(st) : roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + (unevTxt(cfg) ? '<b class="hotWx hotWxF" title="Uneven hitters: ' + unevTxt(cfg) + '">Uneven hitters</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
+  batDraw(cfg, ev, r);
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', picks: anyOpen(d) ? anyPicks(d, u) : null, ...(sc[u] || {}), alive: alive.includes(u) }));
@@ -1169,14 +1176,19 @@ async function hbTick() { if (!me || !me.uid) return;
     update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
-  if (ev.host === me.uid) { update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { });
+  if (ev.host === me.uid) { if (ev.by === me.uid) { hostAsk(null); if (ev.byName && ev.hostName !== me.name) update(ref(db, 'events/' + eid), { hostName: me.name }).catch(() => { }); } else if (await hostGive(ev, d, eid)) return;
+    update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { });
     const pn = Object.keys(d.players || {}).length; if (pn && (ev.status === 'open' ? pn !== (ev.pn | 0) : pn > (ev.pn | 0)) && Date.now() - (hbTick.pn || 0) > 9e3) { hbTick.pn = Date.now(); update(ref(db, 'events/' + eid), { pn }).catch(() => { }); }   /* onlist: "7 joined" on the Events list. DW 12-28: "12 players" once it is under way (late joiners add to it, leavers stay counted) */
     return; }
   const st0 = d.state || {}, nowS = Date.now() + srvOff;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
-  if (ev.by === me.uid && amMod() && !ev.hourly && !(d.config || {}).modTook && !stalled && !document.hidden) { await hostBack(eid); return; }   /* hostkeep: my event, and I'm back on its page */
+  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
+    if (amMod() || (typeof d.hb === 'number' && nowS - d.hb > HOST_GONE_RUN && (d.players || {})[me.uid])) await hostBack(eid);
+    else hostAsk(eid);   /* the database lets a regular maker take it only from a page that is gone, so the page running it hands it back */
+    return; }
+  hostAsk(null);
   { const hs = hsState(); if (hs && hs.ok && (nowS < hs.at + 30e3 || schedWait(ev))) { if (nowS >= hs.at && hsFirst(hs)) await hsTake(hs); return; } }   /* hoststart: counting down (or starting) without the host */
   if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
@@ -1185,6 +1197,12 @@ async function hbTick() { if (!me || !me.uid) return;
   if (begunOpen(ev, d)) takeHost(false);   /* startsave: it has started, so it goes on */
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
+/* hostkeep for every maker: his page puts "hk: <event>" in his own online row while he wants his event back; the page running it sees that and gives it back */
+let hkOn = null;
+function hostAsk(eid) { if (BG) return; const row = (lobbyPeople || {})[me.uid] || {}; if (eid ? row.hk === eid : !row.hk && !hkOn) return; hkOn = eid; update(ref(db, 'presence/' + me.uid), { hk: eid }).catch(() => { }); }
+async function hostGive(ev, d, eid) { if (ev.hourly || !ev.by || !ev.byName || (d.config || {}).modTook || advancing || ((lobbyPeople || {})[ev.by] || {}).hk !== eid) return false;
+  try { await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': null }); await update(ref(db, 'events/' + eid), { host: ev.by }); /* the database lets only the maker write the maker's name: his page does that (hbTick) */ console.log('hosting handed back to its maker'); return true; }
+  catch (e) { console.warn('host give', e && e.message); return false; } }
 async function hostBack(eid) { try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, byName: me.name });
     await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': null }); console.log('hosting is back with its maker'); } catch (e) { console.warn('host back', e && e.message); } }
 setInterval(hbTick, 5000);   /* fix 12-18 (DW waited on a tie while the host was gone): check every 5 s, so a gone host is replaced 45-50 s after his last beat, not up to 60 s */
@@ -4569,7 +4587,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 721, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 722, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
