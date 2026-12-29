@@ -58,6 +58,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - Live data through DW's own server (2026-12-28, saves Firebase downloads): `lobby/live-relay.js` sends the lobby's Firebase connection to `wss://play.dwslowpitch.com/live/ws`, and straight to Firebase when that server is down. Used by `lobby/index.html` and `lobby/phoneturn.js`; if you change it, raise its `?v=` in both. `ALL = true` there means everybody uses it (false = only DW's browsers). Health: `play.dwslowpitch.com/live/health`.
 - `card.html`: the small page behind a hitter's player card in the lobby (`openCard` in `lobby/lobby.js`; 2026-12-26, before that it loaded the whole game). Made by `tools/card_page.py`, which `ship.py` runs: never edit it by hand, and commit it (and `players/card/`) with your change. On phones the stats tables are turned on their side (`.phT`, also in that tool; 2026-12-29). If the card starts using another `js/` file, add that file to `KEEP` there.
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
+- Perfect Swing rules (DW 2026-12-29): right swing within 32 ms is a homer, then one foot short for every ms over 32 (`edge` / `miss` in `js/pure-swing.js`), 51 to 70 ms line drives, over 70 popups and grounders (`weak`). Not at Colt, Griffith or the Polo Grounds (`PNO` in `lobby/lobby.js`). Papa Magoo's keeps the old 39 ms rules.
 
 ## Changing the game
 
