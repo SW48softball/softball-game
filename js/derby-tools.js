@@ -571,6 +571,8 @@ try{
   ['click','change','input','mousedown','pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(ev){ var e=ev.target; if(e&&e.nodeType===1&&isLocked(e)){ ev.stopImmediatePropagation(); ev.preventDefault(); } },true); });
   /* turnset 2026-12-29 (DW): the field always plays in the event's own weather (the locked sliders hold it); put back if anything changed it */
   function wx(){ try{ if(window.__rpWatch||!F3D.ready) return; var W=FIELD3D.WEATHER; if(W.temp!==+$('wxTemp').value||W.hum!==+$('wxHum').value) applyWeather(); }catch(e){} }
+  /* noholes 2026-12-29 (DW): in an event a pause pressed while the pitch is in the air starts when that pitch is over, so nobody can stop the ball to time it (not in Hit Now) */
+  if(window.__mpEvent){ var sp=window.__setPaused, wt=0; if(sp) window.__setPaused=function(on,quiet){ clearInterval(wt); wt=0; if(on&&!window.__paused&&window.__pitchAir){ wt=setInterval(function(){ if(window.__pitchAir) return; clearInterval(wt); wt=0; sp(true,quiet); },30); return; } return sp(on,quiet); }; }
   window.__mpLocked=true; apply(); __every(apply,1500); __every(wx,500);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
 })();
@@ -916,10 +918,14 @@ try{ (function(){
     'btnRatePop','gfxWrap','btnReplayRec','btnRec','btnRecBat',      /* range bubbles, Pick the batter, recording tools */
     'selWindMode','wxDate','wxCityNote','parkWrap','turfWrap','wallWrap',         /* wind, weather date, field, turf, wall colour */
     'btnOvl','btnHitDir','bshWrap'];                                  /* sliders */
+  /* noholes 2026-12-29 (DW): in an online event also the view of the pitch, the turf pattern and the uniforms (they reload the page). Left: sound, text, full screen, graphics level */
+  var EV=['selLayout','btnZone','btnGuide','btnTrail','btnFollowCam','btnShadows','btnCall','selBoard','selBoard1','selPitchMark','selTurfPat','turfPatWrap'];
   function row(el){ if(!el) return null; var r=el.closest('label')||el; if(r.parentElement && r.parentElement.classList.contains('mbody')) return r; var u=r; while(u.parentElement && !u.parentElement.classList.contains('mbody') && u.parentElement!==document.body) u=u.parentElement; return u.parentElement&&u.parentElement.classList.contains('mbody')?u:r; }
   var css=document.createElement('style'); css.textContent='html.dbMenuLock .dbHid{display:none!important}'; document.head.appendChild(css);
   function apply(){ var on=!!window.__derbyOn && !window.__psbOn; document.documentElement.classList.toggle('dbMenuLock',on); if(!on){ document.querySelectorAll('header .mgrp.dbHid').forEach(function(g){ g.classList.remove('dbHid'); }); return; }
-    IDS.concat(['wxPickBox']).forEach(function(id){ document.querySelectorAll('[id="'+id+'"]').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); }); });
+    if(window.__mpEvent) document.querySelectorAll('header .mbody .uniSel').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); });
+    if(window.__mpEvent) ['btnFollowCam','btnShadows'].forEach(function(id){ var b=document.getElementById(id), l=b&&b.__dd&&b.nextElementSibling; if(l&&l.tagName==='LABEL') l.classList.add('dbHid'); });   /* their drop-downs (menudrop) */
+    IDS.concat(['wxPickBox'],window.__mpEvent?EV:[]).forEach(function(id){ document.querySelectorAll('[id="'+id+'"]').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); }); });
     document.querySelectorAll('header .mbody select').forEach(function(sl){ if([].some.call(sl.options,function(o){ return o.value==='rating'; })){ var r=row(sl); if(r) r.classList.add('dbHid'); } });   /* range bubbles' rating-name select */
     document.querySelectorAll('header details.mgrp, header .mgrp').forEach(function(g){ var b=g.querySelector('.mbody'); if(!b) return; var any=[].some.call(b.children,function(c){ return !c.classList.contains('dbHid') && getComputedStyle(c).display!=='none'; }); g.classList.toggle('dbHid',!any); }); }
   __every(apply,700); if(document.readyState!=='loading') apply(); else document.addEventListener('DOMContentLoaded',apply);
