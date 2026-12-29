@@ -561,7 +561,7 @@ try{
 /* mplock 2026-12-11 (DW: "In a lobby game of any type, the event creator nor the users playing in the event should be able to change the wind or the rules once the event is created.")
    Lobby games (mp=1) only: wind, weather, field, ball, HR limit, run rule, pitcher options and the test buttons are locked. */
 (function(){ if(!/[?&]mp=1/.test(location.search)) return;
-  var LOCK=['selWindMode','wpDir','wpMph','windSelect','windRange','wxChange','wxTemp','wxHum','selPark','btnStadium','selBall','selHrLimit','rrOn','btnFakes','btnAutoPitch','btnFoul','btnContact','btnReset','simCount'];
+  var LOCK=['selWindMode','wpDir','wpMph','windSelect','windRange','wxChange','wxTemp','wxHum','selPark','btnStadium','selBall','selHrLimit','rrOn','btnFakes','btnAutoPitch','btnFoul','btnContact','btnReset','simCount','wpChg','wxDate','selBases','tierSelect','accRange','expRange','hitterSelect','batSelect'];   /* last 8: turnset 2026-12-29 */
   var HIDE=['btnFoul','btnContact','btnReset','btnStadium','btnTestStats','simCount'];
   var TIP='Locked: the wind and the rules cannot change in a lobby event.';
   function isLocked(e){ for(var n=e;n&&n!==document;n=n.parentNode){ if(n.id&&LOCK.indexOf(n.id)>=0) return true; if(n.id==='sprBox'||n.id==='psbPanel') return true; } return false; }
@@ -569,7 +569,9 @@ try{
     HIDE.forEach(function(id){ var e=document.getElementById(id); if(e&&e.style.display!=='none') e.style.display='none'; });
     ['sprBox','psbPanel'].forEach(function(id){ var b=document.getElementById(id); if(b) b.querySelectorAll('input,select,button').forEach(function(x){ x.disabled=true; x.title=TIP; }); }); }
   ['click','change','input','mousedown','pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(ev){ var e=ev.target; if(e&&e.nodeType===1&&isLocked(e)){ ev.stopImmediatePropagation(); ev.preventDefault(); } },true); });
-  window.__mpLocked=true; apply(); __every(apply,1500);
+  /* turnset 2026-12-29 (DW): the field always plays in the event's own weather (the locked sliders hold it); put back if anything changed it */
+  function wx(){ try{ if(window.__rpWatch||!F3D.ready) return; var W=FIELD3D.WEATHER; if(W.temp!==+$('wxTemp').value||W.hum!==+$('wxHum').value) applyWeather(); }catch(e){} }
+  window.__mpLocked=true; apply(); __every(apply,1500); __every(wx,500);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
 })();
 
