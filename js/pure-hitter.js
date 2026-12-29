@@ -1,9 +1,9 @@
-/* DW 2026-12-22: Build My Hitter. Draws a user's own hitter from a clean filmed swing (o.body: 1 or 2, two different swings; DW: no names on them), so any height, weight,
+/* DW 2026-12-22: Build My Hitter. Draws a user's own hitter from a clean filmed swing (o.body: 1 to 6, six different swings; DW: no names on them), so any height, weight,
    muscles, hair, beard, uniform colours, bat and jersey name can go on him. Used by the lobby (Build My Hitter screen) and the game (Pure Swing).
-   players/pure/ (Hitter 1) and players/pure/h2/ (Hitter 2, his film scaled to match Hitter 1's size, feet and frame numbers): body*.webp = the swing in code colours, part*.webp = which part each pixel is (value/16), arms.webp = how arms swell,
+   players/pure/ (Hitter 1) and players/pure/h2/ to h6/ (Hitters 2 to 6, their film scaled to match Hitter 1's size, feet and frame numbers): body*.webp = the swing in code colours, part*.webp = which part each pixel is (value/16), arms.webp = how arms swell,
    meta.json = per-frame boxes, body centre line, bat line, head offset and jersey-name placement. The film is a lefty as seen from behind the plate. */
 (function(){
-const BASE_H=76, BASE_LB=210, PX=0.99, FOOT=[545,951];
+const BASE_H=76, BASE_LB=[0,210,226,230,233,222,268], PX=0.99, FOOT=[545,951];
 const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340 };
 const DEF={ body:1, h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown', hairStyle:'Short', beard:'None', shirt:'Navy', pants:'Grey', hat:'Navy', bat:'Black', name:true, num:'' };
 const COLORS={ 'Red':[214,22,40], 'Scarlet':[186,16,42], 'Maroon':[116,22,38], 'Orange':[250,116,14], 'Gold':[250,180,30], 'Yellow':[250,222,46], 'Lime':[150,214,40], 'Kelly green':[22,146,68], 'Forest green':[20,80,44], 'Teal':[0,126,126],
@@ -39,7 +39,9 @@ const BATS=[   /* DW 2026-12-22: every 2026 slowpitch bat that is not a senior b
   ["Suncoast",[["Resurgence Megaload","sc_mega"],["Ruckus Resurgence (black/red)","sc_red"],["Ruckus Resurgence (blue)","sc_blue"],["Ruckus Resurgence (gold)","sc_gold"],["Ruckus Resurgence (silver)","sc_silver"]]],
   ["Victus",[["Beacon","vi_beacon"],["Nox","vi_nox"],["Obsession (blue/red)","vi_ob_blue"],["Obsession (red)","vi_ob_red"],["Obsession (white)","vi_ob_white"],["Vandalized (black/green)","vi_grn"],["Vandalized (lime)","lime","Victus (lime)"],["Vandalized (red)","vi_va_red"],["Vandalized (royal)","vi_va_royal"],["Vandalized (white)","vi_va_white"],["Vibe 14","vi_vibe14"],["Vibe 36","vi_vibe36"]]],
   ["Worth",[["2 Legit (blue)","wo_2l_blue"],["2 Legit (pink)","wo_2l_pink"],["2 Legit (silver)","wo_2l_silver"],["Bedlam (lime/blue)","wo_be_lime"],["Bedlam (red/gold)","wo_be_red"],["Bedlam Black","wo_be_black"],["Bedlam Black (blue)","wo_be_bblue"],["Krecher XL","wo_krecher"],["Legit Highlighter","wo_legit"],["Silverback","wo_silver"],["Thumper","wo_thumper"],["Watermelon (black)","wo_wm_black"],["Watermelon (green)","wo_wm_green"]]] ];
-const PHOTO={}; BATS.forEach(([b,L])=>L.forEach(([n,f,k])=>PHOTO[k||b+' '+n]=f));
+const PHOTO={}, MAKER={}; BATS.forEach(([b,L])=>L.forEach(([n,f,k])=>{ PHOTO[k||b+' '+n]=f; MAKER[k||b+' '+n]=b; }));
+/* DW 2026-12-29: the bat company's logo goes on the chest and the sleeve, from whatever bat he picks. One-color marks in players/pure/marks/ (drawn in the letters' color); Juno's is in its own colors */
+const MARKS={ 'Anarchy':'anarchy','Axe':'axe','Boombah':'boombah','Combat':'combat','DeMarini':'demarini','Easton':'easton','Greinert':'greinert','Juno':'juno','Louisville Slugger':'louisville','Marucci':'marucci','Miken':'miken','Mizuno':'mizuno','Proton':'proton','Pure':'pure','Resmondo':'resmondo','Short Porch':'shortporch','Suncoast':'suncoast','Victus':'victus','Worth':'worth' };
 
 /* uniform (DW 2026-12-22: the game's own uniform picker, js/salary-cap.js): colours as #RRGGBB, 0 to 3 pipes down the legs and how wide they are.
    {team, colors, shirt, ink, cap, pants, belt, nPipe, pipes:[middle, next], pipeW}. A hitter saved before this has colour names (shirt, pants, hat). */
@@ -50,7 +52,7 @@ function normUni(u,r){ const sh=hx(COLORS[r.shirt]), D0={team:null,colors:[],shi
     nPipe:Math.max(0,Math.min(3,u.nPipe|0)), pipes:[c(P[0],D0.pipes[0]),c(P[1],D0.pipes[1])], pipeW:Math.max(.5,Math.min(2.5,+u.pipeW||1)) }; }
 
 function norm(o){ const r={...DEF,...(o||{})}; const n=(v,a,b,d)=>{ v=Math.round(+v); return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d; };
-  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.body=+r.body===2?2:1; r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2); if(r.num) r.num=String(+r.num);
+  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.body=[2,3,4,5,6].includes(+r.body)?+r.body:1; r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2); if(r.num) r.num=String(+r.num);
   if(!SKINS[r.skin]) r.skin=DEF.skin; if(!HAIRS[r.hair]) r.hair=DEF.hair; if(!HAIR_STYLES.includes(r.hairStyle)) r.hairStyle=DEF.hairStyle; if(!BEARDS.includes(r.beard)) r.beard=DEF.beard;
   for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; r.uni=normUni(r.uni,r); return r; }
 
@@ -60,7 +62,7 @@ const mk=(w,h)=>{ const c=document.createElement('canvas'); c.width=Math.max(1,w
 const base=()=>window.__PURE_BASE||window.__PARKS_BASE||'';
 const url=p=>base()+'players/pure/'+p+(window.__AV?window.__AV('players/pure/'+p):window.__PURE_V?('?v='+window.__PURE_V):'');
 const img=p=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('picture missing: '+p)); i.src=url(p); });
-function load(body){ const b=body===2?2:1, dir=b===2?'h2/':''; if(SETS[b]) return Promise.resolve(SETS[b]); if(loading[b]) return loading[b];
+function load(body){ const b=body>1?body:1, dir=b>1?'h'+b+'/':''; if(SETS[b]) return Promise.resolve(SETS[b]); if(loading[b]) return loading[b];
   loading[b]=fetch(url(dir+'meta.json')).then(r=>{ if(!r.ok) throw new Error('meta '+r.status); return r.json(); }).then(async M=>{ const g=[]; for(let i=0;i<M.pages;i++) g.push(img(dir+'body'+i+'.webp'),img(dir+'part'+i+'.webp')); g.push(img(dir+'arms.webp')); const I=await Promise.all(g);
     const f=I.pop(), c=mk(f.width,f.height), x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(f,0,0); return SETS[b]={M, b, body:I.filter((_,i)=>i%2===0), part:I.filter((_,i)=>i%2===1), arms:x.getImageData(0,0,f.width,f.height)}; }).catch(e=>{ loading[b]=null; throw e; });
   return loading[b]; }
@@ -75,6 +77,9 @@ async function batStrip(name,dim){ if(PHOTO[name]){ const p='bats/'+PHOTO[name]+
   shade(g,W,H,dim,1); return c; }
 function shade(g,W,H,dim,k){ g.globalCompositeOperation='source-atop'; const L=g.createLinearGradient(0,0,0,H); L.addColorStop(0,`rgba(0,0,0,${.30*k})`); L.addColorStop(.28,`rgba(255,255,255,${.30*k})`); L.addColorStop(.5,'rgba(0,0,0,0)'); L.addColorStop(1,`rgba(0,0,0,${.5*k})`); g.fillStyle=L; g.fillRect(0,0,W,H); if(dim<1){ g.fillStyle=`rgba(0,0,0,${1-dim})`; g.fillRect(0,0,W,H); } g.globalCompositeOperation='source-over'; }
 
+/* the maker's logo in the color of the letters, or null (plain bats have no maker) */
+async function markArt(name,ink){ const m=MARKS[MAKER[name]]; if(!m) return null; const p='marks/'+m+'.webp', i=batImg[p]||(batImg[p]=await img(p).catch(()=>null)); if(!i) return null; const c=mk(i.width,i.height), g=c.getContext('2d'); g.drawImage(i,0,0); if(m!=='juno'){ g.globalCompositeOperation='source-in'; g.fillStyle=`rgb(${ink})`; g.fillRect(0,0,c.width,c.height); } return c; }
+
 /* ---- body shape ---- */
 const cur=(T,t)=>{ if(t<=T[0][0]) return T[0][1]; for(let i=1;i<T.length;i++) if(t<=T[i][0]){ const a=T[i-1],b=T[i]; return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]); } return T[T.length-1][1]; };
 const FAT=[[-.3,0],[0,.8],[.25,1.1],[.6,1.35],[.85,1.4],[1,1.3],[1.25,1.05],[1.5,.75],[1.8,.4],[1.95,.1],[2,0]], MUS=[[-.25,0],[.02,.9],[.3,1],[.6,.35],[.9,0],[1.1,.15],[1.35,.45],[1.6,.2],[1.9,0]];
@@ -84,7 +89,7 @@ const hash=(x,y)=>{ let n=(x*374761393+y*668265263)|0; n=(n^(n>>>13))*1274126177
 /* beard, drawn once on the head (the head keeps its shape through the load) */
 function beardArt(o,q){ const lv=BEARDS.indexOf(o.beard); if(lv<1) return null; const c=mk(110*q,110*q), g=c.getContext('2d'); g.scale(q,q); g.translate(-490,-255); const col=HAIRS[o.hair];
   const P=lv<3?[[527,281],[530,268],[536,270],[544,286],[552,297],[556,304],[549,308.5],[541,309],[534,302],[529,291]]:[[524,279],[529,267],[537,268],[545,284],[554,296],[559,306],[555,314],[546,318],[536,315],[529,303],[525,290]];
-  const H2=o.body===2, W=H2?(lv<3?[[499,304],[502,297],[508,300],[514,296],[517,306],[521,319],[518,327],[509,327],[503,320],[500,312]]:[[497,303],[501,295],[508,299],[515,293],[519,305],[524,320],[521,331],[510,332],[502,323],[498,313]]):P;   /* Hitter 2's jaw */
+  const H2=o.body>1, W=H2?(lv<3?[[499,304],[502,297],[508,300],[514,296],[517,306],[521,319],[518,327],[509,327],[503,320],[500,312]]:[[497,303],[501,295],[508,299],[515,293],[519,305],[524,320],[521,331],[510,332],[502,323],[498,313]]):P;   /* Hitter 2's jaw */
   const blob=(pts,al,bl)=>{ g.save(); g.filter='none'; g.shadowColor=`rgba(${col},${al})`; g.shadowBlur=bl*q; g.shadowOffsetX=1000*q; g.translate(-1000,0); g.beginPath(); pts.forEach(p=>g.lineTo(p[0],p[1])); g.closePath(); g.fillStyle='#000'; g.fill(); g.restore(); };
   if(lv===4) blob(H2?[[500,316],[524,320],[523,336],[518,350],[511,355],[505,346],[500,332]]:[[528,300],[558,304],[556,320],[550,336],[543,342],[537,334],[530,318]],1,3);
   blob(W,lv===1?.42:lv===2?.8:1,lv===1?5:3.2); if(lv>1) blob(W,lv===2?.35:.9,2);
@@ -93,7 +98,7 @@ function beardArt(o,q){ const lv=BEARDS.indexOf(o.beard); if(lv<1) return null; 
   return c; }
 
 /* ---- one frame ---- */
-function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/((o.body===2?226:BASE_LB)*s*s*s), e=Math.sqrt(Math.max(.5,w))-1, ms=MS[o.mus], [bx,by,bw,bh]=fr.b, n=fr.cx.length;
+function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB[o.body]*s*s*s), e=Math.sqrt(Math.max(.5,w))-1, ms=MS[o.mus], [bx,by,bw,bh]=fr.b, n=fr.cx.length;
   const at=(T,y)=>{ const t=(y-by)/16, i=Math.max(0,Math.min(n-2,Math.floor(t))), f=Math.max(0,Math.min(1,t-i)); return T[i]+(T[i+1]-T[i])*f; };
   const row=y=>{ const t=y<fr.wa?(y-fr.st)/Math.max(1,fr.wa-fr.st):1+(y-fr.wa)/Math.max(1,fr.fe-fr.wa); return {c:at(fr.cx,y), r:at(fr.hw,y), K:1+e*.8*cur(FAT,t)+ms*cur(MUS,t)}; };
   const fwd=(x,y)=>{ const {c,r,K}=row(y), d=x-c, a=Math.abs(d); return c+(a<=r?d*K:Math.sign(d)*(a-r+r*K)); };
@@ -122,11 +127,13 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   g1.clearRect(0,0,w,h); g1.imageSmoothingEnabled=false; g1.drawImage(A.part[fr.p],fr.x,fr.y,bw,bh,0,0,bw*q,bh*q); const PD=g1.getImageData(0,0,w,h).data;
   /* name, number and beard go on before the body is reshaped, so they stretch with him */
   let ND=null, BD=null; T2=reuse(T2,w,h); const g2=T2.getContext('2d',{willReadFrequently:true});
-  if(fr.nm && (R.name||o.num)){ g2.save(); g2.scale(q,q); g2.translate(-bx,-by); const m=fr.nm; g2.transform(m[0],m[3],m[1],m[4],m[2],m[5]); g2.translate(477.5,0); if(o.hand==='R') g2.scale(-1,1); g2.textAlign='center'; g2.fillStyle='#fff';
-    if(R.name&&(fr.f!==60||o.body===2)){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; const W=Math.min(88,Math.max(tw*.92,n*10)), sx=W/tw, RR=74, side=o.hand==='R'?-1:1; g2.save(); g2.translate(side*5,o.num?333:347);   /* DW 2026-12-22: the name curves over the shoulders: each letter sits on an arc, turned with it and a little narrower toward the sides */
+  if((fr.nm&&(R.name||o.num))||(fr.lg&&R.mark)){ if(fr.nm&&(R.name||o.num)){ g2.save(); g2.scale(q,q); g2.translate(-bx,-by); const m=fr.nm; g2.transform(m[0],m[3],m[1],m[4],m[2],m[5]); g2.translate(477.5,0); if(o.hand==='R') g2.scale(-1,1); g2.textAlign='center'; g2.fillStyle=`rgb(${R.ink})`;
+    if(R.name&&(fr.f!==60||o.body>1)){ g2.font='900 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.textBaseline='alphabetic'; const tw=g2.measureText(R.name).width, n=R.name.length; const W=Math.min(88,Math.max(tw*.92,n*10)), sx=W/tw, RR=74, side=o.hand==='R'?-1:1; g2.save(); g2.translate(side*5,o.num?333:347);   /* DW 2026-12-22: the name curves over the shoulders: each letter sits on an arc, turned with it and a little narrower toward the sides */
       let at=0; for(const ch of R.name){ const cw=g2.measureText(ch).width, u=(at+cw/2-tw/2)*sx, a=u/RR; at+=cw; g2.save(); g2.translate(RR*Math.sin(a),RR*(1-Math.cos(a))); g2.rotate(a*.85); g2.scale(sx*Math.cos(a*.6),1); g2.fillText(ch,0,0); g2.restore(); } g2.restore(); }
     if(o.num){ g2.font='900 106px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; g2.save(); const tw=g2.measureText(o.num).width, W=Math.min(96,tw); g2.translate(0,422); g2.scale(W/tw,1); g2.fillText(o.num,0,0); g2.restore(); }
-    g2.restore(); ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
+    g2.restore(); }
+    if(fr.lg&&R.mark){ g2.imageSmoothingQuality='high'; const m=R.mark, wide=Math.min(1,m.width/m.height/1.5); for(const [X,Y,W,an,al,sq] of fr.lg){ g2.save(); g2.scale(q,q); g2.translate(X-bx,Y-by); g2.rotate(an*Math.PI/180); g2.scale(sq||1,1); if(o.hand==='R') g2.scale(-1,1); g2.globalAlpha=al==null?1:al; const a=W*(.62+.38*wide), b=a*m.height/m.width, z=Math.min(1,W*.62/b); g2.drawImage(m,-a*z/2,-b*z/2,a*z,b*z); g2.restore(); } }   /* chest and sleeve logos: [x, y, width, tilt, how solid, squeeze] */
+    ND=g2.getImageData(0,0,w,h).data; g2.clearRect(0,0,w,h); }
   if(fr.hd && R.beard){ g2.imageSmoothingQuality='high'; g2.drawImage(R.beard,(490+fr.hd[0]-bx)*q,(255+fr.hd[1]-by)*q,110*q,110*q); BD=g2.getImageData(0,0,w,h).data; }
   /* piping: nested stripes down the outside seam of the leg he shows (fr.pl: how much of it faces us, then its x at six heights), on the pants only */
   let LD=null; const un=o.uni; const PL=fr.ps||fr.pl; if(un.nPipe&&PL&&PL.length){ g2.clearRect(0,0,w,h); g2.save(); g2.scale(q,q); g2.translate(-bx,-by); g2.lineJoin='round'; g2.lineCap='butt'; const PY=[515,600,680,740,820,900], bw1=4.4*un.pipeW;
@@ -136,22 +143,22 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
         if(end) g2.lineTo(V[n-1][0]+(V[n-1][0]-V[n-2][0])*end,V[n-1][1]+(V[n-1][1]-V[n-2][1])*end); g2.stroke(); } }
     else { const X=l.slice(1), n=PY.length; for(let k=un.nPipe-1;k>=0;k--){ g2.strokeStyle=un.pipes[k%2]; g2.lineWidth=Math.max(1.2,bw1*(2*k+1)*l[0]); g2.beginPath(); g2.moveTo(X[0]-(X[1]-X[0])*.35,PY[0]-30); g2.lineTo(X[0],PY[0]); for(let i=1;i<n-1;i++) g2.quadraticCurveTo(X[i],PY[i],i===n-2?X[n-1]:(X[i]+X[i+1])/2,i===n-2?PY[n-1]:(PY[i]+PY[i+1])/2); g2.lineTo(X[n-1]+(X[n-1]-X[n-2])*.3,PY[n-1]+24); g2.stroke(); } }
     g2.restore(); LD=g2.getImageData(0,0,w,h).data; }
-  const {shirt,pants,hat,belt,gloves,shoes,skin,hair,ink,dim}=R, N=w*h, GL=new Uint8Array(N), hs=o.hairStyle, bald=hs==='Bald', buzz=hs==='Buzz cut';
+  const {shirt,pants,hat,belt,gloves,shoes,skin,hair,dim}=R, N=w*h, GL=new Uint8Array(N), hs=o.hairStyle, bald=hs==='Bald', buzz=hs==='Buzz cut';
   const cloth=(i,T,s,hi)=>{ const lt=(T[0]+T[1]+T[2])/765, k=1-.42*lt, a=1-k+k*s, b=(1-lt)*(1-lt)*Math.max(0,s-.55)*hi; D[i]=(T[0]*a+b)*dim; D[i+1]=(T[1]*a+b)*dim; D[i+2]=(T[2]*a+b)*dim; };
   if(bald&&fr.f>=59&&fr.f<=65){ let a=w,b=0,c=0; for(let p=0,i=0;p<N;p++,i+=4) if((PD[i]+8)>>4===3&&D[i+3]>200){ const x=p%w; if(x<a)a=x; if(x>b)b=x; c=(p/w)|0; } c=Math.min(h,c+34*q);   /* dark hair that was taken for skin or cap, close to the cap: it's hair too (only around contact, where the film is blurred) */
     for(let y=0;y<c;y++) for(let x=Math.max(0,a-6*q|0);x<=b+12*q&&x<w;x++){ const i=(y*w+x)*4, P=(PD[i]+8)>>4; if((P===4&&D[i]*.5+D[i+1]*.35+D[i+2]*.15<76)||(P===3&&D[i+2]<D[i]*1.25+14)) PD[i]=80; } }
   if(fr.bl){ const [x0,y0,x1,y1,x2,y2]=fr.bl;   /* Hitter 1: the sun bleached parts of his belt white on film; above the belt's lower edge (three points) it is all belt */
     for(let x=0;x<w;x++){ const X=x/q+bx, e=((X>x1?y1+(X-x1)*(y0-y1)/(x0-x1):y1+(X-x1)*(y2-y1)/(x2-x1))-by)*q; for(let y=Math.max(0,e-34*q|0);y<e&&y<h;y++){ const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===2||P===8||(P===6&&fr.f<67)||(P===0&&D[i+3]>200)||(P===1&&X>x1+12&&y>e-11*q)){ const L=(D[i]+D[i+1]+D[i+2])/3; PD[i]=128; D[i]=D[i+1]=D[i+2]=L>45?Math.min(70,45+(L-45)*.12):Math.max(26,L); } } } }
-  const low=hs==='Long'?new Int16Array(w).fill(-1):null, colMin=fr.hd?((o.body===2?522:554)+fr.hd[0]-bx)*q:0;
+  const low=hs==='Long'?new Int16Array(w).fill(-1):null, colMin=fr.hd?((o.body>1?522:554)+fr.hd[0]-bx)*q:0;
   for(let y=0,p=0,i=0;y<h;y++) for(let x=0;x<w;x++,p++,i+=4){ if(D[i+3]<3){ continue; } const P=(PD[i]+8)>>4;
     const tone=P===1||P===4?Math.max(0,Math.min(1,(D[i+1]/(D[i]+1)-.17)/.25)):1;   /* shirt (red) to skin, blended where the film blurs them */
-    if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); const sh=.7+.3*Math.min(1.05,r0/215); for(let k=0;k<3;k++) D[i+k]+=(ink[k]*sh*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
+    if(P===1||P===4){ const r0=D[i], L=D[i]*.5+D[i+1]*.35+D[i+2]*.15; let a=0,b=0,c=0; if(tone<1){ cloth(i,shirt,Math.min(1.12,r0/232),34); if(ND&&ND[i+3]&&P===1){ const n=ND[i+3]/255*.96*(1-tone); const sh=.7+.3*Math.min(1.05,r0/215); for(let k=0;k<3;k++) D[i+k]+=(ND[i+k]*sh*dim-D[i+k])*n; } a=D[i]; b=D[i+1]; c=D[i+2]; }
       if(tone>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)), r=r0/(L+1); D[i]=a*(1-tone)+tone*Math.min(255,skin[0]*s*(.8+.2*r/1.26))*dim; D[i+1]=b*(1-tone)+tone*Math.min(255,skin[1]*s)*dim; D[i+2]=c*(1-tone)+tone*Math.min(255,skin[2]*s)*dim; } }
     else if(P===2){ const s=Math.min(1.15,D[i+2]/156), la=LD?LD[i+3]/255:0; if(la>.02){ cloth(i,[LD[i],LD[i+1],LD[i+2]],Math.max(.5,Math.min(1.05,s)),20); const a=D[i],b=D[i+1],c=D[i+2]; if(la<.98){ cloth(i,pants,s,30); D[i]+=(a-D[i])*la; D[i+1]+=(b-D[i+1])*la; D[i+2]+=(c-D[i+2])*la; } } else cloth(i,pants,s,30); }
     else if(P===8&&belt){ const L=(D[i]+D[i+1]+D[i+2])/3; if(L<120) cloth(i,belt,Math.max(.55,Math.min(1.25,.62+L/110)),26); else { D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; } }
     else if(P===3) cloth(i,hat,Math.min(1.2,D[i+2]/172),34);
     else if(P===5&&bald){ D[i]=skin[0]*dim; D[i+1]=skin[1]*dim; D[i+2]=skin[2]*dim; }   /* baldHead() makes it one with the skin around it */
-    else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(o.body===2?1.05:1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
+    else if(P===5){ const L=(D[i]+D[i+1]+D[i+2])/3, n=.86+.28*hash((x/q*.7)|0,(y/q*.35)|0), s=Math.min(o.body>1?1.05:1.7,.62+L/72)*n; let a=hair[0]*s,b=hair[1]*s,c=hair[2]*s; if(buzz){ a=a*.55+skin[0]*.34; b=b*.55+skin[1]*.34; c=c*.55+skin[2]*.34; } D[i]=a*dim; D[i+1]=b*dim; D[i+2]=c*dim; if(low&&x>=colMin&&D[i+3]>120) low[x]=y; }
     else if(P===6&&gloves){ GL[p]=1; const r=D[i],g=D[i+1],u=D[i+2],L=r*.5+g*.35+u*.15,t=Math.max(0,Math.min(1,((r-u)/(r+1)-.2)/.2))*Math.min(1,L/60);   /* white leather takes the color, the black palm stays dark, and skin blurred into the edge stays skin */
       if(u>r*1.3+12){ cloth(i,hat,Math.min(1.2,u/172),34); continue; }   /* a bit of cap behind the hands */
       cloth(i,gloves,Math.min(1.12,L/222),26); if(t>0){ const s=Math.min(1.2,Math.pow(Math.min(1.55,L/132),.8)); for(let k=0;k<3;k++) D[i+k]+=(Math.min(255,skin[k]*s)*dim-D[i+k])*t; } }
@@ -159,7 +166,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
       cloth(i,shoes,Math.min(1.15,.3+L/265),24); const a=D[i],b=D[i+1],c=D[i+2]; D[i]=r*dim+(a-r*dim)*t; D[i+1]=g*dim+(b-g*dim)*t; D[i+2]=u*dim+(c-u*dim)*t; }
     else { if(P===6) GL[p]=1; D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; }
   }
-  if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*(o.body===2?Math.min(1,.15+t/.45):1)*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
+  if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*(o.body>1?Math.min(1,.15+t/.45):1)*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
   if(bald) baldHead(D,PD,w,h,q,skin,dim);
   if(BD) for(let p=0,i=0;p<N;p++,i+=4){ const ba=BD[i+3]; if(!ba) continue; const P=(PD[i]+8)>>4; if(P===6||P===3||P===1&&false) continue; const a=ba/255, na=a+D[i+3]/255*(1-a); for(let c=0;c<3;c++) D[i+c]=(BD[i+c]*dim*a+D[i+c]*(D[i+3]/255)*(1-a))/na; D[i+3]=na*255; }
   /* reshape */
@@ -176,7 +183,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
   const bat=()=>{ if(!B||!R.bat) return; const n=B.blur>.05?7:1; for(let i=0;i<n;i++){ g.save(); g.globalAlpha=n===1?1:1/(i+1); g.translate(B.hx,B.hy); g.rotate(B.ang+(n===1?0:(i/(n-1)-.5)*B.blur)); g.translate(-Math.hypot(B.hx-B.kx,B.hy-B.ky),0); if(o.hand==='R') g.scale(1,-1); g.drawImage(R.bat,0,-B.w/2,B.L,B.w); g.restore(); } g.globalAlpha=1; };
   if(B&&B.behind) bat(); g.drawImage(T3,x0,by,W2/q,h/q); if(B&&!B.behind){ bat(); g.drawImage(T4,x0,by,W2/q,h/q); } g.restore(); }
 
-async function prep(o,user,dim){ const u=o.uni, shirt0=rgbOf(u.shirt); return { shirt:rgbOf(u.shirt), pants:rgbOf(u.pants), hat:rgbOf(u.cap), belt:u.belt===BELT?null:rgbOf(u.belt), gloves:u.gloves?rgbOf(u.gloves):null, shoes:u.shoes?rgbOf(u.shoes):null, skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:rgbOf(u.ink||inkFor(shirt0)), dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1) }; }
+async function prep(o,user,dim){ const u=o.uni, shirt0=rgbOf(u.shirt); return { shirt:rgbOf(u.shirt), pants:rgbOf(u.pants), hat:rgbOf(u.cap), belt:u.belt===BELT?null:rgbOf(u.belt), gloves:u.gloves?rgbOf(u.gloves):null, shoes:u.shoes?rgbOf(u.shoes):null, skin:SKINS[o.skin], hair:HAIRS[o.hair], ink:rgbOf(u.ink||inkFor(shirt0)), dim, name:o.name&&user?String(user).toUpperCase().replace(/[^\x20-\x7e]/g,'').slice(0,14):'', bat:await batStrip(o.bat,dim), beard:beardArt(o,1), mark:await markArt(o.bat,rgbOf(u.ink||inkFor(shirt0))) }; }
 function frames(o,S){ A=S; const L=A.M.fr.map(src=>{ const fr=Object.assign({},src); fr.src=src; fr.G=geom(fr,o); return fr; }); for(let i=0;i<L.length;i++){ const G=L[i].G; let pad=3; const b=L[i].b; for(let y=b[1];y<b[1]+b[3];y+=16){ const R=G.row(y); pad=Math.max(pad,(R.K-1)*R.r+4); } pad+=Math.max(0,G.ax)*34; G.bx0=Math.floor(b[0]-pad); G.bx1=Math.ceil(b[0]+b[2]+pad); G.x0=Math.min(G.x0,G.bx0); G.x1=Math.max(G.x1,G.bx1);
     if(G.bat){ G.bat.blur=0; const p=L[i-1]&&L[i-1].G.bat, n=L[i+1]&&L[i+1].G.bat, f=L[i].f; if(f>=56&&f<=73){ const df=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; }; const v=[]; if(p) v.push(Math.abs(df(p.ang,G.bat.ang))); if(n) v.push(Math.abs(df(G.bat.ang,n.ang))); G.bat.blur=Math.min(.16,(v.length?Math.min(...v):0)*.3); } } } return L; }
 
