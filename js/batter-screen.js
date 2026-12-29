@@ -461,7 +461,7 @@ const CITY_WX={
   torontoRoof:{city:'Toronto, ON (roof closed)', roof:true},   /* tor3 2026-12-20 */
   newyork:{city:'New York, NY', brg:45, mph:[12.5,12.5,12.5,12,10.5,9.5,9,9,9.5,10.5,11.5,12], from:[300,300,300,290,200,200,210,210,200,290,300,300]},   /* polo3 2026-12-21: Polo Grounds, Manhattan (estimated monthly winds) */
   metroRoof:{city:'Minneapolis, MN (roof closed)', roof:true},
-  papDome:{city:'Go Pro Sports Dome (indoors)', roof:true},   /* pap 2026-12-28 */
+  papDome:{city:"Papa Magoo's Go Pro Sports Dome (indoors)", roof:true},   /* pap 2026-12-28 */
   tokyoRoof:{city:'Tokyo, Japan (roof closed)', roof:true},   /* tok3 2026-12-21 */
   lasvegas:{city:'Las Vegas, NV', brg:45, mph:[7.5,8.5,10,11,11,11,10,9.5,8.5,8,7.5,7], from:[220,220,230,230,230,220,190,190,220,220,220,220]},   /* lv 2026-12-21: Las Vegas (Harry Reid Airport normals, my estimates; mostly from the south-west) */
   dyersville:{city:'Dyersville, IA', brg:45, mph:[12.5,12.3,12.6,12.8,11,10,8.6,8.6,9.5,10.9,12,12.3], from:[300,300,300,200,190,190,200,200,190,200,300,300]},   /* fod 2026-12-21: Dreams (Field of Dreams); Dubuque airport normals, the nearest station (estimated directions) */
