@@ -4086,7 +4086,7 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(PARK.lv && g.lv){ lvBounce(fl,g); return; }   /* lv 2026-12-21: the slope, the back wall, the net */
   if(g.eye){ f65Eye(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
-  if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
+  if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=g.rb?g.rb:PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, behind=PARK.lv?lvBehind:sweBehind, held=(PARK.swe||PARK.lv) && behind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
     for(let k=0;k<300;k++){ const st=0.04; t+=st; vz-=32.2*st; const sl=k*st<0.6?1:0, nx=x+vx*st*sl, ny=y+vy*st*sl; if(!held || behind(nx,ny)){ x=nx; y=ny; } h+=vz*st; if(h<=0){ h=0; keep.push({x,y,h,t}); break; } keep.push({x,y,h,t}); }
     const lamp=/light (tower|pole)$/.test(g.what)?lampAt(g.x,g.y,g.h):null; fl.samples=keep; fl.chStop=g.what; (fl.impacts=fl.impacts||[]).push({t:g.t, kind:lamp?'lamp':g.sound, v:40, lamp:lamp?{x:g.x,y:g.y,h:g.h,o:lamp}:undefined, tree:g.what==='a tree'?{x:g.x,y:g.y,h:g.h}:undefined}); fl.impacts=fl.impacts.filter(m=>m.t<=g.t+0.01||m===fl.impacts[fl.impacts.length-1]); fl.impacts.sort((a,b)=>a.t-b.t); if(treeIn(fl,g)) return;
@@ -7214,7 +7214,7 @@ async function cinBuild(){ const T=await cinMedia();
 /* cinhop 2026-12-22 (DW "the ball should bounce when it hits the grass outside the fence at mid america once in awhile have it bounce awkwardly"):
    real hops on the grass behind the fence, each lower than the last, then a roll. About 1 in 5 takes a bad hop: kicks sideways, skids low, pops straight up
    or kicks back toward the field. The home run and its distance are already decided (landed stays where it first came down). */
-function cinHop(fl){ if(!fl || fl.canDrop || !(fl.hr||fl.grd) || fl.foul || fl.goneT!=null || !fl.samples || fl.samples.length<6) return; const S=fl.samples, n=S.length, L=S[n-1];
+function cinHop(fl){ if(!fl || fl.canDrop || !(fl.hr||fl.grd) || fl.foul || fl.goneT!=null || !fl.samples || fl.samples.length<6) return; if(fl.grd && PARK.pif && pifEyeHop(fl)) return; const S=fl.samples, n=S.length, L=S[n-1];
   const ang=(x,y)=>Math.atan2(x,y)*57.29578, out=(x,y)=>Math.hypot(x,y)-CIN.R(ang(x,y)); if(L.h>0.8 || out(L.x,L.y)<0.5) return;
   const A=S[n-4], B=S[n-2], dt0=Math.max(0.005,B.t-A.t), rnd=(a,b)=>a+(b-a)*Math.random(); let vx=(B.x-A.x)/dt0, vy=(B.y-A.y)/dt0, vz=Math.min(-1,(B.h-A.h)/dt0), x=L.x, y=L.y, h=0, t=L.t;
   const keep=S.slice(0,n-1).concat([Object.assign({},L,{h:0})]), imp=[], dt=0.02, bad=Math.random()<0.2?(Math.random()<0.7?0:1):-1; let kind=null, obN=0;
@@ -7290,7 +7290,7 @@ function berCrisp(m){ const q=m.material, prev=m.onBeforeRender; q.onBeforeCompi
 /* bereye 2026-12-26 (DW "put a batters eye on columbus day"): dark green boards on a steel frame behind the center field fence, centered on the plate and second base (DW), the scoreboard moved right of it, so the pitch
    shows against it instead of the sunny trees. Day field only. Wood: a ball bounces off it, and Brodie has the calls. */
 const BER_EYE={a:0, w:58, h:48, off:9};
-function berEye(){ const E=BER_EYE, [x,y]=f65P(E.a,BER.R(E.a)+E.off), G=new THREE.Group(); G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y);
+function berEye(E=BER_EYE,R=BER.R){ const [x,y]=f65P(E.a,R(E.a)+E.off), G=new THREE.Group(); G.position.copy(W(x,y,0)); G.rotation.y=-Math.atan2(x,y);
   const p=22, Wc=Math.round(E.w*p), Hc=Math.round(E.h*p), c=rCanvas(Wc,Hc), g=c.getContext('2d'), q=mulberry(12), n=Math.round(E.w/4), bw=Wc/n, rows=6;
   for(let r=0;r<rows;r++) for(let k=0;k<n;k++){ const v=0.94+q()*0.12, X=k*bw, Y=r*Hc/rows; g.fillStyle=`rgb(${27*v|0},${58*v|0},${41*v|0})`; g.fillRect(X,Y,bw+1,Hc/rows+1); g.fillStyle='rgba(0,0,0,.34)'; g.fillRect(X,Y,2,Hc/rows); g.fillRect(X,Y,bw,2); g.fillStyle='rgba(255,255,255,.05)'; g.fillRect(X+2,Y+2,bw-2,1.5); }
   for(let k=0;k<9000;k++){ g.fillStyle=q()<0.5?'rgba(255,255,255,.022)':'rgba(0,0,0,.07)'; g.fillRect(q()*Wc,q()*Hc,1.5,4+q()*26); }   // paint and weather, up and down
@@ -7299,7 +7299,7 @@ function berEye(){ const E=BER_EYE, [x,y]=f65P(E.a,BER.R(E.a)+E.off), G=new THRE
   add(new THREE.PlaneGeometry(E.w,E.h),new THREE.MeshBasicMaterial({map:t,fog:false}),0,E.h/2,0.55); add(new THREE.BoxGeometry(E.w,E.h,0.9),dark,0,E.h/2,0);
   add(new THREE.BoxGeometry(E.w+1.2,0.8,1.6),steel,0,E.h+0.4,0.1); for(const s of [-1,1]) add(new THREE.BoxGeometry(0.7,E.h+0.8,1.6),steel,s*(E.w/2+0.3),E.h/2+0.4,0.1);
   for(let k=0;k<=5;k++){ const X=-E.w/2+1+k*(E.w-2)/5; add(new THREE.BoxGeometry(0.9,E.h,0.9),steel,X,E.h/2,-1); add(new THREE.BoxGeometry(0.5,E.h*0.78,0.5),steel,X,E.h*0.36,-7).rotation.x=0.36; }   // posts and braces, seen from the side
-  scene.add(G); const th=Math.atan2(x,y); for(let k=0;k<8;k++){ const u=(k-3.5)*E.w/8; f65Ob(x+Math.cos(th)*u,y-Math.sin(th)*u,0,E.h+0.8,E.w/8+0.4,2,'wood',"the batter's eye"); } }
+  scene.add(G); const th=Math.atan2(x,y); for(let k=0;k<8;k++){ const u=(k-3.5)*E.w/8; f65Ob(x+Math.cos(th)*u,y-Math.sin(th)*u,0,E.h+0.8,E.w/8+0.4,2,'wood',"the batter's eye",E.rb?{rb:E.rb}:null); } }
 async function berBuild(){ await bansReady(BAN_OURS); const M=await berJs(), T={}; CIN.prof=BER.prof; Object.assign(CIN_TREE,{tw:{w:734,h:697,tx:0.465,can:0.22},dk:{w:678,h:733,tx:0.482,can:0.2},og:{w:770,h:616,tx:0.478,can:0.12},lf:{w:569,h:737,tx:0.478,can:0.2}});
   await Promise.all(['near0','near1',PARK.day?'sky':'skyn','t_tw','t_dk','t_og','t_lf','b_park','b_city','b_top'].map(async k=>{ const t=await loadTex(M['ber_'+k]); t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); T[k.replace('t_','')]=t; }));
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(PARK.day?0x8fa35f:0x0b100b); }catch(e){}
@@ -7614,7 +7614,10 @@ function pifFlagTex(q){ const w=1024, h=538, c=rCanvas(w,h), g=c.getContext('2d'
     else { g.fillStyle='#f6f5f0'; g.fillRect(0,0,w,h); g.fillStyle='#d2122e'; g.fillRect(0,0,w/4,h); g.fillRect(w*3/4,0,w/4,h); g.save(); g.translate(w/2,h/2-10); const k=h*0.0052; g.scale(k,k);
       const P=[[0,-80],[13,-56],[27,-63],[20,-27],[38,-46],[43,-35],[63,-39],[56,-18],[64,-12],[33,14],[37,26],[4,21],[5,62],[-5,62],[-4,21],[-37,26],[-33,14],[-64,-12],[-56,-18],[-63,-39],[-43,-35],[-38,-46],[-20,-27],[-27,-63],[-13,-56]]; g.beginPath(); P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath(); g.fill(); g.restore(); }
   const t=rTex(c,{rep:false}); return t; }
-const PIF_FA=-1.6;
+/* pifeye 2026-12-28 (DW "Add a batters eye to pif day. put it 5 feet behind the fence"): the Columbus boards, their face 5 ft behind the 360, day field only. A ball off it drops between
+   the boards and the fence (rb = how many feet it comes back). The two flags stood right behind it, so by day they fly to the right of it. */
+const PIF_EYE={a:0, w:58, h:48, off:5.55, rb:2.5};
+const PIF_FA=PARK.day?6.3:-1.6;
 function pifFlagO(){ const [x,y]=f65P(PIF_FA,PIF.R(PIF_FA)+24); f65Ob(x,y,0,34,1.1,1.1,'metal','a flag pole',{cyl:true}); return {px:x, py:y, poleH:34, k:0.52}; }
 function pifFlags(){ if(!flag) return; const M=flag.mesh, D=11; M.material.map=pifFlagTex(0); M.material.normalMap=null; M.material.needsUpdate=true; const m=new THREE.Mesh(M.geometry,M.material.clone()); m.material.map=pifFlagTex(1); m.position.set(D,0,0); m.frustumCulled=false; m.layers.enable(1); M.add(m);
   const [x,y]=f65P(PIF_FA,PIF.R(PIF_FA)+24); realFlagPole(x+D,y,34); f65Ob(x+D,y,0,34,1.1,1.1,'metal','a flag pole',{cyl:true}); }
@@ -7628,15 +7631,19 @@ async function pifBuild(){ const r=mulberry(1983), M=window.__MEDIA||(window.__M
   for(let a=-56;a<60;a+=1.6+r()*1.6) pifLeaf(T,Math.floor(r()*3),a,300+r()*110,10+r()*7,r);
   for(const [k,a,off,h] of [[4,-37,128,20],[3,-27.6,170,25],[4,-15.5,150,19],[3,-5.2,165,26],[4,5.5,144,20],[3,14.5,186,27],[4,24.5,160,19],[3,34,150,24],[4,43,146,20]]) pifLeaf(T,k,a,off,h,r);
   const glow=PARK.day?null:makeGlow(); for(const [a,off] of [[-32.5,8],[-10,10],[9,10],[31,9]]) pifLight(a,off,74,glow);
-  const logo=M.pif_logo?(await loadTex(M.pif_logo)).image:null; pifCan(38.4,22,logo); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard(); pifPanel(logo);
+  const logo=M.pif_logo?(await loadTex(M.pif_logo)).image:null; pifCan(38.4,22,logo); FOD.board=Object.assign({},FOD.board,{a:-21,off:14,W:40,H:25,h0:9.5,postHex:0xa4abb0}); fodScoreboard(); pifPanel(logo); if(PARK.day) berEye(PIF_EYE,PIF.R);
   pifRubber();
   await pifSigns(); sspChainMat().opacity=0.6; { const post=new THREE.MeshLambertMaterial({color:0x8b9298}), I=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.14,6.2,6),post,61), X=new THREE.Matrix4(); for(let i=0;i<=60;i++){ const a=-45+1.5*i, [x,y]=f65P(a,PIF.R(a)+0.4), p=W(x,y,3.1); I.setMatrixAt(i,X.makeTranslation(p.x,p.y,p.z)); } scene.add(I); }
   cinRails(new THREE.MeshLambertMaterial({color:0x7d858b,emissive:0x16181a}));
   const cm=new THREE.MeshLambertMaterial({map:maiCrowdTex(83,0.86),side:THREE.DoubleSide}); for(const s of [-1,1]) pifStand(s,cm); }
+/* pifeye: a ball that bounced over the fence for a double knocks on the batter's eye too and drops between it and the fence (no bonus and no call: it is not a home run) */
+function pifEyeHop(fl){ const S=fl.samples, g=pifGone(S); if(!g || !g.rb) return false; const [dx,dy]=g.dir, dl=Math.hypot(dx,dy)||1, keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]); let k=0, h=g.h;
+  while(h>0 && k<200){ k++; const q=k*0.02, b=g.rb*Math.min(1,q/0.6)/dl; h=Math.max(0,g.h-16.1*q*q); keep.push({x:g.x-dx*b,y:g.y-dy*b,h,t:g.t+q}); }
+  fl.samples=keep; fl.hop2=null; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t).concat([{t:g.t,kind:g.sound,v:25}]); return true; }
 /* a ball over the boards: the poles, scoreboard, can, flags and trees stop it; otherwise it lands in the meadow and hops (cinHop) */
 function pifGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
-    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
+    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='wds') await wdsPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
