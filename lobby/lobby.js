@@ -447,7 +447,7 @@ function enterLobby() {
   isOwner().then(v => { amOwner = v; try { psbOwner(v); } catch (e) { console.warn('sandbox', e); } drawLobby(); pureLate(); if (v) { try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
-  $('meName').textContent = me.name;
+  $('meName').textContent = me.name; $('meName').classList.toggle('lng', me.name.length > 7);
   setPresence(null); myStatsLoad(); bdgLoad();
   evWatch();
   const back = LS('sbLobbyEv'); if (back && !Q.get('event')) setTimeout(() => tryJoin(back), 300);   /* a reload puts you back in your event */
@@ -4536,7 +4536,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 704, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 705, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4864,10 +4864,10 @@ function brCap(txt, stop) { let c = $('brCap'); if (!txt) { if (c) c.remove(); r
   c.innerHTML = '<div style="flex:1"><b>Brodie:</b> ' + esc(txt) + '</div><button type="button" id="brSkip">Skip tour ✕</button>'; $('brSkip').onclick = stop; }
 async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = { stop: false }; BRL.q = []; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { }
   const stop = () => { T.stop = true; try { if (BRL.cur) BRL.cur.pause(); } catch (e) { } };
-  try { for (const [key, sel] of steps) { if (T.stop || (playing && !playing.practice)) break; const el = sel ? secSpot(document.querySelector(sel)) : null; if (sel && (!el || !el.offsetParent)) continue;
+  try { for (const [key, sel] of steps) { if (T.stop || (playing && !playing.practice)) break; if (window.__sndsMenu) __sndsMenu(key === 't15'); const el = sel ? secSpot(document.querySelector(sel)) : null; if (sel && (!el || !el.offsetParent)) continue;
       document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); if (el) { el.classList.add('brGlow'); try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
       brCap(BR_TXT[key], stop); await brPlay(key); if (!brVolOf()) await new Promise(r => setTimeout(r, 1500 + BR_TXT[key].length * 55)); }
-  } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
+  } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); if (window.__sndsMenu) __sndsMenu(false); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
 function brTour(force) { if (!force && LS('sbTourDone')) return; LS('sbTourDone', '1'); BRL.said.welcome = 1;
   runTour([['t1', null], ['t2', '#hrPrac'], ['t3', '#newEv'], ['t4', '#evList'], ['t5', '#offPromo'], ['t6', '#leadBtn'], ['t7', '#onTg'], ['t8', '#lChat'], ['t10', '#howTo'], ['t11', '#wnLink'], ['t12', '#report'], ['t13', '#suggest'], ['t14', '#acctBtn'], ['t15', '#vLobby .brCtl']], 'lobby'); }
 function evTour(force) { if (!force && LS('sbEvTourDone')) return; LS('sbEvTourDone', '1');
@@ -5652,6 +5652,32 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   }
   const wire = () => { const b = document.getElementById('sndBtn'); if (!b) return setTimeout(wire, 300); b.onclick = e => { open(); e.currentTarget.blur(); }; };
   wire(); window.__sndBox = open;
+})();
+
+/* DW 2026-12-29, phones: Crowd, Sound & view and Brodie sit under one "Sounds" button, and name + ratings + Account + Sounds are one line
+   right under the title. Phones only (q): on anything wider #meRow is display:contents and the three stand in the top bar as before. */
+(function () {
+  const top = document.querySelector('#vLobby .top'), nm = $('meName'), ac = $('acctWrap'); if (!top || !nm || !ac) return;
+  const Q1 = '(max-width:600px),(max-width:1000px) and (max-height:500px)', q = matchMedia(Q1);
+  const row = document.createElement('div'); row.id = 'meRow'; nm.before(row);
+  const parts = ['#crowdTgl', '#sndBtn', '.brCtl'].map(s => top.querySelector(s)).filter(Boolean);
+  row.append(nm); if ($('myStats')) row.append($('myStats')); row.append(...parts, ac);
+  const w = document.createElement('span'); w.id = 'sndsWrap'; w.innerHTML = '<button id="sndsBtn" title="Crowd, sound and view, and Brodie" aria-expanded="false">🔊 Sounds</button><div id="sndsMenu" class="hide"></div>'; row.append(w);
+  const btn = $('sndsBtn'), menu = $('sndsMenu'), ab = $('acctBtn'); ab.innerHTML = '⚙ Account<span class="acAr"> ▾</span>';
+  const open = o => { o = !!o && q.matches; menu.classList.toggle('hide', !o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+  const place = () => { open(false); if (q.matches) menu.append(...parts); else ac.before(...parts); };
+  btn.onclick = () => open(menu.classList.contains('hide'));
+  menu.addEventListener('click', e => { if (e.target.closest('#sndBtn,.brTourB')) open(false); });
+  document.addEventListener('click', e => { if (!w.contains(e.target)) open(false); }, true);
+  const st = document.createElement('style'); st.textContent = '#meRow{display:contents}#sndsWrap{display:none}'
+    + '@media ' + Q1 + '{#vLobby .top{position:relative;gap:10px}#vLobby .top .ttl{flex:1 0 100%!important}#vLobby .top h1{font-size:min(38px,7.3vw)}#vLobby .top .ttl .cond{display:none}'   /* DW: no "Home Run Derby Lobby" line on phones; Exit lobby sits beside the title */
+    + '#meRow{display:flex;flex:0 1 auto;max-width:100%;min-width:0;align-items:stretch;gap:6px;position:relative}#meRow button{white-space:nowrap}'
+    + '#meRow #meName{flex:0 1 auto;min-width:0;font-size:14px;line-height:1.1;padding:4px 8px;display:flex;align-items:center;overflow:hidden;overflow-wrap:anywhere}#meRow #meName.lng{font-size:11.5px;letter-spacing:0}'
+    + '#meRow #meName + #myStats{flex:none;margin-left:-6px!important;font-size:13px;padding:6px 7px!important}'
+    + '#acctWrap{position:static!important}#acctWrap,#sndsWrap{display:flex;flex:none}#acctBtn,#sndsBtn{font-size:13px;padding:9px 7px}.acAr{display:none}'
+    + '#sndsMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;background:#0f1722;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:100%;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.6)}#sndsMenu.hide{display:none}#sndsMenu > button{text-align:left}#sndsMenu .brCtl{margin:0;padding:8px 10px}#sndsMenu .brCtl button{padding:6px 9px}'
+    + '#vLobby #lobbyExit{position:absolute;right:0;top:calc(min(38px,7.3vw)*.525 - 15px);font-size:12px;padding:6px 9px}}';
+  document.head.appendChild(st); place(); q.addEventListener('change', place); window.__sndsMenu = open;
 })();
 
 /* DW 12-21: "The event chat and the regular chat should always be scrolled down to the most recent message unless the person scrolled up."
