@@ -599,7 +599,7 @@ function release(){ if(!window.__homeHold) return; window.__homeHold=false; PB.t
   window.__keyGuide=toggle; })();
 /* ball_choice_2026-11-24 */
 /* ballsoon 2026-12-24 (DW): the 11 inch and 16 inch balls show greyed out until they are live (window.BALLS_SOON in index.html) */
-window.__ballOpts=function(){ const B=window.BALLS_SOON||{first:[],last:[]}, so=l=>l.map(x=>'<option value="'+x[0]+'" disabled>'+x[1]+'</option>').join(''); return so(B.first)+Object.keys(BALLS).filter(k=>k!=='usa'||Date.now()>=Date.UTC(2026,11,29,16)||window.__PARK==='wds').map(k=>'<option value="'+k+'">'+BALLS[k].name+'</option>').join('')+so(B.last); };
+window.__ballOpts=function(){ const B=window.BALLS_SOON||{first:[],last:[]}, so=l=>l.map(x=>'<option value="'+x[0]+'" disabled>'+x[1]+'</option>').join(''); return so(B.first)+Object.keys(BALLS).filter(k=>k!=='usa'||Date.now()>=Date.UTC(2026,11,30,16)||window.__PARK==='wds').map(k=>'<option value="'+k+'">'+BALLS[k].name+'</option>').join('')+so(B.last); };
 window.__ballMark=function(sel,pk){ const d=ballDefault(pk); [...sel.options].forEach(o=>{ if(!BALLS[o.value]){ o.disabled=true; return; }   /* ballsoon: not live yet */ o.hidden=o.disabled=!!(window.ballOK&&!ballOK(o.value,pk));   /* softballs 2026-12-23 (DW): no Launch 650 or Evil ball on softball fields */ o.textContent=String(BALLS[o.value].name).replace(/\s*\(.*\)\s*$/,'')+(window.ballSpec&&ballSpec(BALLS[o.value])?' ('+ballSpec(BALLS[o.value])+')':'');   /* ballspec 2026-12-20 (DW): COR + compression in the picker */   /* ballname 2026-12-18 (DW): just the ball's name */ }); };
 (function(){ const sortSel=sel=>{ if(!sel||sel.__sorted) return; const v=sel.value; [...sel.options].sort((a,b)=>a.textContent.localeCompare(b.textContent,undefined,{sensitivity:'base'})).forEach(o=>sel.appendChild(o)); sel.value=v; sel.__sorted=1; };
   sortSel(document.getElementById('selPark'));
@@ -1045,7 +1045,7 @@ window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) 
     else if(fl.wall && fl.wallAt && fl.wallAt.sign){ const sg=fl.wallAt.sign; DB.lastTxt='Off '+sg+(dist?' '+dist+' ft':''); dbSay('Hit '+sg+'!'); } }   /* tok3 2026-12-21 (DW): "hit the Softball Center banner" */   /* chbonus5 2026-12-18 (DW): +1 off the center field wall */
   dbHud(); }catch(e){ console.error('dbLand',e); } };
 const pickHR=()=>{ const a=['Home run!','Gone!','Goodbye!','That ball is gone!']; return a[Math.floor(Math.random()*a.length)]; };
-function dbSay(t){ DB.saidAt=performance.now(); try{ (ANN.__raw||ANN.say).call(ANN,t,true); }catch(e){} }
+function dbSay(t){ DB.saidAt=performance.now(); try{ if(window.__banCall) t=__banCall(t);   /* bancall 2026-12-29 */ (ANN.__raw||ANN.say).call(ANN,t,true); }catch(e){} }
 
 /* ---- the box ---- */
 const dbTeamOf=n=>{ try{ const t=TEAMS.find(t=>(t.lineup0||t.lineup||[]).some(x=>x&&x.name===n)); return t?t.name:''; }catch(e){ return ''; } };

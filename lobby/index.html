@@ -190,6 +190,10 @@ tr.me td{background:rgba(255,210,63,.07)}
 #dcBtn.bigBtn{background:#2a3c66;color:#fff;border-color:#6cb6ff;font-weight:800}#dcBtn.dcDone{opacity:.75}#dcBtn.dcPulse{border-color:#ffd13a}#dcBtn.dcPulse::after{--gl:0 0 16px 5px rgba(255,209,58,.8);animation-duration:1.4s}
 #fgBtn.bigBtn{background:#ffd13a;color:#1a1300;border-color:#fff0b0}#fgBtn.bigBtn.fgOn{background:#14301f;color:#bff0cf;border-color:#2f7a4a}
 #hrPrac.bigBtn{background:#1f9a48!important;border-color:#4fe08a!important}
+#evJuno{display:flex;align-items:center;gap:10px;height:46px;margin:18px 0 0;padding:0 12px;box-sizing:border-box;overflow:hidden;border:1px solid #22b0a6;border-radius:8px;background:linear-gradient(115deg,transparent 71%,rgba(34,176,166,.45) 71.2%,rgba(34,176,166,.45) 81%,transparent 81.2%,transparent 83%,rgba(255,90,31,.6) 83.2%,rgba(255,90,31,.6) 85%,transparent 85.2%),linear-gradient(90deg,#1d0c3d,#43217c 55%,#2b1457)}
+#evJuno img{display:block;width:auto}#evJuno .ejT{flex:none;display:flex;flex-direction:column;gap:3px}#evJuno .ejE{font-size:22px;line-height:1}#evJuno .ejP{font:600 11px/1 system-ui,sans-serif;color:#d9ccf5;letter-spacing:.2px;text-transform:none;white-space:nowrap}#evJuno .ejL{flex:none;height:36px}
+#evJuno .ejB{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}#evJuno .ejM{height:17px}#evJuno .ejB .ejS{width:100%;max-width:270px;height:auto}
+@media (max-width:480px){#evJuno{gap:8px;padding:0 8px}#evJuno .ejE{font-size:20px}#evJuno .ejP{font-size:10.5px}#evJuno .ejL{height:31px}}
 #evList{margin-top:8px}#evList .ev{margin-bottom:10px}
 #offPromo{margin-top:18px!important}
 #tabRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -370,7 +374,8 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div class="card lbMid">
       <div id="lbCards" style="display:none;margin-bottom:12px"><div id="lbCardRot"></div><div id="lbCardAd" style="display:none;margin-top:8px"></div></div>   <!-- DW 12-20: banner spot (Lobby cards from the Moderators panel) -->
       <div id="newHint" class="hide">👋 New here? Click <b>⚾ HIT NOW</b> to practice first. When you're ready, join an event below.</div><div id="playRow"><button id="hrPrac" class="hitNow bigBtn" title="Hit Now: pick any player, field and ball and hit home runs for as long as you want. Nothing is scored or saved.">⚾ HIT NOW</button><button class="go bigBtn" id="newEv"><span class="xmP">➕</span> CREATE HR DERBY EVENT</button><button class="bigBtn" id="dcBtn" title="Daily Challenge: everyone gets the same field, wind, hitter and pitches today. One shot a day.">📅 DAILY CHALLENGE</button><button id="tgPlay" class="bigBtn" title="Target Smash (Kids): knock down giant monsters behind the fence for points. Just for fun: Hit Now practice only, the points never count in any derby, stats or ratings.">🎯 TARGET SMASH <span style="font-size:.7em;font-weight:600;opacity:.9">(practice mode for kids)</span></button><button id="fgBtn" class="bigBtn" title="The full game comes out on or before February 15, 2027. Click once and you get an email the day it comes out.">🔔 Tell me when the full game is out · on or before Feb 15</button></div>
-      <h2 class="cond" style="font-size:24px;margin-top:18px">Events</h2>
+      <!-- DW 2026-12-29: "Events presented by Juno", a thin banner, no players, with the MR-3 bat -->
+      <h2 class="cond" id="evJuno" title="Events presented by Juno Athletics"><span class="ejT"><span class="ejE">Events</span><span class="ejP">presented by</span></span><img class="ejL" src="pics/juno_ev_logo_1229.webp" width="463" height="160" alt="Juno Athletics"><span class="ejB"><img class="ejM" src="pics/juno_ev_mr3_1229.webp" alt="MR-3"><img class="ejS" src="pics/juno_ev_bat_1229.webp" alt=""></span></h2>
       <div id="evList"></div>
       
     </div>
@@ -601,7 +606,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 </div>
 
 <script>/* mine 2026-12-26: the score list is rebuilt with every new score; start the pulse where the old row's pulse was, so it never jumps */ (function(){ var b=document.getElementById('sideBoard'); new MutationObserver(function(){ b.style.setProperty('--pd',-(performance.now()%1600)+'ms'); }).observe(b,{childList:true}); })();</script>
-<script src="pccheck.js?v=6"></script><script src="myhitter.js?v=26"></script><script src="tips.js?v=12"></script>
+<script src="pccheck.js?v=6"></script><script src="myhitter.js?v=28"></script><script src="tips.js?v=12"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -614,6 +619,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 /* 2026-12-25 (DW, iPhone): pop-ups sat under the phone's clock, so Close could not be tapped. Keep every pop-up inside the safe area, with its title and Close at the top while the list scrolls. */
 .modal,#nsBan,#pmBox,#lgAskBox{padding:max(16px,calc(env(safe-area-inset-top)*1.35 + 8px)) max(12px,env(safe-area-inset-right)) max(16px,calc(env(safe-area-inset-bottom) + 8px)) max(12px,env(safe-area-inset-left))!important}
 .modal>.card,#nsBan>div,#pmBox>div,#lgAskBox>div{max-height:100%!important}
+body:has(.modal:not(.hide)) #a2hs{display:none!important}   /* the iPhone tip never covers an open pop-up (spoono 2026-12-29) */
 /* 1.35: newer iPhones blur the page and take the taps a little below the clock too (DW's Leaders buttons) */
 #updBtn{top:calc(env(safe-area-inset-top)*1.35 + 8px)!important}
 #mhW{box-sizing:border-box;padding:calc(env(safe-area-inset-top)*1.35) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -625,9 +631,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 698</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 708</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=52"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=698"></script>
+<script src="../js/brphrases.js?v=52"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=3"></script><script type="module" src="lobby.js?v=708"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
