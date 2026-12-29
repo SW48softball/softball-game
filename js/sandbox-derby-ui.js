@@ -6,6 +6,8 @@ window.__ldp&&__ldp(92)
 try{
 /* DW 2026-12-02: Pitching sandbox (rapid fire) */
 (function(){ let on=false; try{ on=localStorage.getItem('sbPsb')==='1' && (localStorage.getItem('sbGameType')||'game')==='game'; }catch(e){} window.__psbOn=on; if(!on) return;
+  /* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): opened from the lobby (?psb=1), both quit buttons go back there: a computer closes this tab, a phone goes to the lobby page */
+  if(/[?&]psb=1/.test(location.search)) window.__psbBack=function(){ try{ localStorage.removeItem('sbPsb'); }catch(e){} try{ if(window.opener) window.close(); }catch(e){} setTimeout(function(){ location.replace('lobby/'); },250); };
   const P=localStorage.getItem('sbPsbPitcher')||'', B=localStorage.getItem('sbPsbBatter')||'';
   const T={n:0,k:0,b:0,bb:0,so:0,hbp:0}, logs=[]; let cur=null, lastCount='', abs=0;
   const findP=n=>{ for(const t of TEAMS.concat([{lineup:window.__GUESTS||[]}])){ const p=(t.all||t.lineup0||t.lineup||[]).find(x=>x.name===n); if(p) return p; } return null; };
@@ -26,7 +28,7 @@ try{
       +'<div style="margin-top:4px;max-height:150px;overflow:auto;font-size:12px;opacity:.9">'+logs.join('')+'</div>'
       +'<div style="margin-top:7px;display:flex;gap:6px"><button id="psbReset" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#1f4fa8;color:#fff;cursor:pointer">Reset tally</button><button id="psbQuit" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#ff3340;color:#fff;cursor:pointer">Quit sandbox</button></div>';
     el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
-    el.querySelector('#psbQuit').onclick=()=>{ try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
+    el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
   const t0=performance.now(); const go=setInterval(()=>{ try{ for(const b of document.querySelectorAll('button')) if(/^Skip/.test(b.textContent) && b.offsetParent) b.click();
       if(typeof PB==='undefined' || !PB.ok || document.querySelector('.intro,.playball,#teamPick') || window.__homeHold){ if(performance.now()-t0>60000) clearInterval(go); return; }
       clearInterval(go); setup(); panel();

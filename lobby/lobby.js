@@ -442,7 +442,7 @@ let amOwner = false;
 function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
-  isOwner().then(v => { amOwner = v; drawLobby(); pureLate(); if (v) { papOn(); try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
+  isOwner().then(v => { amOwner = v; try { psbOwner(v); } catch (e) { console.warn('sandbox', e); } drawLobby(); pureLate(); if (v) { papOn(); try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
   voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name;
@@ -3793,6 +3793,30 @@ $('bpX').onclick = () => show('mBp', false);
 $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameType', 'bp'); LS('sbBpBatter', $('bpHit').value); LS('sbBpPitch', $('bpPitch').value); LS('sbBpCur', null); LS('sbBpSave1', null);
   show('mBp', false); const u = '../index.html?home=0&bp=1&v=' + Date.now().toString(36);
   if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; } else window.open(u, '_blank'); };   /* phbp 2026-12-28: a phone plays it in this tab (a new one was sent back here) and its Close button comes back to the lobby */
+/* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): the button and its box are made here, and only when the owner's account is signed in. The game page lets ?psb=1
+   through only with sbPsbOk, which any other account signing in on the same browser takes away. Computers get a new tab, phones the same one (as Batting Practice). */
+function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { if (old) old.remove(); if ($('mPsb')) $('mPsb').remove(); return; } if (old) return;
+  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen; }
+function psbOpen() { if (!amOwner) return; let m = $('mPsb');
+  if (!m) { m = document.createElement('div'); m.id = 'mPsb'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>', row = (id, t, h) => '<div class="row"><div style="flex:1"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + h + '</select></div></div>';
+    m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🥎 Pitching Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
+      row('psPit', 'Pitcher', OPTS.pitchers.map(n => o(n, n)).join('')) +
+      row('psHit', 'Hitter (takes every pitch)', TEAMS.map(([t, ns]) => '<optgroup label="' + esc(t) + '">' + ns.map(n => o(n, dn(n) + bhT(n))).join('') + '</optgroup>').join('')) +
+      row('psPark', 'Field', OPTS.parks.filter(([v]) => !OFFP(v) && DERBY_FIELDS.includes(v)).map(([v, t]) => o(v, t)).join('')) +
+      '<div class="row"><div style="flex:2"><label for="psWind">Wind</label><select id="psWind">' + o('calm', 'No wind') + OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => o(v, t)).join('') + '</select></div><div style="flex:1" id="psMphRow"><label for="psMph">Speed</label><select id="psMph">' + [2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(n => o(String(n), n + ' mph')).join('') + '</select></div></div>' +
+      '<div class="muted" style="font-size:13px;margin:6px 0 10px">' + (window.__lbMob ? 'Quit sandbox brings you back here.' : 'Opens in a new tab. Close that tab when you\'re done.') + ' You can change the pitcher, his control and the wind while you pitch.</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="psX">Cancel</button><button id="psGo" class="go">Start</button></div></div>'; document.body.appendChild(m);
+    const W = () => { $('psMphRow').style.visibility = $('psWind').value === 'calm' || DOME($('psPark').value) ? 'hidden' : ''; $('psWind').disabled = DOME($('psPark').value); }; $('psWind').onchange = $('psPark').onchange = W;
+    const pick = (id, v) => { if (v && [...$(id).options].some(x => x.value === v)) $(id).value = v; };
+    pick('psPit', 'Josh Miron'); pick('psHit', 'Ryan Harvey'); pick('psPark', 'cs3'); $('psMph').value = '10';
+    pick('psPit', PNM(LS('sbPsbPitcher'))); pick('psHit', LS('sbPsbBatter')); pick('psPark', LS('sbPsbPark')); pick('psWind', LS('sbPsbWind')); pick('psMph', LS('sbPsbMph')); W();
+    $('psX').onclick = () => show('mPsb', false);
+    $('psGo').onclick = () => { if (!amOwner) return; const pk = $('psPark').value, wd = DOME(pk) ? 'calm' : $('psWind').value, mph = wd === 'calm' ? 0 : +$('psMph').value;
+      LS('sbPsbOk', '1'); LS('sbPsb', '1'); LS('sbGameType', 'game'); LS('sbPsbPitcher', $('psPit').value); LS('sbPsbBatter', $('psHit').value); LS('sbPsbPark', pk); LS('sbPsbWind', $('psWind').value); LS('sbPsbMph', $('psMph').value);
+      LS('sbPark', pk); LS('sbBall', null); LS('sbWind', wd); LS('sbWindPick', wd); LS('sbLbTemp', null); LS('sbLbHum', null); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph, chg: 0 })); } catch (e) { }
+      show('mPsb', false); const u = '../index.html?home=0&psb=1&v=' + Date.now().toString(36);
+      if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; } else window.open(u, '_blank'); }; }
+  show('mPsb'); }
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid) && !hrAutoHost();   /* DW 12-20: a player hosting an hourly derby has no host powers */
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
 function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.sys ? '<b style="color:#9fb3d9">📣 Lobby:</b> ' + esc(String(t || '').replace(/^📣\s*/, '')) + '</div>' : (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + bdg(m.u) + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'); }   /* DW 12-21: automatic lines (start, left before start, closed...) show as Lobby, not under the player whose browser sent them */
