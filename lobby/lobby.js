@@ -3169,7 +3169,7 @@ function shareTimes(cut) { const out = [], now = Date.now(); for (let T = (Math.
 function shareLine() { const n = SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') : '6,500+';
   return chatLine({ n: 'DW', t: '📣 We are at ' + n + ' registered users. Please share with your teams, friends, family, and social media. First time you register always type the url into the browser (Edge browser). Edge browser works best. If on iPhone or smartphone type the url into the browser and save to home screen to see full screen.' }).replace('<div>', '<div class="shareRem">'); }
 function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && Date.now() - (e.created || 0) < 6 * 3600e3);
-  return '<div class="offRem">🏆 <b>Reminder:</b> the OFFICIAL DW Derby is every night at <b>9 PM Eastern</b>. ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
+  return '<div class="offRem">🏆 <b>OFFICIAL DW Derby</b> every night at <b>9 PM Eastern</b>. It\'s a <b>QUALIFIER</b> for the <b>February 10 Championship!</b> ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 /* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
@@ -4465,7 +4465,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 674, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 675, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
