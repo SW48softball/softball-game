@@ -415,7 +415,7 @@ try{
 /* ==== v518 script 89: psbfix 2026-12-04 ==== */
 try{
 /* psbfix 2026-12-04 */
-(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
+(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10,Numpad7:4,Numpad8:5,Numpad9:6,Numpad4:1,Numpad5:2,Numpad6:3,Numpad1:7,Numpad2:8,Numpad3:9,Numpad0:10};   /* kppitch 2026-12-29: letters or keypad */
   const why=()=>{ const r=[]; try{ if(!PB.ok) r.push('park still loading'); if(window.__paused) r.push('game paused (press Space)'); if(S.pitchInFlight) r.push('pitch in flight'); if(S.playing) r.push('hit view open'); if(window.__playLive) r.push('play still live'); if(gameFinal()) r.push('game over'); if(document.querySelector('.intro,.playball,#teamPick')) r.push('start screen open'); }catch(e){ r.push(String(e&&e.message||e)); } return r; };
   const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; };
   let quiet=0;
