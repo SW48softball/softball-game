@@ -1710,6 +1710,20 @@ function nightShadows(sil, feet, box, X, Z, noPool){ // faint stadium-light shad
 /* goldhand 2026-12-24: gold balls laid over the yellow one in the pitchers' pictures (media/gold-hand.js, made by tools/gold_hand.py). Loads once, only when a derby uses the moneyball. */
 function goldHand(){ const G=window.__GOLDHAND; if(G){ if(!G.img){ G.img=new Image(); G.img.src=G.src; } return G.img.complete&&G.img.naturalWidth?G:null; }
   if(!goldHand.ask){ goldHand.ask=1; const f='media/gold-hand.js'; picScript((window.__PARKS_BASE||'')+f+(window.__AV?window.__AV(f):''), ()=>!!window.__GOLDHAND, goldHand, ()=>{ goldHand.ask=0; }); } return null; }
+/* bighand 2026-12-28 (DW): with the 16 inch ball the pitcher holds a 16 inch ball too. The filmed 12 inch one is covered by the ball in play (white, or gold for the moneyball), cut to the
+   shapes in media/big-hand.js (tools/big_hand.py: his fingers stay in front). The finished frame is drawn as if it were filmed that way, so blends between frames stay clean. */
+const BIGPAD=48;
+function bigHand(clip,f){ if(!clip||!window.ballKind||ballKind()!=='b16') return null;
+  const G=window.__BIGHAND; if(!G){ if(!bigHand.ask){ bigHand.ask=1; const u='media/big-hand.js'; picScript((window.__PARKS_BASE||'')+u+(window.__AV?window.__AV(u):''), ()=>!!window.__BIGHAND, bigHand, ()=>{ bigHand.ask=0; }); } return null; }
+  if(!G.img){ G.img=new Image(); G.img.src=G.src; } const b=G.at[clip.id]&&G.at[clip.id][f], im=RPX.img[clip.id]; if(!b||!im||!(im.naturalWidth||im.width)||!G.img.complete||!G.img.naturalWidth) return null;
+  const gold=!!(pitcherAnim?window.__goldBall:window.__dbMoneyNext&&window.__dbMoneyNext()), SP=gold&&window.__goldOf&&window.BALL_SPIN?window.__goldOf(window.BALL_SPIN):window.BALL_SPIN; if(!SP||!(SP.naturalWidth||SP.getContext)) return null;
+  if(bigHand.id!==clip.id){ bigHand.id=clip.id; bigHand.c={}; } const k=f+(gold?'g':''); if(bigHand.c[k]) return bigHand.c[k];
+  const r=clip.fr[f], c=document.createElement('canvas'), B=document.createElement('canvas'), n=b[2], S=im.__s||1; c.width=Math.ceil((r[2]+BIGPAD*2)*S); c.height=Math.ceil((r[3]+BIGPAD*2)*S); if(S!==1) c.__s=S;   /* a phone's half size sheet stays half size: one resize, as sharp as before */
+  B.width=B.height=n;
+  const g=B.getContext('2d'), z=n/b[5], R=b[8]*z*64/56*1.03; g.imageSmoothingQuality='high'; g.fillStyle=gold?'#d9a521':'#c6c6c2'; g.fillRect(0,0,n,n); g.drawImage(SP,384,0,128,128,b[6]*z-R,b[7]*z-R,R*2,R*2);
+  g.globalCompositeOperation='multiply'; g.drawImage(G.img,b[0],b[1],n,n,0,0,n,n); g.globalCompositeOperation='destination-in'; g.drawImage(G.img,b[0],b[1],n,n,0,0,n,n);
+  const q=c.getContext('2d'); q.imageSmoothingQuality='high'; q.scale(S,S); q.drawImage(im,r[0],r[1],r[2],r[3],BIGPAD,BIGPAD,r[2],r[3]); q.drawImage(B,0,0,n,n,BIGPAD+b[3],BIGPAD+b[4],b[5],b[5]);
+  return bigHand.c[k]=c; }
 function drawBall(p, X,Y,Z, still, bspin){
   const q=project(X,Y,Z);   /* cleanup3 2026-12-14: ball steering removed (DW rejected it 2026-12-06) */
   const r=Math.max(1.2, q.s*BALL_DIAM_FT/2), SP=(window.__goldBall&&window.__goldOf&&window.BALL_SPIN)?window.__goldOf(window.BALL_SPIN):window.BALL_SPIN;
@@ -1786,9 +1800,9 @@ function frameDraw(ts){
   if(NIGHT) nightShadows(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, PITCHER_FEET.X+pq.dX, PITCHER_FEET.Z);
   else drawShadow(silhouette(_PI,pr), {ax:pq.x, ay:pq.y}, {ox:pr[4]*psx, oy:pr[5]*ps, w:pr[2]*psx, h:pr[3]*ps}, 0.22*14.8/pq.d, .5);
   { const pb=pitcherBlendAt(now), P2=pb.nf!=null && pb.f===pf ? _PF[pb.nf] : null;
-    drawBlend([_PI,pr[0],pr[1],pr[2],pr[3], pq.x+pr[4]*psx, pq.y+pr[5]*ps, pr[2]*psx, pr[3]*ps],
-              P2 && [_PI,P2[0],P2[1],P2[2],P2[3], pq.x+P2[4]*psx, pq.y+P2[5]*ps, P2[2]*psx, P2[3]*ps], pb.a||0); }
-  if(_rc && (pitcherAnim?window.__goldBall:window.__dbMoneyNext&&window.__dbMoneyNext())){ const gh=goldHand(), gb=gh&&gh.at[_rc.id]&&gh.at[_rc.id][pf];   /* goldhand 2026-12-24 (DW): the moneyball is gold in his hand too, from the moment it is the next pitch */
+    const pic=(r,f)=>{ const c=bigHand(_rc,f); const w=r[2]+BIGPAD*2, h=r[3]+BIGPAD*2; return c?[c,0,0,w,h, pq.x+(r[4]-BIGPAD)*psx, pq.y+(r[5]-BIGPAD)*ps, w*psx, h*ps]:[_PI,r[0],r[1],r[2],r[3], pq.x+r[4]*psx, pq.y+r[5]*ps, r[2]*psx, r[3]*ps]; };
+    drawBlend(pic(pr,Math.min(pf,_PF.length-1)), P2 && pic(P2,pb.nf), pb.a||0); }
+  if(_rc && !(window.ballKind&&ballKind()==='b16') && (pitcherAnim?window.__goldBall:window.__dbMoneyNext&&window.__dbMoneyNext())){ const gh=goldHand(), gb=gh&&gh.at[_rc.id]&&gh.at[_rc.id][pf];   /* goldhand 2026-12-24 (DW): the moneyball is gold in his hand too, from the moment it is the next pitch */
     if(gb) ctx.drawImage(gh.img,gb[0],gb[1],gb[2],gb[3], pq.x+(pr[4]+gb[4])*psx, pq.y+(pr[5]+gb[5])*ps, gb[2]*psx, gb[3]*ps); }
   window.__pitDX=pq.dX; if(window.__derbyOn && window.__drawLS) try{ window.__drawLS(ctx, project); }catch(e){}   /* DW 2026-11-23: the derby L-screen in front of the pitcher */
 

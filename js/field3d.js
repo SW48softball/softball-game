@@ -5739,7 +5739,7 @@ function papPad(g,Wc,Hc,p){ g.fillStyle='#17494c'; g.fillRect(0,0,Wc,Hc); for(le
   const r=mulberry(250); for(let k=0;k<Wc*Hc/900;k++){ g.fillStyle=`rgba(${r()<0.5?'0,0,0':'190,230,225'},${r()*0.05})`; g.fillRect(r()*Wc,r()*Hc,1+r()*4,1+r()*3); } }
 function papWall(){ if(R_.papw) return R_.papw; const c=rCanvas(512,512), g=c.getContext('2d'); papPad(g,512,512,51.2); const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const m=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide,emissive:0x0b1c1d}); m.userData.panelFt=10; return R_.papw=m; }
-/* the padding in one long picture: the big banner in left, the door and bench in center, a row of banners on black in right, 250 painted five times */
+/* the padding in one long picture: the big banner in left, the door in center, a row of banners on black in right, 250 painted five times */
 function papFace(a0,a1){ return (g,Wc,Hc,p,sOf)=>{ papPad(g,Wc,Hc,p); g.fillStyle='rgba(255,255,255,.10)'; g.fillRect(0,0,Wc,p*0.12);
   const rec={a0,a1,p,H1:PAP.wallH-0.1,ads:[]}; PAP.wallAds.push(rec); const ad=(q0,q1,k,m)=>{ const x=sOf(q0), w=sOf(q1)-x, y=p*(m||0.4), hh=Hc-p*(m||0.4)*2, nm=teamBan(g,x,y,w,hh,k,p); rec.ads.push([x,x+w,y,y+hh,nm]); };
   if(a0<-30){ g.fillStyle='#0b0d0e'; g.fillRect(sOf(-30.2),0,sOf(-20.8)-sOf(-30.2),Hc); ad(-30,-21,6,0.45); }
@@ -5767,7 +5767,8 @@ function papLamps(glowTex){ const box=new THREE.MeshLambertMaterial({color:0x333
     if(i>=n0){ f65Ob(x,y,h-1.6,h+1.6,6.2,3.4,'metal','a light tower'); lampAdd(x,y,h-1.6,h+1.6,6.2,3.4,'a light tower',sp); } });
   L.length=n; PAP.n0=n0; }
 /* a grey box with a black hood on the wall (three of them in the picture) */
-function papSpeaker(a){ const [x,y]=f65P(a,PAP.R+1.8), G=new THREE.Group(), grey=new THREE.MeshLambertMaterial({color:0x5b6366,emissive:0x14181a}), blk=new THREE.MeshLambertMaterial({color:0x17191b,emissive:0x050607}), lt=new THREE.MeshLambertMaterial({color:0xb9c3c4,emissive:0x2c3233});
+/* DW 2026-12-28: every part of a speaker is 3 ft or more behind the fence (its hood reaches 2.6 ft forward); the bench on the field is gone */
+function papSpeaker(a){ const [x,y]=f65P(a,PAP.R+5.6), G=new THREE.Group(), grey=new THREE.MeshLambertMaterial({color:0x5b6366,emissive:0x14181a}), blk=new THREE.MeshLambertMaterial({color:0x17191b,emissive:0x050607}), lt=new THREE.MeshLambertMaterial({color:0xb9c3c4,emissive:0x2c3233});
   const add=(w,h,d,m,px,py,pz)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(px,py,pz); G.add(q); return q; };
   add(4.4,11,3,grey,0,5.5,0); add(5,3.6,3.8,blk,0,12.6,0); add(3.2,2,0.2,lt,0,12.5,1.95); { const q=add(5,0.7,4.6,blk,0,14.6,0.3); q.rotation.x=0.14; } for(const v of [9,8]) add(3,0.35,0.2,blk,0,v,1.55);
   G.position.copy(W(x,y,0)); G.rotation.y=-a*Math.PI/180; scene.add(G); f65Ob(x,y,PAP.wallH,15,5,3.8,'metal','the speaker'); }
@@ -5793,7 +5794,6 @@ function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle=
     const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,mat); m.renderOrder=8; scene.add(m); } }
 async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('s_mr3'); await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
   const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
-  { const [x,y]=f65P(-13.2,PAP.R-3.2), al=new THREE.MeshLambertMaterial({color:0xc3cacb,emissive:0x2b3031}), G=new THREE.Group(), B=(w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),al); m.position.set(px,py,pz); G.add(m); }; B(15,0.2,1.1,0,1.6,0); B(15,0.9,0.15,0,2.7,-0.6); for(const q of [-6.5,0,6.5]){ B(0.2,1.6,1,q,0.8,0); B(0.2,2.4,0.15,q,1.9,-0.6); } G.position.copy(W(x,y,0)); G.rotation.y=13.2*Math.PI/180; scene.add(G); }   // the bench, moved out of the batter's eye
   papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papBoard(); window.__chCleared=()=>null; }
 function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:38,k:0.62}; }
 /* past the fence: a speaker, a lamp, the board or the flag pole, else the fabric (it thumps and slides down behind the wall) */
