@@ -434,7 +434,11 @@ function dbEnd(){ const d=DB.st, rk=dbRank(d.list), top=rk[0], champs=rk.filter(
    +'<table style="width:100%;font:500 14px Inter,system-ui,sans-serif;border-collapse:collapse;margin-top:6px"><tr style="color:#9fc3e8;font-size:12.5px"><td>Hitter</td><td style="text-align:right">Derbies</td><td style="text-align:right">Titles</td><td style="text-align:right">HR</td><td style="text-align:right">Pitches</td><td style="text-align:right">Strikes hit</td><td style="text-align:right">Takes</td><td style="text-align:right">Avg HR</td><td style="text-align:right">Longest</td></tr>'
    +car.map(c=>'<tr style="border-top:1px solid #24364a"><td style="padding:4px 0">'+c.name+'</td><td style="text-align:right">'+c.derbies+'</td><td style="text-align:right">'+c.wins+'</td><td style="text-align:right">'+c.hr+'</td><td style="text-align:right">'+c.pitches+'</td><td style="text-align:right">'+dbPct(c.sws_k|0,c.sws|0)+'</td><td style="text-align:right">'+c.tkAll+'</td><td style="text-align:right">'+(c.hr?Math.round(c.hd/c.hr)+' ft':'-')+'</td><td style="text-align:right">'+(c.long?c.long+' ft':'-')+'</td></tr>').join('')+'</table></details>'
    +'<div class="hsGo"><button type="button" id="dbAgain">New derby</button><button type="button" class="sec" id="dbGame">Play a game</button></div></div>';
-  document.body.appendChild(w); if(/[?&]mp=1/.test(location.search)){ const g=w.querySelector('.hsGo'); if(g) g.style.display='none'; } w.querySelector('#dbAgain').onclick=()=>showHome('new'); w.querySelector('#dbGame').onclick=()=>{ LS('sbGameType','game'); showHome('new'); };
+  document.body.appendChild(w); if(/[?&]mp=1/.test(location.search)){ const g=w.querySelector('.hsGo');   /* backlobby 2026-12-29 (DW: "person got stuck on this screen"): this card covers the top bar with Close game, so it needs its own way back */
+      g.querySelectorAll('button').forEach(b=>b.style.display='none'); g.style.cssText='position:sticky;bottom:-20px;margin:14px -22px -20px;padding:12px 22px 16px;background:#0e1620;justify-content:center;border-top:1px solid #2d4258';
+      const b=document.createElement('button'); b.type='button'; b.id='dbLobby'; b.textContent='Back to lobby'; let gone=false;
+      const out=e=>{ e.preventDefault(); e.stopPropagation(); if(gone) return; gone=true; setTimeout(()=>{ gone=false; },3000); const x=document.getElementById('exitBtn'); if(x) x.click(); else location.replace('lobby/'); };
+      b.onclick=out; b.onpointerup=out; g.appendChild(b); } w.querySelector('#dbAgain').onclick=()=>showHome('new'); w.querySelector('#dbGame').onclick=()=>{ LS('sbGameType','game'); showHome('new'); };
   try{ window.__redrawBug && window.__redrawBug(); }catch(e){} try{ ANN.say(title+'!', true); }catch(e){} }
 function dbTick(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; AUTOPITCH=performance.now()>DB.wait && !window.__lbHold && !window.__pbTurn;
   if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; }
@@ -909,9 +913,13 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   function pop(big){ try{ [document.getElementById('dbClkN'),document.getElementById('phLeft')].forEach(e=>{ if(!e||!e.animate) return; const n=e.id==='dbClkN'; if(n){ e.style.display='inline-block'; e.style.transformOrigin='0 60%'; } e.animate([{transform:'scale(1)'},{transform:'scale('+(n?big:1.1)+')',offset:0.25},{transform:'scale(1)'}],{duration:700,easing:'ease-out'}); }); }catch(e){} }
   window.__tmSay=say;
   const mmss=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
-  window.__tmTxt=()=>{ const p=cur(); return p&&p.tEnd?mmss(p.tEnd-Date.now()):mmss(DBX.timed()*1000); };
-  window.__tmGo=()=>{ const p=cur(); if(!p||p.lim) return true; if(!p.tEnd||Date.now()>=p.tEnd) return false; return performance.now()-T.lastP>=PACE; };
-  const _tpT=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, r=_tpT.apply(this,arguments); try{ if(on() && !was && S.pitchInFlight) T.lastP=performance.now(); }catch(e){} return r; };
+  window.__tmTxt=()=>{ const p=cur(), all=DBX.timed()*1000; return mmss(p&&p.tEnd?Math.min(all,p.tEnd-Date.now()):all); };
+  window.__tmGo=()=>{ const p=cur(); if(!p||p.lim) return true; if(p.tEnd?Date.now()>=p.tEnd:T.arm!==p) return false; return performance.now()-T.lastP>=PACE; };
+  const _tpT=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, r=_tpT.apply(this,arguments); try{ if(!was && S.pitchInFlight){ window.__pitchAt=Date.now(); if(on()){ T.lastP=performance.now();
+      /* firstpitch 2026-12-29 (Big uncle: "sometimes the clock starts before the pitcher pitches"): the clock starts when the first pitch leaves the pitcher's hand. It used to start as soon as the
+         page was up, and when the last game files came in slowly it ran behind the loading screen (his 10:37 PM turn on Dec 28 lost 14 of its 120 seconds). The lobby's turn clock reads __pitchAt */
+      const d=DB.st, p=cur(); if(p && !p.lim && !d.tb && !p.tEnd && !window.__rpWatch){ p.tEnd=Date.now()+Math.max(0,Math.min(3000,((ball&&ball.t0)||0)-performance.now()))+DBX.timed()*1000; T.said=0; dbSave(); } } } }catch(e){} return r; };
+  window.__pitchAt=0;
   /* no field screen: the flight is worked out at once (same fences, walls and screens as the 3D park) */
   const _sf=showField3D; showField3D=function(bb){ if(!on()) return _sf.apply(this,arguments);
     let res=null; try{ const F=window.FIELD3D; if(F && F.quick) res=F.quick(bb.ev,bb.la,bb.spray,{spin:bb.spin||0,cut:bb.cut||0,carry:bb.carry,hand:HAND(),knuckle:bb.knuckle||0}); }catch(e){ console.error('tm quick',e); }
@@ -922,8 +930,10 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
     delete res.fl; S.playing=false; finishPlay(res,bb); };
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
     const el=document.getElementById('dbClkN');
-    if(!p.tEnd){ let ok=true; try{ ok=!window.__lbHold && performance.now()>=DB.wait && (!window.__gameReady || window.__gameReady()); }catch(e){} if(el) el.textContent=window.__tmTxt(); if(!ok) return;
-      p.tEnd=Date.now()+DBX.timed()*1000; T.said=0; T.lastP=performance.now()-PACE+1200; warm(); say('tm_start'); dbSave(); }
+    if(!p.tEnd){ if(el) el.textContent=window.__tmTxt(); if(T.arm===p || window.__rpWatch) return; const n=performance.now(); let up=false; try{ up=PB.ok && !window.__paused && !document.hidden && !document.getElementById('ldBar'); }catch(e){}
+      if(!up){ T.up=0; return; } if(!T.up) T.up=n;   /* a phone that never draws smoothly starts after 25 s anyway */
+      if(window.__lbHold || window.__pbTurn || n<DB.wait || !((window.__gameReady && window.__gameReady()) || n-T.up>25000)) return;
+      T.arm=p; T.lastP=n-PACE+1200; warm(); say('tm_start'); return; }
     const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
     const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1 */

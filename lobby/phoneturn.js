@@ -44,7 +44,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : !t0 ? TM() : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   /* opplive 2026-12-28 (Dboothe22: the opponent's numbers don't show on a phone; DW: as little space as possible): head to head, js/phone-ui.js draws window.__phOpp as one thin line on the score box.
      Only that one hitter's score line is listened to (about 0.2 KB each time he swings), never the round's. Forfeit = same mark as gfIs in lobby.js. */
   let opRow = {};
@@ -59,7 +59,7 @@
   function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=1').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
   window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
     return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
-  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, done = false;
+  let db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, seen1 = 0, done = false;
   /* connlimit 2026-12-26 (Cody Johnson, KeithMurrayLA: "Game froze after my round and didn't count my home runs"): the database can refuse a phone's new connection
      (too many at once). Every write then waited for good: no score, "left", forfeited, and the page never went back to the lobby. While there is no live connection
      the score goes by a plain web request, which needs no open connection. */
@@ -208,7 +208,7 @@
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
     const tL = Date.now(); let seen = GS >= 60;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads */
     const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
-      t0 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
+      t0 = 0; seen1 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
     if (done || !db || !window.__ptUid) return;   /* DW 12-19: never post before the phone is signed in (an early post was refused and sent him back) */
     if (gateUp) return;
@@ -217,7 +217,7 @@
     let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
     if (!s) return;
     const p = s.list.find(q => q.name === T.hitter) || s.list[0]; if (p.name && p.name !== T.hitter) return;
-    if (!t0) t0 = Date.now();
+    if (!seen1) seen1 = Date.now(); if (!t0 && (window.__pitchAt === undefined || window.__pitchAt || Date.now() - seen1 > 45000)) t0 = Date.now();   /* firstpitch 2026-12-29 (Big uncle): the clock starts with the first pitch, same as lobby.js */
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
     let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
