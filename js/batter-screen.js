@@ -140,7 +140,9 @@ function awayZone(target){
 const ZONE_LABEL = {1:'Strike-In',2:'Strike-Mid',3:'Strike-Out',4:'High-In',5:'High-Mid',6:'High-Out',7:'Low-In',8:'Low-Mid',9:'Low-Out',10:'Waste'};
 /* the key's In/Out as this batter sees it: Q/A/Z are inside to a righty and outside to a lefty */
 function zoneLabel(z){ const l=ZONE_LABEL[z]||''; return (typeof HITTER!=='undefined' && HITTER.hand>0) ? l.replace(/-In$/,'-X').replace(/-Out$/,'-In').replace(/-X$/,'-Out') : l; }
-__every(()=>{ document.querySelectorAll('.zb[data-z]').forEach(b=>{ const z=Number(b.dataset.z);   /* pitch spots only: the swing pad shares the .zb look (DW 2026-11-19: swing names had vanished) */ if(z>=10) return; const t=zoneLabel(z).replace('Strike-','Str-'), k=b.querySelector('b'); if(k && b.lastChild && b.lastChild.nodeType===3 && b.lastChild.textContent!==t) b.lastChild.textContent=t; }); },400);
+__every(()=>{ document.querySelectorAll('.zb[data-z]').forEach(b=>{ const z=Number(b.dataset.z);   /* pitch spots only: the swing pad shares the .zb look (DW 2026-11-19: swing names had vanished) */
+  { const kb=b.querySelector('b'), on=!!(window.__kpPitch && __kpPitch()); if(kb && !!kb.querySelector('.kpn')!==on){ if(on){ const i=document.createElement('i'); i.className='kpn'; i.textContent=[0,4,5,6,7,8,9,1,2,3,0][z]; kb.appendChild(i); } else kb.querySelector('.kpn').remove(); } }   /* kppitch 2026-12-29: the keypad number next to the letter while the keypad pitches */
+  if(z>=10) return; const t=zoneLabel(z).replace('Strike-','Str-'), k=b.querySelector('b'); if(k && b.lastChild && b.lastChild.nodeType===3 && b.lastChild.textContent!==t) b.lastChild.textContent=t; }); },400);
 const ROW_RISE_RANGE = {strike:[3, 6.5], high:[6.5, 9], low:[2, 3]};
 const COL_OFFSET_INCHES = {in:-7, mid:0, out:7};
 const RELEASE_HEIGHT_FT = 3.5;
@@ -569,9 +571,10 @@ function selectTarget(z){
   throwPitch();
 }
 document.addEventListener('keydown', e=>{
-  const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
+  const map={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10}, kpad={Numpad7:4,Numpad8:5,Numpad9:6,Numpad4:1,Numpad5:2,Numpad6:3,Numpad1:7,Numpad2:8,Numpad3:9,Numpad0:10};   /* kppitch 2026-12-29 */
   if(e.target.tagName==='SELECT') return;
   if(e.code==='KeyS' && window.__derbyOn) return;   /* dbstand 2026-12-14: S = standings in the derby */
+  if(kpad[e.code] && window.__kpPitch && __kpPitch() && !(e.target.tagName==='TEXTAREA' || (e.target.tagName==='INPUT' && !/^(range|checkbox|radio|button)$/.test(e.target.type)))){ e.preventDefault(); if(!window.__playLive && !S.pitchInFlight) selectTarget(kpad[e.code]); return; }
   const sw=/^(Numpad|Digit)([02-9])$/.exec(e.code);   /* key4cut 2026-12-17 (DW): Cut/Backspin Power moved from 1 to 4; 1 no longer swings */   /* key8 2026-12-17 (DW): Middle power moved from 4 to 8 (7 8 9 in a row); 4 no longer swings */
   if(sw && window.__playLive) return;   // during a play the number keys belong to the runners (4/6/8)
   if(sw){ e.preventDefault(); if(!derbyGone(SWING_BY_KEY[sw[2]])) swingKey(SWING_BY_KEY[sw[2]]); return; }
@@ -3975,7 +3978,7 @@ function autoPick(){ const b=S.balls|0, k=S.strikes|0, R=Math.random, col=()=>{ 
       if(S.pitchInFlight) window.__pifAt=Date.now(); return; } const now=performance.now(); if(!idleAt){ idleAt=now+(window.__derbyOn?Math.max(300,2700-(Date.now()-(window.__pifAt||0))):1800+Math.random()*900); return; }   /* takegap 2026-12-15 (DW): derby, after a take or a swing-and-miss wait ~2.7 s from the end of the pitch (a ball in play already takes longer) */
     if(now<idleAt) return; if(!window.__derbyOn && window.speechSynthesis && speechSynthesis.speaking && now<idleAt+6000) return;   /* DW 2026-12-02: derby, no waiting */
     idleAt=0; selectTarget(autoPick()); }catch(e){} },200); }
-setTimeout(()=>{ try{ const ab=$('annBtn'); if(!ab||$('btnAutoPitch')) return; const bt=document.createElement('button'); bt.id='btnAutoPitch'; bt.type='button'; bt.title='The computer picks where each pitch goes. Turn it off to pick with Q W E / A S D / Z X C / F';
+setTimeout(()=>{ try{ const ab=$('annBtn'); if(!ab||$('btnAutoPitch')) return; const bt=document.createElement('button'); bt.id='btnAutoPitch'; bt.type='button'; bt.title='The computer picks where each pitch goes. Turn it off to pick with Q W E / A S D / Z X C / F (or the keypad when the computer bats)';
   const set=v=>{ AUTOPITCH=v; bt.textContent='Computer pitches: '+(v?'on':'off'); bt.setAttribute('aria-pressed',v); try{ localStorage.setItem('sbAutoPitch',v?'1':'0'); }catch(e){} };
   bt.onclick=e=>{ set(!AUTOPITCH); e.target.blur(); }; set(AUTOPITCH); ab.parentNode.insertBefore(bt,ab.nextSibling); }catch(e){} },0);
 function throwPitch(){ return window.__rpTP ? window.__rpTP(__throwPitch0, this, arguments) : __throwPitch0.apply(this, arguments); }   /* dbreplay 2026-12-11 */

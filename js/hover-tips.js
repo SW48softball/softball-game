@@ -21,9 +21,10 @@
     hole:()=>'2: try to hit it through a hole in the infield.', keep:()=>'3: try to keep it in the park. The easiest swing to time.',
     pull:()=>'6: go for a hit down the line. Early pulls it, late goes the other way.', line:()=>'0: try for a line drive.' };
   const KEY={1:'A',2:'S',3:'D',4:'Q',5:'W',6:'E',7:'Z',8:'X',9:'C',10:'F'};
-  function pitchTip(z){ if(z===10) return 'F: waste pitch. Always a ball, thrown to get the hitter to chase.';
+  const PAD={1:4,2:5,3:6,4:7,5:8,6:9,7:1,8:2,9:3,10:0}, pk=z=>KEY[z]+(window.__kpPitch&&__kpPitch()?' or keypad '+PAD[z]:'');   /* kppitch 2026-12-29 */
+  function pitchTip(z){ if(z===10) return pk(z)+': waste pitch. Always a ball, thrown to get the hitter to chase.';
     const c=(z-1)%3, col=c===1?'over the middle of the plate':(c===0)!==lefty()?'on the inside part of the plate':'on the outside part of the plate';
-    return KEY[z]+': pitch '+col+', '+(z>6?'low and flat. Under 7 ft high is a ball.':z>3?'with a high arc. Over 10 ft high is a ball.':'with a strike arc (7 to 10 ft high). The best chance of a strike.'); }
+    return pk(z)+': pitch '+col+', '+(z>6?'low and flat. Under 7 ft high is a ball.':z>3?'with a high arc. Over 10 ft high is a ball.':'with a strike arc (7 to 10 ft high). The best chance of a strike.'); }
 
   /* ---- lines in the stat boxes, by how they start */
   const LINE=[
