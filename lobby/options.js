@@ -171,6 +171,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Josh Cardwell",
 "David Chabut",
+"Jason Magnum",
 "Josh Fyffe",
 "Scott Hartling",
 "Dagmar Pena",
@@ -321,6 +322,17 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Lukas Owens",
 "Martin Soares Jr",
 "Bryan Torres"
+]
+],
+[
+"Fishers",
+[
+"El Fisher",
+"Luke Jess",
+"Nathan Jess",
+"Matt Miller",
+"Zac Perkins",
+"Raymond Stoltzfus"
 ]
 ],
 [
