@@ -5744,7 +5744,12 @@ function papFace(a0,a1){ return (g,Wc,Hc,p,sOf)=>{ papPad(g,Wc,Hc,p); g.fillStyl
   const rec={a0,a1,p,H1:PAP.wallH-0.1,ads:[]}; PAP.wallAds.push(rec); const ad=(q0,q1,k,m)=>{ const x=sOf(q0), w=sOf(q1)-x, y=p*(m||0.4), hh=Hc-p*(m||0.4)*2, nm=teamBan(g,x,y,w,hh,k,p); rec.ads.push([x,x+w,y,y+hh,nm]); };
   if(a0<-30){ g.fillStyle='#0b0d0e'; g.fillRect(sOf(-30.2),0,sOf(-20.8)-sOf(-30.2),Hc); ad(-30,-21,6,0.45); }
   if(a0<0&&a1>0){ const x=sOf(-5.2), w=sOf(-3.7)-x; g.fillStyle='#0c1719'; g.fillRect(x,p*0.3,w,Hc); g.strokeStyle='#2d5558'; g.lineWidth=p*0.14; g.strokeRect(x,p*0.3,w/2,Hc); g.strokeRect(x+w/2,p*0.3,w/2,Hc); g.fillStyle='#c9cfd0'; g.fillRect(x+w*0.4,Hc*0.55,p*0.12,p*0.6); g.fillRect(x+w*0.56,Hc*0.55,p*0.12,p*0.6); }
-  if(a1>30){ const x0=sOf(10.4), x1=sOf(41); g.fillStyle='#0b0d0e'; g.fillRect(x0,0,x1-x0,Hc); const K=[4,2,7,1,5,8,3,9,0,12,11,14], n=K.length, W0=(41-10.6)/n; K.forEach((k,i)=>ad(10.6+i*W0+0.1,10.6+(i+1)*W0-0.1,k,0.7)); }
+  /* papspon 2026-12-29 (DW): the five sponsor logos he sent, on the open padding; the team banners stand closer together to make room */
+  const sp=(q0,q1,k)=>{ const im=PAP.spon&&PAP.spon[k]; if(!im) return; const x=sOf(q0), w=sOf(q1)-x, y=p*0.35, hh=Hc-p*0.7; g.fillStyle='#0b0d0e'; g.fillRect(x-p*0.15,y-p*0.15,w+p*0.3,hh+p*0.3); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(im,x,y,w,hh); };
+  if(a0<-30){ sp(-41.5,-36.15,'iron'); sp(-35.95,-30.6,'show'); }
+  if(a0<0&&a1>0){ sp(-14.85,-10.1,'cut'); sp(-9.95,-5.4,'papa'); }
+  if(a1>30) sp(10.1,15.1,'beer');
+  if(a1>30){ const x0=sOf(15.4), x1=sOf(41); g.fillStyle='#0b0d0e'; g.fillRect(x0,0,x1-x0,Hc); const K=[4,2,7,1,5,8,3,9,0,12,11,14], n=K.length, W0=(41-15.6)/n; K.forEach((k,i)=>ad(15.6+i*W0+0.1,15.6+(i+1)*W0-0.1,k,0.7)); }
   for(const a of [-43.2,-17.2,6.9,43.2]) if(a>a0&&a<a1) ctNum(g,'250',sOf(a),Hc*0.53,p*4.6,'#f3f4ec'); }; }
 function papBan(a,h){ return teamBanAt(PAP.wallAds,a,h); }
 /* the fabric: a barrel vault with rounded ends, seams every 9 ft, a pool of light round every lamp, greyer toward the top like the picture */
@@ -5792,7 +5797,7 @@ function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle=
   const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}), post=new THREE.MeshLambertMaterial({color:0x20262a,emissive:0x07090a}), H0=4, H1=16;
   for(const V of [WALLS.left,WALLS.right]){ const P=V.filter(q=>q[1]>5), pos=[], uv=[], idx=[]; let s=0; P.forEach((q,i)=>{ if(i) s+=Math.hypot(q[0]-P[i-1][0],q[1]-P[i-1][1]); pos.push(...W(q[0],q[1],H0).toArray(),...W(q[0],q[1],H1).toArray()); uv.push(s/3,0,s/3,(H1-H0)/3); if(i){ const k=i*2-2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } const m=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,H1,8),post); m.position.copy(W(q[0],q[1],H1/2)); scene.add(m); });
     const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(idx); const m=new THREE.Mesh(G,mat); m.renderOrder=8; scene.add(m); } }
-async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('s_mr3'); await teamBansReady(); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
+async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('s_mr3'); await teamBansReady(); PAP.spon={}; await Promise.all(['iron','show','cut','papa','beer'].map(async k=>{ try{ PAP.spon[k]=(await loadTex('logos/ban/pap_'+k+'_v1.webp')).image; }catch(e){} })); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
   const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
   papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papBoard(); window.__chCleared=()=>null; }
 function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:38,k:0.62}; }
