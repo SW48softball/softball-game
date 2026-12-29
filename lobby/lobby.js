@@ -3808,7 +3808,10 @@ const ldKeep = async S => { try { const c = await caches.open('sbLead'); await c
 const ldKept = async () => { try { const r = await (await caches.open('sbLead')).match('/sbLead'); const S = r && await r.json(); return S && S.v === 1 && S.cut > 0 ? S : null; } catch (e) { return null; } };
 function leadState() { if (ldBusy) return ldBusy; if (LDS && Date.now() - ldAt < 60e3) return Promise.resolve(LDS);
   ldBusy = (async () => { let S = LDS || await ldKept();
-    if (!S || S.cut < evNow() - 36 * 3600e3) { const r = await fetch('leaders-past.json?d=' + Math.floor(Date.now() / 3600e3)), P = r.ok ? await r.json() : null; if (P && (!S || P.cut > S.cut)) S = P; }
+    /* leadfile 2026-12-29: the file on our own server is used whenever it is newer than what this browser kept (its cut is in the tiny nightly-past.json). Before, a browser back within 36 hours read everything it had missed from the database (up to 0.9 MB) */
+    const hr = Math.floor(Date.now() / 3600e3); let want = !S;
+    if (S && S.cut < evNow() - 3 * 3600e3) try { const r = await fetch('nightly-past.json?d=' + hr); want = r.ok && +(await r.json()).cut > S.cut; } catch (e) { }
+    if (want) { const r = await fetch('leaders-past.json?d=' + hr), P = r.ok ? await r.json() : null; if (P && (!S || P.cut > S.cut)) S = P; }
     if (!S) throw new Error('the leaders file did not load');
     const q = await get(query(ref(db, 'results'), orderByChild('at'), startAt(S.cut + 1), limitToFirst(500))), N = []; q.forEach(x => { N.push([x.key, x.val()]); });
     for (const [id, r] of N) addResult(S, id, r, isNightly); S.wk = S.wk.filter(x => x[0] > evNow() - 8 * 864e5);
@@ -4542,7 +4545,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 711, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 712, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
