@@ -21,14 +21,17 @@ try{
   const panel=()=>{ let el=document.getElementById('psbPanel'); if(!el){ el=document.createElement('div'); el.id='psbPanel'; el.style.cssText='position:fixed;left:10px;top:64px;z-index:60;width:250px;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#eef3f1;background:rgba(10,16,26,.88);border:2px solid #2c5fb8;border-radius:10px;padding:9px 11px';
       document.body.appendChild(el); }
     const pr=window.rpPitcherFor?window.rpPitcherFor(fldTeam()):null, A=(pr&&pr.abil)||{}, pct=x=>T.n?Math.round(100*x/T.n)+'%':'-';
-    el.innerHTML='<div style="font:800 17px Barlow Condensed,system-ui,sans-serif;letter-spacing:.06em;color:#ff3340">PITCHING SANDBOX</div>'
-      +'<div><b>'+(window.__psbP||P||'Pitcher')+'</b>'+(A.Control?' · Control '+A.Control+(A.Experience?', Exp '+A.Experience:''):'')+'</div><div>Batter: '+(B||'-')+' (takes every pitch)</div><div id="psbCount" style="margin-top:3px;font:700 16px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em"></div>'
-      +'<div style="margin-top:5px;font-size:15px"><b>'+T.n+'</b> pitches · <b style="color:#ff5a63">'+T.k+'</b> strikes ('+pct(T.k)+') · <b style="color:#5b97ff">'+T.b+'</b> balls</div>'
-      +'<div>'+abs+' batters: '+T.bb+' walks, '+T.so+' strikeouts</div>'
-      +'<div style="margin-top:4px;max-height:150px;overflow:auto;font-size:12px;opacity:.9">'+logs.join('')+'</div>'
+    /* psbsteady 2026-12-28 (DW: "this box blinks on every pitch"): the whole box was rebuilt after every pitch, so its settings were gone for up to 0.3 s and it shrank and grew. Now it is built once, only a line that changed is
+       written, and the pitch list has a fixed height, so nothing below it moves. */
+    if(!el.querySelector('#psbReset')){ el.innerHTML='<div style="font:800 17px Barlow Condensed,system-ui,sans-serif;letter-spacing:.06em;color:#ff3340">PITCHING SANDBOX</div>'
+      +'<div data-r="pit"></div><div data-r="bat"></div><div id="psbCount" style="margin-top:3px;min-height:1.4em;font:700 16px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em"></div>'
+      +'<div data-r="tot" style="margin-top:5px;font-size:15px;min-height:2.8em"></div><div data-r="abs"></div><div data-r="log" style="margin-top:4px;height:100px;max-height:100px;overflow:auto;font-size:12px;opacity:.9"></div>'
       +'<div style="margin-top:7px;display:flex;gap:6px"><button id="psbReset" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#1f4fa8;color:#fff;cursor:pointer">Reset tally</button><button id="psbQuit" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#ff3340;color:#fff;cursor:pointer">Quit sandbox</button></div>';
-    el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
-    el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
+      el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
+      el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; }
+    const put=(r,h)=>{ const d=el.querySelector('[data-r="'+r+'"]'); if(d && d.__h!==h){ d.__h=h; d.innerHTML=h; } };
+    put('pit','<b>'+(window.__psbP||P||'Pitcher')+'</b>'+(A.Control?' · Control '+A.Control+(A.Experience?', Exp '+A.Experience:''):'')); put('bat','Batter: '+(B||'-')+' (takes every pitch)');
+    put('tot','<b>'+T.n+'</b> pitches · <b style="color:#ff5a63">'+T.k+'</b> strikes ('+pct(T.k)+') · <b style="color:#5b97ff">'+T.b+'</b> balls'); put('abs',abs+' batters: '+T.bb+' walks, '+T.so+' strikeouts'); put('log',logs.join('')); };
   const t0=performance.now(); const go=setInterval(()=>{ try{ for(const b of document.querySelectorAll('button')) if(/^Skip/.test(b.textContent) && b.offsetParent) b.click();
       if(typeof PB==='undefined' || !PB.ok || document.querySelector('.intro,.playball,#teamPick') || window.__homeHold){ if(performance.now()-t0>60000) clearInterval(go); return; }
       clearInterval(go); setup(); panel();
@@ -417,7 +420,7 @@ try{
 /* psbfix 2026-12-04 */
 (function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
   const why=()=>{ const r=[]; try{ if(!PB.ok) r.push('park still loading'); if(window.__paused) r.push('game paused (press Space)'); if(S.pitchInFlight) r.push('pitch in flight'); if(S.playing) r.push('hit view open'); if(window.__playLive) r.push('play still live'); if(gameFinal()) r.push('game over'); if(document.querySelector('.intro,.playball,#teamPick')) r.push('start screen open'); }catch(e){ r.push(String(e&&e.message||e)); } return r; };
-  const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; };
+  const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; d.style.display=t?'':'none'; };
   let quiet=0;
   __every(()=>{ try{
       /* a play or hit view hanging on with no ball in the air for 3 s: let the next pitch go */
