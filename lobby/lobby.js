@@ -4315,7 +4315,7 @@ setInterval(lostLongCheck, 6000);
    Phones keep the quick check (a phone turn takes the whole tab). */
 let pcT = null;
 function pcShow(html) { let p = $('pcRes'); if (!p) { p = document.createElement('div'); p.id = 'pcRes'; p.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,16,26,.98);color:#eef3f8;border:2px solid #4fc3f7;border-radius:12px;padding:14px 18px;width:min(500px,92vw);font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)'; document.body.appendChild(p); }
-  p.innerHTML = '<h3 style="margin:0 0 6px;font:800 22px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em">CHECK MY COMPUTER</h3>' + html + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pcBtn" id="pcResX">Close</button></div>';
+  p.innerHTML = '<h3 style="margin:0 0 6px;font:800 22px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em">CHECK MY COMPUTER/DEVICE</h3>' + html + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pcBtn" id="pcResX">Close</button></div>';
   $('pcResX').onclick = () => p.remove(); return p; }
 window.__pcRunReal = () => {
   if (window.__lbMob) return window.__pcCheck && window.__pcCheck();
@@ -4468,7 +4468,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 676, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 677, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

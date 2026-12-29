@@ -38,7 +38,7 @@
     if (v !== 'Looks good' && I.gl && !lite()) tips.push('<button type="button" class="pcBtn pcGoLite">Turn on Light graphics</button>');
     tips.push('Close other tabs and programs, and plug a laptop in (battery saver slows the graphics).');
     var p = document.createElement('div'); p.id = 'pcPop';
-    p.innerHTML = '<h3>CHECK MY COMPUTER</h3><div class="v" style="color:' + col + '">' + v + '</div>' +
+    p.innerHTML = '<h3>CHECK MY COMPUTER/DEVICE</h3><div class="v" style="color:' + col + '">' + v + '</div>' +
       '<div class="k">Graphics: ' + (I.r || 'unknown') + (I.mem ? ' · memory about ' + I.mem + ' GB' + (I.mem >= 8 ? ' or more' : '') : '') + (I.cores ? ' · ' + I.cores + ' processor threads' : '') + (xlite() ? ' · Extra Light graphics on' : lite() ? ' · Light graphics on' : '') + '</div>' +
       '<ul>' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul><div class="k" style="margin-top:8px">' + REQ + '</div>' +
       '<button type="button" class="pcBtn pcClose" style="margin-top:10px">Close</button>';
@@ -50,7 +50,7 @@
   window.__pcCheckUI = function (where, how) {   /* adds the row: how = 'after' (default) or 'append' */
     if (!where || document.querySelector('.pcRow[data-for="' + (where.id || '') + '"]')) return;
     var r = document.createElement('div'); r.className = 'pcRow'; r.dataset.for = where.id || '';
-    r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer</button>' +
+    r.innerHTML = '<button type="button" class="pcBtn pcRun" title="' + REQ.replace(/"/g, '&quot;') + '">🖥 Check my computer/device ' + (window.__lbMob ? '(takes 1 second)' : '(takes about 45 seconds)') + '</button>' +   /* DW 12-28: say how long it takes. Computers: 28 s once the game is up (3 pitches go by, then 6 s of measuring) + loading; phones get the quick check */
       '<label class="pcLite" title="Lighter graphics for slower computers: smaller batter screen drawing, no flag animation, no smoothing on the field view."><input type="checkbox" class="pcLiteBox"' + (lite() && !xlite() ? ' checked' : '') + '> Use Light Graphics</label>' +
       '<label class="pcLite" title="Even lighter than Light graphics, for computers that still stutter: the lightest batter screen and field drawing. Turns Light graphics on too."><input type="checkbox" class="pcXLiteBox"' + (xlite() ? ' checked' : '') + '> Extra Light</label>' +
       '<span class="pcInfo" title="' + REQ.replace(/"/g, '&quot;') + '">Computer specs needed</span>';
