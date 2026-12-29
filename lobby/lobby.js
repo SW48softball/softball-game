@@ -1177,7 +1177,8 @@ async function hbTick() { if (!me || !me.uid) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
   const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
-  if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
+  if (begunOpen(ev, d)) takeHost(false);   /* startsave: it has started, so it goes on */
+  else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
 async function hostBack(eid) { try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, byName: me.name });
     await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': null }); console.log('hosting is back with its maker'); } catch (e) { console.warn('host back', e && e.message); } }
@@ -1508,11 +1509,10 @@ function flStill() { actScan(); return rawDo(() => { const st = cur.data.state, 
   return FL.openGames(st, cp).flatMap(m => { const e = (st.eh || {})[m.id]; if (!e) return flHit(FL.gameView(st, m), m); const sk = (cur.data.scores || {})[FL.ehKey(m, e)] || {};
     return [m.A, m.B].filter(u => !(sk[u] || {}).done).map(slot => ({ slot, id: m.id, n: ((cur.data.players || {})[own(slot)] || {}).name || '?', sw: (sk[slot] || {}).sw | 0 })); }); }); }
 /* the referee (FL.flowHost): on the host's page, once a second and whenever something changes */
-const FLH = { eid: '', run: null, doneAt: 0, runAt: 0 };
+const FLH = { eid: '', run: null, doneAt: 0 };
 const flowRules = () => ({ now: Date.now() + srvOff, TS: serverTimestamp(), auto: AUTO_MS, max: (v, e) => roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : v), bonus: onBonus, win: goneWin, out: (v, u) => goneOut(v, u, window.__lbGoneMs || 30e3),
   hitting: (v, m) => { const L = flHit(v, m); return L.length > 0 && (Date.now() + srvOff < v.t + roundMaxOf(v) + 10 * 60e3 || L.some(h => onBonus(String(v.round), h.slot, rdN(v)))); } });
 function flowTick() { if (!cur || !cur.data || !me || (cur.ev || {}).host !== me.uid) return; const st = cur.data.state || {}, eid = cur.eid;
-  if (cur.ev.status === 'open' && st.flow && Date.now() - FLH.runAt > 5000) { FLH.runAt = Date.now(); update(ref(db, 'events/' + eid), { status: 'running', pn: Object.keys(cur.data.players || {}).length }).catch(() => { }); }   /* started, but that save was lost */
   if (cur.ev.status !== 'running') return;
   if (st.fl && st.status === 'done' && Date.now() - FLH.doneAt > 5000) { FLH.doneAt = Date.now(); update(ref(db, 'events/' + eid), { status: 'done' }).catch(() => { }); return; }   /* the last save only half got through */
   if (!st.flow) return; actScan();
@@ -1680,6 +1680,15 @@ setInterval(() => { try { const st = cur && cur.data && cur.data.state, on = !!(
     b.style.cssText = 'position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;font-size:19px;padding:12px 24px'; b.onclick = () => { const x = $('draftBox'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; document.body.appendChild(b); }
   if (b) show('pickGo', need);
   if (on && $('hStart').disabled && cur.ev.host === me.uid) $('hStart').textContent = 'Starts in ' + n + 's: hitters being picked'; } catch (e) { } }, 250);
+/* startsave 2026-12-29 (MSGASports, 12 players: "I hit my first round, after I hit, back in lobby and everyone is gone"): round 1 and "running" were two saves, and a host on a phone
+   leaves this page for his turn in the same moment as the first one, so the second was often lost. The event was then played while still marked "open": it could be deleted
+   ("Close it and make a new one") or was closed for everyone as "left before starting it". Now it is one save. */
+const startSave = (eid, state, pn) => update(ref(db), { ['eventData/' + eid + '/state']: state, ['events/' + eid + '/status']: 'running', ['events/' + eid + '/pn']: pn });
+/* an event still marked "open" with a round already on (started by an old page): the host's page marks it running; with the host gone the first player here takes it over (hbTick) */
+const begunOpen = (ev, d) => !!(ev && ev.status === 'open' && d && ((d.state || {}).round ?? -1) >= 0);
+let begunAt = 0;
+setInterval(() => { try { if (!cur || !me || !begunOpen(cur.ev, cur.data) || cur.ev.host !== me.uid || Date.now() - begunAt < 5000) return; begunAt = Date.now();
+  update(ref(db, 'events/' + cur.eid), { status: cur.data.state.status === 'done' && cur.data.state.champ != null ? 'done' : 'running', pn: Object.keys(cur.data.realPlayers || cur.data.players || {}).length }).catch(() => { }); } catch (e) { } }, 1000);
 async function hostAdvance1() {
   if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
   if (((cur.data.state || {}).round ?? -1) < 0) try { await fillMissing(); } catch (e) { console.warn('fillMissing', e); }
@@ -1689,14 +1698,12 @@ async function hostAdvance1() {
     if (isBr(cfg.fmt)) {
       let cp = preCpOk(d) ? st.preCp : makeCp(us, cfg.fmt);   /* DW 2026-12-09 22:12: the bracket everyone already saw before the start */
       const R = CP.cpReady(cp), alive = R.flatMap(m => [m.A, m.B]);
-      /* both saves go out at once: a host on a phone leaves this page for his turn right after the first one, and the second was sometimes lost (the event stayed "open") */
-      if (flowOk(d, cfg)) { await Promise.all([update(ref(db, E), { state: clean(FL.flowStart(cp, { nsw: nsOn() ? 1 : 0, er }, serverTimestamp())) }), update(ref(db, 'events/' + eid0), { status: 'running', pn: us.length })]); return; }
-      await update(ref(db, E), { state: clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, er, t: serverTimestamp() }) });
+      if (flowOk(d, cfg)) return startSave(eid0, clean(FL.flowStart(cp, { nsw: nsOn() ? 1 : 0, er }, serverTimestamp())), us.length);
+      await startSave(eid0, clean({ fmt: 'compass', cp, round: 0, plan: cp.waves.map(w => w.length * 2), alive, hist: { 0: alive }, status: 'hitting', nsw: nsOn() ? 1 : 0, er, t: serverTimestamp() }), us.length);
     } else {
       const plan = planFor(cfg, us.length);
-      await update(ref(db, E), { state: { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', nsw: nsOn() ? 1 : 0, ...(er ? { er } : {}), t: serverTimestamp() } });
+      await startSave(eid0, { round: 0, plan, alive: us, hist: { 0: us }, status: 'hitting', nsw: nsOn() ? 1 : 0, ...(er ? { er } : {}), t: serverTimestamp() }, us.length);
     }
-    await update(ref(db, 'events/' + cur.eid), { status: 'running', pn: us.length });
     return;
   }
   const r = st.round, sc = (d.scores || {})[skOf(st)] || {};
@@ -1814,6 +1821,8 @@ $('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
 /* the event's creator, or DW (owner), can delete it */
 async function deleteEvent(eid, name, inside) {
   { const st = (lobbyEvents[eid] || (cur && cur.eid === eid ? cur.ev : null) || {}).status; if (!amOwner && (st === 'running' || st === 'done')) { alert('This event has started, so it cannot be deleted. Only DW can delete a started event.'); return; } }   /* DW 2026-12-17: no deleting once it started */
+  if (!amOwner) { const r = await Promise.race([get(ref(db, 'eventData/' + eid + '/state/round')).then(s => s.val(), () => null), new Promise(z => setTimeout(z, 4000, null))]);   /* startsave: marked open, but players are hitting */
+    if ((r ?? -1) >= 0) { await update(ref(db, 'events/' + eid), { status: 'running' }).catch(() => { }); alert('This event has started and players are in it, so it cannot be deleted. Open it to go on.'); return; } }
   if (!confirm('Delete "' + (name || 'this event') + '" for everyone?')) return;
   try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
   catch (e) { alert('Could not delete it: ' + e.message); return; }
@@ -4545,7 +4554,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 712, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 714, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
