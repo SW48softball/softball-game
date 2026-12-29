@@ -148,11 +148,11 @@
       var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
       var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
-         10 Outs = outs used, endless Hit Now = pitches so far, everything else = pitches left */
+         10 Outs = outs left, endless Hit Now = pitches so far, everything else = pitches left */
       var lab='LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
         if(d.over){ lab='FINAL'; left=''; }
         else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
-        else if(ous && !p.lim){ lab='OUTS'; left=Math.min(ous,Math.max(0,(p.sw|0)-(p.hr|0)))+' of '+ous; }
+        else if(ous && !p.lim){ lab='OUTS LEFT'; left=String(Math.max(0,ous-Math.max(0,(p.sw|0)-(p.hr|0)))); }   /* outsleft2 2026-12-28 (Judd2021 read "8 of 10" as 2 outs still to come; DW): what is left, like the computers */
         else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(p.sw|0); } else left=String(Math.max(0,N-(p.sw|0))); } }
       var pz=!!window.__paused, hr=String(p.hr|0), k=hr+'|'+pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;

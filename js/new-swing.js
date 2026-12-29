@@ -35,7 +35,8 @@
   /* spraychart 2026-12-28 (DW's spray chart, no wind): where the right swing sends the ball, evenly by timing. Pull (inside pitch) = the pull line to center and push (outside) = center to the other line,
      never past center; middle (middle pitch) = the gaps at worst. In degrees for a righty, left is minus; b = 7 pull, 8, 9 push. Late balls slice about 5 degrees more, so the late side aims a little less.
      Wrong and bad swings keep the directions they had */
-  let rightSw=false;
+  /* sprayback 2026-12-28 (DW 10:34 PM: "Put last nights spray back in now"): SPRAY=false = right swings go where the game's own hit sends them, as before v1008. DIR is not used until his new spray is ready (then TBL must be measured again) */
+  const SPRAY=false; let rightSw=false;
   const DIR=(b,d)=>{ let g=0; for(let i=0;i<6;i++) g+=Math.random(); g=(g-3)*4.2; const e=Math.max(-130,Math.min(130,d)), a=b==='7'?Math.min(-2,-25+e*22/90+g):b==='9'?Math.max(2,24+e*(e>0?19:22)/90+g):Math.max(-24,Math.min(17,e*(e>0?17:22)/90+g)); return Math.round(-HAND()*a); };
   /* deepcarry 2026-12-28 (DW: "Give perfect swings on colt, griffith, and polo grounds a little more carry"): a perfect swing flies as if it came off the bat 5% harder (about 20 ft) at Colt and Griffith and 7% (about 28 ft) at Polo.
      The exit speed shown stays the real one. In wind it fades out, gone at 10 mph, so windy Hit Now homers don't get longer */
@@ -53,8 +54,8 @@
   const VD=[['RIGHT SWING','#6dff8a'],['WRONG SWING','#ffd13a'],['BAD SWING','#ff6b5e']], LN={I:'inside',M:'middle',O:'outside'}, HN={L:'Flat',M:'Medium',H:'High'}, GR=d=>{ const a=Math.abs(d); return a<=PERF?'Perfect timing':a<=15?'Great timing':a<=45?'Good timing':a<=90?'Average timing':'Less than stellar timing'; };   /* DW 12-23 4:14 PM: perfect 0-5 ms, great 6-15, good 16-45, average 46-90, less than stellar over 90 */
   const install=()=>{
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
-        rightSw=FIT[LOC(ins)]===b; if(rightSw) r.spray=DIR(b,t.d);
-        const a=Math.abs(t.d), pf=rightSw && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
+        const fit=FIT[LOC(ins)]===b; rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d);
+        const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         o=able(o,bv,pf&&!windy());
         if(D.cur && Math.abs(o.spray)>45) D.cur.r='F';
