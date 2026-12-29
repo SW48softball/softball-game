@@ -982,7 +982,7 @@ function drawEvent0() {
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') + (shutOn(ev) ? ' · closed to new players' : '') :
     st.flow ? flTxt(st) : roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span></div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
+  { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -1830,6 +1830,7 @@ function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Obje
   const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (cur) secSync({ eid: cur.eid, since: openedAt + srvOff, chat: c.map(m => ({ at: m.at, me: m.u === me.uid })) }); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
+const TURNKEYS = ['sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbLbTemp', 'sbLbHum', 'sbDbPitcher'];   /* turnset 2026-12-29 */
 const GAMEKEYS = ['sbGameType', 'sbDerbyPlayers', 'sbDerbyCut2', 'sbDerbyCutF', 'sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbDbPitcher', 'sbDbFmt', 'sbDbN', 'sbDbSame', 'sbDbMoney', 'sbDbExtra', 'sbDbBonus', 'sbDerbyTarget', 'sbDbStrikes', 'sbAnnBrodie', 'sbMusic', 'sbCrowd', 'sbLbTemp', 'sbLbHum', 'sbPsb', 'sbBpBatter', 'sbDbOuts', 'sbDbTimed', 'sbDbSeed', 'sbDbSet', 'sbDbDist', 'sbDbLong', 'sbPureEv', 'sbNewSw'];
 let openedAt = 0;   /* DW 2026-12-09: coming back to the event (reload, closed tab) picks up with your next hitter right away */
 let playing = null, dismissed = null;   /* playing = {eid, round, t0}; dismissed = round key the player closed */
@@ -2308,10 +2309,11 @@ $('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) retu
 $('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
 
 /* ---------- voice (inside an event only, and only DW talks; DW 2026-12-28: "remove event voice except for me"). Players see the box only while DW is on:
-   Listen to DW = no microphone, V.hear, and a connection to DW alone. DW's computer talks straight to each listener's (WebRTC);
+   autohear 2026-12-29 (DW: "make it so they can hear me if I talk automatically"): they are connected by themselves as soon as DW is on (voiceAuto). Stop listening holds for that event (V.no).
+   Listening = no microphone, V.hear, and a connection to DW alone. DW's computer talks straight to each listener's (WebRTC);
    Firebase only carries the hand-shake messages under rtc/<event>/<to>/<from>. ---------- */
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
-const V = { on: false, hear: false, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
+const V = { on: false, hear: false, no: null, wait: 0, eid: null, stream: null, muted: false, peers: {}, audio: {}, level: {}, subs: {}, inbox: null, ac: null, an: {} };
 async function listMics() {
   try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); const sel = $('vMic'), keep = sel.value || LS('sbLobbyMic') || '';
     sel.innerHTML = '<option value="">Default microphone</option>' + ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => '<option value="' + esc(d.deviceId) + '">' + esc(d.label || 'Microphone ' + (i + 1)) + '</option>').join('');
@@ -2329,7 +2331,7 @@ $('vMic').onchange = async () => {
     for (const P of Object.values(V.peers)) for (const sd of P.pc.getSenders()) if (sd.track && sd.track.kind === 'audio') await sd.replaceTrack(t);
     V.stream.getTracks().forEach(x => x.stop()); V.stream = s; meter(me.uid, s); } catch (e) { $('vErr').textContent = 'Could not switch microphone: ' + e.message; }
 };
-$('vJoin').onclick = () => voiceJoin();
+$('vJoin').onclick = () => { V.no = null; voiceJoin(); };
 const memRef = u => ref(db, 'eventData/' + V.eid + '/voice/' + u);
 const VMAX = 25;   /* most listeners at once: DW's computer sends its sound to each one */
 /* DW's row on voice. The database rules let nobody but DW's account save the name DW there. */
@@ -2337,12 +2339,20 @@ const vDW = n => ukey(n || '') === 'dw';
 const vTalker = () => amOwner && !!me && vDW(me.name);
 const dwOn = mem => Object.keys(mem).find(u => mem[u] && vDW(mem[u].name));
 const voiceMem = () => (cur && cur.data && cur.data.voice) || {};
-$('vLeave').onclick = () => voiceLeave();
+$('vLeave').onclick = () => { if (V.hear) V.no = V.eid; voiceLeave(); };
 $('vMute').onclick = $('sMute').onclick = () => setMute(!V.muted);
 const vRow = () => ({ name: me.name, muted: V.hear || V.muted, ...(V.hear ? { hear: true } : {}), t: serverTimestamp() });
+/* DW is on: listen without a click. Up to 3 s of spread, so a full event doesn't all count the free places at the same moment. Not in a hidden tab, not while a phone is hitting,
+   and not when this account is already listening on another page (two pages would take each other's hand-shake). */
+const vCan = () => !!cur && !V.on && !!me && !vTalker() && V.no !== cur.eid && !document.hidden && !phPlay() && !!window.RTCPeerConnection && !!dwOn(voiceMem()) && !voiceMem()[me.uid] && Object.keys(voiceMem()).length <= VMAX;
+function voiceAuto() { if (V.wait || !vCan()) return; V.wait = setTimeout(() => { V.wait = 0; if (vCan()) voiceJoin().catch(() => { }); }, 200 + Math.random() * 2800); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) voiceAuto(); });
+/* a browser that blocks sound until the first tap or key: DW is heard from that tap on */
+function vWake() { if (!V.on || !V.hear) return; try { if (V.ac && V.ac.state === 'suspended') V.ac.resume().catch(() => { }); } catch (e) { } for (const a of Object.values(V.audio)) if (a.paused && a.srcObject) a.play().catch(() => { }); }
+['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, vWake, true));
 async function voiceJoin() {
   if (!cur || V.on) return; const ER = $('vErr'); ER.textContent = '';
-  if (!navigator.mediaDevices || !window.RTCPeerConnection) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
+  if (!window.RTCPeerConnection || (vTalker() && !navigator.mediaDevices)) { ER.textContent = 'This browser cannot do voice. Try Chrome or Edge.'; return; }
   const hear = !vTalker(); if (hear) { if (!dwOn(voiceMem())) return; } else
   try { V.stream = await getMic(); } catch (e) { ER.textContent = 'Could not use the microphone (' + e.name + '). Allow the microphone in the address bar and try again.'; return; }
   if (!cur || V.on) { if (!V.on && V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; } return; }   /* he left the event while the browser asked for the microphone */
@@ -2426,7 +2436,7 @@ function voiceSync() {
     for (const u of Object.keys(mem)) if (u !== me.uid && !V.peers[u] && me.uid < u && (!V.hear || vDW(mem[u].name))) mkPeer(u, true);
     for (const u of Object.keys(V.peers)) if (!mem[u]) dropPeer(u);
   }
-  drawVoice();
+  voiceAuto(); drawVoice();
 }
 function meter(u, stream) {
   if (!V.ac) return;
@@ -2471,6 +2481,8 @@ const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HU
 const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', wds: 'mauston', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', cleReal: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor|tok|met|pap)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
+const wxHeavy = w => 0.0006 * (w[0] - 70) + 0.0012 * (w[1] - 40) >= 0.06;   /* hotwx 2026-12-29 (DW: "Keep it, but warn everyone"): the same sum as weatherMul in js/field3d.js; 0.06 = about 20 ft off a homer */
+const wxHot = st => !!st && st.wind !== 'city' && st.temp != null && wxHeavy(wxShow(st));
 const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
 /* off72 2026-12-28 (DW: "Lets make all the officials 72 degrees"): every OFFICIAL event, the hourlies and the 9 PM, plays at 72 F at every field. Humidity stays the field's own. The Daily Challenge keeps its field's weather. */
 const OFF_TEMP = 72, off72 = su => Object.assign(su, { temp: OFF_TEMP });
@@ -2481,9 +2493,10 @@ function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $
   ['cWind', 'cDir', 'cMph', 'cChg', 'cTemp', 'cHum'].forEach(id => { const x = $(id); if (x) x.disabled = dm; });
   let dn = $('cDomeNote'); if (!dn) { dn = document.createElement('div'); dn.id = 'cDomeNote'; dn.style.cssText = 'grid-column:1/-1;color:#ffd13a;font-weight:700;margin:2px 0 4px'; dn.textContent = '🏟 Dome: no wind, always 72°F and 50% humidity'; const w = $('cWind'); (w.closest('div') || w).before(dn); }
   dn.style.display = dm ? '' : 'none';
-  if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '60'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; return; } T.min = String(c[4] ? 60 : c[2]); H.min = String(c[4] ? 10 : c[3]);
+  if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '60'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; wxWarn(); return; } T.min = String(c[4] ? 60 : c[2]); H.min = String(c[4] ? 10 : c[3]);
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
-  $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; if (of) wxOff(true); }
+  $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; if (of) wxOff(true); wxWarn(); }
+function wxWarn() { try { $('cWxHot').style.display = wxHeavy([+$('cTemp').value, +$('cHum').value]) ? '' : 'none'; } catch (e) { } }   /* hotwx */
 const BDEF = pk => /^(tgt|pif|ber)/.test(pk || '') ? 'prom' : /^ssp/.test(pk || '') ? 'hardcore' : /^(dea|swe|cin|lv|llp)/.test(pk || '') ? 'weak' : /^pap/.test(pk || '') ? 'b16' : /^wds/.test(pk || '') ? 'usa' : 'stadium';   /* DW 12-20: Softball World = Classic-M, Toronto = Stadium; 12-23: Las Vegas = Classic-M */   /* same as the game's ballDefault */
 const BALL_CARRY = { evil: 3, b650: 3, stadium: 2, hardcore: 2, prom: 1, weak: 0, usa: 0, b16: -1 };   /* carry order only (never shown) */
 /* softballs 2026-12-24 (DW): softball fields allow only the Classic-M and Pro-M; Sandy Springs and PIF also allow the Hard Core. Same rule as the game's ballOK (index.html). ballOf = the ball an event really uses. */
@@ -2522,7 +2535,7 @@ function fillSetup() {
     $('cPitcher').innerHTML = o('', 'Game pitcher (default)') + OPTS.pitchers.map(n => o(n, n)).join('');
     $('cDir').innerHTML = OPTS.wind.filter(([v]) => !/city|random/.test(v)).map(([v, t]) => o(v, t)).join('');
     $('cWind').onchange = () => { show('cPickRow', $('cWind').value === 'pick'); show('cCityRow', $('cWind').value === 'city'); show('cWxRow', $('cWind').value !== 'city'); };
-    $('cTemp').oninput = () => $('cTempV').textContent = $('cTemp').value; $('cHum').oninput = () => $('cHumV').textContent = $('cHum').value;
+    $('cTemp').oninput = () => { $('cTempV').textContent = $('cTemp').value; wxWarn(); }; $('cHum').oninput = () => { $('cHumV').textContent = $('cHum').value; wxWarn(); };
     $('cMph').oninput = () => $('cMphV').textContent = $('cMph').value;
     $('cChg').oninput = () => $('cChgV').textContent = $('cChg').value;
   }
@@ -2549,7 +2562,7 @@ function setupText(st, fmtL, tiesL, turnL, pickL) {
   const pFull = nm(OPTS.parks, st.park), pD = fDims(pFull);   /* DW 2026-12-17: dimensions on the Field line; hover the name = field picture */
   const L = ['Field: ' + (FIELD_PICS.has(st.park) ? '<span class="fLink" data-fv="' + esc(st.park) + '" data-ft="' + esc(pFull) + '" title="Hover to see the field">' + esc(park) + '</span>' : esc(park)) + (pD ? ' (' + esc(pD) + ')' : ''), 'Ball: ' + (hotBall(st) ? '<b class="hotB" title="A hotter ball than this field normally uses">' + esc(ball) + '</b>' : coldBall(st) ? '<b class="coldB" title="A lesser ball than this field normally uses">' + esc(ball) + '</b>' : esc(ball)), 'Wind: ' + esc(wind), 'Pitcher: ' + esc(PNM(st.pitcher) || 'game pitcher')]; if (fmtL) L.splice(1, 0, fmtL); if (tiesL) L.splice(L.findIndex(x => x.startsWith('Wind: ')) + 1, 0, esc(tiesL));
   /* DW 12-21: "move the number of pitches under the ball then the weather under the number of pitches" */
-  const wxL = st.wind !== 'city' && st.temp != null ? (() => { const w = wxShow(st); return 'Weather: ' + w[0] + '°F, ' + w[1] + '% humidity'; })() : null;
+  const wxL = st.wind !== 'city' && st.temp != null ? (() => { const w = wxShow(st); return 'Weather: ' + w[0] + '°F, ' + w[1] + '% humidity' + (wxHeavy(w) ? ' <b class="hotWx" title="Hot, humid air takes distance off every fly ball. Same for everybody.">Hot and humid: the ball won\'t carry</b>' : ''); })() : null;
   { const bi = L.findIndex(x => x.startsWith('Ball: ')) + 1, add = [turnL ? esc(turnL) : null, wxL].filter(Boolean); L.splice(bi, 0, ...add); if (pickL) { const k = L.findIndex(x => x.startsWith(wxL ? 'Weather: ' : 'Wind: ')); L.splice(k + 1, 0, pickL); } }   /* DW 12-21: Wind right under Ball */   /* DW 12-19: type of tournament 2nd, pulsing */
    /* DW 12-20: as the game plays it (raised to the field's floors) */   /* DW 2026-12-09: one piece of information per line */
   if (st.strikes) L.push('Strikes only'); if (st.money) L.push('Moneyball'); if (st.extra) L.push('Last-ball homer keeps him hitting'); if (st.bonus) L.push('Champ Stadium bonus points');
@@ -2602,6 +2615,7 @@ function applySetup(st, round, ns) { LS('sbSwU', me && me.uid || null);
   else { LS('sbWind', st.dir || 'calm'); LS('sbWindPick', st.dir || 'calm'); try { sessionStorage.setItem('sbHomeWind', JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 })); } catch (e) { } }
   LS('sbLbTemp', st.wind !== 'city' && st.temp != null ? String(st.temp) : null); LS('sbLbHum', st.wind !== 'city' && st.hum != null ? String(st.hum) : null);   /* DW 2026-12-17 */
   LS('sbDbPitcher', PNM(st.pitcher) || null); LS('sbDbFmt', 'rounds'); LS('sbDbSame', '1');
+  try { const T = {}; TURNKEYS.forEach(k => { T[k] = LS(k) ?? null; }); T.__hw = st.wind === 'city' ? null : JSON.stringify({ mph: st.mph | 0, chg: st.chg | 0 }); sessionStorage.setItem('sbTurnSet', JSON.stringify(T)); } catch (e) { }   /* turnset 2026-12-29 (DW): this turn's own field, ball, weather, wind and pitcher; the game reads these (top of index.html), so another tab can't change them */
   LS('sbDbMoney', st.money ? '1' : '0'); LS('sbDbStrikes', st.strikes ? '1' : null); LS('sbDbExtra', st.extra ? '1' : '0'); LS('sbDbBonus', st.bonus ? '1' : '0');
   if (st.same === false) LS('sbDbSame', '0');
   LS('sbAnnBrodie', '1');   /* everyword 2026-12-23 (DW): always Brodie, also in events made with the old 'Browser voice' choice */ LS('sbMusic', st.music ? '1' : '0'); LS('sbCrowd', st.crowd === false ? '0' : '1');   /* DW 2026-12-08 */
@@ -3117,7 +3131,7 @@ function rpSendStart(slot, key, hw) {
   rpSendStop(); if ((SIM && !Q.get('simrp')) || !cur || !slot || window.__lbNoRp) return;
   RS.path = RPK(cur.eid, slot); RS.k = key; RS.on = false; RS.log = null; RS.i = 0; RS.skip = null;
   try { const w = $('game').contentWindow; if (hw === 'skip') RS.skip = (w && w.__RPLOG) || null; else if (hw && hw.__RPLOG) { RS.log = hw.__RPLOG; RS.i = hw.__RPLOG.length; } } catch (e) { }
-  const ls = {}; GAMEKEYS.forEach(k => { const v = LS(k); if (v != null) ls[k] = v; }); try { const hw2 = sessionStorage.getItem('sbHomeWind'); if (hw2) ls.__ss = { sbHomeWind: hw2 }; } catch (e) { } RS.ls = JSON.stringify(ls);
+  const ls = {}; let tS = {}; try { tS = JSON.parse(sessionStorage.getItem('sbTurnSet') || '{}') || {}; } catch (e) { } GAMEKEYS.forEach(k => { const v = TURNKEYS.includes(k) && k in tS ? tS[k] : LS(k); if (v != null) ls[k] = v; }); try { const hw2 = sessionStorage.getItem('sbHomeWind'); if (hw2) ls.__ss = { sbHomeWind: hw2 }; } catch (e) { } RS.ls = JSON.stringify(ls);
   remove(ref(db, RS.path)).catch(() => { });
   RS.iv = setInterval(rpSendTick, 500);
 }
@@ -4525,7 +4539,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 690, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 695, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4544,7 +4558,34 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 27)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 28)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>The Jake</b> (325-370-405-375-325) is now in real 3D and replaces Cleveland (Real). The scoreboards work, there is a full crowd, and your homers can hit the seats, signs and boards. Hover the picture to see it big.</div>' +
+    '<div class="wnF">' + [["cleReal", "The Jake (LF-325, LC-370, CF-405, RC-375, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    (WDSON ? '<div><b>New field and ball, out Dec 29:</b> <b>Woodside</b> in Mauston, Wisconsin (320-365-380-365-320) in real 3D, all turf, with its own woods and sky. It starts with the new <b>USA</b> ball (52/300), and you can also pick the Classic-M or Pro-M.</div>' + '<div class="wnF">' + [["wds", "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' : '') +   /* out Tue Dec 29 11 AM ET, by the clock (WDS_AT) */
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>38 new hitters,</b> all with their own real swings:<br><b>ACS</b> (new team): Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat</b> (new team): Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS</b> (new team): Tim Bowser, Rian Cellers, Jayden Darnell, Garrett Grisham, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Colton Patterson, Ryan Taylor and Brendan Vasquez.<br><b>GTL</b> (new team): Nick Horsley, Blake Madewell and Eric Soto.<br><b>Primetime:</b> Jaquavius Cureton and Angel Ortega.<br><b>Greinert:</b> Spencer Davis.</li>' +
+    '<li><b>No more waiting in brackets:</b> each game starts as soon as both of its hitters are ready, even while other games are still going. The championship does too.</li>' +
+    '<li><b>⭐ My Top 10:</b> list your 10 favorite hitters in order (thanks Sgtellis18!). If you miss your pick, you get your highest favorite still left instead of a random hitter. The button is inside draft events and events where everyone picks their own hitter.</li>' +
+    '<li><b>Close to new players:</b> if you host an event where everyone picks their own hitter, a new button stops more people from joining once you have enough. You can open it again.</li>' +
+    '<li><b>New hitting screen on computers:</b> one box shows your timing (ms), exit velocity, launch angle, home runs, points, pitches and takes, with MY SWINGS under it. It is on the left for lefties and the right for righties. You can move or shrink both boxes.</li>' +
+    '<li><b>Phones and iPads:</b> you now see your home runs, exit velocity, launch angle, the wind and which ball you are hitting. In a head-to-head game, one line shows your opponent\'s score live (thanks Dboothe22!). 10 Outs shows how many outs you have <b>left</b>.</li>' +
+    '<li><b>Daily Challenge:</b> no time limit on any device. If you get cut off, press <b>FINISH DAILY CHALLENGE</b> the same day on the same device and pick up where you left off. Players with the same points now share the same place, and Best average finish needs 5 days.</li>' +
+    '<li><b>Leaderboards:</b> wins, home runs and ratings now need at least 10 events. Win % for Unofficial events still needs 20, and the longest home run lists have no minimum.</li>' +
+    '<li><b>Official events</b> are always played at 72 degrees, at every field.</li>' +
+    '<li><b>The clock waits for you:</b> in Timed derbies and on your turn, it starts with your first pitch, not while the game is loading.</li>' +
+    '<li><b>Wind in Hit Now:</b> a wind blowing across the field now acts like real life. It hurts a ball hit into it and helps a ball hit with it. There are also no more surprise gusts: the wind you see is the wind your ball gets.</li>' +
+    '<li><b>Trees:</b> about half of the balls that hit a tree now stay in the leaves. The rest drop out like before.</li>' +
+    '<li><b>New banners in the parks:</b> team logos and colors on the walls of 15 parks, and Juno hitters with their own bats at Jack Murphy, Maimonides Park, the Metrodome, Tokyo Dome and Toronto.</li>' +
+    '<li><b>Better looking fields:</b> sharper trees and palms, and stronger grass, dirt and shadows. PIF in the daytime has a dark green batter\'s eye in center that knocks balls down.</li>' +
+    '<li><b>Bats and looks:</b> Greg Connell\'s Easton Hype Fire is redrawn, William Harris and Don Walsh have full-length bats, and 29 more hitters had their bats fixed to match everyone else\'s. Isaiah Worlow has his real size, number 40 and a blue Juno MR-3.</li>' +
+    '<li><b>Swings start on your button:</b> the newest hitters no longer lift their leg before you press.</li>' +
+    '<li><b>Brodie</b> reads the matchups without choppy gaps, says Nicholas Follo\'s name right (FOH-low), and tells you "you are up to bat" only when your time is running and you haven\'t swung yet.</li>' +
+    '<li><b>Voice:</b> only DW can talk in events now. When DW talks, you hear it automatically, with <b>Mute</b> and <b>Stop listening</b> buttons if you want quiet. The lobby has no voice chat.</li>' +
+    '<li><b>Event page:</b> the event settings fold up after you finish round 1. Press Show to see them again.</li>' +
+    '<li><b>Sandy Springs Park #3:</b> the two older (Built) versions are off the field lists. The real 3D day and night versions stay.</li>' +
+    '<li><b>Fixes:</b> boxes stay where you put them on computers, Enter starts your round every time, warm-up homers no longer count on the Sandy Springs scoreboard, and Hit Now derby results on phones have a Back to lobby button.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 27</h2>' +
     '<div><b>New field:</b> <b>Jack Murphy Stadium</b> (327-370-405-370-330) in real 3D, with palm trees, a scoreboard and stands the ball can hit. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["jack", "Jack Murphy Stadium (LF-327, LC-370, CF-405, RC-370, RF-330)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -4613,38 +4654,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Back to Lobby:</b> two more buttons on the event page, so you don\'t have to scroll back up.</li>' +
     '<li><b>Signing up is easier:</b> no pop-ups over the form, a Show button for your password and clearer messages if something goes wrong.</li>' +
     '<li><b>Fixes:</b> a round no longer moves on while people are still hitting, the Close button on pop-ups stays below the clock on iPhones, the timing (ms) box keeps its size when you drag it, the white marks on the Auburn infield are gone, and new hitters\' batting pictures show in the hitter lists.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 24</h2>' +
-    '<div><b>New field:</b> the <b>Metrodome</b> (343-385-408-367-327) in real 3D, with a 23-foot wall in right and the roof closed, so no wind. The roof, speakers, curtain and banners all stop the ball. Hover the picture to see it big.</div>' +
-    '<div class="wnF">' + [["met", "Metrodome (LF-343, LC-385, CF-408, RC-367, RF-327)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>54 new hitters,</b> all with their own real swings:<br><b>WestPoint</b> (new team): Steven Hendrickson, Kyle Pearson OG, Ryan Ramirez, Tyler Cowles, Joseph Kampfer, Kyle Miller, Terry Lambright and Canaan Baum.<br><b>Worshams</b> (new team): Josh Cardwell, David Chabut, Josh Fyffe, Scott Hartling, Dagmar Pena, Greg Popatak, Adrian Ramos, Jordan Robinson, Casey Scoggins, Cody Herring, Jake Inness and Justin Ogletree.<br><b>Anarchy</b> (new team): Jake Hathaway, Gary Levesque, Mossy Mueller, Adam Kaminski, Chase Churchill, Francis Fisk, Isaiah Worlow and Kyle Slicker.<br><b>Greinert</b> (new team): Zach Carter, Nick Day, Chris Greinert, Jarod Kashner, Tyler Lindsay, William Marable, Anthony Ottrando and Jacob Zachmann.<br><b>Primetime</b> (new team): Tanai Alston, Edmund Cheatham and Kyle Weseloh.<br><b>I-57 Roofing:</b> Jeff Roxby, Stephen Edwards, Ian Heizer, Josh Kirsten, Nic Perkins, Mitch Carriger and Jordan Spaulding.<br><b>Envy AA:</b> Orlando Castillo, Zachary Sterry, Nathan McGray, Joe Boland, Daniel Kirkwood and Carlin Yoder.<br><b>Dan Smith:</b> Jarred Vanderhoof. <b>Juno Athletics:</b> Mark Carucci.</li>' +
-    '<li><b>14 new pitchers:</b> David Bare, Mitch Carriger, Kyle Harmon, Ian Heizer, Kyle Johnson, Shawn Jones, Daniel Kirkwood, Gavin Lambright, Ryan McClanahan, Corey Miller, Mateo Pacheco, Brian Therkildsen, Spenser Washington and Jacob Zachmann.</li>' +
-    '<li><b>Two Kyle Pearsons:</b> Resmondo\'s now shows as <b>Kyle Pearson 23</b> and WestPoint\'s as <b>Kyle Pearson OG</b>.</li>' +
-    '<li><b>Their own bats:</b> Tyler Ervine (his white Proton), William Harris (Juno MR-1) and Michal Rainer (Juno MR-3).</li>' +
-    '<li><b>Your Swings:</b> a new button next to How to lists every swing from your last Daily Challenge, derby and Hit Now, with the exact ms, your average and how often you picked the right swing. In the game, press <b>See every swing</b> in the MY SWINGS box.</li>' +
-    '<li><b>Named rounds:</b> pick how fast a Round by Round event cuts down: Marathon, Standard, Fast Track, Big Cut, Quick, Sudden Death, Final Four or Final Six. Each one shows the percent cut. Hourly derbies all use Standard (cuts 20%, 35%, then 50%).</li>' +
-    '<li><b>Smaller finals:</b> big Round by Round events now get as many rounds as they need, so the final has 4 hitters or fewer. 67 players on Standard: 67, 54, 35, 18, 9, 5, then a final 3.</li>' +
-    '<li><b>Start an event at a set time</b> (thanks DNGRZ!): pick a date and time when you make an event, and everyone sees it in their own time zone with a countdown. Be in the lobby at that time so it can start. The form also remembers the settings from your last event.</li>' +
-    '<li><b>Champ Stadium bonus:</b> the sponsor flags in left field now count, <b>+1</b> for hitting one and <b>+2</b> for going over. The scores show one gold <b>*</b> for each bonus point, and none when the bonus is off. Timed events show none. More than 5 shows as * (6).</li>' +
-    '<li><b>No extra swings needed:</b> once you have won or are sure to move on, your turn ends instead of giving you more bonus pitches.</li>' +
-    '<li><b>Hit-off ties:</b> if the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
-    '<li><b>Badges:</b> a golden ticket by your name if you won a 9 PM Official and qualified for the Championship, a gold crown for the Official ratings leader and a silver crown for the Unofficial leader. The Leaders box has a new <b>Qualifiers</b> tab.</li>' +
-    '<li><b>Bracket scores:</b> each player\'s score shows in the bracket as soon as they finish hitting, and the bracket stays where you slide it.</li>' +
-    '<li><b>Knocked out?</b> You go straight into the final standings with your place while the event is still going.</li>' +
-    '<li><b>Strength of field</b> stays the same once an event starts.</li>' +
-    '<li><b>Balls:</b> softball fields now use only the Classic-M and Pro-M, plus the Hard Core at Sandy Springs and PIF. Hit Now lets you pick any ball on any field. In the event info, a ball\'s name pulses blue when it is less lively than the field\'s usual ball.</li>' +
-    '<li><b>Quick picks:</b> new Top 30 and Top 40 boxes when you make an event or use Hit Now.</li>' +
-    '<li><b>Brodie</b> has 14 new calls for homers of 420 feet or more, and tells you about your two warm-up swings in the Daily Challenge.</li>' +
-    '<li><b>Kids and the dog</b> now chase homers on the Champ Stadium hill in every final round, not just brackets.</li>' +
-    '<li><b>Better looking graphics:</b> richer color and light, better grass and dirt, and leafy trees at Champions.</li>' +
-    '<li><b>Left-handed hitters:</b> the swing boxes move to the other side of the screen, and they name the button you really pressed.</li>' +
-    '<li><b>iPads and phones:</b> the game loads lighter and hits run smoother, and the 7, 8 and 9 buttons stay on the screen when you are zoomed in.</li>' +
-    '<li><b>Push swings</b> look right now: the bat meets the ball at the plate.</li>' +
-    '<li><b>Distance counter:</b> it stops at the first thing the ball touches, then shows how far the ball would have gone.</li>' +
-    '<li><b>How to:</b> quick guides for phones, iPhones and game controllers are now under the How to button.</li>' +
-    '<li><b>Macenko Challenge</b> is no longer an event choice. Mike Macenko is still here as a Legends hitter.</li>' +
-    '<li><b>Fixes:</b> the score list beside the game keeps up in every round and says when a player forfeits or is away, the winner\'s results box shows 1st place, the update button is easy to reach on phones, and sign-up tells you when a username is taken.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
