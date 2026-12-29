@@ -49,7 +49,7 @@
      Only that one hitter's score line is listened to (about 0.2 KB each time he swings), never the round's. Forfeit = same mark as gfIs in lobby.js. */
   let opRow = {};
   function oppDraw() { const o = T.opp; if (!o) return; const x = opRow, sw = x.sw | 0, hr = x.hr | 0, t = o.T; let lab = 'LEFT', left = Math.max(0, ((T.pitches | 0) || 8) - sw);
-    if (t && t.o) { lab = 'OUTS'; left = Math.min(t.o, Math.max(0, sw - hr)) + ' of ' + t.o; } else if (t) { lab = 'PITCHES'; left = sw; }
+    if (t && t.o) { lab = 'OUTS LEFT'; left = Math.max(0, t.o - Math.max(0, sw - hr)); } else if (t) { lab = 'PITCHES'; left = sw; }
     const key = String(T.round).replace(/e.*$/, ''), out = !x.done && stNow && stNow.gf && stNow.gf[o.u] === key + '~2' && !/e/.test(String(T.round));
     window.__phOpp = { n: o.n, hr, pts: x.pts ?? hr, ft: o.ft ? Math.round(o.ft === 'far' ? Math.max(x.far | 0, x.long | 0) : x.hd || 0) : null, lab, left, end: x.done ? 'DONE' : out ? 'FORFEIT' : '' }; }
   function oppWatch() { if (!T.opp || !T.opp.u || !T.eid || T.mac) return; oppDraw(); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round + '/' + T.opp.u), s => { opRow = s.val() || {}; oppDraw(); }, () => { }); }
