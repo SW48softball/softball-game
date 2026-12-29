@@ -171,6 +171,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Josh Cardwell",
 "David Chabut",
+"Jason Magnum",
 "Josh Fyffe",
 "Scott Hartling",
 "Dagmar Pena",
