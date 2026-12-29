@@ -937,7 +937,12 @@ function hostLbl(ev, cfg) { ev = ev || {}; cfg = cfg || {}; const took = ev.by &
   if (ev.hourly || cfg.autoHost || took) return 'Host: Automatic';
   return 'Host: ' + esc(ev.hostName); }
 /* DW 12-23: the event description says how hitters are picked, one word in all caps, right under the weather */
-const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draft: 'DRAFT', any: 'CHOICE' }[(cfg || {}).hitPick] || 'RANDOM') + '</b>';
+const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draft: 'DRAFT', any: 'CHOICE' }[(cfg || {}).hitPick] || 'RANDOM') + '</b>' + (unevTxt(cfg) ? ' <b class="hotWx" title="Fewer hitters of the best class than players, so not everyone can get one.">Uneven hitters: ' + unevTxt(cfg) + '</b>' : '');
+/* uneven 2026-12-29 (GripNRip6, "only major hitter, giving us A and AA"): a RANDOM or DRAFT event whose list has fewer hitters of its best class than players says so in red.
+   Inside the event it counts the players in it; elsewhere it only knows that two are needed. Legends count as Major. */
+function unevTxt(cfg) { cfg = cfg || {}; if (isAny(cfg) || isPureCfg(cfg)) return ''; const d = (cur || {}).data || {}, n = d.config === cfg ? Math.max(2, Object.keys(d.realPlayers || d.players || {}).length) : 2;
+  const G = {}; for (const h of new Set(cfg.hitters || [])) { const c = LEGENDS().includes(h) ? 'Major' : clsOf(h); G[c] = (G[c] || 0) + 1; }
+  const cs = HC_ORDER.filter(c => G[c]); return cs.length < 2 || G[cs[0]] >= n ? '' : 'only ' + G[cs[0]] + ' ' + cs[0] + ', the other ' + cs.slice(1).reduce((a, c) => a + G[c], 0) + ' are ' + cs.slice(1).join(' or '); }
 /* hitcls 2026-12-27 (DW): the hitters in the event description go Major, AA, A, B, each class A to Z by first name (DW's pick). Legends and hitters who are only on the Creator Team come last. Display only: the saved list keeps its order. */
 const HC_ORDER = ['Major', 'AA', 'A', 'B', 'C', 'D', 'E', 'Legends', 'Creator Team'];
 const hcOf = n => { if (LEGENDS().includes(n)) return 'Legends'; const t = TEAMS.filter(([, ns]) => ns.includes(n)).map(([t]) => t); return t.length && t.every(x => x === 'Creator Team') ? 'Creator Team' : clsOf(n); };
@@ -983,7 +988,7 @@ function drawEvent0() {
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
   $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') + (shutOn(ev) ? ' · closed to new players' : '') :
     st.flow ? flTxt(st) : roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
-  { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
+  { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + (unevTxt(cfg) ? '<b class="hotWx hotWxF" title="Uneven hitters: ' + unevTxt(cfg) + '">Uneven hitters</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
@@ -1340,7 +1345,8 @@ $('hAssign').onclick = async () => {
 async function pickRandom() {
   const eid = cur.eid; await dropGone(); if (!cur || cur.eid !== eid) return;
   const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = shuffle((d.config || {}).hitters || []);
-  const a = {}; let i = 0; if (pureEv()) for (const u of us) a[u] = pureNm(((d.realPlayers || d.players || {})[u] || {}).name || 'Hitter'); else for (let k = 1; k <= per; k++) for (const u of us) a[k === 1 ? u : u + '~' + k] = hs[i++ % hs.length];   /* round by round, so nobody gets the same hitter twice */
+  const was = (d.config || {}).rnd1 || {}; for (const h of Object.values(was)) { const j = hs.indexOf(h); if (j >= 0) hs.push(hs.splice(j, 1)[0]); }   /* drawonce: hitters handed out before a switch to CHOICE and back stay with their players */
+  const a = {}; let i = 0; if (pureEv()) for (const u of us) a[u] = pureNm(((d.realPlayers || d.players || {})[u] || {}).name || 'Hitter'); else for (let k = 1; k <= per; k++) for (const u of us) { const e = k === 1 ? u : u + '~' + k; a[e] = hs.includes(was[e]) ? was[e] : hs[i++ % hs.length]; }   /* round by round, so nobody gets the same hitter twice */
   await runTransaction(ref(db, 'eventData/' + eid + '/assign'), v => v == null ? a : undefined, { applyLocally: false });
 }
 $('hStart').onclick = () => hostAdvance();
@@ -3282,6 +3288,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     if (editFree) { su = { ...ns, ...(DST ? dx : {}) };
       if (os.wind === 'pick' && ns.wind === 'pick' && !ns.rand && os.dir === ns.dir && (os.mph | 0) === (ns.mph | 0) && (os.chg | 0) === (ns.chg | 0)) { delete su.shift; if (os.rand) su.rand = true; if (os.shift) su.shift = os.shift; } }   /* wind left alone = the same wind as before */
     const nc = clean({ ...old, ...(editFree ? { pitches, per: 1 } : {}), ...(LBL ? { pitches } : DST ? { pitches: 10 } : {}), hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: DST ? [] : cutsVal(), cut2: DST ? 0 : cut2, cutF: DST ? 0 : cutF, cutPct: !DST && fmtV() === 'rounds' && isPct() ? cutVal($('cRounds').value) : null, mac: false, setup: su, hostPlays: $('cPlay').checked, hitPick: su.pure ? 'mine' : $('cHitPick').value === 'mine' ? old.hitPick || 'random' : $('cHitPick').value });
+    if (isAny(nc) && !isAny(old) && d.assign && old.hitPick !== 'draft') nc.rnd1 = { ...(old.rnd1 || {}), ...d.assign };   /* drawonce */
     await set(ref(db, 'eventData/' + eid + '/config'), nc);
     if (isAny(nc) && !isAny(old)) for (const k of ['assign', 'draft', 'scores/draft']) await remove(ref(db, 'eventData/' + eid + '/' + k));   /* changed to everyone picks: hitters already handed out are taken back so players can pick (and join) */
     if (!!su.pure !== !!ev.pure) await update(ref(db, 'events/' + eid), { pure: su.pure ? true : null }).catch(() => { });
@@ -3429,11 +3436,15 @@ function draftState(d) {
   for (const e of seq) { const p = (picks[e] || {}).pick; if (p && hs.includes(p) && !taken.has(p)) { got[e] = p; taken.add(p); n++; } else { turn = e; break; } }
   return { dr, seq, got, taken, turn, done: !turn, left: hs.filter(h => !taken.has(h)) };
 }
+/* drawonce 2026-12-29: the draft order is drawn once per event (config/drOrd). Cancel the draft and start it again = the same order, so a host can't draw until he picks first;
+   anyone new goes after those already drawn, and a player who left and came back keeps his spot. */
 $('hDraft').onclick = async () => {
   await dropGone();
-  const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), us = shuffle(Object.keys(d.realPlayers || d.players || {})), hs = (d.config || {}).hitters || [];
+  const d = cur.data, per = Math.max(1, ((d.config || {}).per | 0) || 1), in0 = Object.keys(d.realPlayers || d.players || {}), hs = (d.config || {}).hitters || [];
+  const old = String((d.config || {}).drOrd || '').split(',').filter(Boolean), all = old.concat(shuffle(in0.filter(u => !old.includes(u)))), us = all.filter(u => in0.includes(u));   /* drawonce */
   if (us.length * per > hs.length) { $('hostNote').textContent = 'Not enough hitters in the list for a draft: ' + us.length + ' players x ' + per + ' = ' + us.length * per + ' picks, but only ' + hs.length + ' hitters. Edit the event and tick more.'; return; }
   await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { });
+  await set(ref(db, 'eventData/' + cur.eid + '/config/drOrd'), all.join(','));
   await set(ref(db, 'eventData/' + cur.eid + '/draft'), { order: us, per, t: serverTimestamp() });
   update(ref(db, 'events/' + cur.eid), { drafting: true }).catch(() => { });   /* DW 12-19: lobby list shows View while hitters are picked */
 };
@@ -4558,7 +4569,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 719, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 721, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
