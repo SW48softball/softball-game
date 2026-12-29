@@ -19,7 +19,7 @@ import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=1';   /* My Top 10 */
-import { rosInit } from './roster.js?v=2';   /* See the Hitters */
+import { rosInit } from './roster.js?v=3';   /* See the Hitters */
 import { BATS, HR_RANK } from './bats.js?v=52';
 import * as BATM from './bats.js?v=52';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
@@ -2903,7 +2903,7 @@ function openCard(name) {
   const go = () => { let w = null; try { w = f.contentWindow; } catch (e) { }
     if (m.classList.contains('hide')) return;   /* closed before it came up */
     let up = false; try { up = !!(w && w.__cardReady && w.__openPlayerCard); } catch (e) { }
-    if (up) { try { w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = '';
+    if (up) { try { w.__cardList = (TEAMS.find(([, ns]) => ns.includes(name)) || [0, []])[1]; w.__openPlayerCard(name); } catch (e) { } f.style.visibility = ''; $('mCardMsg').textContent = '';
       /* DW 2026-12-16: when the card's own Close is pressed, close this window too */
       let seen = false; openCard.iv = setInterval(() => { try { const pw = w.document.getElementById('pcardWrap'), vis = pw && !pw.hidden;
         if (vis) seen = true; else if (seen) { clearInterval(openCard.iv); show('mCard', false); } if (m.classList.contains('hide')) clearInterval(openCard.iv); } catch (e) { clearInterval(openCard.iv); } }, 150); return; }
@@ -4539,7 +4539,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 706, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 707, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
