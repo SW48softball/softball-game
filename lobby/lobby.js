@@ -5670,13 +5670,13 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   menu.addEventListener('click', e => { if (e.target.closest('#sndBtn,.brTourB')) open(false); });
   document.addEventListener('click', e => { if (!w.contains(e.target)) open(false); }, true);
   const st = document.createElement('style'); st.textContent = '#meRow{display:contents}#sndsWrap{display:none}'
-    + '@media ' + Q1 + '{#vLobby .top{position:relative;gap:10px}#vLobby .top .ttl{flex:1 0 100%!important}#vLobby .top h1{font-size:min(38px,9.8vw)}#vLobby .top .ttl .cond{font-size:min(22px,5.2vw)!important}'
+    + '@media ' + Q1 + '{#vLobby .top{position:relative;gap:10px}#vLobby .top .ttl{flex:1 0 100%!important}#vLobby .top h1{font-size:min(38px,7.3vw)}#vLobby .top .ttl .cond{display:none}'   /* DW: no "Home Run Derby Lobby" line on phones; Exit lobby sits beside the title */
     + '#meRow{display:flex;flex:0 1 auto;max-width:100%;min-width:0;align-items:stretch;gap:6px;position:relative}#meRow button{white-space:nowrap}'
     + '#meRow #meName{flex:0 1 auto;min-width:0;font-size:14px;line-height:1.1;padding:4px 8px;display:flex;align-items:center;overflow:hidden;overflow-wrap:anywhere}#meRow #meName.lng{font-size:11.5px;letter-spacing:0}'
     + '#meRow #meName + #myStats{flex:none;margin-left:-6px!important;font-size:13px;padding:6px 7px!important}'
     + '#acctWrap{position:static!important}#acctWrap,#sndsWrap{display:flex;flex:none}#acctBtn,#sndsBtn{font-size:13px;padding:9px 7px}.acAr{display:none}'
     + '#sndsMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;background:#0f1722;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:100%;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.6)}#sndsMenu.hide{display:none}#sndsMenu > button{text-align:left}#sndsMenu .brCtl{margin:0;padding:8px 10px}#sndsMenu .brCtl button{padding:6px 9px}'
-    + '#vLobby #lobbyExit{position:absolute;right:0;top:calc(min(38px,9.8vw)*1.05 + 1px);font-size:12px;padding:6px 9px}}';
+    + '#vLobby #lobbyExit{position:absolute;right:0;top:calc(min(38px,7.3vw)*.525 - 15px);font-size:12px;padding:6px 9px}}';
   document.head.appendChild(st); place(); q.addEventListener('change', place); window.__sndsMenu = open;
 })();
 
