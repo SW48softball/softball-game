@@ -2430,7 +2430,10 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'ssp', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
+/* sspgone 2026-12-29 (DW: "we can remove this field from the list to pick from since we made the day and night ones 3d real"): Sandy Springs #3 (Built) is in no list any more. It still loads for old events
+   (its name and picture stay in options.js / FIELD_PICS). A remembered pick or an hourly row that still has it uses the night one: same fences, same ball. */
+const PGONE = { ssp: 'sspReal', ssp4: 'sspReal' }, pNow = v => PGONE[v] || v;
 /* DW 2026-12-15: the top 16 derby hitters (plus the Legends) in bold white on the hitter list */
 const TOP_HIT = new Set(['Travis Clark', 'Kyle Pearson', 'Tyler Ervine', 'John Radich', 'Daniel Cayton', 'Joseph Capparelli', 'Mason Farmer', 'Bradley Jones', 'Joe Bennett', 'Everett Williams', 'Johnathon Williams', 'Phil Matte', 'Steele Lewis', 'Ryan Honeycutt', 'Austyn Dawe', 'Buddy Wolf']);   /* DW 2026-12-16: top 16 by in-game derby HR chance (game engine, Champ Stadium, no wind, on-time Pure Power swings) */
 $('cGoTop').onclick = () => $('cGo').click(); $('cCancelTop').onclick = () => $('cCancel').click();   /* DW 12-17: Cancel at the top too */
@@ -2505,7 +2508,7 @@ function fillSetup() {
   put('cTurn', sv.timed ? 't' + tCap(sv.timed) : sv.outs ? 'o' + sv.outs : 'p'); put('cCls', sv.cls || ''); $('cTurn').onchange = () => { const p = $('cTurn').value === 'p'; $('cPitchesBox').style.opacity = p ? '' : '0.35'; }; $('cTurn').onchange(); $('cCls').onchange = () => clsSync(); clsSync();   /* formats 2026-12-20 */
   $('cSame').checked = sv.same !== false; put('cMusic', sv.music ? '1' : '0'); put('cCrowd', sv.crowd === false ? '0' : '1');
   $('cPark').onchange = e => { show('cBonusRow', /^cs/.test($('cPark').value)); show('cBonusNote', /^cs/.test($('cPark').value)); try { if (e) wxPark(true); } catch (er) { } }; $('cExtra').onchange = () => { if ($('cExtra').checked) $('cMoney').checked = false; }; $('cMoney').onchange = () => { if ($('cMoney').checked) $('cExtra').checked = false; };
-  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? sv.park : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', PNM(sv.pitcher)); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
+  put('cPark', 'cs3'); put('cPark', (sv.park && !OFFP(sv.park)) ? pNow(sv.park) : 'cs3'); put('cBall', sv.ball || BDEF($('cPark').value)); ballOpts('cBall', 'cPark'); put('cPitcher', PNM(sv.pitcher)); put('cWind', sv.wind || 'pick'); put('cDir', sv.dir || 'calm');
   if (sv.mph != null) $('cMph').value = sv.mph; if (sv.chg != null) $('cChg').value = sv.chg; if (sv.date) $('cDate').value = sv.date;
   delete $('cTemp').dataset.was; $('cTemp').min = '60'; $('cHum').min = '10';   /* the limits of the field shown before; wxPark below sets this field's */
   if (sv.temp != null) $('cTemp').value = sv.temp; if (sv.hum != null) $('cHum').value = sv.hum;
@@ -3270,7 +3273,7 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
     $('prWind').onchange = () => { $('prMphRow').style.visibility = /calm|random/.test($('prWind').value) ? 'hidden' : ''; }; }
   /* DW 2026-12-12 Hit Now: Ryan Harvey, Champ Stadium and the Stadium ball to start; then whatever he picked last */
   const pick = (id, v) => { if (v != null && [...$(id).options].some(o => o.value === String(v))) $(id).value = String(v); };
-  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', LS('sbPracPark') || 'cs3'); try { fieldStrip('prPark'); } catch (e) { } if (!$('prPark').__bd) { $('prPark').__bd = 1; $('prPark').addEventListener('change', () => { $('prBall').value = BDEF($('prPark').value); try { pureBalls(); } catch (e) { } tgLock(); }); } tgLock();
+  pick('prBall', LS('sbPracBall') || 'stadium'); pick('prHit', LS('sbPracHitter') || 'Ryan Harvey'); $('prPark').value = 'cs3'; pick('prPark', pNow(LS('sbPracPark')) || 'cs3'); try { fieldStrip('prPark'); } catch (e) { } if (!$('prPark').__bd) { $('prPark').__bd = 1; $('prPark').addEventListener('change', () => { $('prBall').value = BDEF($('prPark').value); try { pureBalls(); } catch (e) { } tgLock(); }); } tgLock();
   pick('prWind', LS('sbPracWind') || 'calm'); pick('prMph', LS('sbPracMph') || '10'); pick('prPit', PNM(LS('sbPracPit'))); pick('prType', LS('sbPracType') || 'prac'); pick('prN', LS('sbPracN') || '8'); pick('prPitch', LS('sbPracReal') === '1' ? 'real' : 'derby'); $('prFakes').checked = LS('sbPracFakes') === '1';
   let ph = null; try { ph = JSON.parse(LS('sbPracHitters') || 'null'); } catch (e) { } if (!ph) ph = [...TOP_HIT];
   document.querySelectorAll('.prH').forEach(x => x.checked = ph.includes(x.value));
@@ -4492,7 +4495,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 682, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 684, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5170,7 +5173,7 @@ function hrFits(s, et) { if (s.days === 'wkd' && !et.wkd) return false; if (s.da
 /* DW 12-20 redesign: one row per hour of the day (hourly/hrs/h0..h23), each with its own name and rules. Older setups (rotation slots) are turned into rows. */
 /* DW 2026-12-24 "fix all the hourlies to be standard": rows saved before cfg.v 4 all read as Round by Round with the Standard cuts. The next save on the Hourly Derbies page stores them (v 4), and from then on each hour keeps what the moderators pick. */
 const hrStd = r => r ? { ...r, fmt: 'rounds', cutPct: 'std' } : r;
-function hrRows() { const r = hrRows0(); return (hrCfg().v | 0) < 4 ? r.map(hrStd) : r; }
+function hrRows() { const r = hrRows0().map(s => s && s.setup && PGONE[s.setup.park] ? { ...s, setup: { ...s.setup, park: pNow(s.setup.park) } } : s); return (hrCfg().v | 0) < 4 ? r.map(hrStd) : r; }
 function hrRows0() { const v = HR.v || {}; if (v.hrs) return Array.from({ length: 24 }, (_, h) => v.hrs['h' + h] || null);
   const sl = hrSlots(), c = hrCfg(), defs = hrDefSlots(); return Array.from({ length: 24 }, (_, h) => { const b = JSON.parse(JSON.stringify(sl.length ? sl[h % sl.length] : defs[h % defs.length])); delete b.days; delete b.from; delete b.to; delete b.pool; b.on = h !== 21 && !!(c.hours || [])[h]; return b; }); }
 /* DW 12-21: every night after the midnight hourly, each setup moves 4 spots later so the same setups don't land at the same times each day.
