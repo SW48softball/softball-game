@@ -74,7 +74,8 @@ window.__pre=function(u){ try{ var l=document.createElement('link'); l.rel='prel
   /* noholes 2026-12-29 (DW: "close all the holes, don't allow changes to anything by the player in online tournaments", "how do we stop the url hacking?"):
      - __q is the address the lobby opened the turn with. Anything typed into it (another field, more pitches...) is put back before the game reads it.
      - every setting of the turn is read from sbTurnSet each time, so the lobby can hand a game that stays open its next turn.
-     - OWN: the player's own saved game settings that change the field, the view of the pitch or the play count as not set in an event (not in Hit Now). */
+     - OWN: the player's own saved game settings that change the field, the view of the pitch or the play count as not set in an event (not in Hit Now).
+       Not sbFollowCam (DW 2026-12-29: Ball flight stays on once a player turns it on): it only moves the camera after the hit. */
   const phT = Q.get('mpTop') === '1'; let QS = location.search;
   if (phT || (Q.get('mp') === '1' && Q.get('watch') !== '1')) { try {
     const P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem, LSt = window.localStorage, SSt = window.sessionStorage, own = Object.prototype.hasOwnProperty; let raw = null, T = null;
@@ -84,7 +85,7 @@ window.__pre=function(u){ try{ var l=document.createElement('link'); l.rel='prel
       if (T.__q && QS !== T.__q) { history.replaceState(null, '', location.pathname + T.__q); QS = location.search; }
       if (T.__hw && g.call(SSt, 'sbHomeWind') == null) s.call(SSt, 'sbHomeWind', T.__hw);   /* the wind speed is used up by the first load */
       const ev = window.__mpEvent = !/[?&]hn=1(&|$)/.test(QS);
-      const OWN = /^sb(Trail|PitchMark|PitchCall|Layout|FollowCam|Turf(Pat)?(:.*)?|Wall|Uniform|ParkEdit|SprayTune|Stadiums?|AutoPitch|AutoDef|Fakes|RunRule|HrLimit|Board1|BoardWide|BallShadowPct|Lineups|Pitchers|Gloves|Drill|Bases[A-Za-z]*|HomeTeam|Visitors|VisTeam)$/;
+      const OWN = /^sb(Trail|PitchMark|PitchCall|Layout|Turf(Pat)?(:.*)?|Wall|Uniform|ParkEdit|SprayTune|Stadiums?|AutoPitch|AutoDef|Fakes|RunRule|HrLimit|Board1|BoardWide|BallShadowPct|Lineups|Pitchers|Gloves|Drill|Bases[A-Za-z]*|HomeTeam|Visitors|VisTeam)$/;
       P.getItem = function (k) { k = String(k); if (this !== LSt) return g.call(this, k); return has(k) ? T[k] : ev && OWN.test(k) ? null : g.call(this, k); };
       P.setItem = function (k, v) { if (this === LSt && has(String(k))) put(String(k), String(v)); return s.call(this, k, v); };
       P.removeItem = function (k) { if (this === LSt && has(String(k))) put(String(k), null); return r.call(this, k); }; } } catch (e) { console.error('turnset', e); } }
@@ -107,7 +108,10 @@ window.__pre=function(u){ try{ var l=document.createElement('link'); l.rel='prel
 })();
 
 </script>
-<script src="js/pc-keys.js?h=f8435172f5"></script><script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */
+<script src="js/pc-keys.js?h=f8435172f5"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
+addEventListener('storage',function(e){ if(e.key!=='sbFollowCam'||window.__rpWatch) return; try{ var v=e.newValue, f=v==='1', b=document.getElementById('btnFlight'), m=document.getElementById('btnFollowCam'); FOLLOW_CAM=f?'follow':v==='zoom'?'zoom':false; F3D.call('setCamMode',FOLLOW_CAM||'fixed');
+ if(b){ b.textContent='Ball flight: '+(f?'on':'off'); b.setAttribute('aria-pressed',f); b.classList.toggle('hot',f); } if(m){ m.textContent='Camera: '+(f?'follows the ball':FOLLOW_CAM?'zooms on the ball':'stays home'); m.setAttribute('aria-pressed',!!FOLLOW_CAM); } }catch(x){} });</script>
+<script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */
 (function(){ var OK=/^(Digit[0-9]|Numpad[0-9]|NumpadEnter|Space|Escape|Enter|Tab|KeyK|KeyS|F\d+|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|CapsLock)$/;
  function f(e){ try{ if(!window.__derbyOn || window.__psbOn) return; if(e.ctrlKey||e.altKey||e.metaKey) return; var t=e.target, tg=(t&&t.tagName)||''; if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg) || (t&&t.isContentEditable)) return;
    var c=e.code||''; if(OK.test(c) || e.key===' ' || e.key==='Escape') return;
