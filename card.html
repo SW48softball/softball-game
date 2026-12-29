@@ -18,7 +18,7 @@ try{ Object.defineProperty(window,'speechSynthesis',{value:undefined,configurabl
 (function(){ try{ var u=navigator.userAgent||'', q=location.search;
   var mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(q)) return;
-  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp') return; }catch(e){}   /* phbp */
+  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game') return; }catch(e){}   /* phbp, psblobby */
   /* phonelive 2026-12-15 (DW "Make it live"): phones and tablets play the HR Derby through the online lobby, so the game page sends them there */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'); return;
   var t=location.href.split('#')[0]; t+=(t.indexOf('?')<0?'?':'&')+'phone=1';
@@ -84,7 +84,7 @@ try{ (function(){ const OFF=['arlReal','bakReal','csReal','cs2Real','comReal','l
   const u=new URL(location.href); if(OFF.includes(u.searchParams.get('park'))){ u.searchParams.set('park','cs3'); history.replaceState(null,'',u.href); } })(); }catch(e){}
 </script>
 <script>window.__ldp&&__ldp(4)</script><script>/* menuresume_2026-11-24: DW 2026-11-24 defaults: field Champ Stadium, home run limit 16. Reset once, then the player's own picks stick. */
-try{ if(!localStorage.getItem('sbDef1124')){ if(!/[?&]mp=1/.test(location.search)) localStorage.setItem('sbPark','cs3');   /* DW 12-19: a new player's first lobby turn keeps the event's field */ localStorage.setItem('sbHrLimit','16');
+try{ if(!localStorage.getItem('sbDef1124')){ if(!/[?&](mp|psb)=1/.test(location.search)) localStorage.setItem('sbPark','cs3');   /* DW 12-19: a new player's first lobby turn keeps the event's field */ localStorage.setItem('sbHrLimit','16');
     /* DW 2026-11-24: Dan Smith navy shirts + navy pants, Resmondo light blue shirts + black pants ('bat' = visitors) */
     const DS={Shirt:'Navy',Pants:'Navy'}, RS={Shirt:'Light blue',Pants:'Black'}, rv=localStorage.getItem('sbVisitors')==='Resmondo', V=rv?RS:DS, H=rv?DS:RS; let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||'{}')||{}; }catch(e){}
     u.batShirt=V.Shirt; u.batPants=V.Pants; u.fldShirt=H.Shirt; u.fldPants=H.Pants; localStorage.setItem('sbUniform',JSON.stringify(u));
