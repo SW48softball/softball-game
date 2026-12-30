@@ -887,7 +887,12 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
       if((p.sw|0)>=dbLim(d,p)){ if(d.extra && !p.lim && g.e.hr) p.ext=(p.ext|0)+1; else { DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('turnguard end',e); } },2500); } }
       dbSave(); }
     else if(p && k && c && c.k===k && at(p)==='0,0,0'){ if(c.p && c.p.name===p.name){ const o=p.ord; Object.assign(p,c.p); p.ord=o; } else { p.tk=c.tk|0; p.wu=c.wu|0; } dbSave(); }
-    LSs('sbTurnC',null); }catch(e){ console.error('turnguard load',e); }
+    LSs('sbTurnC',null);
+    /* clockhold 2026-12-29 (Dustincruise23: "it glitched out then glitched me back in" in a Timed final): a page that loads again mid-turn gets the clock it had, not the clock minus the
+       20 seconds the loading took. sbTurnL = {k turn, h hitter, l ms left, p ms left at the last pitch}, kept by the Timed clock below; the pitch he had in the air still costs its 5 seconds,
+       so leaving never wins time. The clock starts again with his next pitch. lobby/lobby.js reads the same line (tgClock). */
+    const L=J('sbTurnL'), q=cur(); if(q && q.tEnd && !q.tOver && k && L && L.k===k && L.h===q.name && DBX.timed()>0){ const l=Math.min(L.l, L.p-5000); if(l>0){ q.tL=l; delete q.tEnd; } else q.tEnd=Date.now(); dbSave(); }
+    }catch(e){ console.error('turnguard load',e); }
   const _tp=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, p=cur(), w=!!(p && window.__wuActive && window.__wuActive() && !(window.__wuLive && window.__wuLive())), a=p&&at(p), s=p&&JSON.stringify(p), r=_tp.apply(this,arguments);
     try{ if(p && !was && S.pitchInFlight){ E={at:a, w:w?1:0, wu:p.wu|0, pn:p.pn|0, m:DB.moneyNow?1:0}; who=p; snap=s; fl0=window.__lastFl; bl=null; put(); } }catch(e){} return r; };
   setInterval(()=>{ try{ const p=cur(); if(!p){ E=null; who=null; return; }
@@ -913,12 +918,15 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   function pop(big){ try{ [document.getElementById('dbClkN'),document.getElementById('phLeft')].forEach(e=>{ if(!e||!e.animate) return; const n=e.id==='dbClkN'; if(n){ e.style.display='inline-block'; e.style.transformOrigin='0 60%'; } e.animate([{transform:'scale(1)'},{transform:'scale('+(n?big:1.1)+')',offset:0.25},{transform:'scale(1)'}],{duration:700,easing:'ease-out'}); }); }catch(e){} }
   window.__tmSay=say;
   const mmss=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
-  window.__tmTxt=()=>{ const p=cur(), all=DBX.timed()*1000; return mmss(p&&p.tEnd?Math.min(all,p.tEnd-Date.now()):all); };
+  window.__tmTxt=()=>{ const p=cur(), all=(p&&p.tL)||DBX.timed()*1000; return mmss(p&&p.tEnd?Math.min(all,p.tEnd-Date.now()):all); };
+  window.__tmTl=()=>{ const p=cur(); return !on()||!p||p.lim||DB.st.tb?null:Math.max(0,p.tEnd?p.tEnd-Date.now():p.tL||DBX.timed()*1000)/1000; };   /* clockhold: seconds left, also before the first pitch: the score row says so too (without it a second drop gave the full clock back) */
+  let lk=0; const keepL=(p,thrown)=>{ const n=performance.now(); if(!p.tEnd||p.tOver||window.__rpWatch||window.__lbStaleTurn||(!thrown&&n-lk<250)) return; lk=n; const l=p.tEnd-Date.now(); if(thrown||T.pl==null) T.pl=l;
+    try{ const k=(JSON.parse(LSg('sbTurnB')||'null')||{}).k; if(k) LSs('sbTurnL',JSON.stringify({k,h:p.name,l,p:T.pl})); }catch(e){} };
   window.__tmGo=()=>{ const p=cur(); if(!p||p.lim) return true; if(p.tEnd?Date.now()>=p.tEnd:T.arm!==p) return false; return performance.now()-T.lastP>=PACE; };
   const _tpT=throwPitch; throwPitch=function(){ const was=S.pitchInFlight, r=_tpT.apply(this,arguments); try{ if(!was && S.pitchInFlight){ window.__pitchAt=Date.now(); if(on()){ T.lastP=performance.now();
       /* firstpitch 2026-12-29 (Big uncle: "sometimes the clock starts before the pitcher pitches"): the clock starts when the first pitch leaves the pitcher's hand. It used to start as soon as the
          page was up, and when the last game files came in slowly it ran behind the loading screen (his 10:37 PM turn on Dec 28 lost 14 of its 120 seconds). The lobby's turn clock reads __pitchAt */
-      const d=DB.st, p=cur(); if(p && !p.lim && !d.tb && !p.tEnd && !window.__rpWatch){ p.tEnd=Date.now()+Math.max(0,Math.min(3000,((ball&&ball.t0)||0)-performance.now()))+DBX.timed()*1000; T.said=0; dbSave(); } } } }catch(e){} return r; };
+      const d=DB.st, p=cur(); if(p && !p.lim && !d.tb && !p.tEnd && !window.__rpWatch){ p.tEnd=Date.now()+Math.max(0,Math.min(3000,((ball&&ball.t0)||0)-performance.now()))+(p.tL||DBX.timed()*1000); T.said=0; dbSave(); } if(p && !p.lim && !d.tb) keepL(p,true); } } }catch(e){} return r; };
   window.__pitchAt=0;
   /* no field screen: the flight is worked out at once (same fences, walls and screens as the 3D park) */
   const _sf=showField3D; showField3D=function(bb){ if(!on()) return _sf.apply(this,arguments);
@@ -934,7 +942,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
       if(!up){ T.up=0; return; } if(!T.up) T.up=n;   /* a phone that never draws smoothly starts after 25 s anyway */
       if(window.__lbHold || window.__pbTurn || n<DB.wait || !((window.__gameReady && window.__gameReady()) || n-T.up>25000)) return;
       T.arm=p; T.lastP=n-PACE+1200; warm(); say('tm_start'); return; }
-    const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
+    keepL(p); const ms=p.tEnd-Date.now(), s=Math.ceil(ms/1000);
     if(el){ el.textContent=window.__tmTxt(); const ln=el.parentNode; if(ln) ln.classList.toggle('low',s<=20); }
     const al=ms<=0||s>20?0:s>10?20:s>5?10:s;   /* 20, 10, then 5 4 3 2 1 */
     if(al!==T.said){ T.said=al; if(al>5){ if(s>=al-1){ say('tm_left'+al); pop(1.35); } } else if(al){ say('tm_cd_'+al); pop(1.35); } }   /* a turn picked up again at 0:15 does not say 20 */
