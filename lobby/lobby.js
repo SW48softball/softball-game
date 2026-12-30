@@ -4716,7 +4716,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 747, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 748, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4746,10 +4746,8 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Follow the ball:</b> if your camera stays at home plate, the lobby asks you once if it should follow your hits. Your choice is kept now, and the <b>Ball flight</b> button is always at the top on phones and iPads.</li>' +
     '<li><b>Swing keys on computers:</b> pick your own keys for 7, 8 and 9 with the <b>Swing keys</b> button at the top of the game.</li>' +
     '<li><b>Move 7 8 9</b> is now always on the screen on phones and iPads, not only when you pause.</li>' +
-    '<li><b>Same for everyone:</b> all players in an event get the same field, ball, weather, wind and pitcher, even if a page has to load again. Nothing about the game can be changed during an online event, and a pause pressed while the pitch is in the air waits until that pitch is over.</li>' +
     '<li><b>Know before you play:</b> the event page tells you in red when it is so hot and humid that the ball won\'t carry, or when the hitters are uneven. Griffith, the Polo Grounds and Colt ask you first, because low ms swings don\'t always go out there. Those three are also out of the hourly derbies.</li>' +
-    '<li><b>Official derbies</b> now give out hitters from a list of 20 that DW picked. The Daily Challenge still uses the whole list.</li>' +
-    '<li><b>Fair drafts:</b> the draft order and the random hitters are drawn only once per event, so nobody can draw again for a better one.</li>' +
+    '<li><b>Official derbies</b> now give out hitters from a list of 20 that DW picked. Starting Dec 31, the Daily Challenge uses only the top 50 home run hitters.</li>' +
     '<li><b>Daily Challenge:</b> your own line shows your average finish once you have 5 days. The top 10 averages with 10 or more days get a badge next to their name, and the leader\'s is gold with a crown.</li>' +
     '<li><b>Wind in Hit Now:</b> a side wind over 10 mph now changes the best moment to swing 8 on a pitch down the middle, and the ms you see counts from that new moment. A perfect pull or push into a strong wind can still sneak out right by the foul pole.</li>' +
     '<li><b>Events keep moving:</b> if the page running an event closes or falls asleep, another one takes over quickly, so rounds no longer sit and wait. If you made the event, you stay the host.</li>' +
@@ -5463,7 +5461,7 @@ async function hrJoin(p) { if (!me || !me.uid) return; if (!(await bigAsk(p.eid,
   tryJoin(p.eid); }
 /* the settings an hourly derby gets when it is made (also shown by its Rules button before anyone joins) */
 /* off20 2026-12-29 (DW: "take Kyle Pearson 23 and Henry Campbell out of the officials and go with the top 20 besides them"): the 20 hitters who won most often per use in the officials of Dec 16 to 29.
-   The hourlies hand out only these (hr20) and the Create form ticks them for a new Official. An hour saved on the Hourly Derbies page after this (hl) keeps the list the moderator ticked. The Daily Challenge (dcPlan) still uses the whole saved list. */
+   The hourlies hand out only these (hr20) and the Create form ticks them for a new Official. An hour saved on the Hourly Derbies page after this (hl) keeps the list the moderator ticked. The Daily Challenge (dcPlan) uses the top 50 home run hitters (dc50). */
 const OFF20 = ['Travis Clark', 'John Radich', 'Joseph Capparelli', 'Andrew Collins', 'Phil Matte', 'Johnathon Williams', 'Daniel Cayton', 'Bradley Jones', 'Austyn Dawe', 'Arlis Miller', 'Tyler Storey', 'Tyler Ervine', 'Steele Lewis', 'Filip Cabell-Washington', 'Tyler Marshburn', 'Ryan Honeycutt', 'Mason Farmer', 'Jason Matusik', 'Ryan Harvey', 'Buddy Wolf'];
 const hr20 = s => s.hl ? s.hitters || [] : OFF20.slice();
 /* a new Official: tick the 20 when the kind is changed to Official, or when the form opens on Official and none was made with this list yet (after that the last list is remembered, like every other setting) */
@@ -5643,13 +5641,16 @@ const DC = { rows: null, at: 0, day: '', play: null, busy: false };
 const dcDay = () => hrET(hrNow()).key.slice(0, 8);
 const dcHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const dcRng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/* dc50 2026-12-30 (DW: "Daily Challenge should only use top 50 home run hitters"): from Dec 31 the hitter comes from the top 50 of HR_RANK (no Legends, no practice-only hitters), whatever the hourly line's own list says.
+   Each name gets its own number for the day and the highest one hits, so a new hitter added to HR_RANK during the day almost never changes who it is. */
+const dcDraw = (day, L) => L.map(n => [dcRng(dcHash('dch' + day + n))(), n]).sort((a, b) => b[0] - a[0])[0][1];
 function dcPlan(day) { day = day || dcDay(); let rows = []; try { rows = hrRows().map((r, h) => ({ r, h })).filter(x => x.r && x.h !== 21 && x.r.setup && x.r.setup.park); } catch (e) { }
   if (!rows.length) return null; const on = rows.filter(x => x.r.on), L = on.length ? on : rows, R = dcRng(dcHash('dc' + day)), x = L[Math.floor(R() * L.length)].r;
   const su = JSON.parse(JSON.stringify(x.setup)); delete su.outs; delete su.timed; delete su.cls; delete su.shift;
   { const mr = Math.random; Math.random = R; try { windRandom(su); } finally { Math.random = mr; } } su.chg = 0; delete su.shift;
   if (DOME(su.park)) Object.assign(su, { wind: 'pick', dir: 'calm', mph: 0, temp: 72, hum: 50 });
   su.seed = 1 + dcHash('seed' + day) % 2000000000; su.money = false; su.extra = false;
-  const pool = (x.hitters || []).filter(n => !PRAC_ONLY.has(n)), hitter = pool.length ? pool[Math.floor(R() * pool.length)] : 'Ryan Harvey';
+  const pool = (x.hitters || []).filter(n => !PRAC_ONLY.has(n)), t50 = String(day) >= '20261231' ? topOf(50)(HR_RANK.filter(n => !PRAC_ONLY.has(n))) : [], hitter = t50.length ? dcDraw(day, t50) : pool.length ? pool[Math.floor(R() * pool.length)] : 'Ryan Harvey';
   if (String(day) >= '20261224') Object.assign(su, nsCalm(su)); else su.__o = 1;   /* newswing: the Dec 23 challenge stays as it started for everyone */
   return { day, setup: su, hitter, pitches: 2 * ((x.pitches | 0) || 8) }; }
 /* dclight 2026-12-26: every open lobby used to read everybody's shot (0.14 MB) once a minute, and every past day (1 MB) on each load. Now: the best 30 (ties are settled by the longest homer), every 3 minutes
