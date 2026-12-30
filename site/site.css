@@ -165,7 +165,7 @@ details li::marker{color:var(--red)}
 .k kbd{font:30px/1 var(--hd);width:50px;height:50px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(#fff,#d7deeb);color:#0a1631;box-shadow:0 4px 0 #8b97b3}
 .k span{font:600 15px/1.15 var(--cd)}.k i{color:var(--mute);font-style:normal;font-size:13px}
 .k.big{border-color:var(--red);background:#e3263b22}.k.big kbd{background:linear-gradient(#ff5466,var(--red));color:#fff;box-shadow:0 4px 0 #7d0f1c}
-.k.off{opacity:.35}
+.padWho{font:700 18px/1.2 var(--cd);margin:16px 0 0}.padWho+.pad{margin-top:8px}
 
 /* fields: every field on one page, hover pops it out */
 .fgH{margin:18px 0 10px}

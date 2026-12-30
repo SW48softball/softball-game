@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1087'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1088'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -640,7 +640,7 @@ try{
       if(window.__padTest) g=g||{};
       let el=document.getElementById('padMap'); const fv=document.querySelector('#field3d.show'), show=!!g && !fv && !window.__playLive;
       if(!show){ if(el) el.style.display='none'; return; }
-      const DBY=!!window.__derbyOn, SW=DBY?SWING_DB:SWING, rows=(DBY?ORD:BTN.map((b,i)=>i)).map(i=>'<div><b style="background:'+(COL[BTN[i]]||'#2a3442')+'">'+(DBY&&i===4?'LB / RB':BTN[i])+'</b>'+(DBY&&i===2?'Left field: ':DBY&&i===1?'Right field: ':'')+nameOf(SW[i])+'</div>').join('')
+      const DBY=!!window.__derbyOn, NS3=DBY&&((window.__NSW&&__NSW.on)||window.__PURE), SW=DBY?SWING_DB:SWING, rows=(NS3?[2,3,1]:DBY?ORD:BTN.map((b,i)=>i)).map(i=>'<div><b style="background:'+(COL[BTN[i]]||'#2a3442')+'">'+(DBY&&i===4?'LB / RB':BTN[i])+'</b>'+(DBY&&i===2?'Left field: ':DBY&&i===1?'Right field: ':'')+nameOf(SW[i])+'</div>').join('')
         +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">'+(DBY?'Start = pause + menus · Back = scores':'Start = pause + menus · Back = all keys')+'</div>';
       if(!el){ el=document.createElement('div'); el.id='padMap'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;background:rgba(8,14,24,.86);border:1px solid #3b4a5e;border-radius:10px;padding:7px 10px;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none;line-height:1.5';
         const st=document.createElement('style'); st.textContent='#padMap b{display:inline-block;min-width:26px;margin-right:7px;padding:0 4px;border-radius:9px;text-align:center;color:#fff;font-weight:800;font-size:12px}#padMap .pmF{color:#9fb0c4;font-size:11px;margin-top:3px}#padMap .pmT{color:#ffd24a;font-size:12px;margin-bottom:2px}'; document.head.appendChild(st); document.body.appendChild(el); }
