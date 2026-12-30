@@ -1037,6 +1037,24 @@ try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone
     clearInterval(tm); try{ var D8=window.__DB; if(D8) D8.wait=Math.max(D8.wait||0,performance.now()+1800); }catch(e){}   /* smoothsay: the first pitch waits for it */
     setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
 
+/* ==== spacetip 2026-12-30 (DW: "brodie should say that when it loads once every 10 times"): on computers Brodie says the space bar pauses, on 1 of every 10 loads of the game
+   (the first load after this went live, then every 10th; sbSpaceN counts on this browser). Not on phones and iPads (no space bar), not while watching, not in the Pitching Sandbox or the
+   computer check. A load that already has a Juno line or the once-a-day key line leaves it for the next load, twice at most. Said once Play Ball! and any other line are over; the pitch waits.
+   Test: /mnt/project-files/tests/space-tip/ ==== */
+try{ (function(){ var K='sbSpaceN', TX='If you need to pause, just hit the space bar.', L=localStorage, day=new Date().toISOString().slice(0,10);
+  if(/[?&](watch|psb|juno)=/.test(location.search)) return;
+  try{ if(!matchMedia('(any-pointer:fine)').matches || document.documentElement.classList.contains('phoneUI')) return; if(window.parent!==window && parent.document.getElementById('pcTag')) return; }catch(e){}
+  var v=L.getItem(K), n=v===null?10:(+v||0)+1; L.setItem(K,String(n)); if(n<10) return;
+  if(n<12 && (window.__junoAd || L.getItem('sbKeys789Said')!==day)) return;
+  var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000 || document.documentElement.classList.contains('phoneUI')){ clearInterval(tm); return; }
+    if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || ANN.on===false || !window.__annSay || window.__paused || document.hidden) return;
+    if(L.getItem('sbKeys789Said')!==day) return;   /* the key line goes first */
+    if(window.__lbHold || (window.__lbTalk && window.__lbTalk()) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar')) return;
+    if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;
+    if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
+    clearInterval(tm); L.setItem(K,'0'); var D=window.__DB; if(D) D.wait=Math.max(D.wait||0,performance.now()+3200);
+    window.__annSay(TX); }catch(e){} },300); })(); }catch(e){ console.error('[spacetip]',e); }
+
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default
    spots once, and whenever either box is showing but can't be seen, it goes back to its default spot. ==== */
