@@ -3694,6 +3694,16 @@ let pureBusy = false; async function pureFlush() { if (BG || pureBusy || !me || 
   catch (e) { console.warn('pure save', e); try { const n = JSON.parse(LS('sbPureQ2') || '{}'); for (const k in q) n[k] = k === 'best' || k === 'long' ? Math.max(n[k] || 0, q[k]) : (n[k] || 0) + q[k]; LS('sbPureQ2', JSON.stringify(n)); } catch (_) { } }
   pureBusy = false; }
 setInterval(pureFlush, 4000);
+/* sw2day 2026-12-29 (DW: "can we collect all data and keep it for two days?", then "Record all and delete 4 day old files"): every swing of every event, Daily Challenge and Hit Now goes to users/<uid>/timing/swl/<UTC day number>/<event> = JSON {at, m: p Perfect Swing / d derby, f field,
+   h hitter, n event, s swings as in js/swing-list.js}. The game leaves them in sbSwQ. Sent 20 s after the last swing, so never while a pitch is up, and never into the live scores (everyone watching would download them). Days that are 4 days old are removed here. */
+let swBusy = false; async function swUp() { if (BG || SIM || swBusy || !me || !me.uid || !myR.tm) return; const T = myR.tm.swl = myR.tm.swl || {}, day = Math.floor(Date.now() / 864e5), u = {}, sent = {}; let q = {}; try { q = JSON.parse(LS('sbSwQ') || '{}') || {}; } catch (e) { }
+  for (const d in T) if (+d <= day - 4) u[d] = null;
+  for (const k in q) { const o = q[k]; if (!o || !o.s || (o.u && o.u !== me.uid) || Date.now() - o.at > 4 * 864e5) { sent[k] = o && o.at; continue; } if (Date.now() - o.at < 20e3) continue; const { u: _, ...v } = o, D0 = Math.floor(o.at / 864e5); for (const d in T) if (+d !== D0 && T[d] && T[d][k]) u[d + '/' + k] = null;   /* an event over midnight: one copy */ u[D0 + '/' + k] = JSON.stringify(v); sent[k] = o.at; }
+  if (!Object.keys(u).length && !Object.keys(sent).length) return; swBusy = true;
+  try { if (Object.keys(u).length) await update(ref(db, 'users/' + me.uid + '/timing/swl'), u); for (const p in u) { const [d, k] = p.split('/'); if (!k) delete T[d]; else if (u[p]) (T[d] = T[d] || {})[k] = 1; else if (T[d]) delete T[d][k]; }
+    const n = JSON.parse(LS('sbSwQ') || '{}') || {}; for (const k in sent) if (!n[k] || n[k].at === sent[k]) delete n[k]; LS('sbSwQ', Object.keys(n).length ? JSON.stringify(n) : null); }
+  catch (e) { console.warn('swing save', e); } swBusy = false; }
+setInterval(swUp, 15e3);
 /* leaders: only the moderators have it for now, so their own records are read (no list of every user) */
 async function pureTop() { const el = $('pureTop'); if (!el) return; try { const L = (await Promise.all(Object.keys(MODS).concat(ukey(me.name)).filter((k, i, a) => a.indexOf(k) === i).slice(0, 40).map(async k => { const x = (await get(ref(db, 'usernames/' + k)).catch(() => null))?.val(), u = typeof x === 'string' ? x : x && x.uid; if (!u) return null; const [n, t] = await Promise.all([get(ref(db, 'users/' + u + '/name')), get(ref(db, 'users/' + u + '/timing/pure2'))]); return t.val() && (t.val().n | 0) >= 10 ? { u, n: n.val() || k, t: t.val() } : null; }))).filter(Boolean);
     const col = (h, f, tx) => '<div style="flex:1;min-width:190px"><b>' + h + '</b>' + L.slice().sort((a, b) => f(b.t) - f(a.t)).slice(0, 10).map((r, i) => '<div>' + (i + 1) + '. ' + cuN(r.u, r.n) + ' <b style="color:var(--gold)">' + tx(r.t) + '</b></div>').join('') + '</div>';
@@ -4435,7 +4445,7 @@ function advTxt(rr) { try { const d = cur.data, st = d.state || {}, cfg = d.conf
    a line the lobby says itself is cut into Brodie clips (phrases, numbers, distances; js/brphrases.js); only the usernames are said in the computer voice, in their turn. */
 const LB_HAS = (() => { const s = new Set((window.__BR_PH_KEYS || []).concat(window.__BR_X_KEYS || [], ['name_mike_macenko'])); for (let n = 0; n <= 60; n++) s.add('num_' + n); for (let n = 300; n <= 600; n++) s.add('ft_c_' + n); s.add('ft_c_over600');   /* over490 2026-12-21 */
   try { for (const [, ns] of TEAMS) for (const n of ns) s.add('name_' + String(n).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')); } catch (e) { }   /* honames 2026-12-23: hitters' names are Brodie clips here too */ return s; })();
-const brClip = k => new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + k + '.mp3' + (/kyle_pearson/.test(k) ? '?r=1225k' : /ussery/.test(k) ? '?r=1223u' : /marable/.test(k) ? '?r=1224m' : /jarred/.test(k) ? '?r=1226j' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });   /* one clip from sounds/announcer/brodie/, resolves when it is over */
+const brClip = k => new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { const a = brAudio('../sounds/announcer/brodie/' + k + '.mp3' + (/kyle_pearson/.test(k) ? '?r=1225k' : /ussery/.test(k) ? '?r=1223u' : /marable/.test(k) ? '?r=1224m' : /jarred/.test(k) ? '?r=1226j' : /matusik$/.test(k) ? '?r=1229m' : /follo$/.test(k) ? '?r=1228f' : '')); a.onended = f; a.onerror = f; const p = a.play(); if (p && p.catch) p.catch(f); } catch (e) { f(); } setTimeout(f, 6000); });   /* one clip from sounds/announcer/brodie/, resolves when it is over */
 function lbBrodieSay(txt) { if (window.__phOn) return; const segs = window.__brSplit ? window.__brSplit(txt, k => LB_HAS.has(k)) : [{ t: txt }]; window.__lbSaidSegs = segs;
   annBusy = brQuiet().then(async () => { for (const sg of segs) {
     if (sg.k) await brClip(sg.k);
@@ -4658,7 +4668,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 735, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 737, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
