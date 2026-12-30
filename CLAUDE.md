@@ -119,6 +119,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 1. Edit the right file in `js/` (find code with `grep -n "text" js/*.js index.html`). Old patch scripts that took `index.html` as their path can use `tools/patchlib.py` (`Game('.')`, `rep(old,new)`, `save()`): it finds the anchor in whichever file has it.
 2. Run `python3 tools/ship.py NNN` (new version number). It bumps every `v=NNN` marker and refreshes every `?h=` hash and the `window.__ASSET_H` player list. **Never push without it**: a file whose hash isn't refreshed stays cached in players' browsers.
 3. `python3 tools/ship.py --check` must say "hashes OK" before you push.
+   A new Lobby number goes in four places: `LOBBY_VER` in `lobby/lobby.js` (files part), and `lobby.js?v=`, the "Lobby NNN" label (`lobby/index.html`) and `lobby/version.json` (page part). If `LOBBY_VER` is lower than `version.json`, everyone keeps getting the "New update!" button (Lobby 766).
 4. If you add a new `js/` file, add its `<script src="js/name.js"></script>` tag to index.html in the right place; ship.py adds the hash.
 
 ## Rules
