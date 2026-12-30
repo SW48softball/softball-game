@@ -62,13 +62,14 @@
     o.c=lo; const a=land(Object.assign({},o,{carry:lo})); yield; const z=land(Object.assign({},o,{carry:lo-.04})); o.ft=(a-z)/.04; return o.ft>100?o:null; }
   const run=g=>{ let x; do x=g.next(); while(!x.done); return x.value; };
   P.make=(r,d,b)=>Object.assign({},r,{mishit:null},run(solve(d,b)));
-  /* worked out ahead, one step every 30 ms while nothing is moving (before the pitch), so contact itself costs nothing:
+  /* worked out ahead, up to 3 ms of work every 30 ms (one step at least; 2026-12-30, before that always one step, so many were not ready in the first swings) while nothing is moving (before the pitch), so contact itself costs nothing:
      one for each swing key and each 3 ms of timing; a used one is worked out again */
   P.T={}; const slot=d=>Math.max(-MX,Math.min(MX,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=MX;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
   const mslot=d=>Math.sign(d)*(Math.abs(d)<=38?35:Math.abs(d)<=44?41:47); for(const d of [35,-35,41,-41,47,-47]) for(const b of ['7','8','9']) SL.push('m'+b+d);
-  let job=null; P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
+  let job=null; P.ahead=function(){ const t=performance.now(); while(P.step() && performance.now()-t<3); };
+  P.step=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
     if(!job){ const k=SL.find(k=>!P.T[k]); if(!k) return; job={k,seed:(Math.random()*4294967296)>>>0,g:k[0]==='m'?edge(+k.slice(2),k[1]):solve(+k.slice(1),k[0])}; }
-    P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ const v=x.value; if(v) P.T[job.k]={seed:job.seed,ev:v.ev,la:v.la,spray:v.spray,c:v.c,ft:v.ft}; job=null; } };
+    P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ const v=x.value; if(v) P.T[job.k]={seed:job.seed,ev:v.ev,la:v.la,spray:v.spray,c:v.c,ft:v.ft}; job=null; } return true; };
   P.hr=function(r,d,b){ let k=b+slot(d); if(!P.T[k]){ const n=Object.keys(P.T).filter(q=>q[0]===b).sort((x,y)=>Math.abs(x.slice(1)-d)-Math.abs(y.slice(1)-d))[0]; if(!n||Math.abs(n.slice(1)-d)>9) return P.make(r,d,b); k=n; }
     const t=P.T[k]; delete P.T[k]; P.seed=t.seed; return Object.assign({},r,{mishit:null,knuckle:0,cut:0,spin:2,ev:t.ev,la:t.la,spray:t.spray}); };
   /* right swing, 33 to 50 ms: out by one foot for every ms over 32 */
