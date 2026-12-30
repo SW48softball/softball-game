@@ -595,7 +595,7 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
     (e.live && e.live.uid && e.status !== 'done' ? '<button class="go" style="background:#c8102e;border-color:#c8102e;color:#fff" data-live="' + eid + '">🔴 ' + (e.live.step === 'practice' ? 'Watch ' + esc(e.hostName || '') + ' live' : 'Watch the hit-off live') + '</button>' : '') +
     '<span class="evAct"><button class="' + (evCanJoin(e) ? 'go' : '') + '" data-eid="' + eid + '">' + evBtnTxt(e) + '</button><small>' + (e.status === 'open' && e.drafting ? 'Picking hitters' : e.status === 'open' && e.picked ? 'Hitters picked, full' : e.status === 'open' && e.full ? 'Draft full' : e.status === 'open' && e.shut ? 'Closed to new players' : { open: schedOpen(e) && evNow() < +e.startAt ? 'Scheduled' : 'Waiting to start', running: 'Under way', done: 'Finished' }[e.status] || '') + '</small></span>' +   /* DW 12-19: status under the button */
     (e.host === me.uid && e.status === 'open' && !e.hourly && !e.drafting ? '<button data-edit="' + eid + '" title="Change your event before it starts">✏ Edit</button>' : '') +
-    ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>')
+    ((e.host === me.uid && (e.status || 'open') === 'open' && !e.hourly && !delLocked(e, e.pn)) || amOwner ? '<button class="red" data-del="' + eid + '" title="Delete this event for everyone">Delete</button>' : '') + '</div>')
     : ['<div class="muted" style="padding:12px 0">No events yet. Create one, or wait for the host to make one.</div>']).map(h => h.replace(/ · <\/div>/g, '</div>')));
   try { hrListRow(); } catch (x) { console.warn('hourly row', x); }   /* DW 12-20: the upcoming hourly derby */
   $('evList').querySelectorAll('button[data-eid]').forEach(b => b.onclick = () => tryJoin(b.dataset.eid));
@@ -770,7 +770,7 @@ $('newEv').onclick = async (clk) => {
     $('haveTxt').textContent = '"' + (e.name || 'Your event') + '" is still ' + (e.status === 'running' ? 'running' : 'open') + '. Finish or close it before making another one.';
     $('haveGo').onclick = () => { show('mHave', false); tryJoin(eid); };
     $('haveDel').onclick = async () => { show('mHave', false); await deleteEvent(eid, e.name); await evPull(); if (!lobbyEvents[eid] || !myLiveEvent()) $('newEv').onclick({}); };
-    show('haveDel', e.status !== 'running'); show('mHave'); return; } }
+    show('haveDel', e.status !== 'running' && !delLocked(e, e.pn)); show('mHave'); return; } }
   if (clk && clk.type) await evPull();   /* only a real click waits: the edit and hourly forms below are filled in right after this call */
   hrSlotUI(false); lockRules(false); editEid = null; $('cTitle').textContent = 'Create an event'; $('cGo').textContent = 'Create'; $('cGoTop').textContent = 'Create';
   lgFill(); $('cLgRow').style.display = '';
@@ -1087,7 +1087,7 @@ function drawEvent0() {
   $('champBox').innerHTML = ev.status === 'done' && st.champ ? '<div class="champ">🏆 ' + esc(dnC(st.champ)) + '</div>' + (st.tieBy && !st.cp ? '<div style="text-align:center;color:#ffd23f;font-weight:700">' + esc(tieTxt(st.tieBy)) + '</div>' : '') + '<div class="muted" style="text-align:center;margin-bottom:10px">The Home Run Derby Champion' + (st.macLine ? '<br><b style="color:var(--ink)">' + esc(st.macLine) + '</b>' : '') + '</div>' : '';
   /* host buttons */
   show('hostBar', isHost); $('hostBar').style.display = isHost ? 'flex' : '';
-  { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } show('ownerDel', amOwner && !isHost); }
+  { let od = $('ownerDel'); if (!od) { od = document.createElement('button'); od.id = 'ownerDel'; od.className = 'red'; od.textContent = 'Delete event (owner)'; od.style.marginTop = '12px'; od.onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true); $('myBar').after(od); } const t = amOwner ? 'Delete event (owner)' : 'Delete event (moderator)'; if (od.textContent !== t) od.textContent = t; show('ownerDel', !isHost && (amOwner || modCanDel(ev) && r < 0)); }
   { let ot = $('ownerTake'); if (!ot) { ot = document.createElement('button'); ot.id = 'ownerTake'; ot.textContent = 'Take over hosting (moderator)'; ot.title = 'For a stuck event whose host left: you become the host and your lobby moves the event on. The Macenko Challenge is skipped; the final\'s winner is the champion.'; ot.style.margin = '12px 0 0 8px';
       ot.onclick = () => { if (confirm('Take over hosting "' + ((cur.ev || {}).name || 'this event') + '"?')) takeHost(true); }; $('ownerDel').after(ot); }
     show('ownerTake', amMod() && !isHost && (ev.status === 'running' || ev.status === 'open')); }   /* DW 2026-12-17: moderators too, waiting events too */
@@ -1915,15 +1915,27 @@ async function endRound(byHand) {
       push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: ('🛑 ' + me.name + ' ended ' + (st.tb ? 'the hit-off' : roundName(st.plan || [], st.round)) + ' by hand.' + (left.length ? ' Not finished: ' + left.join(', ') + '.' : '')).slice(0, 200), at: serverTimestamp() }).catch(() => { }); } }
   catch (e) { if (byHand) alert('Could not end the round: ' + (e && e.message || e)); else throw e; }
 }
-setInterval(() => { try { const st = cur && cur.ev && cur.ev.status; const v = amOwner || !st || st === 'open' || st === 'closed' ? '' : 'none'; if ($('hDelete').style.display !== v) $('hDelete').style.display = v; } catch (e) { } }, 500);
+setInterval(() => { try { const st = cur && cur.ev && cur.ev.status; const lock = !!st && delLocked(cur.ev, evInN()), v = amOwner || !st || (st === 'open' && !lock) || st === 'closed' ? '' : 'none'; if ($('hDelete').style.display !== v) $('hDelete').style.display = v;
+  let n = $('delNote'); if (!n) { n = document.createElement('div'); n.id = 'delNote'; n.className = 'muted hide'; n.style.cssText = 'margin-top:8px;font-size:13px'; n.textContent = DEL_LOCK + ' or more players are in, so only a moderator can delete this event. You can still change it with Edit event.'; $('hostBar').after(n); }
+  show('delNote', lock && cur.ev.host === me.uid && !cur.ev.hourly); } catch (e) { } }, 500);
 $('hDelete').onclick = () => deleteEvent(cur.eid, (cur.ev || {}).name, true);
+/* dellock 2026-12-30 (DW: "get rid of the delete event once more than 3 people join"): from 4 players in (the maker counts) the maker can't delete a waiting event
+   any more, only DW and the moderators. Moderators have their own button on the event page (not for hourlies and the Official). The database lets only the host or DW
+   delete, so a moderator's page becomes the host for a moment first. */
+const DEL_LOCK = 4;
+const evInN = () => Object.keys(((cur || {}).data || {}).realPlayers || ((cur || {}).data || {}).players || {}).length;
+const delLocked = (e, n) => !!e && (e.status || 'open') === 'open' && !amMod() && (n | 0) >= DEL_LOCK;
+const modCanDel = e => !!e && amMod() && e.status === 'open' && !e.hourly && !e.official;
 /* the event's creator, or DW (owner), can delete it */
 async function deleteEvent(eid, name, inside) {
   { const st = (lobbyEvents[eid] || (cur && cur.eid === eid ? cur.ev : null) || {}).status; if (!amOwner && (st === 'running' || st === 'done')) { alert('This event has started, so it cannot be deleted. Only DW can delete a started event.'); return; } }   /* DW 2026-12-17: no deleting once it started */
   if (!amOwner) { const r = await Promise.race([get(ref(db, 'eventData/' + eid + '/state/round')).then(s => s.val(), () => null), new Promise(z => setTimeout(z, 4000, null))]);   /* startsave: marked open, but players are hitting */
     if ((r ?? -1) >= 0) { await update(ref(db, 'events/' + eid), { status: 'running' }).catch(() => { }); alert('This event has started and players are in it, so it cannot be deleted. Open it to go on.'); return; } }
+  if (!amMod()) { const n = await Promise.race([get(ref(db, 'eventData/' + eid + '/players')).then(s => Object.keys(s.val() || {}).length, () => 0), new Promise(z => setTimeout(z, 4000, 0))]);   /* dellock */
+    if (delLocked({ status: 'open' }, n)) { alert(n + ' players are in this event, so only a moderator can delete it. You can still change it with Edit event.'); return; } }
   if (!confirm('Delete "' + (name || 'this event') + '" for everyone?')) return;
-  try { await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
+  try { const e = lobbyEvents[eid] || (cur && cur.eid === eid ? cur.ev : null) || {}; if (!amOwner && modCanDel(e) && e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
+    await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'eventSecrets/' + eid)).catch(() => { }); await remove(ref(db, 'rp/' + eid)).catch(() => { }); await remove(ref(db, 'events/' + eid)); }
   catch (e) { alert('Could not delete it: ' + e.message); return; }
   if (LS('sbLobbyEv') === eid) LS('sbLobbyEv', null);
   if (inside) enterLobby();
@@ -4721,7 +4733,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 751, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 752, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
