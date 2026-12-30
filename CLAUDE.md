@@ -85,6 +85,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 - `lobby/plate/<park>.webp`: the picture behind the hitter in Build / Change My Hitter (home plate at the picked field). A new or changed field needs one: `tools/plate_shots.cjs`.
 - Perfect Swing rules (DW 2026-12-29): right swing within 32 ms is a homer, then one foot short for every ms over 32 (`edge` / `miss` in `js/pure-swing.js`), 51 to 70 ms line drives, over 70 popups and grounders (`weak`). Not at Colt, Griffith or the Polo Grounds (`PNO` in `lobby/lobby.js`). Papa Magoo's keeps the old 39 ms rules.
 
+- A download that stalls while the game loads (2026-12-30, Tdaddy_86): field files (`__loadJS`, `js/field3d.js`) and late pictures (`__lateMedia`, index.html) are asked for again after 12, 18, 24... seconds, like the hitters (`picScript`). For files the page can't go on without, "loadstuck" (index.html) shows a "Loading got stuck. Tap here to load again" button after 30 seconds with no field and nothing arriving for 20. A new loader must also ask again after a stall, not only after an error. Test: `/mnt/project-files/tests/load-stall/`.
+
 ## Changing the game
 
 1. Edit the right file in `js/` (find code with `grep -n "text" js/*.js index.html`). Old patch scripts that took `index.html` as their path can use `tools/patchlib.py` (`Game('.')`, `rep(old,new)`, `save()`): it finds the anchor in whichever file has it.
