@@ -42,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1103'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1104'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -113,7 +113,7 @@ window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__M
 })();
 
 </script>
-<script src="js/pc-keys.js?h=f8435172f5"></script><script src="js/pad-keys.js?h=22ac2e0094"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
+<script src="js/pc-keys.js?h=71491de822"></script><script src="js/pad-keys.js?h=22ac2e0094"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
 addEventListener('storage',function(e){ if(e.key!=='sbFollowCam'||window.__rpWatch) return; try{ var v=e.newValue, f=v==='1', b=document.getElementById('btnFlight'), m=document.getElementById('btnFollowCam'); FOLLOW_CAM=f?'follow':v==='zoom'?'zoom':false; F3D.call('setCamMode',FOLLOW_CAM||'fixed');
  if(b){ b.textContent='Ball flight: '+(f?'on':'off'); b.setAttribute('aria-pressed',f); b.classList.toggle('hot',f); } if(m){ m.textContent='Camera: '+(f?'follows the ball':FOLLOW_CAM?'zooms on the ball':'stays home'); m.setAttribute('aria-pressed',!!FOLLOW_CAM); } }catch(x){} });</script>
 <script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */
@@ -651,7 +651,7 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 <script>window.__ldp&&__ldp(4)</script><script>if(window.__BALL_HC){ window.BALL_TEX_URL=__BALL_HC.tex; window.BALL_SPIN_URL=__BALL_HC.spin; window.BALL_SPIN.src=__BALL_HC.spin; }</script>
 <script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/gl2d.js?h=158d6f642c"></script><script>try{ if(!window.__ASSET_H['parks/'+ballPark()+'.js']) window.__pre(window.__medU('media/parts/ground.js')); }catch(e){}   /* medparts: a field without a picture file of its own starts from the plain ground pictures */ __med('media/parts/batter-screen.js')</script><script src="media/parts/champ-ads.js?h=0c7cd6228c"></script><script src="js/batter-screen.js?h=9393d8e3eb"></script>
 <script src="js/pure-swing.js?h=fff78d4980"></script>
-<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-looks.js?h=02c2eec486"></script><script src="js/park-banners.js?h=cfd460d183"></script><script src="js/field3d.js?h=53c000684e"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
+<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-looks.js?h=02c2eec486"></script><script src="js/park-banners.js?h=cfd460d183"></script><script src="js/field3d.js?h=543a0ab27f"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
 <script>window.__ldp&&__ldp(90)</script><script src="lib/GLTFLoader.js?h=f90d81aad7"></script>
 <script src="js/record-autodef.js?h=d4defeaa10"></script>
 <style>/* menuGroups_2026-11-22 */
@@ -800,7 +800,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=bd6957b5f7"></script><script src="js/sandbox-derby-ui.js?h=afb5a5fc9f"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=048696a5ae"></script><script src="js/announcer-volume.js?h=391a4788dc"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=bd6957b5f7"></script><script src="js/sandbox-derby-ui.js?h=c54b59233a"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=048696a5ae"></script><script src="js/announcer-volume.js?h=e04fc737e0"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
