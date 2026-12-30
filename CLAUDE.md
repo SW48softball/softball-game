@@ -88,7 +88,7 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 
 ## Rules
 
-- Nothing goes live after 7 PM Eastern: game, lobby or website (DW 2026-12-29). Both parts of a two-part ship must be in before then; after 7 PM ask DW first, also for a bug fix.
+- Nothing goes live from 7 PM Eastern until the 9 PM Official is over: game, lobby or website (DW 2026-12-29). Both parts of a two-part ship must be in before 7; in those hours ask DW first, also for a bug fix.
 - A change to how the hitter is drawn on phones needs a look at real pictures of him: `/mnt/project-files/tests/hitter-blink/wrongbit.cjs` (v1071 passed a test that only counted dots and drew a giant leg).
 - The version check reads only the first 16 KB of index.html: keep the bootlog script (`'v=NNN'.slice(2)`) near the top.
 - Repeating UI timers use `__every(fn, ms)` (one shared 50 ms ticker). Use plain `setInterval` only for timing under 100 ms or a timer you clear later.
