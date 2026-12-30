@@ -9,6 +9,9 @@
 window.__fielderLooks=function(R,THREE){   /* js/field3d.js calls this once its 3D players (RUN3D) exist */
 /* widths of a man r times as thick for his height as Brandon Yoder. A heavy man carries it in the middle first, his wrists and head last */
 const body=r=>{ const w={chest:0.88*r, waist:0.77*r**1.6, hips:0.80*r**1.2, thigh:0.77*r**1.1, calf:0.79*r**0.7, arm:0.77*r, forearm:0.83*r**0.7, neck:0.86*r, jaw:0.86*r**0.7, head:0.96}; return w; };
+/* DW 2026-12-29: "they all look the same size": straight from height and weight, r = sqrt((lb/180)*(71/ht)^3). Weight above Yoder's build goes mostly on the stomach, hips, thighs, arms and
+   neck, a bit more than the exact sum, because the loose uniform hides it. Yoder's own build (r = 1) is the one DW approved and stays as it is. */
+const build=(ht,lb)=>{ const r=Math.sqrt(lb/180*Math.pow(71/ht,3)); return {chest:0.88*r**1.25, waist:0.77*r**2.5, hips:0.80*r**1.9, thigh:0.77*r**1.8, calf:0.79*r**1.1, arm:0.77*r**1.6, forearm:0.83*r, neck:0.86*r**1.5, jaw:0.86*r**1.1, head:0.96}; };
 const LOOKS=R.LOOKS={
   'Brandon Yoder':{ht:71, w:body(1), skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
   'Arlis Miller':{ht:73, w:body(1.02), skin:[1.08,1.07,1.05], beard:{c:[104,76,54],k:0.85}, hair:[112,86,64]},   /* 6 ft 1, 205 lb */
@@ -25,52 +28,52 @@ const LOOKS=R.LOOKS={
   'Josh Riley':{ht:75, w:body(1.045), skin:[0.95,0.89,0.80], beard:{c:[42,32,28],k:1}, hair:'bald'},   /* 6 ft 3, 240 lb */
   'Jarred Vanderhoof':{ht:73, w:body(1.015), skin:[1.09,1.06,1.00], beard:{c:[58,42,34],k:1}, hair:[56,41,33]},   /* 6 ft 1, 215 lb */
   /* Resmondo */
-  'Travis Clark':{t:'res', ht:78, w:body(1.04), skin:[1.14,1.05,0.97], beard:{c:[92,68,52],k:0.3}, hair:[74,56,44]},   /* 6 ft 6, 260 lb */
-  'Kyle Pearson':{t:'res', ht:76, w:body(1.03), skin:[0.93,0.85,0.73], beard:{c:[44,33,28],k:0.7}, hair:[42,32,27]},   /* 6 ft 4, 250 lb */
-  'Bradley Jones':{t:'res', ht:72, w:body(1.12), belly:0.015, skin:[1.05,0.96,0.86], beard:{c:[84,44,24],k:1,hang:0.036}, hair:[92,50,28], mane:{c:[96,52,28],len:0.082,out:0.026,curl:1}},   /* 6 ft 0, 235 lb */
-  'Tyler Marshburn':{t:'res', ht:73, w:body(1.06), belly:0.004, skin:[1.14,1.06,0.98], beard:{c:[72,54,43],k:0.12}, hair:[62,46,37]},   /* 6 ft 1, 225 lb */
-  'Jeremy Yates':{t:'res', ht:75, w:body(1.05), belly:0.004, skin:[1.02,0.92,0.80], beard:{c:[60,46,38],k:0}, hair:'bald'},   /* 6 ft 3, 240 lb */
-  'Everett Williams':{t:'res', ht:70, w:body(1.19), belly:0.022, skin:[0.60,0.54,0.47], beard:{c:[30,24,22],k:0.4}, hair:[26,21,19]},   /* 5 ft 10, 250 lb */
-  'Daniel Cayton':{t:'res', ht:72, w:body(1.03), skin:[1.06,0.99,0.89], beard:{c:[56,42,34],k:0.35}, hair:[52,39,32]},   /* 6 ft 0, 210 lb */
-  'Jason Matusik':{t:'res', ht:76, w:body(1.03), skin:[1.13,1.06,0.99], beard:{c:[94,70,54],k:0.45}, hair:'bald'},   /* 6 ft 4, 235 lb */
-  'Cory Briggs':{t:'res', ht:71, w:body(1.02), skin:[0.92,0.84,0.72], beard:{c:[40,31,27],k:0.45}, hair:[38,29,25]},   /* 5 ft 11, 195 lb */
-  'Phil Matte':{t:'res', ht:73, w:body(1.06), belly:0.004, skin:[0.82,0.73,0.61], beard:{c:[28,23,21],k:1,long:0.006}, hair:[27,22,20]},   /* 6 ft 1, 230 lb */
-  'Heath Barnes':{t:'res', ht:72, w:body(0.98), skin:[1.10,1.03,0.95], beard:{c:[72,51,38],k:1,long:0.008}, hair:[88,62,44], mane:{c:[92,64,45],len:0.066,out:0.008}},   /* 6 ft 0, 180 lb */
-  'Austin Andrews':{t:'res', ht:71, w:body(1), skin:[1.12,1.00,0.88], beard:{c:[176,134,86],k:0}, hair:[206,164,104], mane:{c:[212,170,108],len:0.060,out:0.014}},   /* 5 ft 11, 185 lb */
-  'F Quincy Latimore II':{t:'res', ht:70, w:body(1.05), skin:[0.54,0.48,0.41], beard:{c:[27,22,20],k:0.8}, hair:[25,20,18]},   /* 5 ft 10, 200 lb */
-  'Steele Lewis':{t:'res', ht:72, w:body(1.1), skin:[1.07,1.00,0.92], beard:{c:[116,80,56],k:1,long:0.014}, hair:[78,58,46], ink:'LR'},   /* 6 ft 0, 245 lb */
-  'Bubba Mack':{t:'res', ht:73, w:body(1.12), belly:0.014, skin:[1.20,1.12,1.05], beard:{c:[128,94,70],k:0.2}, hair:[104,80,62]},   /* 6 ft 1, 250 lb */
-  'Bradley Reckart':{t:'res', ht:72, w:body(1.09), belly:0.01, skin:[1.16,1.02,0.93], beard:{c:[130,92,66],k:0.2}, hair:'bald'},   /* 6 ft 0, 220 lb */
+  'Travis Clark':{t:'res', ht:78, w:build(78,260), belly:0.003, skin:[1.14,1.05,0.97], beard:{c:[92,68,52],k:0.3}, hair:[74,56,44]},   /* 6 ft 6, 260 lb */
+  'Kyle Pearson':{t:'res', ht:76, w:build(76,250), belly:0.003, skin:[0.93,0.85,0.73], beard:{c:[44,33,28],k:0.7}, hair:[42,32,27]},   /* 6 ft 4, 250 lb */
+  'Bradley Jones':{t:'res', ht:72, w:build(72,235), belly:0.015, skin:[1.05,0.96,0.86], beard:{c:[84,44,24],k:1,hang:0.036}, hair:[92,50,28], mane:{c:[96,52,28],len:0.082,out:0.026,curl:1}},   /* 6 ft 0, 235 lb */
+  'Tyler Marshburn':{t:'res', ht:73, w:build(73,225), belly:0.005, skin:[1.14,1.06,0.98], beard:{c:[72,54,43],k:0.12}, hair:[62,46,37]},   /* 6 ft 1, 225 lb */
+  'Jeremy Yates':{t:'res', ht:75, w:build(75,240), belly:0.006, skin:[1.02,0.92,0.80], beard:{c:[60,46,38],k:0}, hair:'bald'},   /* 6 ft 3, 240 lb */
+  'Everett Williams':{t:'res', ht:70, w:build(70,250), belly:0.022, skin:[0.60,0.54,0.47], beard:{c:[30,24,22],k:0.4}, hair:[26,21,19]},   /* 5 ft 10, 250 lb */
+  'Daniel Cayton':{t:'res', ht:72, w:build(72,210), skin:[1.06,0.99,0.89], beard:{c:[56,42,34],k:0.35}, hair:[52,39,32]},   /* 6 ft 0, 210 lb */
+  'Jason Matusik':{t:'res', ht:76, w:build(76,235), skin:[1.13,1.06,0.99], beard:{c:[94,70,54],k:0.45}, hair:'bald'},   /* 6 ft 4, 235 lb */
+  'Cory Briggs':{t:'res', ht:71, w:build(71,195), skin:[0.92,0.84,0.72], beard:{c:[40,31,27],k:0.45}, hair:[38,29,25]},   /* 5 ft 11, 195 lb */
+  'Phil Matte':{t:'res', ht:73, w:build(73,230), belly:0.007, skin:[0.82,0.73,0.61], beard:{c:[28,23,21],k:1,long:0.006}, hair:[27,22,20]},   /* 6 ft 1, 230 lb */
+  'Heath Barnes':{t:'res', ht:72, w:build(72,180), skin:[1.10,1.03,0.95], beard:{c:[72,51,38],k:1,long:0.008}, hair:[88,62,44], mane:{c:[92,64,45],len:0.066,out:0.008}},   /* 6 ft 0, 180 lb */
+  'Austin Andrews':{t:'res', ht:71, w:build(71,185), skin:[1.12,1.00,0.88], beard:{c:[176,134,86],k:0}, hair:[206,164,104], mane:{c:[212,170,108],len:0.060,out:0.014}},   /* 5 ft 11, 185 lb */
+  'F Quincy Latimore II':{t:'res', ht:70, w:build(70,200), skin:[0.54,0.48,0.41], beard:{c:[27,22,20],k:0.8}, hair:[25,20,18]},   /* 5 ft 10, 200 lb */
+  'Steele Lewis':{t:'res', ht:72, w:build(72,245), belly:0.007, skin:[1.07,1.00,0.92], beard:{c:[116,80,56],k:1,long:0.014}, hair:[78,58,46], ink:'LR'},   /* 6 ft 0, 245 lb */
+  'Bubba Mack':{t:'res', ht:73, w:build(73,250), belly:0.014, skin:[1.20,1.12,1.05], beard:{c:[128,94,70],k:0.2}, hair:[104,80,62]},   /* 6 ft 1, 250 lb */
+  'Bradley Reckart':{t:'res', ht:72, w:build(72,220), belly:0.010, skin:[1.16,1.02,0.93], beard:{c:[130,92,66],k:0.2}, hair:'bald'},   /* 6 ft 0, 220 lb */
   /* Juno Athletics */
-  'Mason Farmer':{t:'juno', ht:70, w:body(1.02), skin:[1.11,1.05,0.97], beard:{c:[116,76,48],k:0.8}, hair:[84,62,48]},   /* 5 ft 10, 185 lb */
-  'Johnathon Williams':{t:'juno', ht:77, w:body(1.1), belly:0.016, skin:[0.98,0.88,0.76], beard:{c:[74,45,29],k:0.7}, hair:[52,34,25], mane:{c:[54,35,26],len:0.040,out:0.016,curl:1}},   /* 6 ft 5, 275 lb */
-  'Daniel Herren':{t:'juno', ht:72, w:body(1.07), belly:0.006, skin:[1.14,1.04,0.95], beard:{c:[128,88,58],k:0.25}, hair:[122,84,56], mane:{c:[128,88,58],len:0.054,out:0.010}},   /* 6 ft 0, 215 lb */
-  'Henry Campbell':{t:'juno', ht:76, w:body(0.95), skin:[0.72,0.63,0.52], beard:{c:[27,22,20],k:1,long:0.010}, hair:[28,23,21]},   /* 6 ft 4, 195 lb */
-  'Buddy Wolf':{t:'juno', ht:76, w:body(1.04), skin:[1.17,1.09,1.01], beard:{c:[128,92,66],k:0.35}, hair:'bald'},   /* 6 ft 4, 240 lb */
-  'Filip Cabell-Washington':{t:'juno', ht:74, w:body(1.08), belly:0.006, skin:[0.47,0.42,0.37], beard:{c:[22,19,18],k:1,long:0.012}, hair:'bald'},   /* 6 ft 2, 240 lb */
-  'Don Walsh':{t:'juno', ht:76, w:body(1.07), belly:0.006, skin:[1.14,1.06,0.98], beard:{c:[112,80,58],k:0.35}, hair:[92,68,52]},   /* 6 ft 4, 255 lb */
-  'Greg Connell':{t:'juno', ht:73, w:body(1.07), belly:0.007, skin:[1.13,0.98,0.89], beard:{c:[96,70,54],k:0}, hair:'bald', ink:'LR'},   /* 6 ft 1, 220 lb */
-  'Matthew Valencia':{t:'juno', ht:72, w:body(1.09), belly:0.008, skin:[1.07,0.99,0.90], beard:{c:[60,44,36],k:0.4}, hair:[52,39,33]},   /* 6 ft 0, 225 lb */
-  'William Harris':{t:'juno', ht:73, w:body(0.99), skin:[0.95,0.87,0.76], beard:{c:[46,35,29],k:0.3}, hair:[42,32,27]},   /* 6 ft 1, 195 lb */
-  'Jason Branch':{t:'juno', ht:72, w:body(1.05), skin:[0.80,0.71,0.59], beard:{c:[29,24,22],k:0.35}, hair:[29,24,22]},   /* 6 ft 0, 220 lb */
-  'Nicholas Guillen':{t:'juno', ht:71, w:body(1.04), skin:[0.96,0.88,0.77], beard:{c:[42,32,28],k:0.3}, hair:[40,31,27]},   /* 5 ft 11, 200 lb */
-  'Erik Nevoso':{t:'juno', ht:77, w:body(0.97), skin:[1.10,1.01,0.92], beard:{c:[82,50,32],k:1,hang:0.040}, hair:[134,82,48], mane:{c:[146,90,52],len:0.122,out:0.012}},   /* 6 ft 5, 210 lb */
-  'Michal Rainer':{t:'juno', ht:74, w:body(1.01), skin:[1.10,1.02,0.93], beard:{c:[70,50,38],k:0.12}, hair:[66,46,35], mane:{c:[68,47,36],len:0.040,out:0.011,curl:1}},   /* 6 ft 2, 215 lb */
-  'Jerry Williams':{t:'juno', ht:67, w:body(1.06), skin:[1.13,1.05,0.96], beard:{c:[92,68,52],k:0.4}, hair:'bald'},   /* 5 ft 7, 185 lb */
+  'Mason Farmer':{t:'juno', ht:70, w:build(70,185), skin:[1.11,1.05,0.97], beard:{c:[116,76,48],k:0.8}, hair:[84,62,48]},   /* 5 ft 10, 185 lb */
+  'Johnathon Williams':{t:'juno', ht:77, w:build(77,275), belly:0.016, skin:[0.98,0.88,0.76], beard:{c:[74,45,29],k:0.7}, hair:[52,34,25], mane:{c:[54,35,26],len:0.040,out:0.016,curl:1}},   /* 6 ft 5, 275 lb */
+  'Daniel Herren':{t:'juno', ht:72, w:build(72,215), belly:0.006, skin:[1.14,1.04,0.95], beard:{c:[128,88,58],k:0.25}, hair:[122,84,56], mane:{c:[128,88,58],len:0.054,out:0.010}},   /* 6 ft 0, 215 lb */
+  'Henry Campbell':{t:'juno', ht:76, w:build(76,195), skin:[0.72,0.63,0.52], beard:{c:[27,22,20],k:1,long:0.010}, hair:[28,23,21]},   /* 6 ft 4, 195 lb */
+  'Buddy Wolf':{t:'juno', ht:76, w:build(76,240), skin:[1.17,1.09,1.01], beard:{c:[128,92,66],k:0.35}, hair:'bald'},   /* 6 ft 4, 240 lb */
+  'Filip Cabell-Washington':{t:'juno', ht:74, w:build(74,240), belly:0.008, skin:[0.47,0.42,0.37], beard:{c:[22,19,18],k:1,long:0.012}, hair:'bald'},   /* 6 ft 2, 240 lb */
+  'Don Walsh':{t:'juno', ht:76, w:build(76,255), belly:0.009, skin:[1.14,1.06,0.98], beard:{c:[112,80,58],k:0.35}, hair:[92,68,52]},   /* 6 ft 4, 255 lb */
+  'Greg Connell':{t:'juno', ht:73, w:build(73,220), belly:0.007, skin:[1.13,0.98,0.89], beard:{c:[96,70,54],k:0}, hair:'bald', ink:'LR'},   /* 6 ft 1, 220 lb */
+  'Matthew Valencia':{t:'juno', ht:72, w:build(72,225), belly:0.008, skin:[1.07,0.99,0.90], beard:{c:[60,44,36],k:0.4}, hair:[52,39,33]},   /* 6 ft 0, 225 lb */
+  'William Harris':{t:'juno', ht:73, w:build(73,195), skin:[0.95,0.87,0.76], beard:{c:[46,35,29],k:0.3}, hair:[42,32,27]},   /* 6 ft 1, 195 lb */
+  'Jason Branch':{t:'juno', ht:72, w:build(72,220), belly:0.003, skin:[0.80,0.71,0.59], beard:{c:[29,24,22],k:0.35}, hair:[29,24,22]},   /* 6 ft 0, 220 lb */
+  'Nicholas Guillen':{t:'juno', ht:71, w:build(71,200), skin:[0.96,0.88,0.77], beard:{c:[42,32,28],k:0.3}, hair:[40,31,27]},   /* 5 ft 11, 200 lb */
+  'Erik Nevoso':{t:'juno', ht:77, w:build(77,210), skin:[1.10,1.01,0.92], beard:{c:[82,50,32],k:1,hang:0.040}, hair:[134,82,48], mane:{c:[146,90,52],len:0.122,out:0.012}},   /* 6 ft 5, 210 lb */
+  'Michal Rainer':{t:'juno', ht:74, w:build(74,215), skin:[1.10,1.02,0.93], beard:{c:[70,50,38],k:0.12}, hair:[66,46,35], mane:{c:[68,47,36],len:0.040,out:0.011,curl:1}},   /* 6 ft 2, 215 lb */
+  'Jerry Williams':{t:'juno', ht:67, w:build(67,185), belly:0.003, skin:[1.13,1.05,0.96], beard:{c:[92,68,52],k:0.4}, hair:'bald'},   /* 5 ft 7, 185 lb */
   /* Shore OL */
-  'Ryan Honeycutt':{t:'shore', ht:72, w:body(1.1), belly:0.01, skin:[1.03,0.96,0.86], beard:{c:[46,35,29],k:1}, hair:[44,33,28]},   /* 6 ft 0, 230 lb */
-  'John Radich':{t:'shore', ht:76, w:body(1.04), skin:[1.04,0.96,0.86], beard:{c:[46,35,30],k:0.35}, hair:[42,32,27]},   /* 6 ft 4, 235 lb */
-  'Joseph Capparelli':{t:'shore', ht:75, w:body(1.02), skin:[1.07,1.00,0.92], beard:{c:[50,38,32],k:1}, hair:[46,35,30]},   /* 6 ft 3, 220 lb */
-  'Robbie Scott':{t:'shore', ht:71, w:body(0.98), skin:[1.12,1.04,0.96], beard:{c:[92,64,47],k:0.75}, hair:[76,56,44]},   /* 5 ft 11, 175 lb */
-  'Tyler Dickens':{t:'shore', ht:77, w:body(1.02), skin:[1.10,1.02,0.93], beard:{c:[98,70,48],k:0.8}, hair:[104,76,52], mane:{c:[108,79,54],len:0.070,out:0.012}},   /* 6 ft 5, 240 lb */
-  'Chris Anninos':{t:'shore', ht:74, w:body(1.06), belly:0.004, skin:[1.04,0.96,0.86], beard:{c:[42,32,28],k:0.85}, hair:[36,28,25]},   /* 6 ft 2, 230 lb */
-  'Cody Collins':{t:'shore', ht:71, w:body(1.1), belly:0.008, skin:[1.17,1.10,1.03], beard:{c:[92,70,56],k:0.25}, hair:'bald'},   /* 5 ft 11, 225 lb */
-  'Carlos Abrigo':{t:'shore', ht:72, w:body(1.09), belly:0.008, skin:[0.92,0.83,0.70], beard:{c:[32,26,23],k:0.8}, hair:[31,25,22]},   /* 6 ft 0, weight not in the sheet, from his picture */
-  'Brandon Streets':{t:'shore', ht:78, w:body(1.01), skin:[1.13,1.07,1.01], beard:{c:[50,42,39],k:1,hang:0.135}, hair:[44,34,30]},   /* 6 ft 6, 240 lb */
-  'Chad Erickson':{t:'shore', ht:72, w:body(1.08), skin:[1.05,0.96,0.86], beard:{c:[72,51,38],k:0.65}, hair:[58,43,34]},   /* 6 ft 0, 240 lb */
-  'Bryan Dezern':{t:'shore', ht:70, w:body(1.02), skin:[1.12,1.05,0.97], beard:{c:[62,44,35],k:0.8}, hair:[48,36,30]},   /* 5 ft 10, 190 lb */
-  'Patrick Center':{t:'shore', ht:72, w:body(1.03), skin:[1.12,1.05,0.96], beard:{c:[84,62,49],k:0.15}, hair:'bald'},   /* 6 ft 0, 200 lb */
-  'Marc Wik':{t:'shore', ht:73, w:body(1.09), belly:0.009, skin:[1.14,1.01,0.91], beard:{c:[124,84,58],k:0.15}, hair:'bald'},   /* 6 ft 1, 230 lb */
+  'Ryan Honeycutt':{t:'shore', ht:72, w:build(72,230), belly:0.010, skin:[1.03,0.96,0.86], beard:{c:[46,35,29],k:1}, hair:[44,33,28]},   /* 6 ft 0, 230 lb */
+  'John Radich':{t:'shore', ht:76, w:build(76,235), skin:[1.04,0.96,0.86], beard:{c:[46,35,30],k:0.35}, hair:[42,32,27]},   /* 6 ft 4, 235 lb */
+  'Joseph Capparelli':{t:'shore', ht:75, w:build(75,220), skin:[1.07,1.00,0.92], beard:{c:[50,38,32],k:1}, hair:[46,35,30]},   /* 6 ft 3, 220 lb */
+  'Robbie Scott':{t:'shore', ht:71, w:build(71,175), skin:[1.12,1.04,0.96], beard:{c:[92,64,47],k:0.75}, hair:[76,56,44]},   /* 5 ft 11, 175 lb */
+  'Tyler Dickens':{t:'shore', ht:77, w:build(77,240), skin:[1.10,1.02,0.93], beard:{c:[98,70,48],k:0.8}, hair:[104,76,52], mane:{c:[108,79,54],len:0.070,out:0.012}},   /* 6 ft 5, 240 lb */
+  'Chris Anninos':{t:'shore', ht:74, w:build(74,230), belly:0.004, skin:[1.04,0.96,0.86], beard:{c:[42,32,28],k:0.85}, hair:[36,28,25]},   /* 6 ft 2, 230 lb */
+  'Cody Collins':{t:'shore', ht:71, w:build(71,225), belly:0.009, skin:[1.17,1.10,1.03], beard:{c:[92,70,56],k:0.25}, hair:'bald'},   /* 5 ft 11, 225 lb */
+  'Carlos Abrigo':{t:'shore', ht:72, w:build(72,225), belly:0.008, skin:[0.92,0.83,0.70], beard:{c:[32,26,23],k:0.8}, hair:[31,25,22]},   /* 6 ft 0, weight not in the sheet, from his picture */
+  'Brandon Streets':{t:'shore', ht:78, w:build(78,240), skin:[1.13,1.07,1.01], beard:{c:[50,42,39],k:1,hang:0.135}, hair:[44,34,30]},   /* 6 ft 6, 240 lb */
+  'Chad Erickson':{t:'shore', ht:72, w:build(72,240), belly:0.006, skin:[1.05,0.96,0.86], beard:{c:[72,51,38],k:0.65}, hair:[58,43,34]},   /* 6 ft 0, 240 lb */
+  'Bryan Dezern':{t:'shore', ht:70, w:build(70,190), skin:[1.12,1.05,0.97], beard:{c:[62,44,35],k:0.8}, hair:[48,36,30]},   /* 5 ft 10, 190 lb */
+  'Patrick Center':{t:'shore', ht:72, w:build(72,200), skin:[1.12,1.05,0.96], beard:{c:[84,62,49],k:0.15}, hair:'bald'},   /* 6 ft 0, 200 lb */
+  'Marc Wik':{t:'shore', ht:73, w:build(73,230), belly:0.009, skin:[1.14,1.01,0.91], beard:{c:[124,84,58],k:0.15}, hair:'bald'},   /* 6 ft 1, 230 lb */
 };
 const ARLIS_HT=73, geos=new Map(), mats=new Map(); let shave=null, marks=null, chest=null;
 /* DW 2026-12-22: men who throw left-handed (THROWS, from the sheet) are Arlis in the mirror: glove on the right hand, throws with the left. The body itself is
