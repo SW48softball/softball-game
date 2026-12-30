@@ -9,7 +9,7 @@
   const off=e=>e.w?0:Math.abs('789'.indexOf(e.k)-'IMO'.indexOf(e.l));   /* 0 = the right button for that pitch, same rule as "Right swing %" in the box */
   const sum=L=>{ let t=0; for(const e of L) t+=Math.min(CAP,Math.abs(e.d)); return {n:L.length,t,avg:L.length?t/L.length:0,hr:L.filter(e=>e.r==='H').length,right:L.filter(e=>off(e)===0).length}; };   /* same rule as "Average ms off" in the box */
   const ms=d=>d===0?'0 ms':Math.abs(d)+' ms '+(d<0?'early':'late'), col=d=>{ const a=Math.abs(d); return a<=15?'#9fe39f':a<=45?'#ffd54a':'#ff8a80'; };
-  const kind=(e,w)=>{ const v=off(e); return v===0?(Math.abs(e.d)<=(w||5)?['Perfect','#6dff8a']:['Right','#6dff8a']):v===1?['Wrong','#ffd13a']:['Bad','#ff8a80']; };
+  const kind=(e,w)=>{ const v=off(e); const a=Math.abs(e.d); return v===0?(a<=5?['Perfect','#6dff8a']:w&&a<=10?['Great','#6dff8a']:w&&a<=w?['Good','#6dff8a']:['Right','#6dff8a']):v===1?['Wrong','#ffd13a']:['Bad','#ff8a80']; };
   function html(s,o){ const L=parse(s), S=sum(L); if(!S.n) return '<div style="padding:10px 2px">No swings yet.</div>';
     const td='padding:5px 6px;border-top:1px solid rgba(255,255,255,.13)', th='padding:4px 6px;text-align:left;color:#a9b8c8;font-size:12px;font-weight:600;position:sticky;top:0;background:#0d1622';
     const big=L.some(e=>Math.abs(e.d)>CAP);

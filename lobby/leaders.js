@@ -1,17 +1,18 @@
 /* leadlight 2026-12-26 (DW: "don't ever load all 4500 events for anyone ever"). Leaders, the home run totals and the small Leaders box used to download every
    finished event (results/, 4.8 MB) each time. Now everything up to "cut" is already added up in lobby/leaders-past.json, a plain file on our own server
    (tools/leaders_past.mjs makes it, run daily), and a browser reads only the events that finished after it. Nothing here touches the page or the database.
-   S = { cut, hr, done, U: [uid], T: { off|derby: { i: [name, events, events with 4+, wins, HR, feet, HR with feet, longest, hitter, wind, field, event] } },
-         LB: { off|derby: { ball: { i: [ft, hitter, wind, field, ball] } } }, wk: [[at, winner or -1, [i, HR, i, HR, ...]]] (last 8 days), nt: [[id, at, name, N, i, winner name]] } */
-export const newState = () => ({ v: 1, cut: 0, hr: 0, done: 0, U: [], T: { off: {}, derby: {} }, LB: { off: {}, derby: {} }, wk: [], nt: [] });
+   S = { cut, hr, done, U: [uid], T: { off|derby|pure: { i: [name, events, events with 4+, wins, HR, feet, HR with feet, longest, hitter, wind, field, event] } },
+         LB: { off|derby|pure: { ball: { i: [ft, hitter, wind, field, ball] } } }, wk: [[at, winner or -1, [i, HR, i, HR, ...]]] (last 8 days), nt: [[id, at, name, N, i, winner name]] } */
+export const newState = () => ({ v: 1, cut: 0, hr: 0, done: 0, U: [], T: { off: {}, derby: {}, pure: {} }, LB: { off: {}, derby: {}, pure: {} }, wk: [], nt: [] });
 const ixOf = S => { if (!S.ix) Object.defineProperty(S, 'ix', { value: new Map(S.U.map((u, i) => [u, i])), enumerable: false }); return S.ix; };
 const at = (S, u) => { const m = ixOf(S); let i = m.get(u); if (i == null) { i = S.U.length; S.U.push(u); m.set(u, i); } return i; };
-export function putLong(S, K, b, u, x) { if (!(x[0] > 0)) return; const m = S.LB[K][b] = S.LB[K][b] || {}, i = at(S, u); if (!m[i] || x[0] > m[i][0]) m[i] = x; }
+export function putLong(S, K, b, u, x) { if (!(x[0] > 0)) return; const B = S.LB[K] = S.LB[K] || {}, m = B[b] = B[b] || {}, i = at(S, u); if (!m[i] || x[0] > m[i][0]) m[i] = x; }
 /* one finished event. nightly(id) = is it a 9 PM Official */
 export function addResult(S, id, r, nightly) {
   if (!r) return; if (r.pk) r.pk = String(r.pk).replace(/^Deaconess/, 'Evansville');   /* renamed 2026-12-27 */
   S.cut = Math.max(S.cut, +r.at || 0); if (!r.rows) return;
-  const K = r.official ? 'off' : 'derby', T = S.T[K], big = (r.N | 0) >= 4, hrs = []; S.done++;
+  const K = r.pure ? 'pure' : r.official ? 'off' : 'derby', T = S.T[K] = S.T[K] || {},   /* pure = Perfect Swing events (12-29): their own boards, not in the small Leaders box */
+    big = (r.N | 0) >= 4, hrs = []; S.done++;
   for (const [u, x] of Object.entries(r.rows)) {
     if (!x) continue; const i = at(S, u), t = T[i] = T[i] || ['', 0, 0, 0, 0, 0, 0, 0, '', '', '', ''], hr = x.hr | 0;
     t[0] = x.n || t[0]; t[1]++; if (big) t[2]++; t[4] += hr; S.hr += hr; hrs.push(i, hr);
@@ -22,7 +23,7 @@ export function addResult(S, id, r, nightly) {
     else if (x.lw === 'no wind') putLong(S, K, 'nw', u, [x.lg | 0, x.lh || '', x.lw, r.pk || '', r.bl || '']);
   }
   let w = -1; if (r.champ && r.champ.u && big) { w = at(S, r.champ.u); if (r.rows[r.champ.u] && T[w]) T[w][3]++; }   /* a win counts only in events with 4+ players */
-  S.wk.push([+r.at || 0, w, hrs]);
+  if (!r.pure) S.wk.push([+r.at || 0, w, hrs]);
   if (r.official && r.champ && r.champ.u && nightly(id)) S.nt.push([id, +r.at || 0, r.name || '', r.N | 0, at(S, r.champ.u), r.champ.n || '']);
 }
 /* today's and this week's home runs, this week's wins: the small Leaders box (now and day0 = the start of today, Eastern) */

@@ -11,7 +11,7 @@
   const lefty=()=>{ try{ return HAND()>0; }catch(e){ return false; } }, derby=()=>!!window.__derbyOn, newSw=()=>!!((window.__NSW||window.__NSWG||{}).on);
 
   /* ---- swing and pitch buttons */
-  const timing=()=>window.__PURE?' The right swing within '+(window.__PURE.WIN||39)+' ms is always a home run.':newSw()?' Within 5 ms on the right pitch is a perfect swing.':'';
+  const timing=()=>window.__PURE?' The right swing within '+(window.__PURE.WIN||39)+' ms is always a home run: perfect 0 to 5, great 6 to 10, good 11 to '+(window.__PURE.WIN||39)+'.':newSw()?' Within 5 ms on the right pitch is a perfect swing.':'';
   function power(side){ const pull=(side<0)!==lefty(), f=side<0?'left':'right', k=side<0?'7':'9';
     return k+': '+(pull?'pull':'push')+' power to '+f+' field. '+(newSw()||window.__PURE?'The right swing for '+(pull?'an inside':'an outside')+' pitch. ':'')+(pull?'Swing a touch early.':'Swing a touch late.')+timing(); }
   const SW={ ppL:()=>power(-1), ppR:()=>power(1),
@@ -42,7 +42,8 @@
     [/^moneyball/i,'The next pitch is the moneyball. A home run on it is worth 2.'],
     [/^bonus pitch/i,'Bonus pitch: this hitter keeps going until an out.'] ];
   const NSW=[ [/^home run %/i,'Share of your swings this turn that were home runs. The number in brackets is how many.'],
-    [/^perfect/i,'Right swing for the pitch, within '+(window.__PURE?(window.__PURE.WIN||39)+' ms of perfect timing. Always a home run.':'5 ms of perfect timing.')],
+    [/^perfect/i,'Right swing for the pitch, within 5 ms of perfect timing.'+(window.__PURE?' Great is 6 to 10 ms and good is 11 to '+(window.__PURE.WIN||39)+' ms. All three are home runs.':'')],
+    [/^right \/ wrong/i,'How many of your swings fit the pitch (right), were one off (wrong), or two off (bad), like pulling an outside pitch.'],
     [/^right swings/i,'Right swing for the pitch: pull an inside pitch, middle on a middle pitch, push an outside pitch.'],
     [/^wrong/i,'One off: for example the middle swing on an inside or outside pitch.'],
     [/^bad/i,'Two off: pulling an outside pitch, or pushing an inside one.'],
