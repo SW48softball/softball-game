@@ -4491,8 +4491,24 @@ const TURN_MS = 5 * 60e3;
 const turnMs = () => playing ? turnFor(playing.pitches, playing.extra ? Math.max(0, ((playing.row || {}).sw | 0) + 1 - (playing.pitches | 0)) : 0) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
 const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0, playing.outs && playing.swAt ? BONUS_MS - (Date.now() - playing.swAt) : 0) : turnMs();   /* outsclock: 10 Outs, the same after every swing or take */   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
 let tipT = 0, tipAt = 0, tipEv = null;
-function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
-function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
+function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipPut(); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
+function tipOff() { clearTimeout(tipT); if (tipDr) { tipLate = true; return; } const t = $('loadTip'); if (t) t.classList.add('hide'); }
+/* tipmove 2026-12-30 (DW: "this should be moveable and rememberable"): drag the tips box anywhere; its middle is kept in sbXY_loadTip (shares of the window) and only a drag or a double-click changes it.
+   It never goes away while it is held. Phones and iPads never show this box (the game is the whole page there). */
+let tipDr = null, tipLate = false;
+function tipPut(at) { const t = $('loadTip'); if (!t || t.classList.contains('hide')) return; let v = at; if (!v) try { v = JSON.parse(localStorage.getItem('sbXY_loadTip') || 'null'); } catch (e) { }
+  const s = t.style; if (!Array.isArray(v) || !Number.isFinite(v[0]) || !Number.isFinite(v[1])) { s.left = s.top = s.bottom = s.transform = s.width = ''; return; }
+  s.width = 'max-content'; s.transform = 'none'; s.bottom = 'auto'; const w = t.offsetWidth, h = t.offsetHeight;   /* max-content: near the right side it would get narrow and tall */
+  s.left = Math.max(0, Math.min(innerWidth - w, v[0] * innerWidth - w / 2)) + 'px'; s.top = Math.max(0, Math.min(innerHeight - h, v[1] * innerHeight - h / 2)) + 'px'; }
+{ const t = $('loadTip'); if (t) { t.title = 'Drag to move. Double-click to put it back.';
+  t.addEventListener('pointerdown', e => { if (e.button || tipDr) return; const r = t.getBoundingClientRect(); tipDr = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left - r.width / 2, dy: e.clientY - r.top - r.height / 2, mv: false }; try { t.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+  t.addEventListener('pointermove', e => { if (!tipDr || e.pointerId !== tipDr.id || !tipDr.mv && Math.hypot(e.clientX - tipDr.x, e.clientY - tipDr.y) < 5) return; tipDr.mv = true; tipPut([(e.clientX - tipDr.dx) / innerWidth, (e.clientY - tipDr.dy) / innerHeight]); });
+  const end = e => { if (!tipDr || e.pointerId !== tipDr.id) return; const mv = tipDr.mv; tipDr = null;
+    if (mv) { const r = t.getBoundingClientRect(); try { localStorage.setItem('sbXY_loadTip', JSON.stringify([+((r.left + r.width / 2) / innerWidth).toFixed(4), +((r.top + r.height / 2) / innerHeight).toFixed(4)])); } catch (er) { } }
+    if (tipLate) { tipLate = false; tipOff(); } try { focusGame(); } catch (er) { } };   /* his swing keys go straight back to the game */
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => t.addEventListener(k, end));
+  t.addEventListener('dblclick', () => { try { localStorage.removeItem('sbXY_loadTip'); } catch (e) { } tipPut(); });
+  addEventListener('resize', () => { if (!tipDr) tipPut(); }); } }
 function tipSoon() { const w = 9000 - (Date.now() - tipAt); clearTimeout(tipT); if (w > 0) tipT = setTimeout(tipOff, w); else tipOff(); }   /* the tip stays up at least 9 s */
 setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM && !(playing.outs && turnLeft() > 60e3));   /* outsclock: 10 Outs shows a clock only when he has stopped swinging */
   el.classList.toggle('hide', !on); if (!on) return; const ms = Math.max(0, turnLeft()), sec = Math.ceil(ms / 1000);
