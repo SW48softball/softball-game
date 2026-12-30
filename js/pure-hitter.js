@@ -203,7 +203,9 @@ async function bake(o0,opt){ opt=opt||{}; const o=norm(o0); const S0=await load(
 /* One still for the builder: draws frame f (film number) with his feet at (fx,fy) */
 async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0), S0=await load(o.body), R=await prep(o,user,1), L=frames(o,S0), fr=L.find(q=>q.f===f)||L[0], out=PX*o.h/BASE_H*k; g.save(); if(flip){ g.translate(2*fx,0); g.scale(-1,1); } paint(g,fr,o,R,fx,fy,out,out<.45?.5:1); g.restore(); }
 
+/* DW 2026-12-30: each hitter's own regular spot in the batter's box, set by DW: inches closer to the plate and inches back from where they all stood before. The sliders in Build My Hitter count from here. */
+const SPOT={ 1:{in:0,bk:0}, 2:{in:0,bk:0}, 3:{in:0,bk:0}, 4:{in:0,bk:0}, 5:{in:0,bk:0}, 6:{in:0,bk:0} }, spotOf=b=>SPOT[+b]||SPOT[1];
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
-window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, SPOT, spotOf, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
 })();
