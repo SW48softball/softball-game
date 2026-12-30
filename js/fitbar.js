@@ -2,6 +2,9 @@
 try{
 /* fitbar 2026-12-14 */ (function(){
  try{ if(/[?&]mp=1/.test(location.search)) document.documentElement.classList.add('mpOn'); }catch(e){}
+ /* noshake 2026-12-30 (Bryan Koehler, DW: "maybe a button at the top goes on and off?"): in a window that is not full screen, with some event names, the whole picture hopped 14 px on every screen refresh. A top bar button wrapped to one more line,
+    the page got a hair too tall, a scroll bar came up and made it 15 px narrower, the picture was fitted again, the bar went away, and around again. In the lobby's games the page shows no scroll bar now (it still scrolls), so its width never changes by itself. Test: tests/box-shake/ */
+ { var ns=document.createElement('style'); ns.textContent='html.mpOn{scrollbar-width:none}html.mpOn::-webkit-scrollbar{display:none}'; document.head.appendChild(ns); }
  function fit(){ try{ var h=document.querySelector('header'), tb=h&&h.querySelector('.titlebox'), st=document.getElementById('stage'), wr=document.querySelector('.wrap'); if(!h||!st||!wr) return;
    if(tb){ h.style.zoom=''; var avail=wr.getBoundingClientRect().width, need=tb.scrollWidth; if(need>avail+2 && avail>200) h.style.zoom=String(Math.max(0.6,Math.floor(avail/need*1000)/1000)); }
    var cs=getComputedStyle(st); if(cs.position==='fixed'||document.fullscreenElement&&cs.position!=='relative'&&cs.position!=='static'){ st.style.removeProperty('max-width'); st.classList.remove('fitH'); return; }
