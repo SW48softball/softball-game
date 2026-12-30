@@ -82,7 +82,15 @@
     try { const u = new URL(dbUrl), tok = await auN.currentUser.getIdToken(); u.pathname = '/' + path.split('/').map(encodeURIComponent).join('/') + '.json'; u.searchParams.set('auth', tok);
       const r = await fetch(u, { method, signal: c.signal, cache: 'no-store', ...(val === undefined ? {} : { body: JSON.stringify(val) }) }); if (!r.ok) throw new Error('web ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
   /* one score write: over the live connection when there is one, else by web request. A write that was still waiting when a web request got through is old news: its refusal means nothing. */
+  /* savehang 2026-12-30 (KC13: "Once my round is over it tells me to stay on screen so score can be saved. I end up restarting the game"): the line to the scores can be dead while the phone still thinks it
+     is open. The finished score then waited for an answer that never came, up to a minute. After 2.5 s without an answer it also goes by a plain web request; whichever gets through first counts. */
+  function putDone(path, val, patch) { return new Promise((ok, no) => { const t = Date.now(); let bad = 0, err = null, tried = false; const yes = () => { if (!savedDone && Date.now() - t > 2500 && window.__pgLog) window.__pgLog('save', (Date.now() - t) / 1000, 'game'); savedDone = true; ok(); };
+      const fail = e => { err = err || e; if (savedDone) return ok(); if (++bad > 1) no(err); };
+      const viaWeb = () => { if (tried || savedDone) return; tried = true; Promise.race([web(path, val, patch ? 'PATCH' : 'PUT'), slp(9000).then(() => { throw new Error('web slow'); })]).then(() => { webN++; yes(); }, async e => {
+        if (/web 40[13]/.test(e.message)) { const x = await web(path, undefined, 'GET').catch(() => null); if (x && x.done) return yes(); } fail(e); }); };   /* refused because it is saved already */
+      (patch ? M.update : M.set)(M.ref(db, path), val).then(yes, e => { fail(e); viaWeb(); }); setTimeout(viaWeb, 2500); }); }
   async function put(path, val, patch) { const isDone = !!val.done;
+    if (conn && isDone) return putDone(path, val, patch);
     if (conn) { const n = webN; try { await (patch ? M.update : M.set)(M.ref(db, path), val); } catch (e) { if (savedDone || webN !== n) return; throw e; } if (isDone) savedDone = true; return; }
     try { await web(path, val, patch ? 'PATCH' : 'PUT'); webN++; if (isDone) savedDone = true; }
     catch (e) { if (isDone && /web 40[13]/.test(e.message)) { const x = await web(path, undefined, 'GET').catch(() => null); if (x && x.done) { savedDone = true; return; } } await slp(2000); throw e; } }

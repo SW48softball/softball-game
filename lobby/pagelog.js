@@ -1,7 +1,8 @@
 /* pagelog 2026-12-30 (KC13: "My game continues to lag me out of events I have to keep exiting and rejoin games"; DW: "We need to get everything running smooth"): his turns were all fine, so the trouble was
    on a page the lag check does not measure. Phones and iPads only. Every page (lobby, event, game) keeps a small sign of life in this browser; the next page sees how the last one ended.
    k = froze (the page stood still while he looked at it), died (gone without a goodbye: the phone threw the page away or it crashed), reload (he pressed reload), back (he left the app or closed the page
-   and opened it again within 5 minutes), noload (left the game before it was ready), slow (the game took over 40 s to be ready), noconn (no line to the scores for 8 s or more, only seen in the lobby).
+   and opened it again within 5 minutes), noload (left the game before it was ready), slow (the game took over 40 s to be ready), noconn (no line to the scores for 8 s or more, only seen in the lobby),
+   save (the finished score took over 2.5 s to be saved).
    w = the page: lobby / event / game, s = seconds. The last 10 lines wait in sbPgQ; pgUp in lobby.js saves them as ONE small text in users/<uid>/timing/pg. Nothing is written while a pitch is up. */
 (function () { try {
   var ua = navigator.userAgent, q = location.search; if (window.parent !== window || !(/iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) return;
