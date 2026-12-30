@@ -35,6 +35,7 @@
    +'html.phoneUI #exitBtn{pointer-events:auto!important}'   /* phonefix 2026-12-15: the header is pointer-events none on phones; Close game must still take taps */
    +'html.phoneUI .stage .hud, html.phoneUI .stage .hud *{pointer-events:none!important}'
    +'html.phoneUI #keyOv, html.phoneUI #pauseBanner, html.phoneUI #ctBox, html.phoneUI #wuTag{touch-action:none}'
+   +'@media (orientation:landscape){html.phoneUI #wuTag{max-width:232px!important;width:max-content;padding:6px 12px!important;line-height:1.2}html.phoneUI #wuTag>*{font-size:18px!important}html.phoneUI #wuTag>div:last-child{font-size:14px!important}}'   /* wulow: small enough for under the 7 */
    +'html.phoneUI.phClk #pitchCall{top:calc(env(safe-area-inset-top,0px) + 26px)!important}'
    +'html.phoneUI #pauseBanner{cursor:pointer!important}'
    +'html.phoneUI button{touch-action:manipulation}@media (orientation:landscape){html.phoneUI, html.phoneUI body, html.phoneUI button{touch-action:pan-x pan-y}}'   /* nozoom 2026-12-23: held sideways, scrolling only: no two-finger or double-tap zoom. Upright still zooms (v821, Nelzcody49) */
@@ -88,7 +89,17 @@
         var r=el.getBoundingClientRect(); if(!r.width) continue; var dx=0, dy=0;
         if(r.width<=W){ if(r.left<0) dx=-r.left; else if(r.right>W) dx=W-r.right; } if(r.height<=H){ if(r.top<0) dy=-r.top; else if(r.bottom>H) dy=H-r.bottom; }
         if(dx||dy){ var cs=getComputedStyle(el); el.style.left=((parseFloat(cs.left)||0)+dx)+'px'; el.style.top=((parseFloat(cs.top)||0)+dy)+'px'; } } }catch(e){} }
+  function wuLow(w,k){ var W=innerWidth, H=innerHeight, s=w.style; if(W<=H){ if(w.__low){ w.__low=0; s.left='14px'; s.top='50%'; } return false; }
+      var B=window.__swBoxes, bw=w.offsetWidth, bh=w.offsetHeight; if(!B||!bw||!bh) return false; var K=B.rects('#keyOv button'), L=K.concat(B.rects('#phHud')), x0=14; if(window.__boxSaved&&window.__boxSaved('ctBox')) L=L.concat(B.rects('#ctBox'));
+      var sg=w.closest('#stage'), edge=sg?sg.getBoundingClientRect().left+14:0;   /* the picture cuts off what sticks out of it (room for the pulse) */
+      K.forEach(function(r){ if(r.right<W*0.4) x0=Math.max(6,Math.min(x0===14?r.left:x0,r.left)); });   /* in line with the 7, so it clears the notch too */
+      x0=Math.max(x0,edge);
+      for(var x=x0;x+bw<=W*0.45;x+=10) for(var y=H-10-bh;y>=H*0.5;y-=6) if(!B.clash({left:x,top:y,right:x+bw,bottom:y+bh},L)){ var r=w.getBoundingClientRect(), dx=x+bw/2-(r.left+r.right)/2, dy=y+bh/2-(r.top+r.bottom)/2;   /* by its middle: it pulses, and inside the picture 'fixed' counts from the picture's corner */
+        if(Math.abs(dx)>1) s.left=Math.round((parseFloat(getComputedStyle(w).left)||0)+dx)+'px'; if(Math.abs(dy)>1) s.top=Math.round((parseFloat(getComputedStyle(w).top)||0)+dy)+'px'; w.__low=1; return true; }
+      return false; }
   function unclash(){ try{ var w=document.getElementById('wuTag'), k=document.getElementById('keyOv'); if(localStorage.getItem(__spotK('sbXY_wuTag'))) return; if(!w||w.__dr||!k||w.style.display==='none'||k.style.display==='none') return;
+      /* wulow 2026-12-29 (DW: "why is the warm up box way up there it should be bottom left"): held sideways it stood in the middle and was pushed up over the scoreboard by the 7. Now the lowest free spot on the left */
+      if(wuLow(w,k)) return;
       var a=w.getBoundingClientRect(), b=k.getBoundingClientRect(); if(!a.width) return;
       /* wuclear 2026-12-27 (DW, iPhone): 7, 8 and 9 are loose buttons now, so the pad itself has no size: the warm-up sign sat on top of the 7. It goes above that button, or under it */
       if(k.classList.contains('kFree')){ var L=[].filter.call(k.querySelectorAll('button'),function(x){ return x.offsetWidth>0; }).map(function(x){ return x.getBoundingClientRect(); }), on=function(d){ return L.filter(function(r){ return a.left<r.right+2&&a.right>r.left-2&&a.top+d<r.bottom+4&&a.bottom+d>r.top-4; }); }, c=on(0);
