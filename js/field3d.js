@@ -3883,6 +3883,12 @@ function f65ObHit(ob,x,y,h){ const rx=x-ob.x, ry=y-ob.y, far=(ob.w+ob.d)/2+0.5; 
   const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
   if(ob.cyl) return Math.hypot(rx,ry)<=ob.w/2+B && h>=ob.h0-B && h<=ob.h1+B;
   return Math.abs(dt)<=ob.w/2+B && Math.abs(dr)<=ob.d/2+B && h>=ob.h0-B && h<=ob.h1+B; }
+/* obnear 2026-12-30 (VinnieTSNE: "Perfect Swing practice is extremely laggy"): only the things near this piece of the flight, in the same order as in the list. Things never move once a park is built.
+   Every one is put into each 24 ft square it reaches, with 8 ft to spare, so the ball's own square names them all; a longer piece (over 7 ft) looks at the whole list as before. */
+function obNear(L,A,B){ if(L.length<12 || (B && !(Math.abs(B.x-A.x)<=7 && Math.abs(B.y-A.y)<=7))) return L; let G=L.__grid; if(!G || G.n!==L.length){ G={n:L.length,m:new Map()}; Object.defineProperty(L,'__grid',{value:G,configurable:true,enumerable:false,writable:true});
+    for(const o of L){ const r=(o.w+o.d)/2+9; if(!(r<1e4)) { L.__grid=null; return L; } for(let i=Math.floor((o.x-r)/24);i<=Math.floor((o.x+r)/24);i++) for(let j=Math.floor((o.y-r)/24);j<=Math.floor((o.y+r)/24);j++){ const k=i*4096+j; let c=G.m.get(k); if(!c) G.m.set(k,c=[]); c.push(o); } } }
+  return G.m.get(Math.floor(A.x/24)*4096+Math.floor(A.y/24))||OB0; }
+const OB0=[];
 function f65P(a,r){ const t=a*Math.PI/180; return [r*Math.sin(t), r*Math.cos(t)]; }
 function f65Wood(){ if(R_.f65w) return R_.f65w; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(65);
   g.fillStyle='#3b6a55'; g.fillRect(0,0,512,512);
@@ -4071,7 +4077,7 @@ function f65FlagO(){ const a=-8.6, R=F65.R(a)+14; const [x,y]=f65P(a,R); f65Ob(x
 function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
     if(a>=F65.a0 && a<=45.6){ const R=F65.R(a), dB=rB-R, dA=rA-F65.R(Math.atan2(A.x,A.y)*180/Math.PI), dep=F65.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)){ if(a<2.6 && PARK.f65) return Object.assign(lerp(1,"the batter's eye"),{h:F65.sH(a,dB),eye:true,ob:true,sound:'wood',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* eyewood 2026-12-19 (DW): the green batter's eye in center is wood: the ball bounces off it, it never disappears */
         return lerp(1,'the crowd'); }
@@ -4323,7 +4329,7 @@ async function ctBuild(){ const glowTex=makeGlow();
 function ctGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y), aA=Math.atan2(A.x,A.y)*180/Math.PI;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     if(Math.abs(a)>=CT.aS+CT.lean*Math.max(0,Math.min(1,(rB-CT.R(a))/CT.dep(a))) && Math.abs(a)<=CT.aE){ const R=CT.R(a), dB=rB-R, dA=rA-CT.R(aA), dep=CT.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=CT.sH(a,dB)) return lerp(1,'the bleachers');
       if(dA<=dep+0.5 && dB>dep+0.5){ const f=(dep+0.5-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=CT.back(a)) return lerp(f,'the back wall'); } }
@@ -4579,7 +4585,7 @@ function aubWindow(ob,x,y,h){ const W0=ob.win, L=Math.hypot(ob.x,ob.y)||1, ux=ob
 function aubGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of AUB.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f;
+    if(!noObs && rB>150) for(const ob of obNear(AUB.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f;
         if(ob.along){ const rx=x-ob.x, ry=y-ob.y, al=rx*ob.along[0]+ry*ob.along[1], ac=rx*ob.along[1]-ry*ob.along[0]; if(!(Math.abs(al)<=ob.w/2+0.16 && Math.abs(ac)<=ob.d/2+0.16 && h>=ob.h0-0.16 && h<=ob.h1+0.16)) continue; }
         else if(!f65ObHit(ob,x,y,h)) continue;
         if(ob.win && aubWindow(ob,x,y,h)) return Object.assign(lerp(f,'a window'),{ob,sound:'glass',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* DW 2026-12-18: a window = breaking glass */
@@ -4878,7 +4884,7 @@ function houGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-HOU.R(aA), dB=rB-HOU.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,dflt,snd)=>{ const z=houSignAt(s,aAt(f),hAt(f)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return dflt?lerp(f,dflt):null; };
     if(Math.abs(aB)<=HOU.aE){
@@ -5089,7 +5095,7 @@ function torGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-TOR.R(aA), dB=rB-TOR.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,dflt,hOff)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(hOff||0)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return dflt?lerp(f,dflt):null; };
     if(Math.abs(aB)<=TOR.aE && dB>0.4){
@@ -5351,7 +5357,7 @@ function tokGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-TOK.R(aA), dB=rB-TOK.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,hOff)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(hOff||0)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return null; };
     if(Math.abs(aB)<=TOK.aE && dB>0.4){
@@ -5540,7 +5546,7 @@ function metFlagO(){ const a=-44.6, [x,y]=f65P(a,MET.R(a)+MET.D+2), b=MET.fas[1]
 function metGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, D2=180/Math.PI;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*D2, aA=Math.atan2(A.x,A.y)*D2, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i,t:A.t+(B.t-A.t)*f,x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f,h:A.h+(B.h-A.h)*f,what}), hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     const dA=rA-MET.R(aA), dB=rB-MET.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,o)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(o||0)); return z?hit(f,z.name,z.snd):null; };
     if(Math.abs(aB)<=MET.aE && dB>0.4){
@@ -5736,7 +5742,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=ang(A), aB=ang(B), rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     if(Math.abs(aB)<=JACK.aE){ const dA=rA-JACK.R(aA), dB=rB-JACK.R(aB), a=aB, gap=JACK.inGap(a), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
       const face=(D,h0,h1,s,name,snd)=>{ const f=cross(D); if(f<0) return null; const h=hAt(f); if(h<h0||h>h1) return null; const z=jackSignAt(s,aAt(f),h); return z?hit(f,z.name,z.snd):name?(snd?hit(f,name,snd):lerp(f,name)):null; };
       let q=face(JACK.wallD,0,JACK.wallH+0.5,'old','the back wall','concrete'); if(q) return q;
@@ -5877,7 +5883,7 @@ function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); return {px:x,py:y,poleH:38
 function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit(h<40?'the back wall':'the roof','fence'); } }   /* papwall 2026-12-30 (DW): the fabric comes down to the floor 16 ft behind the fence; low on it is the back wall, not the roof */
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit(h<40?'the back wall':'the roof','fence'); } }   /* papwall 2026-12-30 (DW): the fabric comes down to the floor 16 ft behind the fence; low on it is the back wall, not the roof */
   return null; }
 /* ==== jake 2026-12-27 (DW "cleveland real field lets make it 3d ... make the scoreboards real and working and everything hittable", "call the field The Jake", "Put our banners on but put Juno
    the most prominent", "even the juno thumbnail"): the downtown Cleveland ballpark, built in 3D from his night picture; park id cleReal (it replaces the flat photo) ====
@@ -6087,7 +6093,7 @@ function jakeGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=ang(A), aB=ang(B), rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const L of [F65.obs,AUB.obs]) for(const ob of L) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const L of [F65.obs,AUB.obs]) for(const ob of obNear(L,A,B)) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     if(Math.abs(aB)<=JAKE.aE){ const dA=rA-JAKE.R(aA), dB=rB-JAKE.R(aB), a=aB, cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
       const face=(D,h0,h1,s,name,snd)=>{ const f=cross(D); if(f<0) return null; const h=hAt(f); if(h<h0||h>h1) return null; const z=jakeSignAt(s,aAt(f),h); return z?hit(f,z.name,z.snd):name?(snd?hit(f,name,snd):lerp(f,name)):null; };
       let q=null;
@@ -6240,7 +6246,7 @@ function poloGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     if(Math.abs(aB)<=50){ const dA=poloD(A.x,A.y), dB=poloD(B.x,B.y), k=PG.kind(aB);
       if(dB>=0.3 && (dA<0.3 || (!noObs && k==='club' && dA<=PG.club.d))){ const f=Math.max(0,(0.3-dA)/Math.max(1e-6,dB-dA)), h=A.h+(B.h-A.h)*f;   // reaching the wall line
         if(k==='club' && h<=PG.club.h) return noObs?lerp(f,"the batter's eye"):hit(f,"the batter's eye",'wood');
@@ -6414,7 +6420,7 @@ function grFlagO(){ const a=-0.4, [x,y]=f65P(a,GR.R(a)+6); f65Ob(x,y,0,78,1.3,1.
 function grGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y), aA=Math.atan2(A.x,A.y)*180/Math.PI;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const dB=rB-GR.R(a), dA=rA-GR.R(aA), aEnd=GR.a1-GR.lean*Math.max(0,Math.min(1,dB/GR.dep));
     if(a>=GR.a0 && a<=aEnd){
       if(dB>=0.5 && dB<=GR.dep && B.h<=GR.sH(a,dB)) return lerp(1,'the bleachers');
@@ -6670,7 +6676,7 @@ function sweNetBounce(fl,g){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t
 function sweBehind(x,y){ return Math.hypot(x,y)>=SWE.R(Math.atan2(x,y)*180/Math.PI)+SWE.net.off+0.6; }
 function sweGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, N=SWE.net;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if((ob.name!=='a tree' || sweBehind(x,y)) && f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if((ob.name!=='a tree' || sweBehind(x,y)) && f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI; if(Math.abs(aB)>46) continue;
     const dA=Math.hypot(A.x,A.y)-SWE.R(aA)-N.off, dB=Math.hypot(B.x,B.y)-SWE.R(aB)-N.off;
     if(dA<0 && dB>=0){ const f=-dA/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=N.h) return lerp(f,'the net'); } }
@@ -6794,7 +6800,7 @@ async function fodBuild(){ const r=mulberry(1989), glowTex=PARK.day?null:makeGlo
 /* a ball over the wall: the barn, the boards, the poles, the shelter, the house, the barn and the trees stop it (F65.obs); the corn swallows it; a foul into the bleachers is gone */
 function fodGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, C=FOD.corn;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const aB=Math.atan2(B.x,B.y)*180/Math.PI;
     if(Math.abs(aB)<=58 && Math.hypot(B.x,B.y)>=FOD.R(aB)+FOD.coff(aB) && B.h<=C.h){ const aA=Math.atan2(A.x,A.y)*180/Math.PI, eA=Math.hypot(A.x,A.y)-FOD.R(aA)-FOD.coff(aA), eB=Math.hypot(B.x,B.y)-FOD.R(aB)-FOD.coff(aB);
       let f=1; if(eA<0) f=Math.max(0,Math.min(1,-eA/Math.max(1e-6,eB-eA))); else if(A.h>C.h) f=Math.max(0,Math.min(1,(A.h-C.h)/Math.max(1e-6,A.h-B.h)));
@@ -7009,7 +7015,7 @@ function maiFlagO(){ const a=7.6, [x,y]=f65P(a,MAI.R(a)+6); f65Ob(x,y,0,52,1.3,1
 function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const dB=rB-MAI.R(aB); if(aB>=MAI.blA0 && aB<=MAI.blA1 && dB>=0.5 && dB<=MAI.blD1 && B.h<=MAI.blH(aB,Math.max(MAI.blD0,dB))) return lerp(1,'the bleachers');
     for(const fs of (MAI.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA2=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=CT.foul;
       if(s<0 || s>fs.L) continue;
@@ -7180,7 +7186,7 @@ function lvBehind(x,y){ const a=Math.atan2(x,y)*180/Math.PI; return Math.abs(a)>
 function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI, rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what, dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
     if(Math.abs(aB)>46.2) continue;
     const dA=rA-LV.R(aA), dB=rB-LV.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     if(aA>=LV.mA && aB<LV.mA && dB>LV.netOff(aB)){ const f=(aA-LV.mA)/(aA-aB), h=hAt(f), d=dA+(dB-dA)*f; if(d>LV.netOff(aB) && d<=LV.dep+0.6 && h>=LV.mH && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',side:true}); }   /* the side panel, where the net steps back from the monster to the back wall */
@@ -7342,7 +7348,7 @@ function cinTop(a){ const q=(Math.max(-62,Math.min(62,a))+62)/2, i=Math.floor(q)
 function cinGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
       const a=Math.atan2(x,y)*180/Math.PI; if(Math.abs(a)<62 && Math.hypot(x,y)>=CIN.R(a)+CIN.line && h<=cinTop(a)) return hit('a tree','leaves'); } }
   return null; }
 /* ==== ber 2026-12-24 (DW "the field in the upper right Berliner 303-330-352-352-298 dimensions. Make real 3d use the actual turf on the infield and the actual grass on the
@@ -7464,7 +7470,7 @@ function r3Top(a){ const q=(Math.max(-61.9,Math.min(61.9,a))+62)*2, i=Math.floor
 function r3Gone(S,noObs){ if(noObs) return null; const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
       if(!R3.prof) continue; const a=Math.atan2(x,y)*57.29578, r=Math.hypot(x,y); if(Math.abs(a)<62 && r>=R3.R(a)+R3.gap(a) && h<=5+r*r3Top(a)){ const q=R3.name&&R3.name(a); return q?hit(q,'wood'):hit('a tree','leaves'); } } }
   return null; }
 /* grass past the field's own picture, lit like it */
@@ -7753,7 +7759,7 @@ function pifEyeHop(fl){ const S=fl.samples, g=pifGone(S); if(!g || !g.rb) return
 /* a ball over the boards: the poles, scoreboard, can, flags and trees stop it; otherwise it lands in the meadow and hops (cinHop) */
 function pifGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
-    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
+    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field||await latePic('ground','field3d_33_1')); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='wds') await wdsPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
