@@ -3523,11 +3523,12 @@ $('howTo').onclick = () => { const v = $('howVid'); show('mHow'); howCards(); $(
   if (!v.src) v.src = HOWTO; v.play().catch(() => { }); };
 /* DW 12-24: "Put all the how to cards under the how to tab": every lobby card ticked "How to" (siteConfig/cards/<id>/how) shows under the video, oldest first, whether or not it is still on in the rotation.
    A YouTube card (or a picture that links to YouTube) plays in the video pop-up; any other picture opens big. Click the big picture to close it. */
+const picV = u => String(u || '').replace(/\/lobby\/pics\/(how_to_play|controller_map_1221|iphone_smooth_tips_1222)\.webp$/, '$&?v=2');   /* 2026-12-30: these three were drawn again for the new swing; the saved cards keep the old address */
 const HOWHIT = { t: 'How to Hit', src: 'https://play.dwslowpitch.com/lobby/pics/how_to_hit.webp', link: 'https://www.youtube.com/watch?v=hC8s7PR6oCg', type: 'img', how: true };
 function howCards() { const box = $('howCards'); if (!box) return; const C = Object.values(LC || {}).filter(c => c && c.how === true && (c.type === 'yt' ? ytId(c.src) : c.type === 'img' && httpsOk(c.src))).sort((a, b) => (a.at || 0) - (b.at || 0));
   if (!C.some(c => ytId(c.link || c.src) === HOWHIT.link.slice(-11))) C.splice(C.findIndex(c => ytId(c.link || c.src) === 'efPaA05RUKU') + 1, 0, HOWHIT);   /* howyt 2026-12-30 (DW): How to Hit stands right after How to Play */
   $('howGuides').classList.toggle('hide', !C.length);
-  box.innerHTML = C.map(c => { const lk = String(c.link || '').trim(), yt = c.type === 'yt' ? ytId(c.src) : /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '', src = c.type === 'yt' ? 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' : c.src;
+  box.innerHTML = C.map(c => { const lk = String(c.link || '').trim(), yt = c.type === 'yt' ? ytId(c.src) : /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '', src = c.type === 'yt' ? 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' : picV(c.src);
     return '<button class="howC" ' + (yt ? 'data-yt="' + esc(yt) + '" title="Play the video"' : 'data-howbig="' + esc(src) + '" title="See it big"') + '><img src="' + esc(src) + '" alt=""><span>' + (yt ? '▶ ' : '🔍 ') + esc(c.t || 'How to') + '</span></button>'; }).join(''); }
 $('howCards').onclick = e => { const b = e.target.closest('.howC'); if (!b) return; try { $('howVid').pause(); } catch (er) { } if (b.dataset.howbig) { $('howBigImg').src = b.dataset.howbig; $('howBigImg').alt = b.textContent; show('mHowBig', true); } };
 $('mHowBig').onclick = () => show('mHowBig', false);
@@ -4718,7 +4719,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 749, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 750, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4891,7 +4892,7 @@ const httpsOk = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || ''));
 function lcActive() { const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   return Object.entries(LC || {}).map(([k, c]) => ({ k, ...c })).filter(c => c && c.on !== false && (!c.from || c.from <= today) && (!c.to || c.to >= today) && (WDSON || !/woodside_field_1228/.test(c.src || ''))).sort((a, b) => (b.at || 0) - (a.at || 0)); }   /* DW 12-22: newest cards play first */
 function lcHtml(c) { if (c.type === 'yt') { const id = ytId(c.src); if (!id) return ''; return '<div class="lcYt" data-yt="' + esc(id) + '" title="Play the video"><img src="https://i.ytimg.com/vi/' + esc(id) + '/hqdefault.jpg" alt=""><div><b>▶ Watch</b><div>' + esc(c.t || 'Video') + '</div></div></div>'; }
-  if (c.type === 'img' && httpsOk(c.src)) { const im = '<img class="lcImg" src="' + esc(c.src) + '" alt="' + esc(c.t || '') + '" title="' + esc(c.t || '') + '">'; const lk = String(c.link || '').trim(), yl = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '';   /* DW 12-20: #report / #suggest open those forms; a YouTube link plays in the lobby's video pop-up */
+  if (c.type === 'img' && httpsOk(c.src)) { const im = '<img class="lcImg" src="' + esc(picV(c.src)) + '" alt="' + esc(c.t || '') + '" title="' + esc(c.t || '') + '">'; const lk = String(c.link || '').trim(), yl = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '';   /* DW 12-20: #report / #suggest open those forms; a YouTube link plays in the lobby's video pop-up */
     if (lk === '#report' || lk === '#suggest') return '<div class="lcClk" data-lcrep="' + (lk === '#suggest' ? 1 : 0) + '" title="' + (lk === '#suggest' ? 'Send DW a suggestion' : 'Report a problem to DW') + '">' + im + '</div>';
     if (lk === '#fullgame') return '<div class="lcClk" data-lcfg="1" title="Tell me when the full game is out">' + im + '</div>';
     if (yl) return '<div class="lcClk" data-yt="' + esc(yl) + '" title="Play the video">' + im + '</div>';

@@ -30,7 +30,7 @@ function active() {
 }
 /* DW 12-22: the newest card leads on the day it is added; each day after that the next newest leads, then around again */
 const firstOf = A => Math.max(0, dayNum(etDay()) - dayNum(etDay(new Date(A[0].at || 0)))) % A.length;
-const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim();
+const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim().replace(/\/lobby\/pics\/(how_to_play|controller_map_1221|iphone_smooth_tips_1222)\.webp$/, '$&?v=2');
 /* where a click goes: YouTube cards and YouTube links open the video, #report / #suggest live in the lobby, a plain picture opens the lobby */
 function linkOf(c) {
   if (c.type === 'yt') return 'https://www.youtube.com/watch?v=' + ytId(c.src);
