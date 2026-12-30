@@ -38,8 +38,8 @@ window.__medU=function(p){ var q=window.__PH(p); return q+window.__AV(q); }; win
 window.__pre=function(u){ try{ var l=document.createElement('link'); l.rel='preload'; l.as='script'; l.href=u; document.head.appendChild(l); }catch(e){} }; 
 /* medparts 2026-12-29 (DW: "make sure nothing is loading unnecessarily"): pictures only some games show wait in files of their own (media/parts/, made by tools/media_parts.py). __lateMedia(file, key) loads that file once and gives the picture back. */
 window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__MEDIA||(window.__MEDIA={}); if(M[k]) return Promise.resolve(M[k]);
-  return (P[f]||(P[f]=new Promise(function(res){ var n=0; (function go(){ var s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+window.__medU(f)+(n?'&r='+n+'_'+Date.now():''); s.onload=function(){ res(); };
-    s.onerror=function(){ s.remove(); if(++n<4) setTimeout(go,800*n); else { P[f]=null; console.error('pictures missing: '+f); res(); } }; document.head.appendChild(s); })(); }))).then(function(){ return window.__MEDIA[k]; }); }; })();</script><script id="dbReplayHead">
+  return (P[f]||(P[f]=new Promise(function(res){ var n=0, errs=0, over=false, end=function(){ over=true; res(); }; (function go(){ if(over) return; var me=n++, next=false, again=function(ms){ if(!next && !over && n<5){ next=true; setTimeout(go,ms); } }, s=document.createElement('script'); s.src=(window.__PARKS_BASE||'')+window.__medU(f)+(me?'&r='+me+'_'+Date.now():''); s.onload=end;
+    s.onerror=function(){ s.remove(); if(over) return; if(++errs<4) again(800*errs); else { P[f]=null; console.error('pictures missing: '+f); end(); } }; document.head.appendChild(s); setTimeout(function(){ again(0); },12000+6000*me); /* parkstall 2026-12-30: a stalled download is asked for again */ })(); }))).then(function(){ return window.__MEDIA[k]; }); }; })();</script><script id="dbReplayHead">
 /* dbreplay 2026-12-11 (head): runs before anything else in the game.
    window.__rpMul(seed) = a small seeded random number maker (same numbers on every computer).
    Watch mode (?mp=1&watch=1, a viewer in the online lobby): the game never writes to the real localStorage/sessionStorage
@@ -96,7 +96,14 @@ addEventListener('storage',function(e){ if(e.key!=='sbFollowCam'||window.__rpWat
    if(/^Arrow/.test(c)){ var pc=document.getElementById('pcardWrap'); if(pc && !pc.hidden) return; }   /* the player card arrows through players */
    e.stopImmediatePropagation(); }catch(_){} }
  ['keydown','keyup','keypress'].forEach(function(ty){ addEventListener(ty,f,true); }); })();</script>
-<script>/* saytype 2026-12-04 */for(const _ev of ['keydown','keyup','keypress']) addEventListener(_ev,e=>{ const t=e.target; if(t && t.closest && t.closest('#sayNamesWrap') && /^(INPUT|TEXTAREA)$/.test(t.tagName||'') && e.key!=='Escape'){ e.stopImmediatePropagation(); } },true);</script>
+<script>/* saytype 2026-12-04 */for(const _ev of ['keydown','keyup','keypress']) addEventListener(_ev,e=>{ const t=e.target; if(t && t.closest && t.closest('#sayNamesWrap') && /^(INPUT|TEXTAREA)$/.test(t.tagName||'') && e.key!=='Escape'){ e.stopImmediatePropagation(); } },true);</script><script>/* loadstuck 2026-12-30 (Tdaddy_86): when a file the page can't go on without stalls, nothing said so and nothing worked. After 30 seconds with no field and nothing arriving for 20 seconds, a button offers to load again (a turn goes on where it was). Gone as soon as the field is there; never while a pitch is in the air. */
+(function(){ try{ try{ performance.setResourceTimingBufferSize(1500); }catch(e){} var t0=Date.now(), last=t0, seen=0, b=null, iv=setInterval(function(){ try{
+  var ok=false, off=false; try{ ok=!!F3D.ready; off=!!F3D.err; }catch(e){} if(ok||off||window.__inAppStop||Date.now()-t0>600000){ clearInterval(iv); if(b) b.remove(); return; }
+  var n=performance.getEntriesByType('resource').length; if(n!==seen){ seen=n; last=Date.now(); }
+  var on=!document.hidden && !window.__pitchAir && Date.now()-t0>30000 && Date.now()-last>20000; if(!on){ if(b){ b.remove(); b=null; } return; }
+  if(b) return; b=document.createElement('button'); b.id='ldAgain'; b.type='button'; b.textContent='Loading got stuck. Tap here to load again';
+  b.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:2147483600;max-width:92vw;visibility:visible;background:#ffd13a;color:#111;border:0;border-radius:12px;padding:14px 20px;font:800 18px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.6)';
+  b.onclick=function(){ b.disabled=true; b.textContent='Loading again...'; location.reload(); }; (document.body||document.documentElement).appendChild(b); }catch(e){} },1000); }catch(e){} })();</script>
 
 <style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}#btnMusic.hot,#btnCrowd.hot{background:#e0283a;color:#fff;border-color:#ff4d5a}.titlebox .fvtop.active{background:#e0283a!important;color:#fff!important;border-color:#e0283a!important}</style>
 <script>window.__ldp&&__ldp(4)</script>
@@ -742,7 +749,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/sandbox-derby-ui.js?h=0998a95061"></script><style>/* keypad 2026-12-07 */
+<script src="js/sandbox-derby-ui.js?h=2936068b86"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
