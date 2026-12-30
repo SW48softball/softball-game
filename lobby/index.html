@@ -150,6 +150,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 .hostN{font-weight:800;color:#fff}
 .gone{color:#6c7a8c !important;opacity:.6;font-style:italic}
 #lChat,#chat{height:min(460px,55vh)}   /* DW 2026-12-16: longer lobby + event chat */
+#lChatIn,#chatIn{flex:1;min-width:0;resize:none;overflow:auto;font-family:Barlow,system-ui,sans-serif;line-height:1.3;background:#0b121b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 11px}#lChatGo,#chatGo{align-self:flex-end}.chat div{overflow-wrap:anywhere}
 .chat div{margin:2px 0}.chat b{color:var(--gold)}
 /* playing: the game fills the screen, scores ride on the right */
 #play{position:fixed;inset:0;background:#000;z-index:40;display:flex}
@@ -383,7 +384,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div class="card lbR">
       <h2 class="cond" style="font-size:22px">Lobby chat</h2>
       <div class="chat" id="lChat"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="lChatIn" autocomplete="off" maxlength="200" placeholder="Say something to everyone"><button id="lChatGo">Send</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><textarea id="lChatIn" rows="1" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Say something to everyone"></textarea><button id="lChatGo">Send</button></div>
       <h2 class="cond" style="font-size:22px;margin-top:16px">Users in the Lobby <span class="muted" id="onCount"></span></h2>
       <div class="people" id="onList"></div>
     </div>
@@ -425,7 +426,7 @@ tr.me td{background:rgba(255,210,63,.07)}
     <div class="card">
       <h2 class="cond secH" id="chatH" style="font-size:22px;margin-top:0">Event chat <span class="muted secN" id="chatN"></span><span id="chatNew" class="hide" title="Messages since you last had the chat open"></span></h2>
       <div class="chat" id="chat"></div>
-      <div id="chatRow" style="display:flex;gap:8px;margin-top:8px"><input id="chatIn" autocomplete="off" maxlength="200" placeholder="Say something"><button id="chatGo">Send</button></div>
+      <div id="chatRow" style="display:flex;gap:8px;margin-top:8px"><textarea id="chatIn" rows="1" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Say something"></textarea><button id="chatGo">Send</button></div>
       <h2 class="cond secH" id="usersH" style="font-size:22px;margin-top:14px" title="Everyone online in the lobby right now. ✓ = already in this event">Users in the Lobby <span class="muted secN" id="evOnCount"></span></h2>
       <div class="people" id="evOnList"></div>
       <button id="evInvite" style="display:none;margin:6px 0 14px" title="Posts a message in the lobby chat asking everyone to join this event">📣 Invite the lobby to this event</button>
@@ -632,9 +633,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 734</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 735</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=58"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=4"></script><script type="module" src="lobby.js?v=734"></script>
+<script src="../js/brphrases.js?v=58"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=4"></script><script type="module" src="lobby.js?v=735"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
