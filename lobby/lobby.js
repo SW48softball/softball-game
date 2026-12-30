@@ -855,9 +855,13 @@ async function tryJoin(eid) {
   if (e.host === me.uid || !e.hasPw) return openEvent(eid);
   const k = await get(ref(db, 'eventKeys/' + eid + '/' + me.uid)).catch(() => null);
   if (k && k.exists()) return openEvent(eid);
-  if (amMod()) { modPeek = eid; return openEvent(eid); }   /* DW 2026-12-16: moderators look into password events (watch only, not joined) */
-  pwFor = eid; $('pwTitle').textContent = e.name; $('pwIn').value = ''; $('pwErr').textContent = ''; show('mPw'); $('pwIn').focus();
+  pwFor = eid; $('pwTitle').textContent = e.name; $('pwIn').value = ''; $('pwErr').textContent = ''; pwLook(eid); show('mPw'); $('pwIn').focus();
 }
+/* modjoin 2026-12-30 (DW: "I click join, but it does not prompt me to put in a password"): moderators used to go straight in to watch (DW 2026-12-16) and could never play. Now they get the
+   password box like everyone, with a button to look in without joining. */
+function pwLook(eid) { let b = $('pwLook'); if (!amMod()) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'pwLook'; b.type = 'button'; b.textContent = '👁 Just look in (moderator)'; b.title = 'Open this event to watch, without the password and without joining it'; b.style.cssText = 'width:100%;margin-top:12px'; $('mPw').querySelector('.card').appendChild(b); }
+  b.onclick = () => { show('mPw', false); modPeek = eid; openEvent(eid); }; }
 $('pwCancel').onclick = () => show('mPw', false);
 $('pwIn').onkeydown = e => { if (e.key === 'Enter') $('pwGo').click(); };
 $('pwGo').onclick = async () => {
@@ -1811,9 +1815,17 @@ const begunOpen = (ev, d) => !!(ev && ev.status === 'open' && d && ((d.state || 
 let begunAt = 0;
 setInterval(() => { try { if (!cur || !me || !begunOpen(cur.ev, cur.data) || cur.ev.host !== me.uid || Date.now() - begunAt < 5000) return; begunAt = Date.now();
   update(ref(db, 'events/' + cur.eid), { status: cur.data.state.status === 'done' && cur.data.state.champ != null ? 'done' : 'running', pn: Object.keys(cur.data.realPlayers || cur.data.players || {}).length }).catch(() => { }); } catch (e) { } }, 1000);
+/* latehitter 2026-12-30 (JZ, 1.1 s before the start of "Resmondo 2027 Roster"): he came in between the look at who needs a hitter and the start, so he was in the bracket with no hitter: no turn, and
+   out by forfeit. Start looks again until everyone has one, and if somebody in a running event still has none the host's page hands him one (nobody else's hitter if there is one left). */
+const noHitter = d => { const A = (d || {}).assign || {}; return Object.keys(A).length || isAny((d || {}).config || {}) ? Object.keys((d || {}).players || {}).filter(u => !A[u]) : []; };
+let lateAt = 0;
+setInterval(async () => { try { if (!cur || !me || !cur.data || (cur.ev || {}).host !== me.uid || (cur.ev || {}).status !== 'running' || Date.now() - lateAt < 4000) return;
+  const d = cur.data, st = d.state || {}, cfg = d.config || {}, eid = cur.eid; if ((st.round ?? -1) < 0 || st.status === 'done' || isPureCfg(cfg)) return;
+  const inIt = new Set(st.cp ? (st.cp.seeds || []) : st.alive || []), us = noHitter(d).filter(u => inIt.has(u)), hs = cfg.hitters || []; if (!us.length || !hs.length) return; lateAt = Date.now();
+  for (const u of us) { const A = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}; if (A[u]) continue; const used = new Set(Object.values(A)), free = hs.filter(h => !used.has(h)); await update(ref(db, 'eventData/' + eid + '/assign'), { [u]: shuffle(free.length ? free : hs.slice())[0] }); console.warn('no hitter after the start: handed one out', u); } } catch (e) { console.warn('late hitter', e && e.message); } }, 1000);
 async function hostAdvance1() {
   if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
-  if (((cur.data.state || {}).round ?? -1) < 0) try { await fillMissing(); } catch (e) { console.warn('fillMissing', e); }
+  if (((cur.data.state || {}).round ?? -1) < 0) try { for (let i = 0; i < 4; i++) { await fillMissing(); if (!noHitter(cur.data).length) break; } } catch (e) { console.warn('fillMissing', e); }   /* latehitter: again when somebody came in while it ran */
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid, eid0 = cur.eid;
   if ((st.round ?? -1) < 0) {
     const er = await eloStart(d, cfg); if (!cur || cur.eid !== eid0 || ((cur.data.state || {}).round ?? -1) >= 0) return;   /* left, or started meanwhile */
@@ -4899,7 +4911,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 762, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 763, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
