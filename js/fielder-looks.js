@@ -14,19 +14,19 @@ const body=r=>{ const w={chest:0.88*r, waist:0.77*r**1.6, hips:0.80*r**1.2, thig
 const build=(ht,lb)=>{ const r=Math.sqrt(lb/180*Math.pow(71/ht,3)); return {chest:0.88*r**1.25, waist:0.77*r**2.5, hips:0.80*r**1.9, thigh:0.77*r**1.8, calf:0.79*r**1.1, arm:0.77*r**1.6, forearm:0.83*r, neck:0.86*r**1.5, jaw:0.86*r**1.1, head:0.96}; };
 const LOOKS=R.LOOKS={
   'Brandon Yoder':{ht:71, w:body(1), skin:[1.13,1.15,1.14], shave:true},   /* 5 ft 11, 180 lb */
-  'Arlis Miller':{ht:73, w:body(1.02), skin:[1.08,1.07,1.05], beard:{c:[104,76,54],k:0.85}, hair:[112,86,64]},   /* 6 ft 1, 205 lb */
-  'Jeremy Fry':{ht:70, w:body(0.98), skin:[1.05,1.02,0.97], beard:{c:[70,54,44],k:0.12}, hair:[58,42,32]},   /* 5 ft 10, 175 lb */
-  'Tyler Ervine':{ht:76, w:body(1.07), belly:0.007, skin:[1.22,1.16,1.10], beard:{c:[150,92,58],k:0.8}, hair:'bald'},   /* 6 ft 4, 255 lb */
-  'Joe Bennett':{ht:75, w:body(1.04), skin:[1.00,0.98,0.91], beard:{c:[40,31,27],k:1,long:0.012}, hair:[36,28,25], ink:'LR'},   /* 6 ft 3, 240 lb */
-  'Austyn Dawe':{ht:75, w:body(1.14), belly:0.016, skin:[1.22,1.19,1.16], beard:{c:[150,102,72],k:0.6}, hair:[150,116,84]},   /* 6 ft 3, 275 lb */
-  'Tyler Storey':{ht:72, w:body(1.04), skin:[0.97,0.94,0.86], beard:{c:[44,34,30],k:0.5}, hair:[40,31,27]},   /* 6 ft, 230 lb */
-  'Ryan Harvey':{ht:77, w:body(1.15), belly:0.017, skin:[1.25,1.17,1.13], beard:{c:[190,120,72],k:1,hang:0.088}, hair:[150,104,70], ink:'R'},   /* 6 ft 5, 305 lb */
-  'Faron Fry':{ht:75, w:body(0.97), skin:[1.17,1.12,1.06], beard:{c:[104,68,46],k:1,long:0.008}, hair:'bald'},   /* 6 ft 3, 208 lb */
-  'Joey Miller':{ht:72, w:body(1.03), skin:[1.07,1.03,0.96], beard:{c:[74,56,44],k:0.2}, hair:[66,50,40]},   /* 6 ft, 215 lb */
-  'Anthony Sebastian Acevedo':{ht:69, w:body(1.22), belly:0.022, skin:[1.02,0.98,0.91], beard:{c:[44,33,28],k:1}, hair:'bald'},   /* 5 ft 9, 250 lb */
-  'Andrew Collins':{ht:72, w:body(1.09), belly:0.008, skin:[1.12,1.06,1.01], beard:{c:[62,44,36],k:1}, hair:[60,44,36]},   /* 6 ft, 225 lb */
-  'Josh Riley':{ht:75, w:body(1.045), skin:[0.95,0.89,0.80], beard:{c:[42,32,28],k:1}, hair:'bald'},   /* 6 ft 3, 240 lb */
-  'Jarred Vanderhoof':{ht:73, w:body(1.015), skin:[1.09,1.06,1.00], beard:{c:[58,42,34],k:1}, hair:[56,41,33]},   /* 6 ft 1, 215 lb */
+  'Arlis Miller':{ht:73, w:build(73,205), skin:[1.08,1.07,1.05], beard:{c:[104,76,54],k:0.85}, hair:[112,86,64]},   /* 6 ft 1, 205 lb */
+  'Jeremy Fry':{ht:70, w:build(70,175), skin:[1.05,1.02,0.97], beard:{c:[70,54,44],k:0.12}, hair:[58,42,32]},   /* 5 ft 10, 175 lb */
+  'Tyler Ervine':{ht:76, w:build(76,255), belly:0.007, skin:[1.22,1.16,1.10], beard:{c:[150,92,58],k:0.8}, hair:'bald'},   /* 6 ft 4, 255 lb */
+  'Joe Bennett':{ht:75, w:build(75,240), belly:0.003, skin:[1.00,0.98,0.91], beard:{c:[40,31,27],k:1,long:0.012}, hair:[36,28,25], ink:'LR'},   /* 6 ft 3, 240 lb */
+  'Austyn Dawe':{ht:75, w:build(75,275), belly:0.016, skin:[1.22,1.19,1.16], beard:{c:[150,102,72],k:0.6}, hair:[150,116,84]},   /* 6 ft 3, 275 lb */
+  'Tyler Storey':{ht:72, w:build(72,230), belly:0.004, skin:[0.97,0.94,0.86], beard:{c:[44,34,30],k:0.5}, hair:[40,31,27]},   /* 6 ft, 230 lb */
+  'Ryan Harvey':{ht:77, w:build(77,305), belly:0.017, skin:[1.25,1.17,1.13], beard:{c:[190,120,72],k:1,hang:0.088}, hair:[150,104,70], ink:'R'},   /* 6 ft 5, 305 lb */
+  'Faron Fry':{ht:75, w:build(75,208), skin:[1.17,1.12,1.06], beard:{c:[104,68,46],k:1,long:0.008}, hair:'bald'},   /* 6 ft 3, 208 lb */
+  'Joey Miller':{ht:72, w:build(72,215), skin:[1.07,1.03,0.96], beard:{c:[74,56,44],k:0.2}, hair:[66,50,40]},   /* 6 ft, 215 lb */
+  'Anthony Sebastian Acevedo':{ht:69, w:build(69,250), belly:0.022, skin:[1.02,0.98,0.91], beard:{c:[44,33,28],k:1}, hair:'bald'},   /* 5 ft 9, 250 lb */
+  'Andrew Collins':{ht:72, w:build(72,225), belly:0.008, skin:[1.12,1.06,1.01], beard:{c:[62,44,36],k:1}, hair:[60,44,36]},   /* 6 ft, 225 lb */
+  'Josh Riley':{ht:75, w:build(75,240), belly:0.003, skin:[0.95,0.89,0.80], beard:{c:[42,32,28],k:1}, hair:'bald'},   /* 6 ft 3, 240 lb */
+  'Jarred Vanderhoof':{ht:73, w:build(73,215), skin:[1.09,1.06,1.00], beard:{c:[58,42,34],k:1}, hair:[56,41,33]},   /* 6 ft 1, 215 lb */
   /* Resmondo */
   'Travis Clark':{t:'res', ht:78, w:build(78,260), belly:0.003, skin:[1.14,1.05,0.97], beard:{c:[92,68,52],k:0.3}, hair:[74,56,44]},   /* 6 ft 6, 260 lb */
   'Kyle Pearson':{t:'res', ht:76, w:build(76,250), belly:0.003, skin:[0.93,0.85,0.73], beard:{c:[44,33,28],k:0.7}, hair:[42,32,27]},   /* 6 ft 4, 250 lb */
