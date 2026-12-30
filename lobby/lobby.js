@@ -1194,21 +1194,48 @@ let autoNext = { key: null }, resShown = null;
    The host's lobby writes eventData/<eid>/hb every 15 s. If a running event's heartbeat is over 2 minutes old, the first player
    (by uid) who is still on the event page takes over as host (database rule allows exactly this). The new host's lobby then runs the rounds. */
 const HOST_GONE = 120e3, HOST_GONE_RUN = 45e3, STALL_MS = 7 * 60e3 + 20e3;   /* DW 2026-12-16: a tie sat waiting for a host who was gone: a running event moves on after 45 s without the host */
+/* roundstuck 2026-12-29 (the 10 PM hourly sat almost 5 minutes between rounds 1 and 2): everyone was done, the page that moves the event on did nothing, and while it kept sending its
+   heartbeat nobody could step in for 7 minutes. Now that page gives up by itself STUCK_MS after a round is over and nothing has moved (the next step normally comes after 8 s): it sets its own heartbeat
+   back, which lets the next page in under the database rules as they are. And stepping in is no longer for one page only: every page further down the line gets its turn a little later, so a page
+   that sleeps is skipped. eventData/<eid>/ran keeps who ran the rounds. */
+const STUCK_MS = () => window.__lbStuck || 25e3, STUCK = { k: '', at: 0, rest: 0 };
+function overNow(ev, d) { const st = (d && d.state) || {}; if (!ev || ev.status !== 'running' || (st.round ?? -1) < 0 || st.flow || st.mac) return false; if (st.status === 'done') return true;
+  const sc = (d.scores || {})[skOf(st)] || {}, al = st.alive || []; return st.status === 'hitting' && !!al.length && al.every(u => (sc[u] || {}).done || gfIs(st, u)) && !ehOpen(st); }
+function ranNote(eid, what) { return update(ref(db, 'eventData/' + eid + '/ran'), { [Math.round(evNow())]: (me.name + ' | ' + (window.__lbMob ? 'phone' : 'computer') + (BG ? ' (background)' : '') + ' | ' + what).slice(0, 120) }).catch(() => { }); }
+/* true = this page has given the event up for a minute (no heartbeat meanwhile) */
+function stuckCheck(ev, d, eid) { const st = (d && d.state) || {}, now = Date.now(); if (!overNow(ev, d)) { STUCK.k = ''; STUCK.rest = 0; return false; }
+  const k = eid + '/' + stKey(st); if (k !== STUCK.k) { STUCK.k = k; STUCK.at = now; STUCK.rest = 0; return false; }
+  if (STUCK.rest) { if (now < STUCK.rest) return true; STUCK.rest = 0; STUCK.at = now; advancing = false; clearInterval(autoNext.iv); autoNext = { key: null }; setTimeout(() => { if (cur) evDraw(); }, 0); return false; }   /* nobody else was there: one more try from the start */
+  if (now - STUCK.at < STUCK_MS()) return false;
+  STUCK.rest = now + 60e3; console.warn('round is over but this page did not move it on: given up'); ranNote(eid, 'gave up after round ' + ((st.round | 0) + 1)); update(ref(db, 'eventData/' + eid), { hb: Math.round(evNow() - 50e3) }).catch(() => { }); return true; }
+/* whose turn is it to step in: people sitting on the event page first, then those hitting, each 6 s after the one before (a minute at most) */
+function stepWait(ev, eid, pl) { const P = lobbyPeople || {}, hit = u => (u === me.uid ? presH : (P[u] || {}).h) === 't' ? 1 : 0;
+  const here = Object.keys(pl).filter(u => u === me.uid || (u !== ev.host && (P[u] || {}).ev === eid)).sort((a, b) => hit(a) - hit(b) || (a < b ? -1 : 1)); return Math.min(60e3, here.indexOf(me.uid) * 6e3); }
+/* hostleft 2026-12-29 (the 11 PM hourly, 54 s between rounds 1 and 2: the page running it was closed, and nobody may step in until its heartbeat is 45 s old): with every beat the page leaves the
+   database a note for the moment its connection drops, "set the heartbeat 46 s back", so the next page may step in at once. HL_SEEN: how long this page has seen the same heartbeat; between rounds
+   5 s are enough, while people are hitting it stays 45 (a host's phone changes from the lobby to the game and back). */
+const HL = { k: '', at: 0, arm: '' }, HL_OVER = 5e3;
+const hlSeen = (eid, hb) => { const k = eid + '/' + hb; if (HL.k !== k) { HL.k = k; HL.at = Date.now(); } return Date.now() - HL.at; };
+function hlArm(eid) { HL.arm = eid; onDisconnect(ref(db, 'eventData/' + eid + '/hb')).set(Math.round(evNow() - 46e3)).catch(() => { }); }
+function hlDrop() { if (!HL.arm) return; const e = HL.arm; HL.arm = ''; onDisconnect(ref(db, 'eventData/' + e + '/hb')).cancel().catch(() => { }); }
+document.addEventListener('visibilitychange', () => { try { if (document.hidden && window.__lbMob && cur && cur.ev && me && cur.ev.host === me.uid && overNow(cur.ev, cur.data)) update(ref(db, 'eventData/' + cur.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); } catch (e) { } });   /* a phone put away between rounds falls asleep; if it doesn't, its next beat takes this back */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
   for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
     update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
+  if (HL.arm && (!cur || !cur.ev || cur.eid !== HL.arm || cur.ev.host !== me.uid || cur.ev.status !== 'running')) hlDrop();
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
   if (ev.host === me.uid) { if (ev.by === me.uid) { hostAsk(null); if (ev.byName && ev.hostName !== me.name) update(ref(db, 'events/' + eid), { hostName: me.name }).catch(() => { }); } else if (await hostGive(ev, d, eid)) return;
-    update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { });
+    if (stuckCheck(ev, d, eid)) return;   /* roundstuck */
+    update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).then(() => { if (cur && cur.eid === eid && (cur.ev || {}).host === me.uid && cur.ev.status === 'running') hlArm(eid); }).catch(() => { });
     const pn = Object.keys(d.players || {}).length; if (pn && (ev.status === 'open' ? pn !== (ev.pn | 0) : pn > (ev.pn | 0)) && Date.now() - (hbTick.pn || 0) > 9e3) { hbTick.pn = Date.now(); update(ref(db, 'events/' + eid), { pn }).catch(() => { }); }   /* onlist: "7 joined" on the Events list. DW 12-28: "12 players" once it is under way (late joiners add to it, leavers stay counted) */
     return; }
-  const st0 = d.state || {}, nowS = Date.now() + srvOff;
+  const st0 = d.state || {}, nowS = Date.now() + srvOff, seen = hlSeen(eid, d.hb || 0);
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
-  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
+  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
     if (amMod() || (typeof d.hb === 'number' && nowS - d.hb > HOST_GONE_RUN && (d.players || {})[me.uid])) await hostBack(eid);
     else hostAsk(eid);   /* the database lets a regular maker take it only from a page that is gone, so the page running it hands it back */
     return; }
@@ -1217,7 +1244,8 @@ async function hbTick() { if (!me || !me.uid) return;
   if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
-  const here = Object.keys(pl).filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === eid).sort(); if (here[0] !== me.uid) return;
+  if (STUCK.rest > Date.now()) return;   /* roundstuck: this page has just given it up */
+  { const run = ev.status === 'running', need = overNow(ev, d) ? HL_OVER : HOST_GONE_RUN, late = Math.max(!d.hb ? -1 : run ? seen - need : nowS - d.hb - HOST_GONE, stalled ? nowS - stT - (st0.tb ? 170e3 : STALL_MS) : -1); if (late < stepWait(ev, eid, pl)) return; }
   if (begunOpen(ev, d)) takeHost(false);   /* startsave: it has started, so it goes on */
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
@@ -1283,7 +1311,7 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
     console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
 const makerKeep = () => { const e = (cur || {}).ev || {}; return !e.byName && e.by && e.host === e.by && e.hostName ? { byName: e.hostName } : {}; };
 async function takeHost(byOwner) { if (!cur) return; const eid = cur.eid;
-  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...makerKeep() }); console.log('took over as host');
+  try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...makerKeep() }); console.log('took over as host'); update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { }); ranNote(eid, 'took over' + (byOwner ? ' (button)' : ''));
     const cfg = (cur.data || {}).config || {}; if (cfg.mac && !amOwner && !((cur.data || {}).state || {}).mac) await update(ref(db, 'eventData/' + eid + '/config'), { mac: false }).catch(() => { });   /* DW 2026-12-16: host left = no Macenko Challenge; the final's winner is the champion */
     if (!byOwner) await update(ref(db, 'eventData/' + eid + '/config'), { autoHost: true }).catch(() => { });   /* DW 12-21: "Only when a moderator clicks the takeover hosting should hosting be transferred": an automatic takeover (mods' browsers too) is silent and stays Automatic */   /* DW 12-21: "You aren't making people host ... when they lose they are stuck": a player takeover runs it automatically, no host buttons */
     else await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, t: '📣 ' + me.name + ' took over hosting so the event keeps moving.', at: serverTimestamp() }).catch(() => { });
@@ -1619,7 +1647,10 @@ async function hostAdvance(why) {
   if (advancing || (cur && (cur.data.state || {}).flow)) return;   /* flow: flowTick starts every game */ advancing = true;
   { let ok = false; try { ok = await roundOver(why || 'btn'); } catch (e) { console.warn('round check', e); } if (!ok) { advancing = false; autoNext = { key: null }; setTimeout(() => { if (cur) evDraw(); }, 3000); return; } }
   try { const d0 = cur && cur.data || {}, cf0 = d0.config || {}, r0 = ((d0.state || {}).round ?? -1); if (r0 < 0 && cf0.hitPick !== 'draft' && !isAny(cf0) && Object.keys(d0.players || {}).some(u => !(d0.assign || {})[u])) { await $('hAssign').onclick(); await new Promise(r => setTimeout(r, 1500)); } } catch (e) { console.warn('auto assign', e); }
-  mvWhy = why || 'btn'; try { if (!(await pickWait())) await hostAdvance1(); } finally { advancing = false; }
+  mvWhy = why || 'btn'; const e0 = cur && cur.eid;
+  try { if (!(await pickWait())) await hostAdvance1(); }
+  catch (e) { console.warn('next step failed, trying again', e); if (e0) ranNote(e0, 'step failed: ' + String((e && (e.code || e.message)) || e).slice(0, 50)); clearInterval(autoNext.iv); autoNext = { key: null }; setTimeout(() => { if (cur && cur.eid === e0) evDraw(); }, 2000); }   /* roundstuck: it was never tried again */
+  finally { advancing = false; }
 }
 /* bonstar 2026-12-23 (DW): "If bonuses at champ field are turned off it should not show an asterisk. If bonus points are turned on an asterisk for every bonus point."
    Replaces the clock tower asterisk. A score is 1 a homer, 1 more for a moneyball homer (mb), and the rest is Champ bonus points, so they need no count of their own.
@@ -1834,7 +1865,7 @@ async function hostAdvance1() {
   const next = movers(st, r, rows, st.plan[r + 1]).map(x => x.u);
   let cutBy = null; { const n = st.plan[r + 1] | 0, a = rows[n - 1], b = rows[n]; if (a && b && !ffIn(st, r, a) && !ffIn(st, r, b) && PTS(a) === PTS(b) && (a.hr | 0) === (b.hr | 0)) { const la = hlOf(a), lb = hlOf(b); for (let i = 0; i < Math.max(la.length, lb.length); i++) if ((la[i] | 0) !== (lb[i] | 0)) { cutBy = { r, i: i + 1, a: [((d.players || {})[a.u] || {}).name || '?', la[i] | 0], b: [((d.players || {})[b.u] || {}).name || '?', lb[i] | 0] }; break; } } }   /* DW 12-21: "show and say it went to the next longest" (tie at the cut line) */
   if (cutBy) { try { await push(ref(db, E + '/chat'), { u: me.uid, n: me.name, t: tieTxt(cutBy).slice(0, 200), at: serverTimestamp() }); } catch (e) { } }
-  await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp(), cutBy: cutBy || null, mv: { k: mvWhy, p: PAGE_ID, r } });
+  await update(ref(db, E + '/state'), { round: r + 1, alive: next, ['hist/' + (r + 1)]: next, status: 'hitting', t: serverTimestamp(), cutBy: cutBy || null, mv: { k: mvWhy, p: PAGE_ID, r, n: me.name } });
 }
 /* will the next host step be a hit-off? (same tests as hostAdvance) */
 function tieNext(d, st) { try { const sc = (d.scores || {})[skOf(st)] || {}, lv = st.tb ? st.tb.level : 0;
@@ -4378,7 +4409,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '200';
+const PTV = '202';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4669,7 +4700,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 739, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 741, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5573,7 +5604,7 @@ __lbEvery(async () => { if (BG || BGK.eid || HRK.busy || !me || !me.uid || !me.n
     try { const hb = (await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0; if (hb && rn - hb < 60e3) continue;
       const rp = (await get(ref(db, 'eventData/' + eid + '/realPlayers')).catch(() => null))?.val() || (await get(ref(db, 'eventData/' + eid + '/players')).catch(() => null))?.val() || {};
       const ppl = Object.entries(await prAll()).filter(([u, p]) => p && !p.h && (u !== e.host || u === me.uid)), rank = ([u, p]) => MODS[ukey(p.name || '')] || /^dw$/i.test(p.name || '') ? 0 : rp[u] ? 1 : 2;
-      ppl.sort((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1)); if (!ppl.length || ppl[0][0] !== me.uid) continue;
+      ppl.sort((a, b) => rank(a) - rank(b) || (a[0] < b[0] ? -1 : 1)); { const i = ppl.findIndex(x => x[0] === me.uid); if (i < 0 || (hb && rn - hb - 60e3 < Math.min(120e3, i * 10e3))) continue; }   /* roundstuck: a sleeping first one is skipped */
       await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await set(ref(db, 'eventData/' + eid + '/hb'), serverTimestamp()).catch(() => { });
       /* DW 12-21: silent, nobody is shown as host */
       console.log('hourly keeper: took over', eid);
