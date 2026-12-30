@@ -524,6 +524,19 @@ let rulesSay = null;   /* rulesvoice 2026-12-27 (DW: "Brodie could also give pho
     el.style.cssText = 'position:fixed;left:12px;right:12px;margin:0 auto;max-width:560px;top:calc(env(safe-area-inset-top)*1.35 + 12px);z-index:48;display:flex;align-items:center;gap:12px;background:#0f1722;border:2px solid var(--gold);border-radius:12px;padding:12px 14px;color:#fff;font-size:16px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)';
     el.innerHTML = '<div style="flex:1">Press the <b style="color:var(--gold);white-space:nowrap">📋 Rules</b> button next to each open tournament to see that tournament\'s rules.</div><button class="go" id="rulesTipOk">OK</button>'; document.body.appendChild(el); $('rulesTipOk').onclick = off; if (!isSaid()) brSay('lg_rules');
   } catch (e) { } }, 1000); }
+/* camask 2026-12-29 (MSGASports, INNIRTS; DW: "Fix the ball flight on computer and phone"): v1049 saved Ball flight as "off" over what players had picked, and nobody can tell those from the ones who
+   turned it off themselves. So every device that has it off is asked once, on the main lobby only (sbCamAsk). Yes = the field camera follows the ball, on computers, phones and iPads. */
+{ const free = () => inLobby() && !playing && !hrPrac && !cur && !document.querySelector('.modal:not(.hide)') && !['nsBan', 'pmBox', 'lgAskBox', 'brCap', 'rulesTip'].some(i => $(i));
+  let n = 0; const done = v => { LS('sbCamAsk', '1'); if (v) LS('sbFollowCam', '1'); show('mCam', false); };
+  const iv = BG ? 0 : setInterval(() => { try { const m = $('mCam'), up = m && !m.classList.contains('hide');
+    if (LS('sbCamAsk') || LS('sbFollowCam') === '1' || LS('sbFollowCam') === 'zoom') { if (up) show('mCam', false); if (LS('sbCamAsk')) clearInterval(iv); return; }
+    if (up) { if (playing || cur || hrPrac) show('mCam', false); return; }   /* a derby opened: asked again back in the lobby */
+    if (LS('sbFollowCam') !== '0' || !free()) { n = 0; return; } if (++n < 3) return; n = 0;
+    if (!m) { const d = document.createElement('div'); d.id = 'mCam'; d.className = 'modal hide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'camT');
+      d.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="camT" style="margin:0 0 10px">⚾ Follow the ball?</h2><div style="font-size:18px;line-height:1.4">After you hit it, should the camera follow your ball? Right now it stays at home plate.</div>' +
+        '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="camY" style="flex:1;font-size:20px;padding:12px">Yes, follow it</button><button id="camN" style="flex:1;font-size:20px;padding:12px">No, stay home</button></div><div class="muted" style="font-size:14px;margin-top:12px">' +
+        (window.__lbMob ? 'Change it any time: pause the game and tap Ball flight.' : 'Change it any time with the Ball flight button at the top of the game.') + '</div></div>'; document.body.appendChild(d); $('camY').onclick = () => done(true); $('camN').onclick = () => done(false); }
+    show('mCam'); } catch (e) { } }, 1000); }
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
 const evTipHide = () => { evTip.eid = null; const t = $('evTip'); if (t) t.style.display = 'none'; };
@@ -4669,7 +4682,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 739, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 740, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5783,7 +5796,7 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
     m.innerHTML = '<div class="card" style="width:min(460px,100%)"><h2 class="cond" style="margin:0 0 8px">🎚 Sound &amp; view</h2>'
       + '<div class="muted" style="font-size:13px;margin-bottom:8px">Saved on this device for every turn. Works on phones too.</div>'
       + ROWS.map(([k, l]) => '<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><label for="snd_' + k + '" style="flex:0 0 46%">' + l + '</label><input type="range" id="snd_' + k + '" data-k="' + k + '" min="0" max="100" step="5" value="' + Math.round(val(v, k) * 100) + '" style="flex:1"><span id="sndv_' + k + '" style="width:40px;text-align:right">' + Math.round(val(v, k) * 100) + '%</span></div>').join('')
-      + '<h3 class="cond" style="margin:14px 0 4px">On a computer</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Phones show the batter screen only, so these two are for computers.</div>'
+      + '<h3 class="cond" style="margin:14px 0 4px">After you hit the ball</h3><div class="muted" style="font-size:12px;margin-bottom:6px">For computers, phones and iPads.</div>'
       + '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="sndTrail" style="width:auto;flex:0 0 auto;margin:0"' + (tr ? ' checked' : '') + '><span style="flex:1">Ball trail (a line behind the ball in the field view)</span></label>'
       + '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><label for="sndCam">Field camera on a hit</label><select id="sndCam"><option value="0">Stays home</option><option value="1">Follows the ball</option><option value="zoom">Zooms on the ball</option></select></div>'
       + '<div style="text-align:right;margin-top:12px"><button id="sndDone" class="go">Done</button></div></div>';
