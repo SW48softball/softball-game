@@ -75,12 +75,54 @@ const LOOKS=R.LOOKS={
   'Patrick Center':{t:'shore', ht:72, w:build(72,200), skin:[1.12,1.05,0.96], beard:{c:[84,62,49],k:0.15}, hair:'bald'},   /* 6 ft 0, 200 lb */
   'Marc Wik':{t:'shore', ht:73, w:build(73,230), belly:0.009, skin:[1.14,1.01,0.91], beard:{c:[124,84,58],k:0.15}, hair:'bald'},   /* 6 ft 1, 230 lb */
 };
+/* DW 2026-12-29: "do all of the teams and when a new player joins a team do him also". The hitters of the other teams, one short row each; height and weight come from his own hitter entry (sheet).
+   name;skin 1 (fair) to 8 (very dark);beard: color + how full 0-10 (+ = chin beard, ~60 = hangs down);hair color or x = bald;m60,10 = long hair (length, out; c = curly), iLR = tattooed arms.
+   A hitter with no row still gets his own size, with plain looks: give every new hitter a row in his team here. The first word of a block is the team's key (chest name in players/look_chest.js). */
+const HC={bk:[28,23,21],dk:[46,35,29],br:[74,54,42],lb:[112,82,58],bl:[178,138,90],rd:[142,84,48],gr:[134,128,122]};
+const TONE=[[1.18,1.10,1.03],[1.13,1.05,.97],[1.07,.99,.90],[.98,.89,.77],[.90,.81,.68],[.78,.69,.57],[.62,.55,.47],[.50,.45,.39]];
+const TEAMKEY={'Envy AA':'envy','Anarchy':'anar','Greinert':'grei','Primetime':'prime','Worshams':'wors','I-57 Roofing':'i57','GTL':'gtl','Dirty Vegas':'dirty','Fishers':'fish','ACS':'acs','CutThroat':'cut','JPS':'jps','Bay Area':'bay','WestPoint':'west','BeHappy':'happy'};
+const MORE=`Monty Tucker;1;rd3;rd;m40,14c|Mike Macenko;1;br2;br;m70,16c|Brett Helmer;1;gr2;gr
+Chris Seise;6;bk4;bk|Jason Martel;4.5;dk4;dk|Orlando Castillo;3.5;dk4;dk|Zachary Sterry;3;br4;br|Nathan McGray;2.5;dk3;dk|Joe Boland;6.5;bk8;bk|Daniel Kirkwood;5.5;bk4;bk|Carlin Yoder;3;br2;br|Argen Dodds;2;br4;br|Matt Mosel;3;dk4;dk;m55,10|Shane Stratton;2;dk9;dk|John Schlabach;1.5;lb1;lb|David Schwartz;2;dk9;dk;m55,10
+Jake Hathaway;3;br8;br|Gary Levesque;2;br9;x|Mossy Mueller;2;lb1;lb|Adam Kaminski;2;br3;br|Chase Churchill;1.5;bl2;bl;m80,12|Francis Fisk;1.5;br4;br;m80,16c|Isaiah Worlow;2;dk9;dk|Kyle Slicker;2;br2;br|Jordan Jarrell;3;dk9;dk|Isaiah Mack;6;bk3;x|Greg Downing;2;br8;br|Lonnie Cheatwood;3;br0;br|Sage Delaunay;4.5;bk9;bk|Joe Dowlen;2;dk2;dk|Steven Smith;3.5;dk8;dk|Mike Snyder;4.5;dk4;dk|Nicholas Follo;3;dk3;dk|Trevor MacDonald;2;br2;br|Kevin Miller;2;br9;dk;m85,6|Sean Ulmer;1.5;gr8;x
+Zach Carter;3.5;dk4;dk;iLR|Nick Day;2;dk4;dk;m55,10|Chris Greinert;2;br3;br|Jarod Kashner;2;br9;br;m62,15c|Tyler Lindsay;2;dk4;dk;m62,15c|William Marable;3;br3;br|Anthony Ottrando;3;dk3;dk|Jacob Zachmann;2;br6;br|Spencer Davis;3;dk9;dk|Eric Mattos;5.5;bk0;x|Eric Keller;3.5;dk2;dk|Wade Beasley;5;bk9;bk;iLR|Jesse Francis;2;dk10~40;dk;m70,10 iLR|Josh Moore;2;br3;br;m45,12c|Wendell Rieves;8;bk9;bk|Cabot Van Til;4;dk2;dk
+Tanai Alston;3;dk10;dk|Edmund Cheatham;6;bk4;bk|Kyle Weseloh;2;br3;br|Jaquez Williams;8;bk5;bk|Jaquavius Cureton;6;bk8;bk|Angel Ortega;3;dk4;dk|Jarvis Riggins;7.5;bk8;bk|Aaron Jackson;7;bk4;bk|John-Michael Mathews;2;bl4;bl;m70,12|Rob Banks;7.5;bk5;bk;m130,12|Chris Scott;2;br10;br|Will Fisher;3;br2;br|Donta Frazier;5;bk4;bk|Detorren Means;1.5;lb5;x|Roderick Armour;7;bk5;bk;m170,12|Ira Brown;7;bk9;bk|Bryan Dunson;7;bk4;bk|Mike Williams;7;bk5;bk;m130,12
+Josh Cardwell;3;br2;br|Jason Magnum;4;dk3;x|David Chabut;2;br9;br|Josh Fyffe;3;dk3;dk|Scott Hartling;1.5;lb3;lb|Dagmar Pena;4;bk4;bk|Greg Popatak;2;br2;br|Adrian Ramos;4;bk10;bk;iLR|Jordan Robinson;6;bk4;bk|Casey Scoggins;2.5;dk9;dk|Cody Herring;3;dk4;dk|Jake Inness;2;rd10~60;rd;iLR|Justin Ogletree;2;rd9;br|Matthew Chromy;2;br10~70;br
+Orlando Olivera;5;bk4;bk|Adam Ussery;3;br3;br|David Yoder;2;rd9;br|Blake Haag;3;br3;br|Cody Roton;2.5;dk10~30;dk|Billy Wright;3;dk9;dk|David Johnson;2.5;br9;br;m75,11|Marcus Yoder;2.5;dk4;dk;m35,14c|Nic Perkins;2;dk9;dk|Mitch Carriger;2;br9;br|Jordan Spaulding;1.5;br8;br|Jeff Roxby;5;bk3;x|Stephen Edwards;7;bk4;bk|Ian Heizer;2.5;br3;br|Josh Kirsten;3;br3;x;iLR
+Alix Garcia;4.5;bk4;bk|Chris Benigno;3;dk4;x|Joe Acevedo;4;bk4;bk|Mike Philp;3;br3;br|Ty Smith;4;dk3;dk|Justin Waldher;2;br3;br|Nick Horsley;3;dk9;dk|Blake Madewell;3;rd4;rd;m75,16c|Eric Soto;4;bk4;bk
+Salvador Rivas Jr;3.5;bk9;bk|Wyatte Velasco;3;dk8;dk|Taylor Albrecht;1.5;rd9;br|Ben Dunn;1.5;lb2;x|Charlie Cano;4;bk10;bk|Zachary Goleniak;2;br3;br|Donald Hollingsworth;2.5;lb1;lb|Steven Paramore;1;lb2;x|Travis Tucker;6;bk10;bk|Nick Canfield;2;br3;br|Ryan Shawn Huseman;1;lb3;x|Danny Larson;3;rd4;rd;m66,14|Billy Maggard;3;br10~70;br|Brandon Traylor;7;bk9;bk|Spenser Washington;3.5;dk3;dk
+Michael Kelbaugh;2;br3;br|El Fisher;3;br3;br|Luke Jess;2.5;br2;br|Nathan Jess;2.5;br9;br|Matt Miller;3;br6;br|Zac Perkins;2.5;br4;br|Raymond Stoltzfus;4;dk8;dk
+Dalton Allen;2;br3;br|Corey Armstrong;3;br3;br|Jordan Blanchette;3;dk1;dk|Garrett Brown;2.5;br9;br;m70,13|Brandon LeBlanc;2.5;dk9;dk|Emilio Lovato;2.5;dk10;dk|Chad Pearson;3;br2;br|Gavin Tanner;3;dk9;dk|Tyler Zinn;3;dk4;dk
+Juan Castaneda;5;bk5;bk|Ryan Dettman;2;dk2;dk|Kolby Force;2;br3;br|Daunte Freeman;4;bk4;bk|Michael Gibson;2.5;br3;br|Alexander Ginestra;2;br4;br|Kyle Harmon;2.5;br3;x|Dylan Husted;2;br10;br|Joe Lewis;2.5;br9;br|Ryan Murphy;2;dk9;dk;m35,16c|Lukas Owens;3.5;dk3;x|Martin Soares Jr;3.5;dk4;dk|Bryan Torres;4;bk4;bk
+Jayden Darnell;2;br8;br;m30,10|Brendan Vasquez;4;bk5;bk|Luke Hendrixson;2.5;br10;br;m40,16c|Caleb Horton;2.5;dk9;dk;m36,14c|Jimmy Pannell;2.5;dk9;x|Ryan Taylor;2;dk8;dk|Garrett Grisham;2;br4;br|Rian Cellers;5.5;bk4;bk;m70,14|Tim Bowser;8;bk4;bk|Colton Patterson;2;br2;br
+Isaac Gonzalez;4;bk8;bk|Mateo Pacheco;2;rd10~36;rd|Corey Miller;2;br2;br|Mike Echeverria;4.5;bk3;bk;iLR|Vincent Granados;3.5;bk4;bk|Demario Boyd;6.5;bk4;bk|Randal Adams;2;br10;br|Dante Broome;6.5;bk4;bk;m190,14|Billy Malovrh;2.5;bk10;bk|Brady Bate;2.5;br2;br;iLR|John Franklin;2.5;rd4;x|Adam Harrington;2;rd10;br|Brent McClure;2.5;br9;br|Brandon Newton;4;bk10;bk
+Deklen Greene;2.5;br0;br|Neil Smith;2.5;dk8;dk|Josh Vance;2;br2;br;iLR|Gavin Lambright;2;lb1;lb|Daryl Yoder;3;dk1;dk|Brock Frentzel;3;br9;br;m45,14c|Shawn Jones;3;lb1;br|Ryan McClanahan;3;dk4;dk;m72,15c|Logan Rogers;2;br10;br|Steven Hendrickson;2.5;br3;x|Kyle Pearson (FL);2.5;br8;br|Ryan Ramirez;4;bk10;bk|Tyler Cowles;3;dk9;dk|Joseph Kampfer;4;bk9;bk|Kyle Miller;2.5;br9;br|Terry Lambright;2.5;dk9;dk|Canaan Baum;2;rd10;x
+CJ Shepherd;3;dk2;dk|Justin Lutheran;1.5;br2;br|Matthew Brady;2.5;rd10;rd;m72,18c|Kade Christensen;2.5;dk2;dk|Drew Hall;2.5;br4;br|Jagger Harjo;3.5;bk3;bk;m30,12c|Danny Higa;4.5;bk4;bk|Kyle Johnson;2.5;dk3;dk|Blake Lively;2;br3;br|Daontre Porter;6.5;bk9;bk;m60,14|Richard Rollice;5;bk4;bk;m34,14c|Joel Sanchez;3;dk9;x|Zack Smith;5.5;bk3;bk
+Mark Carucci;3.5;dk4;dk|OJ McFarland;4;bk10;bk|Robbie Fow;2.5;br3;br|Uncle Jimmie;2;br1;br
+Drew Irvine;2.5;dk10~40;dk;m34,14c|Cody Anthony;1.5;br3;br|Sarah Davis;2;br0;lb;m70,6|Drew Henderson;2.5;br10;br|Billy Pearson;2;rd9;rd|Cole Campbell;2;br10~70;br|Marcus Celestine;7;bk10~30;bk|Misael Tavarez;7;bk5;bk`;
+let filled=false; function fill(){ if(filled||!window.__GUESTS) return; filled=true; const rows=new Map(MORE.split(/[|\n]/).map(q=>{ const a=q.split(';'); return [a[0],a]; }));
+  for(const p of (window.__GUESTS||[])){ if(!p||!p.name||LOOKS[p.name]) continue; const a=rows.get(p.name)||[p.name,'2.5','br2','dk'], ht=+p.htIn||72, lb=+p.wt||215, z=Math.max(0,Math.min(7,+a[1]-1)), i=Math.min(6,z|0), h=HC[a[3]], L={ht,w:build(ht,lb),skin:TONE[i].map((v,k)=>v+(TONE[i+1][k]-v)*(z-i))};
+    const by=Math.max(0,(lb*703/ht/ht-28)*0.0028); if(by>0.001) L.belly=Math.min(0.024,by); if(TEAMKEY[p.grp]) L.t=TEAMKEY[p.grp]; if((p.prof||{}).throws==='L') L.thr='L';
+    const b=/^(..)(\d+)(\+|~(\d+))?$/.exec(a[2]); L.beard={c:HC[b[1]],k:b[2]/10}; if(b[4]) L.beard.hang=b[4]/1000; else if(b[3]||+b[2]>9) L.beard.long=0.009; L.hair=h||'bald';
+    for(const e of (a[4]||'').split(' ')){ const m=/^m(\d+),(\d+)(c?)$/.exec(e); if(m){ L.mane={c:h||HC.dk,len:m[1]/1000,out:m[2]/1000}; if(m[3]) L.mane.curl=1; } else if(e[0]==='i') L.ink=e.slice(1); }
+    LOOKS[p.name]=L; } }
+R.TEAMKEY=TEAMKEY;
+/* shirts of more than one color: from this height (0 = feet, 1 = cap) down to that one, in this color; soft = how gently it starts */
+const BANDS={prime:[[0.735,0.578,[38,92,206],0.13]], grei:[[0.705,0.672,[200,24,40],0.004],[0.662,0.650,[30,30,32],0.003],[0.640,0.607,[200,24,40],0.004]]};
+/* the height of every dot of the shirt picture, smooth inside each triangle (R.heightMap has one height per triangle: jagged edges) */
+let fineH=null; function fine(W,H){ if(fineH) return fineH; const m=skinned(), g=m.geometry, P=g.attributes.position, U=g.attributes.uv, X=g.index, fy=(R.mat0||m.material).map.flipY, a=new Float32Array(W*H); let y0=1e9, y1=-1e9; for(let k=0;k<P.count;k++){ const y=P.getY(k); if(y<y0) y0=y; if(y>y1) y1=y; }
+  const u=k=>U.getX(k)*W, v=k=>(fy?1-U.getY(k):U.getY(k))*H, h=k=>(P.getY(k)-y0)/(y1-y0);
+  for(let t=0;t<X.count;t+=3){ const i=X.getX(t), j=X.getX(t+1), k=X.getX(t+2), ax=u(i), ay=v(i), bx=u(j), by=v(j), cx=u(k), cy=v(k), D=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy); if(Math.abs(D)<1e-6) continue; const hi=h(i), hj=h(j), hk=h(k); if(Math.max(hi,hj,hk)<0.54||Math.min(hi,hj,hk)>0.93) continue;
+    const xa=Math.max(0,Math.floor(Math.min(ax,bx,cx))-2), xb=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx))+2), ya=Math.max(0,Math.floor(Math.min(ay,by,cy))-2), yb=Math.min(H-1,Math.ceil(Math.max(ay,by,cy))+2), e=2.2/Math.sqrt(Math.abs(D));
+    for(let y=ya;y<=yb;y++) for(let x=xa;x<=xb;x++){ const p=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/D, q=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/D, r=1-p-q, inn=p>=0&&q>=0&&r>=0; if(inn||(p>-e&&q>-e&&r>-e&&!a[y*W+x])) a[y*W+x]=p*hi+q*hj+r*hk; } }
+  return (fineH=a); }
+function bands(g,W,H,A,Q){ const hm=fine(W,H); const D=g.getImageData(0,0,W,H), d=D.data; for(let i=0;i<d.length;i+=4){ const hv=hm[i>>2]; if(hv<0.553||hv>0.915) continue; const r=A[i], gg=A[i+1], b=A[i+2]; if(r>gg&&gg>b&&r-b>35&&r<2.2*gg) continue;
+    const f=Math.min(1.1,0.35+Math.max(r,gg,b)/300); for(const [y0,y1,c,s] of Q){ const q=ss(y0,y0-s,hv)*ss(y1-0.002,y1,hv); if(q>0) for(let j=0;j<3;j++) d[i+j]=mix(d[i+j],c[j]*f,q); } } g.putImageData(D,0,0); }
 const ARLIS_HT=73, geos=new Map(), mats=new Map(); let shave=null, marks=null, chest=null;
 /* DW 2026-12-22: men who throw left-handed (THROWS, from the sheet) are Arlis in the mirror: glove on the right hand, throws with the left. The body itself is
    flipped back under the mirror, so logos, name and number still read the right way. Fielders only: runners keep the approved feet on the bases. */
-R.leftArm=name=>!!(name && !window.__noLooks && (window.THROWS||{})[name]==='L');
+R.leftArm=name=>{ fill(); return !!(name && !window.__noLooks && ((window.THROWS||{})[name]||(LOOKS[name]||{}).thr)==='L'); };
 const lefts=new Map();   /* a look, or null for Arlis's own body -> its left-handed version */
-R.look=(name,fld)=>{ const L=(name && !window.__noLooks && LOOKS[name]) || null; if(!fld || !R.leftArm(name)) return L; let q=lefts.get(L); if(!q) lefts.set(L,q=Object.assign({},L,{left:true, of:L})); return q; };
+R.look=(name,fld)=>{ fill(); const L=(name && !window.__noLooks && LOOKS[name]) || null; if(!fld || !R.leftArm(name)) return L; let q=lefts.get(L); if(!q) lefts.set(L,q=Object.assign({},L,{left:true, of:L})); return q; };
 /* [height, extra width] for the whole body. The width is in the shape already */
 R.lookK=name=>{ const L=R.look(name); return L?[L.ht/ARLIS_HT,1]:null; };
 
@@ -132,6 +174,7 @@ function paint(base,L){ let M=mats.get(L); if(!M) mats.set(L,M=new Map()); if(M.
   const c0=mk(), g0=c0.getContext('2d',{willReadFrequently:true}), c1=mk(), g1=c1.getContext('2d',{willReadFrequently:true}); g0.drawImage(src,0,0); g1.drawImage(base.map.image,0,0,W,H);
   if(L.left){ const q=mk().getContext('2d',{willReadFrequently:true}); q.drawImage(src0,0,0); const a=q.getImageData(0,0,W,H).data, b=g0.getImageData(0,0,W,H).data, D=g1.getImageData(0,0,W,H), d=D.data; for(let i=0;i<d.length;i+=4) if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]){ d[i]=b[i]; d[i+1]=b[i+1]; d[i+2]=b[i+2]; } g1.putImageData(D,0,0); }
   if(L.t && chest) blankChest(g1,W,H,px0(chest,W,H));
+  if(BANDS[L.t]) bands(g1,W,H,px0(src0,W,H),BANDS[L.t]);
   if((L.shave||L.beard) && shave){ g0.drawImage(shave,0,0,W,H); g1.drawImage(shave,0,0,W,H); }
   const px=im=>{ const g=mk().getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0,W,H); return g.getImageData(0,0,W,H).data; }, O=(L.beard||L.hair||L.ink)?px(src):null, B=L.beard&&shave?px(shave):null, K=marks&&(L.hair||L.ink)?px(marks):null, bald=L.hair==='bald', iL=/L/.test(L.ink||''), iR=/R/.test(L.ink||'');
   const A=g0.getImageData(0,0,W,H).data, D=g1.getImageData(0,0,W,H), d=D.data, s=L.skin||[1,1,1];
@@ -201,8 +244,8 @@ function backGeo(L){ if(backGeos.has(L)) return backGeos.get(L); const g=skinned
     backG={index:new THREE.BufferAttribute(new Uint16Array(keep),1), uv:new THREE.BufferAttribute(uv,2)}; }
   const src=L?shape(L):g, n=new THREE.BufferGeometry(); for(const k of ['position','normal','skinIndex','skinWeight']) n.setAttribute(k,src.attributes[k]); n.setAttribute('uv',backG.uv); n.setIndex(L&&L.left?turned(backG.index):backG.index); backGeos.set(L,n); return n; }
 const lastName=n=>{ const w=String(n).replace(/\s*\(fl\)$/i,'').trim().split(/\s+/), k=/^(jr|sr|ii|iii|iv)\.?$/i.test(w[w.length-1])&&w.length>2?2:1; return w.slice(-k).join(' ').toUpperCase(); };
-const LETTERS={res:['#ffffff','#12235c'], juno:['#1b2a6b','#ffffff'], shore:['#b3202c','#f6eed8']};   /* the other teams' own lettering, as on their hitters */
-function backArt(name,no,rgb,team){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'), dark=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2]<95, own=!dark&&LETTERS[team], ink=own?own[0]:dark?'#f4f4f2':'#151b3d', edge=own?own[1]:dark?'rgba(0,0,0,.55)':'#f4f4f2';
+const LETTERS={res:['#ffffff','#12235c'], juno:['#1b2a6b','#ffffff'], shore:['#b3202c','#f6eed8'], envy:['#151515','#ffffff'], anar:['#8fd0f2','#0d2b3a'], grei:['#151515','#ffffff'], prime:['#ffffff','#1d4fb8'], wors:['#6fb6e4','#1c2d4a'], i57:['#ffffff','#151515'], gtl:['#151515','#ffffff'], dirty:['#ffffff','#123c8c'], fish:['#6a1526','#ffffff'], acs:['#ffffff','#111a38'], cut:['#ffffff','#151515'], jps:['#ffffff','#c01a2c'], bay:['#151515','#ffffff'], west:['#ffffff','#7ec4ea'], happy:['#ffffff','#151515']};   /* the other teams' own lettering, as on their hitters */
+function backArt(name,no,rgb,team){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'), dark=0.3*rgb[0]+0.59*rgb[1]+0.11*rgb[2]<95, own=LETTERS[team], ink=own?own[0]:dark?'#f4f4f2':'#151b3d', edge=own?own[1]:dark?'rgba(0,0,0,.55)':'#f4f4f2';
   g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; const F='"Arial Black","Arial Bold",Arial,sans-serif';
   const put=(t,y,px,maxW,lw)=>{ g.font='900 '+px+'px '+F; const k=Math.min(1,maxW/(g.measureText(t).width||1)); g.save(); g.translate(256,y); g.scale(k,1); g.lineWidth=lw; g.strokeStyle=edge; g.strokeText(t,0,0); g.fillStyle=ink; g.fillText(t,0,0); g.restore(); };
   put(lastName(name),84,own?88:80,430,own?14:3); if(no) put(no,300,250,290,16);
