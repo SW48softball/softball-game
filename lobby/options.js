@@ -671,8 +671,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"
 ]
 ],
-"ballsSoon": {"first": [["cw11", "Women's Classic W Hard Core 11 inch - not live yet"]], "last": []},
+"ballsSoon": {"first": [], "last": []},
 "balls": [
+[
+"cw11",
+"Women's Classic W Hard Core 11 inch (.44 COR / 375 compression)"
+],
 [
 "b650",
 "Launch 650 Long Haul Bombers (.50 COR / 650 compression)"
