@@ -109,7 +109,8 @@
       const start = n => M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(x => { const nm = x.val(); if (!nm) return; let t = 0; here(nm);
         M.onValue(pr, s => { clearTimeout(t); if (!s.exists() && !closing) t = setTimeout(() => here(nm), 500); }); }).catch(e => { console.warn('phpres', e); if (n < 5) setTimeout(() => start(n + 1), 3000); });
       start(0); }
-    if (T && T.eid) { const hb = () => { try { M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() }).catch(() => { }); } catch (e) { } }; hb(); setInterval(hb, 15000); }
+    if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })
+      .then(() => M.onDisconnect(M.ref(db, 'eventData/' + T.eid + '/hb')).set(Math.round(Date.now() + off - 46e3))).catch(() => { }); } catch (e) { } };   /* hostleft: only the host's page gets this far, see lobby.js */ hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   /* flow 2026-12-28 (DW: every game of a bracket that can be played starts by itself): the host's lobby page starts them, and on a phone that page is closed while the host hits.
      So the other games don't wait for the host's own turn, the game page does the same job meanwhile (flow.js, FL.flowHost). It never forfeits anyone for leaving
