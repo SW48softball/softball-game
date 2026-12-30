@@ -2,7 +2,7 @@
    Looks only: nothing here changes how far the ball goes. Drawn by js/pure-hitter.js, the same code the game uses, so what you see is what bats.
    MyHitter.open({user, build, first, park}) -> the saved build, or null when he backs out.
    atplate 2026-12-23 (DW): he stands at home plate on the field that is picked (park). Pictures: lobby/plate/<park>.webp = the game's own batter screen
-   with nobody on it (tools/plate_shots.cjs makes them); a field with no picture yet keeps the plain green and brown background. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure2). */
+   with nobody on it (tools/plate_shots.cjs makes them); a field with no picture yet keeps the plain green and brown background. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure3). */
 (function () {
   window.__PURE_BASE = '../';
   const V = '32', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
