@@ -740,8 +740,8 @@ const FTF = () => /^(dist|lball)$/.test($('cFmt').value);   /* Total Distance an
 const PIT_STD = [4, 5, 8, 10, 12, 15, 20];
 function pitList(lb) { const s = $('cPitches'), want = lb ? LBALL_N : PIT_STD; if ([...s.options].map(o => +o.value).join() !== want.join()) { const v = +s.value || +LS('sbLobbyPitches') || 8; s.innerHTML = want.map(n => '<option>' + n + '</option>').join(''); s.value = String(want.includes(v) ? v : 8); }
   const l = document.querySelector('label[for="cPitches"]'), t = lb ? 'Swings per hitter' : 'Pitches per hitter'; if (l && l.textContent !== t) l.textContent = t; }
-function evSave(o) { o = o || {}; const old = evJ('sbLobbySetup2', {}), v = id => $(id).value, c = id => $(id).checked, tv = v('cTurn'), mine = v('cHitPick') === 'mine';
-  const su = { park: OFFP(v('cPark')) ? 'cs3' : v('cPark'), ball: v('cBall'), pitcher: v('cPitcher'), money: c('cMoney'), strikes: c('cStrikes'), extra: c('cExtra'), bonus: c('cBonus'), same: c('cSame'), ann: 'brodie', music: v('cMusic') === '1', crowd: v('cCrowd') !== '0', wind: o.rand ? 'rand' : v('cWind'), dir: v('cDir'), mph: +v('cMph'), chg: +v('cChg'), date: v('cDate'), temp: +v('cTemp'), hum: +v('cHum') };
+function evSave(o) { o = o || {}; const old = wxNew(evJ('sbLobbySetup2', {})), v = id => $(id).value, c = id => $(id).checked, tv = v('cTurn'), mine = v('cHitPick') === 'mine';
+  const su = { park: OFFP(v('cPark')) ? 'cs3' : v('cPark'), ball: v('cBall'), pitcher: v('cPitcher'), money: c('cMoney'), strikes: c('cStrikes'), extra: c('cExtra'), bonus: c('cBonus'), same: c('cSame'), ann: 'brodie', music: v('cMusic') === '1', crowd: v('cCrowd') !== '0', wind: o.rand ? 'rand' : v('cWind'), dir: v('cDir'), mph: +v('cMph'), chg: +v('cChg'), date: v('cDate'), temp: +v('cTemp'), hum: +v('cHum'), w60: 1 };
   if (offForm() && !DOME(su.park)) su.temp = old.park === su.park && old.temp != null ? old.temp : PWX(su.park)[0];   /* off72: the next ordinary event doesn't start at 72 */
   if (/^o/.test(tv)) su.outs = +tv.slice(1); if (/^t/.test(tv)) su.timed = tCap(tv.slice(1)); if (v('cCls')) su.cls = v('cCls');
   /* the edit form is filled from the event, where choices that don't fit its field or turn are off: keep the ones from before */
@@ -805,7 +805,7 @@ $('cGo').onclick = async () => {
   const setup = { park: OFFP($('cPark').value) ? 'cs3' : $('cPark').value, ball: $('cBall').value, pitcher: $('cPitcher').value, money: $('cMoney').checked && !$('cExtra').checked, strikes: $('cStrikes').checked, extra: $('cExtra').checked, bonus: $('cBonus').checked && /^cs/.test($('cPark').value), same: $('cSame').checked, ann: 'brodie', music: $('cMusic').value === '1', crowd: $('cCrowd').value !== '0', wind: $('cWind').value, dir: $('cDir').value, mph: +$('cMph').value, chg: +$('cChg').value, date: $('cDate').value, temp: +$('cTemp').value, hum: +$('cHum').value };
   { const tv = $('cTurn').value; if (/^o/.test(tv)) setup.outs = +tv.slice(1); if (/^t/.test(tv)) setup.timed = tCap(tv.slice(1)); if ($('cCls').value) setup.cls = $('cCls').value; if (setup.outs || setup.timed) { setup.money = false; setup.extra = false; } if (setup.timed) setup.bonus = false; }   /* formats 2026-12-20 */
   if (DST) { setup[LBL ? 'lball' : 'dist'] = 1; delete setup.outs; delete setup.timed; setup.money = false; setup.extra = false; setup.bonus = false; }   /* distchal 2026-12-21 */   /* DW 2026-12-17: temperature + humidity for the event */
-  if (DOME(setup.park)) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 });   /* DW 12-20: domes */
+  if (DOME(setup.park)) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 60 });   /* DW 12-20: domes */
   if (offForm()) off72(setup);
   if (hrSlotId != null) return hrSlotSave(name, hitters, pitches, setup);   /* DW 12-20: hourly derby slot, not an event */
   if (nsOn()) Object.assign(setup, { wind: 'pick', dir: 'calm', mph: 0, chg: 0 });   /* newswing: no wind for now */
@@ -2602,22 +2602,28 @@ const WXC = { columbus: [63, 67, 48, 60], lasvegas: [81, 27, 66, 20], sherbrooke
   maryville: [68, 70, 53, 62], evansville: [68, 70, 53, 64], washington: [68, 63, 53, 56], philadelphia: [66, 66, 51, 60], cincinnati: [65, 69, 50, 62], chicago: [62, 67, 48, 64], yaphank: [61, 71, 46, 66],
   cleveland: [61, 70, 46, 67], detroit: [61, 69, 46, 65], boston: [61, 67, 46, 63] };
 const HUM_DROP = 10, HUM_FLOOR_DROP = 10; for (const k in WXC) { WXC[k][1] -= HUM_DROP; WXC[k][3] -= HUM_FLOOR_DROP; WXC[k][0] = Math.max(60, WXC[k][0]); WXC[k][2] = Math.max(60, WXC[k][2]); }   /* temp60 2026-12-27 DW: never under 60 F at any field */   /* DW 12-20: every field's default humidity 10 lower (same as game v708) */
+/* def7260 2026-12-30 (DW: "the defaults for all fields should be 72 degrees and 60 percent humidity"): every field starts at WX_DEF, the domes too. The table now only gives the lowest temperature and humidity a field allows. Same in js/batter-screen.js (wxRoll).
+   WXO = the old defaults: wxNew turns a remembered setup that only held the field's old default into the new one; a value the maker picked himself stays. w60 = saved since. */
+const WX_DEF = [72, 60], WXO = {}; for (const k in WXC) { const c = WXC[k]; WXO[k] = c.slice(); c[0] = WX_DEF[0]; c[1] = WX_DEF[1]; c[3] = Math.min(WX_DEF[1], c[3]); }
+const wxCityOf = pk => { const k = PCITY[String(pk || '').replace(/Real$/, '').replace(/\d+$/, '')]; return WXC[k] ? k : 'viera'; };
+const wxNew = s => { if (!s || s.w60 || s.temp == null) return s; const o = WXO[wxCityOf(s.park)]; return { ...s, temp: +s.temp === o[0] ? WX_DEF[0] : s.temp, hum: s.hum == null || [50, o[1], o[3]].includes(+s.hum) ? WX_DEF[1] : s.hum }; };
+const domeHum = h => h != null && +h === 50 ? 50 : WX_DEF[1];   /* an event saved in a dome before Dec 30 plays out at 50% */
 const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', wds: 'mauston', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', cleReal: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
-const DOME = pk => /^(hou|tor|tok|met|pap)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 50% (Houston, Toronto) */
-const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [72, 50, 72, 50, true]; return WXC[PCITY[pk.replace(/Real$/, '').replace(/\d+$/, '')]] || WXC.viera; };
+const DOME = pk => /^(hou|tor|tok|met|pap)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 60% (Houston, Toronto) */
+const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [...WX_DEF, ...WX_DEF, true]; return WXC[wxCityOf(pk)]; };
 const wxHeavy = w => 0.0006 * (w[0] - 70) + 0.0012 * (w[1] - 40) >= 0.06;   /* hotwx 2026-12-29 (DW: "Keep it, but warn everyone"): the same sum as weatherMul in js/field3d.js; 0.06 = about 20 ft off a homer */
 const wxHot = st => !!st && st.wind !== 'city' && st.temp != null && wxHeavy(wxShow(st));
-const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, 50]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
-/* off72 2026-12-28 (DW: "Lets make all the officials 72 degrees"): every OFFICIAL event, the hourlies and the 9 PM, plays at 72 F at every field. Humidity stays the field's own. The Daily Challenge keeps its field's weather. */
+const wxShow = st => { const c = PWX(st.park); if (c[4]) return [72, domeHum(st.hum)]; return [Math.max(st.temp == null ? c[0] : st.temp | 0, c[2]), Math.max(st.hum == null ? c[1] : st.hum | 0, c[3])]; };   /* what the game will play */
+/* off72 2026-12-28 (DW: "Lets make all the officials 72 degrees"): every OFFICIAL event, the hourlies and the 9 PM, plays at 72 F at every field. */
 const OFF_TEMP = 72, off72 = su => Object.assign(su, { temp: OFF_TEMP });
 const offForm = () => hrSlotId != null || (editEid ? !!(cur && cur.eid === editEid && (cur.ev || {}).official) : $('cLg').value === 'official');   /* the form is for an OFFICIAL event */
 function wxOff(on) { const T = $('cTemp'); let n = $('cOffNote'); if (!n) { n = document.createElement('div'); n.id = 'cOffNote'; n.style.cssText = 'grid-column:1/-1;color:#ffd13a;font-weight:700;margin:2px 0 4px'; n.textContent = '🏆 OFFICIAL events are always 72°F'; $('cWxRow').before(n); }
   n.style.display = on ? '' : 'none'; if (on) { T.dataset.was = T.value; T.value = String(OFF_TEMP); T.disabled = true; $('cTempV').textContent = T.value; } else if (T.dataset.was) { T.value = T.dataset.was; delete T.dataset.was; } }   /* was: his own pick, back when he picks another kind of event */
 function wxPark(useAvg) { const c = PWX($('cPark').value), T = $('cTemp'), H = $('cHum'); if (!T || !H) return; const dm = DOME($('cPark').value), of = offForm(); wxOff(false);
   ['cWind', 'cDir', 'cMph', 'cChg', 'cTemp', 'cHum'].forEach(id => { const x = $(id); if (x) x.disabled = dm; });
-  let dn = $('cDomeNote'); if (!dn) { dn = document.createElement('div'); dn.id = 'cDomeNote'; dn.style.cssText = 'grid-column:1/-1;color:#ffd13a;font-weight:700;margin:2px 0 4px'; dn.textContent = '🏟 Dome: no wind, always 72°F and 50% humidity'; const w = $('cWind'); (w.closest('div') || w).before(dn); }
+  let dn = $('cDomeNote'); if (!dn) { dn = document.createElement('div'); dn.id = 'cDomeNote'; dn.style.cssText = 'grid-column:1/-1;color:#ffd13a;font-weight:700;margin:2px 0 4px'; dn.textContent = '🏟 Dome: no wind, always 72°F and 60% humidity'; const w = $('cWind'); (w.closest('div') || w).before(dn); }
   dn.style.display = dm ? '' : 'none';
-  if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '60'; H.min = '10'; T.value = '72'; H.value = '50'; $('cTempV').textContent = '72'; $('cHumV').textContent = '50'; wxWarn(); return; } T.min = String(c[4] ? 60 : c[2]); H.min = String(c[4] ? 10 : c[3]);
+  if (dm) { $('cWind').value = 'pick'; $('cDir').value = 'calm'; $('cMph').value = '0'; $('cChg').value = '0'; try { $('cWind').onchange(); $('cMph').oninput(); $('cChg').oninput(); } catch (e) { } T.min = '60'; H.min = '10'; T.value = '72'; H.value = '60'; $('cTempV').textContent = '72'; $('cHumV').textContent = '60'; wxWarn(); return; } T.min = String(c[4] ? 60 : c[2]); H.min = String(c[4] ? 10 : c[3]);
   if (useAvg) { T.value = String(c[0]); H.value = String(c[1]); } else { if (+T.value < c[2]) T.value = String(c[2]); if (+H.value < c[3]) H.value = String(c[3]); }
   $('cTempV').textContent = T.value; $('cHumV').textContent = H.value; if (of) wxOff(true); wxWarn(); }
 function wxWarn() { try { $('cWxHot').style.display = wxHeavy([+$('cTemp').value, +$('cHum').value]) ? '' : 'none'; } catch (e) { } }   /* hotwx */
@@ -2644,7 +2650,7 @@ const hotBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) 
 const coldBall = st => { const n = b => BALL_CARRY[b] ?? 2; return n(ballOf(st)) < n(BDEF(st.park)); };   /* DW 12-24: a lesser ball than this field's own pulses too (ice blue) */
 const BSHORT = t => /COR/.test(String(t || '')) ? String(t) : String(t || '').replace(/\s*\(.*$/, '');   /* DW 12-20: COR / compression stay on every ball name */
 function fillSetup() {
-  let sv = null; try { sv = JSON.parse(LS('sbLobbySetup2') || 'null'); } catch (e) { }
+  let sv = null; try { sv = wxNew(JSON.parse(LS('sbLobbySetup2') || 'null')); } catch (e) { }
   if (!sv) sv = { wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, bonus: true, ann: 'brodie', music: false, crowd: true };   /* DW 2026-12-15 defaults; the user's own picks are kept after that */
   if (!$('cPark').options.length) {
     $('cPark').innerHTML = OPTS.parks.filter(([v]) => !DERBY_FIELDS || DERBY_FIELDS.includes(v) || v === 'cs3').map(([v, t]) => OFFP(v) ? '<option value="' + esc(v) + '" disabled style="color:#777">' + esc(t) + ' (not ready)</option>' : o(v, t)).join('');
@@ -4778,7 +4784,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Phones and iPads:</b> you now see your home runs, exit velocity, launch angle, the wind and which ball you are hitting. In a head-to-head game, one line shows your opponent\'s score live (thanks Dboothe22!). 10 Outs shows how many outs you have <b>left</b>.</li>' +
     '<li><b>Daily Challenge:</b> no time limit on any device. If you get cut off, press <b>FINISH DAILY CHALLENGE</b> the same day on the same device and pick up where you left off. Players with the same points now share the same place, and Best average finish needs 5 days.</li>' +
     '<li><b>Leaderboards:</b> wins, home runs and ratings now need at least 10 events. Win % for Unofficial events still needs 20, and the longest home run lists have no minimum.</li>' +
-    '<li><b>Official events</b> are always played at 72 degrees, at every field.</li>' +
+    '<li><b>Weather:</b> every field starts at 72 degrees and 60% humidity. Whoever makes an event can change it, but official events are always 72 degrees.</li>' +
     '<li><b>The clock waits for you:</b> in Timed derbies and on your turn, it starts with your first pitch, not while the game is loading.</li>' +
     '<li><b>Wind in Hit Now:</b> a wind blowing across the field now acts like real life. It hurts a ball hit into it and helps a ball hit with it. There are also no more surprise gusts: the wind you see is the wind your ball gets.</li>' +
     '<li><b>Trees:</b> about half of the balls that hit a tree now stay in the leaves. The rest drop out like before.</li>' +
@@ -5469,7 +5475,7 @@ const OFF20 = ['Travis Clark', 'John Radich', 'Joseph Capparelli', 'Andrew Colli
 const hr20 = s => s.hl ? s.hitters || [] : OFF20.slice();
 /* a new Official: tick the 20 when the kind is changed to Official, or when the form opens on Official and none was made with this list yet (after that the last list is remembered, like every other setting) */
 function off20Tick(user) { if (editEid || hrSlotId != null || $('cLg').value !== 'official' || (!user && LS('sbOff20'))) return; document.querySelectorAll('.cH').forEach(x => { x.checked = OFF20.includes(x.value) && !x.disabled; }); try { poSync(); } catch (e) { } }
-function hrCfgOf(p) { const s = p.slot; let setup = JSON.parse(JSON.stringify(s.setup || {})); if (p.t >= NS_T) setup = nsCalm(setup); windRandom(setup); off72(setup);
+function hrCfgOf(p) { const s = p.slot; let setup = JSON.parse(JSON.stringify(s.setup || {})); if (p.t >= NS_T) setup = nsCalm(setup); windRandom(setup); off72(setup); if (!s.w60 || DOME(setup.park)) setup.hum = WX_DEF[1];   /* def7260: an hour saved before Dec 30 only held an old default */
   const pct = (s.fmt === 'rounds' && s.cutPct) || null, cuts = !pct && Array.isArray(s.cuts) ? s.cuts : [];   /* DW 12-23: "By percent" hours (planFor works the cuts out at the start) */
   return { kind: 'derby', hitters: hr20(s), per: 1, pitches: s.pitches || 8, cut2: cuts[0] || 0, cutF: cuts.length > 1 ? cuts[cuts.length - 1] : 0, cuts, cutPct: pct, fmt: s.fmt || 'single', size: s.fmt === 'compass' ? s.size || 8 : null, autoN: 0, macBy: 'host', hostPlays: true, mac: false, setup, league: null, leagueName: null, pracEv: false, hitPick: hpVal(s.hitPick), hourly: true }; }
 async function hrCreate(p) { const c = hrCfg(), conf = hrCfgOf(p);
@@ -5514,7 +5520,7 @@ function hrPack(W) { const hrs = {}, n = W.n | 0; let base = W.rows;
   base.forEach((r, h) => { if (r) hrs['h' + h] = r; }); return { cfg: { ...W.cfg, v: 4 }, hrs }; }
 function hrDefSlots() { let hs = null; try { hs = JSON.parse(LS('sbLobbyHitters') || 'null'); } catch (e) { }
   if (!Array.isArray(hs) || !hs.length) hs = [...new Set(TEAMS.flatMap(([, ns]) => ns))].filter(n => !PRAC_ONLY.has(n));
-  const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: PWX(park)[0], hum: PWX(park)[1], date: '2026-06-15', ...(x || {}) });   /* DW 12-20: each field's average weather */
+  const S = (park, x) => ({ wind: 'pick', dir: 'calm', mph: 0, chg: 0, same: true, strikes: true, money: true, extra: false, bonus: /^cs/.test(park), ann: 'brodie', music: false, crowd: true, park, ball: BDEF(park), pitcher: '', temp: PWX(park)[0], hum: PWX(park)[1], date: '2026-06-15', ...(x || {}) });
   const B = (name, park, fmt, x, sx) => ({ name, setup: S(park, sx), hitters: hs, pitches: 8, fmt, size: 8, cuts: [4, 2], hitPick: 'random', days: 'all', from: -1, to: -1, pool: true, ...(x || {}) });
   return [B('Top of the Hour', 'cs3', 'single'), B('Hourly Heat', 'cs3', 'rounds', {}, { wind: 'rand' }), B('On the Hour Derby', 'night', 'compass'), B('Clock Tower Classic', 'cs3', 'double'),
     B('Short Porch Hour', 'deaReal', 'single'), B('Wind Out Hour', 'cs3', 'rounds', {}, { dir: 'outC', mph: 15 })]; }
@@ -5535,7 +5541,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
       (nine ? '<td colspan="8" class="muted">Your nightly Official (you host it)</td></tr>' :
       '<td><span style="color:var(--gold);font-size:12px">OFFICIAL:</span> <input' + lock + ' data-k="name" data-h="' + h + '" maxlength="30" value="' + esc(r.name || '') + '" style="width:210px;padding:4px 6px;font-size:13px" title="The name players see (after OFFICIAL:)"></td>' +
       '<td>' + sel('park', h, parks, st.park || 'cs3', 230, 'Field') + '</td><td>' + sel('ball', h, balls.filter(([v]) => SOON(v) || BALLOK(v, st.park)), ballOf(st), 215, 'Ball') + '</td>' +
-      '<td>' + (DOME(st.park) ? '<span class="muted" title="Dome: no wind, 72°F / 50%">🏟 Dome, no wind</span>' : sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed'))) + '</td>' +
+      '<td>' + (DOME(st.park) ? '<span class="muted" title="Dome: no wind, 72°F / 60%">🏟 Dome, no wind</span>' : sel('wind', h, winds, w, 150, 'Wind') + (w === 'calm' || w === 'rand' ? '' : ' ' + sel('mph', h, mphs, [5, 10, 15, 20].includes(st.mph | 0) ? st.mph | 0 : 10, 72, 'Wind speed'))) + '</td>' +
       '<td>' + sel('fmt', h, fmts, r.fmt === 'rounds' && r.cutPct ? 'r:' + cutKey(r.cutPct) : r.fmt || 'single', 230, 'Format') + '</td><td>' + sel('pitches', h, pits, st.timed ? 't' + tCap(st.timed) : st.outs ? 'o' + st.outs : r.pitches || 8, 112, 'Each turn: pitches, 10 Outs or a Timed clock') + '</td>' +
       '<td><button' + lock + ' data-ed="' + h + '" style="padding:4px 8px;font-size:12px" title="More settings: hitters (' + (r.hitters || []).length + '), rounds and cut-offs, bracket size, strikes only, moneyball, weather...">More…</button></td></tr>'); }).join('');
   m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><label style="display:inline-flex;gap:7px;align-items:center;margin:0;color:var(--gold);font-weight:700;font-size:16px" title="Ticked: the hourly derbies use the picks below. Unticked: the game picks the field, ball, format and pitches for every hour"><input type="checkbox" id="hrMods" style="width:auto"' + (gp ? '' : ' checked') + '> Moderators pick</label><h2 class="cond" style="font-size:26px;flex:1">⏰ Hourly OFFICIAL Derbies</h2><span id="hrMsg" class="muted"></span><button id="hrX">Close</button></div>' +
@@ -5558,7 +5564,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   $('hrAll').onclick = () => { W.rows.forEach((r, h) => { r.on = h !== 21; }); save(); }; $('hrNone').onclick = () => { W.rows.forEach(r => { r.on = false; }); save(); };
   m.querySelectorAll('[data-k]').forEach(x => x.onchange = () => { const r = W.rows[+x.dataset.h], st = r.setup = r.setup || {}, k = x.dataset.k;
     if (k === 'on') r.on = x.checked; else if (k === 'name') r.name = x.value.trim().replace(/^official:\s*/i, '').slice(0, 30);
-    else if (k === 'park') { st.park = x.value; st.ball = BDEF(x.value); st.bonus = /^cs/.test(x.value) && st.bonus !== false; if (DOME(x.value)) Object.assign(st, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 50 }); }
+    else if (k === 'park') { st.park = x.value; st.ball = BDEF(x.value); st.bonus = /^cs/.test(x.value) && st.bonus !== false; if (DOME(x.value)) Object.assign(st, { wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: 60 }); }
     else if (k === 'ball') st.ball = x.value;
     else if (k === 'wind') { if (x.value === 'rand') { st.wind = 'rand'; } else if (x.value === 'calm') { st.wind = 'pick'; st.dir = 'calm'; st.mph = 0; st.chg = 0; } else { st.wind = 'pick'; st.dir = x.value; if (!st.mph) st.mph = 10; } }
     else if (k === 'mph') st.mph = +x.value;
@@ -5582,15 +5588,14 @@ function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourl
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   put('cFmt', s.fmt); put('cSize', s.size || 8); put('cPitches', s.pitches || 8); $('cHitPick').value = hpVal(s.hitPick); pureForm(true);
   { const cs = Array.isArray(s.cuts) && s.cuts.length ? s.cuts : [4, 2]; roundsSet(cs); } if ($('hrCutSel')) $('hrCutSel').value = s.fmt === 'rounds' ? cutKey(s.cutPct) || 'half' : 'std'; $('cFmt').onchange();
-  const keep = LS('sbLobbySetup2'); LS('sbLobbySetup2', JSON.stringify(s.setup || {})); fillSetup(); LS('sbLobbySetup2', keep); put('cPitches', s.pitches || 8);
+  const keep = LS('sbLobbySetup2'); LS('sbLobbySetup2', JSON.stringify({ ...(s.setup || {}), temp: 72, hum: s.w60 && s.setup && s.setup.hum != null ? s.setup.hum : WX_DEF[1], w60: 1 })); fillSetup(); LS('sbLobbySetup2', keep); put('cPitches', s.pitches || 8);
   $('cErr').textContent = 'Shown in the lobby as "OFFICIAL: ' + (s.name || '') + '".'; }
 async function hrSlotSave(name, hitters, pitches, setup) {
   if (setup.dist || setup.lball) { $('cErr').textContent = 'An hourly derby can\'t be a one-round event. Pick another event type.'; return; }
   if (!name) { $('cErr').textContent = 'Give the slot a name.'; return; } if (badWords(name)) { $('cErr').textContent = 'Please keep rude words out of the name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
-  const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {}, os = old.setup || {};
-  if (!DOME(setup.park)) setup.temp = os.park === setup.park && os.temp != null ? os.temp : PWX(setup.park)[0];   /* off72: hrCfgOf plays the hourly at 72; the Daily Challenge uses this row too and keeps the field's own */
-  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), cutPct: fmtV() === 'rounds' && $('hrCutSel') ? cutVal($('hrCutSel').value) : null, hitPick: $('cHitPick').value, hl: 1 };
+  const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {};
+  W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), cutPct: fmtV() === 'rounds' && $('hrCutSel') ? cutVal($('hrCutSel').value) : null, hitPick: $('cHitPick').value, hl: 1, w60: 1 };
   hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
 ['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
 
@@ -5652,6 +5657,7 @@ function dcPlan(day) { day = day || dcDay(); let rows = []; try { rows = hrRows(
   const su = JSON.parse(JSON.stringify(x.setup)); delete su.outs; delete su.timed; delete su.cls; delete su.shift;
   { const mr = Math.random; Math.random = R; try { windRandom(su); } finally { Math.random = mr; } } su.chg = 0; delete su.shift;
   if (DOME(su.park)) Object.assign(su, { wind: 'pick', dir: 'calm', mph: 0, temp: 72, hum: 50 });
+  if (String(day) >= '20261231') { su.temp = WX_DEF[0]; su.hum = x.w60 && !DOME(su.park) ? su.hum : WX_DEF[1]; }   /* def7260: from Dec 31, so everyone gets the same air in the Dec 30 challenge */
   su.seed = 1 + dcHash('seed' + day) % 2000000000; su.money = false; su.extra = false;
   const pool = (x.hitters || []).filter(n => !PRAC_ONLY.has(n)), t50 = String(day) >= '20261231' ? topOf(50)(HR_RANK.filter(n => !PRAC_ONLY.has(n))) : [], hitter = t50.length ? dcDraw(day, t50) : pool.length ? pool[Math.floor(R() * pool.length)] : 'Ryan Harvey';
   if (String(day) >= '20261224') Object.assign(su, nsCalm(su)); else su.__o = 1;   /* newswing: the Dec 23 challenge stays as it started for everyone */

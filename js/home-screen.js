@@ -537,7 +537,7 @@ function showHome(start){ if(/[?&]mp=1/.test(location.search)) return;   /* DW 1
       let a=null, mph=0, wt='';
       const dome=(()=>{ try{ return !!CITY_WX[PARK_CITY[String(pk).replace(/Real$/,'').replace(/\d+$/,'')]||'viera'].roof; }catch(e){ return false; } })();   /* dome 2026-12-20 (DW): Houston and Toronto have the roof closed: the wind choices are locked */
       w.querySelectorAll('input[name=hsWind],#hsDir,#hsMph,#hsChg,#hsDate').forEach(el=>{ el.disabled=dome; });
-      if(dome){ wt=(CITY_WX[PARK_CITY[String(pk).replace(/Real$/,'').replace(/\d+$/,'')]]||{}).city+': no wind, 72\u00b0F, 50% humidity'; }
+      if(dome){ wt=(CITY_WX[PARK_CITY[String(pk).replace(/Real$/,'').replace(/\d+$/,'')]]||{}).city+': no wind, 72\u00b0F, 60% humidity'; }
       else if(val('hsWind')==='rand'){ wt='Random wind (picked when you press Play)'; } else if(val('hsWind')==='pick'){ const d=q('#hsDir').value; a=WD[d]; mph=a==null?0:+q('#hsMph').value; wt=a==null?'No wind':(q('#hsDir').selectedOptions[0]||{}).textContent+', '+mph+' mph'; }
       else { try{ const id=String(pk).replace(/Real$/,'').replace(/\d+$/,''), C=CITY_WX[PARK_CITY[id]||'viera'], m=Math.max(0,Math.min(11,(parseInt((q('#hsDate').value||'2026-06-15').split('-')[1],10)||6)-1));
           if(C.roof){ wt=C.city+': no wind'; } else { mph=Math.round(C.mph[m]*(/^night/.test(pk)?0.8:1)); a=C.from[m]+180-C.brg; a=((a%360)+540)%360-180; wt='Real wind: about '+mph+' mph, usually '+windWords(a); } }catch(e){ wt='Real wind'; } }
