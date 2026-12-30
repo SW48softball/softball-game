@@ -1882,10 +1882,18 @@ async function deleteEvent(eid, name, inside) {
 }
 
 /* chat */
-$('chatGo').onclick = () => { const t = $('chatIn').value.trim(); if (!t || !cur) return; $('chatIn').value = '';
-  if (mutedMsg()) { $('chatIn').value = t; return; }
-  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(e => { if (!$('chatIn').value) $('chatIn').value = t; $('chatIn').placeholder = 'Join the event to chat'; toast(isDenied(e) ? 'Not sent. Only players in this event, whoever made it and moderators can post in this chat. The lobby chat is open to everyone.' : 'Not sent. Check your internet and press Send again.'); }); };   /* hostchat 2026-12-25 (DW): hosting had moved on while the page was quiet, and a refused message only stayed in the box with no reason */
-$('chatIn').onkeydown = e => { if (e.key === 'Enter') $('chatGo').click(); };
+/* DW 2026-12-29: "brodie at dwslowpitch and DW can write really long chat messages and others can write a little bit longer messages": 3000 letters for
+   them, 300 for everyone else (was 200). The database holds the lobby chat to the same numbers (rules, lobbyChat): change both. The boxes grow while typing. */
+const CHAT_MAX = 300, CHAT_LONG = 3000;
+function chatMax() { return amOwner || (me && ukey(me.name) === 'brodiefromdwslowpitch') ? CHAT_LONG : CHAT_MAX; }
+function chatText(el) { const t = el.value.trim(); return chatMax() > CHAT_MAX ? t : t.replace(/\s*\n\s*/g, ' '); }   /* pasted lines become one line, so nobody fills the chat with empty ones */
+function chatFit(el) { el.maxLength = chatMax(); el.style.height = 'auto'; if (el.scrollHeight && el.tagName === 'TEXTAREA') el.style.height = Math.min(el.scrollHeight + 2, chatMax() > CHAT_MAX ? 220 : 120) + 'px'; }
+function chatBox(inId, goId) { const el = $(inId); el.addEventListener('focus', () => chatFit(el)); el.addEventListener('input', () => chatFit(el));
+  el.onkeydown = e => { if (e.key !== 'Enter' || e.isComposing || (e.shiftKey && chatMax() > CHAT_MAX)) return; e.preventDefault(); $(goId).click(); }; }   /* Shift + Enter = a new line, for the long ones */
+$('chatGo').onclick = () => { const t = chatText($('chatIn')); if (!t || !cur) return; $('chatIn').value = ''; chatFit($('chatIn'));
+  if (mutedMsg()) { $('chatIn').value = t; chatFit($('chatIn')); return; }
+  push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, chatMax()), at: serverTimestamp() }).catch(e => { if (!$('chatIn').value) $('chatIn').value = t; chatFit($('chatIn')); $('chatIn').placeholder = 'Join the event to chat'; toast(isDenied(e) ? 'Not sent. Only players in this event, whoever made it and moderators can post in this chat. The lobby chat is open to everyone.' : 'Not sent. Check your internet and press Send again.'); }); };   /* hostchat 2026-12-25 (DW): hosting had moved on while the page was quiet, and a refused message only stayed in the box with no reason */
+chatBox('chatIn', 'chatGo');
 let chatSeen = 0;
 function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)); { let n = 0, i = c.length; while (i > 0 && n < 50) if (!c[--i].sys) n++; c.splice(0, i); }   /* DW 2026-12-27: the last 50 things people wrote; the game's own lines between them stay */
   const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (cur) secSync({ eid: cur.eid, since: openedAt + srvOff, chat: c.map(m => ({ at: m.at, me: m.u === me.uid })) }); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
@@ -2371,10 +2379,10 @@ $('evInvite').onclick = () => { if (!cur || 1) return;   /* DW 12-19: no more jo
   invAt = Date.now();
   push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat('📣 Come join my event "' + nm + '"! Find it under Events in the lobby and click Join.' + (pw ? ' (It needs a password: ask me.)' : '')).slice(0, 200), at: serverTimestamp() })
     .then(() => { b.textContent = '📣 Invite sent to the lobby chat'; setTimeout(() => { b.textContent = '📣 Invite the lobby to this event'; }, 4000); }).catch(() => { invAt = 0; }); };
-$('lChatGo').onclick = () => { const t = $('lChatIn').value.trim(); if (!t) return; $('lChatIn').value = '';
-  if (mutedMsg()) { $('lChatIn').value = t; return; }
-  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, 200), at: serverTimestamp() }).catch(() => { $('lChatIn').value = t; }); };
-$('lChatIn').onkeydown = e => { if (e.key === 'Enter') $('lChatGo').click(); };
+$('lChatGo').onclick = () => { const t = chatText($('lChatIn')); if (!t) return; $('lChatIn').value = ''; chatFit($('lChatIn'));
+  if (mutedMsg()) { $('lChatIn').value = t; chatFit($('lChatIn')); return; }
+  push(ref(db, 'lobbyChat'), { u: me.uid, n: me.name, t: cleanChat(t).slice(0, chatMax()), at: serverTimestamp() }).catch(() => { if (!$('lChatIn').value) $('lChatIn').value = t; chatFit($('lChatIn')); toast('Not sent. Check your internet and press Send again.'); }); };
+chatBox('lChatIn', 'lChatGo');
 
 /* ---------- voice (inside an event only, and only DW talks; DW 2026-12-28: "remove event voice except for me"). Players see the box only while DW is on:
    autohear 2026-12-29 (DW: "make it so they can hear me if I talk automatically"): they are connected by themselves as soon as DW is on (voiceAuto). Stop listening holds for that event (V.no).
@@ -3966,7 +3974,7 @@ function psbOpen() { if (!amOwner) return; let m = $('mPsb');
   show('mPsb'); }
 const isHostNow = () => !!(cur && cur.ev && cur.ev.host === me.uid) && !hrAutoHost();   /* DW 12-20: a player hosting an hourly derby has no host powers */
 function cleanChat(t) { return String(t || '').split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : badWords(w) ? '★'.repeat(Math.min(6, w.length)) : w).join(''); }
-function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.sys ? '<b style="color:#9fb3d9">📣 Lobby:</b> ' + esc(String(t || '').replace(/^📣\s*/, '')) + '</div>' : (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + bdg(m.u) + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + esc(t) + '</div>'); }   /* DW 12-21: automatic lines (start, left before start, closed...) show as Lobby, not under the player whose browser sent them */
+function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<div' + (m._p ? ' data-cp="' + esc(m._p) + '"' : '') + (/^📣 Come join my event/.test(m.t || '') ? ' class="inv" style="color:#6cb6ff"' : '') + '>' +   /* DW 2026-12-17: invites in blue, real comments stay white */ (m.sys ? '<b style="color:#9fb3d9">📣 Lobby:</b> ' + esc(String(t || '').replace(/^📣\s*/, '')) + '</div>' : (m.u ? '<b class="cu" data-u="' + esc(m.u) + '" data-n="' + esc(m.n) + '">' : '<b>') + bdg(m.u) + (MODS[ukey(m.n || '')] ? '🛡 ' : '') + esc(m.n) + ':</b> ' + (/\n/.test(t || '') ? '<span style="white-space:pre-wrap">' + esc(t) + '</span>' : esc(t)) + '</div>'); }   /* DW 12-21: automatic lines (start, left before start, closed...) show as Lobby, not under the player whose browser sent them */
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
@@ -4650,7 +4658,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 734, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 735, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
