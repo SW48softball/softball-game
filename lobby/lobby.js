@@ -839,6 +839,15 @@ $('pwGo').onclick = async () => {
   catch (e) { $('pwErr').textContent = 'That password is not right.'; }
 };
 
+/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already. */
+const BIGF = v => PNO(v), bigOk = new Set();
+function bigAsk(eid, setup) { if (bigOk.has(eid) || !setup || !BIGF(setup.park)) return Promise.resolve(true);
+  let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
+    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div style="font-size:18px;line-height:1.4">This field has an unusually large outfield so low ms swings don\'t always go out.</div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to go in this tournament?</div>' +
+      '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="bigFY" style="flex:1;font-size:20px;padding:12px">Yes</button><button id="bigFN" style="flex:1;font-size:20px;padding:12px">No</button></div></div>'; document.body.appendChild(m); }
+  $('bigFT').textContent = '⚾ ' + parkName(setup); show('mBigF');
+  return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
+
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
   try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
@@ -858,7 +867,11 @@ async function openEvent(eid, isNew) {
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = maxUsers(cfg);
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
-  if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  const goIn = !BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU));
+  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && cfg.setup && BIGF(cfg.setup.park)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
+    if (y) return openEvent(eid, isNew);   /* read everything again: it may have filled up or started while he was thinking */
+    if (isHost) await update(ref(db, 'eventData/' + eid + '/config'), { hostPlays: false }).catch(() => { }); LS('sbLobbyEv', null); return enterLobby(); }
+  if (goIn && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp(), fl: 1 });   /* fl: this page knows flow brackets */
       /* two people took the last draft spot at the same moment: the later one watches */
       if (!pl0[me.uid] && isDraftCfg(cfg)) { try { const P = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, L = Object.keys(P).sort((a, b) => (P[a].at || 0) - (P[b].at || 0) || (a < b ? -1 : 1));
@@ -4602,7 +4615,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 730, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 731, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5332,7 +5345,8 @@ function hrListRow() { const el = $('evList'); if (!el || !me) return; const t =
   if ($('hrJoin')) $('hrJoin').onclick = () => hrJoin(p); }
 __lbEvery(() => { const p = hrPlanFor(hrNextTop()); if (!p || cur) return; const has = !!document.querySelector('#evList .hrRow'), want = hrNow() >= p.t - (hrCfg().open | 0 || 5) * 60e3 && !lobbyEvents[p.eid], isJoin = !!$('hrJoin');
   if (!has || want !== isJoin) { try { drawLobby(); } catch (e) { } } }, 5000);   /* flip from "next" line to Join at sign-up time */
-async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if (b) b.disabled = true;
+async function hrJoin(p) { if (!me || !me.uid) return; if (!(await bigAsk(p.eid, p.slot.setup))) return;   /* bigfield: asked before the event is made */
+  const b = $('hrJoin'); if (b) b.disabled = true;
   try { if (!lobbyEvents[p.eid] && !(await get(ref(db, 'events/' + p.eid))).exists()) await hrCreate(p); } catch (e) { console.warn('hourly create', e && e.message); }
   if (!(await get(ref(db, 'events/' + p.eid)).catch(() => null))?.exists()) { toast('Could not open the hourly derby (the new database rules may not be published yet).'); if (b) b.disabled = false; return; }
   tryJoin(p.eid); }
