@@ -3,7 +3,7 @@
    the game controller work as before. Used by the game (hsBall, selBall) and the lobby (cBall, prBall, Hourly Derbies). Pictures: balls/pics/<key>.webp */
 (function(){ if(window.__ballPick) return;
   var BASE=/\/lobby\//.test(location.pathname)?'../balls/pics/':'balls/pics/', pop=null, openSel=null;
-  var pic=function(v){ return BASE+encodeURIComponent(v)+'.webp?v=1'; };
+  var pic=function(v){ return BASE+encodeURIComponent(v)+'.webp?v=2'; };
   var st=document.createElement('style'); st.textContent='.bpWrap{position:relative;display:block;min-width:0}.bpBtn{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;z-index:1}.bpBtn:disabled{cursor:default}'
     +'#bpPop{position:fixed;z-index:2147483647;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:#0f1924;border:1px solid #3d5672;border-radius:10px;padding:4px;box-shadow:0 12px 34px rgba(0,0,0,.6);color:#eef3f1;font:500 15px/1.25 Inter,Barlow,system-ui,sans-serif;text-align:left}'
     +'#bpPop .bpR{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:7px;cursor:pointer;min-height:36px;box-sizing:border-box}#bpPop .bpR img{width:30px;height:30px;flex:none}#bpPop .bpR.on{background:#22405f}#bpPop .bpR.off{cursor:default;color:#7d8996}#bpPop .bpR.off img{filter:grayscale(1);opacity:.45}'
