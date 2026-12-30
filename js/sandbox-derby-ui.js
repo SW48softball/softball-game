@@ -158,7 +158,7 @@ try{
   const esc=n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   function names(){ const S=new Set(); try{ for(const t of TEAMS){ for(const p of (t.lineup||[]).concat(t.lineup0||[],Object.values(t.roster||{}))) if(p&&p.name) S.add(p.name); } }catch(e){} try{ for(const p of (window.__GUESTS||[])) if(p&&p.name) S.add(p.name); }catch(e){} return [...S].filter(n=>n.length>4 && /\s/.test(n)).sort((a,b)=>b.length-a.length); }
   let RE=null, key='';
-  function re(){ const N=names(), k=N.length+'|'+(N[0]||''); if(k!==key){ key=k; RE=N.length?new RegExp('(^|[^A-Za-z])('+N.map(esc).join('|')+')(?![A-Za-z])','g'):null; } return RE; }
+  function re(){ const N=names(), k=N.length+'|'+(N[0]||''); if(k!==key){ key=k; RE=N.length?new RegExp('(^|[^A-Za-z])('+N.concat(N.includes('Shane Carder')?['Shane \u201cShortstop\u201d Carder']:[]).map(esc).join('|')+')(?![A-Za-z])','g'):null; } return RE; }
   const SKIP='script,style,textarea,input,select,option,button,a,.pname,.pname-g,.dbNm,.pcard,[contenteditable],svg,canvas,#dbPitAsk';
   function mark(root){ const r=re(); if(!r || !root || !root.isConnected) return;
     if(root.nodeType===3){ root=root.parentElement; if(!root) return; }
@@ -167,7 +167,7 @@ try{
     while(tw.nextNode()) L.push(tw.currentNode);
     for(const t of L){ const v=t.nodeValue; r.lastIndex=0; if(!r.test(v)) continue; r.lastIndex=0;
       const fr=document.createDocumentFragment(); let k=0, m;
-      while((m=r.exec(v))){ const a=m.index+m[1].length; if(a>k) fr.appendChild(document.createTextNode(v.slice(k,a))); const sp=document.createElement('span'); sp.className='pname-g'; const tl=/^\u00a0(23|OG)\b/.exec(v.slice(a+m[2].length)), nm=tl&&m[2]==='Kyle Pearson'&&tl[1]==='OG'?'Kyle Pearson (FL)':m[2];   /* the 23 / OG js/hitter-names.js already put there: it adds it again to the new words ("Kyle Pearson 23 23") */ sp.dataset.name=nm; sp.title='Player card'; sp.textContent=nm; fr.appendChild(sp); k=a+m[2].length+(tl&&m[2]==='Kyle Pearson'?tl[0].length:0); r.lastIndex=k; }
+      while((m=r.exec(v))){ const a=m.index+m[1].length; if(a>k) fr.appendChild(document.createTextNode(v.slice(k,a))); const sp=document.createElement('span'); sp.className='pname-g'; const tl=/^\u00a0(23|OG)\b/.exec(v.slice(a+m[2].length)), nm=tl&&m[2]==='Kyle Pearson'&&tl[1]==='OG'?'Kyle Pearson (FL)':(window.__hitterRaw||String)(m[2]);   /* the 23 / OG js/hitter-names.js already put there: it adds it again to the new words ("Kyle Pearson 23 23") */ sp.dataset.name=nm; sp.title='Player card'; sp.textContent=nm; fr.appendChild(sp); k=a+m[2].length+(tl&&m[2]==='Kyle Pearson'?tl[0].length:0); r.lastIndex=k; }
       if(k<v.length) fr.appendChild(document.createTextNode(v.slice(k)));
       try{ t.parentNode.replaceChild(fr,t); }catch(e){} } }
   let Q=new Set(), timer=0;
@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1080'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1081'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
