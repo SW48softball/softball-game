@@ -2216,7 +2216,7 @@ setInterval(() => {
   if (!playing.t0) { if (!playing.seen) { playing.seen = Date.now(); tipSoon(); } let pa; try { pa = $('game').contentWindow.__pitchAt; } catch (e) { }
     if (pa === undefined || pa > playing.began || Date.now() - playing.seen > 45000) playing.t0 = Date.now(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
-  let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
+  let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || !!playing.closeEnd || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (/[te]/.test(String(playing.round)) || curSu().lball) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit: hit-offs keep the farthest fair ball, homer or not */
   if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0; if (phOf($('game').contentWindow)) row.ph = 1;
   { let tl = p.tEnd ? (p.tEnd - Date.now()) / 1000 : null; try { const w = $('game').contentWindow; const l = w.__tmTl && w.__tmTl(); if (l != null) tl = l; } catch (e) { } if (tl != null) row.tl = Math.max(0, Math.ceil(tl / 10) * 10); }   /* formats 2026-12-20: Timed clock left, for a rejoin; clockhold 2026-12-29: also before his next pitch */
@@ -2327,7 +2327,14 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
-$('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
+/* lastclose 2026-12-30: closing the game as the last ball comes down left the turn "not finished" and the others waited until it was forfeited. The close waits for that pitch (9 s at most) and the turn is
+   saved as finished. Same as lastOut in phoneturn.js. */
+const lastP = p => { try { const w = gameWin(); if (!w || p.practice || p.mac || SIM || (w.__wuLive && w.__wuLive())) return ''; const D = w.__DB, s = D && D.on && D.st; if (!s || !s.list || !s.list[0]) return ''; if (s.over) return 'end';
+  const q = s.list.find(x => x.name === p.hitter) || s.list[0], L = w.__dbLim(s, q), air = !!w.__pitchLive(); return (q.sw | 0) >= L ? (air ? 'air' : 'end') : air && (q.sw | 0) >= L - 1 ? 'air' : ''; } catch (e) { return ''; } };
+function closeTurn() { const p = playing, k = p.key, bye = () => { if (playing === p) finishPlay(false); dismissed = k; }; if (p.closing) return; if (p.ending || !lastP(p)) return bye();
+  p.closing = Date.now(); let end = 0; toast('Saving your last pitch...'); const iv = setInterval(() => { if (playing !== p) return clearInterval(iv); const s = p.ending ? 'saved' : lastP(p);
+    if (s === 'end') { end = end || Date.now(); if (Date.now() - end > 500) p.closeEnd = true; } if (s === 'saved' || !s || Date.now() - p.closing > 9000) { clearInterval(iv); if (s) bye(); else setTimeout(bye, 1100);   /* a bonus pitch: the board gets this one first */ } }, 100); }
+$('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } closeTurn(); };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 /* DW 12-21: "don't go back to the event page until Brodie has finished talking". The turn stays on the game screen at least 8.5 s after the last
    swing ("N HOME RUNS", DW 12-18's 5 more seconds), and until the game's announcer (Brodie, the computer voice for usernames, "X beat Y") has been
@@ -3872,7 +3879,15 @@ let lagBusy = false, lagSent = LS('sbLagSent') || ''; const lagMine = () => { le
 async function lagUp() { if (BG || SIM || lagBusy || !me || !me.uid) return; const a = lagMine(), z = a[a.length - 1]; if (!z || Date.now() - z.t < 30e3) return; const k = me.uid + z.i + z.t; if (k === lagSent) return; lagBusy = true;
   try { await update(ref(db, 'users/' + me.uid + '/timing'), { lag: JSON.stringify(a.map(({ u, i, ...v }) => v)).slice(0, 1500) }); lagSent = k; LS('sbLagSent', k); } catch (e) { console.warn('lag save', e); } lagBusy = false; }
 setInterval(lagUp, 15e3);
+/* pagelog 2026-12-30 (KC13): how phone pages ended (lobby/pagelog.js), saved like the lag lines, at most once a minute and only when there is something new. noconn = this page lost its line to the scores */
+window.__pgEv = () => (cur && cur.eid) || ''; let pgAt = 0, pgSent = LS('sbPgSent') || '', pgOff = 0;
+async function pgUp() { if (BG || SIM || !me || !me.uid || Date.now() - pgAt < 60e3) return; let a = []; try { a = JSON.parse(LS('sbPgQ') || '[]'); } catch (e) { } const z = Array.isArray(a) && a[a.length - 1]; if (!z || me.uid + z.t === pgSent) return; pgAt = Date.now();
+  try { await update(ref(db, 'users/' + me.uid + '/timing'), { pg: JSON.stringify(a.slice(-10)).slice(0, 1500) }); pgSent = me.uid + z.t; LS('sbPgSent', pgSent); } catch (e) { console.warn('page log', e); } }
+setInterval(pgUp, 15e3);
+if (window.__pgLog && !BG && !SIM) { let was = false; onValue(ref(db, '.info/connected'), s => { const on = !!s.val(); if (!on && was && !document.hidden) pgOff = Date.now(); if (on) { if (pgOff && Date.now() - pgOff > 8e3) window.__pgLog('noconn', (Date.now() - pgOff) / 1e3); pgOff = 0; was = true; } });
+  document.addEventListener('visibilitychange', () => { pgOff = 0; }); }
 /* the newest line in words, for a problem report */
+const pgTxt = () => { try { const a = JSON.parse(LS('sbPgQ') || '[]').filter(x => Date.now() - x.t < 36e5).slice(-3); return a.length ? ' | Pages: ' + a.map(x => x.k + ' (' + x.w + ', ' + x.s + ' s) ' + Math.round((Date.now() - x.t) / 6e4) + ' min ago').join('; ') : ''; } catch (e) { return ''; } };
 const lagTxt = () => { const a = lagMine(), z = a[a.length - 1]; if (!z) return ''; const n = z.n || []; return ' | Lag check ' + Math.round((Date.now() - z.t) / 6e4) + ' min ago: ' + ({ ok: 'all fine', dev: 'SLOW DEVICE', net: 'WEAK INTERNET', srv: 'OUR SERVER SLOW' }[z.w] || '?') + ', ' + z.f + ' frames/s, ' + z.b + ' of ' + z.p + ' pitches choppy, internet ' + n[0] + ' ms, server ' + n[1] + ' ms, graphics ' + z.g; };
 /* leaders: only the moderators have it for now, so their own records are read (no list of every user) */
 /* while only moderators play it, they are the players: their ids, looked up once */
@@ -4300,7 +4315,7 @@ let contactMail = ''; try { get(ref(db, 'siteConfig/contactEmail')).then(s => { 
 $('report').onclick = () => repOpen(false); $('suggest').onclick = () => repOpen(true);
 function repOpen(idea) {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
-  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + lagTxt() + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
+  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + lagTxt() + pgTxt() + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
   m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion box' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
     (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send suggestion</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
     '<textarea id="repText" maxlength="1500" placeholder="' + (idea ? 'Your idea' : 'What happened?') + '" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
@@ -4592,7 +4607,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '204';
+const PTV = '205';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4884,7 +4899,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 759, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 760, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
