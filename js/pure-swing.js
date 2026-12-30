@@ -18,7 +18,7 @@
 
   /* ---- the user's own hitter ---- */
   const spot=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||0));   /* where he stands, from Build My Hitter (inches; LIM in js/pure-hitter.js). Looks only */
-  const R=window.__RW.mine={name:who, lefty, stance:12, from:12, real:39, n:69, contact:45, side:-(2+spot(build.in,-6,6))/12, back:spot(build.bk,-12,24)/12, meta:[[0,0,1,1,0,0]]};   /* side = 2 inches closer to the plate (DW 12-29) */
+  const R=window.__RW.mine={name:who, lefty, stance:12, from:12, real:39, n:69, contact:45, side:-(2+spot(build.in,-6,6))/12, back:spot(build.bk,-30,12)/12, meta:[[0,0,1,1,0,0]]};   /* side = 2 inches closer to the plate (DW 12-29) */
   SPR.mine={stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45};   /* = PureHitter.TIMING */
   HITTERS.mineR={sheet:'mine',hand:-1}; HITTERS.mineL={sheet:'mine',hand:1};
   { const s=document.getElementById('hitterSelect'); if(s) for(const v of ['mineR','mineL']) if(![...s.options].some(o=>o.value===v)) s.add(new Option('My Hitter',v)); }

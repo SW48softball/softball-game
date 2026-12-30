@@ -4,7 +4,7 @@
    meta.json = per-frame boxes, body centre line, bat line, head offset and jersey-name placement. The film is a lefty as seen from behind the plate. */
 (function(){
 const BASE_H=76, BASE_LB=[0,210,226,230,233,222,268], PX=0.99, FOOT=[545,951];
-const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340, inMin:-6, inMax:6, bkMin:-12, bkMax:24 };   /* DW 2026-12-29: his spot in the batter's box. in = inches closer to the plate than the regular spot, bk = inches farther back, toward the catcher */
+const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340, inMin:-6, inMax:6, bkMin:-30, bkMax:12 };   /* DW 2026-12-29: his spot in the batter's box. in = inches closer to the plate than the regular spot, bk = inches farther back, toward the catcher */
 const DEF={ body:1, h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown', hairStyle:'Short', beard:'None', shirt:'Navy', pants:'Grey', hat:'Navy', bat:'Black', in:0, bk:0, name:true, num:'' };
 const COLORS={ 'Red':[214,22,40], 'Scarlet':[186,16,42], 'Maroon':[116,22,38], 'Orange':[250,116,14], 'Gold':[250,180,30], 'Yellow':[250,222,46], 'Lime':[150,214,40], 'Kelly green':[22,146,68], 'Forest green':[20,80,44], 'Teal':[0,126,126],
   'Light blue':[120,176,228], 'Carolina blue':[86,156,214], 'Royal blue':[34,72,184], 'Navy':[22,32,74], 'Purple':[84,42,140], 'Pink':[240,112,170], 'Tan':[196,170,130], 'Grey':[158,161,166], 'Charcoal':[72,74,80], 'Black':[30,30,33], 'White':[240,240,238] };
@@ -204,7 +204,7 @@ async function bake(o0,opt){ opt=opt||{}; const o=norm(o0); const S0=await load(
 async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0), S0=await load(o.body), R=await prep(o,user,1), L=frames(o,S0), fr=L.find(q=>q.f===f)||L[0], out=PX*o.h/BASE_H*k; g.save(); if(flip){ g.translate(2*fx,0); g.scale(-1,1); } paint(g,fr,o,R,fx,fy,out,out<.45?.5:1); g.restore(); }
 
 /* DW 2026-12-30: each hitter's own regular spot in the batter's box, set by DW: inches closer to the plate and inches back from where they all stood before. The sliders in Build My Hitter count from here. */
-const SPOT={ 1:{in:0,bk:0}, 2:{in:0,bk:0}, 3:{in:0,bk:0}, 4:{in:0,bk:0}, 5:{in:0,bk:0}, 6:{in:0,bk:0} }, spotOf=b=>SPOT[+b]||SPOT[1];
+const SPOT={ 1:{in:3,bk:16}, 2:{in:4,bk:11}, 3:{in:3,bk:21}, 4:{in:6,bk:23}, 5:{in:5,bk:23}, 6:{in:7,bk:20} }, spotOf=b=>SPOT[+b]||SPOT[1];
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
 window.PureHitter={ load, bake, still, norm, DEF, LIM, SPOT, spotOf, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
