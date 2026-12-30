@@ -349,7 +349,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Mike Philp",
 "Ty Smith",
 "Justin Waldher",
-"Alix Garcia"
+"Alix Garcia",
+"Wilkyns Jimenez"
 ]
 ],
 [
@@ -377,7 +378,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "16 Inch Players",
 [
-"Uncle Jimmie"
+"Uncle Jimmie",
+"Donnie"
 ]
 ],
 [
@@ -390,7 +392,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Sarah Davis",
 "Drew Henderson",
 "Billy Pearson",
-"Marcus Celestine"
+"Marcus Celestine",
+"Shane Carder"
 ]
 ]
 ],

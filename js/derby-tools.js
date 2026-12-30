@@ -770,18 +770,27 @@ try{
 }catch(e){ console.error("[js/derby-tools.js #136]",e); }
 /* ==== v518 script 137: slowhelp 2026-12-12 ==== */
 try{
+/* notesaway 2026-12-30 (DW: "the slow graphics banner should never ever get in the way of the pitch"): the three notes about slow graphics
+   (#slowWarn, #gpuWarn, #autoLite) are on the screen only before Play Ball and while the game is paused with no pitch in the air.
+   At any other time they are hidden, on computers, phones and iPads. A new note over the batter screen goes in this list. */
+(function(){ var st=document.createElement('style'), ids=['#slowWarn','#gpuWarn','#autoLite'];
+  st.textContent=ids.map(function(i){ return 'html:not(.noteOK) '+i; }).join(',')+'{display:none!important}'; document.head.appendChild(st);
+  window.__noteOK=function(){ try{ if(window.__pitchAir || (typeof S!=='undefined' && S && S.pitchInFlight)) return false; return !!window.__paused || (typeof PB!=='undefined' && !PB.ok); }catch(e){ return false; } };
+  /* a note that was looked at during a pause (2 seconds or more) is gone once play goes on */
+  window.__noteOnce=function(el,seen){ var n=0; var t=setInterval(function(){ if(!el.isConnected){ clearInterval(t); return; } if(window.__noteOK()){ if(++n===10 && seen) seen(); } else if(n>=10){ clearInterval(t); el.remove(); } else n=0; },200); };
+  __every(function(){ var on=window.__noteOK(), c=document.documentElement.classList; if(c.contains('noteOK')!==on) c.toggle('noteOK',on); },50); })();
 /* slowhelp 2026-12-12 */(function(){
   var force=/[?&]slowwarn=1/.test(location.search);
   function off(){ try{ return localStorage.getItem('sbSlowOff')==='1' || sessionStorage.getItem('sbSlowSeen')==='1'; }catch(e){ return false; } }
   function busy(){ return document.hidden || !!window.__paused || !!document.getElementById('ldBar') || !!document.querySelector('#teamPick.home') || !!document.getElementById('gpuWarn') || !!document.getElementById('gpuPop'); }
-  function show(){ if(document.getElementById('slowWarn') || (off() && !force)) return; try{ sessionStorage.setItem('sbSlowSeen','1'); }catch(e){}
+  function show(){ if(document.getElementById('slowWarn') || (off() && !force)) return;
     var st=document.getElementById('stage')||document.body, el=document.createElement('div'); el.id='slowWarn'; el.setAttribute('role','status');
     el.style.cssText='position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:45;background:rgba(20,40,80,.94);color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.45);max-width:min(560px,86%);box-shadow:0 4px 16px rgba(0,0,0,.6)';
     el.innerHTML='<div style="display:flex;gap:10px;align-items:center"><div style="flex:1">&#9888; The game is running slowly on this computer. Try <b>Light</b> or <b>Extra Light</b> graphics (top bar), close other tabs, or try Chrome or Edge.</div><label style="font-weight:400;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" id="slowWarnNo"> Don’t show again</label><button type="button" id="slowWarnX" title="Hide" style="font-size:12px;padding:1px 7px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;cursor:pointer">&#10005;</button></div>';
     st.appendChild(el);
     el.querySelector('#slowWarnX').onclick=function(e){ e.stopPropagation(); try{ if(el.querySelector('#slowWarnNo').checked) localStorage.setItem('sbSlowOff','1'); }catch(_){} el.remove(); };
     el.querySelector('#slowWarnNo').onchange=function(){ try{ if(this.checked) localStorage.setItem('sbSlowOff','1'); else localStorage.removeItem('sbSlowOff'); }catch(_){} };
-    setTimeout(function(){ if(el.isConnected) el.remove(); },20000); }
+    window.__noteOnce(el,function(){ try{ sessionStorage.setItem('sbSlowSeen','1'); }catch(_){} }); }   /* notesaway: waits for a pause */
   var n=0, t0=0, slow=0, done=false;
   function tick(t){ if(done) return; if(busy()){ n=0; t0=t; slow=0; requestAnimationFrame(tick); return; }
     if(!t0) t0=t; n++; if(t-t0>=1000){ var fps=n*1000/(t-t0); n=0; t0=t; slow=(fps<40)?slow+1:0; if(slow>=10 || force){ done=true; setTimeout(show, force?3000:0); return; } }
@@ -840,7 +849,7 @@ try{
    w.querySelector('#autoLiteX').onclick=function(e){ e.stopPropagation(); w.remove(); };
    w.querySelector('#autoLiteUndo').onclick=function(e){ e.preventDefault(); e.stopPropagation(); LSs('sbLite','0'); LSs('sbLiteChk','undo'); try{ if(typeof saveGame==='function') saveGame(); }catch(_){} location.reload(); };
    ['pointerdown','mousedown','click','keydown'].forEach(function(ev){ w.addEventListener(ev,function(x){ x.stopPropagation(); }); });
-   setTimeout(function(){ if(w.isConnected) w.remove(); },30000); }
+   window.__noteOnce(w); }   /* notesaway */
  /* the note after an auto switch: once per load while it is still on */
  if(LSg('sbLiteChk')==='auto' && LSg('sbLite')==='1'){ var tn=setInterval(function(){ if(document.getElementById('stage') && !document.getElementById('ldBar')){ clearInterval(tn); note(); } },400); setTimeout(function(){ clearInterval(tn); },60000); }
  if(typeof playBall!=='function') return;
@@ -1027,6 +1036,24 @@ try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
     clearInterval(tm); try{ var D8=window.__DB; if(D8) D8.wait=Math.max(D8.wait||0,performance.now()+1800); }catch(e){}   /* smoothsay: the first pitch waits for it */
     setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+
+/* ==== spacetip 2026-12-30 (DW: "brodie should say that when it loads once every 10 times"): on computers Brodie says the space bar pauses, on 1 of every 10 loads of the game
+   (the first load after this went live, then every 10th; sbSpaceN counts on this browser). Not on phones and iPads (no space bar), not while watching, not in the Pitching Sandbox or the
+   computer check. A load that already has a Juno line or the once-a-day key line leaves it for the next load, twice at most. Said once Play Ball! and any other line are over; the pitch waits.
+   Test: /mnt/project-files/tests/space-tip/ ==== */
+try{ (function(){ var K='sbSpaceN', TX='If you need to pause, just hit the space bar.', L=localStorage, day=new Date().toISOString().slice(0,10);
+  if(/[?&](watch|psb|juno)=/.test(location.search)) return;
+  try{ if(!matchMedia('(any-pointer:fine)').matches || document.documentElement.classList.contains('phoneUI')) return; if(window.parent!==window && parent.document.getElementById('pcTag')) return; }catch(e){}
+  var v=L.getItem(K), n=v===null?10:(+v||0)+1; L.setItem(K,String(n)); if(n<10) return;
+  if(n<12 && (window.__junoAd || L.getItem('sbKeys789Said')!==day)) return;
+  var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000 || document.documentElement.classList.contains('phoneUI')){ clearInterval(tm); return; }
+    if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || ANN.on===false || !window.__annSay || window.__paused || document.hidden) return;
+    if(L.getItem('sbKeys789Said')!==day) return;   /* the key line goes first */
+    if(window.__lbHold || (window.__lbTalk && window.__lbTalk()) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar')) return;
+    if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;
+    if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
+    clearInterval(tm); L.setItem(K,'0'); var D=window.__DB; if(D) D.wait=Math.max(D.wait||0,performance.now()+3200);
+    window.__annSay(TX); }catch(e){} },300); })(); }catch(e){ console.error('[spacetip]',e); }
 
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default

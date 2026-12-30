@@ -17,7 +17,7 @@ export function rosOpen() { let m = document.getElementById('mRos'); const { esc
     m.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('roP')) e.target.click(); });
     document.getElementById('rosQ').oninput = draw; }
   function draw() { const q = document.getElementById('rosQ').value.trim().toLowerCase();
-    document.getElementById('rosL').innerHTML = teams.map(([t, ns]) => { const l = !q || tn(t).toLowerCase().includes(q) ? ns : ns.filter(n => dn(n).toLowerCase().includes(q)); if (!l.length) return '';
+    document.getElementById('rosL').innerHTML = teams.map(([t, ns]) => { const l = !q || tn(t).toLowerCase().includes(q) ? ns : ns.filter(n => (dn(n) + ' ' + n).toLowerCase().includes(q)); if (!l.length) return '';
       return '<div class="t"><h3>' + esc(tn(t)) + '</h3>' + (ns.every(n => prac.has(n)) ? '<div class="muted" style="font-size:12px">Hit Now and practice events only</div>' : '')
         + l.map(n => '<div style="margin:' + (mouse ? 3 : 14) + 'px 0"><a class="pcard roP" role="button" tabindex="0" data-name="' + esc(n) + '" data-h="' + esc(n) + '" style="padding:' + (mouse ? '2px 0' : '7px 0') + ';color:#e9eef5;font-size:15px">' + esc(dn(n)) + '</a>' + bh(n) + '</div>').join('') + '</div>'; }).join('') || '<div class="muted">No hitter or team with that name.</div>'; }
   document.getElementById('rosQ').value = ''; draw(); show('mRos', true); m.querySelector('.card').scrollTop = 0; }

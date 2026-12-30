@@ -2,7 +2,7 @@
 try{
 /* gpupop 2026-12-08 */ (function(){
   function off(){ try{ return localStorage.getItem('sbGpuPopOff')==='1' || sessionStorage.getItem('sbGpuPopSeen')==='1'; }catch(e){ return false; } }
-  function show(w){ if(off() || document.getElementById('gpuPop')) return; try{ sessionStorage.setItem('sbGpuPopSeen','1'); }catch(e){}
+  function show(w){ if(off() || window.__pifAt || document.getElementById('gpuPop')) return;   /* notesaway 2026-12-30 (DW): never once pitches have been thrown; the next game shows it */ try{ sessionStorage.setItem('sbGpuPopSeen','1'); }catch(e){}
     var steps=[].map.call(w.querySelectorAll('#gpuWarnSteps li'),function(li){ return li.textContent; });
     var esc=function(t){ return String(t).replace(/[<>&]/g,'').replace(/((?:chrome|edge):\/\/[a-z\/]+)/g,'<code>$1</code>'); };
     var d=document.createElement('div'); d.id='gpuPop'; d.setAttribute('role','dialog');
