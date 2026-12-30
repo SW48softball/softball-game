@@ -112,13 +112,17 @@
       const start = n => M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(x => { const nm = x.val(); if (!nm) return; let t = 0; here(nm);
         M.onValue(pr, s => { clearTimeout(t); if (!s.exists() && !closing) t = setTimeout(() => here(nm), 500); }); }).catch(e => { console.warn('phpres', e); if (n < 5) setTimeout(() => start(n + 1), 3000); });
       start(0); }
-    if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })
+    if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ if (flowStuck()) return; M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })
       .then(() => M.onDisconnect(M.ref(db, 'eventData/' + T.eid + '/hb')).set(Math.round(Date.now() + off - 46e3))).catch(() => { }); } catch (e) { } };   /* hostleft: only the host's page gets this far, see lobby.js */ hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   /* flow 2026-12-28 (DW: every game of a bracket that can be played starts by itself): the host's lobby page starts them, and on a phone that page is closed while the host hits.
      So the other games don't wait for the host's own turn, the game page does the same job meanwhile (flow.js, FL.flowHost). It never forfeits anyone for leaving
      (it can't see who is here) and never finishes the event: his lobby page does that when he is back. It listens only to the scores of the games being played now. */
-  const FP = { raw: null, sc: {}, on: {}, seen: {}, run: null };
+  const FP = { raw: null, sc: {}, on: {}, seen: {}, run: null, due: null, k: '', at: 0, rest: 0, off: () => 0 };
+  /* flowstuck 2026-12-30, same as in lobby.js: something has to be saved and nothing moves for 25 s: this page lets go of the event for a minute, so another one can step in */
+  function flowStuck() { let due = false; try { due = !!(FP.due && FP.due()); } catch (e) { due = true; } const n = Date.now(), k = String((FP.raw || {}).t); if (!due) { FP.k = ''; FP.rest = 0; return false; }
+    if (k !== FP.k) { FP.k = k; FP.at = n; FP.rest = 0; return false; } if (FP.rest) { if (n < FP.rest) return true; FP.rest = 0; FP.at = n; return false; } if (n - FP.at < 25e3) return false;
+    FP.rest = n + 60e3; console.warn('the bracket does not move on this page: given up'); M.update(M.ref(db, 'eventData/' + T.eid), { hb: Math.round(n + FP.off() - 50e3) }).catch(() => { }); return true; }
   function flowPhone(raw) { FP.raw = raw; if (!FLM.isFlow(raw)) return; const want = new Set(); for (const m of FLM.openGames(raw, raw.cp)) { want.add(String(m.wv)); const e = (raw.eh || {})[m.id]; if (e) want.add(FLM.ehKey(m, e)); }
     for (const k of want) if (!FP.on[k]) FP.on[k] = M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + k), x => { FP.sc[k] = x.val() || {}; for (const u in FP.sc[k]) { const id = k + '/' + u, sw = FP.sc[k][u].sw | 0; if (!FP.seen[id] || FP.seen[id].sw !== sw) FP.seen[id] = { sw, at: Date.now() }; } }, () => { });
     for (const k in FP.on) if (!want.has(k)) { FP.on[k](); delete FP.on[k]; delete FP.sc[k]; }
@@ -132,7 +136,8 @@
         if (P(a) !== P(b) && FLM.isTitle(cp, m)) return (P(a) > P(b) ? ga && !gb && !b.done : gb && !ga && !a.done) ? null : { w: P(a) > P(b) ? 0 : 1, ff: (P(a) > P(b) ? ga : gb) ? 1 : null };
         if (ga !== gb) return { w: ga ? 1 : 0, ff: 1 }; if (cp.kind === 'rr') return { w: 0, ff: 3 }; return { w: P(a) !== P(b) ? P(a) > P(b) ? 0 : 1 : cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1, ff: 2 }; } });
     const ready = () => FP.raw && FLM.openGames(FP.raw, FP.raw.cp).every(m => { const e = (FP.raw.eh || {})[m.id]; return FP.sc[String(m.wv)] && (!e || FP.sc[FLM.ehKey(m, e)]); });   /* never decide on scores that have not arrived */
-    FP.run = FLM.flowHost({ M, db, eid: T.eid, raw: () => ready() ? { state: FP.raw, scores: FP.sc } : null, step: d => { const r = FLM.flowStep(d, rules()); return r && r.done ? null : r; }, sure: async () => true, champ: () => '' });
+    const step = d => { const r = FLM.flowStep(d, rules()); return r && r.done ? null : r; }; FP.off = () => off; FP.due = () => !!FP.raw && FLM.isFlow(FP.raw) && (!ready() || !!step({ state: FP.raw, scores: FP.sc }));
+    FP.run = FLM.flowHost({ M, db, eid: T.eid, raw: () => ready() ? { state: FP.raw, scores: FP.sc } : null, step, sure: async () => true, champ: () => '' });
     setInterval(() => { if (conn) FP.run(); }, 1000); }
   /* phwatch 2026-12-26 (Judd2021: "clicking the option to view another hitter ... just pops up black"): the host's and moderators' Watch box plays the pitches the hitter's
      page sends to rp/<event>/<slot>. Only the lobby page sent them, and on phones that page is closed during a turn, so nobody hitting on a phone could be watched.
@@ -222,8 +227,8 @@
     const kd = e => { if (!gateUp || (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
     const go = () => { if (!gateUp) return; gateUp = false; act = 1; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
-    const tL = Date.now(); let seen = GS >= 60;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads */
-    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN) return go(); if (db && window.__ptUid) nsQuit(); return; }
+    const tL = Date.now(); let seen = false;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads. gateload 2026-12-30 (WHAL019): the minute to start or forfeit too (60 s at most) */
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > (GN ? 60000 : 25000)) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN) return go(); if (db && window.__ptUid) nsQuit(); return; }
       if (GN && !nsRow && db && window.__ptUid && document.readyState === 'complete') { nsRow = 1; post({ pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false }); }   /* the host sees that he is here */
       t0 = 0; seen1 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
