@@ -3907,8 +3907,27 @@ $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameTy
   if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; } else window.open(u, '_blank'); };   /* phbp 2026-12-28: a phone plays it in this tab (a new one was sent back here) and its Close button comes back to the lobby */
 /* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): the button and its box are made here, and only when the owner's account is signed in. The game page lets ?psb=1
    through only with sbPsbOk, which any other account signing in on the same browser takes away. Computers get a new tab, phones the same one (as Batting Practice). */
-function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { if (old) old.remove(); if ($('mPsb')) $('mPsb').remove(); return; } if (old) return;
-  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen; }
+function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { ['ownPsb', 'ownDef', 'ownFull', 'mPsb', 'mDef'].forEach(i => { if ($(i)) $(i).remove(); }); return; } if (old) return;
+  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen;
+  const d = document.createElement('button'); d.id = 'ownDef'; d.textContent = '🧤 Defense Sandbox'; d.title = 'Only you see this: rapid grounders at one infielder, or move any fielder around and throw'; b.after(d); d.onclick = defOpen;
+  const f = document.createElement('button'); f.id = 'ownFull'; f.textContent = '🏟 Full Game'; f.title = 'Only you see this: the whole game, starting on its opening screen'; d.after(f); f.onclick = () => ownGo(); }
+/* fullgame 2026-12-29 (DW: "put a link to the full game in my lobby like you did with batting practice. Just for me. and the pitching sandbox and defensive sandbox"): only while the owner's account is signed in.
+   The game page lets it through with sbOwner (enterLobby sets it; ?owner=sw48 does too). go = 'drill' or 'defpr' skips the opening screen, the same way the opening screen itself starts them. */
+function ownGo(go) { if (!amOwner) return; LS('sbOwner', '1'); LS('sbPsb', null); LS('sbGameType', 'game'); const S = sessionStorage;
+  if (go) { S.setItem('sbHomeGo', '1'); S.setItem('sbDrillGo', go); } else { S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }
+  const u = '../index.html?full=1&v=' + Date.now().toString(36); if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; return; }
+  window.open(u, '_blank'); S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }   /* the new tab starts with its own copy of these */
+function defOpen() { if (!amOwner) return; let m = $('mDef');
+  if (!m) { m = document.createElement('div'); m.id = 'mDef'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+    m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🧤 Defense Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
+      '<div class="row"><div style="flex:1"><label for="dfKind">What to practice</label><select id="dfKind">' + o('drill', 'Infield drill: rapid grounders at one infielder') + o('defpr', 'Defense practice: move a fielder and throw') + '</select></div></div>' +
+      '<div class="row"><div style="flex:1"><label for="dfPark">Field</label><select id="dfPark">' + OPTS.parks.filter(([v]) => !OFFP(v) && DERBY_FIELDS.includes(v)).map(([v, t]) => o(v, t)).join('') + '</select></div></div>' +
+      '<div class="muted" style="font-size:13px;margin:6px 0 10px">Defense practice: arrow keys run the fielder, W A D S X throw.' + (window.__lbMob ? '' : ' Opens in a new tab. Close that tab when you\'re done.') + '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="dfX">Cancel</button><button id="dfGo" class="go">Start</button></div></div>'; document.body.appendChild(m);
+    const pick = (id, v) => { if (v && [...$(id).options].some(x => x.value === v)) $(id).value = v; }; pick('dfPark', 'cs3'); pick('dfPark', LS('sbDefPark')); pick('dfKind', LS('sbDefKind'));
+    $('dfX').onclick = () => show('mDef', false);
+    $('dfGo').onclick = () => { const pk = $('dfPark').value; LS('sbDefPark', pk); LS('sbDefKind', $('dfKind').value); LS('sbPark', pk); LS('sbBall', null); LS('sbWind', 'calm'); LS('sbWindPick', 'calm'); show('mDef', false); ownGo($('dfKind').value); }; }
+  show('mDef'); }
 function psbOpen() { if (!amOwner) return; let m = $('mPsb');
   if (!m) { m = document.createElement('div'); m.id = 'mPsb'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>', row = (id, t, h) => '<div class="row"><div style="flex:1"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + h + '</select></div></div>';
     m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🥎 Pitching Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
@@ -4615,7 +4634,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 731, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 733, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
