@@ -15,11 +15,21 @@
     let u = 'lobby/?phone=1' + (T && T.eid ? '&event=' + encodeURIComponent(T.eid) : '') + (emu ? '&emu=' + encodeURIComponent(emu) : '') + (extra || '');
     location.replace(u); };
   /* Close game / Exit: we own the way back (capture phase, before the game's own handler) */
-  let closing = false;
+  /* lastclose 2026-12-30 (house8199: "Lag in hitoff"; Johnny27, Dboothe22): Close game pressed as the last ball came down left the turn saved as "not finished", and the others waited minutes until it was
+     forfeited. If his last pitch is in the air or just counted, the way back waits for it (9 s at most) and saves the turn as finished. A homer that earns a bonus pitch closes as before. Same as closeTurn in lobby.js. */
+  let closing = false, closeEnd = false;
+  const lastP = () => { try { if (T.hitnow || (window.__wuLive && window.__wuLive())) return ''; const D = window.__DB, s = D && D.on && D.st; if (!s || !s.list || !s.list[0]) return ''; if (s.over) return 'end';
+    const p = s.list.find(q => q.name === T.hitter) || s.list[0], L = window.__dbLim(s, p), air = !!window.__pitchLive(); return (p.sw | 0) >= L ? (air ? 'air' : 'end') : air && (p.sw | 0) >= L - 1 ? 'air' : ''; } catch (e) { return ''; } };
+  async function lastOut() { if (!T || !T.key || T.hitnow || T.mac) return false; const nap = ms => new Promise(r => setTimeout(r, ms)), t = Date.now(); let b = null, end = 0;
+    try { while (Date.now() - t < 9000) { if (done) { if (savedDone) return true; } else { const k = lastP(); if (!k) { if (b) await nap(1100); return false; }   /* a bonus pitch: the board gets this one first */
+         if (k === 'end') { end = end || Date.now(); if (Date.now() - end > 500) closeEnd = true; } }   /* half a second: the feet of a homer are added a little later */
+        if (!b) { b = document.createElement('div'); b.id = 'phClosing'; b.textContent = 'Saving your last pitch...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#0d1a28;color:#fff;font:800 18px system-ui,sans-serif;padding:14px 20px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); }
+        await nap(100); } } catch (e) { console.warn('lastclose', e); }
+    return savedDone; }
   const onClose = e => { e.preventDefault(); e.stopImmediatePropagation(); if (closing) return; closing = true;
     if (T && T.key && !T.hitnow) { try { sessionStorage.setItem('sbPhDismiss', T.key); } catch (e2) { } }
     try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
-    Promise.race([flush(), new Promise(r => setTimeout(r, 8000))]).finally(() => back('', 'close')); };   /* connlimit: Close game never waits for good on a dead connection */
+    lastOut().then(fin => fin ? back('', 'done') : Promise.race([flush(), new Promise(r => setTimeout(r, 8000))]).finally(() => back('', 'close'))); };   /* connlimit: Close game never waits for good on a dead connection */
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
   /* on phones the game's touch code cancels the click after a tap, so a finger lifting on Close game also counts */
   addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
@@ -244,7 +254,7 @@
     const p = s.list.find(q => q.name === T.hitter) || s.list[0]; if (p.name && p.name !== T.hitter) return;
     if (!seen1) seen1 = Date.now(); if (!t0 && (window.__pitchAt === undefined || window.__pitchAt || Date.now() - seen1 > 45000)) t0 = Date.now();   /* firstpitch 2026-12-29 (Big uncle): the clock starts with the first pitch, same as lobby.js */
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
-    let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || closeEnd || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
     if (/[te]/.test(String(T.round)) || localStorage.getItem('sbDbLong') === '1') row.far = Math.max(p.far | 0, p.long | 0);   /* farhit 2026-12-24 (DW): hit-offs keep the farthest fair ball, homer or not */
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */
