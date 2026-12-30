@@ -446,7 +446,7 @@ function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; try { psbOwner(v); } catch (e) { console.warn('sandbox', e); } drawLobby(); pureLate(); if (v) { try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
-  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
+  hlLeave(); voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name; $('meName').classList.toggle('lng', me.name.length > 7);
   setPresence(null); myStatsLoad(); bdgLoad();
@@ -883,6 +883,7 @@ async function openEvent(eid, isNew) {
   try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
   const vCarry = V.on && !V.hear ? { muted: V.muted } : null;   /* DW on voice in one event -> on voice in the next one */
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
+  if (cur && cur.eid !== eid) hlLeave();   /* hostwalk */
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} }; PR.open = false; secUsers(false); prNeed(); prSync(); delete MYIN[eid];
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid); eloJoined(eid); if (!BG) evRec(eid);
@@ -1253,6 +1254,9 @@ const HL = { k: '', at: 0, arm: '' }, HL_OVER = 5e3;
 const hlSeen = (eid, hb) => { const k = eid + '/' + hb; if (HL.k !== k) { HL.k = k; HL.at = Date.now(); } return Date.now() - HL.at; };
 function hlArm(eid) { HL.arm = eid; onDisconnect(ref(db, 'eventData/' + eid + '/hb')).set(Math.round(evNow() - 46e3)).catch(() => { }); }
 function hlDrop() { if (!HL.arm) return; const e = HL.arm; HL.arm = ''; onDisconnect(ref(db, 'eventData/' + e + '/hb')).cancel().catch(() => { }); }
+/* hostwalk 2026-12-30 (5 PM Official: 46 s between rounds 3 and 4): the page running the event went Back to Lobby. It was not closed, so nothing told the others, and they waited the full 45 s.
+   Leaving the event page now says so too: between rounds the next page steps in after 5 to 10 s; while people hit it still takes 45. */
+function hlLeave() { const c = cur; if (!c || !c.ev || !me || c.ev.host !== me.uid || c.ev.status !== 'running') return; hlDrop(); update(ref(db, 'eventData/' + c.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); }
 document.addEventListener('visibilitychange', () => { try { if (document.hidden && window.__lbMob && cur && cur.ev && me && cur.ev.host === me.uid && overNow(cur.ev, cur.data)) update(ref(db, 'eventData/' + cur.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); } catch (e) { } });   /* a phone put away between rounds falls asleep; if it doesn't, its next beat takes this back */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
