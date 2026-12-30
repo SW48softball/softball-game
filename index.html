@@ -4,13 +4,13 @@
 (function(){ try{ var u=navigator.userAgent||'', mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   var sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
   var gt=''; try{ gt=localStorage.getItem('sbGameType')||''; }catch(e){}
-  var bp=false; try{ bp=/[?&]bp=1/.test(location.search)&&gt==='bp'&&localStorage.getItem('sbMod')==='1'||/[?&]psb=1/.test(location.search)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game'; }catch(e){}   /* psblobby 2026-12-28 (DW): the Pitching Sandbox opens from the lobby, for DW's account only (sbPsbOk is set there) */   /* phbp 2026-12-28 (DW: "batting practice doesn't load on my phone"): both phone checks sent the moderators' Batting Practice back to the lobby */
+  var bp=false; try{ bp=/[?&]bp=1/.test(location.search)&&gt==='bp'&&localStorage.getItem('sbMod')==='1'||/[?&]psb=1/.test(location.search)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game'||/[?&]full=1/.test(location.search)&&localStorage.getItem('sbOwner')==='1'; }catch(e){}   /* fullgame 2026-12-29: DW's Full Game and Defense Sandbox buttons in the lobby */   /* psblobby 2026-12-28 (DW): the Pitching Sandbox opens from the lobby, for DW's account only (sbPsbOk is set there) */   /* phbp 2026-12-28 (DW: "batting practice doesn't load on my phone"): both phone checks sent the moderators' Batting Practice back to the lobby */
   if(mob&&window.top===window&&location.pathname.indexOf('/phonetest/')<0&&((sa&&!/[?&]mp=1/.test(location.search)&&!bp)||(/[?&]mpTop=1/.test(location.search)&&gt!=='derby'))){   /* also: a phone turn page opened without its derby setup (e.g. an icon saved from a game page) */  try{ window.stop(); }catch(e){} location.replace('lobby/?phone=1'); } }catch(e){} })();</script><script>/* nophone 2026-12-14: DW "take off anything to do with smart phones or pads until it actually works on them". Phones/tablets get a
    "Please use a computer" page (same test as the lobby's); testers add ?phone=1. Not in the lobby's game frame (mp=1). */
 (function(){ try{ var u=navigator.userAgent||'', q=location.search;
   var mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(q)) return;
-  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game') return; }catch(e){}   /* phbp, psblobby */
+  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game'||/[?&]full=1/.test(q)&&localStorage.getItem('sbOwner')==='1') return; }catch(e){}   /* phbp, psblobby, fullgame */
   /* phonelive 2026-12-15 (DW "Make it live"): phones and tablets play the HR Derby through the online lobby, so the game page sends them there */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'); return;
   var t=location.href.split('#')[0]; t+=(t.indexOf('?')<0?'?':'&')+'phone=1';
@@ -19,7 +19,8 @@
    +'<p style="margin-top:26px;font-size:13px"><a href="'+t.replace(/"/g,'')+'" style="color:#9fb0c3">Testers: try anyway</a></p></div></body>';
 }catch(e){} })();
 </script><script>/* derbyonly 2026-12-15 (DW): for the HR Derby launch, players only get the online lobby. The game page opened by itself
-   (not the lobby's game, mp=1) goes to the lobby. DW gets the full game with ?owner=sw48 once in a browser (?owner=off undoes it). */
+   (not the lobby's game, mp=1) goes to the lobby. DW gets the full game from the Full Game button in the lobby: the lobby sets sbOwner when the
+   owner's account is signed in. ?owner=sw48 once in a browser does the same (?owner=off undoes it): DW 2026-12-29 "keep the ?owner=sw48 for now". */
 (function(){ try{ var q=location.search, m=/[?&]owner=([^&]+)/.exec(q); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); }
   if(window.top!==window||(/[?&]mp=1/.test(q)&&/[?&]mpTop=1/.test(q))||location.pathname.indexOf('/phonetest/')>=0||localStorage.getItem('sbOwner')==='1'||(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp')||(/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game')) return;   /* modbp 2026-12-17 DW: moderators may open Batting Practice from the lobby. derbyonly2 2026-12-17: a page typed with ?mp=1 by itself is not the lobby's game */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'+(location.hash||'')); }catch(e){} })();
@@ -41,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1068'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1070'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -190,7 +191,7 @@ addEventListener('keydown',function(e){ if(e.code!=='Space' && e.key!==' ') retu
 if(window.__derbyOn) document.documentElement.classList.add('derbyOn');
 if(window.__bpOn) document.documentElement.classList.add('bpOn');
 try{ const m=/[?&]owner=([^&]+)/.exec(location.search); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); } }catch(e){}
-window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return !/github\.io$/i.test(location.hostname||''); })();
+window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return /^(127\.0\.0\.1|localhost)?$/.test(location.hostname||''); })();   /* 2026-12-29: was true for everyone on play.dwslowpitch.com */
 if(window.__owner) document.documentElement.classList.add('owner');
 try{ const st=document.createElement('style'); st.textContent='html:not(.owner) .camOwn{display:none!important}'; document.head.appendChild(st); }catch(e){}   /* camowner: field camera controls for DW only */
 </script>
@@ -655,7 +656,7 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 .viewbar details.mgrp[open]>summary::before{content:'\25BE'}
 .viewbar details.mgrp .mbody{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 10px 10px}
 </style>
-<script src="js/menus-builder-tips.js?h=9d8595c698"></script>
+<script src="js/menus-builder-tips.js?h=b301bd2091"></script>
 <style>/* DW 2026-11-23 home screen */
 #teamPick.home{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1d3047 0%,#0a0f16 75%);font-family:'Barlow Condensed',system-ui,sans-serif;color:#eef3f1;overflow:auto;padding:12px;box-sizing:border-box}
 #teamPick .hsCard{width:min(760px,100%);max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,22,32,.94);border:1px solid #2d4258;border-radius:14px;padding:18px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -792,7 +793,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=38968b02a6"></script><script src="js/sandbox-derby-ui.js?h=67c5d86ff6"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=534f521881"></script><script src="js/announcer-volume.js?h=29dd0f2817"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=38968b02a6"></script><script src="js/sandbox-derby-ui.js?h=7e46f66a21"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=534f521881"></script><script src="js/announcer-volume.js?h=5a984be833"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
