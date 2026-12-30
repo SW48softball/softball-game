@@ -14,7 +14,7 @@ const SAVED = [   /* the lobby's cards on Dec 21 2026 */
   { t: 'Daily Challenge', src: LOBBY + 'pics/daily_challenge.webp', type: 'img', at: 3 },
   { t: 'Report a problem', src: LOBBY + 'pics/report_problem.webp', link: '#report', type: 'img', at: 4 },
   { t: 'Suggestion box', src: LOBBY + 'pics/suggestion_box.webp', link: '#suggest', type: 'img', at: 5 },
-  { t: 'How to Play', src: LOBBY + 'pics/how_to_play.webp', link: 'https://www.youtube.com/watch?v=E7IXsQeF49s', type: 'img', at: 6, on: false, how: true },
+  { t: 'How to Play', src: LOBBY + 'pics/how_to_play.webp', link: 'https://www.youtube.com/watch?v=efPaA05RUKU', type: 'img', at: 6, on: false, how: true },
   { t: 'iPhone users', src: LOBBY + 'pics/iphone_users.webp', link: 'https://www.youtube.com/watch?v=BLQcQwFaLw8', type: 'img', at: 7, on: false, how: true }];
 
 const TZC = 'America/New_York';
@@ -30,11 +30,12 @@ function active() {
 }
 /* DW 12-22: the newest card leads on the day it is added; each day after that the next newest leads, then around again */
 const firstOf = A => Math.max(0, dayNum(etDay()) - dayNum(etDay(new Date(A[0].at || 0)))) % A.length;
-const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim();
+const pic = c => c.type === 'yt' ? 'https://i.ytimg.com/vi/' + ytId(c.src) + '/hqdefault.jpg' : String(c.src).trim().replace(/\/lobby\/pics\/(how_to_play|controller_map_1221|iphone_smooth_tips_1222)\.webp$/, '$&?v=2');
 /* where a click goes: YouTube cards and YouTube links open the video, #report / #suggest live in the lobby, a plain picture opens the lobby */
 function linkOf(c) {
   if (c.type === 'yt') return 'https://www.youtube.com/watch?v=' + ytId(c.src);
   const lk = String(c.link || '').trim();
+  if (ytId(lk) === 'E7IXsQeF49s') return 'https://www.youtube.com/watch?v=efPaA05RUKU';   /* 2026-12-30 (DW): the new How to Play on SW48; the saved card still has the old link */
   if (okUrl(lk)) return lk;
   return LOBBY;
 }
@@ -56,6 +57,7 @@ function drawCards() {
 function drawHow() {
   const box = $c('howCards'); if (!box) return;
   const H = ALL.filter(c => c && c.how === true && !/\/controller_map/.test(c.src || '') && (c.type === 'yt' ? ytId(c.src) : c.type === 'img' && okUrl(c.src))).sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (H.length && !H.some(c => ytId(c.link) === 'hC8s7PR6oCg')) H.splice(H.findIndex(c => /efPaA05RUKU/.test(linkOf(c))) + 1, 0, { t: 'How to Hit', src: LOBBY + 'pics/how_to_hit.webp', link: 'https://www.youtube.com/watch?v=hC8s7PR6oCg', type: 'img', how: true });   /* DW 2026-12-30 */
   $c('howGuides').hidden = !H.length;
   box.innerHTML = H.map(c => { const yt = c.type === 'yt' || /youtu/.test(String(c.link || '')), u = yt ? linkOf(c) : pic(c);
     return '<a href="' + escC(u) + '" target="_blank" rel="noopener" title="' + (yt ? 'Watch on YouTube' : 'See it big') + '"><img src="' + escC(pic(c)) + '" alt="" loading="lazy"><b>' + (yt ? '▶ ' : '') + escC(c.t || 'How to') + '</b></a>'; }).join('');

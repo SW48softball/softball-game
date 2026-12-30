@@ -120,7 +120,10 @@ const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"]||__MEDIA["field3d_33_0"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
 function loadParkFile(){
   if(!PARK.groundPhoto && !/^(dea|llp|ssp4)/.test(PARK_ID)) latePic('ground','field3d_33_1');   /* medparts: started now, not after the park file (dea, llp and ssp4 bring both ground pictures) */
-  window.__loadJS=window.__loadJS||function(path,ok,bad,n){ n=n||0; const d=window.document, sc=d.createElement('script'); sc.src=(window.__PARKS_BASE||'')+path+(n?('?r='+n+'_'+Date.now()):''); sc.onload=ok; sc.onerror=()=>{ sc.remove(); if(n<2){ setTimeout(()=>window.__loadJS(path,ok,bad,n+1), n?2000:800); } else bad(); }; d.head.appendChild(sc); };   /* DW 2026-11-23: retry before giving up */
+  window.__loadJS=window.__loadJS||function(path,ok,bad){ let n=0, errs=0, over=false; const d=window.document, T=[], end=f=>{ if(over) return; over=true; T.forEach(clearTimeout); if(f) f(); };
+    const go=()=>{ if(over) return; const me=n++, sc=d.createElement('script'); let next=false; const again=ms=>{ if(!next && !over && n<5){ next=true; T.push(setTimeout(go,ms)); } };
+      sc.src=(window.__PARKS_BASE||'')+path+(me?((path.includes('?')?'&':'?')+'r='+me+'_'+Date.now()):''); sc.onload=()=>end(ok); sc.onerror=()=>{ sc.remove(); if(++errs>=3) end(bad); else again(errs>1?2000:800); }; d.head.appendChild(sc);
+      T.push(setTimeout(()=>again(0),12000+6000*me)); }; go(); };   /* parkstall 2026-12-30 (Tdaddy_86, Android: "every other loading screen... have to close it and try again"): a field file whose download stalled was never asked for again: the loading bar left and only the hitter stood on a black screen. Now it is asked for again after 12, 18, 24... seconds; the first copy to arrive wins */   /* DW 2026-11-23: retry before giving up */
   if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband) return Promise.resolve();   /* swe: __loadJS is set up first, for the tree pictures */
   return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
 /* medparts 2026-12-29: the plain ground, the night park's board logos and the flat fielders come only when they are shown (window.__lateMedia, index.html) */
@@ -641,7 +644,7 @@ function teamLogoImg(nm,h){ const k=teamLogoKey(nm); return k?'<img class="tmLog
 function drawBug(b){ const c=VB.bug; window.__hasBug=!!c; if(!c) return; window.__redrawBug=()=>drawBug(null); if(window.__derbyOn||window.__bpOn){ if(VB.bugMesh) VB.bugMesh.visible=false; return; } b=b||VB.bugData||{half:0,inning:1,vn:'DAN SMITH',hn:'RESMONDO',vis:0,home:0,outs:0,bases:[false,false,false]}; VB.bugData=b;
   /* DW 2026-11-21: broadcast-style scorebug: team panels in their colours with a badge and a big score, inning and outs in the middle, bags on the right */
   const g=c.getContext('2d'), Wc=c.width, Hc=c.height, hx=(col,k)=>'#'+col.map(v=>Math.max(0,Math.min(255,Math.round(v*(k||1)))).toString(16).padStart(2,'0')).join('');
-  const cv=UNI_COLORS[UNI0.batShirt]||[252,18,62], ch=UNI_COLORS[UNI0.fldShirt]||[0,119,200], WH='#ffffff', YL='#ff4d5a';
+  const cv=UNI_COLORS[uniCard('bat')]||[252,18,62], ch=UNI_COLORS[uniCard('fld')]||[0,119,200], WH='#ffffff', YL='#ff4d5a';
   g.fillStyle='#05070a'; g.fillRect(0,0,Wc,Hc); g.textBaseline='middle';
   const cw=Hc*2.1, dw=Hc*1.5, tw=(Wc-cw-dw)/2, sw=Hc*1.45, BADGE=false, pad=Hc*0.06, mono=n=>String(n||'').split(' ').map(w=>w[0]||'').join('').slice(0,3);
   [[b.vn,b.vis,cv,!b.half,0],[b.hn,b.home,ch,!!b.half,1]].forEach(([nm,sc,col,up,i])=>{ const x=i?tw+cw:0, y=pad, hh=Hc-pad*2, LG=teamLogo(nm), BADGE=!!LG;
@@ -838,7 +841,7 @@ let ball, ballShadow, trail, trailPts=[];
    blue pants, red-white-red piping; fielders: Pantone 3005 C blue shirts). A pick re-tints those exact hues, keeping the shading. */
 const UNI_COLORS={ 'Red':[252,18,62], 'Scarlet':[200,16,46], 'Maroon':[122,22,40], 'Orange':[255,128,8], 'Gold':[255,184,28], 'Yellow':[250,224,40],
   'Kelly green':[22,150,70], 'Forest green':[22,84,46], 'Teal':[0,128,128], 'Light blue':[110,170,225], 'Pantone 3005 blue':[0,119,200], 'Royal blue':[36,74,182],
-  'Blue':[26,54,146], 'Navy':[20,30,72], 'Purple':[84,42,140], 'Pink':[240,110,170], 'Grey':[140,142,146], 'Black':[34,34,36], 'White':[236,236,232] };
+  'Blue':[26,54,146], 'Navy':[20,30,72], 'Purple':[84,42,140], 'Pink':[240,110,170], 'Grey':[140,142,146], 'Black':[34,34,36], 'White':[236,236,232], 'Cream':[243,231,200], 'Sky blue':[138,198,238], 'Light grey':[196,198,204] };
 const UNI_DEF={ batShirt:'Navy', batPants:'Navy', batStripe:'Same as shirt', batHat:'Same as shirt', fldShirt:'Light blue', fldPants:'Black', fldStripe:'Same as shirt', fldHat:'Same as shirt', batPipe:'Stripe', batStripe2:'White', fldPipe:'Stripe', fldStripe2:'White' };   /* DW 2026-11-22: per team pants, stripes, hats */
 const UNI_SAME=['Same as shirt','Same as pants'];
 /* DW 2026-11-24: pants stripe styles. Bands by distance from the drawn stripe's centre line, in units where 'Stripe' (as drawn) is 0..3; [from,to,colour 1|2,signed] */
@@ -855,6 +858,8 @@ const UNI=(()=>{ let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||
 const UNI0={...UNI};   /* the menu colours: visitors' shirts/pants, home shirts. UNI itself swaps each half inning */
 function uniSave(k,v){ try{ const u={...UNI0,[k]:v}; localStorage.setItem('sbUniform',JSON.stringify(u)); }catch(e){} }
 /* kind 'bat' = hitters and runners, 'fld' = fielders and the pitcher. Returns a canvas (or the image itself when nothing changes). */
+/* 2026-12-30: the color of a team's cards and scoreboard (white letters on it): its shirt, or its cap / pants when the shirt is white, cream or light grey */
+function uniCard(side){ const l=n=>{ const c=UNI_COLORS[n]; return c?0.3*c[0]+0.59*c[1]+0.11*c[2]:999; }, U=typeof UNI0!=='undefined'?UNI0:UNI, sh=U[side+'Shirt'], h=U[side+'Hat'], hat=h==='Same as shirt'?sh:h==='Same as pants'?U[side+'Pants']:h; if(l(sh)<190) return sh; return [hat,U[side+'Pants']].find(n=>l(n)<190)||sh; }
 function uniHat(side){ const h=UNI[side+'Hat']; return h==='Same as shirt'?UNI[side+'Shirt']:h==='Same as pants'?UNI[side+'Pants']:h; }
 /* menuresume_2026-11-24 */
 /* DW 2026-11-24: redraw the pants stripe in another style. The drawn stripe (red edges, light core) is found row by row, then repainted:
@@ -2707,7 +2712,10 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
         const bin=atob(window.__ARLIS_RUNNER), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); window.__ARLIS_RUNNER=null;
         new THREE.GLTFLoader().parse(u.buffer,'',g=>{ try{ this.setup(g); }catch(e){ console.error('3D runner',e); this.failed=true; } }, e=>{ console.error('3D runner',e); this.failed=true; }); }catch(e){ console.error('3D runner',e); this.failed=true; } };
     if(window.__ARLIS_RUNNER) return go();
-    window.__loadJS=window.__loadJS||function(path,ok,bad,n){ n=n||0; const d=window.document, sc=d.createElement('script'); sc.src=(window.__PARKS_BASE||'')+path+(n?('?r='+n+'_'+Date.now()):''); sc.onload=ok; sc.onerror=()=>{ sc.remove(); if(n<2){ setTimeout(()=>window.__loadJS(path,ok,bad,n+1), n?2000:800); } else bad(); }; d.head.appendChild(sc); };   /* DW 2026-11-23: retry before giving up */
+    window.__loadJS=window.__loadJS||function(path,ok,bad){ let n=0, errs=0, over=false; const d=window.document, T=[], end=f=>{ if(over) return; over=true; T.forEach(clearTimeout); if(f) f(); };
+    const go=()=>{ if(over) return; const me=n++, sc=d.createElement('script'); let next=false; const again=ms=>{ if(!next && !over && n<5){ next=true; T.push(setTimeout(go,ms)); } };
+      sc.src=(window.__PARKS_BASE||'')+path+(me?((path.includes('?')?'&':'?')+'r='+me+'_'+Date.now()):''); sc.onload=()=>end(ok); sc.onerror=()=>{ sc.remove(); if(++errs>=3) end(bad); else again(errs>1?2000:800); }; d.head.appendChild(sc);
+      T.push(setTimeout(()=>again(0),12000+6000*me)); }; go(); };   /* parkstall: same as in loadParkFile */   /* DW 2026-11-23: retry before giving up */
     window.__loadJS('players/arlis_runner.js', ()=>{ window.__loadJS('players/arlis_moves.js', ()=>window.__loadJS('players/dw_moves.js', go, ()=>{ console.warn('DW moves file missing: players/dw_moves.js'); go(); }), ()=>{ console.warn('3D fielders file missing: players/arlis_moves.js (the fielder pictures are used)'); go(); }); }, ()=>{ this.failed=true; console.warn('3D runner file missing: players/arlis_runner.js (the old runner pictures are used)'); }); },
   clone(source){ const sl=new Map(), cl=new Map(), c=source.clone(); const pt=(a,b)=>{ sl.set(b,a); cl.set(a,b); for(let i=0;i<a.children.length;i++) pt(a.children[i],b.children[i]); }; pt(source,c);
     c.traverse(n=>{ if(!n.isSkinnedMesh) return; const sm=sl.get(n); n.skeleton=sm.skeleton.clone(); n.bindMatrix.copy(sm.bindMatrix); n.skeleton.bones=sm.skeleton.bones.map(b=>cl.get(b)); n.bind(n.skeleton,n.bindMatrix); }); return c; },

@@ -2,7 +2,7 @@
    with the small live numbers on top from the lobby's own database (read-only). */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const dn = n => ({ 'Kyle Pearson': 'Kyle Pearson 23', 'Kyle Pearson (FL)': 'Kyle Pearson OG' })[n] || n;   /* the names shown for the two Kyle Pearsons (DW 2026-12-25), same as the game and lobby */
+const dn = n => ({ 'Kyle Pearson': 'Kyle Pearson 23', 'Kyle Pearson (FL)': 'Kyle Pearson OG', 'Shane Carder': 'Shane \u201cShortstop\u201d Carder' })[n] || n;   /* the names shown for the two Kyle Pearsons (DW 2026-12-25), same as the game and lobby */
 const fmt = n => Number(n || 0).toLocaleString('en-US');
 const TZ = 'America/New_York';
 
