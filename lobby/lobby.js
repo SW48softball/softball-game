@@ -1109,7 +1109,7 @@ function drawEvent0() {
     $('hStart').disabled = r < 0 ? (pickBusy(st) && !!pickHold || nE < needN || (selfPick && !Object.keys(assign).length)) : false;   /* onepick: a late joiner with no hitter gets one at the start (fillMissing) */   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
     $('hostNote').textContent = r < 0 && nE >= 2 && nE < needN ? 'Waiting for ' + (needN - nE) + ' more hitter' + (needN - nE === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (nE === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick && !Object.keys(assign).length ? 'Start the hitter draft, then start.' : isPureCfg(cfg) ? 'Ready. Everyone hits with their own hitter. Players can still join until you start.' : anyP ? anyCount(d) + ' Anyone who hasn\'t picked when you start gets a random hitter from the list.' + (ev.shut ? ' New players can\'t join.' : '') : Object.keys(assign).length ? 'Ready. Anyone without a hitter gets a random one when you start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
-      : st.flow ? 'Each game starts by itself as soon as both its hitters are ready' + (FL.CHAMP_LAST && (st.cp.kind === 'drop' || !st.cp.kind || st.cp.kind === 'double') ? '; the championship is played last, by itself' : '') + '. A game that runs out of time counts what both have.'
+      : st.flow ? 'Each game starts by itself as soon as both its hitters are ready' + (FL.CHAMP_LAST && (st.cp.kind === 'drop' || !st.cp.kind || st.cp.kind === 'double') ? '; the championship is played last, by itself' : '') + (outsRd(0) ? '.' : '. A game that runs out of time counts what both have.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -1348,7 +1348,7 @@ const turnFor = (n, extra) => Math.max(60e3, Math.ceil((n || 8) * 18750 / 5000) 
 const roundMaxOf = st => window.__lbRoundMax || (turnFor(st && st.tb ? tbN(st) : cfgN((cur && cur.data && cur.data.config) || {})) + LOAD_MS);
 /* DW 12-17: players who are done see how long the round has left on the event page */
 setInterval(() => { try { const el = $('rndLeft'); if (!el) return; const st = cur && cur.data && cur.data.state || {};
-  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running' && (!st.flow || (st.myGame != null && !(st.eh || {})[st.myGame])));   /* flow: the clock of my own game */
+  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running' && (!st.flow || (st.myGame != null && !(st.eh || {})[st.myGame])) && (st.tb || !outsRd(st.round)));   /* flow: the clock of my own game */
   if (!on) { if (!el.classList.contains('hide')) show('rndLeft', false); const t0 = $('rndTop'); if (t0 && !t0.classList.contains('hide')) show('rndTop', false); return; }
   const left = Math.max(0, st.t + roundMaxOf(st) - (Date.now() + srvOff)), m = Math.floor(left / 60000), sx = Math.floor(left % 60000 / 1000);
   const txt = '⏱ ' + (st.tb ? 'Hit-off' : 'Round') + ' time left: ' + m + ':' + String(sx).padStart(2, '0'); if (el.textContent !== txt) el.textContent = txt; show('rndLeft', false); const tp = $('rndTop'); if (tp) { const t2 = '⏱ ' + m + ':' + String(sx).padStart(2, '0') + (st.tb ? ' hit-off left' : st.flow ? ' left in your game' : ' left in round'); if (tp.textContent !== t2) tp.textContent = t2; show('rndTop', true); } } catch (e) { } }, 1000); let roundGuard = null, roundGuardDone = '', srvOff = 0;
@@ -1364,8 +1364,11 @@ setInterval(actScan, 1000);
    the host's page with 15 homers in 18 swings and still hitting. A hitter on his last pitch or a bonus pitch has BONUS_MS after every swing on his own clock,
    and nobody's page ends the round, or forfeits him for time, while he keeps swinging. The extra 20 s leaves room for his last score to arrive. */
 const BONUS_MS = 90e3;
-function onBonus(rk, slot, n) { if (!cur || !cur.data || !(((cur.data.config || {}).setup) || {}).extra) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
-  return !!(x && !x.done && a && (x.sw | 0) >= n - 1 && Date.now() - a.last < BONUS_MS + 20e3); }
+/* outsclock 2026-12-30 (David, DW's brother: "you probably shouldn't run out of time in this format"): a 10 Outs turn has no time limit while he keeps swinging. The old clock (8:50) cut
+   off anybody who hit well, at 7 or 8 outs. Now his turn, and the round on the host's page, ends for time only once the clock is over AND he has not swung for 90 s. Hit-offs keep their clock. */
+const outsRd = rk => { const T = turnOf(((cur && cur.data && cur.data.config) || {}).setup); return !!(T && T.o) && /^\d+$/.test(String(rk)); };
+function onBonus(rk, slot, n) { const O = outsRd(rk); if (!cur || !cur.data || !(O || (((cur.data.config || {}).setup) || {}).extra)) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
+  return !!(x && !x.done && a && (O || (x.sw | 0) >= n - 1) && Date.now() - a.last < BONUS_MS + 20e3); }
 const rdN = st => st.tb ? tbN(st) : cfgN((cur.data || {}).config);
 function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; if (st.flow) return flStill(st); actScan();   /* a hidden tab's timers run once a minute: look at the newest swings first */ const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
   /* DW 2026-12-18 (Midnight DERB, phone host + phone hitters): End round went through while everyone was still loading or hitting on phones, because
@@ -1475,7 +1478,7 @@ function noTime(st, u, rk, e) { const d = cur.data || {}, x = ((d.scores || {})[
   const t = e ? e.t : st.t; return typeof t === 'number' && needMs(st, x, e) > t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff); }
 /* can't win his game (or make the cut) any more, even with a homer on every pitch that still fits on the clock */
 function cantWin(st, u, rk, e) { const d = cur.data || {}, cfg = d.config || {}, su = cfg.setup || {}, sc = (d.scores || {})[rk || skOf(st)] || {}, x = sc[u] || {}, t = e ? e.t : st.t; if (x.done || typeof t !== 'number') return false;
-  const T = st.tb || e ? null : turnOf(su); if (su.extra && !T) return false;   /* last-ball homers give extra pitches: no telling */
+  const T = st.tb || e ? null : turnOf(su); if (T ? T.o : su.extra) return false;   /* last-ball homers give extra pitches: no telling. 10 Outs: no time limit, so he can always catch up */
   const left = Math.max(0, t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff)), pace = T && T.t ? 8e3 : 18750;
   const fit = Math.floor((T && T.t && x.tl != null ? Math.min(left, x.tl * 1000) : left) / pace), n = T ? fit : Math.min(fit, Math.ceil(needMs(st, x, e) / 18750));
   const max = PTS(x) + n * (isFtEv(d) ? 800 : su.bonus ? 3 : 1) + (n && !isFtEv(d) ? 1 : 0);   /* +1: the moneyball */
@@ -2094,7 +2097,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
   if (!isMac) upMine(key, 1);
-  playing = { key, began: Date.now(), round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
+  playing = { key, began: Date.now(), round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, outs: !!(TR && TR.outs), tb: !!st0.tb };
   dcHold(); LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
   LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
@@ -2135,7 +2138,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, outs: playing.outs ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, o: outsRd(0) ? 1 : 0, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = turnSnap('../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36)); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
@@ -2154,7 +2157,10 @@ setInterval(() => {
     if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
     const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
   /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
-  if (playing.t0 && turnLeft() <= 0 && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
+  /* lastball 2026-12-30 (David): a pitch thrown before the clock ran out counts. The turn waits until that ball is down and counted (its feet come 0.3 s later), 30 s at most */
+  let tUp = !!playing.t0 && turnLeft() <= 0; try { const w = $('game').contentWindow; if (w && !w.__lbStaleTurn) { if (w.__pitchLive && w.__pitchLive()) playing.airAt = Date.now(); w.__lbTimeUp = tUp; } } catch (e) { }
+  if (!tUp) playing.upAt = 0; else { playing.upAt = playing.upAt || Date.now(); if (playing.airAt && Date.now() - playing.airAt < 1200 && Date.now() - playing.upAt < 30e3) tUp = false; }
+  if (tUp && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
   try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; } catch (e) { }   /* DW 2026-12-13: a warm-up ball is live; its home run sits in the hitter's count until the next pitch */
   try { if ($('game').contentWindow.__lbStaleTurn) return; } catch (e) { }
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
@@ -2185,7 +2191,7 @@ setInterval(() => {
   /* DW 12-17: Longest HR leaders show the wind at the moment of the hitter's longest home run */
   if (row.long > ((playing.lw && playing.lw.ft) || 0)) { try { const w = $('game').contentWindow, W = w.FIELD3D && w.FIELD3D.wind; if (W) { const m = Math.round(W.mph || 0); playing.lw = { ft: row.long, w: m < 3 ? 'no wind' : m + ' mph ' + (w.windWords ? w.windWords(W.dir || 0) : '') }; } } catch (e) { } }
   if (playing.lw && row.long > 0 && playing.lw.ft === row.long) row = { ...row, lw: playing.lw.w };
-  if (!row.done && turnLeft() <= 0) { row = { ...row, done: true }; peek(false); }   /* DW 2026-12-14: 5 minutes a turn, then he keeps whatever he has */
+  if (!row.done && tUp) { row = { ...row, done: true }; peek(false); }   /* DW 2026-12-14: 5 minutes a turn, then he keeps whatever he has */
   postScore(row);
 }, 500);   /* DW 2026-12-11 (launch scaling): 0.5 s, was 0.15 s */
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
@@ -4382,12 +4388,12 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
 const turnMs = () => playing ? turnFor(playing.pitches, playing.extra ? Math.max(0, ((playing.row || {}).sw | 0) + 1 - (playing.pitches | 0)) : 0) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
-const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0) : turnMs();   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
+const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0, playing.outs && playing.swAt ? BONUS_MS - (Date.now() - playing.swAt) : 0) : turnMs();   /* outsclock: 10 Outs, the same after every swing or take */   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
 function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
 function tipSoon() { const w = 9000 - (Date.now() - tipAt); clearTimeout(tipT); if (w > 0) tipT = setTimeout(tipOff, w); else tipOff(); }   /* the tip stays up at least 9 s */
-setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM);
+setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM && !(playing.outs && turnLeft() > 60e3));   /* outsclock: 10 Outs shows a clock only when he has stopped swinging */
   el.classList.toggle('hide', !on); if (!on) return; const ms = Math.max(0, turnLeft()), sec = Math.ceil(ms / 1000);
   el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left'; el.classList.toggle('low', ms < 60e3); el.classList.toggle('last', ms <= 30e3 && ms > 0); }, 500);   /* DW 2026-12-14: pulse in the last 30 s */
 let peeking = false;
@@ -4448,7 +4454,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '202';
+const PTV = '203';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }

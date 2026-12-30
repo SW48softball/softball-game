@@ -44,7 +44,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : !t0 ? TM() : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1, oAt = 0, oN = -1, airAt = 0, upAt = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : !t0 ? TM() : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0, T.outs && oAt ? 90e3 - (Date.now() - oAt) : 0);   /* outsclock 2026-12-30: 10 Outs never runs out of time while he keeps swinging, same as lobby.js */   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   /* opplive 2026-12-28 (Dboothe22: the opponent's numbers don't show on a phone; DW: as little space as possible): head to head, js/phone-ui.js draws window.__phOpp as one thin line on the score box.
      Only that one hitter's score line is listened to (about 0.2 KB each time he swings), never the round's. Forfeit = same mark as gfIs in lobby.js. */
   let opRow = {};
@@ -122,8 +122,8 @@
     if (FP.run) return; let off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; });
     const h = T.fh, P = q => q ? q.pts ?? q.hr ?? 0 : 0, swung = (k, u, ms) => { const s = FP.seen[k + '/' + u]; return !!s && Date.now() - s.at < ms; };
     const rules = () => ({ now: Date.now() + off, TS: M.serverTimestamp(), auto: h.auto, max: (v, e) => e ? e.big ? h.big : h.h[e.lv > 1 ? 1 : 0] : h.r, out: () => false,
-      bonus: (k, u, n) => { const x = (FP.sc[k] || {})[u] || {}; return !!T.extra && !x.done && (x.sw | 0) >= n - 1 && swung(k, u, 110e3); },
-      hitting: v => { const k = String(v.round), late = Date.now() + off - v.t - h.r; return late < 600e3 && v.alive.some(u => !((FP.sc[k] || {})[u] || {}).done && swung(k, u, late > 0 && T.extra ? 110e3 : 60e3)); },
+      bonus: (k, u, n) => { const x = (FP.sc[k] || {})[u] || {}; return !x.done && ((h.o && /^\d+$/.test(k)) || (!!T.extra && (x.sw | 0) >= n - 1)) && swung(k, u, 110e3); },
+      hitting: v => { const k = String(v.round), late = Date.now() + off - v.t - h.r; return (h.o || late < 600e3) && v.alive.some(u => !((FP.sc[k] || {})[u] || {}).done && swung(k, u, late > 0 && (T.extra || h.o) ? 110e3 : 60e3)); },
       win: (v, cp, m, ms, k) => { const t = v.round + '~2', gf = v.gf || {}, sc = FP.sc[k || String(v.round)] || {}, a = sc[m.A] || {}, b = sc[m.B] || {}, ga = gf[m.A] === t && !a.done, gb = gf[m.B] === t && !b.done; if (!ga && !gb) return null;
         if (P(a) !== P(b) && FLM.isTitle(cp, m)) return (P(a) > P(b) ? ga && !gb && !b.done : gb && !ga && !a.done) ? null : { w: P(a) > P(b) ? 0 : 1, ff: (P(a) > P(b) ? ga : gb) ? 1 : null };
         if (ga !== gb) return { w: ga ? 1 : 0, ff: 1 }; if (cp.kind === 'rr') return { w: 0, ff: 3 }; return { w: P(a) !== P(b) ? P(a) > P(b) ? 0 : 1 : cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1, ff: 2 }; } });
@@ -217,7 +217,10 @@
   setInterval(() => {
     if (done || !db || !window.__ptUid) return;   /* DW 12-19: never post before the phone is signed in (an early post was refused and sent him back) */
     if (gateUp) return;
-    if (t0 && TL() <= 0 && best && !T.mac) return finish({ ...best, done: true });
+    /* lastball 2026-12-30 (David): a pitch thrown before the clock ran out counts, same as lobby.js */
+    let tUp = !!t0 && TL() <= 0; try { if (window.__pitchLive && window.__pitchLive()) airAt = Date.now(); window.__lbTimeUp = tUp; } catch (e) { }
+    if (!tUp) upAt = 0; else { upAt = upAt || Date.now(); if (airAt && Date.now() - airAt < 1200 && Date.now() - upAt < 30e3) tUp = false; }
+    if (tUp && best && !T.mac) return finish({ ...best, done: true });
     try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
     let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
     if (!s) return;
@@ -233,17 +236,18 @@
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
+    { const n = (p.sw | 0) + (p.tkAll | 0); if (n !== oN) { oN = n; oAt = Date.now(); } }   /* outsclock: a take counts too */
     if (T.eid && !T.mac && window.__DBX && window.__DBX.outs()) clinchWatch();   /* outswin 2026-12-25: 10 Outs can end after any pitch */
     if (T.extra && T.eid && !T.mac && (T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 2) clinchWatch();
     if (T.extra && xSw !== maxSw) { xSw = maxSw; if ((T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 1) xAt = Date.now(); }
-    if (!row.done && TL() <= 0) row = { ...row, done: true };
+    if (!row.done && tUp) row = { ...row, done: true };
     if (row.done) finish(row); else post(row);
   }, 500);
   /* the 5-minute clock, top centre, small */
   try { const el = document.createElement('div'); el.id = 'phClock';
     el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(2px + env(safe-area-inset-top));z-index:2147480000;background:#0d1a28;border:1px solid #2f4a85;color:#dfe8f5;border-radius:7px;padding:1px 9px;font:700 12px system-ui,sans-serif;pointer-events:none;display:none';
     document.body.appendChild(el);
-    setInterval(() => { if (!t0 || done || T.daily) { el.style.display = 'none'; return; } const ms = Math.max(0, TL()), sec = Math.ceil(ms / 1000);
+    setInterval(() => { if (!t0 || done || T.daily || (T.outs && TL() > 60e3)) { el.style.display = 'none'; return; } const ms = Math.max(0, TL()), sec = Math.ceil(ms / 1000);
       el.style.display = ''; el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
       el.style.background = ms < 60e3 ? '#7a1420' : '#0d1a28'; }, 500); } catch (e) { }
 })();
