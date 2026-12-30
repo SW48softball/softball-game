@@ -3618,19 +3618,22 @@ $('hDraft').onclick = async () => {
   if (us.length * per > hs.length) { $('hostNote').textContent = 'Not enough hitters in the list for a draft: ' + us.length + ' players x ' + per + ' = ' + us.length * per + ' picks, but only ' + hs.length + ' hitters. Edit the event and tick more.'; return; }
   await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { });
   await set(ref(db, 'eventData/' + cur.eid + '/config/drOrd'), all.join(','));
-  await set(ref(db, 'eventData/' + cur.eid + '/draft'), { order: us, per, t: serverTimestamp() });
+  await set(ref(db, 'eventData/' + cur.eid + '/draft'), { order: us, per, ms: draftMsFor(hs), t: serverTimestamp() });
   update(ref(db, 'events/' + cur.eid), { drafting: true }).catch(() => { });   /* DW 12-19: lobby list shows View while hitters are picked */
 };
 async function draftCancel() { remove(ref(db, 'events/' + cur.eid + '/drafting')).catch(() => { }); await remove(ref(db, 'eventData/' + cur.eid + '/draft')); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); }
 let draftFin = '';
+/* bigdraft 2026-12-30 (DW): "In the draft events allow another 10 seconds if there is more than 20 to choose from": the event's list has more than 20 hitters = 25 s for every pick.
+   The host saves it with the draft (draft/ms), so every page counts the same clock; a draft without it (started on an older page) stays at 15 s. */
+const DRAFT_BIG = 20, draftMsFor = hs => DRAFT_MS + (new Set(hs || []).size > DRAFT_BIG ? 10000 : 0), draftMs = dr => +(dr || {}).ms || DRAFT_MS;
 const DRAFT_MS = 15000, DRAFT_WARN = 5000; let dClock = null, dClockIv = 0, dWarned = '', dAutoed = '';
 function dTick() {
   const c = dClock, el = $('dClock'); if (!c || !cur || !c.key.startsWith(cur.eid + '|')) { if (dClockIv && !c) { clearInterval(dClockIv); dClockIv = 0; } return; }
-  const gone = Date.now() + srvOff - c.t0, left = Math.max(0, Math.ceil((DRAFT_MS - gone) / 1000));
+  const gone = Date.now() + srvOff - c.t0, left = Math.max(0, Math.ceil((c.ms - gone) / 1000));
   if (el) { el.textContent = '⏱ ' + left + ' s'; el.style.color = left <= 5 ? '#ff6b6b' : ''; }
   if (c.mine && gone >= DRAFT_WARN && dWarned !== c.key) { dWarned = c.key;
     try { if (!SIM) { const a = brAudio('../sounds/announcer/brodie/pick_now.mp3'); brGo(a, null); } } catch (e) { } }
-  if (dAutoed !== c.key && ((c.mine && gone >= DRAFT_MS) || (c.host && gone >= DRAFT_MS + 3000)) && c.left.length) { dAutoed = c.key;
+  if (dAutoed !== c.key && ((c.mine && gone >= c.ms) || (c.host && gone >= c.ms + 3000)) && c.left.length) { dAutoed = c.key;
     draftAuto(c.turn, c.left).catch(() => { if (dAutoed === c.key) dAutoed = ''; }); }
 }
 /* nobody picked in time: his highest favorite still left (My Top 10, favs.js), or a random hitter. The host's page has to look the list up, so it checks that the pick is still open. */
@@ -3690,11 +3693,11 @@ function drawDraft(d, isHost, players) {
     preLost = null; box.querySelectorAll('.dPick').forEach(x => x.disabled = true); set(ref(db, 'eventData/' + cur.eid + '/scores/draft/' + S.turn), { pick: b.dataset.h, at: serverTimestamp() }).catch(e => { box.querySelectorAll('.dPick').forEach(x => x.disabled = false); box.insertAdjacentHTML('beforeend', '<div class="err">Could not save your pick: ' + esc(e.message) + '</div>'); }); });
   const da = $('dAuto'); if (da) da.onclick = () => { da.disabled = true; draftAuto(S.turn, S.left).catch(() => { da.disabled = false; }); };
   const dc = $('dCancel'); if (dc) dc.onclick = () => draftCancel(); }
-  /* DW 2026-12-17: 15-second pick clock. After 5 s with no pick Brodie tells the picker to pick; at 15 s his top favorite still left (or a random
+  /* DW 2026-12-17: 15-second pick clock. After 5 s with no pick Brodie tells the picker to pick; at 15 s (25 s with more than 20 hitters) his top favorite still left (or a random
      hitter) is picked for him (his own computer first, the host's 3 s later as a backup if he is gone). */
   if (!S.done && S.turn) { const i = S.seq.indexOf(S.turn), prev = i > 0 ? (((d.scores || {}).draft || {})[S.seq[i - 1]] || {}).at : 0;
-    dClock = { key: cur.eid + '|' + S.turn, t0: prev || S.dr.t || (Date.now() + srvOff), turn: S.turn, left: S.left, mine: myTurn, host: isHost };
-    const f = box.querySelector('.dFlash'); if (f && !$('dClock')) f.insertAdjacentHTML('beforeend', ' <span id="dClock" title="Each pick has 15 seconds. When time runs out you get your top favorite still left, or a random hitter."></span>');
+    dClock = { key: cur.eid + '|' + S.turn, t0: prev || S.dr.t || (Date.now() + srvOff), turn: S.turn, ms: draftMs(S.dr), left: S.left, mine: myTurn, host: isHost };
+    const f = box.querySelector('.dFlash'); if (f && !$('dClock')) f.insertAdjacentHTML('beforeend', ' <span id="dClock" title="Each pick has ' + draftMs(S.dr) / 1000 + ' seconds. When time runs out you get your top favorite still left, or a random hitter."></span>');
     dTick(); if (!dClockIv) dClockIv = setInterval(dTick, 250); }
   else dClock = null;
   if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
@@ -4815,7 +4818,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 754, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 755, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4943,7 +4946,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball. If the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +
-    '<li><b>Draft:</b> 15 seconds a pick, or a hitter is picked for you: your favorites first if you set <b>⭐ My Top 10</b>, or a random one. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
+    '<li><b>Draft:</b> 15 seconds a pick (25 when there are more than 20 hitters to choose from), or a hitter is picked for you: your favorites first if you set <b>⭐ My Top 10</b>, or a random one. While you wait you can pre-pick: click the hitter you want. Nobody sees it until your turn. If someone takes him first, pick again.</li></ul>' +
     '<div style="text-align:right;margin-top:12px"><button class="go" id="mNewX">Got it</button></div></div>'; document.body.appendChild(m); $('mNewX').onclick = () => show('mNew', false); $('mNewXTop').onclick = () => show('mNew', false); m.addEventListener('click', e => { if (e.target === m) show('mNew', false); }); }   /* DW 12-18: click off the box to close it */
   show('mNew', true); }
 /* 2026-12-25 (Evan Lang could not sign up): this box and the iPhone tip opened on top of the sign-up form. They wait until he is in the lobby. */
