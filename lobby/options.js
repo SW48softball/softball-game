@@ -260,7 +260,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Travis Tucker",
 "Ben Dunn",
 "Wyatte Velasco",
-"Taylor Albrecht"
+"Taylor Albrecht",
+"Salvador Rivas Jr"
 ]
 ],
 [
@@ -332,7 +333,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nathan Jess",
 "Matt Miller",
 "Zac Perkins",
-"Raymond Stoltzfus"
+"Raymond Stoltzfus",
+"Michael Kelbaugh"
 ]
 ],
 [
@@ -340,7 +342,13 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Blake Madewell",
 "Eric Soto",
-"Nick Horsley"
+"Nick Horsley",
+"Chris Benigno",
+"Joe Acevedo",
+"Mike Philp",
+"Ty Smith",
+"Justin Waldher",
+"Alix Garcia"
 ]
 ],
 [

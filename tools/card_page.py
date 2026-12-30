@@ -73,7 +73,7 @@ def build(idx,P):
             return ''
         if any(d in body for d in DROP) and 'window.__AV=function' not in body: return ''
         return m.group(0)
-    h=re.sub(r"\['media/batter-screen\.js','media/field3d\.js'\]\.forEach\(function\(p\)\{ window\.__pre\(.*?\}\);",'',idx)
+    h=re.sub(r"\['media/parts/batter-screen\.js','media/parts/field3d\.js'\]\.forEach\(function\(p\)\{ window\.__pre\(.*?\}\);",'',idx)
     h=re.sub(r'<script\b([^>]*)>(.*?)</script>',one,h,flags=re.S)
     miss=[k for k in KEEP if k not in seen]
     if miss: raise SystemExit('card_page.py: not in index.html any more: '+', '.join(miss))

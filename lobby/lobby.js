@@ -12,7 +12,7 @@ var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, pro
 import * as CP from './compass.js?v=13';
 import * as FL from './flow.js?v=2';   /* flow 2026-12-28 (DW): in a bracket every game starts as soon as both its hitters are ready. How it works: the top of flow.js */
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=2';
-import { OPTS } from './options.js?v=704';
+import { OPTS } from './options.js?v=707';
 import { addResult, boxes } from './leaders.js?v=2';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor } from './elo.js?v=4';
 import { clinched } from './clinch.js?v=1';
@@ -20,8 +20,8 @@ import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=1';   /* My Top 10 */
 import { rosInit } from './roster.js?v=3';   /* See the Hitters */
-import { BATS, HR_RANK } from './bats.js?v=55';
-import * as BATM from './bats.js?v=55';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
+import { BATS, HR_RANK } from './bats.js?v=58';
+import * as BATM from './bats.js?v=58';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -48,7 +48,7 @@ const twinSync = bx => bx.forEach(x => x.dispatchEvent(new Event('change')));   
 const NOT_IN_TEAM_ALL = new Set(['Mark Carucci']);
 const teamAllNone = a => { const bx = [...a.closest('.t').querySelectorAll('input')], team = bx.filter(x => !NOT_IN_TEAM_ALL.has(x.value)), on = !team.every(x => x.checked); (on ? team : bx).forEach(x => { if (!x.disabled) x.checked = on; }); twinSync(bx); };
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Jason Magnum': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'El Fisher': 'B', 'Luke Jess': 'B', 'Nathan Jess': 'B', 'Matt Miller': 'B', 'Zac Perkins': 'B', 'Raymond Stoltzfus': 'B', 'Jaquavius Cureton': 'A', 'Dalton Allen': 'A', 'Corey Armstrong': 'A', 'Jordan Blanchette': 'A', 'Garrett Brown': 'A', 'Brandon LeBlanc': 'A', 'Emilio Lovato': 'A', 'Chad Pearson': 'A', 'Gavin Tanner': 'A', 'Tyler Zinn': 'A', 'Juan Castaneda': 'B', 'Ryan Dettman': 'B', 'Kolby Force': 'B', 'Daunte Freeman': 'B', 'Michael Gibson': 'B', 'Alexander Ginestra': 'B', 'Kyle Harmon': 'B', 'Dylan Husted': 'B', 'Joe Lewis': 'B', 'Ryan Murphy': 'B', 'Lukas Owens': 'B', 'Martin Soares Jr': 'B', 'Bryan Torres': 'B', 'Angel Ortega': 'A', 'Nick Horsley': 'B', 'Jayden Darnell': 'B', 'Brendan Vasquez': 'B', 'Luke Hendrixson': 'B', 'Caleb Horton': 'B', 'Jimmy Pannell': 'B', 'Ryan Taylor': 'B', 'Garrett Grisham': 'B', 'Rian Cellers': 'B', 'Tim Bowser': 'B', 'Colton Patterson': 'B', 'Blake Madewell': 'B', 'Eric Soto': 'B', 'Spencer Davis': 'A', 'Jordan Jarrell': 'A', 'Wyatte Velasco': 'A', 'Taylor Albrecht': 'A', 'Eric Mattos': 'A', 'Isaiah Mack': 'A', 'Isaac Gonzalez': 'A', 'Mateo Pacheco': 'A', 'Corey Miller': 'A', 'Ben Dunn': 'A', 'Greg Downing': 'A', 'Mike Echeverria': 'A', 'Vincent Granados': 'A', 'Jarvis Riggins': 'A', 'Eric Keller': 'A', 'Aaron Jackson': 'A', 'John-Michael Mathews': 'A', 'Rob Banks': 'A', 'Chris Scott': 'A', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Uncle Jimmie': 'B', 'Robbie Fow': 'AA', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Jason Magnum': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Alix Garcia': 'B', 'Salvador Rivas Jr': 'A', 'Michael Kelbaugh': 'B', 'Chris Benigno': 'B', 'Joe Acevedo': 'B', 'Mike Philp': 'B', 'Ty Smith': 'B', 'Justin Waldher': 'B', 'El Fisher': 'B', 'Luke Jess': 'B', 'Nathan Jess': 'B', 'Matt Miller': 'B', 'Zac Perkins': 'B', 'Raymond Stoltzfus': 'B', 'Jaquavius Cureton': 'A', 'Dalton Allen': 'A', 'Corey Armstrong': 'A', 'Jordan Blanchette': 'A', 'Garrett Brown': 'A', 'Brandon LeBlanc': 'A', 'Emilio Lovato': 'A', 'Chad Pearson': 'A', 'Gavin Tanner': 'A', 'Tyler Zinn': 'A', 'Juan Castaneda': 'B', 'Ryan Dettman': 'B', 'Kolby Force': 'B', 'Daunte Freeman': 'B', 'Michael Gibson': 'B', 'Alexander Ginestra': 'B', 'Kyle Harmon': 'B', 'Dylan Husted': 'B', 'Joe Lewis': 'B', 'Ryan Murphy': 'B', 'Lukas Owens': 'B', 'Martin Soares Jr': 'B', 'Bryan Torres': 'B', 'Angel Ortega': 'A', 'Nick Horsley': 'B', 'Jayden Darnell': 'B', 'Brendan Vasquez': 'B', 'Luke Hendrixson': 'B', 'Caleb Horton': 'B', 'Jimmy Pannell': 'B', 'Ryan Taylor': 'B', 'Garrett Grisham': 'B', 'Rian Cellers': 'B', 'Tim Bowser': 'B', 'Colton Patterson': 'B', 'Blake Madewell': 'B', 'Eric Soto': 'B', 'Spencer Davis': 'A', 'Jordan Jarrell': 'A', 'Wyatte Velasco': 'A', 'Taylor Albrecht': 'A', 'Eric Mattos': 'A', 'Isaiah Mack': 'A', 'Isaac Gonzalez': 'A', 'Mateo Pacheco': 'A', 'Corey Miller': 'A', 'Ben Dunn': 'A', 'Greg Downing': 'A', 'Mike Echeverria': 'A', 'Vincent Granados': 'A', 'Jarvis Riggins': 'A', 'Eric Keller': 'A', 'Aaron Jackson': 'A', 'John-Michael Mathews': 'A', 'Rob Banks': 'A', 'Chris Scott': 'A', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Uncle Jimmie': 'B', 'Robbie Fow': 'AA', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -839,6 +839,15 @@ $('pwGo').onclick = async () => {
   catch (e) { $('pwErr').textContent = 'That password is not right.'; }
 };
 
+/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already. */
+const BIGF = v => PNO(v), bigOk = new Set();
+function bigAsk(eid, setup) { if (bigOk.has(eid) || !setup || !BIGF(setup.park)) return Promise.resolve(true);
+  let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
+    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div style="font-size:18px;line-height:1.4">This field has an unusually large outfield so low ms swings don\'t always go out.</div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to go in this tournament?</div>' +
+      '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="bigFY" style="flex:1;font-size:20px;padding:12px">Yes</button><button id="bigFN" style="flex:1;font-size:20px;padding:12px">No</button></div></div>'; document.body.appendChild(m); }
+  $('bigFT').textContent = '⚾ ' + parkName(setup); show('mBigF');
+  return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
+
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
   try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
@@ -858,7 +867,11 @@ async function openEvent(eid, isNew) {
   const pl0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}) : {}, maxU = maxUsers(cfg);
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
-  if (!BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU)) && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
+  const goIn = !BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU));
+  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && cfg.setup && BIGF(cfg.setup.park)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
+    if (y) return openEvent(eid, isNew);   /* read everything again: it may have filled up or started while he was thinking */
+    if (isHost) await update(ref(db, 'eventData/' + eid + '/config'), { hostPlays: false }).catch(() => { }); LS('sbLobbyEv', null); return enterLobby(); }
+  if (goIn && (!isPureCfg(cfg) || await pureJoin(eid, cfg.setup.park)))   /* DW 2026-12-10: the first N who join are in; the rest watch */
     { await set(ref(db, 'eventData/' + eid + '/players/' + me.uid), { name: me.name, at: serverTimestamp(), fl: 1 });   /* fl: this page knows flow brackets */
       /* two people took the last draft spot at the same moment: the later one watches */
       if (!pl0[me.uid] && isDraftCfg(cfg)) { try { const P = (await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}, L = Object.keys(P).sort((a, b) => (P[a].at || 0) - (P[b].at || 0) || (a < b ? -1 : 1));
@@ -3585,12 +3598,12 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker); 12-26: and in Hit Now's list (#prTeams) */
-import { SK } from './stance_keys.js?v=58';
+import { SK } from './stance_keys.js?v=61';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=5b5cdc5264'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=d14753dc3b'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
@@ -3900,8 +3913,27 @@ $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameTy
   if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; } else window.open(u, '_blank'); };   /* phbp 2026-12-28: a phone plays it in this tab (a new one was sent back here) and its Close button comes back to the lobby */
 /* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): the button and its box are made here, and only when the owner's account is signed in. The game page lets ?psb=1
    through only with sbPsbOk, which any other account signing in on the same browser takes away. Computers get a new tab, phones the same one (as Batting Practice). */
-function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { if (old) old.remove(); if ($('mPsb')) $('mPsb').remove(); return; } if (old) return;
-  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen; }
+function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { ['ownPsb', 'ownDef', 'ownFull', 'mPsb', 'mDef'].forEach(i => { if ($(i)) $(i).remove(); }); return; } if (old) return;
+  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen;
+  const d = document.createElement('button'); d.id = 'ownDef'; d.textContent = '🧤 Defense Sandbox'; d.title = 'Only you see this: rapid grounders at one infielder, or move any fielder around and throw'; b.after(d); d.onclick = defOpen;
+  const f = document.createElement('button'); f.id = 'ownFull'; f.textContent = '🏟 Full Game'; f.title = 'Only you see this: the whole game, starting on its opening screen'; d.after(f); f.onclick = () => ownGo(); }
+/* fullgame 2026-12-29 (DW: "put a link to the full game in my lobby like you did with batting practice. Just for me. and the pitching sandbox and defensive sandbox"): only while the owner's account is signed in.
+   The game page lets it through with sbOwner (enterLobby sets it; ?owner=sw48 does too). go = 'drill' or 'defpr' skips the opening screen, the same way the opening screen itself starts them. */
+function ownGo(go) { if (!amOwner) return; LS('sbOwner', '1'); LS('sbPsb', null); LS('sbGameType', 'game'); const S = sessionStorage;
+  if (go) { S.setItem('sbHomeGo', '1'); S.setItem('sbDrillGo', go); } else { S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }
+  const u = '../index.html?full=1&v=' + Date.now().toString(36); if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; return; }
+  window.open(u, '_blank'); S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }   /* the new tab starts with its own copy of these */
+function defOpen() { if (!amOwner) return; let m = $('mDef');
+  if (!m) { m = document.createElement('div'); m.id = 'mDef'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+    m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🧤 Defense Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
+      '<div class="row"><div style="flex:1"><label for="dfKind">What to practice</label><select id="dfKind">' + o('drill', 'Infield drill: rapid grounders at one infielder') + o('defpr', 'Defense practice: move a fielder and throw') + '</select></div></div>' +
+      '<div class="row"><div style="flex:1"><label for="dfPark">Field</label><select id="dfPark">' + OPTS.parks.filter(([v]) => !OFFP(v) && DERBY_FIELDS.includes(v)).map(([v, t]) => o(v, t)).join('') + '</select></div></div>' +
+      '<div class="muted" style="font-size:13px;margin:6px 0 10px">Defense practice: arrow keys run the fielder, W A D S X throw.' + (window.__lbMob ? '' : ' Opens in a new tab. Close that tab when you\'re done.') + '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="dfX">Cancel</button><button id="dfGo" class="go">Start</button></div></div>'; document.body.appendChild(m);
+    const pick = (id, v) => { if (v && [...$(id).options].some(x => x.value === v)) $(id).value = v; }; pick('dfPark', 'cs3'); pick('dfPark', LS('sbDefPark')); pick('dfKind', LS('sbDefKind'));
+    $('dfX').onclick = () => show('mDef', false);
+    $('dfGo').onclick = () => { const pk = $('dfPark').value; LS('sbDefPark', pk); LS('sbDefKind', $('dfKind').value); LS('sbPark', pk); LS('sbBall', null); LS('sbWind', 'calm'); LS('sbWindPick', 'calm'); show('mDef', false); ownGo($('dfKind').value); }; }
+  show('mDef'); }
 function psbOpen() { if (!amOwner) return; let m = $('mPsb');
   if (!m) { m = document.createElement('div'); m.id = 'mPsb'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>', row = (id, t, h) => '<div class="row"><div style="flex:1"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + h + '</select></div></div>';
     m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🥎 Pitching Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
@@ -4096,7 +4128,9 @@ const AVG_MIN = 100, AVG_NOTE = '<div class="muted" style="font-size:11px;margin
    DW: "Give everyone that won a 9 PM Official qualifier a badge and when someone hovers over it it says what its for" (golden ticket that says QUALIFIED), and
    "have one for official ratings leader and non official ratings leader" (gold and silver crown with a 1; they move by themselves when someone else takes first).
    bdg(uid) = the badges in front of a name. The pictures are drawn once (#bdgSvg) and reused. */
-const BDG = { q: {}, off: null, derby: null };
+const BDG = { q: {}, off: null, derby: null, daily: {} };
+/* DW 2026-12-29: "Give badges to the top 10 average in the daily challenge. Have to have 10 days in to qualify. And the leader gets a special badge." daily = {uid: [place, average finish, days]} */
+const DC_BDG_MIN = 10, DC_BDG_N = 10;
 /* an event's id holds the time it was made; the 9 PM Official = made between 8 and 10 PM Eastern, not an hourly (H...) */
 const evMade = id => { let t = 0; for (const c of id.slice(0, 8)) t = t * 64 + '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'.indexOf(c); return t; };
 const isNightly = id => id[0] === '-' && [20, 21].includes(ET(evMade(id)).getHours());
@@ -4105,13 +4139,17 @@ function bdg(u) { if (!u) return ''; const B = (k, w, tip) => '<span class="bdg"
   if (q && q.length) h += B('q', 136, 'QUALIFIED: won DW\'s 9 PM Official Derby on ' + q.map(t => ET(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })).join(' and ') + '. In the Championship on Wednesday, February 10, 2027.');
   if (u === BDG.off) h += B('off', 46, 'Official ratings leader: the highest Official rating in the game right now.');
   if (u === BDG.derby) h += B('derby', 46, 'Unofficial ratings leader: the highest Unofficial rating in the game right now.');
+  const D = BDG.daily[u]; if (D) h += B('d' + D[0], D[0] === 1 ? 46 : 40, (D[0] === 1 ? 'Daily Challenge leader: the best average finish of all' : 'Number ' + D[0] + ' in the Daily Challenge by average finish') + ' (' + D[1].toFixed(1) + ' over ' + D[2] + ' days, at least ' + DC_BDG_MIN + ' days to qualify).');
   return h; }
 function bdgArt() { if ($('bdgSvg')) return; const d = document.createElement('div'); d.id = 'bdgSvg'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.setAttribute('aria-hidden', 'true');
   const g = (id, a, b, c) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>';
   const crown = (id, f, st, ink, gem) => '<symbol id="bdg-' + id + '" viewBox="0 0 46 40"><path d="M6 36L3 11l10.500 7L23 4l9.500 14L43 11l-3 25z" fill="url(#' + f + ')" stroke="' + st + '" stroke-width="2" stroke-linejoin="round"/><circle cx="3.500" cy="9.500" r="2.800" fill="' + gem + '"/><circle cx="23" cy="3.800" r="2.800" fill="' + gem + '"/><circle cx="42.500" cy="9.500" r="2.800" fill="' + gem + '"/><path d="M19 21.500L24 18h2.800v15.500h-4.300V22.700L19 25z" fill="' + ink + '"/></symbol>';
   d.innerHTML = '<svg width="0" height="0"><defs>' + g('bgG', '#fff0a0', '#ffd23f', '#e09a10') + g('bgS', '#ffffff', '#cfdbe8', '#8fa3b8') + '</defs>' +
     '<symbol id="bdg-q" viewBox="0 0 136 40"><path d="M2 3H134V14a6 6 0 0 0 0 12V37H2V26a6 6 0 0 0 0-12z" fill="url(#bgG)" stroke="#8a5a00" stroke-width="2"/><path d="M13 6V34M123 6V34" stroke="#a86f00" stroke-width="1.600" stroke-dasharray="3 3"/><text x="68" y="30" text-anchor="middle" textLength="102" lengthAdjust="spacingAndGlyphs" font-family="\'Barlow Condensed\',Arial Narrow,Arial,sans-serif" font-weight="700" font-size="28" fill="#3a2400">QUALIFIED</text></symbol>' +
-    crown('off', 'bgG', '#8a5a00', '#3a2400', '#ff4d4d') + crown('derby', 'bgS', '#4c6075', '#14202e', '#4aa8ff') + '</svg>';
+    crown('off', 'bgG', '#8a5a00', '#3a2400', '#ff4d4d') + crown('derby', 'bgS', '#4c6075', '#14202e', '#4aa8ff') +
+    /* the leader: a gold calendar with a crown on top; 2 to 10: a red and white calendar with the place */
+    '<symbol id="bdg-d1" viewBox="0 0 46 40"><rect x="4" y="13" width="38" height="25" rx="4.500" fill="url(#bgG)" stroke="#8a5a00" stroke-width="2"/><path d="M5 20V17.500a3.500 3.500 0 0 1 3.500-3.500H37.500a3.500 3.500 0 0 1 3.500 3.500V20z" fill="#e5322d"/><path d="M13 14L10.500 2.500l7 4.500L23 0l5.500 7 7-4.500L33 14z" fill="url(#bgG)" stroke="#8a5a00" stroke-width="1.600" stroke-linejoin="round"/><path d="M19 25.500L23.500 22H26.500V36.500H21.800V27L19 29z" fill="#3a2400"/></symbol>' +
+    Array.from({ length: DC_BDG_N - 1 }, (_, i) => '<symbol id="bdg-d' + (i + 2) + '" viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="31" rx="5" fill="#fff" stroke="#7a1010" stroke-width="2"/><path d="M4 15V11a4 4 0 0 1 4-4H32a4 4 0 0 1 4 4V15z" fill="#e5322d"/><path d="M12 2.500V9.500M28 2.500V9.500" stroke="#cfdbe8" stroke-width="3.600" stroke-linecap="round"/><text x="20" y="34.500" text-anchor="middle" font-family="\'Barlow Condensed\',Arial Narrow,Arial,sans-serif" font-weight="700" font-size="25" fill="#14202e">' + (i + 2) + '</text></symbol>').join('') + '</svg>';
   document.body.appendChild(d); }
 /* who has them: read when the lobby opens, then every 10 minutes, never during a turn. The nightly winners are kept on this device, so only new results are downloaded (the older ones come from nightly-past.json on our own server). */
 async function bdgLoad() { if (BG || playing || hrPrac || Date.now() - (bdgLoad.at || 0) < 9.5 * 60e3) return; bdgLoad.at = Date.now(); bdgArt();
@@ -4122,6 +4160,7 @@ async function bdgLoad() { if (BG || playing || hrPrac || Date.now() - (bdgLoad.
     s.forEach(x => { const r = x.val() || {}, id = x.key; if (id > c.last && evMade(id) < Date.now() - 36 * 3600e3) c.last = id;   /* a day and a half back, so a long event that finishes late is never missed */ if (r.official && r.champ && r.champ.u && isNightly(id)) c.w[id] = r.champ.u; });
     LS('sbBdgQ', JSON.stringify(c)); BDG.q = {}; Object.keys(c.w).sort().forEach(id => (BDG.q[c.w[id]] = BDG.q[c.w[id]] || []).push(evMade(id))); } catch (e) { console.warn('badges', e && e.message); }
   for (const k of ['off', 'derby']) try { const x = (await ratedTop(k, 1, 2))[0]; if (x) BDG[k] = x.u; } catch (e) { }
+  await dcAvgLoad(); BDG.daily = {}; (DC.avg || []).filter(x => x.d >= DC_BDG_MIN).slice(0, DC_BDG_N).forEach((x, i) => { BDG.daily[x.u] = [i + 1, x.avg, x.d]; });
   if (JSON.stringify(BDG) === was || playing || hrPrac) return;
   try { if (cur) { drawEvent(); drawEvOn(); } else drawLobby(); drawLChat(); } catch (e) { } }
 setInterval(() => { try { if (me && me.name && !document.hidden) bdgLoad(); } catch (e) { } }, 60e3);
@@ -4601,7 +4640,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 723, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 733, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5285,7 +5324,10 @@ function hrRows0() { const v = HR.v || {}; if (v.hrs) return Array.from({ length
 const HR_SPOTS = [...Array.from({ length: 20 }, (_, i) => i + 1), 22, 23, 0], HR_ROT_STEP = 4, HR_ROT_BASE = Date.UTC(2026, 11, 20);
 function hrRotN(t) { if (hrCfg().rot === false) return 0; const k = hrET(t - 3600e3).key; return Math.round((Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)) - HR_ROT_BASE) / 864e5); }
 function hrSrc(h, n) { const i = HR_SPOTS.indexOf(h); if (i < 0) return h; const L = HR_SPOTS.length; return HR_SPOTS[(((i - HR_ROT_STEP * n) % L) + L) % L]; }
-function hrRowsN(n) { const b = hrRows(); if (!n) return b; return b.map((r, h) => { const s = b[hrSrc(h, n)]; return s ? { ...s, on: !!(r && r.on) } : r; }); }
+/* DW 2026-12-29: "take polo grounds, griffith, and colt out of the hourlies" (PNO): the game never picks them (hrPlaces), the Hourly Derbies page doesn't offer them (hrPage), and an hour that was saved with one plays the field below */
+const HR_BIG = { colt: 'hou', coltReal: 'houReal', grif: 'cleReal', polo: 'met' };
+const hrNoBig = s => s && s.setup && HR_BIG[s.setup.park] ? { ...s, setup: { ...s.setup, park: HR_BIG[s.setup.park] } } : s;
+function hrRowsN(n) { const b = hrRows().map(hrNoBig); if (!n) return b; return b.map((r, h) => { const s = b[hrSrc(h, n)]; return s ? { ...s, on: !!(r && r.on) } : r; }); }
 const hrRowsAt = t => hrRowsN(hrRotN(t));
 /* DW 2026-12-24: "Moderators pick" (cfg.mods). Unticked, the game picks each hour: a field, its own ball or the next one up (60/40), no wind, Round by Round with
    the Standard cuts (DW 12-24) and 10 or 12 pitches (50/50). Nothing is saved: the picks come from the day and the hour, so every lobby works out the same ones. The hour's
@@ -5293,7 +5335,7 @@ const hrRowsAt = t => hrRowsN(hrRotN(t));
    Fields: one place per hour from a shuffled list (24 places, 23 hours), so no place comes up twice in a day; then one of its versions (day, night, real...). */
 const HR_UP = { weak: 'prom', usa: 'prom', prom: 'stadium', stadium: 'hardcore', hardcore: 'evil', evil: 'b650' };   /* the next ball up in DW's order (12-23), best first: women's 11 inch, Launch 650, Evil, Hard Core, Stadium, Pro-M, Classic-M, 16 inch */
 const hrDayKey = t => hrET(t - 3600e3).key.slice(0, 8);   /* a day runs 1 AM to the next 12 AM */
-function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && (v !== 'wds' || Date.now() >= WDS_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
+function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && !PNO(v) && (v !== 'wds' || Date.now() >= WDS_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
 function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), a = Object.keys(hrPlaces()).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hrGamePick(r, day, h) { const i = HR_SPOTS.indexOf(h); if (!r || i < 0) return r;
   const a = hrShuffle(day), y = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '');
@@ -5331,7 +5373,8 @@ function hrListRow() { const el = $('evList'); if (!el || !me) return; const t =
   if ($('hrJoin')) $('hrJoin').onclick = () => hrJoin(p); }
 __lbEvery(() => { const p = hrPlanFor(hrNextTop()); if (!p || cur) return; const has = !!document.querySelector('#evList .hrRow'), want = hrNow() >= p.t - (hrCfg().open | 0 || 5) * 60e3 && !lobbyEvents[p.eid], isJoin = !!$('hrJoin');
   if (!has || want !== isJoin) { try { drawLobby(); } catch (e) { } } }, 5000);   /* flip from "next" line to Join at sign-up time */
-async function hrJoin(p) { if (!me || !me.uid) return; const b = $('hrJoin'); if (b) b.disabled = true;
+async function hrJoin(p) { if (!me || !me.uid) return; if (!(await bigAsk(p.eid, p.slot.setup))) return;   /* bigfield: asked before the event is made */
+  const b = $('hrJoin'); if (b) b.disabled = true;
   try { if (!lobbyEvents[p.eid] && !(await get(ref(db, 'events/' + p.eid))).exists()) await hrCreate(p); } catch (e) { console.warn('hourly create', e && e.message); }
   if (!(await get(ref(db, 'events/' + p.eid)).catch(() => null))?.exists()) { toast('Could not open the hourly derby (the new database rules may not be published yet).'); if (b) b.disabled = false; return; }
   tryJoin(p.eid); }
@@ -5389,7 +5432,7 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
   show('mHourly'); const W = hrWork(), c = W.cfg, defs = hrDefSlots();
   W.rows = W.rows.map((r, h) => r || Object.assign(JSON.parse(JSON.stringify(defs[h % defs.length])), { on: false }));
   const O = (list, v) => list.map(([k, t]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + (SOON(k) ? ' disabled' : '') + '>' + esc(t) + '</option>').join('');
-  const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v) && v !== 'pap').map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
+  const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v) && v !== 'pap' && !PNO(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]);
   const balls = BALLS_ALL.map(([v, t]) => [v, BSHORT(t)]);
   const winds = [['calm', 'No wind'], ['rand', 'Random wind']].concat(OPTS.wind.filter(([v]) => !/city|random|calm/.test(v)).map(([v, t]) => [v, t]));
   const fmts = [...($('cFmt') || { options: [] }).options].filter(o => o.value !== 'mvy' && !FMT_ALIAS[o.value]).flatMap(o => o.value === 'rounds' ? [...Object.keys(CUTS).map(k => ['r:' + k, cutShort(k)]), ['rounds', cutShort('half')], ['r:pct', cutShort('pct')]] : [[o.value, o.textContent.replace(/\s*\(.*$/, '').replace(/ bracket$/, '')]]);   /* r:<key> = rounds + cutPct */
@@ -5523,11 +5566,12 @@ function dcPlan(day) { day = day || dcDay(); let rows = []; try { rows = hrRows(
 /* dclight 2026-12-26: every open lobby used to read everybody's shot (0.14 MB) once a minute, and every past day (1 MB) on each load. Now: the best 30 (ties are settled by the longest homer), every 3 minutes
    (kept on this device between page loads), and the past days added up in daily-past.json on our own server. Needs the database rule ".indexOn": "pts" on daily/<day>. */
 const dcTop = async (day, N) => { const s = await get(query(ref(db, 'daily/' + day), orderByChild('pts'), limitToLast(N))), v = {}; s.forEach(x => { v[x.key] = x.val(); }); return v; };
+function dcAvgLoad() { const day = dcDay(); if (DC.avgDay !== day) { DC.avgDay = day; DC.avgP = (async () => { try { const r = await fetch('daily-past.json?r=3&d=' + day + Math.floor(Date.now() / 6 / 3600e3)); if (r.ok) DC.avg = dcAvg(await r.json()); } catch (e) { } })(); } return DC.avgP; }   /* once a day, for the list and the badges */
 async function dcLoad(force) { const day = dcDay(), age = Date.now() - DC.at; if (DC.day === day && age < (force ? 15e3 : 180e3)) return; if (DC.busy || !me || !me.uid) return; DC.busy = true;
   let c = null; try { c = JSON.parse(LS('sbDcTop') || 'null'); } catch (e) { }
   if (!force && c && c.day === day && Date.now() - c.at < 180e3) { DC.rows = c.rows; DC.day = day; DC.at = c.at; }
   else try { DC.rows = await dcTop(day, 30); DC.day = day; DC.at = Date.now(); LS('sbDcTop', JSON.stringify({ day, at: DC.at, rows: DC.rows })); } catch (e) { console.warn('daily list', e && e.message); DC.rows = DC.day === day && DC.rows || {}; DC.day = day; DC.at = Date.now(); }
-  if (DC.avgDay !== day) { DC.avgDay = day; try { const r = await fetch('daily-past.json?r=3&d=' + day + Math.floor(Date.now() / 6 / 3600e3)); if (r.ok) DC.avg = dcAvg(await r.json()); } catch (e) { } }
+  await dcAvgLoad();
   DC.busy = false; if (lbLdK === 'daily') lbLdDraw(); }
 /* DW 2026-12-28: "if someone ties in daily challenge they get credit for that position along with everyone else that tied": same points = same place (19 18 17 17 17 16 = 1 2 3 3 3 6).
    The longest homer only decides who is listed first. tools/leaders_past.mjs counts the averages the same way. */
@@ -5767,17 +5811,28 @@ function chatStick(el) { if (!el) return; if (el.__stick === undefined) el.__sti
    events or the cards above the chat get taller or shorter. So while a chat box is being typed in, on touch screens, it is kept in the part
    of the screen the keyboard leaves free. If the player scrolls away himself it stays where he put it until he types again. */
 function chatTyping() { const a = document.activeElement; return !!a && (a.id === 'lChatIn' || a.id === 'chatIn') && touchDev(); }
+/* ipadjump, flippinGeo 2026-12-29 (iPad): "screen is spasing out, jumping up and down. Continues even after closing keyboard". The old check
+   moved the page 4 times a second for as long as the box was the active one, also when Safari put the page right back or gave old numbers
+   after the keyboard closed (closing the keyboard on an iPad leaves the box active). Now the page is moved only while the keyboard is up, once
+   for each real change on the page (or while typing), and never again for that tap if a move does not hold. */
 (function () {
-  let el = null, iv = 0, away = false;
-  const keep = () => { if (!el || away) return; const V = window.visualViewport; if (V && V.scale > 1.05) return;   /* he zoomed in himself */
+  let el = null, iv = 0, away = false, dead = false, seen = '', done = '', miss = 0, moves = [], fw = 0, fh = 0;
+  const kbUp = () => { const V = window.visualViewport, w = Math.round(V ? V.width : innerWidth), h = V ? V.height : innerHeight;
+    if (w !== fw) { fw = w; fh = 0; } fh = Math.max(fh, h, document.documentElement.clientHeight); return h < fh * .8; };
+  const spot = () => { let y = 0, n = el; while (n) { y += n.offsetTop; n = n.offsetParent; } return y + '|' + Math.round((window.visualViewport ? visualViewport.height : innerHeight) / 20); };   /* where the box is on the page, whatever the scrolling is */
+  const keep = typed => { if (!el || away || dead) return; const V = window.visualViewport; if (V && V.scale > 1.05) return;   /* he zoomed in himself */
+    if (!kbUp()) { seen = done = ''; return; }
+    const k = spot(), still = k === seen; seen = k; if (!typed && (!still || k === done)) return;   /* wait until the page stands still, then once per change */
     const r = el.getBoundingClientRect(), top = V ? V.offsetTop : 0, bot = top + (V ? V.height : innerHeight); if (!r.height) return;
-    const d = r.bottom > bot - 10 ? r.bottom - bot + 10 : r.top < top + 10 ? r.top - top - 10 : 0; if (Math.abs(d) > 1) scrollBy(0, d); };
+    const d = r.bottom > bot - 10 ? r.bottom - bot + 10 : r.top < top + 10 ? r.top - top - 10 : 0, again = k === done; done = k; if (Math.abs(d) <= 1) { miss = 0; return; }
+    const t = Date.now(); moves = moves.filter(x => t - x < 4000); if ((again && ++miss > 1) || moves.length >= 5) { dead = true; return; }
+    moves.push(t); scrollBy(0, d); };
   const off = () => { el = null; clearInterval(iv); iv = 0; };
-  document.addEventListener('focusin', e => { off(); if (!chatTyping()) return; el = e.target; away = false; iv = setInterval(keep, 250); });
+  document.addEventListener('focusin', e => { off(); kbUp(); if (!chatTyping()) return; el = e.target; away = dead = false; seen = done = ''; miss = 0; moves = []; iv = setInterval(keep, 250); });
   document.addEventListener('focusout', off);
-  document.addEventListener('touchmove', () => { away = true; }, { passive: true });
-  document.addEventListener('input', e => { if (el && e.target === el) { away = false; keep(); } });
-  if (window.visualViewport) visualViewport.addEventListener('resize', keep);
+  const mine = () => { away = true; miss = 0; }; document.addEventListener('touchmove', mine, { passive: true }); document.addEventListener('wheel', mine, { passive: true });
+  document.addEventListener('input', e => { if (el && e.target === el) { away = false; keep(true); } });
+  kbUp();
 })();
 
 /* ---------- newswing 2026-12-23 (DW): the banner about the new swing. Once per person, from NS_T on (local flag + users/<uid>/timing/nsSeen); a thin line at the top says it is coming before that. ---------- */
