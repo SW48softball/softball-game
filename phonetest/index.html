@@ -145,7 +145,7 @@ addEventListener('keydown',function(e){ if(e.code!=='Space' && e.key!==' ') retu
 if(window.__derbyOn) document.documentElement.classList.add('derbyOn');
 if(window.__bpOn) document.documentElement.classList.add('bpOn');
 try{ const m=/[?&]owner=([^&]+)/.exec(location.search); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); } }catch(e){}
-window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return !/github\.io$/i.test(location.hostname||''); })();
+window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return /^(127\.0\.0\.1|localhost)?$/.test(location.hostname||''); })();
 if(window.__owner) document.documentElement.classList.add('owner');
 try{ const st=document.createElement('style'); st.textContent='html:not(.owner) .camOwn{display:none!important}'; document.head.appendChild(st); }catch(e){}   /* camowner: field camera controls for DW only */
 </script>

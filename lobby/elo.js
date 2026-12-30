@@ -4,10 +4,11 @@
      Only in the final round do the places count: each pair counts 0.5 / (finalists - 1), so the final is worth half a win or loss (DW 2026-12-23: 4th of 4 gave back
      nearly all he had earned). An event with one round only has nothing before its final, so there it counts in full.
    Brackets: every game is one normal chess result against the hitter you faced. Round robin: every game too, at half K.
+   The winner of an event always gains at least 5 (WIN_MIN, DW 2026-12-29: Zurrk won a bracket and lost 5, because his one loss was to a much lower rated player).
    K = 40 for a player's first 10 rated events, then 24. The 9 PM Official = 1.5 x K. Past events are never worked out again. */
 export const ELO0 = 1500;
 export const eloK = n => (n | 0) < 10 ? 40 : 24;
-export const NINE_K = 1.5, RR_K = 0.5, FIN_K = 0.5;
+export const NINE_K = 1.5, RR_K = 0.5, FIN_K = 0.5, WIN_MIN = 5;
 
 /* the nightly 9 PM Official: official, not an hourly one, made between 8 and 9:59 PM Eastern (the same test as the Championship qualifier list) */
 export function isNine(ev) {
@@ -54,6 +55,9 @@ export function eloChanges(us, R, pairs, k = 1) {
   return out;
 }
 
+/* 1st place never gets less than WIN_MIN. place = player -> best final place. A winner who beat nobody (everyone else had left) stays where he is. Changes ch and gives it back */
+export function winFloor(ch, pairs, place) { for (const u in ch) if (place[u] === 1 && ch[u] < WIN_MIN && pairs.some(p => p[0] === u)) ch[u] = WIN_MIN; return ch; }
+
 /* DW 2026-12-22: "+/- on the event chart as soon as their round is complete". The event as it stands right now, with everything already decided filled in,
    so nobody waits for the host's next step. sc = this round's scores, rank = best first, pts = a row's points, gone = did he forfeit.
    Same tests as hostAdvance1 in lobby.js: a finished round makes the cut, a bracket game both hitters finished has its winner. */
@@ -73,12 +77,12 @@ export function eloNow(st, sc, rank, pts, gone) {
   return { ...st, round: r + 1, hist: { ...st.hist, [r + 1]: rank(al.map(u => ({ u, ...(sc[u] || {}) }))).slice(0, cut).map(x => x.u) } };
 }
 
-/* changes so far. er = {player: [rating, rated events]} as they stood when round 1 started; place = final places, once the event is decided (else {}).
+/* changes so far. er = {player: [rating, rated events]} as they stood when round 1 started; place = final places, once the event is decided (else {}; a bracket: its champion as soon as he is known).
    -> {d: {player: change}, had: players with a result, by: Round by Round only, {round: {player: that round's part}}} */
 export function eloSoFar(st, er, own, place, k) {
   const us = Object.keys(er), R = {}; for (const u of us) R[u] = { r: +er[u][0], n: er[u][1] | 0 };
   const ok = u => u in R, calc = (s, p) => { const P = eloPairs(s, own, ok, p); return { P, d: eloChanges(us, R, P, k) }; };
-  const all = calc(st, place), had = new Set(all.P.flatMap(p => [p[0], p[1]])), by = {};
+  const all = calc(st, place); winFloor(all.d, all.P, place); const had = new Set(all.P.flatMap(p => [p[0], p[1]])), by = {};
   if (!st.cp) {
     const last = Math.min(st.round | 0, Math.max(0, (st.plan || []).length - 1)); let prev = {};
     for (let i = 0; i <= last; i++) {

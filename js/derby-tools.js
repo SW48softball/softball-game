@@ -122,11 +122,11 @@ try{
   function turn(){ var D=window.__DB, d=D&&D.st; return (window.__dbTurnN|0)+'|'+(d?(d.i|0)+'|'+(d.round==null?'':d.round)+'|'+!!d.over:''); }
   function rects(q){ var o=[]; document.querySelectorAll(q).forEach(function(e){ var r=e.getBoundingClientRect(); if(r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden') o.push(r); }); return o; }
   function clash(a,L){ return L.some(function(b){ return a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4; }); }
-  var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #pureBox, #hudPitch, header .titlebox';
+  var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #hudPitch, header .titlebox';
   function saved(){ try{ return !!(window.__boxSaved&&window.__boxSaved('ctBox')); }catch(e){ return false; } }
   /* leftside 2026-12-24 (Mutalator; DW: "the swing stats need to be on the opposite side for lefties than righties", "but the boxes can't cover the buttons"): a lefty gets the ms box
      and MY SWINGS (js/new-swing.js) on the other side of the picture. Never over a swing button, the derby box or each other; no room there = the usual side. A box somebody dragged stays where he put it. */
-  var lefty=function(){ try{ return HAND()>0&&!window.__PURE; }catch(e){ return false; } };
+  var lefty=function(){ try{ return HAND()>0; }catch(e){ return false; } };
   /* computers: the top right corner under the wind line, right above the derby box when it fits, else beside MY SWINGS */
   function right(){ var sg=document.getElementById('stage'); if(!sg) return false; if(el.parentElement!==sg) sg.appendChild(el); var S=sg.getBoundingClientRect(), b=el.getBoundingClientRect(), w=Math.max(b.width,215), h=Math.max(b.height,150), R=Math.min(S.right,innerWidth)-10, wc=document.getElementById('windChip'), q=wc&&wc.getBoundingClientRect(), t=(q&&q.width?q.bottom:S.top+40)+6,
       hd=document.getElementById('derbyHud'), d=hd&&hd.getBoundingClientRect(), L=rects('#keyOv, #derbyHud, #nswBox, #windChip, #hudPitch, header .titlebox'), ok=function(x,y){ return !clash({left:x-w,top:y,right:x,bottom:y+h},L); }, set=function(x,y,up){ el.style.left='auto'; el.style.right=Math.round(S.right-x)+'px'; el.style.top=up?'auto':Math.round(y-S.top)+'px'; el.style.bottom=up?Math.round(S.bottom-y-h)+'px':'auto'; return true; };
@@ -159,7 +159,6 @@ try{
       if(clash(el.getBoundingClientRect(),rects(saved()?KEYQ:ALLQ+(lefty()?', #lastHit':'')))) free(); }catch(e){} },500);
   var el=document.createElement('div'); el.id='ctBox'; (document.getElementById('stage')||document.body).appendChild(el);
   function place(){ if(el.__dr) return; if(card()) return put(); if(phone()){ if(!saved()||clash(el.getBoundingClientRect(),rects(KEYQ))) free(); return; } if(saved()) return; if(lefty()&&right()) return; try{ var sg0=document.getElementById('stage'), kk=document.getElementById('keyOv');
-    if(sg0&&window.__PURE&&__PURE.corner&&!document.documentElement.classList.contains('phoneUI')){ var pq=document.getElementById('pureBox'), z=__PURE.corner(), S1=sg0.getBoundingClientRect(), zt=pq&&pq.__onPad&&pq.offsetHeight?pq.getBoundingClientRect().top-8:z.y; el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(z.x-S1.left)+'px'; el.style.bottom=Math.round(S1.bottom-zt)+'px'; return; }   /* sides 12-22: above the Perfect Swing stats, lower left */
     if(sg0&&kk&&kk.style.top){ var S0=sg0.getBoundingClientRect(), kt=parseFloat(kk.style.top), kh=kk.__ph||97, kb={left:parseFloat(kk.style.left),top:kt,width:1};   /* padul 2026-12-28: the pad is hidden while the field shows, so where it belongs is read from its style */
       if(kt+kh/2<S0.top+S0.height/2){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,S0.width*0.025))+'px'; el.style.bottom='50px'; return; }   /* the swing buttons start in the upper left: the ms box has the lower left corner, just above the LAST HIT line */
       if(kb.width>0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(kb.left-S0.left)+'px'; el.style.bottom=Math.round(S0.bottom-kb.top+8)+'px'; return; } } if(sg0){ el.style.right='auto'; el.style.top='auto'; el.style.left=Math.round(Math.max(10,sg0.getBoundingClientRect().width*0.025))+'px'; el.style.bottom='250px'; return; } }catch(e){}   /* lowleft 2026-12-12: right above the SWING pad, lower left (DW) */ try{ var sg=document.getElementById('stage'), pc=document.getElementById('hudPitch'); if(sg&&pc&&pc.getBoundingClientRect().width>0){ var R0=sg.getBoundingClientRect(), C=pc.getBoundingClientRect(); el.style.right='auto'; el.style.left=Math.round(C.left-R0.left)+'px'; el.style.top=Math.round(C.bottom-R0.top+6)+'px'; return; } }catch(e){} try{ var k=document.getElementById('keyOv'); sg=document.getElementById('stage'); if(!sg) return; var R=sg.getBoundingClientRect(), vr=Math.min(R.right,innerWidth), r=14;   /* upper right of the field picture, left of the swing pad */
@@ -561,7 +560,7 @@ try{
 /* mplock 2026-12-11 (DW: "In a lobby game of any type, the event creator nor the users playing in the event should be able to change the wind or the rules once the event is created.")
    Lobby games (mp=1) only: wind, weather, field, ball, HR limit, run rule, pitcher options and the test buttons are locked. */
 (function(){ if(!/[?&]mp=1/.test(location.search)) return;
-  var LOCK=['selWindMode','wpDir','wpMph','windSelect','windRange','wxChange','wxTemp','wxHum','selPark','btnStadium','selBall','selHrLimit','rrOn','btnFakes','btnAutoPitch','btnFoul','btnContact','btnReset','simCount'];
+  var LOCK=['selWindMode','wpDir','wpMph','windSelect','windRange','wxChange','wxTemp','wxHum','selPark','btnStadium','selBall','selHrLimit','rrOn','btnFakes','btnAutoPitch','btnFoul','btnContact','btnReset','simCount','wpChg','wxDate','selBases','tierSelect','accRange','expRange','hitterSelect','batSelect'];   /* last 8: turnset 2026-12-29 */
   var HIDE=['btnFoul','btnContact','btnReset','btnStadium','btnTestStats','simCount'];
   var TIP='Locked: the wind and the rules cannot change in a lobby event.';
   function isLocked(e){ for(var n=e;n&&n!==document;n=n.parentNode){ if(n.id&&LOCK.indexOf(n.id)>=0) return true; if(n.id==='sprBox'||n.id==='psbPanel') return true; } return false; }
@@ -569,7 +568,11 @@ try{
     HIDE.forEach(function(id){ var e=document.getElementById(id); if(e&&e.style.display!=='none') e.style.display='none'; });
     ['sprBox','psbPanel'].forEach(function(id){ var b=document.getElementById(id); if(b) b.querySelectorAll('input,select,button').forEach(function(x){ x.disabled=true; x.title=TIP; }); }); }
   ['click','change','input','mousedown','pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(ev){ var e=ev.target; if(e&&e.nodeType===1&&isLocked(e)){ ev.stopImmediatePropagation(); ev.preventDefault(); } },true); });
-  window.__mpLocked=true; apply(); __every(apply,1500);
+  /* turnset 2026-12-29 (DW): the field always plays in the event's own weather (the locked sliders hold it); put back if anything changed it */
+  function wx(){ try{ if(window.__rpWatch||!F3D.ready) return; var W=FIELD3D.WEATHER; if(W.temp!==+$('wxTemp').value||W.hum!==+$('wxHum').value) applyWeather(); }catch(e){} }
+  /* noholes 2026-12-29 (DW): in an event a pause pressed while the pitch is in the air starts when that pitch is over, so nobody can stop the ball to time it (not in Hit Now) */
+  if(window.__mpEvent){ var sp=window.__setPaused, wt=0; if(sp) window.__setPaused=function(on,quiet){ clearInterval(wt); wt=0; if(on&&!window.__paused&&window.__pitchAir){ wt=setInterval(function(){ if(window.__pitchAir) return; clearInterval(wt); wt=0; sp(true,quiet); },30); return; } return sp(on,quiet); }; }
+  window.__mpLocked=true; apply(); __every(apply,1500); __every(wx,500);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply);
 })();
 
@@ -914,10 +917,14 @@ try{ (function(){
     'btnRatePop','gfxWrap','btnReplayRec','btnRec','btnRecBat',      /* range bubbles, Pick the batter, recording tools */
     'selWindMode','wxDate','wxCityNote','parkWrap','turfWrap','wallWrap',         /* wind, weather date, field, turf, wall colour */
     'btnOvl','btnHitDir','bshWrap'];                                  /* sliders */
+  /* noholes 2026-12-29 (DW): in an online event also the view of the pitch, the turf pattern and the uniforms (they reload the page). Left: sound, text, full screen, graphics level */
+  var EV=['selLayout','btnZone','btnGuide','btnTrail','btnFollowCam','btnShadows','btnCall','selBoard','selBoard1','selPitchMark','selTurfPat','turfPatWrap'];
   function row(el){ if(!el) return null; var r=el.closest('label')||el; if(r.parentElement && r.parentElement.classList.contains('mbody')) return r; var u=r; while(u.parentElement && !u.parentElement.classList.contains('mbody') && u.parentElement!==document.body) u=u.parentElement; return u.parentElement&&u.parentElement.classList.contains('mbody')?u:r; }
   var css=document.createElement('style'); css.textContent='html.dbMenuLock .dbHid{display:none!important}'; document.head.appendChild(css);
   function apply(){ var on=!!window.__derbyOn && !window.__psbOn; document.documentElement.classList.toggle('dbMenuLock',on); if(!on){ document.querySelectorAll('header .mgrp.dbHid').forEach(function(g){ g.classList.remove('dbHid'); }); return; }
-    IDS.concat(['wxPickBox']).forEach(function(id){ document.querySelectorAll('[id="'+id+'"]').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); }); });
+    if(window.__mpEvent) document.querySelectorAll('header .mbody .uniSel').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); });
+    if(window.__mpEvent) ['btnFollowCam','btnShadows'].forEach(function(id){ var b=document.getElementById(id), l=b&&b.__dd&&b.nextElementSibling; if(l&&l.tagName==='LABEL') l.classList.add('dbHid'); });   /* their drop-downs (menudrop) */
+    IDS.concat(['wxPickBox'],window.__mpEvent?EV:[]).forEach(function(id){ document.querySelectorAll('[id="'+id+'"]').forEach(function(el){ var r=row(el); if(r) r.classList.add('dbHid'); }); });
     document.querySelectorAll('header .mbody select').forEach(function(sl){ if([].some.call(sl.options,function(o){ return o.value==='rating'; })){ var r=row(sl); if(r) r.classList.add('dbHid'); } });   /* range bubbles' rating-name select */
     document.querySelectorAll('header details.mgrp, header .mgrp').forEach(function(g){ var b=g.querySelector('.mbody'); if(!b) return; var any=[].some.call(b.children,function(c){ return !c.classList.contains('dbHid') && getComputedStyle(c).display!=='none'; }); g.classList.toggle('dbHid',!any); }); }
   __every(apply,700); if(document.readyState!=='loading') apply(); else document.addEventListener('DOMContentLoaded',apply);

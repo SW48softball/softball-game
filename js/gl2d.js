@@ -146,14 +146,29 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
       try{ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null); gl.deleteSync(p.sync); gl.deleteBuffer(p.buf); }catch(err){}
       if(!p.e.tex) continue; const B=p.im.__bad||(p.im.__bad=new Map());
       if(!empty){ B.delete(p.key); p.im.__good=p.e; continue; }
-      drop(p.e); for(const o of [...reg].filter(o=>o.used<frameId-60)) drop(o);   /* make room; the next draw sends it again */
-      const was=B.get(p.key), n=(was?was.n:0)+1; B.set(p.key,{n, next:performance.now()+(n<2?0:500)}); stats.empty=(stats.empty|0)+1; if(n>=4 && window.__rwRedo) setTimeout(()=>window.__rwRedo(p.im),0); } }
+      { const [x,y,w,h]=p.key.split(',').map(Number); if(chkNow(p.e,w,h)){ B.delete(p.key); p.im.__good=p.e; stats.wrong=(stats.wrong|0)+1; continue; }   /* noblink: it was there, only the look at it had failed */
+        p.im.__px=1; stats.empty=(stats.empty|0)+1; if(sendDots(p.e,p.im,x,y,w,h)){ B.delete(p.key); p.im.__good=p.e; continue; } }
+      drop(p.e); for(const o of [...reg].filter(o=>o.used<frameId-60 && o!==p.im.__good)) drop(o);   /* make room; the next draw sends it again */
+      const was=B.get(p.key), n=(was?was.n:0)+1; B.set(p.key,{n, next:performance.now()+(n<2?0:500)}); if(n>=4 && window.__rwRedo) setTimeout(()=>window.__rwRedo(p.im),0); } }
+  /* noblink 2026-12-30 (SJonesJr, phone, 5 PM Official: "my person kept flickering then saying loading"): on some phones the look above finds the hitter's pictures empty again and
+     again. Each one was thrown away and sent again (he blinked), and after 4 tries the whole sheet was taken away and loaded again in the middle of his turn ("Loading Jeremy Yates...").
+     Now an empty-looking picture is first looked at a second time, right away. If it really is empty it is sent another way, dot by dot, and from then on that sheet always goes that way. */
+  function chkNow(e,w,h){ const l=Math.max(0,Math.floor(Math.log2(Math.max(w,h)))-3), mw=Math.max(1,w>>l), mh=Math.max(1,h>>l); if(!e.tex) return false;
+    try{ if(!CHK) CHK=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,CHK); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,l); if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) return true;
+      gl.readPixels(0,0,mw,mh,gl.RGBA,gl.UNSIGNED_BYTE,chkPx); for(let j=3;j<mw*mh*4;j+=4) if(chkPx[j]>12) return true; return false; }catch(err){ return true; } finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); } }
+  let DOTS=null;
+  function sendDots(e,im,x,y,w,h){ try{ const c=DOTS||(DOTS=document.createElement('canvas')); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true}); if(!g) return false; const half=im.__s; im.__s=0; try{ g.drawImage(im,x,y,w,h,0,0,w,h); }finally{ im.__s=half; }   /* wrongbit 2026-12-30 (Berky, 9 PM Official, phone: "my player kept glitching over the plate and in and out of the box"): x,y,w,h are already in the small phone sheet's own dots, and drawImage on phones (js/batter-screen.js) halves them again when __s is set, so a blown-up wrong piece of the sheet was sent */
+      const d=g.getImageData(0,0,w,h).data;
+      let some=false; for(let i=3;i<d.length;i+=28) if(d[i]>12){ some=true; break; } if(!some) return false;   /* the downloaded picture itself is gone */
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,e.tex); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer)); gl.generateMipmap(gl.TEXTURE_2D); if(im.__pxOk) return true; return im.__pxOk=chkNow(e,w,h); }catch(err){ return false; } }
   function region(im, x, y, w, h, dyn, iw, ih){
     const hit=!dyn && typeof im.src==='string' && im.src.startsWith('rw:') && w*h>2000; if(!hit) return region0(im,x,y,w,h,dyn,iw,ih);
     const key=x+','+y+','+w+','+h, B=im.__bad||(im.__bad=new Map()), was=B.get(key), good=()=>{ const o=im.__good; if(!o || !o.tex) return null; o.used=frameId; return o; };
     if(PEND.length) chkPoll(); if(was && performance.now()<was.next) return good();
     const old=maps.get(im), had=old&&old.get(key), ups=had?had.ups:0; let e=region0(im,x,y,w,h,dyn,iw,ih); if(!e) return good();
     if(e.ups===ups && had===e){ im.__good=e; return e; }   /* already on the card */
+    if(im.__px && e.mip && w*h<=CELL_AREA && sendDots(e,im,x,y,w,h)){ B.delete(key); im.__good=e; return e; }   /* noblink */
     if(!e.mip || !chkStart(e,w,h,im,key)){ B.delete(key); im.__good=e; }
     return e; }   /* checked a frame or two later (chkPoll) */
   function region0(im, x, y, w, h, dyn, iw, ih){   /* a texture holding (x,y,w,h) of the picture */

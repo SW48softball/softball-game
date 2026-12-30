@@ -22,10 +22,27 @@ try{ Object.defineProperty(window,'speechSynthesis',{value:undefined,configurabl
  P.removeItem=function(k){ k=String(k); if(OK.test(k)) r.call(this,k); else M[k]=null; }; })();
 </script>
 <style>html,body{background:#0b1320!important}body>*:not(#pcardWrap){display:none!important}</style>
+<style>/* phonecard 2026-12-29 (spoono, iPhone): on a phone the stats ran off the side. There each stat is a line and each season a column (.phT, made at the end of this page); the lobby's own Close is the only one */
+.phT{display:none}
+@media (max-width:830px){.pcard table:not(.phT){display:none}.pcard .phT{display:table}.pcard .phT th{white-space:normal;vertical-align:bottom}.pcard .phT td{font-size:15px;padding:5px 6px}}
+@media (max-width:640px){.pcard-wrap{padding:8px}.pcard{padding:14px}.pcard .photo{height:260px}.pcard .photo img{object-position:50% 0}}
+@media (hover:none){.pcard .x{display:none}}
+</style>
 """
 TAIL=r"""<script>/* cardpage 2026-12-26 */
 playerSprite=function(b){ var im=document.createElement('img'); im.src=b.lefty?__MEDIA.cardL:__MEDIA.cardR; im.alt=''; im.style.objectFit='contain'; im.style.objectPosition='50% 100%'; return im; };   /* a hitter with no photo: the game's generic batter */
 (function(){ var got=window.__photoGot; window.__photoGot=function(name){ got.apply(this,arguments); if(PC_NAME===name && !document.getElementById('pcardWrap').hidden) openPlayer(name); }; })();   /* his photo file just arrived: show it */
+/* phonecard 2026-12-29: the same numbers turned on their side for phones; the CSS above picks which one shows */
+(function(){ var C=document.getElementById('pcard'), touch=matchMedia('(hover:none)').matches; function E(t,x){ var e=document.createElement(t); e.textContent=x; return e; }
+ new MutationObserver(function(){ if(C.querySelector('.phT')) return;
+  C.querySelectorAll('table').forEach(function(t){ var R=[].map.call(t.rows,function(r){ return [].map.call(r.cells,function(c){ return c.textContent; }); }), h=R.shift(); R=R.filter(function(r){ return r[0]!=='This game'; }); if(!R.length) return;
+   var n=document.createElement('table'); n.className='phT'; { var tr=n.insertRow(); tr.appendChild(E('th','')); R.forEach(function(r){ tr.appendChild(E('th',r[0].replace(/^Real /,'').replace('2023-2026 ','2023-26 '))); }); }
+   h.slice(1).forEach(function(k,i){ var tr=n.insertRow(); tr.appendChild(E('td',k)); R.forEach(function(r){ tr.appendChild(E('td',r[i+1])); }); }); t.after(n); });
+  /* the arrows go through his own team (the lobby hands the list over); they only knew the first team's ten hitters and said "0 of 10" for everyone else */
+  var V=C.querySelector('.pcnav'), L=window.__cardList||[], i=L.indexOf(PC_NAME); if(!V) return; if(i<0||L.length<2){ V.style.display='none'; return; }
+  V.querySelector('span').textContent=(i+1)+' of '+L.length+(touch?'':' \u00b7 use \u2190 \u2192 keys');
+ }).observe(C,{childList:true}); })();
+stepPlayer=function(d){ var L=window.__cardList||[], i=L.indexOf(PC_NAME); if(i>=0) openPlayer(L[(i+d+L.length)%L.length]); };
 window.__cardReady=true;
 </script>
 """
@@ -56,7 +73,7 @@ def build(idx,P):
             return ''
         if any(d in body for d in DROP) and 'window.__AV=function' not in body: return ''
         return m.group(0)
-    h=re.sub(r"\['media/batter-screen\.js','media/field3d\.js'\]\.forEach\(function\(p\)\{ window\.__pre\(.*?\}\);",'',idx)
+    h=re.sub(r"\['media/parts/batter-screen\.js','media/parts/field3d\.js'\]\.forEach\(function\(p\)\{ window\.__pre\(.*?\}\);",'',idx)
     h=re.sub(r'<script\b([^>]*)>(.*?)</script>',one,h,flags=re.S)
     miss=[k for k in KEEP if k not in seen]
     if miss: raise SystemExit('card_page.py: not in index.html any more: '+', '.join(miss))

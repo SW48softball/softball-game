@@ -171,6 +171,7 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Josh Cardwell",
 "David Chabut",
+"Jason Magnum",
 "Josh Fyffe",
 "Scott Hartling",
 "Dagmar Pena",
@@ -182,6 +183,20 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Jake Inness",
 "Justin Ogletree",
 "Matthew Chromy"
+]
+],
+[
+"ACS",
+[
+"Dalton Allen",
+"Corey Armstrong",
+"Jordan Blanchette",
+"Garrett Brown",
+"Brandon LeBlanc",
+"Emilio Lovato",
+"Chad Pearson",
+"Gavin Tanner",
+"Tyler Zinn"
 ]
 ],
 [
@@ -245,7 +260,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Travis Tucker",
 "Ben Dunn",
 "Wyatte Velasco",
-"Taylor Albrecht"
+"Taylor Albrecht",
+"Salvador Rivas Jr"
 ]
 ],
 [
@@ -286,14 +302,69 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Chris Scott",
 "John-Michael Mathews",
 "Aaron Jackson",
-"Jarvis Riggins"
+"Jarvis Riggins",
+"Angel Ortega",
+"Jaquavius Cureton",
+"Jaquez Williams"
+]
+],
+[
+"CutThroat",
+[
+"Juan Castaneda",
+"Ryan Dettman",
+"Kolby Force",
+"Daunte Freeman",
+"Michael Gibson",
+"Alexander Ginestra",
+"Kyle Harmon",
+"Dylan Husted",
+"Joe Lewis",
+"Ryan Murphy",
+"Lukas Owens",
+"Martin Soares Jr",
+"Bryan Torres"
+]
+],
+[
+"Fishers",
+[
+"El Fisher",
+"Luke Jess",
+"Nathan Jess",
+"Matt Miller",
+"Zac Perkins",
+"Raymond Stoltzfus",
+"Michael Kelbaugh"
 ]
 ],
 [
 "GTL",
 [
 "Blake Madewell",
-"Eric Soto"
+"Eric Soto",
+"Nick Horsley",
+"Chris Benigno",
+"Joe Acevedo",
+"Mike Philp",
+"Ty Smith",
+"Justin Waldher",
+"Alix Garcia"
+]
+],
+[
+"JPS",
+[
+"Jayden Darnell",
+"Brendan Vasquez",
+"Luke Hendrixson",
+"Caleb Horton",
+"Jimmy Pannell",
+"Ryan Taylor",
+"Garrett Grisham",
+"Rian Cellers",
+"Tim Bowser",
+"Colton Patterson"
 ]
 ],
 [
@@ -301,6 +372,12 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "OJ McFarland",
 "Robbie Fow"
+]
+],
+[
+"16 Inch Players",
+[
+"Uncle Jimmie"
 ]
 ],
 [
@@ -527,6 +604,10 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
 ],
 [
+"pap",
+"Papa Magoo's Go Pro Sports Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
+],
+[
 "pif",
 "PIF Day (LF-327, LC-344, CF-360, RC-344, RF-336)"
 ],
@@ -585,10 +666,6 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "wds",
 "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"
-],
-[
-"pap",
-"Papa Magoos Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"
 ]
 ],
 "ballsSoon": {"first": [["cw11", "Women's Classic W Hard Core 11 inch - not live yet"]], "last": []},

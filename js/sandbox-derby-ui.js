@@ -21,14 +21,17 @@ try{
   const panel=()=>{ let el=document.getElementById('psbPanel'); if(!el){ el=document.createElement('div'); el.id='psbPanel'; el.style.cssText='position:fixed;left:10px;top:64px;z-index:60;width:250px;font:500 13px/1.4 Inter,system-ui,sans-serif;color:#eef3f1;background:rgba(10,16,26,.88);border:2px solid #2c5fb8;border-radius:10px;padding:9px 11px';
       document.body.appendChild(el); }
     const pr=window.rpPitcherFor?window.rpPitcherFor(fldTeam()):null, A=(pr&&pr.abil)||{}, pct=x=>T.n?Math.round(100*x/T.n)+'%':'-';
-    el.innerHTML='<div style="font:800 17px Barlow Condensed,system-ui,sans-serif;letter-spacing:.06em;color:#ff3340">PITCHING SANDBOX</div>'
-      +'<div><b>'+(window.__psbP||P||'Pitcher')+'</b>'+(A.Control?' · Control '+A.Control+(A.Experience?', Exp '+A.Experience:''):'')+'</div><div>Batter: '+(B||'-')+' (takes every pitch)</div><div id="psbCount" style="margin-top:3px;font:700 16px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em"></div>'
-      +'<div style="margin-top:5px;font-size:15px"><b>'+T.n+'</b> pitches · <b style="color:#ff5a63">'+T.k+'</b> strikes ('+pct(T.k)+') · <b style="color:#5b97ff">'+T.b+'</b> balls</div>'
-      +'<div>'+abs+' batters: '+T.bb+' walks, '+T.so+' strikeouts</div>'
-      +'<div style="margin-top:4px;max-height:150px;overflow:auto;font-size:12px;opacity:.9">'+logs.join('')+'</div>'
+    /* psbsteady 2026-12-28 (DW: "this box blinks on every pitch"): the whole box was rebuilt after every pitch, so its settings were gone for up to 0.3 s and it shrank and grew. Now it is built once, only a line that changed is
+       written, and the pitch list has a fixed height, so nothing below it moves. */
+    if(!el.querySelector('#psbReset')){ el.innerHTML='<div style="font:800 17px Barlow Condensed,system-ui,sans-serif;letter-spacing:.06em;color:#ff3340">PITCHING SANDBOX</div>'
+      +'<div data-r="pit"></div><div data-r="bat"></div><div id="psbCount" style="margin-top:3px;min-height:1.4em;font:700 16px Barlow Condensed,system-ui,sans-serif;letter-spacing:.04em"></div>'
+      +'<div data-r="tot" style="margin-top:5px;font-size:15px;min-height:2.8em"></div><div data-r="abs"></div><div data-r="log" style="margin-top:4px;height:100px;max-height:100px;overflow:auto;font-size:12px;opacity:.9"></div>'
       +'<div style="margin-top:7px;display:flex;gap:6px"><button id="psbReset" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#1f4fa8;color:#fff;cursor:pointer">Reset tally</button><button id="psbQuit" style="flex:1;font:600 13px Inter,system-ui;border:0;border-radius:6px;padding:5px;background:#ff3340;color:#fff;cursor:pointer">Quit sandbox</button></div>';
-    el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
-    el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; };
+      el.querySelector('#psbReset').onclick=e=>{ e.target.blur(); Object.keys(T).forEach(k=>T[k]=0); logs.length=0; abs=0; panel(); };
+      el.querySelector('#psbQuit').onclick=()=>{ if(window.__psbBack){ window.__psbBack(); return; } try{ localStorage.removeItem('sbPsb'); }catch(e){} location.reload(); }; }
+    const put=(r,h)=>{ const d=el.querySelector('[data-r="'+r+'"]'); if(d && d.__h!==h){ d.__h=h; d.innerHTML=h; } };
+    put('pit','<b>'+(window.__psbP||P||'Pitcher')+'</b>'+(A.Control?' · Control '+A.Control+(A.Experience?', Exp '+A.Experience:''):'')); put('bat','Batter: '+(B||'-')+' (takes every pitch)');
+    put('tot','<b>'+T.n+'</b> pitches · <b style="color:#ff5a63">'+T.k+'</b> strikes ('+pct(T.k)+') · <b style="color:#5b97ff">'+T.b+'</b> balls'); put('abs',abs+' batters: '+T.bb+' walks, '+T.so+' strikeouts'); put('log',logs.join('')); };
   const t0=performance.now(); const go=setInterval(()=>{ try{ for(const b of document.querySelectorAll('button')) if(/^Skip/.test(b.textContent) && b.offsetParent) b.click();
       if(typeof PB==='undefined' || !PB.ok || document.querySelector('.intro,.playball,#teamPick') || window.__homeHold){ if(performance.now()-t0>60000) clearInterval(go); return; }
       clearInterval(go); setup(); panel();
@@ -164,7 +167,7 @@ try{
     while(tw.nextNode()) L.push(tw.currentNode);
     for(const t of L){ const v=t.nodeValue; r.lastIndex=0; if(!r.test(v)) continue; r.lastIndex=0;
       const fr=document.createDocumentFragment(); let k=0, m;
-      while((m=r.exec(v))){ const a=m.index+m[1].length; if(a>k) fr.appendChild(document.createTextNode(v.slice(k,a))); const sp=document.createElement('span'); sp.className='pname-g'; sp.dataset.name=m[2]; sp.title='Player card'; sp.textContent=m[2]; fr.appendChild(sp); k=a+m[2].length; r.lastIndex=k; }
+      while((m=r.exec(v))){ const a=m.index+m[1].length; if(a>k) fr.appendChild(document.createTextNode(v.slice(k,a))); const sp=document.createElement('span'); sp.className='pname-g'; const tl=/^\u00a0(23|OG)\b/.exec(v.slice(a+m[2].length)), nm=tl&&m[2]==='Kyle Pearson'&&tl[1]==='OG'?'Kyle Pearson (FL)':m[2];   /* the 23 / OG js/hitter-names.js already put there: it adds it again to the new words ("Kyle Pearson 23 23") */ sp.dataset.name=nm; sp.title='Player card'; sp.textContent=nm; fr.appendChild(sp); k=a+m[2].length+(tl&&m[2]==='Kyle Pearson'?tl[0].length:0); r.lastIndex=k; }
       if(k<v.length) fr.appendChild(document.createTextNode(v.slice(k)));
       try{ t.parentNode.replaceChild(fr,t); }catch(e){} } }
   let Q=new Set(), timer=0;
@@ -290,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1030'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1076'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -346,7 +349,7 @@ try{
   document.head.appendChild(st);
   const mode=()=>window.__psbOn?'pitch':(window.__bpOn||window.__derbyOn)?'swing':'';
   let el=null, kind='', side='', dr=null;
-  const KY=()=>kind==='swing'&&!window.__PURE&&!document.documentElement.classList.contains('phoneUI')?'sbXY_keyOv2_':'sbXY_keyOv_';   /* padul 2026-12-28: a new place on computers, so everyone starts there; the old spot (lower left, where the boxes are now) is kept, not used */
+  const KY=()=>kind==='swing'&&!document.documentElement.classList.contains('phoneUI')?'sbXY_keyOv2_':'sbXY_keyOv_';   /* padul 2026-12-28: a new place on computers, so everyone starts there; the old spot (lower left, where the boxes are now) is kept, not used */
   const hand=()=>{ try{ return HAND(); }catch(e){ return -1; } }, spk=k=>window.__spotK?__spotK(k):k;   /* spotkeep 2026-12-28: phones keep a spot for tall and one for sideways */
   /* thumbkeys 2026-12-21 (DW: "3 swing keys on one side and 3 on the other, so they can use two hands while holding it"): phones can pick
      Menu > Graphics > "Swing keys: Thumbs". Left edge = 7 LF power, 8 middle power, 4 cut; right edge = 9 RF power (push for a righty), 5 gap (DW 12-21 layout).
@@ -389,14 +392,11 @@ try{
     if(v){ el.style.left=Math.round(Math.max(0,Math.min(innerWidth-(el.offsetWidth||220),v[0]*innerWidth)))+'px'; el.style.top=Math.round(v[2]>0.5?Math.max(0,v[2]*innerHeight-el.offsetHeight):v[1]*innerHeight)+'px'; }
     else { const r=document.getElementById('stage').getBoundingClientRect(), w=el.offsetWidth||220, h=el.offsetHeight||200;
       const x=(sd==='R'&&kind!=='swing')?r.right-w-Math.max(10,r.width*0.025):r.left+Math.max(10,r.width*0.025);
-      const UL=kind==='swing'&&!window.__PURE&&!document.documentElement.classList.contains('phoneUI');   /* padul 2026-12-28 (DW: "On computers lets default this to the upper left and it disappears when full field"): under the PITCH line */
+      const UL=kind==='swing'&&!document.documentElement.classList.contains('phoneUI');   /* padul 2026-12-28 (DW: "On computers lets default this to the upper left and it disappears when full field"): under the PITCH line */
       const y=UL?r.top+46:kind==='swing'?Math.max(r.top+8,Math.min(r.bottom,innerHeight)-h-10):Math.max(r.top+8,Math.min(innerHeight-h-8, r.top+r.height*0.52-h/2));   /* layout 2026-12-10: swing buttons lower left (DW) */
       let yy=document.documentElement.classList.contains('kUp')?r.bottom+14:y; for(const id of ['derbyHud','bpHud','psbPanel','drillPanel'].concat(UL?['nswBox']:[])){ const o=document.getElementById(id); if(!o) continue; const q=o.getBoundingClientRect(); if(!q.width) continue;   /* stay clear of the stat boxes */
         if(x<q.right && x+w>q.left && yy<q.bottom && yy+h>q.top){ yy=(q.top-h-8>=r.top+4)?q.top-h-8:q.bottom+8; } }
-      let xx=x; if(kind==='swing' && window.__PURE && !document.documentElement.classList.contains('phoneUI')){   /* sides 2026-12-22 (DW): Perfect Swing: the pad sits right above the Home Run Derby box and moves with it when that box shrinks */
-        const o=document.getElementById('derbyHud'), q=o&&o.getBoundingClientRect(); if(q&&q.width){ xx=Math.min(q.left,innerWidth-w-8); yy=q.top-h-8; if(yy<r.top+4){ yy=q.bottom+8; if(yy+h>innerHeight-4){ xx=Math.max(8,q.left-w-8); yy=Math.min(q.bottom,innerHeight-8)-h; } } }
-        else { xx=Math.min(r.right,innerWidth)-w-14; yy=Math.min(r.bottom,innerHeight)-h-10; } }
-      el.style.left=Math.round(xx)+'px'; el.style.top=Math.round(Math.max(0,yy))+'px'; }
+      el.style.left=Math.round(x)+'px'; el.style.top=Math.round(Math.max(0,yy))+'px'; }
     side=sd; }
   addEventListener('resize',()=>{ try{ if(el&&el.isConnected&&!dr) place(); }catch(e){} });   /* keepspot 2026-12-26 */
   function tick(){ try{ const k=mode();
@@ -415,9 +415,9 @@ try{
 /* ==== v518 script 89: psbfix 2026-12-04 ==== */
 try{
 /* psbfix 2026-12-04 */
-(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10};
+(function(){ if(!window.__psbOn) return; const MAP={KeyQ:4,KeyW:5,KeyE:6,KeyA:1,KeyS:2,KeyD:3,KeyZ:7,KeyX:8,KeyC:9,KeyF:10,Numpad7:4,Numpad8:5,Numpad9:6,Numpad4:1,Numpad5:2,Numpad6:3,Numpad1:7,Numpad2:8,Numpad3:9,Numpad0:10};   /* kppitch 2026-12-29: letters or keypad */
   const why=()=>{ const r=[]; try{ if(!PB.ok) r.push('park still loading'); if(window.__paused) r.push('game paused (press Space)'); if(S.pitchInFlight) r.push('pitch in flight'); if(S.playing) r.push('hit view open'); if(window.__playLive) r.push('play still live'); if(gameFinal()) r.push('game over'); if(document.querySelector('.intro,.playball,#teamPick')) r.push('start screen open'); }catch(e){ r.push(String(e&&e.message||e)); } return r; };
-  const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; };
+  const say=t=>{ let d=document.getElementById('psbWhy'); const p=document.getElementById('psbPanel'); if(!p) return; if(!d||!p.contains(d)){ d=document.createElement('div'); d.id='psbWhy'; d.style.cssText='margin-top:5px;color:#ffd24a;font-size:12px'; p.appendChild(d); } d.textContent=t; d.style.display=t?'':'none'; };
   let quiet=0;
   __every(()=>{ try{
       /* a play or hit view hanging on with no ball in the air for 3 s: let the next pitch go */
@@ -726,3 +726,4 @@ try{
   document.addEventListener('click',e=>{ if(!(e.target.closest && e.target.closest('label'))) hide(); },true);
 })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #106]",e); }
+/* cache: new hash 2026-12-30 (Cloudflare kept the old copy under v1071's first one) */
