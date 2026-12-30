@@ -726,3 +726,4 @@ try{
   document.addEventListener('click',e=>{ if(!(e.target.closest && e.target.closest('label'))) hide(); },true);
 })();
 }catch(e){ console.error("[js/sandbox-derby-ui.js #106]",e); }
+/* cache: new hash 2026-12-30 (Cloudflare kept the old copy under v1071's first one) */
