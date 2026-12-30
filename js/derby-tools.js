@@ -795,7 +795,7 @@ try{
   function tick(t){ if(done) return; if(busy()){ n=0; t0=t; slow=0; requestAnimationFrame(tick); return; }
     if(!t0) t0=t; n++; if(t-t0>=1000){ var fps=n*1000/(t-t0); n=0; t0=t; slow=(fps<40)?slow+1:0; if(slow>=10 || force){ done=true; setTimeout(show, force?3000:0); return; } }
     requestAnimationFrame(tick); }
-  setTimeout(function(){ if(off() && !force) return; requestAnimationFrame(tick); },8000);
+  setTimeout(function(){ if(!force && window.__lag && window.__lag.on) return;   /* lagcheck 2026-12-30: js/lag-check.js tells it in the derby */ if(off() && !force) return; requestAnimationFrame(tick); },8000);
 })();
 }catch(e){ console.error("[js/derby-tools.js #137]",e); }
 /* ==== v518 script 138: dbcard 2026-12-13 ==== */

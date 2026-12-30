@@ -118,6 +118,16 @@ function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB[o.body]*s*s*s), e=Math.
   let x0=bx-pad, x1=bx+bw+pad, y0=by, y1=by+bh; if(bat) for(const t of [0,1]){ const X=bat.kx+bat.ux*bat.L*t, Y=bat.ky+bat.uy*bat.L*t; x0=Math.min(x0,X-20); x1=Math.max(x1,X+20); y0=Math.min(y0,Y-20); y1=Math.max(y1,Y+20); }
   return {row,fwd,ax,bat,x0:Math.floor(x0),y0:Math.floor(y0),x1:Math.ceil(x1),y1:Math.ceil(y1),e}; }
 
+/* bald Hitter 3 (DW 2026-12-30, chaddythebaddy: "he looks like he has hair just skin colored"): his film hair is thick and stands out behind the cap. Wherever hair is the outline of his
+   head, the outline goes from the cap to the neck in a gentle curve and the hair outside it is cut away */
+function trimHair(D,PD,w,h,q){ const at=p=>(PD[p*4]+8)>>4, N=w*h, E=new Uint8Array(N), B=[]; for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const p=y*w+x; if(at(p)===5&&D[p*4+3]>90&&(D[p*4-1]<90||D[p*4+7]<90||D[(p-w)*4+3]<90||D[(p+w)*4+3]<90)){ E[p]=1; B.push(p); } }
+  let mx=0,my=0,mn=0; for(let p=0;p<N;p++) if(at(p)===5&&D[p*4+3]>90){ mx+=p%w; my+=(p/w)|0; mn++; } mx/=mn||1; my/=mn||1; for(const p of B) if(p%w>mx) E[p]=3;   /* the two sides of his head each on their own */
+  const near=(p,f,r)=>{ const X=p%w,Y=(p/w)|0; for(let y=Math.max(0,Y-r);y<=Math.min(h-1,Y+r);y++) for(let x=Math.max(0,X-r);x<=Math.min(w-1,X+r);x++){ const e=y*w+x; if(D[e*4+3]>90&&f(at(e))) return true; } return false; };
+  const cuts=[]; for(const p0 of B){ const sd=E[p0]; if(sd===2) continue; const C=[p0]; E[p0]=2; for(let n=0;n<C.length;n++){ const X=C[n]%w,Y=(C[n]/w)|0; for(let y=Math.max(0,Y-2);y<=Math.min(h-1,Y+2);y++) for(let x=Math.max(0,X-2);x<=Math.min(w-1,X+2);x++){ const e=y*w+x; if(E[e]===sd){ E[e]=2; C.push(e); } } } if(C.length<14*q) continue;
+    const xy=p=>[p%w,(p/w)|0], d2=(a,b)=>{ const [i,j]=xy(a),[k,l]=xy(b); return (i-k)*(i-k)+(j-l)*(j-l); }, cap=C.filter(p=>near(p,P=>P===3,2)); if(!cap.length) continue; const end=C.filter(p=>near(p,P=>P===4||P===1,2)&&!cap.includes(p));
+    let a=-1,b=-1,m=0; for(const i of cap) for(const j of (end.length?end:C)){ const d=d2(i,j); if(d>m){ m=d; a=i; b=j; } } if(a<0||m<196*q*q) continue; const L=Math.sqrt(m), [ax,ay]=xy(a), [bx,by]=xy(b), ux=(bx-ax)/L, uy=(by-ay)/L; const s=(mx-ax)*-uy+(my-ay)*ux>0?-1:1;   /* outside = away from the middle of his hair */ cuts.push([ax,ay,ux,uy,L,s]); }
+  for(let p=0;p<N;p++){ if(at(p)!==5||!D[p*4+3]) continue; const x=p%w,y=(p/w)|0; for(const [ax,ay,ux,uy,L,s] of cuts){ const t=((x-ax)*ux+(y-ay)*uy)/L; if(t<-.35||t>1) continue; const o=((x-ax)*-uy+(y-ay)*ux)*s-.1*L*Math.sin(Math.PI*Math.max(0,t)); if(o>0) D[p*4+3]*=Math.max(0,1-o); } } }
+
 /* bald (DW 2026-12-22): the hair becomes plain skin with no edge or patches. Every hair pixel, and a thin rim of the skin and stray dark hairs
    around it, is filled smoothly from the skin it touches (each one = the average of its neighbours, over and over), a little darker under the cap */
 function baldHead(D,PD,w,h,q,skin,dim){ const at=p=>(PD[p*4]+8)>>4, N=w*h, m=new Uint8Array(N); let x0=w,x1=0,y0=h,y1=0; for(let p=0;p<N;p++) if(at(p)===5&&D[p*4+3]>2){ m[p]=1; const x=p%w,y=(p/w)|0; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x1<x0) return;
@@ -176,6 +186,7 @@ function paint(g,fr,o,R,fx,fy,out,q){ const M=A.M, [bx,by,bw,bh]=fr.b, G=fr.G, w
     else { if(P===6) GL[p]=1; D[i]*=dim; D[i+1]*=dim; D[i+2]*=dim; }
   }
   if(low){ let a=-1,b=-1; for(let x=0;x<w;x++) if(low[x]>=0){ if(a<0) a=x; b=x; } if(b-a>8*q) for(let x=a;x<=b;x++){ if(low[x]<0) continue; const t=(x-a)/(b-a), len=(34*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.86)),.6)+5*hash((x/q*.6)|0,5))*(o.body>1?Math.min(1,.15+t/.45):1)*q; for(let k=-2;k<len;k++){ const y=low[x]+k; if(y<0||y>=h) break; const i=(y*w+x)*4, P=(PD[i]+8)>>4; if(P===6||P===3) continue; const al=Math.min(1,(len-k)/(3*q)), n=(.8+.32*hash((x/q*.5)|0,((y/q+x*.3)*.08)|0))*(1-.18*k/len); D[i]+=(hair[0]*n*dim-D[i])*al; D[i+1]+=(hair[1]*n*dim-D[i+1])*al; D[i+2]+=(hair[2]*n*dim-D[i+2])*al; D[i+3]=Math.max(D[i+3],al*255); } } }
+  if(bald&&o.body===3) trimHair(D,PD,w,h,q);
   if(bald) baldHead(D,PD,w,h,q,skin,dim);
   if(BD) for(let p=0,i=0;p<N;p++,i+=4){ const ba=BD[i+3]; if(!ba) continue; const P=(PD[i]+8)>>4; if(P===6||P===3||P===1&&false) continue; const a=ba/255, na=a+D[i+3]/255*(1-a); for(let c=0;c<3;c++) D[i+c]=(BD[i+c]*dim*a+D[i+c]*(D[i+3]/255)*(1-a))/na; D[i+3]=na*255; }
   /* reshape */

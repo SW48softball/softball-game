@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=1095'.slice(2); window.__gameVer=V;
+(function(){ const V='v=1103'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -215,7 +215,7 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
   function sentKeys(x){ const f=G.fix[x.toLowerCase()]; if(f) return KEYS.has(f)?[f]:null;
     for(const [re,parts] of GT){ const m=re.exec(x); if(!m) continue; let gi=1, ok=true; const out=[];
       for(const q of parts){ if(q[0]!=='@'){ out.push(q); continue; } const v=m[gi++]; let k=null;
-        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k='num_'+(+v); else if(q==='@FT') k='ft_c_'+(+v>600?'over600':+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
+        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k=(KEYS.has('nu_'+(+v))?'nu_':'num_')+(+v); /* smoothnum 2026-12-30 */ else if(q==='@FT') k='ft_c_'+(+v>600?'over600':+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
         if(!k){ ok=false; break; } out.push(k); }
       if(ok && out.every(k=>KEYS.has(k))) return out; }
     return null; }

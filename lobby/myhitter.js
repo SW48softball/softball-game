@@ -2,10 +2,10 @@
    Looks only: nothing here changes how far the ball goes. Drawn by js/pure-hitter.js, the same code the game uses, so what you see is what bats.
    MyHitter.open({user, build, first, park}) -> the saved build, or null when he backs out.
    atplate 2026-12-23 (DW): he stands at home plate on the field that is picked (park). Pictures: lobby/plate/<park>.webp = the game's own batter screen
-   with nobody on it (tools/plate_shots.cjs makes them); a field with no picture yet keeps the plain green and brown background. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure2). */
+   with nobody on it (tools/plate_shots.cjs makes them); a field with no picture yet keeps the plain green and brown background. MyHitter.stats(t) = the Perfect Swing stats as HTML (users/<uid>/timing/pure3). */
 (function () {
   window.__PURE_BASE = '../';
-  const V = '32', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const V = '33', esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let lib = null; const load = () => lib || (lib = new Promise((ok, no) => { if (window.PureHitter) return ok(PureHitter); window.__PURE_V = V; const s = document.createElement('script'); s.src = '../js/pure-hitter.js?v=' + V; s.onload = () => ok(window.PureHitter); s.onerror = () => { lib = null; no(new Error('pure-hitter.js')); }; document.head.appendChild(s); }));
   let teams = null; const loadTeams = () => teams || (teams = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'teamcolors.js?v=' + V; s.onload = () => ok(window.__TEAMCOL || []); s.onerror = () => { teams = null; no(new Error('teamcolors.js')); }; document.head.appendChild(s); }));
   /* the uniform maker's own way of dressing a team (preset in js/salary-cap.js) */

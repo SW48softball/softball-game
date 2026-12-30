@@ -446,7 +446,7 @@ function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; try { psbOwner(v); } catch (e) { console.warn('sandbox', e); } drawLobby(); pureLate(); if (v) { try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
-  voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
+  hlLeave(); voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name; $('meName').classList.toggle('lng', me.name.length > 7);
   setPresence(null); myStatsLoad(); bdgLoad();
@@ -734,7 +734,7 @@ const evJ = (k, d) => { try { return JSON.parse(LS(k) || 'null') || d; } catch (
 function evHitAll() { const can = [...document.querySelectorAll('.cH')].filter(x => !x.disabled), off = can.filter(x => !x.checked).map(x => x.value), leg = can.filter(x => LEGENDS().includes(x.value)).length; return !can.length ? '' : !off.length ? 'all' : off.length === leg && off.every(n => LEGENDS().includes(n)) ? 'noleg' : ''; }
 function evHitters() { const all = LS('sbLobbyHitAll'), l = evJ(EVH, []); document.querySelectorAll('.cH').forEach(x => x.checked = all === 'all' || (all === 'noleg' ? !LEGENDS().includes(x.value) : l.includes(x.value))); }
 /* evtypes: what each line in the Kind of event and Event type lists is */
-const KIND_NOTE = { practice: 'Just for fun or to warm up. Nothing counts: no ratings and no standings.', '': 'A regular derby anyone can join. It counts for your Unofficial rating, or for your Perfect Swing rating when it is a Perfect Swing event.', official: 'The Official Home Run Derby. It counts for your Official HR Derby Rating. Only admins can make one.', new: 'Start your own league: give it a name, and this is its first event. Every event you add to it counts in the league\'s standings, and in your unofficial rating.' };
+const KIND_NOTE = { practice: 'Just for fun or to warm up. Nothing counts: no ratings and no standings.', '': 'A regular derby anyone can join. It counts for your Unofficial rating.', pure: 'A second mode. Everyone hits with the hitter they built, so the game\'s hitters are turned off. It shows in green in the event list and counts for your Perfect Swing rating.', official: 'The Official Home Run Derby. It counts for your Official HR Derby Rating. Only admins can make one.', new: 'Start your own league: give it a name, and this is its first event. Every event you add to it counts in the league\'s standings, and in your unofficial rating.' };
 const typeTips = () => etTips([['cLg', v => KIND_NOTE[v] ?? 'An event in your league. It counts in the league\'s standings, and in your unofficial rating.'], ['cFmt', v => FMT_NOTE[v] || '']]);
 const FTF = () => /^(dist|lball)$/.test($('cFmt').value);   /* Total Distance and Longest Ball: one round, no cuts, moneyball or bonus */
 /* longball: 4 to 12 swings, one by one; every other type has its own list */
@@ -823,7 +823,7 @@ $('cGo').onclick = async () => {
   if (kind === 'derby' && !hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const when = whenVal(), wErr = whenErr(when); if (wErr) { $('cErr').textContent = wErr; return; }
   if (when && !amOwner && Object.values(lobbyEvents || {}).filter(e => schedOpen(e) && e.host === me.uid && +e.startAt > evNow()).length >= WHEN_MAX) { $('cErr').textContent = 'You already have ' + WHEN_MAX + ' events waiting for their start time.'; return; }
-  const lgVal = $('cLg').value, isPrac = lgVal === 'practice', isOff = lgVal === 'official' && amOwner, lgPick = (isPrac || lgVal === 'official') ? '' : lgVal, lgNew = $('cLgName').value.trim();
+  const lgVal = $('cLg').value === 'pure' ? '' : $('cLg').value, isPrac = lgVal === 'practice', isOff = lgVal === 'official' && amOwner, lgPick = (isPrac || lgVal === 'official') ? '' : lgVal, lgNew = $('cLgName').value.trim();
   if (lgPick === 'new' && lgNew.length < 2) { $('cErr').textContent = 'Name your league (2 letters or more).'; return; }
   $('cGo').disabled = true;
   try {
@@ -855,9 +855,13 @@ async function tryJoin(eid) {
   if (e.host === me.uid || !e.hasPw) return openEvent(eid);
   const k = await get(ref(db, 'eventKeys/' + eid + '/' + me.uid)).catch(() => null);
   if (k && k.exists()) return openEvent(eid);
-  if (amMod()) { modPeek = eid; return openEvent(eid); }   /* DW 2026-12-16: moderators look into password events (watch only, not joined) */
-  pwFor = eid; $('pwTitle').textContent = e.name; $('pwIn').value = ''; $('pwErr').textContent = ''; show('mPw'); $('pwIn').focus();
+  pwFor = eid; $('pwTitle').textContent = e.name; $('pwIn').value = ''; $('pwErr').textContent = ''; pwLook(eid); show('mPw'); $('pwIn').focus();
 }
+/* modjoin 2026-12-30 (DW: "I click join, but it does not prompt me to put in a password"): moderators used to go straight in to watch (DW 2026-12-16) and could never play. Now they get the
+   password box like everyone, with a button to look in without joining. */
+function pwLook(eid) { let b = $('pwLook'); if (!amMod()) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'pwLook'; b.type = 'button'; b.textContent = '👁 Just look in (moderator)'; b.title = 'Open this event to watch, without the password and without joining it'; b.style.cssText = 'width:100%;margin-top:12px'; $('mPw').querySelector('.card').appendChild(b); }
+  b.onclick = () => { show('mPw', false); modPeek = eid; openEvent(eid); }; }
 $('pwCancel').onclick = () => show('mPw', false);
 $('pwIn').onkeydown = e => { if (e.key === 'Enter') $('pwGo').click(); };
 $('pwGo').onclick = async () => {
@@ -879,6 +883,7 @@ async function openEvent(eid, isNew) {
   try { $('chat').__stick = true; } catch (e) { }   /* DW 12-21: a newly opened event's chat starts at the newest message */
   const vCarry = V.on && !V.hear ? { muted: V.muted } : null;   /* DW on voice in one event -> on voice in the next one */
   openedAt = Date.now(); voiceLeave(); unwatchAll(); LS('sbLobbyEv', eid); watchEid = null; show('mWatch', false); tvUnwatch(); $('liveBox').dataset.k = '';
+  if (cur && cur.eid !== eid) hlLeave();   /* hostwalk */
   cur = { eid, ev: lobbyEvents[eid] || null, data: {} }; PR.open = false; secUsers(false); prNeed(); prSync(); delete MYIN[eid];
   ['vName', 'vLobby'].forEach(v => show(v, false)); show('vEvent');
   setPresence(eid); eloJoined(eid); if (!BG) evRec(eid);
@@ -1229,6 +1234,16 @@ function stuckCheck(ev, d, eid) { const st = (d && d.state) || {}, now = Date.no
   if (STUCK.rest) { if (now < STUCK.rest) return true; STUCK.rest = 0; STUCK.at = now; advancing = false; clearInterval(autoNext.iv); autoNext = { key: null }; setTimeout(() => { if (cur) evDraw(); }, 0); return false; }   /* nobody else was there: one more try from the start */
   if (now - STUCK.at < STUCK_MS()) return false;
   STUCK.rest = now + 60e3; console.warn('round is over but this page did not move it on: given up'); ranNote(eid, 'gave up after round ' + ((st.round | 0) + 1)); update(ref(db, 'eventData/' + eid), { hb: Math.round(evNow() - 50e3) }).catch(() => { }); return true; }
+/* flowstuck 2026-12-30 (DW2 waited almost 5 minutes in Masin1899's Derby): the same for brackets whose games start by themselves (flow.js), which the check above leaves out. flowDue = by the rules
+   something has to be saved now (a game to decide or to start). The page that runs the event gives it up when that stays so for STUCK_MS and nothing is saved (state/t stays); the next
+   page steps in after HL_FLOW. A page that gave up gets the event back only after it is loaded again (FST.bad): it would only stop again. */
+const FST = { k: '', at: 0, rest: 0, bad: '' }, HL_FLOW = 15e3;
+function flowDue(d, bad) { const raw = d && d.rawState; if (!raw || !FL.isFlow(raw)) return false; try { return !!rawDo(() => FL.flowStep({ state: raw, scores: d.rawScores }, flowRules())); } catch (e) { return bad; } }
+function flowStuck(d, eid) { const now = Date.now(), k = eid + '/' + ((d || {}).rawState || {}).t; if (!flowDue(d, true)) { FST.k = ''; FST.rest = 0; return false; }
+  if (k !== FST.k) { FST.k = k; FST.at = now; FST.rest = 0; return false; }
+  if (FST.rest) { if (now < FST.rest) return true; FST.rest = 0; FST.at = now; return false; }   /* nobody else was there: it goes on trying */
+  if (now - FST.at < STUCK_MS()) return false;
+  FST.rest = now + 60e3; FST.bad = eid; FLH.eid = ''; console.warn('the bracket does not move on this page: given up'); ranNote(eid, 'gave up, bracket did not move'); update(ref(db, 'eventData/' + eid), { hb: Math.round(evNow() - 50e3) }).catch(() => { }); return true; }
 /* whose turn is it to step in: people sitting on the event page first, then those hitting, each 6 s after the one before (a minute at most) */
 function stepWait(ev, eid, pl) { const P = lobbyPeople || {}, hit = u => (u === me.uid ? presH : (P[u] || {}).h) === 't' ? 1 : 0;
   const here = Object.keys(pl).filter(u => u === me.uid || (u !== ev.host && (P[u] || {}).ev === eid)).sort((a, b) => hit(a) - hit(b) || (a < b ? -1 : 1)); return Math.min(60e3, here.indexOf(me.uid) * 6e3); }
@@ -1239,6 +1254,9 @@ const HL = { k: '', at: 0, arm: '' }, HL_OVER = 5e3;
 const hlSeen = (eid, hb) => { const k = eid + '/' + hb; if (HL.k !== k) { HL.k = k; HL.at = Date.now(); } return Date.now() - HL.at; };
 function hlArm(eid) { HL.arm = eid; onDisconnect(ref(db, 'eventData/' + eid + '/hb')).set(Math.round(evNow() - 46e3)).catch(() => { }); }
 function hlDrop() { if (!HL.arm) return; const e = HL.arm; HL.arm = ''; onDisconnect(ref(db, 'eventData/' + e + '/hb')).cancel().catch(() => { }); }
+/* hostwalk 2026-12-30 (5 PM Official: 46 s between rounds 3 and 4): the page running the event went Back to Lobby. It was not closed, so nothing told the others, and they waited the full 45 s.
+   Leaving the event page now says so too: between rounds the next page steps in after 5 to 10 s; while people hit it still takes 45. */
+function hlLeave() { const c = cur; if (!c || !c.ev || !me || c.ev.host !== me.uid || c.ev.status !== 'running') return; hlDrop(); update(ref(db, 'eventData/' + c.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); }
 document.addEventListener('visibilitychange', () => { try { if (document.hidden && window.__lbMob && cur && cur.ev && me && cur.ev.host === me.uid && overNow(cur.ev, cur.data)) update(ref(db, 'eventData/' + cur.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); } catch (e) { } });   /* a phone put away between rounds falls asleep; if it doesn't, its next beat takes this back */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
@@ -1248,7 +1266,7 @@ async function hbTick() { if (!me || !me.uid) return;
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
   if (ev.host === me.uid) { if (ev.by === me.uid) { hostAsk(null); if (ev.byName && ev.hostName !== me.name) update(ref(db, 'events/' + eid), { hostName: me.name }).catch(() => { }); } else if (await hostGive(ev, d, eid)) return;
-    if (stuckCheck(ev, d, eid)) return;   /* roundstuck */
+    if (stuckCheck(ev, d, eid) || flowStuck(d, eid)) return;   /* roundstuck, flowstuck */
     update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).then(() => { if (cur && cur.eid === eid && (cur.ev || {}).host === me.uid && cur.ev.status === 'running') hlArm(eid); }).catch(() => { });
     const pn = Object.keys(d.players || {}).length; if (pn && (ev.status === 'open' ? pn !== (ev.pn | 0) : pn > (ev.pn | 0)) && Date.now() - (hbTick.pn || 0) > 9e3) { hbTick.pn = Date.now(); update(ref(db, 'events/' + eid), { pn }).catch(() => { }); }   /* onlist: "7 joined" on the Events list. DW 12-28: "12 players" once it is under way (late joiners add to it, leavers stay counted) */
     return; }
@@ -1256,7 +1274,7 @@ async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
-  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
+  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && FST.bad !== eid && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
     if (amMod() || (typeof d.hb === 'number' && nowS - d.hb > HOST_GONE_RUN && (d.players || {})[me.uid])) await hostBack(eid);
     else hostAsk(eid);   /* the database lets a regular maker take it only from a page that is gone, so the page running it hands it back */
     return; }
@@ -1265,8 +1283,8 @@ async function hbTick() { if (!me || !me.uid) return;
   if (!stalled && (!d.hb || nowS - d.hb < (ev.status === 'running' ? HOST_GONE_RUN : HOST_GONE))) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
-  if (STUCK.rest > Date.now()) return;   /* roundstuck: this page has just given it up */
-  { const run = ev.status === 'running', need = overNow(ev, d) ? HL_OVER : HOST_GONE_RUN, late = Math.max(!d.hb ? -1 : run ? seen - need : nowS - d.hb - HOST_GONE, stalled ? nowS - stT - (st0.tb ? 170e3 : STALL_MS) : -1); if (late < stepWait(ev, eid, pl)) return; }
+  if (STUCK.rest > Date.now() || (FST.bad === eid && !stalled)) return;   /* roundstuck, flowstuck: this page has given it up */
+  { const run = ev.status === 'running', need = overNow(ev, d) ? HL_OVER : flowDue(d, false) ? HL_FLOW : HOST_GONE_RUN, late = Math.max(!d.hb ? -1 : run ? seen - need : nowS - d.hb - HOST_GONE, stalled ? nowS - stT - (st0.tb ? 170e3 : STALL_MS) : -1); if (late < stepWait(ev, eid, pl)) return; }
   if (begunOpen(ev, d)) takeHost(false);   /* startsave: it has started, so it goes on */
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
@@ -1801,9 +1819,17 @@ const begunOpen = (ev, d) => !!(ev && ev.status === 'open' && d && ((d.state || 
 let begunAt = 0;
 setInterval(() => { try { if (!cur || !me || !begunOpen(cur.ev, cur.data) || cur.ev.host !== me.uid || Date.now() - begunAt < 5000) return; begunAt = Date.now();
   update(ref(db, 'events/' + cur.eid), { status: cur.data.state.status === 'done' && cur.data.state.champ != null ? 'done' : 'running', pn: Object.keys(cur.data.realPlayers || cur.data.players || {}).length }).catch(() => { }); } catch (e) { } }, 1000);
+/* latehitter 2026-12-30 (JZ, 1.1 s before the start of "Resmondo 2027 Roster"): he came in between the look at who needs a hitter and the start, so he was in the bracket with no hitter: no turn, and
+   out by forfeit. Start looks again until everyone has one, and if somebody in a running event still has none the host's page hands him one (nobody else's hitter if there is one left). */
+const noHitter = d => { const A = (d || {}).assign || {}; return Object.keys(A).length || isAny((d || {}).config || {}) ? Object.keys((d || {}).players || {}).filter(u => !A[u]) : []; };
+let lateAt = 0;
+setInterval(async () => { try { if (!cur || !me || !cur.data || (cur.ev || {}).host !== me.uid || (cur.ev || {}).status !== 'running' || Date.now() - lateAt < 4000) return;
+  const d = cur.data, st = d.state || {}, cfg = d.config || {}, eid = cur.eid; if ((st.round ?? -1) < 0 || st.status === 'done' || isPureCfg(cfg)) return;
+  const inIt = new Set(st.cp ? (st.cp.seeds || []) : st.alive || []), us = noHitter(d).filter(u => inIt.has(u)), hs = cfg.hitters || []; if (!us.length || !hs.length) return; lateAt = Date.now();
+  for (const u of us) { const A = (await get(ref(db, 'eventData/' + eid + '/assign'))).val() || {}; if (A[u]) continue; const used = new Set(Object.values(A)), free = hs.filter(h => !used.has(h)); await update(ref(db, 'eventData/' + eid + '/assign'), { [u]: shuffle(free.length ? free : hs.slice())[0] }); console.warn('no hitter after the start: handed one out', u); } } catch (e) { console.warn('late hitter', e && e.message); } }, 1000);
 async function hostAdvance1() {
   if (((cur.data.state || {}).round ?? -1) < 0 && await dropGone()) await new Promise(r => setTimeout(r, 600));
-  if (((cur.data.state || {}).round ?? -1) < 0) try { await fillMissing(); } catch (e) { console.warn('fillMissing', e); }
+  if (((cur.data.state || {}).round ?? -1) < 0) try { for (let i = 0; i < 4; i++) { await fillMissing(); if (!noHitter(cur.data).length) break; } } catch (e) { console.warn('fillMissing', e); }   /* latehitter: again when somebody came in while it ran */
   const d = cur.data, cfg = d.config || {}, st = d.state || {}, us = Object.keys(d.players || {}), E = 'eventData/' + cur.eid, eid0 = cur.eid;
   if ((st.round ?? -1) < 0) {
     const er = await eloStart(d, cfg); if (!cur || cur.eid !== eid0 || ((cur.data.state || {}).round ?? -1) >= 0) return;   /* left, or started meanwhile */
@@ -2206,7 +2232,7 @@ setInterval(() => {
   if (!playing.t0) { if (!playing.seen) { playing.seen = Date.now(); tipSoon(); } let pa; try { pa = $('game').contentWindow.__pitchAt; } catch (e) { }
     if (pa === undefined || pa > playing.began || Date.now() - playing.seen > 45000) playing.t0 = Date.now(); }
   const mq = playing.mac ? s.list.find(q => q.name === MAC) : null;
-  let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
+  let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || !!playing.closeEnd || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (/[te]/.test(String(playing.round)) || curSu().lball) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit: hit-offs keep the farthest fair ball, homer or not */
   if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0; if (phOf($('game').contentWindow)) row.ph = 1;
   { let tl = p.tEnd ? (p.tEnd - Date.now()) / 1000 : null; try { const w = $('game').contentWindow; const l = w.__tmTl && w.__tmTl(); if (l != null) tl = l; } catch (e) { } if (tl != null) row.tl = Math.max(0, Math.ceil(tl / 10) * 10); }   /* formats 2026-12-20: Timed clock left, for a rejoin; clockhold 2026-12-29: also before his next pitch */
@@ -2317,7 +2343,14 @@ function simRound() {   /* tests only: a fake hitter, one pitch every 400 ms */
     row.done = row.sw >= p.pitches; if (p.mac) row.mac = { pts: row.sw >> 1, hr: row.sw >> 1, sw: row.sw, long: 380, hd: 380 * (row.sw >> 1) }; postScore({ ...row }); if (!row.done) setTimeout(tick, slow); };
   setTimeout(tick, 400);
 }
-$('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } const k = playing.key; finishPlay(false); dismissed = k; };   /* DW 2026-12-07: a way out of the game */
+/* lastclose 2026-12-30: closing the game as the last ball comes down left the turn "not finished" and the others waited until it was forfeited. The close waits for that pitch (9 s at most) and the turn is
+   saved as finished. Same as lastOut in phoneturn.js. */
+const lastP = p => { try { const w = gameWin(); if (!w || p.practice || p.mac || SIM || (w.__wuLive && w.__wuLive())) return ''; const D = w.__DB, s = D && D.on && D.st; if (!s || !s.list || !s.list[0]) return ''; if (s.over) return 'end';
+  const q = s.list.find(x => x.name === p.hitter) || s.list[0], L = w.__dbLim(s, q), air = !!w.__pitchLive(); return (q.sw | 0) >= L ? (air ? 'air' : 'end') : air && (q.sw | 0) >= L - 1 ? 'air' : ''; } catch (e) { return ''; } };
+function closeTurn() { const p = playing, k = p.key, bye = () => { if (playing === p) finishPlay(false); dismissed = k; }; if (p.closing) return; if (p.ending || !lastP(p)) return bye();
+  p.closing = Date.now(); let end = 0; toast('Saving your last pitch...'); const iv = setInterval(() => { if (playing !== p) return clearInterval(iv); const s = p.ending ? 'saved' : lastP(p);
+    if (s === 'end') { end = end || Date.now(); if (Date.now() - end > 500) p.closeEnd = true; } if (s === 'saved' || !s || Date.now() - p.closing > 9000) { clearInterval(iv); if (s) bye(); else setTimeout(bye, 1100);   /* a bonus pitch: the board gets this one first */ } }, 100); }
+$('closeGame').onclick = () => { if (!playing) { if (stay) stayLeft = stay; stayOff(); stopPlay(); return; } closeTurn(); };   /* DW 2026-12-07: a way out of the game */
 addEventListener('message', e => { try { if (e.source === $('game').contentWindow && e.data && e.data.sbCloseGame) $('closeGame').click(); } catch (_) { } });   /* the game's own Close button (v448), backup path */
 /* DW 12-21: "don't go back to the event page until Brodie has finished talking". The turn stays on the game screen at least 8.5 s after the last
    swing ("N HOME RUNS", DW 12-18's 5 more seconds), and until the game's announcer (Brodie, the computer voice for usernames, "X beat Y") has been
@@ -2802,10 +2835,10 @@ let myLeagues = {}, lgWant = null;   /* lgWant: the league picked by "New event 
 async function lgFill() {
   const sel = $('cLg'); let L = {}; try { L = (await get(ref(db, 'userLeagues/' + me.uid))).val() || {}; } catch (e) { }
   myLeagues = L; const own = Object.entries(L).filter(([, v]) => v && v.own);
-  sel.innerHTML = '<option value="practice">Practice Event (no ratings)</option><option value="">HR Derby (counts for your unofficial rating)</option>' +
+  sel.innerHTML = '<option value="practice">Practice Event (no ratings)</option><option value="">HR Derby (counts for your unofficial rating)</option>' + (pureEvOK() ? '<option value="pure" style="color:#6dff8a;font-weight:700">Perfect Swing, Video Game Mode (counts for your Perfect Swing rating)</option>' : '') +
     '<option value="official"' + (amOwner ? '' : ' disabled style="color:#777"') + '>DW\'s Official Home Run Derby (counts for your Official HR Derby Rating)' + (amOwner ? '' : ' (admins only)') + '</option>' + own.map(([k, v]) => '<option value="' + esc(k) + '">League: ' + esc(v.name || '') + '</option>').join('') + '<option value="new">＋ New league…</option>';
   const last = lgWant || LS('sbLobbyLg'); lgWant = null; sel.value = last === 'practice' ? 'practice' : (last === 'official' && amOwner) ? 'official' : last && L[last] && L[last].own ? last : '';
-  sel.onchange = ev => { try { poSync(); off20Tick(!!ev); } catch (e) { } $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); if (!editEid && hrSlotId == null) try { wxPark(); } catch (e) { } /* off72 */ }; sel.onchange();
+  sel.onchange = ev => { pureKind(); try { poSync(); off20Tick(!!ev); } catch (e) { } $('cLgNameRow').style.display = sel.value === 'new' ? '' : 'none'; if (sel.value === 'new') $('cLgName').focus(); if (!editEid && hrSlotId == null) try { wxPark(); } catch (e) { } /* off72 */ }; sel.onchange();
   if (sel.value === 'practice' && !editEid && hrSlotId == null) { const all = LS('sbLobbyHitAll'), l = evJ(EVH, []); document.querySelectorAll('.cH').forEach(x => { if (PRAC_ONLY.has(x.value) && !x.disabled && (all || l.includes(x.value))) x.checked = true; }); }   /* evkeep: hitters only practice events may use were cleared before the kind of event was known */
 }
 /* final places for any event type: bracket places, else by the last round each hitter reached */
@@ -3497,8 +3530,8 @@ $('hrPrac').onclick = () => { if (playing) return; step('ho'); newHint();
    Build My Hitter opens by itself only the first time; after that the button changes him. The hitter is kept with the user (users/<uid>/timing/myhit) and in this browser. */
 if (!$('prPure')) { const d = document.createElement('div'); d.className = 'hide'; d.innerHTML = '<div id="prPureRow"><input type="checkbox" id="prPure"><button id="prPureB"></button><div id="prPureNote"></div></div>'; document.body.appendChild(d); }   /* a browser holding the page from before Perfect Swing */
 const onDws = () => { try { return parent !== window && /dws-swing/.test(parent.location.pathname); } catch (e) { return false; } };   /* DW's Swing test page: it has its own swing rules */
-/* who has Perfect Swing (until DW opens it, events moderators only; Hit Now open to all since DW 12-30). PURE_ALL = Hit Now and Build My Hitter for everyone; PURE_EV = making and entering its events, its rating, leader boards and crown for everyone */
-const PURE_ALL = true, PURE_EV = false;
+/* who has Perfect Swing (everyone, Hit Now and events, since DW 12-30). PURE_ALL = Hit Now and Build My Hitter for everyone; PURE_EV = making and entering its events, its rating, leader boards and crown for everyone */
+const PURE_ALL = true, PURE_EV = true;
 const pureOK = () => { if (onDws()) return false; return !!((PURE_ALL || PURE_EV || amMod()) && window.MyHitter); };
 const pureEvOK = () => pureOK() && (PURE_EV || amMod());
 function myHitter() { let h = null; try { h = JSON.parse((myR.tm || {}).myhit || 'null'); } catch (e) { } if (!h) try { const l = JSON.parse(LS('sbMyHitter') || 'null'); if (l && me && l.uid === me.uid) h = l; } catch (e) { } return h; }
@@ -3525,8 +3558,10 @@ function pureDraw() { if (!$('prType').onchange) return; const on = pureOn(); pu
   $('prType').disabled = on || isTg($('prPark').value); $('prWind').disabled = on; [...$('prPark').options].forEach(o => { if (isTg(o.value)) o.disabled = on; }); show('prPureNote', on); }
 /* pureev 2026-12-22 (DW): "How players get hitters" also offers My Hitter = a Perfect Swing event (moderators only while it is tested): everyone's own hitter,
    no wind, the same pitches for everyone in a mixed order, never a ball worse than the field's own, its own rating (elo/pure). off = the choice can't be made here. */
-function pureForm(off) { const o = $('cHitPick').querySelector('option[value="mine"]'), was = $('cHitPick').value === 'mine'; if (o) o.hidden = o.disabled = !was && (!!off || !pureEvOK()); $('cHitPick').onchange = pureFormDraw; pureFormDraw(); }
-function pureFormDraw() { const on = $('cHitPick').value === 'mine'; show('cPureNote', on); $('mCreate').classList.toggle('cPure', on); purePark('cPark', on); }
+/* DW 2026-12-30: Perfect Swing is a green choice in "Kind of event" (value 'pure') and turns off the game's hitters. What gets saved is cHitPick 'mine'. */
+function pureForm() { const o = $('cHitPick').querySelector('option[value="mine"]'); if (o) o.hidden = o.disabled = $('cHitPick').value !== 'mine'; $('cHitPick').onchange = pureFormDraw; pureFormDraw(); }
+function pureKind() { if (editEid || hrSlotId != null) return; const h = $('cHitPick'), on = $('cLg').value === 'pure'; if (on !== (h.value === 'mine')) { h.value = on ? 'mine' : hpVal(LS('sbLobbyHitPick')); pureForm(); } }
+function pureFormDraw() { const on = $('cHitPick').value === 'mine'; show('cPureNote', on); $('mCreate').classList.toggle('cPure', on); $('cLg').style.color = on ? '#6dff8a' : ''; purePark('cPark', on); }
 function pureSetup(st) { if (PNO(st.park)) { st.park = 'cs3'; st.ball = BDEF('cs3'); } Object.assign(st, { pure: 1, same: true, bonus: false, wind: 'pick', dir: 'calm', mph: 0, chg: 0 }); delete st.rand; delete st.shift; delete st.cls; const d = BDEF(st.park); if ((BCARRY[st.ball] ?? 9) < (BCARRY[d] ?? 0)) st.ball = d; }
 /* pureask 2026-12-29 (DW): Perfect Swing events are green in the list, and before you are in, a screen shows how homers work and asks "Yes, enter me" or "Back to the lobby". Brodie says the first line. */
 const pureRules = () => { const ms = 32; return [['✅', 'Right swing for the pitch, within ' + ms + ' ms', 'Always a home run'], ['⚠️', 'Wrong swing for the pitch, within 10 ms', 'Always a home run'], ['❌', 'Bad swing, like an inside swing at an outside pitch', 'Never a home run']]; };
@@ -3853,11 +3888,11 @@ async function tmFlush() {
   catch (e) { console.warn('timing save', e); try { q.unshift(...take); } catch (_) { } }
 }
 setInterval(tmFlush, 4000);
-/* pure 2026-12-22: Perfect Swing swings counted by the game (localStorage sbPureQ2, so a phone's game page can leave them too) go to users/<uid>/timing/pure2 (new 12-22 7:42 PM: DW had everyone start over; timing/pure = the old counts) */
-let pureBusy = false; async function pureFlush() { if (BG || pureBusy || !me || !me.uid || !myR.tm) return; const raw = LS('sbPureQ2'); if (!raw) return; let q = null; LS('sbPureQ2', null); try { q = JSON.parse(raw); } catch (e) { } if (!q || !q.n) return;
-  pureBusy = true; const T = myR.tm.pure2 = myR.tm.pure2 || {}, u = {}; for (const k in q) { const max = k === 'best' || k === 'long'; if (max) { if (q[k] > (T[k] || 0)) u[k] = q[k]; } else u[k] = increment(q[k]); }
-  try { await update(ref(db, 'users/' + me.uid + '/timing/pure2'), u); for (const k in q) { const p = k.split('/'), o = p[1] ? (T[p[0]] = T[p[0]] || {}) : T, f = p[1] || p[0]; o[f] = k === 'best' || k === 'long' ? Math.max(o[f] || 0, q[k]) : (o[f] || 0) + q[k]; } }
-  catch (e) { console.warn('pure save', e); try { const n = JSON.parse(LS('sbPureQ2') || '{}'); for (const k in q) n[k] = k === 'best' || k === 'long' ? Math.max(n[k] || 0, q[k]) : (n[k] || 0) + q[k]; LS('sbPureQ2', JSON.stringify(n)); } catch (_) { } }
+/* pure 2026-12-22: Perfect Swing swings counted by the game (localStorage sbPureQ3, so a phone's game page can leave them too) go to users/<uid>/timing/pure3 (12-30: DW had everyone start at zero when its events opened to all; timing/pure and timing/pure2 = the old counts, kept, not shown) */
+let pureBusy = false; async function pureFlush() { if (BG || pureBusy || !me || !me.uid || !myR.tm) return; const raw = LS('sbPureQ3'); if (!raw) return; let q = null; LS('sbPureQ3', null); try { q = JSON.parse(raw); } catch (e) { } if (!q || !q.n) return;
+  pureBusy = true; const T = myR.tm.pure3 = myR.tm.pure3 || {}, u = {}; for (const k in q) { const max = k === 'best' || k === 'long'; if (max) { if (q[k] > (T[k] || 0)) u[k] = q[k]; } else u[k] = increment(q[k]); }
+  try { await update(ref(db, 'users/' + me.uid + '/timing/pure3'), u); for (const k in q) { const p = k.split('/'), o = p[1] ? (T[p[0]] = T[p[0]] || {}) : T, f = p[1] || p[0]; o[f] = k === 'best' || k === 'long' ? Math.max(o[f] || 0, q[k]) : (o[f] || 0) + q[k]; } }
+  catch (e) { console.warn('pure save', e); try { const n = JSON.parse(LS('sbPureQ3') || '{}'); for (const k in q) n[k] = k === 'best' || k === 'long' ? Math.max(n[k] || 0, q[k]) : (n[k] || 0) + q[k]; LS('sbPureQ3', JSON.stringify(n)); } catch (_) { } }
   pureBusy = false; }
 setInterval(pureFlush, 4000);
 /* sw2day 2026-12-29 (DW: "can we collect all data and keep it for two days?", then "Record all and delete 4 day old files"): every swing of every event, Daily Challenge and Hit Now goes to users/<uid>/timing/swl/<UTC day number>/<event> = JSON {at, m: p Perfect Swing / d derby, f field,
@@ -3870,18 +3905,35 @@ let swBusy = false; async function swUp() { if (BG || SIM || swBusy || !me || !m
     const n = JSON.parse(LS('sbSwQ') || '{}') || {}; for (const k in sent) if (!n[k] || n[k].at === sent[k]) delete n[k]; LS('sbSwQ', Object.keys(n).length ? JSON.stringify(n) : null); }
   catch (e) { console.warn('swing save', e); } swBusy = false; }
 setInterval(swUp, 15e3);
+/* lagcheck 2026-12-30 (DW: "when someone says its laggy can you tell if its wifi, a slow device, or our server?"): js/lag-check.js leaves one short line a turn in sbLagQ (6 at most). Sent as ONE small text to
+   users/<uid>/timing/lag, 30 s after the last change, so never while a pitch is up. w = ok / dev (slow device) / net (his internet) / srv (our server), f = frames a second, x = longest stop in ms,
+   n = [ms to Cloudflare, ms to our server, lost, megabits], p / b = pitches / choppy ones, g = graphics level, d = device. */
+let lagBusy = false, lagSent = LS('sbLagSent') || ''; const lagMine = () => { let a = []; try { a = JSON.parse(LS('sbLagQ') || '[]'); } catch (e) { } return Array.isArray(a) ? a.filter(x => x && (!x.u || (me && x.u === me.uid))) : []; };
+async function lagUp() { if (BG || SIM || lagBusy || !me || !me.uid) return; const a = lagMine(), z = a[a.length - 1]; if (!z || Date.now() - z.t < 30e3) return; const k = me.uid + z.i + z.t; if (k === lagSent) return; lagBusy = true;
+  try { await update(ref(db, 'users/' + me.uid + '/timing'), { lag: JSON.stringify(a.map(({ u, i, ...v }) => v)).slice(0, 1500) }); lagSent = k; LS('sbLagSent', k); } catch (e) { console.warn('lag save', e); } lagBusy = false; }
+setInterval(lagUp, 15e3);
+/* pagelog 2026-12-30 (KC13): how phone pages ended (lobby/pagelog.js), saved like the lag lines, at most once a minute and only when there is something new. noconn = this page lost its line to the scores */
+window.__pgEv = () => (cur && cur.eid) || ''; let pgAt = 0, pgSent = LS('sbPgSent') || '', pgOff = 0;
+async function pgUp() { if (BG || SIM || !me || !me.uid || Date.now() - pgAt < 60e3) return; let a = []; try { a = JSON.parse(LS('sbPgQ') || '[]'); } catch (e) { } const z = Array.isArray(a) && a[a.length - 1]; if (!z || me.uid + z.t === pgSent) return; pgAt = Date.now();
+  try { await update(ref(db, 'users/' + me.uid + '/timing'), { pg: JSON.stringify(a.slice(-10)).slice(0, 1500) }); pgSent = me.uid + z.t; LS('sbPgSent', pgSent); } catch (e) { console.warn('page log', e); } }
+setInterval(pgUp, 15e3);
+if (window.__pgLog && !BG && !SIM) { let was = false; onValue(ref(db, '.info/connected'), s => { const on = !!s.val(); if (!on && was && !document.hidden) pgOff = Date.now(); if (on) { if (pgOff && Date.now() - pgOff > 8e3) window.__pgLog('noconn', (Date.now() - pgOff) / 1e3); pgOff = 0; was = true; } });
+  document.addEventListener('visibilitychange', () => { pgOff = 0; }); }
+/* the newest line in words, for a problem report */
+const pgTxt = () => { try { const a = JSON.parse(LS('sbPgQ') || '[]').filter(x => Date.now() - x.t < 36e5).slice(-3); return a.length ? ' | Pages: ' + a.map(x => x.k + ' (' + x.w + ', ' + x.s + ' s) ' + Math.round((Date.now() - x.t) / 6e4) + ' min ago').join('; ') : ''; } catch (e) { return ''; } };
+const lagTxt = () => { const a = lagMine(), z = a[a.length - 1]; if (!z) return ''; const n = z.n || []; return ' | Lag check ' + Math.round((Date.now() - z.t) / 6e4) + ' min ago: ' + ({ ok: 'all fine', dev: 'SLOW DEVICE', net: 'WEAK INTERNET', srv: 'OUR SERVER SLOW' }[z.w] || '?') + ', ' + z.f + ' frames/s, ' + z.b + ' of ' + z.p + ' pitches choppy, internet ' + n[0] + ' ms, server ' + n[1] + ' ms, graphics ' + z.g; };
 /* leaders: only the moderators have it for now, so their own records are read (no list of every user) */
 /* while only moderators play it, they are the players: their ids, looked up once */
 let modIds = null; const modUids = () => PURE_EV ? Promise.resolve([]) : (modIds = modIds || Promise.all(Object.keys(MODS).slice(0, 40).map(k => get(ref(db, 'usernames/' + k)).then(x => { const v = x.val(); return typeof v === 'string' ? v : v && v.uid; }).catch(() => null))).then(L => L.filter(Boolean)));
 /* everyone on the Perfect Swing lists: moderators (until it is open), players with Perfect Swing events, and you. Kept for 10 minutes */
 async function pureFolk(S) { const c = pureFolk; if (c.L && Date.now() - c.at < 600e3) return c.L; const mods = await modUids();
   const us = [...new Set([me.uid, ...mods, ...Object.entries(((S || {}).T || {}).pure || {}).sort((a, b) => b[1][1] - a[1][1]).slice(0, 150).map(([i]) => S.U[i])])];
-  c.L = (await Promise.all(us.map(async u => { const g = k => get(ref(db, 'users/' + u + '/' + k)).then(x => x.val()).catch(() => null), [n, tm, e] = await Promise.all([g('name'), g('timing/pure2'), g('elo/pure')]), T = tm || {}, E = e || {};
+  c.L = (await Promise.all(us.map(async u => { const g = k => get(ref(db, 'users/' + u + '/' + k)).then(x => x.val()).catch(() => null), [n, tm, e] = await Promise.all([g('name'), g('timing/pure3'), g('elo/pure')]), T = tm || {}, E = e || {};
     return (T.n | 0) >= 10 || E.n ? { u, n: n || '?', t: { ...T, n: T.n | 0, ms: T.ms || 0, v0: T.v0 || 0, best: T.best | 0, rt: E.n ? Math.round(E.r) : 0 } } : null; }))).filter(Boolean); c.at = Date.now(); return c.L; }
 async function pureRank() { const el = $('pureRank'); if (!el) return; try { let S = null; if (PURE_EV) try { S = await leadState(); } catch (e) { } const L = await pureFolk(S);
     /* DW 2026-12-29 10:04 PM: "rankings for Rating, Avg MS, Right Swing %, Most Home Runs, Longest HR" */
     const col = (h, tip, f, tx, none) => { const Q = L.filter(r => f(r.t) != null).sort((a, b) => f(b.t) - f(a.t)).slice(0, 10); return '<div title="' + tip + '" style="flex:1 1 150px;min-width:150px"><b>' + h + '</b>' + (Q.length ? Q.map((r, i) => '<div>' + (i + 1) + '. ' + cuN(r.u, r.n) + ' <b style="color:var(--gold)">' + tx(r.t) + '</b></div>').join('') : '<div class="muted">' + none + '</div>') + '</div>'; }, ten = f => t => (t.n | 0) >= 10 ? f(t) : null;
-    const el2 = $('pureRank'); if (!el2) return; el2.innerHTML = L.length ? '<div style="display:flex;gap:14px 18px;flex-wrap:wrap">' + col('Rating', 'Perfect Swing rating. It starts at 1500 and moves only in Perfect Swing events.', t => t.rt || null, t => rcB(t.rt) + t.rt, 'No Perfect Swing events yet') + col('Avg ms', 'Average ms off perfect timing, lowest first', ten(t => -(t.ms || 0) / t.n), t => Math.round((t.ms || 0) / t.n) + ' ms', '-') + col('Right swing %', 'How often the swing fit the pitch', ten(t => (t.v0 || 0) / t.n), t => Math.round(100 * (t.v0 || 0) / t.n) + '%', '-') + col('Most home runs', 'All Perfect Swing home runs, Hit Now and events', ten(t => t.h | 0), t => String(t.h | 0), '-') + col('Longest home run', 'Longest Perfect Swing home run', ten(t => t.long || null), t => t.long + ' ft', '-') + '</div>' : 'Nobody has 10 swings yet.'; } catch (e) { console.warn('pure leaders', e); el.textContent = 'The leaders did not load. Try again.'; } }
+    const el2 = $('pureRank'); if (!el2) return; el2.innerHTML = L.length ? '<div style="display:flex;gap:14px 18px;flex-wrap:wrap">' + col('Rating', 'Perfect Swing rating. It starts at 1500 and moves only in Perfect Swing events.', t => t.rt || null, t => rcB(t.rt) + t.rt, 'No Perfect Swing events yet') + col('Avg ms', 'Average ms off perfect timing, lowest first', ten(t => -(t.ms || 0) / t.n), t => Math.round((t.ms || 0) / t.n) + ' ms', '-') + col('Right swing %', 'How often the swing fit the pitch', ten(t => (t.v0 || 0) / t.n), t => Math.round(100 * (t.v0 || 0) / t.n) + '%', '-') + col('Most home runs', 'All Perfect Swing home runs, Hit Now and events', ten(t => t.h | 0), t => String(t.h | 0), '-') + col('Longest home run', 'Longest Perfect Swing home run', ten(t => t.long || null), t => t.long + ' ft', '-') + '</div>' : 'Nobody has 10 swings yet. Everyone started at zero on December 30.'; } catch (e) { console.warn('pure leaders', e); el.textContent = 'The leaders did not load. Try again.'; } }
 const PSW_MIN = 50;   /* swings needed for the timing boards */
 async function pureTop(S) { const el = $('pureTop'); if (!el) return; try {
     const L = (await pureFolk(S)).filter(r => r.t.n >= PSW_MIN);
@@ -3915,7 +3967,7 @@ async function ratingsOpen() {
     '<div style="margin-top:8px"><b>Swing timing</b> <span class="muted">(against what each pitch needed; warm-ups not counted)</span></div>' +
     '<div>Open derby events: ' + tmLine(T.derby) + '</div><div>Official derbies: ' + tmLine(T.off) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
-    (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3>' + MyHitter.stats((myR.tm || {}).pure2) + (pureEvOK() ? '<div style="margin-top:8px"><b>Perfect Swing rankings</b> <span class="muted">(10 swings or more)</span></div><div id="pureRank" class="muted">Loading…</div><button id="pureLd" class="rtTab on" style="margin-top:8px" title="The Perfect Swing leader boards: wins, home runs, rating, timing and more">🏅 Perfect Swing leaders</button>' : '') : '') +
+    (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3>' + MyHitter.stats((myR.tm || {}).pure3) + (pureEvOK() ? '<div style="margin-top:8px"><b>Perfect Swing rankings</b> <span class="muted">(10 swings or more)</span></div><div id="pureRank" class="muted">Loading…</div><button id="pureLd" class="rtTab on" style="margin-top:8px" title="The Perfect Swing leader boards: wins, home runs, rating, timing and more">🏅 Perfect Swing leaders</button>' : '') : '') +
     clsTable() +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Unofficial rating: HR Derby events anyone makes">Unofficial</button><button id="rtOff" class="rtTab" title="Official rating: DW\'s Official Home Run Derby events only">Official</button>' + (pureEvOK() ? '<button id="rtPure" class="rtTab" title="Perfect Swing rating: Perfect Swing events only">⚡ Perfect Swing</button>' : '') + '</h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
     '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round, which is worth half as much as the others. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. Whoever wins an event always gains at least 5. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
@@ -4298,7 +4350,7 @@ let contactMail = ''; try { get(ref(db, 'siteConfig/contactEmail')).then(s => { 
 $('report').onclick = () => repOpen(false); $('suggest').onclick = () => repOpen(true);
 function repOpen(idea) {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
-  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
+  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + lagTxt() + pgTxt() + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
   m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion box' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
     (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send suggestion</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
     '<textarea id="repText" maxlength="1500" placeholder="' + (idea ? 'Your idea' : 'What happened?') + '" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
@@ -4590,7 +4642,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '203';
+const PTV = '206';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4882,7 +4934,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 757, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 767, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4910,6 +4962,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>See the Hitters:</b> the purple button in the lobby shows every hitter in the game, team by team. Click one for the player page. On a computer, hover a name to see the hitter at the plate.</li>' +
     '<li><b>Watch other hitters:</b> on a computer, once your own turn in the round is over, press <b>👁 Watch</b> in the score list to see someone else hit.</li>' +
     '<li><b>Follow the ball:</b> if your camera stays at home plate, the lobby asks you once if it should follow your hits. Your choice is kept now, and the <b>Ball flight</b> button is always at the top on phones and iPads.</li>' +
+    '<li><b>Controller buttons:</b> if you play with a game controller, pick which button does what. In the game open <b>Menu</b>, then <b>Controller buttons</b>.</li>' +
     '<li><b>Swing keys on computers:</b> pick your own keys for 7, 8 and 9 with the <b>Swing keys</b> button at the top of the game.</li>' +
     '<li><b>Move 7 8 9</b> is now always on the screen on phones and iPads, not only when you pause.</li>' +
     '<li><b>Know before you play:</b> the event page tells you in red when it is so hot and humid that the ball won\'t carry, or when the hitters are uneven. Griffith, the Polo Grounds and Colt ask you first, because low ms swings don\'t always go out there. Those three are also out of the hourly derbies.</li>' +
@@ -5055,8 +5108,11 @@ const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|
 const httpsOk = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || ''));
 function lcActive() { const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   return Object.entries(LC || {}).map(([k, c]) => ({ k, ...c })).filter(c => c && c.on !== false && (!c.from || c.from <= today) && (!c.to || c.to >= today) && (WDSON || !/woodside_field_1228/.test(c.src || ''))).sort((a, b) => (b.at || 0) - (a.at || 0)); }   /* DW 12-22: newest cards play first */
+/* DW 2026-12-30: "Make all lobby banners that are ads clickable": an ad card saved without a link opens its sponsor's website in a new tab. A new sponsor's card gets its link in 🛡 Moderators, or a line here */
+const AD_LINKS = [[/\/lobby\/pics\/swing_juno_/, 'https://www.junoathletics.com/']];
+const adLink = c => String(c.link || '').trim() || (AD_LINKS.find(x => x[0].test(c.src || '')) || [])[1] || '';
 function lcHtml(c) { if (c.type === 'yt') { const id = ytId(c.src); if (!id) return ''; return '<div class="lcYt" data-yt="' + esc(id) + '" title="Play the video"><img src="https://i.ytimg.com/vi/' + esc(id) + '/hqdefault.jpg" alt=""><div><b>▶ Watch</b><div>' + esc(c.t || 'Video') + '</div></div></div>'; }
-  if (c.type === 'img' && httpsOk(c.src)) { const im = '<img class="lcImg" src="' + esc(picV(c.src)) + '" alt="' + esc(c.t || '') + '" title="' + esc(c.t || '') + '">'; const lk = String(c.link || '').trim(), yl = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '';   /* DW 12-20: #report / #suggest open those forms; a YouTube link plays in the lobby's video pop-up */
+  if (c.type === 'img' && httpsOk(c.src)) { const im = '<img class="lcImg" src="' + esc(picV(c.src)) + '" alt="' + esc(c.t || '') + '" title="' + esc(c.t || '') + '">'; const lk = adLink(c), yl = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '';   /* DW 12-20: #report / #suggest open those forms; a YouTube link plays in the lobby's video pop-up */
     if (lk === '#report' || lk === '#suggest') return '<div class="lcClk" data-lcrep="' + (lk === '#suggest' ? 1 : 0) + '" title="' + (lk === '#suggest' ? 'Send DW a suggestion' : 'Report a problem to DW') + '">' + im + '</div>';
     if (lk === '#fullgame') return '<div class="lcClk" data-lcfg="1" title="Tell me when the full game is out">' + im + '</div>';
     if (yl) return '<div class="lcClk" data-yt="' + esc(yl) + '" title="Play the video">' + im + '</div>';
@@ -5584,11 +5640,18 @@ const hrRowsAt = t => hrRowsN(hrRotN(t));
 const HR_UP = { weak: 'prom', usa: 'prom', prom: 'stadium', stadium: 'hardcore', hardcore: 'evil', evil: 'b650' };   /* the next ball up in DW's order (12-23), best first: women's 11 inch, Launch 650, Evil, Hard Core, Stadium, Pro-M, Classic-M, 16 inch */
 const hrDayKey = t => hrET(t - 3600e3).key.slice(0, 8);   /* a day runs 1 AM to the next 12 AM */
 function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && !PNO(v) && (v !== 'wds' || Date.now() >= WDS_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
-function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), a = Object.keys(hrPlaces()).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* lesstf (DW 2026-12-30): "Only use the transformed fields 1/4th of the amount of time you are using them now for the hourly official". From the day that starts Dec 31, 1 AM Eastern.
+   A place that is only (Transformed) (Anaheim, Arlington) gets a turn on 1 day in 4, else it goes to the end of the day's list, past the 23 hours; a place that also has other versions
+   gives its Transformed one a quarter of the turns it had. A new Transformed field joins by its name in options.js. */
+const TF_DAY = '20261231', TF_CUT = 0.25, hrTF = v => / \(Transformed\)/.test(((OPTS.parks || []).find(x => x[0] === v) || [])[1] || '');
+function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), P = hrPlaces(), a = Object.keys(P).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (day < TF_DAY) return a; const out = a.filter(k => P[k].every(hrTF) && dcRng(dcHash('hrtf' + day + k))() >= TF_CUT); return a.filter(k => !out.includes(k)).concat(out); }
+function hrVer(vs, day, u) { const tf = vs.filter(hrTF), ot = vs.filter(v => !hrTF(v)); if (day < TF_DAY || !tf.length || !ot.length) return vs[Math.floor(u * vs.length)];
+  const c = tf.length / vs.length * TF_CUT; return u < c ? tf[Math.floor(u / c * tf.length)] : ot[Math.floor((u - c) / (1 - c) * ot.length)]; }
 function hrGamePick(r, day, h) { const i = HR_SPOTS.indexOf(h); if (!r || i < 0) return r;
   const a = hrShuffle(day), y = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '');
   if (a[0] === hrShuffle(y)[HR_SPOTS.length - 1]) [a[0], a[12]] = [a[12], a[0]];   /* 1 AM is never the same place as midnight */
-  const R = dcRng(dcHash('hrpick' + day + 'h' + h)), vs = hrPlaces()[a[i % a.length]], park = vs[Math.floor(R() * vs.length)], own = BDEF(park); let up = HR_UP[own]; while (up && !BALLOK(up, park)) up = HR_UP[up];   /* 12-24: the next ball up this field allows (PIF: Hard Core) */
+  const R = dcRng(dcHash('hrpick' + day + 'h' + h)), vs = hrPlaces()[a[i % a.length]], park = hrVer(vs, day, R()), own = BDEF(park); let up = HR_UP[own]; while (up && !BALLOK(up, park)) up = HR_UP[up];   /* 12-24: the next ball up this field allows (PIF: Hard Core) */
   const ball = R() < 0.6 || !up || !BALLOK(up, park) ? own : up, skip = R(), pitches = R() < 0.5 ? 10 : 12, o = r.setup || {}, wx = PWX(park);
   const setup = { ...o, park, ball, wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: wx[0], hum: wx[1], bonus: /^cs/.test(park), money: o.outs || o.timed ? true : o.money !== false }; ['outs', 'timed', 'rand', 'shift'].forEach(k => delete setup[k]);
   return hrStd({ ...r, name: HR_NAMES[0], setup, pitches, cuts: [4, 2] }); }   /* DW 12-24: always Standard. skip = the old rounds/single elimination draw, still taken so the hour's pitches stay the same */
