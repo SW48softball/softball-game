@@ -4,8 +4,8 @@
    meta.json = per-frame boxes, body centre line, bat line, head offset and jersey-name placement. The film is a lefty as seen from behind the plate. */
 (function(){
 const BASE_H=76, BASE_LB=[0,210,226,230,233,222,268], PX=0.99, FOOT=[545,951];
-const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340 };
-const DEF={ body:1, h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown', hairStyle:'Short', beard:'None', shirt:'Navy', pants:'Grey', hat:'Navy', bat:'Black', name:true, num:'' };
+const LIM={ hMin:64, hMax:82, lbMin:140, lbMax:340, inMin:-6, inMax:6, bkMin:-30, bkMax:12 };   /* DW 2026-12-29: his spot in the batter's box. in = inches closer to the plate than the regular spot, bk = inches farther back, toward the catcher */
+const DEF={ body:1, h:72, lb:200, hand:'R', mus:1, skin:'Fair', hair:'Dark brown', hairStyle:'Short', beard:'None', shirt:'Navy', pants:'Grey', hat:'Navy', bat:'Black', in:0, bk:0, name:true, num:'' };
 const COLORS={ 'Red':[214,22,40], 'Scarlet':[186,16,42], 'Maroon':[116,22,38], 'Orange':[250,116,14], 'Gold':[250,180,30], 'Yellow':[250,222,46], 'Lime':[150,214,40], 'Kelly green':[22,146,68], 'Forest green':[20,80,44], 'Teal':[0,126,126],
   'Light blue':[120,176,228], 'Carolina blue':[86,156,214], 'Royal blue':[34,72,184], 'Navy':[22,32,74], 'Purple':[84,42,140], 'Pink':[240,112,170], 'Tan':[196,170,130], 'Grey':[158,161,166], 'Charcoal':[72,74,80], 'Black':[30,30,33], 'White':[240,240,238] };
 const SKINS={ 'Light':[232,186,158], 'Fair':[218,166,134], 'Tan':[190,138,102], 'Olive':[172,124,86], 'Brown':[138,92,64], 'Dark brown':[104,68,48], 'Dark':[78,52,40] };
@@ -52,7 +52,7 @@ function normUni(u,r){ const sh=hx(COLORS[r.shirt]), D0={team:null,colors:[],shi
     nPipe:Math.max(0,Math.min(3,u.nPipe|0)), pipes:[c(P[0],D0.pipes[0]),c(P[1],D0.pipes[1])], pipeW:Math.max(.5,Math.min(2.5,+u.pipeW||1)) }; }
 
 function norm(o){ const r={...DEF,...(o||{})}; const n=(v,a,b,d)=>{ v=Math.round(+v); return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d; };
-  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.mus=n(r.mus,0,4,1); r.body=[2,3,4,5,6].includes(+r.body)?+r.body:1; r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2); if(r.num) r.num=String(+r.num);
+  r.h=n(r.h,LIM.hMin,LIM.hMax,DEF.h); r.lb=n(r.lb,LIM.lbMin,LIM.lbMax,DEF.lb); r.in=n(r.in,LIM.inMin,LIM.inMax,0); r.bk=n(r.bk,LIM.bkMin,LIM.bkMax,0); r.mus=n(r.mus,0,4,1); r.body=[2,3,4,5,6].includes(+r.body)?+r.body:1; r.hand=r.hand==='L'?'L':'R'; r.name=r.name!==false; r.num=String(r.num==null?'':r.num).replace(/\D/g,'').slice(0,2); if(r.num) r.num=String(+r.num);
   if(!SKINS[r.skin]) r.skin=DEF.skin; if(!HAIRS[r.hair]) r.hair=DEF.hair; if(!HAIR_STYLES.includes(r.hairStyle)) r.hairStyle=DEF.hairStyle; if(!BEARDS.includes(r.beard)) r.beard=DEF.beard;
   for(const k of ['shirt','pants','hat']) if(!COLORS[r[k]]) r[k]=DEF[k]; if(!PLAIN[r.bat]&&!PHOTO[r.bat]) r.bat=DEF.bat; r.uni=normUni(r.uni,r); return r; }
 
@@ -67,14 +67,20 @@ function load(body){ const b=body>1?body:1, dir=b>1?'h'+b+'/':''; if(SETS[b]) re
     const f=I.pop(), c=mk(f.width,f.height), x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(f,0,0); return SETS[b]={M, b, body:I.filter((_,i)=>i%2===0), part:I.filter((_,i)=>i%2===1), arms:x.getImageData(0,0,f.width,f.height)}; }).catch(e=>{ loading[b]=null; throw e; });
   return loading[b]; }
 
+/* every bat gets the same outline as the regular hitters' bats (bat-recipe/samesize TG): full barrel, then an even taper to the handle. Store photos get thin too early. q = distance from the tip / 267 px */
+const STRIP_H=60, STRIP_B=56, TQ=[[0,1],[.42,.99],[.5,.945],[.6,.8],[.7,.58],[.8,.42],[.9,.37],[1.1,.36],[9,.36]];
+const taper=q=>{ for(let i=1;i<TQ.length;i++) if(q<=TQ[i][0]){ const a=TQ[i-1],b=TQ[i]; return a[1]+(b[1]-a[1])*(q-a[0])/(b[0]-a[0]); } return .36; };
+function shapeBat(c){ const W=c.width,H=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data, T=new Float32Array(W),B=new Float32Array(W); for(let x=0;x<W;x++){ let t=-1,b=-1; for(let y=0;y<H;y++) if(d[(y*W+x)*4+3]>110){ if(t<0) t=y; b=y+1; } T[x]=t; B[x]=b; }
+  const at=(A,x)=>{ let s=0,n=0; for(let k=Math.max(0,x-3);k<=Math.min(W-1,x+3);k++) if(T[k]>=0){ s+=A[k]; n++; } return n?s/n:-1; }; let big=0; for(let x=W*.6|0;x<W;x++) big=Math.max(big,at(B,x)-at(T,x));
+  const o=mk(W,STRIP_H), g=o.getContext('2d'); g.imageSmoothingQuality='high'; for(let x=0;x<W;x++){ if(T[x]<0) continue; const near=x<30||x>W-12, t=near?T[x]:at(T,x), h=(near?B[x]:at(B,x))-t; if(h<1) continue; const q=(1-x/W)*1.22, src=h/big, k=x<30?Math.max(.36,Math.min(1,src)):x>W-12?Math.min(1,src):taper(q), w=k*STRIP_B; g.drawImage(c,x,t,1,h,x,(STRIP_H-w)/2,1,w); } return o; }
 /* ---- bats: the real bat's photo, or a plain painted bat ---- */
-async function batStrip(name,dim){ if(PHOTO[name]){ const p='bats/'+PHOTO[name]+'.webp', i=batImg[p]||(batImg[p]=await img(p)), c=mk(i.width,i.height), g=c.getContext('2d'); g.drawImage(i,0,0); shade(g,c.width,c.height,dim,0.35); return c; }
+async function batStrip(name,dim){ if(PHOTO[name]){ const p='bats/'+PHOTO[name]+'.webp', i=batImg[p]||(batImg[p]=await img(p)), c=mk(i.width,i.height), g=c.getContext('2d'); g.drawImage(i,0,0); const t=shapeBat(c); shade(t.getContext('2d'),t.width,t.height,dim,0.35); return t; }
   const W=760,H=54,c=mk(W,H),g=c.getContext('2d'), col=PLAIN[name]||PLAIN.Black, m=H/2; const half=x=>{ const T=[[0,20],[8,21],[16,19],[24,10],[270,10.5],[400,14],[500,21],[560,25],[735,26],[752,24],[760,17]]; for(let i=1;i<T.length;i++) if(x<=T[i][0]){ const a=T[i-1],b=T[i],t=(x-a[0])/(b[0]-a[0]); return a[1]+(b[1]-a[1])*t; } return 17; };
   const path=(a,b)=>{ g.beginPath(); for(let x=a;x<=b;x+=2) g.lineTo(x,m-half(x)); for(let x=b;x>=a;x-=2) g.lineTo(x,m+half(x)); g.closePath(); }; const css=(c,k)=>`rgb(${c.map(v=>Math.min(255,v*k)|0)})`;
   path(0,W); g.fillStyle=css(col,1); g.fill(); path(0,300); g.fillStyle='#1c1c1f'; g.fill(); g.save(); path(20,300); g.clip(); g.strokeStyle='rgba(255,255,255,.13)'; g.lineWidth=2; for(let x=10;x<320;x+=15){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+14,H); g.stroke(); } g.restore();
   path(745,W); g.fillStyle='#151517'; g.fill(); const lt=(col[0]+col[1]+col[2])>480; g.fillStyle=lt?'rgba(20,20,24,.9)':'rgba(255,255,255,.92)'; g.fillRect(312,0,5,H); g.fillRect(722,0,4,H); g.globalCompositeOperation='destination-in'; path(0,W); g.fillStyle='#000'; g.fill(); g.globalCompositeOperation='source-over';
   g.font='italic 900 30px "Arial Black",Arial,sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillStyle=lt?'rgba(20,20,24,.92)':'rgba(255,255,255,.94)'; g.fillText('PERFECT SWING',610,m+1,214);
-  shade(g,W,H,dim,1); return c; }
+  const t=shapeBat(c); shade(t.getContext('2d'),W,STRIP_H,dim,1); return t; }
 function shade(g,W,H,dim,k){ g.globalCompositeOperation='source-atop'; const L=g.createLinearGradient(0,0,0,H); L.addColorStop(0,`rgba(0,0,0,${.30*k})`); L.addColorStop(.28,`rgba(255,255,255,${.30*k})`); L.addColorStop(.5,'rgba(0,0,0,0)'); L.addColorStop(1,`rgba(0,0,0,${.5*k})`); g.fillStyle=L; g.fillRect(0,0,W,H); if(dim<1){ g.fillStyle=`rgba(0,0,0,${1-dim})`; g.fillRect(0,0,W,H); } g.globalCompositeOperation='source-over'; }
 
 /* the maker's logo in the color of the letters, or null (plain bats have no maker) */
@@ -98,6 +104,7 @@ function beardArt(o,q){ const lv=BEARDS.indexOf(o.beard); if(lv<1) return null; 
   return c; }
 
 /* ---- one frame ---- */
+const GRIP=[0,[52,352],[79,352],[66,352],[80,352],[47,320],[60,352]];   /* per hitter, in film px: how much of the bat his hands cover, and the bat's length in the film */
 function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB[o.body]*s*s*s), e=Math.sqrt(Math.max(.5,w))-1, ms=MS[o.mus], [bx,by,bw,bh]=fr.b, n=fr.cx.length;
   const at=(T,y)=>{ const t=(y-by)/16, i=Math.max(0,Math.min(n-2,Math.floor(t))), f=Math.max(0,Math.min(1,t-i)); return T[i]+(T[i+1]-T[i])*f; };
   const row=y=>{ const t=y<fr.wa?(y-fr.st)/Math.max(1,fr.wa-fr.st):1+(y-fr.wa)/Math.max(1,fr.fe-fr.wa); return {c:at(fr.cx,y), r:at(fr.hw,y), K:1+e*.8*cur(FAT,t)+ms*cur(MUS,t)}; };
@@ -106,6 +113,8 @@ function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB[o.body]*s*s*s), e=Math.
   const ax=MK[o.mus]+Math.max(-.2,Math.min(.5,e))*.5; let bat=null;
   if(fr.bk){ const [kx,ky,ux,uy,L,bh_]=fr.bk, hx=kx+ux*Math.min(60,L*.2), hy=ky+uy*Math.min(60,L*.2), sx=fwd(hx,hy)-hx; bat={kx:kx+sx, ky, ux, uy, L, hx:hx+sx, hy, w:L<200?26:25, behind:!!bh_, ang:Math.atan2(uy,ux)}; }
   if(fr.bat){ const [ex,ey,tx,ty,ww]=fr.bat, sx=fwd(ex,ey)-ex, L=Math.hypot(tx-ex,ty-ey), ux=(tx-ex)/L, uy=(ty-ey)/L, full=Math.min(352,fr.f>=71?L/.93:L/.76); bat={kx:tx-ux*full+sx, ky:ty-uy*full, ux, uy, L:full, hx:ex+sx, hy:ey, w:Math.max(21,Math.min(27,ww*.75)), behind:fr.f===65, ang:Math.atan2(uy,ux)}; }
+  /* batsize 2026-12-29 (DW: "does my players bat seem to long and skinny?"): the same bat as every other hitter in the game, 267 px from the glove to the tip and a 23.5 px barrel, however tall he is (it used to grow with him) */
+  if(bat){ const [g0,full]=GRIP[o.body], grip=o.body===6?26+34*Math.max(0,Math.min(1,(fr.f-20)/14)):g0 /* Hitter 6 moves his hands up the bat as he loads */, out=PX*s; bat.L=Math.min(1,bat.L/full)*(grip+267/out); bat.w=23.5/out*STRIP_H/STRIP_B; }
   let x0=bx-pad, x1=bx+bw+pad, y0=by, y1=by+bh; if(bat) for(const t of [0,1]){ const X=bat.kx+bat.ux*bat.L*t, Y=bat.ky+bat.uy*bat.L*t; x0=Math.min(x0,X-20); x1=Math.max(x1,X+20); y0=Math.min(y0,Y-20); y1=Math.max(y1,Y+20); }
   return {row,fwd,ax,bat,x0:Math.floor(x0),y0:Math.floor(y0),x1:Math.ceil(x1),y1:Math.ceil(y1),e}; }
 
@@ -194,7 +203,9 @@ async function bake(o0,opt){ opt=opt||{}; const o=norm(o0); const S0=await load(
 /* One still for the builder: draws frame f (film number) with his feet at (fx,fy) */
 async function still(g,o0,f,fx,fy,k,user,flip){ const o=norm(o0), S0=await load(o.body), R=await prep(o,user,1), L=frames(o,S0), fr=L.find(q=>q.f===f)||L[0], out=PX*o.h/BASE_H*k; g.save(); if(flip){ g.translate(2*fx,0); g.scale(-1,1); } paint(g,fr,o,R,fx,fy,out,out<.45?.5:1); g.restore(); }
 
+/* DW 2026-12-30: each hitter's own regular spot in the batter's box, set by DW: inches closer to the plate and inches back from where they all stood before. The sliders in Build My Hitter count from here. */
+const SPOT={ 1:{in:3,bk:16}, 2:{in:4,bk:11}, 3:{in:3,bk:21}, 4:{in:6,bk:23}, 5:{in:5,bk:23}, 6:{in:7,bk:20} }, spotOf=b=>SPOT[+b]||SPOT[1];
 /* timing of the filmed swing, by sheet frame: waiting 0..12, hands go at 39, ball met at 45 */
 const TIMING={ stance:12, from:12, real:39, n:69, fps:30, sfps:12, load:200, contact:45 };
-window.PureHitter={ load, bake, still, norm, DEF, LIM, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
+window.PureHitter={ load, bake, still, norm, DEF, LIM, SPOT, spotOf, COLORS, SKINS, HAIR_GROUPS, HAIRS, HAIR_STYLES, BEARDS, MUSCLES, PLAIN, PHOTO, BATS, TIMING, inkFor, rgbOf, KEY:'mine' };
 })();
