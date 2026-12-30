@@ -968,7 +968,8 @@ function batOnly(cfg) { const hs = [...new Set((cfg || {}).hitters || [])]; if (
 function batDraw(cfg, ev, r) { const c = r < 0 && ev.status === 'open' ? batOnly(cfg) : ''; let b = $('batOnly'); if (!c) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'batOnly'; b.className = 'dFlash'; $('evRules').before(b); }
   const t = '⚾ ' + c + ' Hitters Only' + (hpVal(cfg.hitPick) === 'random' ? '' : ' to choose from'); if (b.textContent !== t) b.textContent = t; }
-function unevTxt(cfg) { cfg = cfg || {}; if (isAny(cfg) || isPureCfg(cfg)) return ''; const d = (cur || {}).data || {}, n = d.config === cfg ? Math.max(2, Object.keys(d.realPlayers || d.players || {}).length) : 2;
+const isOff20 = cfg => { const s = new Set((cfg || {}).hitters || []); return s.size === OFF20.length && OFF20.every(h => s.has(h)); };   /* DW 2026-12-29: "If its the top 20 hitters don't say uneven hitters" */
+function unevTxt(cfg) { cfg = cfg || {}; if (isAny(cfg) || isPureCfg(cfg) || isOff20(cfg)) return ''; const d = (cur || {}).data || {}, n = d.config === cfg ? Math.max(2, Object.keys(d.realPlayers || d.players || {}).length) : 2;
   const G = {}; for (const h of new Set(cfg.hitters || [])) { const c = LEGENDS().includes(h) ? 'Major' : clsOf(h); G[c] = (G[c] || 0) + 1; }
   const cs = HC_ORDER.filter(c => G[c]); return cs.length < 2 || G[cs[0]] >= n ? '' : 'only ' + G[cs[0]] + ' ' + cs[0] + ', the other ' + cs.slice(1).reduce((a, c) => a + G[c], 0) + ' are ' + cs.slice(1).join(' or '); }
 /* hitcls 2026-12-27 (DW): the hitters in the event description go Major, AA, A, B, each class A to Z by first name (DW's pick). Legends and hitters who are only on the Creator Team come last. Display only: the saved list keeps its order. */
