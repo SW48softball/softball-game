@@ -504,9 +504,11 @@ $('selWindMode').onchange=e=>{ let p='calm'; try{ p=localStorage.getItem('sbWind
 wxSync();
 /* dome 2026-12-20 (DW): "in the domes the weather cannot be changed and no wind allowed" (games and the HR Derby). Houston and Toronto: no wind, 72 F, 50%, every weather control locked. */
 window.__dome=(()=>{ try{ return !!wxCity().roof; }catch(e){ return false; } })();
-function domeLock(){ if(!window.__dome) return; try{ windSelect.value='calm'; windRange.value='0'; $('wxTemp').value='72'; $('wxHum').value='50'; $('wxChange').value='0';
-  for(const id of ['windSelect','windRange','wxChange','wxTemp','wxHum','selWindMode','wpDir','wpMph','wpChg','wxDate']){ const el=$(id); if(el){ el.disabled=true; el.title='Roof closed: no wind, 72\u00b0F, 50% humidity'; } }
-  const n=$('wxCityNote'); if(n) n.textContent=wxCity().city+': no wind, 72\u00b0F, 50% humidity (roof closed)'; }catch(e){} }
+/* def7260 2026-12-30 DW: 72 F and 60% humidity at every field, the domes too. A lobby event saved in a dome before that (50%) plays out at 50, so everyone in it gets the same air. */
+window.__domeHum=(()=>{ try{ return new URLSearchParams(location.search).get('mp')==='1' && localStorage.getItem('sbLbHum')==='50' ? 50 : 60; }catch(e){ return 60; } })();
+function domeLock(){ if(!window.__dome) return; try{ windSelect.value='calm'; windRange.value='0'; $('wxTemp').value='72'; $('wxHum').value=String(window.__domeHum); $('wxChange').value='0';
+  for(const id of ['windSelect','windRange','wxChange','wxTemp','wxHum','selWindMode','wpDir','wpMph','wpChg','wxDate']){ const el=$(id); if(el){ el.disabled=true; el.title='Roof closed: no wind, 72\u00b0F, '+window.__domeHum+'% humidity'; } }
+  const n=$('wxCityNote'); if(n) n.textContent=wxCity().city+': no wind, 72\u00b0F, '+window.__domeHum+'% humidity (roof closed)'; }catch(e){} }
 domeLock(); setTimeout(domeLock,0);
 /* DW: weather. Heat, humidity and daylight take life out of the ball; Wind change % = the chance the wind shifts each time it's checked (every 8-22 s) */
 function applyWeather(){ if(window.__dome) domeLock(); const t=+$('wxTemp').value, h=+$('wxHum').value, c=+$('wxChange').value;
@@ -534,7 +536,10 @@ function wxIsDay(){ const id=String(typeof PARK_ID!=='undefined'?PARK_ID:''); re
   /* humdrop 2026-12-20 DW: 'lets drop the default humidity at each field by 10' (home runs fell ~8% after v680). The table stays the real climate;
      HUM_DROP comes off each field's starting humidity and HUM_FLOOR_DROP off its humidity floor ("Field Weather" tab, cell E2). */
   const HUM_DROP=10, HUM_FLOOR_DROP=10; for(const k in WXC){ WXC[k][1]-=HUM_DROP; WXC[k][3]-=HUM_FLOOR_DROP; WXC[k][0]=Math.max(60,WXC[k][0]); WXC[k][2]=Math.max(60,WXC[k][2]); }   /* temp60 2026-12-27 DW: never under 60 F at any field */
-  if(/^(hou|tor|tok|met|pap)/.test(id)){ t=72; h=50; }   /* tor3 2026-12-20: Toronto's roof is closed too */
+  /* def7260 2026-12-30 DW: 'the defaults for all fields should be 72 degrees and 60 percent humidity'. Every field starts there; the table above only gives the lowest temperature and
+     humidity a field allows (never over 60%, so the default always fits). lobby/lobby.js has the same rule (WX_DEF). */
+  for(const k in WXC){ WXC[k][0]=72; WXC[k][1]=60; WXC[k][3]=Math.min(60,WXC[k][3]); }
+  if(/^(hou|tor|tok|met|pap)/.test(id)){ t=72; h=window.__domeHum; }   /* tor3 2026-12-20: Toronto's roof is closed too */
   else { const c=WXC[PARK_CITY[id.replace(/Real$/,'').replace(/\d+$/,'')]]||WXC.viera;
     if(mp && lT!=null && lH!=null && isFinite(+lT) && isFinite(+lH)){ t=cl(+lT,40,110); h=cl(+lH,0,100); } else { t=c[0]; h=c[1]; }
     t=Math.max(t,c[2]); h=Math.max(h,c[3]); $('wxTemp').min=String(c[2]); $('wxHum').min=String(c[3]); }

@@ -3028,7 +3028,7 @@ const RWP=new Map();
 function rwPerson(fin){ try{ const H=(typeof HITTER!=='undefined')?HITTER:null, R=H&&window.__RW&&window.__RW[H.sheet]; if(!R||!R.img||!R.meta||!R.meta.length) return null;
   const idx=fin?R.meta.length-1:0, key=H.sheet+':'+idx+':'+(R.img.width||0); let c=RWP.get(key); if(c) return c;
   const m=R.meta[idx], k=R.img.__s||1, cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(m[2]*k)); cv.height=Math.max(1,Math.round(m[3]*k));
-  cv.getContext('2d').drawImage(R.img,m[0]*k,m[1]*k,m[2]*k,m[3]*k,0,0,cv.width,cv.height);
+  const half=R.img.__s; R.img.__s=0; try{ cv.getContext('2d').drawImage(R.img,m[0]*k,m[1]*k,m[2]*k,m[3]*k,0,0,cv.width,cv.height); }finally{ R.img.__s=half; }   /* fieldhead 2026-12-30 (DW: heads cut off on the field screen): phones shrink a small sheet's box again in drawImage (js/batter-screen.js) when __s is set, so a wrong blown-up piece of him was cut */
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
   c={mat:new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.35,color:0xd8d8d2,side:THREE.DoubleSide}), d:{w:m[2],h:m[3],ax:-m[4],ay:-m[5],ppf:742/(76/12)}};
   RWP.set(key,c); return c; }catch(e){ return null; } }   /* DW 2026-12-02: the real batter, small, on the field screen */
@@ -8141,7 +8141,7 @@ function synthImpact(kind, vel){ const a=fAudio(); if(!a) return; try{
 window.__impactSound=impactSound;
 let flight=null, camMode='fixed'; const __chase=()=>!!(window.__playLive || ((window.__derbyOn||window.__bpOn) && flight && !flight.__camDone));   /* dbfollow 2026-12-14 */
 // DW: the ball flies less in the heat and humidity, and during the day (the ball goes soft), and farther in cool, dry air; neutral = 70 F, 40% humidity, night
-function setWeather(o){ Object.assign(WEATHER,o); if(PARK.dome){ WEATHER.temp=72; WEATHER.hum=50; WEATHER.change=0; }   /* dome 2026-12-20 (DW): the weather can't be changed in the domes */ WEATHER.temp=Number(WEATHER.temp); WEATHER.hum=Number(WEATHER.hum); WEATHER.change=Number(WEATHER.change); if(WEATHER.change>0 && WIND.mode && WIND.mode!=='random' && WIND.next===Infinity) WIND.next=0; }
+function setWeather(o){ Object.assign(WEATHER,o); if(PARK.dome){ WEATHER.temp=72; WEATHER.hum=Number(o.hum)===50?50:60; WEATHER.change=0; }   /* def7260 2026-12-30: 60%; 50 only for a lobby event saved before (__domeHum) */   /* dome 2026-12-20 (DW): the weather can't be changed in the domes */ WEATHER.temp=Number(WEATHER.temp); WEATHER.hum=Number(WEATHER.hum); WEATHER.change=Number(WEATHER.change); if(WEATHER.change>0 && WIND.mode && WIND.mode!=='random' && WIND.next===Infinity) WIND.next=0; }
 function weatherMul(){ const t=Math.max(50,Math.min(105,WEATHER.temp)), h=Math.max(10,Math.min(100,WEATHER.hum)); return 1 - 0.006*(t-70)/10 - 0.0012*(h-40) - (WEATHER.day?0.01:0); }   /* wxcool 2026-12-15 DW: a softball's core softens in heat and humidity (lower compression = lower exit speed), firms up in cool, dry air. DW picked chart C (humidity-heavy): 110 mph ball loses 0.66 mph per 10 F and 1.3 mph per 10% humidity from 70 F/40%; gain stops at 50 F / 10% */
 /* realwind 2026-12-27 (DW: "turn the wind on in hit now with your real physics and solutions on crosswind and let me try it out"): in Hit Now only, the ball feels the whole wind
    (no softening, no extra for soft or hard hits) and a wind across has no cost of its own.
