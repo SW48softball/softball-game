@@ -113,7 +113,7 @@ window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__M
 })();
 
 </script>
-<script src="js/pc-keys.js?h=f8435172f5"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
+<script src="js/pc-keys.js?h=f8435172f5"></script><script src="js/pad-keys.js"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
 addEventListener('storage',function(e){ if(e.key!=='sbFollowCam'||window.__rpWatch) return; try{ var v=e.newValue, f=v==='1', b=document.getElementById('btnFlight'), m=document.getElementById('btnFollowCam'); FOLLOW_CAM=f?'follow':v==='zoom'?'zoom':false; F3D.call('setCamMode',FOLLOW_CAM||'fixed');
  if(b){ b.textContent='Ball flight: '+(f?'on':'off'); b.setAttribute('aria-pressed',f); b.classList.toggle('hot',f); } if(m){ m.textContent='Camera: '+(f?'follows the ball':FOLLOW_CAM?'zooms on the ball':'stays home'); m.setAttribute('aria-pressed',!!FOLLOW_CAM); } }catch(x){} });</script>
 <script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */

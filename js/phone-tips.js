@@ -38,6 +38,7 @@
     var top=[['Pause','The button with two bars. Tap it to stop and again to go on.'],['Ball flight','At the top, all the time. On: the camera follows the ball after you hit it. Off: the field screen stays at home plate.'],['Distance','Counts the feet as your ball flies, until it lands or hits something. Drag the number to move it; it stays there.']];
     if(window.__MK) top.push(['Move 7 8 9','At the top, all the time. Pick a layout, drag the swing buttons where you want them, make them bigger or smaller, then press Lock.']);
     if(window.__phClean&&window.__phClean.on()){ top.push(['My swings','Turns the box with your swing stats on or off.']); top.splice(1,0,['More buttons','Distance and My swings show up at the top while the game is paused.']); }
+    top.push(['Controller buttons','In the Menu. If you play with a game controller, pick which button does what.']);
     top.push(['Menu','Graphics and more. Try Extra Light graphics if the game is choppy.'],['Close game','Leaves the game and goes back to the lobby.']);
     return '<div class="in"><div class="top"><h2>HOW TO HIT + TIPS</h2><button type="button" class="x">Back to the game</button></div><p class="clk">In an event, your turn clock keeps running while you read. Hit Now is the best place to practice.</p>'+hit()
      +'<h3>ON THE SCREEN</h3>'+list(scr)+(st?'<h3>'+'MY SWINGS BOX'+'</h3><p>Drag it to move it. Tap it to shrink or open it.</p>'+list(st):'')+'<h3>BUTTONS</h3>'+list(top)+'</div>'; }
