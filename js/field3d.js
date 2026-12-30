@@ -5272,6 +5272,41 @@ function tokBoards(){ const steel=new THREE.MeshLambertMaterial({color:0x4a5260,
   tokLetters();
   const tick=()=>{ try{ if(document.hidden) return; torBoardDraw(); torSideDraw(0); torSideDraw(1); }catch(e){} };
   torBoardDraw(); torSideDraw(0,true); torSideDraw(1,true); (window.__every||((f,ms)=>setInterval(f,ms)))(tick,500); }
+/* tokdeck 2026-12-30 (DW: the crowd beside the foul poles was a flat picture, "they should be tiered back as they go up 3d"): the upper deck in both
+   corners. Real steps, DK.n rows, each one higher and farther back than the one before it; a row of fans (see-through picture) stands on every step.
+   It runs back under the sign boards, with a rail in front, an aisle up the middle, side walls, a back wall and a ceiling. */
+const DK={ n:13, d0:TOK.brdOff+1.6, d1:TOK.brdOff+48, h0:TOK.brdH[0]-2, rise:2.7, top:TOK.brdH[1]+2, aL:TOK.adR[1]+0.4 };
+DK.dep=(DK.d1-DK.d0)/DK.n; DK.back=DK.top+8;
+DK.h=d=>DK.h0+DK.rise*Math.max(0,Math.min(DK.n-1,Math.floor((d-DK.d0)/DK.dep)));   // height of the step at d ft behind the fence
+/* four different rows of fans, 36 ft each, heads and shoulders with a few arms up */
+function tokFanTex(){ const c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(27), F=1024/36;
+  const shirts=['#f06e1e','#f06e1e','#e26018','#1c1c22','#1c1c22','#eceef2','#eceef2','#eceef2','#1c2c5a','#96989e','#c8282e','#78aadc','#e6be78'], skins=['#e8c09a','#e0b48c','#d9a87e','#f0cba8','#8a5a3c'], hair=['#17130f','#17130f','#2a1d14','#4a3422'];
+  for(let v=0;v<4;v++){ const B=(v+1)*128-1; g.save(); g.beginPath(); g.rect(0,v*128+2,1024,126); g.clip();
+    for(let x=0;x<36;x+=2){ const X=(x+0.12)*F; g.fillStyle='#24408a'; g.fillRect(X,B-1.75*F,1.76*F,1.75*F); g.fillStyle='#3458ac'; g.fillRect(X,B-1.75*F,1.76*F,0.14*F); }   // the blue seats
+    for(let x=0;x<36;x+=2){ if(r()<0.1) continue; const cx=(x+1+(r()-0.5)*0.3)*F, up=r()<0.2?0.75:0, sh=(2.1+r()*0.35+up)*F, w=(1.5+r()*0.25)*F, hr=0.43*F, hy=B-sh-hr*0.75, S=shirts[Math.floor(r()*shirts.length)], K=skins[Math.floor(r()*skins.length)];
+      if(up){ g.strokeStyle=K; g.lineWidth=0.3*F; g.lineCap='round'; for(const q of [-1,1]){ g.beginPath(); g.moveTo(cx+q*w*0.42,B-sh+0.25*F); g.lineTo(cx+q*w*0.55,B-sh-0.75*F); g.stroke(); } }
+      g.fillStyle=S; g.beginPath(); g.moveTo(cx-w/2,B); g.lineTo(cx-w/2,B-sh+0.4*F); g.quadraticCurveTo(cx-w/2,B-sh,cx-w*0.22,B-sh); g.lineTo(cx+w*0.22,B-sh); g.quadraticCurveTo(cx+w/2,B-sh,cx+w/2,B-sh+0.4*F); g.lineTo(cx+w/2,B); g.fill();
+      g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(cx+w*0.26,B-sh+0.35*F,w*0.24,sh);
+      g.fillStyle=K; g.fillRect(cx-0.16*F,B-sh-0.2*F,0.32*F,0.35*F); g.beginPath(); g.ellipse(cx,hy,hr*0.88,hr*1.1,0,0,Math.PI*2); g.fill();
+      const cap=r(); g.fillStyle=cap<0.3?'#f07020':cap<0.5?'#16161a':hair[Math.floor(r()*hair.length)]; g.beginPath(); g.ellipse(cx,hy-hr*0.2,hr*0.98,hr*1.0,0,Math.PI,Math.PI*2); g.fill(); if(cap<0.5) g.fillRect(cx-hr*1.15,hy-hr*0.3,hr*2.3,hr*0.28); }
+    g.restore(); }
+  const t=rTex(c); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t; }
+function tokDeck(concrete,dark){ const N=8, sP=[], sC=[], sI=[], fP=[], fC=[], fU=[], fI=[], P=(a,d,h)=>{ const [x,y]=f65P(a,TOK.R(a)+d); return W(x,y,h).toArray(); };
+  const quad=(p0,p1,p2,p3,c)=>{ const k=sP.length/3; sP.push(...p0,...p1,...p2,...p3); for(let i=0;i<4;i++) sC.push(c[0],c[1],c[2]); sI.push(k,k+1,k+2, k+2,k+1,k+3); };
+  const strip=(a0,a1,d0,h0,d1,h1,c)=>{ for(let i=0;i<N;i++){ const A=a0+(a1-a0)*i/N, B=a0+(a1-a0)*(i+1)/N; quad(P(A,d0,h0),P(B,d0,h0),P(A,d1,h1),P(B,d1,h1),c); } };
+  for(const s of [-1,1]){ const a0=s<0?-TOK.aE:DK.aL, a1=s<0?-DK.aL:TOK.aE, am=(a0+a1)/2, half=1.6/(TOK.R(am)+DK.d0)*180/Math.PI;
+    for(let j=0;j<DK.n;j++){ const d=DK.d0+j*DK.dep, h=DK.h0+j*DK.rise, k=1-0.4*j/(DK.n-1), mul=c=>c.map(v=>v*k);   // darker toward the back, under the sign boards
+      if(j) strip(a0,a1,d,h-DK.rise,d,h,mul([0.16,0.17,0.2])); strip(a0,a1,d,h,d+DK.dep,h,mul([0.3,0.31,0.35]));
+      strip(am-half,am+half,d+0.05,h+0.04,d+DK.dep,h+0.04,mul([0.5,0.5,0.52])); if(j) strip(am-half,am+half,d-0.05,h-DK.rise,d-0.05,h,mul([0.36,0.36,0.39])); strip(am-half,am+half,d+0.04,h+0.08,d+0.45,h+0.08,mul([0.85,0.68,0.12]));   // the aisle, a yellow edge on every step
+      const v=(j*3+(s<0?1:0))%4, L=(TOK.R(am)+d)*Math.PI/180, off=(j*13.7+(s<0?5:0))%36, df=d+DK.dep*0.55;   // the fans of this row
+      for(const [b0,b1] of [[a0,am-half*1.15],[am+half*1.15,a1]]) for(let i=0;i<N;i++){ const A=b0+(b1-b0)*i/N, B=b0+(b1-b0)*(i+1)/N, q=fP.length/3; fP.push(...P(A,df,h),...P(B,df,h),...P(A,df,h+4.4),...P(B,df,h+4.4));
+        const u0=(off+(A-a0)*L)/36, u1=(off+(B-a0)*L)/36, v0=1-(v+1)/4+0.001, v1=1-v/4-0.004; fU.push(u0,v0,u1,v0,u0,v1,u1,v1); for(let t=0;t<4;t++) fC.push(k,k,k); fI.push(q,q+1,q+2, q+2,q+1,q+3); } }
+    strip(a0,a1,DK.d0-0.05,DK.h0-0.3,DK.d0-0.05,DK.h0+1.9,[0.08,0.1,0.15]); strip(a0,a1,DK.d0-0.08,DK.h0+1.9,DK.d0-0.08,DK.h0+2.25,[0.62,0.64,0.68]);   // the front rail
+    strip(a0,a1,DK.d1,DK.h0,DK.d1,DK.back,[0.1,0.11,0.13]); strip(a0,a1,TOK.upOff,DK.top,DK.d1,DK.back,[0.13,0.14,0.16]);   // back wall and ceiling
+    for(const a of [a0,a1]) for(let i=0;i<DK.n;i++){ const d=DK.d0+i*DK.dep, e=d+DK.dep, k=1-0.4*i/(DK.n-1), up=x=>x<=TOK.upOff?DK.top:DK.top+(DK.back-DK.top)*(x-TOK.upOff)/(DK.d1-TOK.upOff); quad(P(a,d,DK.h0-2),P(a,e,DK.h0-2),P(a,d,up(d)),P(a,e,up(e)),[0.2*k,0.215*k,0.25*k]); } }
+  const mk=(p,c,u,ix,m)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c.map(v=>Math.pow(v,2.2)),3)); if(u) g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); g.setIndex(ix); const q=new THREE.Mesh(g,m); scene.add(q); return q; };
+  mk(sP,sC,null,sI,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  mk(fP,fC,fU,fI,new THREE.MeshBasicMaterial({map:tokFanTex(),vertexColors:true,color:0xe2e5ec,side:THREE.DoubleSide,alphaTest:0.4})); }
 async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[]; TOR.city='TOKYO'; await junoBansReady('l_nevoso m_harris'); await teamBansReady();   /* teamban */
   try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x14171c); }catch(e){}
   const crowd=new THREE.MeshBasicMaterial({map:tokCrowdTex(31), color:0xe2e5ec}), crowd2=new THREE.MeshBasicMaterial({map:tokCrowdTex(67), color:0xdadee8});
@@ -5292,8 +5327,7 @@ async function tokBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOK.wallAds=[
   houBank(-TOK.aE,TOK.aE,TOK.fas+0.3,TOK.brdOff+2,a=>TOK.fasT(a)-4,concrete,40);
   ctStrip(-TOK.aE,TOK.aE,()=>TOK.brdOff+1.6,a=>TOK.fasT(a)-4,()=>TOK.brdH[0]-2,dark,40);
   tokBoards();
-  for(const [a0,a1] of [[-TOK.aE,TOK.adL[0]-0.4],[TOK.adR[1]+0.4,TOK.aE]]) houBank(a0,a1,TOK.brdOff+1.6,TOK.upOff,(a,d)=>TOK.brdH[0]-2+(d-TOK.brdOff)*0.2,crowd,8);
-  for(const [a0,a1] of [[-TOK.aE,TOK.adL[0]-0.4],[TOK.adR[1]+0.4,TOK.aE]]) ctStrip(a0,a1,()=>TOK.upOff-0.5,()=>TOK.brdH[0]-2,()=>TOK.brdH[1]+2,new THREE.MeshBasicMaterial({map:tokCrowdTex(91),color:0xc8ccd6}),8);   // the upper seats in the corners
+  tokDeck(concrete,dark);   /* tokdeck: the upper seats in the corners */
   houFace(-TOK.aE,TOK.aE,TOK.upOff,TOK.brdH[1]+2,TOK.upTop,tokFacade(-TOK.aE,TOK.aE,2),{px:24,emi:0.45,N:90,maxW:teamBanMaxW()});
   ctStrip(-TOK.aE,TOK.aE,()=>TOK.ringOff,()=>TOK.upTop-1,a=>{ const [x,y]=f65P(a,TOK.R(a)+TOK.ringOff); return TOK.roofAt(x,y)+2; },tokRingMat(),60);
   houBank(-TOK.aE,TOK.aE,TOK.upOff,TOK.ringOff,()=>TOK.upTop,concrete,30);
@@ -5317,6 +5351,9 @@ function tokGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
       let f=cross(TOK.fas); if(f>=0){ const h=hAt(f), a=aAt(f), lt=TOK.lowT(a); if(h<=lt) return lerp(f,Math.abs(a)<TOK.dA?"the batter's eye":'the seats'); if(h<=TOK.fasT(a)){ const r=sign('fas',f,lt); if(r) return r; return lerp(f,'the seats'); } }
       if(dB>TOK.fas && dB<=TOK.brdOff+2 && B.h<=TOK.fasT(aB)-4) return lerp(1,'the seats');
       f=cross(TOK.brdOff); if(f>=0){ const h=hAt(f), a=aAt(f); if(Math.abs(a)<=TOK.adR[1]+0.4){ if(h<TOK.brdH[0]-2) return lerp(f,'the seats'); const r=sign('board',f); if(r) return r; if(h<=TOK.brdH[1]+2) return noObs?lerp(f,'the boards'):hit(f,'the boards','glass'); } }
+      /* tokdeck: beside the foul poles the ball flies in over the rail and comes down on the step it reaches */
+      const inD=Math.abs(aB)>DK.aL; if(inD && dB>DK.d0){ f=cross(DK.d0); if(f>=0 && hAt(f)<=DK.h0+2.25) return lerp(f,'the upper deck');
+        f=cross(TOK.upOff); if(!(f>=0 && hAt(f)>DK.top) && !(dA>TOK.upOff && A.h>DK.back)){ for(let q=1;q<=12;q++){ const z=q/12, d=dA+(dB-dA)*z; if(d>DK.d0 && (hAt(z)<=DK.h(d)+1.5 || d>=DK.d1-1)) return lerp(z,'the upper deck'); } continue; } }
       f=cross(TOK.upOff); if(f>=0){ const h=hAt(f); if(h<=TOK.brdH[1]+2) return lerp(f,'the upper deck'); if(h<=TOK.upTop){ const r=sign('up',f,TOK.brdH[1]+2); if(r) return r; return noObs?lerp(f,'the upper deck'):hit(f,'the facade','metal'); } }
       if(dB>TOK.brdOff+1.6 && B.h<=TOK.brdH[1]) return lerp(1,'the upper deck');
       if(dB>TOK.ringOff) return lerp(1,'the upper deck'); }
