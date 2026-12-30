@@ -119,9 +119,12 @@ if(PARK_EDIT && PARK_ID!=='custom'){   /* peall 2026-12-19 (DW): every field can
 const PKD=()=>(window.__PK&&window.__PK[PARK_ID])||{};
 const TEX = { get photo(){ return PKD().photo||__MEDIA["field3d_33_0"]; }, get field(){ return PKD().field||__MEDIA["field3d_33_1"]; }, get fieldHi(){ return PKD().fieldHi||__MEDIA["field3d_33_2"]; }, home:__MEDIA["field3d_33_3"]||__MEDIA["field3d_33_0"], stripR:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', stripL:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', tower:__MEDIA["field3d_33_4"] };
 function loadParkFile(){
+  if(!PARK.groundPhoto && !/^(dea|llp|ssp4)/.test(PARK_ID)) latePic('ground','field3d_33_1');   /* medparts: started now, not after the park file (dea, llp and ssp4 bring both ground pictures) */
   window.__loadJS=window.__loadJS||function(path,ok,bad,n){ n=n||0; const d=window.document, sc=d.createElement('script'); sc.src=(window.__PARKS_BASE||'')+path+(n?('?r='+n+'_'+Date.now()):''); sc.onload=ok; sc.onerror=()=>{ sc.remove(); if(n<2){ setTimeout(()=>window.__loadJS(path,ok,bad,n+1), n?2000:800); } else bad(); }; d.head.appendChild(sc); };   /* DW 2026-11-23: retry before giving up */
   if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband) return Promise.resolve();   /* swe: __loadJS is set up first, for the tree pictures */
   return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
+/* medparts 2026-12-29: the plain ground, the night park's board logos and the flat fielders come only when they are shown (window.__lateMedia, index.html) */
+const latePic=(f,k)=>{ const M=window.__MEDIA||{}; return M[k]?Promise.resolve(M[k]):window.__lateMedia?window.__lateMedia('media/parts/'+f+'.js',k):Promise.resolve(M[k]); };
 const FIELD_X0=-(PARK.fieldXW||300), FIELD_X1=PARK.fieldXW||300, FIELD_Y0=-60, FIELD_Y1=PARK.fieldY1||420;   // texture covers these feet (x right, y toward center field)
 const EYE_Y=PARK.CF+10, EYE_HALF_W=PARK_ID.startsWith('dea')?60:/^tgt/.test(PARK_ID)?40:70,   /* DW 2026-11-19: Deaconess eye 10 ft shorter on each side */ EYE_H=48;   // batter's eye: 10 ft behind the 385 ft fence (DW)
 const RUB_Y=PARK.rubber||50;   /* pap 2026-12-28: how far the pitcher stands, ft */
@@ -474,7 +477,7 @@ function realBattersEye(){
 
 /* ---- video board (DW 2026-11-17): 25 ft left of the batter's eye, 25 ft behind the fence, 8 ft above it.
    Left screen = the night pitching sandbox picture, right screen = this 3D park, logo columns down both sides ---- */
-const LOGOS=[__MEDIA["field3d_33_5"], __MEDIA["field3d_33_6"], __MEDIA["field3d_33_7"], __MEDIA["field3d_33_8"], __MEDIA["field3d_33_9"], __MEDIA["field3d_33_10"]], SB_STILL=__MEDIA["field3d_33_11"];
+const LOGOS=()=>[__MEDIA["field3d_33_5"], __MEDIA["field3d_33_6"], __MEDIA["field3d_33_7"], __MEDIA["field3d_33_8"], __MEDIA["field3d_33_9"], __MEDIA["field3d_33_10"]], SB_STILL=()=>__MEDIA["field3d_33_11"]||"";
 /* hwtn 2026-12-16 (DW): Hitting with the Nation replaces softballcenter.com at the bottom right of the video board; clicking it opens their YouTube channel */
 window.__adLinks=Object.assign(window.__adLinks||{}, {5:"https://www.youtube.com/@hittingwiththenation", 0:"https://www.youtube.com/@sw48"});   /* DW 2026-12-18: SW48 logo (top left of the night-park board) opens the SW48 YouTube page */
 const VB_RX=20;   /* DW 2026-11-18: right screen 10 ft wider, then 10 more (board grows by the same) */
@@ -520,13 +523,13 @@ function buildVideoBoard(){
   const cw=M(new THREE.BoxGeometry(VB.W*0.94,0.25,3),galv,0,VB.bottom+0.2,-7.8);
   for(const yy of [VB.bottom+3.6, VB.bottom+1.9]) rod([-VB.W*0.47,yy,-9.2],[VB.W*0.47,yy,-9.2],0.1);
   for(let i=0;i<=12;i++){ const x=-VB.W*0.47+VB.W*0.94*i/12; rod([x,VB.bottom+0.3,-9.2],[x,VB.bottom+3.6,-9.2],0.09); }
-  const L=LOGOS, colL=[L[3],L[4],L[5]], colR=[L[1],L[2],L[0]];   /* DW: SW48 top left, Chef below; Too Hefty top right, Average Dude, Softball Center; Short Stop podcast bottom left */
+  const L=LOGOS(), colL=[L[3],L[4],L[5]], colR=[L[1],L[2],L[0]];   /* DW: SW48 top left, Chef below; Too Hefty top right, Average Dude, Softball Center; Short Stop podcast bottom left */
   const panel=(tex,w,h,x)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex, fog:false, toneMapped:false})); m.position.set(x,cy,0.05); grp.add(m); return m; };
   VB.colLm=panel(logoColumn(colL), VB.colW, VB.H, -VB.W/2+VB.colW/2); VB.colLm.userData.ads=colL;
   VB.colRm=panel(logoColumn(colR), VB.colW, VB.H, VB.W/2-VB.colW/2); VB.colRm.userData.ads=colR;
   /* left screen: the sandbox picture (live inside the sandbox page, a still frame on its own) */
   const lc=document.createElement('canvas'); lc.width=640; lc.height=VB.ch; const lg=lc.getContext('2d'); lg.fillStyle='#05070a'; lg.fillRect(0,0,640,VB.ch);
-  if(SB_STILL.startsWith('data:')){ const im=new Image(); im.onload=()=>{ vbCrop(lg,im,640,VB.ch); VB.leftTex.needsUpdate=true; }; im.src=SB_STILL; }
+  if(SB_STILL().startsWith('data:')){ const im=new Image(); im.onload=()=>{ vbCrop(lg,im,640,VB.ch); VB.leftTex.needsUpdate=true; }; im.src=SB_STILL(); }
   VB.leftCanvas=lc; VB.leftG=lg; VB.leftTex=new THREE.CanvasTexture(lc); VB.leftTex.colorSpace=THREE.SRGBColorSpace;
   VB.left=VB_LEFT?panel(VB.leftTex, VB.vidW, VB.vidH, VB.xL):null;
   /* right screen: this park, rendered from the main camera into a small target */
@@ -949,9 +952,8 @@ function alignSpot(pos){
 }
 function setAlign(o){ Object.assign(FIELDERS.align,o||{}); if(!FIELDERS.play) resetFielders(); }
 /* ipadload 2026-12-25 (Neil's iPad: "wouldn't load the match"): the old flat fielder and runner pictures (2 MB, and a lot of memory once opened) are only a
-   stand-in for the 3D players. The phone copy of media/field3d.js leaves them out: a derby has no fielders, so there they load only if the 3D player can't. */
-const FLATQ=[]; function flatLater(fn){ FLATQ.push(fn); if(FLATQ.length>1) return; const T=window.__FLAT_FILE; if(!T) return;
-  const go=()=>window.__loadJS(T+window.__AV(T),()=>FLATQ.forEach(f=>{ try{ f(); }catch(e){ console.error('flat fielders',e); } }),()=>console.warn('flat fielder pictures missing: '+T));
+   stand-in for the 3D players. media/parts/flat.js holds them (computers too since 2026-12-29): a derby has no fielders, so there they load only if the 3D player can't. */
+const FLATQ=[]; function flatLater(fn){ FLATQ.push(fn); if(FLATQ.length>1) return; const go=()=>latePic('flat','field3d_33_21').then(()=>FLATQ.forEach(f=>{ try{ f(); }catch(e){ console.error('flat fielders',e); } }));
   if(!window.__derbyOn) return go(); const iv=setInterval(()=>{ if(RUN3D.failed){ clearInterval(iv); go(); } else if(RUN3D.ready) clearInterval(iv); },1000); }
 function buildFielders(){
   const geo=new THREE.PlaneGeometry(1,1); geo.translate(0.5,0.5,0);
@@ -7709,7 +7711,7 @@ function pifGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 async function build(){ await loadParkFile();
-  const fieldT=await loadTex(TEX.field); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='wds') await wdsPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
+  const fieldT=await loadTex(TEX.field||await latePic('ground','field3d_33_1')); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='wds') await wdsPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
 
   // outer ground (concourse / lots at night)
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000), new THREE.MeshBasicMaterial({color:0x0c0e0d}));
@@ -7723,7 +7725,7 @@ async function build(){ await loadParkFile();
   if(PARK.sspPhotoGround){ try{ const t=await sspTex(PKD().fieldHi); if(t){ const m=new THREE.Mesh(new THREE.PlaneGeometry(250,190), sspPhotoGrain(realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}))));
     m.rotation.x=-Math.PI/2; m.position.copy(W(0,81,0.01)); m.renderOrder=0; scene.add(m); } }catch(e){ console.error('ssp4 ground',e); } }   /* DW 2026-11-23: his broadcast picture's dirt and grass */   /* DW 2026-11-23 */
   // sharp infield patch (20 px/ft, x -80..80, y -6..150) with feathered edges, so low cameras (the pitching view) stay crisp
-  if(!PARK.groundPhoto){ const t=await loadTex(TEX.fieldHi); turfRecolor(t,[-80,80,-6,150]); baseWarp(t,[-80,80,-6,150],true); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(t,[-80,80,-6,150]); if(PARK.pif) pifPaint(t,[-80,80,-6,150]); if(PARK.met) await metPaint(t,[-80,80,-6,150]); if(PARK.pap) papPaint(t,[-80,80,-6,150]); if(PARK.r3==='wds') await wdsPaint(t,[-80,80,-6,150]); if(PARK.r3==='dea') evvPaint(t,[-80,80,-6,150]); patchTrim(t,[-80,80,-6,150]); t.premultiplyAlpha=true; const m=new THREE.Mesh(new THREE.PlaneGeometry(160,156), realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),true));   /* aubglow 2026-12-19 (DW: white marks on the Auburn infield): the sharp infield picture fades out at its edges; uploaded straight, some graphics cards turned its see-through edge pixels white and blurred them onto the field. Uploaded premultiplied, the clear pixels stay clear */
+  if(!PARK.groundPhoto){ const t=await loadTex(TEX.fieldHi||await latePic('ground','field3d_33_2')); turfRecolor(t,[-80,80,-6,150]); baseWarp(t,[-80,80,-6,150],true); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(t,[-80,80,-6,150]); if(PARK.pif) pifPaint(t,[-80,80,-6,150]); if(PARK.met) await metPaint(t,[-80,80,-6,150]); if(PARK.pap) papPaint(t,[-80,80,-6,150]); if(PARK.r3==='wds') await wdsPaint(t,[-80,80,-6,150]); if(PARK.r3==='dea') evvPaint(t,[-80,80,-6,150]); patchTrim(t,[-80,80,-6,150]); t.premultiplyAlpha=true; const m=new THREE.Mesh(new THREE.PlaneGeometry(160,156), realGround(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),true));   /* aubglow 2026-12-19 (DW: white marks on the Auburn infield): the sharp infield picture fades out at its edges; uploaded straight, some graphics cards turned its see-through edge pixels white and blurred them onto the field. Uploaded premultiplied, the clear pixels stay clear */
     m.rotation.x=-Math.PI/2; m.position.copy(W(0,72,0.01)); m.renderOrder=0; scene.add(m); }
 
   // night sky (realism pass): stars, thin cloud, light haze over the park
@@ -7893,7 +7895,7 @@ async function build(){ await loadParkFile();
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cutMat(tex)); m.position.copy(W(x,y,base+h/2)); m.lookAt(W(0,0,base+h/2)); scene.add(m); return m; }
   // batter's eye, center field: solid black, twice the old size
   if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif){ const m=realBattersEye(); m.position.copy(W(0,EYE_Y,0)); m.lookAt(W(0,0,0)); scene.add(m); }
-  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif && !PARK.tgt) scene.add(buildVideoBoard());
+  if(!PARK.photo && !PARK.champ && !PARK.ssp && !PARK.llp && !PARK.f65 && !PARK.ct && !PARK.aub3 && !PARK.hou3 && !PARK.tor3 && !PARK.polo3 && !PARK.grf && !PARK.swe && !PARK.mai && !PARK.lv && !PARK.r3 && !PARK.cin && !PARK.pif && !PARK.tgt){ await latePic('night-board','field3d_33_8'); scene.add(buildVideoBoard()); }
   try{ if(!VB.cardData && ROSTER._lineup){ const L=ROSTER._lineup, b=L[0], c=b.conf||{}, n=k=>Number(c[k])||0, f=v=>v>=1?v.toFixed(3):v.toFixed(3).slice(1), AB=n('AB'), PA=n('PA');   /* standalone page: leadoff man's card until the sandbox sends the live one */
       const obp=PA?(n('H')+n('BB'))/PA:0, slg=AB?(n('1B')+2*n('2B')+3*n('3B')+4*n('HR'))/AB:0;
       drawBoardCard({name:b.name, pos:b.pos, obp:f(obp), hr:n('HR'), rbi:n('RBI'), pa:[], lineup:L.map((p,i)=>({name:p.name, line:'0-0', up:i===0})), innings:[], runs:0, hits:0, outs:0}); } }catch(e){}
