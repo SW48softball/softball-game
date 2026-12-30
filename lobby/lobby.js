@@ -535,7 +535,7 @@ let rulesSay = null;   /* rulesvoice 2026-12-27 (DW: "Brodie could also give pho
     if (!m) { const d = document.createElement('div'); d.id = 'mCam'; d.className = 'modal hide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'camT');
       d.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="camT" style="margin:0 0 10px">⚾ Follow the ball?</h2><div style="font-size:18px;line-height:1.4">After you hit it, should the camera follow your ball? Right now it stays at home plate.</div>' +
         '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="camY" style="flex:1;font-size:20px;padding:12px">Yes, follow it</button><button id="camN" style="flex:1;font-size:20px;padding:12px">No, stay home</button></div><div class="muted" style="font-size:14px;margin-top:12px">' +
-        (window.__lbMob ? 'Change it any time: pause the game and tap Ball flight.' : 'Change it any time with the Ball flight button at the top of the game.') + '</div></div>'; document.body.appendChild(d); $('camY').onclick = () => done(true); $('camN').onclick = () => done(false); }
+        'Change it any time with the Ball flight button at the top of the game.</div></div>'; document.body.appendChild(d); $('camY').onclick = () => done(true); $('camN').onclick = () => done(false); }
     show('mCam'); } catch (e) { } }, 1000); }
 /* DW 2026-12-16: the box stuck over the batter screen (the row it belonged to was redrawn or clicked, so mouseleave never came).
    Hide it on any click, and every 300 ms unless the mouse is really over an event row on the visible lobby screen. */
