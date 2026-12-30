@@ -6071,11 +6071,11 @@ function jakeGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
    them) mixed anew for every row, sitting on real steps. The infield grass is the grass of his third picture, the outfield stripes and all colours were measured on it.
    Fence height (9 ft) is Claude's guess. Our own signs only. Uses the Toronto (tor3) branches.
    The bowl is ONE ring of points along the walls (TIG.st): a deck is "from d0 to d1 feet behind the wall, between ring places q0 and q1". */
-const TIG={ aE:47, eyA:6.4, eyH:30, loD0:1.6, loD1:76, faB:30, faT:35.4, upN:110, upK:0.345, w0:50, w1:58, rfD:40, rfH:77, rfT:3.4, rA:22, brD:112, brH:[79,114], brd:[-12.6,12.6], signs:[], wallAds:[] };
+const TIG={ aE:47, eyA:6.4, eyH:30, loD0:1.6, loD1:92, faB:30, faT:35.4, upN:132, upK:0.215, w0:58, w1:68, rfD:46, rfH:68, rfT:3.4, rA:22, brD:134, brH:[72,109], brd:[-12.6,12.6], signs:[], wallAds:[] };
 TIG.R=a=>fenceR(Math.max(-45,Math.min(45,a)));
 TIG.ov=a=>{ const t=Math.max(0,Math.min(1,(a-11)/5)), u=Math.max(0,Math.min(1,(a-45)/4)); return 3-13*t*t*(3-2*t)*(1-u); };                 // where the front of the upper deck is: 3 ft behind the wall, 10 ft in FRONT of it in right
-TIG.loH=d=>5+0.25*(d-TIG.loD0);
-TIG.upH=e=>TIG.faB+4.4+TIG.upK*(Math.min(e,TIG.w0)+Math.max(0,e-TIG.w1))+(e>TIG.w1?2.6:0);   /* tigrake 2026-12-29 (DW: "The crowd looks to straight up. Needs to go back as it gets higher"): 19 degrees instead of 38 and 110 ft deep instead of 61, with a walkway halfway (w0..w1); the lower deck 14 degrees */                                      // e = feet behind the front of the upper deck
+TIG.loH=d=>5+0.165*(d-TIG.loD0);
+TIG.upH=e=>TIG.faB+4.4+TIG.upK*(Math.min(e,TIG.w0)+Math.max(0,e-TIG.w1))+(e>TIG.w1?2.6:0);   /* tigrake 2026-12-29 (DW: "The crowd looks to straight up. Needs to go back as it gets higher"): and then "Lay it back even more": 12 degrees instead of 38 and 132 ft deep instead of 61, with a walkway halfway (w0..w1); the lower deck 9 degrees */                                      // e = feet behind the front of the upper deck
 TIG.roof=a=>Math.abs(a)>=TIG.rA;
 TIG.rfAt=e=>TIG.rfH+TIG.rfT+0.12*(e-TIG.rfD);
 function tigFr(a){ const V=[[-45,340,0.35],[-22.5,365,2.1],[0,440,0],[22.5,370,-2.2],[45,325,-1.0]], q=Math.max(-45,Math.min(45,a));
