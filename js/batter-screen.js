@@ -5937,3 +5937,4 @@ Promise.all([ASSET.field||!window.__lateMedia?loadImg(ASSET.field):window.__late
 
 /* champads2 2026-12-18 (DW): when the Champions sticker/Lambright ad turn on (noon) or off (midnight ET), repaint the batter view's park picture */
 window.__bgRefresh=function(){ try{ if(!BG_GEN || !F3D.ready) return; const o=camO(); window.__s7k=JSON.stringify(o); window.__s7wait=true; F3D.still(Object.assign(o,{id:-7, w:PHONE_LITE?1920:2560, h:PHONE_LITE?1080:1440, bg:true})); }catch(e){} };
+/* cache: new hash 2026-12-30 (Cloudflare kept the old copy under v1071's first one) */
