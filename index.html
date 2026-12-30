@@ -42,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1099'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1098'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -113,7 +113,7 @@ window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__M
 })();
 
 </script>
-<script src="js/pc-keys.js?h=f8435172f5"></script><script src="js/pad-keys.js?h=22ac2e0094"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
+<script src="js/pc-keys.js?h=f8435172f5"></script><script>/* flightstay 2026-12-29 (DW): a change of the field camera in the lobby's Sound & view box reaches a game that is already open */
 addEventListener('storage',function(e){ if(e.key!=='sbFollowCam'||window.__rpWatch) return; try{ var v=e.newValue, f=v==='1', b=document.getElementById('btnFlight'), m=document.getElementById('btnFollowCam'); FOLLOW_CAM=f?'follow':v==='zoom'?'zoom':false; F3D.call('setCamMode',FOLLOW_CAM||'fixed');
  if(b){ b.textContent='Ball flight: '+(f?'on':'off'); b.setAttribute('aria-pressed',f); b.classList.toggle('hot',f); } if(m){ m.textContent='Camera: '+(f?'follows the ball':FOLLOW_CAM?'zooms on the ball':'stays home'); m.setAttribute('aria-pressed',!!FOLLOW_CAM); } }catch(x){} });</script>
 <script>/* dbkeys 2026-12-14 (DW): in the Home Run Derby only the derby's keys work: swing keys 0-9 (top row or keypad), Space (pause), Esc, Enter, Tab, K (key guide), F-keys and Ctrl/Alt/Cmd shortcuts. Regular-game keys (B box score, M meter, L, V field view, H, W/A/S/D/X throws, Q/E/Z/C/F pitch spots, R, arrows, +/-/[/]) are switched off. */
@@ -749,7 +749,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #teamPick .dbChamp{font:800 30px 'Barlow Condensed',system-ui,sans-serif;color:#fff;margin:6px 0 2px;letter-spacing:.02em}
 #modeChip{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;opacity:.85;z-index:30;font:600 12px Inter,system-ui,sans-serif;background:rgba(10,16,24,.72);color:#cfe0f0;border:1px solid #2d4258;border-radius:7px;padding:3px 8px;pointer-events:none}
 </style>
-<script src="js/ballpick.js?h=751b8f43c7"></script><script src="js/home-screen.js?h=d9db6892dd"></script>
+<script src="js/ballpick.js?h=751b8f43c7"></script><script src="js/home-screen.js?h=4189619837"></script>
 <style>/* menuresume_2026-11-24: every box under the Menu the same size (DW) */
 .viewbar details.mgrp .mbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px;align-items:stretch}
 .viewbar details.mgrp .mbody>*{box-sizing:border-box;width:100%;min-width:0;height:54px;margin:0;font-size:.78rem}
@@ -759,7 +759,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 .viewbar details.mgrp .mbody>*[hidden],.viewbar details.mgrp .mbody>*[style*="display: none"],.viewbar details.mgrp .mbody>*[style*="display:none"]{display:none}
 .viewbar details.mgrp .mbody>span,.viewbar details.mgrp .mbody>div{height:auto;min-height:54px;grid-column:1/-1;overflow:visible}
 </style>
-<script src="js/home-extras.js?h=81a8cbd76e"></script>
+<script src="js/home-extras.js?h=094a35390f"></script>
 <style>/* brother_2026-11-25: phone held sideways (touch screen, short window): smaller boxes so nothing sits on top of anything */
 @media (pointer:coarse) and (max-height:520px){
   .stage .hud{font-size:10.5px!important;max-width:52%}
@@ -800,7 +800,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=bd6957b5f7"></script><script src="js/sandbox-derby-ui.js?h=5c71a330bb"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=e6a62743d7"></script><script src="js/announcer-volume.js?h=d2d245e103"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=38968b02a6"></script><script src="js/sandbox-derby-ui.js?h=433344465a"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=e6a62743d7"></script><script src="js/announcer-volume.js?h=1dd6d1e0d1"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
@@ -839,7 +839,7 @@ header #annVolTop{padding:2px 6px!important;gap:6px!important;font-size:12px!imp
 header #annVolTop input[type=range]{width:64px!important}
 #stage.fitH{justify-self:center;margin-left:auto;margin-right:auto;width:100%}
 </style>
-<script src="js/tapzoom.js?h=f8c44b1b33"></script><script src="js/fitbar.js?h=b955835b88"></script><script src="js/phone-ui.js?h=8ec9c94625"></script><script src="js/move-keys.js?h=4baef66816"></script><script src="js/phone-clean.js?h=1075a4ad44"></script><script src="js/phone-tips.js?h=f2609539f4"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script src="js/hover-tips.js?h=67384b50e7"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
+<script src="js/tapzoom.js?h=f8c44b1b33"></script><script src="js/fitbar.js?h=b955835b88"></script><script src="js/phone-ui.js?h=8ec9c94625"></script><script src="js/move-keys.js?h=4baef66816"></script><script src="js/phone-clean.js?h=1075a4ad44"></script><script src="js/phone-tips.js?h=390f31666b"></script><script src="js/inapp-tip.js?h=524410aae8"></script><script src="js/hover-tips.js?h=812a012a1c"></script><script>/* phtop 2026-12-14 (DW: phones/iPads in the lobby): on phones a lobby turn runs as its own page (?mp=1&mpTop=1), because lobby + game in one Safari tab is too big for iOS.
    The lobby's lobby/phoneturn.js (lobby thread) then writes the score row, runs the turn clock and takes the player back. It sets window.__phTurnOwnsExit.
    Fallback: if that script is missing, "Close game" still goes back to the lobby. */
 (function(){ var q=location.search; if(!/[?&]mpTop=1/.test(q)) return; var v=(q.match(/[?&]ptv=([\w-]+)/)||[])[1]||Date.now().toString(36);
