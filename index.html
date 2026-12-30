@@ -42,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1090'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1091'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -484,7 +484,7 @@ th{color:var(--dim);font-weight:600;text-transform:uppercase;font-size:.64rem;le
       <div class="rate"><label for="windRange">Wind mph</label><input id="windRange" type="range" min="0" max="20" value="20"><span class="v" id="windVal">20</span></div>
       <div class="rate"><label for="wxChange">Wind change %</label><input id="wxChange" type="range" min="0" max="100" value="30"><span class="v" id="wxChangeVal">30%</span></div>
       <div class="rate"><label for="wxTemp">Temperature</label><input id="wxTemp" type="range" min="60" max="105" value="72"><span class="v" id="wxTempVal">72°F</span></div>
-      <div class="rate"><label for="wxHum">Humidity</label><input id="wxHum" type="range" min="0" max="100" value="50"><span class="v" id="wxHumVal">50%</span></div>
+      <div class="rate"><label for="wxHum">Humidity</label><input id="wxHum" type="range" min="0" max="100" value="60"><span class="v" id="wxHumVal">60%</span></div>
       <div class="rate pv"><label for="pvH">Plate view height <button type="button" class="nudge" data-for="pvH" data-d="-0.5" title="Half a foot less">&minus;</button><button type="button" class="nudge" data-for="pvH" data-d="0.5" title="Half a foot more">+</button></label><input id="pvH" type="range" min="2" max="30" step="0.5" value="5.5"><span class="v" id="pvHVal">5.5 ft</span></div>
       <div class="rate pv"><label for="pvB">Plate view back <button type="button" class="nudge" data-for="pvB" data-d="-0.5" title="Half a foot less">&minus;</button><button type="button" class="nudge" data-for="pvB" data-d="0.5" title="Half a foot more">+</button></label><input id="pvB" type="range" min="6" max="60" step="0.5" value="18.5"><span class="v" id="pvBVal">18.5 ft</span></div>
       <div class="row pv"><button id="pvReset" type="button">Plate view: your camera spot</button></div>
@@ -649,9 +649,9 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 { const bf=ballKind()==='hardcore'?'hardcore.js?r=1220':(BALLS[ballKind()].skin?BALLS[ballKind()].skin+'.js?r=1220b':''); if(bf) document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/'+bf+'"><\/script>'); if(ballKind()==='b16') document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/b16-hits.js?r=1228"><\/script>'); }   /* ballspec 2026-12-20: Classic-M and Pro-M have their own stamping (they set __BALL_HC too) */
 </script>
 <script>window.__ldp&&__ldp(4)</script><script>if(window.__BALL_HC){ window.BALL_TEX_URL=__BALL_HC.tex; window.BALL_SPIN_URL=__BALL_HC.spin; window.BALL_SPIN.src=__BALL_HC.spin; }</script>
-<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/gl2d.js?h=158d6f642c"></script><script>try{ if(!window.__ASSET_H['parks/'+ballPark()+'.js']) window.__pre(window.__medU('media/parts/ground.js')); }catch(e){}   /* medparts: a field without a picture file of its own starts from the plain ground pictures */ __med('media/parts/batter-screen.js')</script><script src="media/parts/champ-ads.js?h=0c7cd6228c"></script><script src="js/batter-screen.js?h=2031ffc740"></script>
+<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/gl2d.js?h=158d6f642c"></script><script>try{ if(!window.__ASSET_H['parks/'+ballPark()+'.js']) window.__pre(window.__medU('media/parts/ground.js')); }catch(e){}   /* medparts: a field without a picture file of its own starts from the plain ground pictures */ __med('media/parts/batter-screen.js')</script><script src="media/parts/champ-ads.js?h=0c7cd6228c"></script><script src="js/batter-screen.js?h=a103c33d55"></script>
 <script src="js/pure-swing.js?h=f59e894bb8"></script>
-<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-looks.js?h=02c2eec486"></script><script src="js/park-banners.js?h=cfd460d183"></script><script src="js/field3d.js?h=5c5b327d1c"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
+<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-looks.js?h=02c2eec486"></script><script src="js/park-banners.js?h=cfd460d183"></script><script src="js/field3d.js?h=8810d81c31"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
 <script>window.__ldp&&__ldp(90)</script><script src="lib/GLTFLoader.js?h=f90d81aad7"></script>
 <script src="js/record-autodef.js?h=d4defeaa10"></script>
 <style>/* menuGroups_2026-11-22 */
@@ -749,7 +749,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #teamPick .dbChamp{font:800 30px 'Barlow Condensed',system-ui,sans-serif;color:#fff;margin:6px 0 2px;letter-spacing:.02em}
 #modeChip{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;opacity:.85;z-index:30;font:600 12px Inter,system-ui,sans-serif;background:rgba(10,16,24,.72);color:#cfe0f0;border:1px solid #2d4258;border-radius:7px;padding:3px 8px;pointer-events:none}
 </style>
-<script src="js/ballpick.js?h=751b8f43c7"></script><script src="js/home-screen.js?h=79a51825da"></script>
+<script src="js/ballpick.js?h=751b8f43c7"></script><script src="js/home-screen.js?h=bce5324805"></script>
 <style>/* menuresume_2026-11-24: every box under the Menu the same size (DW) */
 .viewbar details.mgrp .mbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px;align-items:stretch}
 .viewbar details.mgrp .mbody>*{box-sizing:border-box;width:100%;min-width:0;height:54px;margin:0;font-size:.78rem}
@@ -800,7 +800,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=38968b02a6"></script><script src="js/sandbox-derby-ui.js?h=e69b27a108"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=e6a62743d7"></script><script src="js/announcer-volume.js?h=1951e358a6"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=38968b02a6"></script><script src="js/sandbox-derby-ui.js?h=254f7b6594"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=e6a62743d7"></script><script src="js/announcer-volume.js?h=71188a2fa0"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}

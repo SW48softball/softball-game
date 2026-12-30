@@ -502,7 +502,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
   <div class="row" id="cWxRow">
     <div><label for="cTemp">Temperature: <b id="cTempV">72</b>°F</label><input id="cTemp" type="range" min="60" max="105" value="72" title="Hot air takes life out of the ball; cool air carries it farther. 70°F is neutral."></div>
-    <div><label for="cHum">Humidity: <b id="cHumV">50</b>%</label><input id="cHum" type="range" min="10" max="100" value="50" title="Humid air takes life out of the ball; dry air carries it farther. 40% is neutral."></div>
+    <div><label for="cHum">Humidity: <b id="cHumV">60</b>%</label><input id="cHum" type="range" min="10" max="100" value="60" title="Humid air takes life out of the ball; dry air carries it farther. 40% is neutral."></div>
   </div>
   <div id="cWxHot" class="hotWx" style="display:none;font-weight:700;margin:2px 0 6px" title="Hot, humid air takes distance off every fly ball. Same for everybody.">Hot and humid: the ball won't carry. Expect low scores.</div>
   <div class="row hide" id="cCityRow">
@@ -634,9 +634,9 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 752</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 753</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=62"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=4"></script><script type="module" src="lobby.js?v=752"></script>
+<script src="../js/brphrases.js?v=62"></script><script src="../js/padnav.js?v=2"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=4"></script><script type="module" src="lobby.js?v=753"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="netcheck.js?v=1"></script>
 <script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
