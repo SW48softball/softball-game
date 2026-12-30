@@ -1211,18 +1211,27 @@ function stuckCheck(ev, d, eid) { const st = (d && d.state) || {}, now = Date.no
 /* whose turn is it to step in: people sitting on the event page first, then those hitting, each 6 s after the one before (a minute at most) */
 function stepWait(ev, eid, pl) { const P = lobbyPeople || {}, hit = u => (u === me.uid ? presH : (P[u] || {}).h) === 't' ? 1 : 0;
   const here = Object.keys(pl).filter(u => u === me.uid || (u !== ev.host && (P[u] || {}).ev === eid)).sort((a, b) => hit(a) - hit(b) || (a < b ? -1 : 1)); return Math.min(60e3, here.indexOf(me.uid) * 6e3); }
+/* hostleft 2026-12-29 (the 11 PM hourly, 54 s between rounds 1 and 2: the page running it was closed, and nobody may step in until its heartbeat is 45 s old): with every beat the page leaves the
+   database a note for the moment its connection drops, "set the heartbeat 46 s back", so the next page may step in at once. HL_SEEN: how long this page has seen the same heartbeat; between rounds
+   5 s are enough, while people are hitting it stays 45 (a host's phone changes from the lobby to the game and back). */
+const HL = { k: '', at: 0, arm: '' }, HL_OVER = 5e3;
+const hlSeen = (eid, hb) => { const k = eid + '/' + hb; if (HL.k !== k) { HL.k = k; HL.at = Date.now(); } return Date.now() - HL.at; };
+function hlArm(eid) { HL.arm = eid; onDisconnect(ref(db, 'eventData/' + eid + '/hb')).set(Math.round(evNow() - 46e3)).catch(() => { }); }
+function hlDrop() { if (!HL.arm) return; const e = HL.arm; HL.arm = ''; onDisconnect(ref(db, 'eventData/' + e + '/hb')).cancel().catch(() => { }); }
+document.addEventListener('visibilitychange', () => { try { if (document.hidden && window.__lbMob && cur && cur.ev && me && cur.ev.host === me.uid && overNow(cur.ev, cur.data)) update(ref(db, 'eventData/' + cur.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); } catch (e) { } });   /* a phone put away between rounds falls asleep; if it doesn't, its next beat takes this back */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
   for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
     update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
+  if (HL.arm && (!cur || !cur.ev || cur.eid !== HL.arm || cur.ev.host !== me.uid || cur.ev.status !== 'running')) hlDrop();
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
   if (ev.status === 'done' || ev.status === 'closed') return;
   if (ev.host === me.uid) { if (ev.by === me.uid) { hostAsk(null); if (ev.byName && ev.hostName !== me.name) update(ref(db, 'events/' + eid), { hostName: me.name }).catch(() => { }); } else if (await hostGive(ev, d, eid)) return;
     if (stuckCheck(ev, d, eid)) return;   /* roundstuck */
-    update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).catch(() => { });
+    update(ref(db, 'eventData/' + eid), { hb: serverTimestamp() }).then(() => { if (cur && cur.eid === eid && (cur.ev || {}).host === me.uid && cur.ev.status === 'running') hlArm(eid); }).catch(() => { });
     const pn = Object.keys(d.players || {}).length; if (pn && (ev.status === 'open' ? pn !== (ev.pn | 0) : pn > (ev.pn | 0)) && Date.now() - (hbTick.pn || 0) > 9e3) { hbTick.pn = Date.now(); update(ref(db, 'events/' + eid), { pn }).catch(() => { }); }   /* onlist: "7 joined" on the Events list. DW 12-28: "12 players" once it is under way (late joiners add to it, leavers stay counted) */
     return; }
-  const st0 = d.state || {}, nowS = Date.now() + srvOff;
+  const st0 = d.state || {}, nowS = Date.now() + srvOff, seen = hlSeen(eid, d.hb || 0);
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
@@ -1236,7 +1245,7 @@ async function hbTick() { if (!me || !me.uid) return;
   const hbFresh = d.hb && nowS - d.hb < HOST_GONE_RUN; if (hbFresh && (st0.mac || stillHitting().length)) return;   /* DW 12-17: never take over from a host who is still here while someone is swinging or he is in the Macenko Challenge */   /* no heartbeat = an older host lobby: leave it alone */
   const pl = (ev.status === 'open' ? d.players : d.realPlayers) || {}; if (!pl[me.uid]) return;
   if (STUCK.rest > Date.now()) return;   /* roundstuck: this page has just given it up */
-  { const run = ev.status === 'running', late = Math.max(d.hb ? nowS - d.hb - (run ? HOST_GONE_RUN : HOST_GONE) : 0, stalled ? nowS - stT - (st0.tb ? 170e3 : STALL_MS) : 0); if (late < stepWait(ev, eid, pl)) return; }
+  { const run = ev.status === 'running', need = overNow(ev, d) ? HL_OVER : HOST_GONE_RUN, late = Math.max(!d.hb ? -1 : run ? seen - need : nowS - d.hb - HOST_GONE, stalled ? nowS - stT - (st0.tb ? 170e3 : STALL_MS) : -1); if (late < stepWait(ev, eid, pl)) return; }
   if (begunOpen(ev, d)) takeHost(false);   /* startsave: it has started, so it goes on */
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
@@ -4400,7 +4409,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '201';
+const PTV = '202';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4691,7 +4700,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 740, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 741, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
