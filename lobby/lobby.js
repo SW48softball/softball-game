@@ -4899,7 +4899,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 760, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 761, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4927,6 +4927,7 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>See the Hitters:</b> the purple button in the lobby shows every hitter in the game, team by team. Click one for the player page. On a computer, hover a name to see the hitter at the plate.</li>' +
     '<li><b>Watch other hitters:</b> on a computer, once your own turn in the round is over, press <b>👁 Watch</b> in the score list to see someone else hit.</li>' +
     '<li><b>Follow the ball:</b> if your camera stays at home plate, the lobby asks you once if it should follow your hits. Your choice is kept now, and the <b>Ball flight</b> button is always at the top on phones and iPads.</li>' +
+    '<li><b>Controller buttons:</b> if you play with a game controller, pick which button does what. In the game open <b>Menu</b>, then <b>Controller buttons</b>.</li>' +
     '<li><b>Swing keys on computers:</b> pick your own keys for 7, 8 and 9 with the <b>Swing keys</b> button at the top of the game.</li>' +
     '<li><b>Move 7 8 9</b> is now always on the screen on phones and iPads, not only when you pause.</li>' +
     '<li><b>Know before you play:</b> the event page tells you in red when it is so hot and humid that the ball won\'t carry, or when the hitters are uneven. Griffith, the Polo Grounds and Colt ask you first, because low ms swings don\'t always go out there. Those three are also out of the hourly derbies.</li>' +

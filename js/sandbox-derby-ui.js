@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1098'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1099'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -601,6 +601,7 @@ try{
     const ev=new KeyboardEvent(type,{key:keyOf(k), code:code(k), bubbles:true, cancelable:true}); ev.__pk=1;   /* padkeys: js/pc-keys.js must not turn it into the player's own keyboard key */ t.dispatchEvent(ev); }
   const tap=k=>{ send('keydown',k); send('keyup',k); }, held={};
   function hold(k,on){ if(!!held[k]===on) return; held[k]=on; send(on?'keydown':'keyup',k); }
+  if(!window.__padKeys) try{ const x=new XMLHttpRequest(); x.open('GET','js/pad-keys.js?v=1',false); x.send(); if(x.status===200) (0,eval)(x.responseText); }catch(e){}   /* an index.html from before v1099 does not load it */
   const PK=window.__padKeys;   /* padkeys 2026-12-30: which button does what (defaults and the player's own) is in js/pad-keys.js */
   let toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
