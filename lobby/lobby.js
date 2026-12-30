@@ -5623,11 +5623,18 @@ const hrRowsAt = t => hrRowsN(hrRotN(t));
 const HR_UP = { weak: 'prom', usa: 'prom', prom: 'stadium', stadium: 'hardcore', hardcore: 'evil', evil: 'b650' };   /* the next ball up in DW's order (12-23), best first: women's 11 inch, Launch 650, Evil, Hard Core, Stadium, Pro-M, Classic-M, 16 inch */
 const hrDayKey = t => hrET(t - 3600e3).key.slice(0, 8);   /* a day runs 1 AM to the next 12 AM */
 function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && !PNO(v) && (v !== 'wds' || Date.now() >= WDS_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
-function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), a = Object.keys(hrPlaces()).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* lesstf (DW 2026-12-30): "Only use the transformed fields 1/4th of the amount of time you are using them now for the hourly official". From the day that starts Dec 31, 1 AM Eastern.
+   A place that is only (Transformed) (Anaheim, Arlington) gets a turn on 1 day in 4, else it goes to the end of the day's list, past the 23 hours; a place that also has other versions
+   gives its Transformed one a quarter of the turns it had. A new Transformed field joins by its name in options.js. */
+const TF_DAY = '20261231', TF_CUT = 0.25, hrTF = v => / \(Transformed\)/.test(((OPTS.parks || []).find(x => x[0] === v) || [])[1] || '');
+function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), P = hrPlaces(), a = Object.keys(P).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (day < TF_DAY) return a; const out = a.filter(k => P[k].every(hrTF) && dcRng(dcHash('hrtf' + day + k))() >= TF_CUT); return a.filter(k => !out.includes(k)).concat(out); }
+function hrVer(vs, day, u) { const tf = vs.filter(hrTF), ot = vs.filter(v => !hrTF(v)); if (day < TF_DAY || !tf.length || !ot.length) return vs[Math.floor(u * vs.length)];
+  const c = tf.length / vs.length * TF_CUT; return u < c ? tf[Math.floor(u / c * tf.length)] : ot[Math.floor((u - c) / (1 - c) * ot.length)]; }
 function hrGamePick(r, day, h) { const i = HR_SPOTS.indexOf(h); if (!r || i < 0) return r;
   const a = hrShuffle(day), y = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '');
   if (a[0] === hrShuffle(y)[HR_SPOTS.length - 1]) [a[0], a[12]] = [a[12], a[0]];   /* 1 AM is never the same place as midnight */
-  const R = dcRng(dcHash('hrpick' + day + 'h' + h)), vs = hrPlaces()[a[i % a.length]], park = vs[Math.floor(R() * vs.length)], own = BDEF(park); let up = HR_UP[own]; while (up && !BALLOK(up, park)) up = HR_UP[up];   /* 12-24: the next ball up this field allows (PIF: Hard Core) */
+  const R = dcRng(dcHash('hrpick' + day + 'h' + h)), vs = hrPlaces()[a[i % a.length]], park = hrVer(vs, day, R()), own = BDEF(park); let up = HR_UP[own]; while (up && !BALLOK(up, park)) up = HR_UP[up];   /* 12-24: the next ball up this field allows (PIF: Hard Core) */
   const ball = R() < 0.6 || !up || !BALLOK(up, park) ? own : up, skip = R(), pitches = R() < 0.5 ? 10 : 12, o = r.setup || {}, wx = PWX(park);
   const setup = { ...o, park, ball, wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: wx[0], hum: wx[1], bonus: /^cs/.test(park), money: o.outs || o.timed ? true : o.money !== false }; ['outs', 'timed', 'rand', 'shift'].forEach(k => delete setup[k]);
   return hrStd({ ...r, name: HR_NAMES[0], setup, pitches, cuts: [4, 2] }); }   /* DW 12-24: always Standard. skip = the old rounds/single elimination draw, still taken so the hour's pitches stay the same */
