@@ -5252,7 +5252,8 @@ const hrRowsAt = t => hrRowsN(hrRotN(t));
    Fields: one place per hour from a shuffled list (24 places, 23 hours), so no place comes up twice in a day; then one of its versions (day, night, real...). */
 const HR_UP = { weak: 'prom', usa: 'prom', prom: 'stadium', stadium: 'hardcore', hardcore: 'evil', evil: 'b650' };   /* the next ball up in DW's order (12-23), best first: women's 11 inch, Launch 650, Evil, Hard Core, Stadium, Pro-M, Classic-M, 16 inch */
 const hrDayKey = t => hrET(t - 3600e3).key.slice(0, 8);   /* a day runs 1 AM to the next 12 AM */
-function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && (!/^(wds|tig2?)$/.test(v) || Date.now() >= WDS_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
+const TIG_HR = Date.UTC(2027, 0, 1, 6);   /* Old Tiger Stadium is in the hourly games from the day after it goes live (DW: Thu Dec 31, 11 AM), so that day's list does not change */
+function hrPlaces() { const g = {}; DERBY_FIELDS.filter(v => !OFFP(v) && v !== 'pap' && (v !== 'wds' || Date.now() >= WDS_HR) && (!/^tig2?$/.test(v) || Date.now() >= TIG_HR)).forEach(v => { const k = v === 'melDay' ? 'night' : v.replace(/Real$/, '').replace(/\d+$/, ''); (g[k] = g[k] || []).push(v); }); return g; }
 function hrShuffle(day) { const R = dcRng(dcHash('hrfields' + day)), a = Object.keys(hrPlaces()).sort(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hrGamePick(r, day, h) { const i = HR_SPOTS.indexOf(h); if (!r || i < 0) return r;
   const a = hrShuffle(day), y = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '');
