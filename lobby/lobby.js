@@ -3865,6 +3865,15 @@ let swBusy = false; async function swUp() { if (BG || SIM || swBusy || !me || !m
     const n = JSON.parse(LS('sbSwQ') || '{}') || {}; for (const k in sent) if (!n[k] || n[k].at === sent[k]) delete n[k]; LS('sbSwQ', Object.keys(n).length ? JSON.stringify(n) : null); }
   catch (e) { console.warn('swing save', e); } swBusy = false; }
 setInterval(swUp, 15e3);
+/* lagcheck 2026-12-30 (DW: "when someone says its laggy can you tell if its wifi, a slow device, or our server?"): js/lag-check.js leaves one short line a turn in sbLagQ (6 at most). Sent as ONE small text to
+   users/<uid>/timing/lag, 30 s after the last change, so never while a pitch is up. w = ok / dev (slow device) / net (his internet) / srv (our server), f = frames a second, x = longest stop in ms,
+   n = [ms to Cloudflare, ms to our server, lost, megabits], p / b = pitches / choppy ones, g = graphics level, d = device. */
+let lagBusy = false, lagSent = LS('sbLagSent') || ''; const lagMine = () => { let a = []; try { a = JSON.parse(LS('sbLagQ') || '[]'); } catch (e) { } return Array.isArray(a) ? a.filter(x => x && (!x.u || (me && x.u === me.uid))) : []; };
+async function lagUp() { if (BG || SIM || lagBusy || !me || !me.uid) return; const a = lagMine(), z = a[a.length - 1]; if (!z || Date.now() - z.t < 30e3) return; const k = me.uid + z.i + z.t; if (k === lagSent) return; lagBusy = true;
+  try { await update(ref(db, 'users/' + me.uid + '/timing'), { lag: JSON.stringify(a.map(({ u, i, ...v }) => v)).slice(0, 1500) }); lagSent = k; LS('sbLagSent', k); } catch (e) { console.warn('lag save', e); } lagBusy = false; }
+setInterval(lagUp, 15e3);
+/* the newest line in words, for a problem report */
+const lagTxt = () => { const a = lagMine(), z = a[a.length - 1]; if (!z) return ''; const n = z.n || []; return ' | Lag check ' + Math.round((Date.now() - z.t) / 6e4) + ' min ago: ' + ({ ok: 'all fine', dev: 'SLOW DEVICE', net: 'WEAK INTERNET', srv: 'OUR SERVER SLOW' }[z.w] || '?') + ', ' + z.f + ' frames/s, ' + z.b + ' of ' + z.p + ' pitches choppy, internet ' + n[0] + ' ms, server ' + n[1] + ' ms, graphics ' + z.g; };
 /* leaders: only the moderators have it for now, so their own records are read (no list of every user) */
 /* while only moderators play it, they are the players: their ids, looked up once */
 let modIds = null; const modUids = () => PURE_EV ? Promise.resolve([]) : (modIds = modIds || Promise.all(Object.keys(MODS).slice(0, 40).map(k => get(ref(db, 'usernames/' + k)).then(x => { const v = x.val(); return typeof v === 'string' ? v : v && v.uid; }).catch(() => null))).then(L => L.filter(Boolean)));
@@ -4291,7 +4300,7 @@ let contactMail = ''; try { get(ref(db, 'siteConfig/contactEmail')).then(s => { 
 $('report').onclick = () => repOpen(false); $('suggest').onclick = () => repOpen(true);
 function repOpen(idea) {
   let m = $('mRep'); if (!m) { m = document.createElement('div'); m.id = 'mRep'; m.className = 'modal'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mRep', false); }; }
-  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
+  const info = 'Username: ' + ((me && me.name) || '?') + (cur && cur.ev ? ' | Event: ' + (cur.ev.name || '') : '') + lagTxt() + ' | Browser: ' + navigator.userAgent + ' | Screen: ' + innerWidth + 'x' + innerHeight + ' | ' + new Date().toString();
   m.innerHTML = '<div class="card" style="max-width:560px"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">' + (idea ? '💡 Suggestion box' : '🆘 Report a problem') + '</h2><button id="mRepX" title="Close">Close</button></div>' +
     (idea ? '<p style="font-size:17px;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--gold);border-radius:8px;color:var(--gold)"><b>Note: Full Game coming February 15th.</b></p><p style="font-size:16px;margin:8px 0 6px">Have an idea for the game or the lobby? Type it here, then click <b>Send suggestion</b>.</p>' : '<p style="font-size:16px;margin:10px 0 6px">Something not working? Type what happened and what you were doing, then click <b>Send to DW</b>.</p>') +
     '<textarea id="repText" maxlength="1500" placeholder="' + (idea ? 'Your idea' : 'What happened?') + '" style="width:100%;height:120px;font-size:15px" title="Describe the problem"></textarea>' +
