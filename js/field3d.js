@@ -5872,7 +5872,7 @@ function papNets(){ const c=rCanvas(64,64), g=c.getContext('2d'); g.strokeStyle=
 async function papBuild(){ const glowTex=makeGlow(); TOR.signs=[]; TOR.fs=[]; PAP.wallAds=[]; PAP.lamps=[]; TOR.city='GO PRO DOME'; await junoBansReady('l_farmer'); await teamBansReady(); PAP.spon={}; await Promise.all(['iron','show','cut','papa','beer'].map(async k=>{ try{ PAP.spon[k]=(await loadTex('logos/ban/pap_'+k+'_v1.webp')).image; }catch(e){} })); try{ const G=window.__outerGround; if(G) G.material.color.setHex(0x2c4a34); }catch(e){}
   const MW=teamBanMaxW(); for(const [a0,a1] of [[-45,-15],[-15,9.8],[9.8,45]]) houFace(a0,a1,-0.35,0.1,PAP.wallH-0.1,papFace(a0,a1),{po:true,emi:0.34,px:40,maxW:MW});
   papLamps(glowTex); papDome(); papNets(); for(const a of PAP.spkA) papSpeaker(a); papEye(); papSign(); papBoard(); window.__chCleared=()=>null; }
-function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3,1.3,'metal','a flag pole',{cyl:true}); return {px:x,py:y,poleH:38,k:0.62}; }
+function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); return {px:x,py:y,poleH:38,k:0.62,noPole:true,hide:true}; }   /* no flag or pole in here (DW 2026-12-30); the cloth is still made, never drawn, because buildFlag also makes the lights and other code reads flag */
 /* past the fence: a speaker, a lamp, the board or the flag pole, else the fabric (it thumps and slides down behind the wall) */
 function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
@@ -7995,7 +7995,7 @@ function buildFlag(o){ o=o||{};
   for(let j=0;j<=NY;j++) for(let i=0;i<=NX;i++){ const k=j*(NX+1)+i;
     if(i<NX) cons.push(k,k+1,rx); if(j<NY) cons.push(k,k+NX+1,ry);
     if(i<NX&&j<NY){ cons.push(k,k+NX+2,rd); cons.push(k+1,k+NX+1,rd); } }
-  const mat=realFlagMaterial();
+  const mat=realFlagMaterial(); if(o.hide) mat.visible=false;
   const mesh=new THREE.Mesh(geo,mat); mesh.frustumCulled=false; scene.add(mesh);
   flag={mesh,pos,prev,cons,NX,NY,H,top,hx:P0.x+0.7,hz:P0.z,acc:0};
   for(let s=0;s<300;s++) stepFlag(1/60, s/60);                       // settle before the first frame
