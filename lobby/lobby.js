@@ -15,7 +15,7 @@ import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from 
 import { OPTS } from './options.js?v=711';
 import { addResult, boxes } from './leaders.js?v=3';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor } from './elo.js?v=4';
-import { clinched } from './clinch.js?v=1';
+import { clinched, noShow } from './clinch.js?v=2';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=2';   /* My Top 10 */
@@ -1004,7 +1004,7 @@ function rulesHtml(cfg, ev, sos) {
   const LBL = !!(cfg.setup || {}).lball;
   if (LBL || (cfg.setup || {}).dist) { const L = '<b class="fmtP">' + (LBL ? 'Longest Ball: one round, the longest ball wins' : '10 Pitch Total Distance: one round, most total home run feet wins') + '</b>', T = 'Ties: more home runs, then the longest home run. A tie for first = a hit-off' + (LBL ? ', longest ball again: 3 swings each, then 1 swing each until someone wins' : '');
     return setupText(cfg.setup, L, T, null, pickLine(cfg)) + [LBL ? lballN(cfg.pitches) + ' swings a hitter. Only his longest fair ball counts, home run or not: where it lands, or its projected distance if it hits something first. No bounces or rolls. A foul or a miss = 0 ft' : '10 pitches a hitter. Only home runs count: the distances of all his home runs are added up. The board shows HR, total feet and average home run feet',
-      'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
+      'Start hitting within 1 minute or you forfeit. Head to head, the other hitter then moves on with a home run', 'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit', (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
       isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 32 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + hitByCls(cfg.hitters)].filter(Boolean).join('<br>'); }   /* distchal 2026-12-21 */
   const fmtL = '<b class="fmtP">' + (isBr(cfg.fmt) ? (CP.KINDS[cfg.fmt] || 'Compass bracket') + (cfg.fmt === 'compass' && cfg.size ? ' of ' + cfg.size : '') + ': head to head' : 'Round by Round Knockout: top scores move on') + '</b>';
   const tiesL = cfg.fmt === 'rr' ? 'Ties: one hit-off, 3 swings each; still tied = the farthest hit wins, homer or not (where it lands, not the roll)' : isBr(cfg.fmt) ? 'Ties: a 3-swing hit-off, then a 1-swing hit-off; still tied = the farthest hit on that swing wins, homer or not (where it lands, not the roll)' : 'Ties: the longest home run, then the next longest. A tie for the championship = a hit-off: 3 pitches each, then 1 pitch each until someone wins';   /* DW 12-20: the ties line goes right under the Ball line */
@@ -1014,7 +1014,7 @@ function rulesHtml(cfg, ev, sos) {
     !isBr(cfg.fmt) && cfg.cutPct ? 'Rounds: ' + cutShort(cutKey(cfg.cutPct)) + (CUTS[cutKey(cfg.cutPct)] && !CUTS[cutKey(cfg.cutPct)].top ? ', extra rounds until ' + FINAL_MAX + ' or fewer are left' : '') :
     !isBr(cfg.fmt) && cutsOf(cfg).some(c => c > 0) ? (cutsOf(cfg).length + 1) + ' rounds: ' + cutsOf(cfg).map((c, i, A) => 'top ' + c + (i === A.length - 1 ? ' make the finals' : ' make round ' + (i + 2))).join(', ') : null,
     cfg.setup ? null : tiesL,
-    'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
+    'Start hitting within 1 minute or you forfeit. Head to head, the other hitter then moves on with a home run', 'If you leave during your round you have 1 minute to come back, less if there isn\'t enough time left to catch up, or you forfeit',
     (cfg.per | 0) > 1 ? 'Hitters per player: ' + cfg.per : null, cfg.league ? '🏆 League event: ' + esc(cfg.leagueName || '') + ' (counts in the league standings)' : null,
     isAny(cfg) ? 'Everyone picks their own hitter: anyone on the list, any time before the start. Two or more players can have the same hitter' : null, schedOpen(ev) ? whenHtml(ev) : null, (cfg.autoN | 0) > 0 ? schedOpen(ev) ? 'Room for ' + (cfg.autoN | 0) + ' players' : 'Starts by itself when ' + (cfg.autoN | 0) + ' players are in' : null, hostLbl(ev, cfg), isPureCfg(cfg) ? '<b style="color:#6dff8a">⚡ Perfect Swing: everyone hits with their own hitter</b>, the right swing for the strike location goes out within 32 ms, a wrong swing only within 10 ms, a bad swing never. Same pitches for everyone, in a different order' : 'Hitters (' + (cfg.hitters || []).length + ')' + (sos ? ' · <b title="Strength of Field: the average rating of the hitters in this event">SOF ' + sos + '</b>' : '') + ': ' + hitByCls(cfg.hitters)]   /* DW 12-19: list the hitters, not just the count */.filter(Boolean).join('<br>'); 
 }
@@ -1114,7 +1114,7 @@ function drawEvent0() {
     $('hStart').disabled = r < 0 ? (pickBusy(st) && !!pickHold || nE < needN || (selfPick && !Object.keys(assign).length)) : false;   /* onepick: a late joiner with no hitter gets one at the start (fillMissing) */   /* DW 2026-12-17: random hitters = Start hands them out itself if the host skipped Pick random hitters */   /* DW 2026-12-07: a derby needs 2 or more hitters (alone it jumped to the Macenko Challenge) */
     show('hEnd', hitting && !allDone && amMod());   /* DW 12-18 safeguard: only moderators can end a round by hand */
     $('hostNote').textContent = r < 0 && nE >= 2 && nE < needN ? 'Waiting for ' + (needN - nE) + ' more hitter' + (needN - nE === 1 ? '' : 's') + ' to fill the bracket of ' + needN + '. (Edit event to pick a smaller bracket.)' : r < 0 ? (nE === 1 && !(Object.keys(assign).length > 1) ? 'You need at least 2 hitters to start: wait for someone to join.' : n ? (Object.keys(players).some(u => !assign[u]) ? (drOn ? 'Finish the hitter draft, then start.' : selfPick && !Object.keys(assign).length ? 'Start the hitter draft, then start.' : isPureCfg(cfg) ? 'Ready. Everyone hits with their own hitter. Players can still join until you start.' : anyP ? anyCount(d) + ' Anyone who hasn\'t picked when you start gets a random hitter from the list.' + (ev.shut ? ' New players can\'t join.' : '') : Object.keys(assign).length ? 'Ready. Anyone without a hitter gets a random one when you start.' : 'Pick random hitters, then start.') : 'Ready. Players can still join until you start.') : 'Share the lobby link; players click Join on this event.')
-      : st.flow ? 'Each game starts by itself as soon as both its hitters are ready' + (FL.CHAMP_LAST && (st.cp.kind === 'drop' || !st.cp.kind || st.cp.kind === 'double') ? '; the championship is played last, by itself' : '') + '. A game that runs out of time counts what both have.'
+      : st.flow ? 'Each game starts by itself as soon as both its hitters are ready' + (FL.CHAMP_LAST && (st.cp.kind === 'drop' || !st.cp.kind || st.cp.kind === 'double') ? '; the championship is played last, by itself' : '') + (outsRd(0) ? '.' : '. A game that runs out of time counts what both have.')
       : hitting && !allDone ? 'Waiting for every hitter to finish. The round ends by itself when the round clock at the top runs out (about 19 seconds a pitch plus 1 minute); "End round now" ends it sooner. Both count what they have.' : '';
     /* between rounds the next step starts by itself after everyone has had time to see the results */
     const akey = cur.eid + '/' + r + '/' + (st.t || '') + '/' + (st.macStep || '') + '/' + st.status;
@@ -1353,7 +1353,7 @@ const turnFor = (n, extra) => Math.max(60e3, Math.ceil((n || 8) * 18750 / 5000) 
 const roundMaxOf = st => window.__lbRoundMax || (turnFor(st && st.tb ? tbN(st) : cfgN((cur && cur.data && cur.data.config) || {})) + LOAD_MS);
 /* DW 12-17: players who are done see how long the round has left on the event page */
 setInterval(() => { try { const el = $('rndLeft'); if (!el) return; const st = cur && cur.data && cur.data.state || {};
-  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running' && (!st.flow || (st.myGame != null && !(st.eh || {})[st.myGame])));   /* flow: the clock of my own game */
+  const on = !!(cur && st.status === 'hitting' && st.t && !st.mac && (cur.ev || {}).status === 'running' && (!st.flow || (st.myGame != null && !(st.eh || {})[st.myGame])) && (st.tb || !outsRd(st.round)));   /* flow: the clock of my own game */
   if (!on) { if (!el.classList.contains('hide')) show('rndLeft', false); const t0 = $('rndTop'); if (t0 && !t0.classList.contains('hide')) show('rndTop', false); return; }
   const left = Math.max(0, st.t + roundMaxOf(st) - (Date.now() + srvOff)), m = Math.floor(left / 60000), sx = Math.floor(left % 60000 / 1000);
   const txt = '⏱ ' + (st.tb ? 'Hit-off' : 'Round') + ' time left: ' + m + ':' + String(sx).padStart(2, '0'); if (el.textContent !== txt) el.textContent = txt; show('rndLeft', false); const tp = $('rndTop'); if (tp) { const t2 = '⏱ ' + m + ':' + String(sx).padStart(2, '0') + (st.tb ? ' hit-off left' : st.flow ? ' left in your game' : ' left in round'); if (tp.textContent !== t2) tp.textContent = t2; show('rndTop', true); } } catch (e) { } }, 1000); let roundGuard = null, roundGuardDone = '', srvOff = 0;
@@ -1369,8 +1369,11 @@ setInterval(actScan, 1000);
    the host's page with 15 homers in 18 swings and still hitting. A hitter on his last pitch or a bonus pitch has BONUS_MS after every swing on his own clock,
    and nobody's page ends the round, or forfeits him for time, while he keeps swinging. The extra 20 s leaves room for his last score to arrive. */
 const BONUS_MS = 90e3;
-function onBonus(rk, slot, n) { if (!cur || !cur.data || !(((cur.data.config || {}).setup) || {}).extra) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
-  return !!(x && !x.done && a && (x.sw | 0) >= n - 1 && Date.now() - a.last < BONUS_MS + 20e3); }
+/* outsclock 2026-12-30 (David, DW's brother: "you probably shouldn't run out of time in this format"): a 10 Outs turn has no time limit while he keeps swinging. The old clock (8:50) cut
+   off anybody who hit well, at 7 or 8 outs. Now his turn, and the round on the host's page, ends for time only once the clock is over AND he has not swung for 90 s. Hit-offs keep their clock. */
+const outsRd = rk => { const T = turnOf(((cur && cur.data && cur.data.config) || {}).setup); return !!(T && T.o) && /^\d+$/.test(String(rk)); };
+function onBonus(rk, slot, n) { const O = outsRd(rk); if (!cur || !cur.data || !(O || (((cur.data.config || {}).setup) || {}).extra)) return false; const x = ((cur.data.scores || {})[rk] || {})[slot], a = ACT[cur.eid + '/' + rk + '/' + slot];
+  return !!(x && !x.done && a && (O || (x.sw | 0) >= n - 1) && Date.now() - a.last < BONUS_MS + 20e3); }
 const rdN = st => st.tb ? tbN(st) : cfgN((cur.data || {}).config);
 function stillHitting() { if (!cur || !cur.data) return []; const st = cur.data.state || {}; if (st.status !== 'hitting') return []; if (st.flow) return flStill(st); actScan();   /* a hidden tab's timers run once a minute: look at the newest swings first */ const rk = skOf(st), sc = (cur.data.scores || {})[rk] || {}, now = Date.now(), out = [];
   /* DW 2026-12-18 (Midnight DERB, phone host + phone hitters): End round went through while everyone was still loading or hitting on phones, because
@@ -1480,22 +1483,27 @@ function noTime(st, u, rk, e) { const d = cur.data || {}, x = ((d.scores || {})[
   const t = e ? e.t : st.t; return typeof t === 'number' && needMs(st, x, e) > t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff); }
 /* can't win his game (or make the cut) any more, even with a homer on every pitch that still fits on the clock */
 function cantWin(st, u, rk, e) { const d = cur.data || {}, cfg = d.config || {}, su = cfg.setup || {}, sc = (d.scores || {})[rk || skOf(st)] || {}, x = sc[u] || {}, t = e ? e.t : st.t; if (x.done || typeof t !== 'number') return false;
-  const T = st.tb || e ? null : turnOf(su); if (su.extra && !T) return false;   /* last-ball homers give extra pitches: no telling */
+  const T = st.tb || e ? null : turnOf(su); if (T ? T.o : su.extra) return false;   /* last-ball homers give extra pitches: no telling. 10 Outs: no time limit, so he can always catch up */
   const left = Math.max(0, t + roundMaxOf(e ? { tb: { level: e.lv, big: e.big } } : st) - (Date.now() + srvOff)), pace = T && T.t ? 8e3 : 18750;
   const fit = Math.floor((T && T.t && x.tl != null ? Math.min(left, x.tl * 1000) : left) / pace), n = T ? fit : Math.min(fit, Math.ceil(needMs(st, x, e) / 18750));
   const max = PTS(x) + n * (isFtEv(d) ? 800 : su.bonus ? 3 : 1) + (n && !isFtEv(d) ? 1 : 0);   /* +1: the moneyball */
   if (st.fmt === 'compass' && st.cp) { const m = gameOf(st, u), o = m && (m.A === u ? m.B : m.A); return !!m && !(gfIs(st, o) && !(sc[o] || {}).done && !champG(st.cp, m)) && PTS(sc[o]) > max; }
   const al = (st.alive || []).filter(v => st.tb || !ffIn(st, st.round, { u: v, ...(sc[v] || {}) }) || titleRd(st, v)), cut = st.tb ? 1 : ((st.plan || [])[st.round + 1] | 0) || 1; return al.filter(v => v !== u && PTS(sc[v]) > max).length >= cut; }
 /* gone too long: forfeits. A finished player is never out for leaving. */
-const goneOut = (st, u, ms, rk, e) => { if ((((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u] && cur.data.scores[rk || skOf(st)][u].done) return false; const g = goneFor(st, u, rk, e && e.t); return g >= GONE_MAX() || (g >= (ms || 30e3) && (noTime(st, u, rk, e) || cantWin(st, u, rk, e))); };
-const outU = (st, u, ms, rk, e) => { const x = (((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u]; return !(x && x.done) && (gfIs(st, u) || goneOut(st, u, ms, rk, e)); };
+/* noshow 2026-12-30 (DW: "If you haven't started hitting in a minute you forfeit and the round is over"). A hitter's own page counts the minute from when his game is ready (nsQuit below, and
+   phoneturn.js) and saves a finished 0 with ns: 1. This is the net under it, for a page that is asleep or never opened: nothing saved 2:30 after the start (a minute to load, a minute, and 30 s),
+   or no swing 3:30 after it. JJG11KSA never swung and held up his opponent for a whole 10 Outs turn. */
+const nsLate = (st, u, rk, e) => { if (e || st.tb || st.mac || own(u) === me.uid || u === MACU || typeof st.t !== 'number' || st.status !== 'hitting') return false; const x = (((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u];
+  return !(x && (x.done || x.sw | 0)) && Date.now() + srvOff - st.t > (x ? 210e3 : 150e3); };
+const goneOut = (st, u, ms, rk, e) => { if (nsLate(st, u, rk, e)) return true; if ((((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u] && cur.data.scores[rk || skOf(st)][u].done) return false; const g = goneFor(st, u, rk, e && e.t); return g >= GONE_MAX() || (g >= (ms || 30e3) && (noTime(st, u, rk, e) || cantWin(st, u, rk, e))); };
+const outU = (st, u, ms, rk, e) => { const x = (((cur.data || {}).scores || {})[rk || skOf(st)] || {})[u]; if (x && x.ns) return true; return !(x && x.done) && (gfIs(st, u) || goneOut(st, u, ms, rk, e)); };
 /* ffloss 2026-12-23 (DW): "If they forfeit they get a minute to come back then forfeit unless its the championship then if they are ahead at the end of the
    round they are still champion." A forfeit is a loss whatever the score: in a bracket game the one who stayed wins, in a Round by Round event he does not
    move on. In the championship game or final round the points decide. */
 const champG = (cp, m) => cp.kind === 'mvy' || /^Championship/.test(CP.cpGameName(cp, m));
 const gameOf = (st, u) => Object.values((st.cp || {}).m || {}).find(m => m && (m.A === u || m.B === u) && (st.tb ? (st.tb.mids || []) : (st.cp.waves || [])[st.round] || []).includes(m.id));
 const titleRd = (st, u) => { if (st.cp) { const m = gameOf(st, u); return !!m && champG(st.cp, m); } return (st.round | 0) >= (st.plan || []).length - 1; };
-const ffIn = (st, r, x) => !!(st.gf && st.gf[x.u] === r + '~2' && !x.done);
+const ffIn = (st, r, x) => !!x.ns || !!(st.gf && st.gf[x.u] === r + '~2' && !x.done);
 /* Round by Round: forfeited players rank below everyone who stayed (not in the final round) */
 function ffLast(st, r, rows) { return st.cp || st.mac || r >= (st.plan || []).length - 1 ? rows : rows.filter(x => !ffIn(st, r, x)).concat(rows.filter(x => ffIn(st, r, x))); }
 /* who moves on: nobody who forfeited, unless fewer than 2 players are left */
@@ -1505,17 +1513,17 @@ const gfOut = (st, u) => gfIs(st, u) && !(playing && !playing.practice && playin
 window.__lbGoneMs = null;   /* test hook */
 let gfWriting = false;
 async function gfTick(d, st) { if (gfWriting || !cur || st.status !== 'hitting' || st.mac || typeof st.t !== 'number') return;
-  const rows = (d.scores || {})[skOf(st)] || {}, up = {}, names = [], P = d.players || {}; let kickedN = 0;
+  const rows = (d.scores || {})[skOf(st)] || {}, up = {}, names = [], P = d.players || {}; let kickedN = 0, lateN = 0;
   const lim = window.__lbGoneMs || (st.tb ? 15e3 : 30e3);
   for (const u of st.alive || []) { const x = rows[u] || {}; if (x.done || gfIs(st, u) || u === MACU) continue;
     if (!goneOut(st, u, lim)) continue;   /* comeback 12-22 */
     const kk = (d.kicked || {})[own(u)];   /* DW 12-20 (GeauxTee): a kicked player is no longer in players, so his name showed as "?" */
-    up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || (kk && kk.n) || '?'); if (kk) kickedN++; }
+    up['gf/' + u] = gfTag(st); names.push((P[own(u)] || {}).name || (kk && kk.n) || '?'); if (kk) kickedN++; else if (nsLate(st, u)) lateN++; }
   if (!names.length) return; gfWriting = true;
   { const ks = Object.keys(up); for (let i = 0; i < names.length; i++) if (names[i] === '?') { const o = own(ks[i].slice(3)); names[i] = ((lobbyPeople || {})[o] || {}).name || await get(ref(db, 'users/' + o + '/name')).then(x => x.val(), () => null) || 'A player'; } }   /* seatback 12-22: Bucco's forfeit line said "? left the event" */
   try { await update(ref(db, 'eventData/' + cur.eid + '/state'), up);
     const ck = 'sbGfSaid_' + cur.eid + '_' + gfTag(st) + '_' + Object.keys(up).sort().join(','); if (LS(ck)) return; LS(ck, '1');   /* DW 12-18: the same forfeit line showed 3 times */
-    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : names.length > 1 ? ' left, did not come back in time and forfeit' : ' left, did not come back in time and forfeits') + (st.tb ? ' the hit-off.' : Object.keys(up).every(k => titleRd(st, k.slice(3))) ? ' (still the champion if ahead when the round ends).' : ' this round.'), at: serverTimestamp() }).catch(() => { });
+    await push(ref(db, 'eventData/' + cur.eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + names.join(', ') + (kickedN === names.length ? (names.length > 1 ? ' were removed from the event and forfeit' : ' was removed from the event and forfeits') : lateN === names.length ? (lateN > 1 ? ' did not start hitting in time and forfeit' : ' did not start hitting in time and forfeits') : names.length > 1 ? ' left, did not come back in time and forfeit' : ' left, did not come back in time and forfeits') + (st.tb ? ' the hit-off.' : Object.keys(up).every(k => titleRd(st, k.slice(3))) ? ' (still the champion if ahead when the round ends).' : ' this round.'), at: serverTimestamp() }).catch(() => { });
   } catch (x) { console.warn('goneff', x); } finally { gfWriting = false; } }
 /* who wins a tie when someone left: 0 = A, 1 = B, null = nobody left (normal hit-off) */
 function goneWin(st, cp, m, ms, rk, e) { const ga = outU(st, m.A, ms, rk, e), gb = outU(st, m.B, ms, rk, e); if (!ga && !gb) return null;
@@ -1621,8 +1629,8 @@ function flowTick() { if (!cur || !cur.data || !me || (cur.ev || {}).host !== me
   FLH.run(); }
 setInterval(() => { try { flowTick(); } catch (e) { console.warn('flow', e); } }, 1000);
 async function flowGone(eid, us) { const d = cur.data, P = d.players || {}, out = [];
-  for (const u of us) { const k = (d.kicked || {})[own(u)], n = (P[own(u)] || {}).name || (k && k.n) || await get(ref(db, 'users/' + own(u) + '/name')).then(x => x.val(), () => null) || 'A player', m = flOpen(d.state).find(m => m.A === u || m.B === u);
-    out.push('📣 ' + n + (k ? ' was removed from the event and forfeits' : ' left, did not come back in time and forfeits') + (m && champG(d.state.cp, m) ? ' (still the champion if ahead when the game ends).' : m ? ' Game ' + m.g + '.' : ' this game.')); }
+  for (const u of us) { const k = (d.kicked || {})[own(u)], n = (P[own(u)] || {}).name || (k && k.n) || await get(ref(db, 'users/' + own(u) + '/name')).then(x => x.val(), () => null) || 'A player', m = flOpen(d.state).find(m => m.A === u || m.B === u) || d.state.cp.m.filter(m => m.g && !m.bye && (m.A === u || m.B === u)).sort((a, b) => b.g - a.g)[0];   /* the same save may have ended his game already */
+    out.push('📣 ' + n + (k ? ' was removed from the event and forfeits' : m && !(((d.scores || {})[String(m.wv0 ?? m.wv)] || {})[u] || {}).sw && rawDo(() => nsLate({ ...FL.gameView(cur.data.state, { ...m, wv: m.wv0 ?? m.wv }), status: 'hitting' }, u)) ? ' did not start hitting in time and forfeits' : ' left, did not come back in time and forfeits') + (m && champG(d.state.cp, m) ? ' (still the champion if ahead when the game ends).' : m ? ' Game ' + m.g + '.' : ' this game.')); }
   for (const t of out) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: t.slice(0, 200), at: serverTimestamp() }).catch(() => { }); }
 /* a moderator's End round now: only the games nobody is hitting in */
 async function flowEnd(byHand) { const st = cur.data.state, sh = flStill(), G = flOpen(st).filter(m => !(cur.data.rawState.eh || {})[m.id] && !((cur.data.rawState.gs || {})[m.id] || {}).ov && !sh.some(h => h.id === m.id)), up = {};
@@ -2050,10 +2058,11 @@ setInterval(upLobbyCheck, 8000);
 let gate = null;
 const gateSecs = rk => hoLvOf(rk) > 1 ? 5 : 60;   /* ho2now: a second (third, ...) hit-off starts by itself in 5 s, not 60 */
 function gateOn(key) { gateOff(); const GS = gateSecs(key.split('/')[1]); const b = document.createElement('button'); b.id = 'startGate'; b.className = 'go';
-  b.innerHTML = '▶ ' + (GS < 60 ? 'Another hit-off! Click here or press Enter to start' : 'Click here or press Enter to start your round') + '<small>Starts by itself in <b id="sgS">' + GS + '</b> s</small>';   /* DW 12-20: Space didn't always work, so only Click and Enter are offered */ const pl0 = $('play'); (pl0 || document.body).appendChild(b);
+  const GN = GS >= 60 && !!playing && !playing.mac && !((playing.base || {}).sw | 0);   /* noshow: his first pitch of the round is still to come: a minute without a click is a forfeit */
+  b.innerHTML = '▶ ' + (GS < 60 ? 'Another hit-off! Click here or press Enter to start' : 'Click here or press Enter to start your round') + '<small>' + (GN ? 'Start within' : 'Starts by itself in') + ' <b id="sgS">' + GS + '</b> s' + (GN ? ' or you forfeit' : '') + '</small>';   /* DW 12-20: Space didn't always work, so only Click and Enter are offered */ const pl0 = $('play'); (pl0 || document.body).appendChild(b);
   /* DW 12-18: "the press here to start round long before the round had loaded in": the box stays hidden (pitcher still held) until the game is up and drawing smoothly (25 s at most) */
   b.style.display = 'none'; const tL = Date.now(); let t0 = 0; window.__lbGateShownAt = 0;
-  const go = () => { if (!t0) return; gateOff(); try { const w = gameWin(), D = w && w.__DB; if (D) D.wait = w.performance.now() + 1500; } catch (e) { } focusGame(); };
+  const go = () => { if (!t0) return; if (playing) playing.actK = 1; gateOff(); try { const w = gameWin(), D = w && w.__DB; if (D) D.wait = w.performance.now() + 1500; } catch (e) { } focusGame(); };
   /* DW 12-18: "needs a keystroke listed also, can't just be mouse": Enter or Space, in the lobby or inside the game; the key never reaches the game (no swing) */
   const kd = e => { if (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter') return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
   /* gatekey 2026-12-28 (DW: "Enter key not working here"): a round that loads a new game over the old one keeps the same window object, so the box thought the new game was already
@@ -2064,8 +2073,24 @@ function gateOn(key) { gateOff(); const GS = gateSecs(key.split('/')[1]); const 
   b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
   gate = { key, iv: setInterval(() => { try { if (!playing || !gate || playing.key !== gate.key) return gateOff();
       if (!t0) { gateHold(); const w0 = gameWin(); let rdy = false; try { rdy = !!(w0 && w0.__gameReady && w0.__gameReady()); } catch (e) { } if (!rdy && Date.now() - tL < 25000) return; t0 = Date.now(); b.style.display = ''; window.__lbGateShownAt = t0; }
-      const left = GS - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) return go();
+      const left = GS - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) return GN ? nsQuit() : go();
       playing.t0 = 0; playing.seen = 0; gateHold(); const w = gameWin(), D = w && w.__DB; hear(gameWin()); if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }, 100) }; window.__lbGate = (window.__lbGate | 0) + 1; }
+/* noshow 2026-12-30 (DW): my own page gives up my turn: a finished score of 0 that says so (ns: 1) */
+const NS_MS = () => window.__lbNsMs || 60e3, NS_ROW = { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: true, ns: 1 };
+function nsSay(eid, champ) { toast('You did not start hitting within a minute, so this round is a forfeit.'); try { brSay('lg_forfeit'); } catch (e) { }
+  push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + me.name + ' did not start hitting within a minute and forfeits this ' + (champ ? 'hit-off.' : 'round.'), at: serverTimestamp() }).catch(() => { }); }
+function nsQuit() { const p = playing; if (!p || p.ns || p.ending || p.practice || p.mac || SIM || !cur || ((p.base || {}).sw | 0) || ((p.best || {}).sw | 0)) return; p.ns = 1; gateOff(); gateHold(); peek(false); const b = p.best || {};
+  postScore({ ...NS_ROW, sw: b.sw | 0, pts: b.pts | 0, hr: b.hr | 0, long: b.long | 0, hd: b.hd | 0 }); nsSay(cur.eid, /[te]/.test(String(p.round))); }
+/* the game is up and nothing is held back: 60 s without a swing, a key or a tap. What Brodie says doesn't count */
+setInterval(() => { const p = playing; if (!p || p.practice || p.mac || p.ns || p.isDone || p.ending || SIM || ((p.base || {}).sw | 0)) return; if (gate || !p.pbAt) { p.nsT = 0; return; }
+  if ((p.best || {}).sw | 0) p.actK = 1; if (p.actK) return; try { const q = gameWin().__DB.st.list[0]; if (q.sws | 0) { p.actK = 1; return; } } catch (e) { }
+  if (!p.nsT) p.nsT = Date.now(); try { if (gameTalk() || (window.__lbTalking && window.__lbTalking())) p.nsT += 1000; } catch (e) { } if (Date.now() - p.nsT >= NS_MS()) nsQuit(); }, 1000);
+/* he closed the game before his first swing and sits on the event page */
+let nsD = null;
+setInterval(() => { try { if (playing || BG || SIM || !cur || !cur.data || !me || rulesErr || hrPrac || !dismissed || !dismissed.startsWith(cur.eid + '/')) { nsD = null; return; } const d = cur.data, st = d.state || {}; if (st.status !== 'hitting' || st.mac || st.tb) { nsD = null; return; }
+  const sc = (d.scores || {})[skOf(st)] || {}, u = myEntries(d).find(e => (st.alive || []).includes(e) && (d.assign || {})[e] && !(sc[e] || {}).done && !gfIs(st, e)); if (!u || ((sc[u] || {}).sw | 0) || String(dismissed).split('/')[1] !== String(skOf(st))) { nsD = null; return; }
+  if (!nsD || nsD.k !== dismissed) { nsD = { k: dismissed, at: Date.now() }; return; } if (nsD.sent || Date.now() - nsD.at < NS_MS()) return; nsD.sent = 1; const eid = cur.eid;
+  set(ref(db, 'eventData/' + eid + '/scores/' + skOf(st) + '/' + u), { ...NS_ROW, name: me.name }).then(() => nsSay(eid), () => { }); } catch (e) { } }, 1000);
 /* DW 12-18: one round pitched with no start box: a game kept open from the last turn started pitching before the first 250 ms hold. Hold it at once. */
 const heldOver = w => { try { const s = w && w.__DB && w.__DB.st; return !s || !!s.over; } catch (e) { return false; } };
 function gateHold() { try { const w = $('game').contentWindow, D = w && w.__DB; if (w) w.__lbHold = true; if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }
@@ -2099,7 +2124,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
   if (!isMac) upMine(key, 1);
-  playing = { key, began: Date.now(), round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, tb: !!st0.tb };
+  playing = { key, began: Date.now(), round, pitches, left, base, hitter, slot, mac: isMac, last: '', maxSw: 0, best: null, extra: !!(((cur.data.config || {}).setup) || {}).extra, outs: !!(TR && TR.outs), tb: !!st0.tb };
   dcHold(); LS('sbTurnG', null); LS('sbTurnC', tg && (tg.tk || tg.wu) ? JSON.stringify({ k: key, tk: tg.tk, wu: tg.wu }) : null);
   LS('sbTurnB', isMac || SIM ? null : JSON.stringify({ k: key, b: base, n: left, ...(TR ? { l: 1 } : {}), ...(xtra ? { x: 1 } : {}) }));
   /* DW 2026-12-17: warm-ups only in a player's first round, or when his hitter changed from his previous round (hit-offs never) */
@@ -2140,7 +2165,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, outs: playing.outs ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, o: outsRd(0) ? 1 : 0, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = turnSnap('../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36)); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
@@ -2159,7 +2184,10 @@ setInterval(() => {
     if (gd && gd.head && !gd.getElementById('lbNoChamp')) { const st = gd.createElement('style'); st.id = 'lbNoChamp'; st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; gd.head.appendChild(st); }
     const ss = w && w.speechSynthesis; if (ss && ss.speak !== ss.__lbFn) { const sp = ss.speak.bind(ss); ss.__lbFn = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; ss.speak = ss.__lbFn; } } catch (e) { }   /* stays the outermost wrapper, so Brodie's clip for it never plays either */
   /* DW 2026-12-09 22:03: scores update the moment the ball lands (bonus included): read the game's live derby state, not its save */
-  if (playing.t0 && turnLeft() <= 0 && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
+  /* lastball 2026-12-30 (David): a pitch thrown before the clock ran out counts. The turn waits until that ball is down and counted (its feet come 0.3 s later), 30 s at most */
+  let tUp = !!playing.t0 && turnLeft() <= 0; try { const w = $('game').contentWindow; if (w && !w.__lbStaleTurn) { if (w.__pitchLive && w.__pitchLive()) playing.airAt = Date.now(); w.__lbTimeUp = tUp || !!playing.ns; } } catch (e) { }
+  if (!tUp) playing.upAt = 0; else { playing.upAt = playing.upAt || Date.now(); if (playing.airAt && Date.now() - playing.airAt < 1200 && Date.now() - playing.upAt < 30e3) tUp = false; }
+  if (tUp && playing.best && !playing.mac) { postScore({ ...playing.best, done: true }); peek(false); return; }
   try { const w = $('game').contentWindow; if (w && w.__wuLive && w.__wuLive()) return; } catch (e) { }   /* DW 2026-12-13: a warm-up ball is live; its home run sits in the hitter's count until the next pitch */
   try { if ($('game').contentWindow.__lbStaleTurn) return; } catch (e) { }
   let s = null; try { const D = $('game').contentWindow.__DB; if (D && D.on && D.st && D.st.list && D.st.list[0]) s = D.st; } catch (e) { }
@@ -2190,7 +2218,7 @@ setInterval(() => {
   /* DW 12-17: Longest HR leaders show the wind at the moment of the hitter's longest home run */
   if (row.long > ((playing.lw && playing.lw.ft) || 0)) { try { const w = $('game').contentWindow, W = w.FIELD3D && w.FIELD3D.wind; if (W) { const m = Math.round(W.mph || 0); playing.lw = { ft: row.long, w: m < 3 ? 'no wind' : m + ' mph ' + (w.windWords ? w.windWords(W.dir || 0) : '') }; } } catch (e) { } }
   if (playing.lw && row.long > 0 && playing.lw.ft === row.long) row = { ...row, lw: playing.lw.w };
-  if (!row.done && turnLeft() <= 0) { row = { ...row, done: true }; peek(false); }   /* DW 2026-12-14: 5 minutes a turn, then he keeps whatever he has */
+  if (!row.done && tUp) { row = { ...row, done: true }; peek(false); }   /* DW 2026-12-14: 5 minutes a turn, then he keeps whatever he has */
   postScore(row);
 }, 500);   /* DW 2026-12-11 (launch scaling): 0.5 s, was 0.15 s */
 /* DW 2026-12-09 22:03: the championship plays by itself at the end and everyone else can watch it */
@@ -2387,8 +2415,8 @@ function sideNow() { if (!playing || playing.practice) return; try { drawSide();
 const sideSet = (id, h) => { const e = $(id); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 /* sideaway 2026-12-24 (DW: "right side of batter/pitcher screen isn't updating much in his tournaments"): in Cody P33's derby 4 of the 14 hitters in one round had
    left the event. Their rows sat at 0 with nothing saying why, so the list looked stuck. Now the row says so: forfeit, or away (not in the event and no pitch for 45 s). */
-const outTx = (st, u, x, S, sc) => x.done || S !== sc ? '' : gfIs(st, u) ? 'forfeit' : (st.flow ? flGone(st, u) : goneFor(st, u)) >= 45e3 ? 'away' : '';
-const outHt = t => '<b style="color:#ff9d8a" title="' + (t === 'forfeit' ? 'Left the event and did not come back in time: this game is a forfeit' : 'Not in the event right now. A minute away is a forfeit') + '">' + t + '</b>';
+const outTx = (st, u, x, S, sc) => x.ns ? 'forfeit' : x.done || S !== sc ? '' : gfIs(st, u) ? 'forfeit' : (st.flow ? flGone(st, u) : goneFor(st, u)) >= 45e3 ? 'away' : '';
+const outHt = t => '<b style="color:#ff9d8a" title="' + (t === 'forfeit' ? 'Did not start hitting in time, or left and did not come back: this game is a forfeit' : 'Not in the event right now. A minute away is a forfeit') + '">' + t + '</b>';
 function drawSide() {
   if (!cur || !playing) return;
   const d = cur.data, st = d.state || {}, sc = (d.scores || {})[skOf(st)] || {}, players = d.players || {}, assign = d.assign || {};
@@ -3073,7 +3101,7 @@ document.addEventListener('pointerover', e => { if (playing || e.pointerType !==
 
 /* ---------- compass bracket view (red, white and blue like the game's) ---------- */
 const who = (players, assign, u) => u === MACU ? MAC : u ? '<span class="cu" data-gu="' + esc(u) + '" data-u="' + esc(own(u)) + '" data-n="' + esc((players[u] || {}).name || '') + '">' + esc((players[u] || {}).name || '?') + '</span>' + ' <span class="muted" style="font-size:11px">' + esc(hn(assign[u]) || '') + '</span>' : '';
-function tieNote(m) { if (m.ff && !(m.tbs && m.tbs.length)) return m.ff === 3 ? ' (both left: a loss for each)' : m.ff === 2 ? ' (both left)' : ' (won by forfeit: the other hitter left)';
+function tieNote(m) { if (m.ff && !(m.tbs && m.tbs.length)) return m.ff === 3 ? ' (both left: a loss for each)' : m.ff === 2 ? ' (both left)' : ' (won by forfeit: the other hitter left or did not start hitting)';
   if (m.tbs && m.tbs.length) { const k = m.w === 0 ? 0 : 1, sc = m.tbs.map(x => x[k] + '-' + x[1 - k]);   /* DW 12-17: say a forfeit plainly */
   if (m.ff === 3) return ' (both left: double forfeit, a loss for each)';
   if (m.ff) { sc.pop(); const why = m.ff === 2 ? 'neither hitter swung in the 1-minute hit-off, so the higher seed moved on' : 'won by forfeit: the other hitter left or did not swing in the hit-off'; return ' (tied' + (sc.length ? ', hit-off ' + sc.join(', then ') : '') + '; ' + why + ')'; }
@@ -4461,12 +4489,12 @@ document.addEventListener('visibilitychange', wlSync); setInterval(wlSync, 15000
    While the game loads, a tip reminds him of the All volume slider and Light Graphics. */
 const TURN_MS = 5 * 60e3;
 const turnMs = () => playing ? turnFor(playing.pitches, playing.extra ? Math.max(0, ((playing.row || {}).sw | 0) + 1 - (playing.pitches | 0)) : 0) : TURN_MS;   /* DW 2026-12-18: a last-ball homer's extra pitches get clock time too */   /* turnclock 2026-12-17: by pitches (hit-offs: 3 = 1 minute) */   /* DW 2026-12-16: hit-off turns are 1 minute */
-const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0) : turnMs();   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
+const turnLeft = () => playing && playing.t0 ? Math.max(turnMs() - (Date.now() - playing.t0), playing.xAt ? BONUS_MS - (Date.now() - playing.xAt) : 0, playing.outs && playing.swAt ? BONUS_MS - (Date.now() - playing.swAt) : 0) : turnMs();   /* outsclock: 10 Outs, the same after every swing or take */   /* bonusclock 2026-12-24: at least 90 s after every swing from his last pitch on */
 let tipT = 0, tipAt = 0, tipEv = null;
 function tipOn() { const t = $('loadTip'); if (!t) return; t.classList.remove('hide'); tipAt = Date.now(); clearTimeout(tipT); tipT = setTimeout(tipOff, 30000); }
 function tipOff() { const t = $('loadTip'); if (t) t.classList.add('hide'); clearTimeout(tipT); }
 function tipSoon() { const w = 9000 - (Date.now() - tipAt); clearTimeout(tipT); if (w > 0) tipT = setTimeout(tipOff, w); else tipOff(); }   /* the tip stays up at least 9 s */
-setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM);
+setInterval(() => { const el = $('turnClock'); if (!el) return; const on = !!(playing && playing.t0 && !SIM && !(playing.outs && turnLeft() > 60e3));   /* outsclock: 10 Outs shows a clock only when he has stopped swinging */
   el.classList.toggle('hide', !on); if (!on) return; const ms = Math.max(0, turnLeft()), sec = Math.ceil(ms / 1000);
   el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' left'; el.classList.toggle('low', ms < 60e3); el.classList.toggle('last', ms <= 30e3 && ms > 0); }, 500);   /* DW 2026-12-14: pulse in the last 30 s */
 let peeking = false;
@@ -4527,7 +4555,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '202';
+const PTV = '203';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4577,8 +4605,9 @@ setInterval(() => { const p = playing; if (!p || !p.upW) return; if (p.maxSw || 
   if (gate) { p.upT = 0; return; } if (!p.upT) p.upT = Date.now(); if (Date.now() - p.upT >= UP_WAIT) { p.upW = false; upCall(p.key); } }, 1000);
 window.__lbDbg = () => ({ dismissed, rulesErr, playing: !!playing });
 window.__lbKey = () => (playing && !playing.practice ? playing.key : null);
-setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbClinch = lbClinch; w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
+setInterval(() => { if (!playing || playing.practice || SIM) return; const w = gameWin(); if (!w || w.__lbSet === playing.key) return; try { w.__lbSet = playing.key;   /* fix 12-18 (DW: "in the 3rd round the announcer said top 12 make the 2nd round"): a game kept open between turns got round 1's line; set it for every turn */ w.__wuOff = !!playing.noWU; w.__dbIntro = introTxt(playing.slot, playing.hitter, w);   /* DW 12-17: no warm-ups in hit-offs */ w.__lbClinch = lbClinch; w.__lbFF = lbFF; w.__lbAdv = advTxt(/^\d+$/.test(String(playing.round)) ? +playing.round : undefined) || { none: 1 }; }   /* the final / hit-offs: no "top N make" line */ catch (e) { } }, 200);   /* 2026-12-16: the game reloads its page when the derby starts, which wiped both lines: set them again on each new game window */
 /* clinch 2026-12-24: the game asks this on a bonus pitch; p = its live count for this turn */
+const lbFF = () => { try { return !!(playing && !playing.practice && !playing.mac && cur && cur.data && playing.key.startsWith(cur.eid + '/') && noShow(cur.data, playing.round, playing.slot)); } catch (e) { return false; } };
 const lbClinch = p => { try { if (!playing || playing.practice || playing.mac || !cur || !cur.data || !playing.key.startsWith(cur.eid + '/')) return ''; const B = playing.base || {};
   return clinched(cur.data, playing.round, playing.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
 /* advline 2026-12-16 (DW): the game's derby box and Brodie say how many make the next round. In a lobby turn the game only
@@ -4818,7 +4847,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 755, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 756, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4943,6 +4972,7 @@ async function whatsNew(force) { if (playing) return;
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>Champ Stadium:</b> the +1 / +2 bonus is for the scoreboard, video board and batter\'s eye above the fence and the sponsor flags in left field, not the fence itself.</li>' +
+    '<li><b>Start hitting within 1 minute,</b> or you forfeit the round. The minute starts when your game has loaded. If you face somebody who doesn\'t start, your first home run wins the game.</li>' +
     '<li><b>If you leave during your round, you have 1 minute to come back and finish,</b> or you forfeit. It is less if there isn\'t enough time left for you to catch up. A forfeit is a loss, whatever the score. Only in the championship are you still the champion if you are ahead when the round ends.</li>' +
     '<li><b>Round time</b> is about 19 seconds a pitch plus 1 minute (8 pitches = 3.5 minutes; when a last-ball homer keeps you hitting, you always have at least 90 seconds for each extra pitch). Round 1: two warm-up swings. Later rounds: press the box or hit Enter to start.</li>' +
     '<li><b>Hit-offs</b> start as soon as both tied players are done, and show in a red box at the top of the event. Round robin: one hit-off of 3 swings. Double elimination with more than 16 players: one 5-pitch hit-off with a moneyball. If the last hit-off is still tied, the farthest hit wins, homer or not.</li>' +

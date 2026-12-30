@@ -44,7 +44,7 @@
   try { const st = document.createElement('style'); st.textContent = '#teamPick.home:has(.dbChamp){display:none!important}'; document.head.appendChild(st);
     const ss = window.speechSynthesis; if (ss) { const sp = ss.speak.bind(ss); ss.speak = u => { if (/Home Run Derby Champion|wins the team Home Run Derby/i.test(String((u && u.text) || ''))) return; return sp(u); }; } } catch (e) { }
 
-  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : !t0 ? TM() : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0);   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
+  const MAC = 'Mike Macenko'; let maxSwT = 0, xAt = 0, xSw = -1, oAt = 0, oN = -1, airAt = 0, upAt = 0; const TM = () => { const P = (T && T.pitches) || 8, ex = T && T.extra ? Math.max(0, (T.base ? T.base.sw | 0 : 0) + maxSwT + 1 - P) : 0; return Math.max(60e3, Math.ceil(P * 18750 / 5000) * 5000) + 60e3 + ex * 20e3; }, TL = () => T.daily ? Infinity : !t0 ? TM() : Math.max(TM() - (Date.now() - t0), xAt ? 90e3 - (Date.now() - xAt) : 0, T.outs && oAt ? 90e3 - (Date.now() - oAt) : 0);   /* outsclock 2026-12-30: 10 Outs never runs out of time while he keeps swinging, same as lobby.js */   /* dcresume 2026-12-28 (spoono): no clock in the Daily Challenge. Nobody waits for him, computers never had one, and at 7:15 it ended the shot for good, pauses and phone calls included */   /* bonusclock 2026-12-24 (DW): at least 90 s after every swing from his last pitch on, same as lobby.js */   /* DW 12-18: +1 minute on every round; 20 s per extra swing */   /* DW 2026-12-18: extra pitches from a last-ball homer get clock time too */   /* DW 2026-12-17: 18.75 s a pitch (8 = 2:30), at least 1 minute */   /* DW 2026-12-16: hit-off turns are 1 minute */
   /* opplive 2026-12-28 (Dboothe22: the opponent's numbers don't show on a phone; DW: as little space as possible): head to head, js/phone-ui.js draws window.__phOpp as one thin line on the score box.
      Only that one hitter's score line is listened to (about 0.2 KB each time he swings), never the round's. Forfeit = same mark as gfIs in lobby.js. */
   let opRow = {};
@@ -56,7 +56,10 @@
   let stNow = null, FLM = null;   /* FLM: flow.js (a bracket where every game starts by itself): stNow is then this turn's own game, as a round */
   /* clinch 2026-12-24 (DW): same as lbClinch in lobby.js. The round's scores are only watched from the pitch before his last one on. */
   let clS = null, clFn = null, clOn = false;
-  function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=1').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
+  /* noshow 2026-12-30 (DW), same as lbFF in lobby.js: the opponent never started. His one score line is already listened to (oppWatch); the round's scores only from here on */
+  window.__lbFF = () => { try { const o = T.opp && T.opp.u; if (!o || !stNow || !stNow.cp || stNow.cp.kind === 'rr' || done || T.mac || !/^\d+$/.test(String(T.round))) return false;
+    if ((opRow.pts ?? opRow.hr ?? 0) || !(opRow.ns || (!(opRow.sw | 0) && stNow.gf && stNow.gf[o] === T.round + '~2'))) return false; clinchWatch(); return !!(clFn && clS); } catch (e) { return false; } };
+  function clinchWatch() { if (clOn || !db || !M) return; clOn = true; import('./clinch.js?v=2').then(m => { clFn = m.clinched; }).catch(() => { }); M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + T.round), x => { clS = x.val() || {}; }, () => { }); }
   window.__lbClinch = p => { try { if (!clFn || !clS || !stNow || done || T.mac || !T.eid) return ''; const B = T.base || {};
     return clFn({ state: stNow, scores: { [T.round]: clS } }, T.round, T.slot, { pts: (B.pts | 0) + (p.pts != null ? p.pts | 0 : p.hr | 0), hr: (B.hr | 0) + (p.hr | 0), long: Math.max(B.long | 0, p.long | 0) }); } catch (e) { return ''; } };
   let noStart = 0, db = null, M = null, last = '', maxSw = 0, best = null, t0 = 0, seen1 = 0, done = false;
@@ -121,10 +124,11 @@
     for (const k in FP.on) if (!want.has(k)) { FP.on[k](); delete FP.on[k]; delete FP.sc[k]; }
     if (FP.run) return; let off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; });
     const h = T.fh, P = q => q ? q.pts ?? q.hr ?? 0 : 0, swung = (k, u, ms) => { const s = FP.seen[k + '/' + u]; return !!s && Date.now() - s.at < ms; };
-    const rules = () => ({ now: Date.now() + off, TS: M.serverTimestamp(), auto: h.auto, max: (v, e) => e ? e.big ? h.big : h.h[e.lv > 1 ? 1 : 0] : h.r, out: () => false,
-      bonus: (k, u, n) => { const x = (FP.sc[k] || {})[u] || {}; return !!T.extra && !x.done && (x.sw | 0) >= n - 1 && swung(k, u, 110e3); },
-      hitting: v => { const k = String(v.round), late = Date.now() + off - v.t - h.r; return late < 600e3 && v.alive.some(u => !((FP.sc[k] || {})[u] || {}).done && swung(k, u, late > 0 && T.extra ? 110e3 : 60e3)); },
-      win: (v, cp, m, ms, k) => { const t = v.round + '~2', gf = v.gf || {}, sc = FP.sc[k || String(v.round)] || {}, a = sc[m.A] || {}, b = sc[m.B] || {}, ga = gf[m.A] === t && !a.done, gb = gf[m.B] === t && !b.done; if (!ga && !gb) return null;
+    const rules = () => ({ now: Date.now() + off, TS: M.serverTimestamp(), auto: h.auto, max: (v, e) => e ? e.big ? h.big : h.h[e.lv > 1 ? 1 : 0] : h.r, out: (v, u) => { const x = (FP.sc[String(v.round)] || {})[u]; return u !== T.slot && !(x && (x.done || x.sw | 0)) && Date.now() + off - v.t > (x ? 210e3 : 150e3); },   /* noshow: only somebody who never started, see nsLate in lobby.js */
+     
+      bonus: (k, u, n) => { const x = (FP.sc[k] || {})[u] || {}; return !x.done && ((h.o && /^\d+$/.test(k)) || (!!T.extra && (x.sw | 0) >= n - 1)) && swung(k, u, 110e3); },
+      hitting: v => { const k = String(v.round), late = Date.now() + off - v.t - h.r; return (h.o || late < 600e3) && v.alive.some(u => !((FP.sc[k] || {})[u] || {}).done && swung(k, u, late > 0 && (T.extra || h.o) ? 110e3 : 60e3)); },
+      win: (v, cp, m, ms, k) => { const t = v.round + '~2', gf = v.gf || {}, sc = FP.sc[k || String(v.round)] || {}, a = sc[m.A] || {}, b = sc[m.B] || {}, ga = !!a.ns || (gf[m.A] === t && !a.done), gb = !!b.ns || (gf[m.B] === t && !b.done); if (!ga && !gb) return null;
         if (P(a) !== P(b) && FLM.isTitle(cp, m)) return (P(a) > P(b) ? ga && !gb && !b.done : gb && !ga && !a.done) ? null : { w: P(a) > P(b) ? 0 : 1, ff: (P(a) > P(b) ? ga : gb) ? 1 : null };
         if (ga !== gb) return { w: ga ? 1 : 0, ff: 1 }; if (cp.kind === 'rr') return { w: 0, ff: 3 }; return { w: P(a) !== P(b) ? P(a) > P(b) ? 0 : 1 : cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1, ff: 2 }; } });
     const ready = () => FP.raw && FLM.openGames(FP.raw, FP.raw.cp).every(m => { const e = (FP.raw.eh || {})[m.id]; return FP.sc[String(m.wv)] && (!e || FP.sc[FLM.ehKey(m, e)]); });   /* never decide on scores that have not arrived */
@@ -206,18 +210,29 @@
     const soon = nextHo(); if (n - t1 < 40000 && (n - t1 < (soon ? 3500 : 8500) || !quietAt || n - quietAt < (soon ? 500 : 1200))) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now(); const GS = (T && T.gateS) || 60;
-  if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ ' + (GS < 60 ? 'Another hit-off! Press here to start' : 'Press here or hit Enter to start your round') + '<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">Starts by itself in ' + GS + ' s</small>';
+  const nsOK = !!(T && T.eid && !T.mac && !T.daily && !T.hitnow && !((T.base || {}).sw | 0)), GN = nsOK && GS >= 60; let act = 0, nsT = 0, nsRow = 0;   /* noshow 2026-12-30 (DW): a minute without starting is a forfeit, same as lobby.js */
+  for (const k of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(k, () => { if (!gateUp) act = 1; }, true);
+  function nsQuit() { if (done || !nsOK || ((best || {}).sw | 0)) return; gateUp = false; const g = document.getElementById('phGate'); if (g) g.remove(); window.__lbTimeUp = true; const b = best || {};
+    try { const m = document.createElement('div'); m.id = 'phNs'; m.textContent = 'You did not start hitting within a minute, so this round is a forfeit. Back to the event...'; m.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(m); } catch (e) { }
+    M.push(M.ref(db, 'eventData/' + T.eid + '/chat'), { u: window.__ptUid, n: T.name, sys: 1, t: '📣 ' + T.name + ' did not start hitting within a minute and forfeits this ' + (/[te]/.test(String(T.round)) ? 'hit-off.' : 'round.'), at: M.serverTimestamp() }).catch(() => { });
+    finish({ pts: b.pts | 0, hr: b.hr | 0, sw: b.sw | 0, long: b.long | 0, hd: b.hd | 0, done: true, ns: 1 }); }
+  const gTx = n => GN ? 'Start within ' + n + ' s or you forfeit' : 'Starts by itself in ' + n + ' s';
+  if (gateUp) { const b = document.createElement('button'); b.id = 'phGate'; b.innerHTML = '▶ ' + (GS < 60 ? 'Another hit-off! Press here to start' : 'Press here or hit Enter to start your round') + '<small style="display:block;font-size:14px;font-weight:600;margin-top:4px">' + gTx(GS) + '</small>';
     b.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99999;font:800 24px system-ui,sans-serif;padding:20px 28px;border-radius:14px;border:0;background:#ffd13a;color:#111;box-shadow:0 0 0 6px rgba(255,209,58,.35);touch-action:manipulation';
     const kd = e => { if (!gateUp || (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
-    const go = () => { if (!gateUp) return; gateUp = false; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
+    const go = () => { if (!gateUp) return; gateUp = false; act = 1; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
     const tL = Date.now(); let seen = GS >= 60;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads */
-    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = 'Starts by itself in ' + Math.max(0, left) + ' s'; if (left <= 0) return go();
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN) return go(); if (db && window.__ptUid) nsQuit(); return; }
+      if (GN && !nsRow && db && window.__ptUid && document.readyState === 'complete') { nsRow = 1; post({ pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false }); }   /* the host sees that he is here */
       t0 = 0; seen1 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
     if (done || !db || !window.__ptUid) return;   /* DW 12-19: never post before the phone is signed in (an early post was refused and sent him back) */
     if (gateUp) return;
-    if (t0 && TL() <= 0 && best && !T.mac) return finish({ ...best, done: true });
+    /* lastball 2026-12-30 (David): a pitch thrown before the clock ran out counts, same as lobby.js */
+    let tUp = !!t0 && TL() <= 0; try { if (window.__pitchLive && window.__pitchLive()) airAt = Date.now(); window.__lbTimeUp = tUp; } catch (e) { }
+    if (!tUp) upAt = 0; else { upAt = upAt || Date.now(); if (airAt && Date.now() - airAt < 1200 && Date.now() - upAt < 30e3) tUp = false; }
+    if (tUp && best && !T.mac) return finish({ ...best, done: true });
     try { if (window.__wuLive && window.__wuLive()) return; } catch (e) { }   /* a warm-up ball is live: its home run sits in the count until the next pitch */
     let s = null; try { const Db = window.__DB; if (Db && Db.on && Db.st && Db.st.list && Db.st.list[0]) s = Db.st; } catch (e) { }
     if (!s) return;
@@ -230,20 +245,22 @@
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */
     { let ph = 0; try { ph = window.__DB.liveDone && window.__lastFl && window.__lastFl.hr ? 1 : 0; } catch (e) { } if (ph || T.daily) row.ph = ph; }   /* bonstar: same as phOf in lobby.js */
     { let tl = window.__tmTl ? window.__tmTl() : null; if (tl == null && p.tEnd) tl = (p.tEnd - Date.now()) / 1000; if (tl != null) row.tl = Math.max(0, Math.ceil(tl / 10) * 10); }   /* formats 2026-12-20: Timed clock left; clockhold 2026-12-29: also before his next pitch */
+    if (nsOK && !act && !(p.sws | 0) && !((best || {}).sw | 0)) { let up = false; try { up = typeof PB !== 'undefined' && !!PB.ok && !document.getElementById('ldBar'); } catch (e) { } if (!up || talking()) nsT = nsT ? nsT + 500 : 0; else if (!nsT) nsT = Date.now(); if (nsT && Date.now() - nsT >= 60e3) return nsQuit(); }
     if (T.mac) { row.done = !!s.over || (!T.extra && (p.sw | 0) >= T.left && !!mq && (mq.sw | 0) >= T.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
     if (row.sw < maxSw && best && !T.mac) row = { ...best, done: true };   /* the game started over by itself: the round is finished */
     else if (row.sw >= maxSw) { maxSw = row.sw; best = row; } maxSwT = maxSw;
+    { const n = (p.sw | 0) + (p.tkAll | 0); if (n !== oN) { oN = n; oAt = Date.now(); } }   /* outsclock: a take counts too */
     if (T.eid && !T.mac && window.__DBX && window.__DBX.outs()) clinchWatch();   /* outswin 2026-12-25: 10 Outs can end after any pitch */
     if (T.extra && T.eid && !T.mac && (T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 2) clinchWatch();
     if (T.extra && xSw !== maxSw) { xSw = maxSw; if ((T.base ? T.base.sw | 0 : 0) + maxSw >= ((T.pitches | 0) || 8) - 1) xAt = Date.now(); }
-    if (!row.done && TL() <= 0) row = { ...row, done: true };
+    if (!row.done && tUp) row = { ...row, done: true };
     if (row.done) finish(row); else post(row);
   }, 500);
   /* the 5-minute clock, top centre, small */
   try { const el = document.createElement('div'); el.id = 'phClock';
     el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(2px + env(safe-area-inset-top));z-index:2147480000;background:#0d1a28;border:1px solid #2f4a85;color:#dfe8f5;border-radius:7px;padding:1px 9px;font:700 12px system-ui,sans-serif;pointer-events:none;display:none';
     document.body.appendChild(el);
-    setInterval(() => { if (!t0 || done || T.daily) { el.style.display = 'none'; return; } const ms = Math.max(0, TL()), sec = Math.ceil(ms / 1000);
+    setInterval(() => { if (!t0 || done || T.daily || (T.outs && TL() > 60e3)) { el.style.display = 'none'; return; } const ms = Math.max(0, TL()), sec = Math.ceil(ms / 1000);
       el.style.display = ''; el.textContent = '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
       el.style.background = ms < 60e3 ? '#7a1420' : '#0d1a28'; }, 500); } catch (e) { }
 })();
