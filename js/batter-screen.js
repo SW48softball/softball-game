@@ -1512,6 +1512,9 @@ __every(()=>{ if(__audioCtx && __audioCtx.state==='suspended') __audioCtx.resume
 window.__sbAudio=()=>{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(__audioCtx.state==='suspended') __audioCtx.resume().catch(()=>{}); return __audioCtx; };   /* the 3D park plays its impact sounds through the same (kept-awake) audio */
 addEventListener('keydown',()=>{ loadCrack(); if(__audioCtx && __audioCtx.state==='suspended') __audioCtx.resume(); audioKeepAlive(); });
 addEventListener('pointerdown',()=>{ loadCrack(); if(__audioCtx && __audioCtx.state==='suspended') __audioCtx.resume(); audioKeepAlive(); });
+/* soundwake 2026-12-30 (tweeterdj, iPhone 8: "sometimes the audio doesn't seem to initialize so I can't hear the sweet crack of the bat"): iPhones allow sound only from the END of a touch, and the swing buttons
+   act at its start, so a player who touched nothing else could stay without sound. iPhones also call a sound that a phone call or another app cut off 'interrupted', not 'suspended', and nothing started it again. */
+['touchend','click'].forEach(n=>addEventListener(n,()=>{ try{ if(__audioCtx && __audioCtx.state!=='running' && __audioCtx.state!=='closed' && !document.hidden) __audioCtx.resume().catch(()=>{}); }catch(e){} },{capture:true,passive:true}));
 const BIGCRACK_SRC=__MEDIA["batter-screen_31_7"];
 let __bigBuf=null, __bigLoading=false;
 function loadBigCrack(){ if(__bigBuf||__bigLoading) return; __bigLoading=true; try{ if(!__audioCtx) __audioCtx=new (window.AudioContext||window.webkitAudioContext)();
