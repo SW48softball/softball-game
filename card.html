@@ -24,7 +24,7 @@ try{ Object.defineProperty(window,'speechSynthesis',{value:undefined,configurabl
 (function(){ try{ var u=navigator.userAgent||'', q=location.search;
   var mob=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||/Android|Mobile|Silk|Kindle|webOS|BlackBerry|Opera Mini|IEMobile/.test(u)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   if(!mob||window.top!==window||/[?&](phone|mp)=1/.test(q)) return;
-  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game') return; }catch(e){}   /* phbp, psblobby */
+  try{ if(/[?&]bp=1/.test(q)&&localStorage.getItem('sbMod')==='1'&&localStorage.getItem('sbGameType')==='bp'||/[?&]psb=1/.test(q)&&localStorage.getItem('sbPsbOk')==='1'&&localStorage.getItem('sbPsb')==='1'&&localStorage.getItem('sbGameType')==='game'||/[?&]full=1/.test(q)&&localStorage.getItem('sbOwner')==='1') return; }catch(e){}   /* phbp, psblobby, fullgame */
   /* phonelive 2026-12-15 (DW "Make it live"): phones and tablets play the HR Derby through the online lobby, so the game page sends them there */
   try{ window.stop(); }catch(e){} window.__inAppStop=true; location.replace('lobby/'); return;
   var t=location.href.split('#')[0]; t+=(t.indexOf('?')<0?'?':'&')+'phone=1';
@@ -140,7 +140,7 @@ addEventListener('keydown',function(e){ if(e.code!=='Space' && e.key!==' ') retu
 if(window.__derbyOn) document.documentElement.classList.add('derbyOn');
 if(window.__bpOn) document.documentElement.classList.add('bpOn');
 try{ const m=/[?&]owner=([^&]+)/.exec(location.search); if(m){ if(m[1]==='sw48') localStorage.setItem('sbOwner','1'); else localStorage.removeItem('sbOwner'); } }catch(e){}
-window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return !/github\.io$/i.test(location.hostname||''); })();
+window.__owner=(function(){ try{ if(localStorage.getItem('sbOwner')==='1') return true; }catch(e){} return /^(127\.0\.0\.1|localhost)?$/.test(location.hostname||''); })();   /* 2026-12-29: was true for everyone on play.dwslowpitch.com */
 if(window.__owner) document.documentElement.classList.add('owner');
 try{ const st=document.createElement('style'); st.textContent='html:not(.owner) .camOwn{display:none!important}'; document.head.appendChild(st); }catch(e){}   /* camowner: field camera controls for DW only */
 </script>
@@ -742,7 +742,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/sandbox-derby-ui.js?h=776ae5a55b"></script><style>/* keypad 2026-12-07 */
+<script src="js/sandbox-derby-ui.js?h=80b78096fa"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}

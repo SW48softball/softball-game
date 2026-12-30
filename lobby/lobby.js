@@ -2017,8 +2017,12 @@ function startPlay(key, hitter, pitches, round, slot) {
         const row = fitRow({ ...base, done: true }); if (!row.mb) delete row.mb; if (!row.ct) delete row.ct; dismissed = key;
         set(ref(db, 'eventData/' + cur.eid + '/scores/' + round + '/' + slot), { ...row, name: me.name }).then(() => { LS('sbTurnG', null); LS('sbTurnB', null); }).catch(() => { dismissed = null; });
         toast('Your last pitch counted before the page closed. Your round is finished.'); return; } } }
+  const tc = isMac || SIM || st0.tb || onAir ? null : tgClock(key, hitter);   /* clockhold: the exact clock he left with (same device); the board only knows it in tens */
+  if (tc != null && tc <= 0 && base && (turnOf(((cur.data || {}).config || {}).setup) || {}).t) { const row = fitRow({ ...base, tl: 0, done: true }); if (!row.mb) delete row.mb; if (!row.ct) delete row.ct; dismissed = key;
+    set(ref(db, 'eventData/' + cur.eid + '/scores/' + round + '/' + slot), { ...row, name: me.name }).then(() => { LS('sbTurnG', null); LS('sbTurnB', null); LS('sbTurnL', null); }).catch(() => { dismissed = null; });
+    toast('Your clock ran out before the page closed. Your round is finished.'); return; }
   const TR = (() => { const T = st0.tb || isMac || onAir ? null : turnOf(((cur.data || {}).config || {}).setup); if (!T) return null;
-    return T.o ? { outs: Math.max(1, T.o - (base ? Math.max(0, (base.sw | 0) - (base.hr | 0)) : 0)) } : { timed: Math.max(5, base && base.tl != null ? base.tl : T.t) }; })();
+    return T.o ? { outs: Math.max(1, T.o - (base ? Math.max(0, (base.sw | 0) - (base.hr | 0)) : 0)) } : { timed: base && tc != null ? Math.max(1, Math.ceil(Math.min(tc, base.tl != null ? base.tl : T.t))) : Math.max(5, base && base.tl != null ? base.tl : T.t) }; })();
   const turnLS = () => { LS('sbDbOuts', TR && TR.outs ? String(TR.outs) : null); LS('sbDbTimed', TR && TR.timed ? String(TR.timed) : null); };
   const left = TR ? 999 : Math.max(1, pitches - (base ? base.sw : 0));
   if (!isMac) upMine(key, 1);
@@ -2104,7 +2108,7 @@ setInterval(() => {
   let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!playing.extra && (p.sw | 0) >= playing.left) };
   if (/[te]/.test(String(playing.round)) || curSu().lball) row.far = Math.max(p.far | 0, p.long | 0);   /* farhit: hit-offs keep the farthest fair ball, homer or not */
   if (p.mb) row.mb = p.mb | 0; if (p.ct) row.ct = p.ct | 0; if (phOf($('game').contentWindow)) row.ph = 1;
-  if (p.tEnd) row.tl = Math.max(0, Math.ceil((p.tEnd - Date.now()) / 10000) * 10);   /* formats 2026-12-20: Timed clock left, for a rejoin */
+  { let tl = p.tEnd ? (p.tEnd - Date.now()) / 1000 : null; try { const w = $('game').contentWindow; const l = w.__tmTl && w.__tmTl(); if (l != null) tl = l; } catch (e) { } if (tl != null) row.tl = Math.max(0, Math.ceil(tl / 10) * 10); }   /* formats 2026-12-20: Timed clock left, for a rejoin; clockhold 2026-12-29: also before his next pitch */
   if (playing.mac) { row.done = !!s.over || (!playing.extra && (p.sw | 0) >= playing.left && !!mq && (mq.sw | 0) >= playing.left); if (mq) row.mac = { pts: mq.pts != null ? mq.pts | 0 : mq.hr | 0, hr: mq.hr | 0, sw: mq.sw | 0, long: mq.long | 0, hd: Math.round(mq.hd || 0), mb: mq.mb | 0, ...(mq.ct ? { ct: mq.ct | 0 } : {}) }; }
   if (row.sw < playing.maxSw && playing.best && !playing.mac) row = { ...playing.best, done: true };   /* the game started over by itself: the round is finished */
   else if (row.sw >= playing.maxSw) { if (row.sw > playing.maxSw || !playing.swAt) playing.swAt = Date.now(); playing.maxSw = row.sw; playing.best = row; }
@@ -2653,6 +2657,8 @@ function tgPrev(key, hitter, G, B0) { try { const g = JSON.parse(G || LS('sbTurn
   const p = g.p, e = g.e, n0 = t.n | 0; if (e) { tgRes(p, e); if (t.x && e.hr && (p.sw | 0) >= n0 + (p.ext | 0)) p.ext = (p.ext | 0) + 1; }
   const B = t.b || { pts: 0, hr: 0, sw: 0, long: 0, hd: 0, mb: 0 }, tot = { pts: B.pts + (p.pts | 0), hr: B.hr + (p.hr | 0), sw: B.sw + (p.sw | 0), long: Math.max(B.long, p.long | 0), hd: B.hd + Math.round(p.hd || 0), mb: (B.mb | 0) + (p.mb | 0), ct: (B.ct | 0) + (p.ct | 0), far: Math.max(B.far | 0, p.far | 0) };
   return { p, tot, ft: (e && e.hr && e.ft) | 0, tk: p.tk | 0, wu: tot.sw > 0 ? 2 : p.wu | 0, over: !t.l && (p.sw | 0) >= n0 + (p.ext | 0) }; } catch (e) { return null; } }
+/* clockhold 2026-12-29 (Dustincruise23, a Timed final): seconds left on the clock of a turn cut off on this device, from sbTurnL (js/home-screen.js, same sum there). The pitch he had in the air costs its 5 seconds. */
+function tgClock(key, hitter) { try { const l = JSON.parse(LS('sbTurnL') || 'null'); return l && l.h === hitter && tgSame(l.k, key) ? Math.min(l.l, l.p - 5000) / 1000 : null; } catch (e) { return null; } }
 function pitchSet(round, slot, pitches, done) {
   const st = ((cur && cur.data && cur.data.config) || {}).setup || {}; if (!cur || st.same === false || st.seed) { LS('sbDbSet', null); return; }
   const long = /^\d+$/.test(String(round)) && turnOf(st), B = long ? 10 : Math.max(1, pitches | 0), n = long ? 60 : B + 12, k = cur.eid + '|' + round + '|';
@@ -3917,8 +3923,27 @@ $('bpGo').onclick = () => { if (!amMod()) return; LS('sbMod', '1'); LS('sbGameTy
   if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; } else window.open(u, '_blank'); };   /* phbp 2026-12-28: a phone plays it in this tab (a new one was sent back here) and its Close button comes back to the lobby */
 /* psblobby 2026-12-28 (DW: "make the pitching sandbox available to me only in the lobby"): the button and its box are made here, and only when the owner's account is signed in. The game page lets ?psb=1
    through only with sbPsbOk, which any other account signing in on the same browser takes away. Computers get a new tab, phones the same one (as Batting Practice). */
-function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { if (old) old.remove(); if ($('mPsb')) $('mPsb').remove(); return; } if (old) return;
-  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen; }
+function psbOwner(on) { LS('sbPsbOk', on ? '1' : null); const old = $('ownPsb'); if (!on) { ['ownPsb', 'ownDef', 'ownFull', 'mPsb', 'mDef'].forEach(i => { if ($(i)) $(i).remove(); }); return; } if (old) return;
+  const b = document.createElement('button'); b.id = 'ownPsb'; b.textContent = '🥎 Pitching Sandbox'; b.title = 'Only you see this: pick any pitcher and throw pitch after pitch to a hitter who takes them all'; $('modBp').after(b); b.onclick = psbOpen;
+  const d = document.createElement('button'); d.id = 'ownDef'; d.textContent = '🧤 Defense Sandbox'; d.title = 'Only you see this: rapid grounders at one infielder, or move any fielder around and throw'; b.after(d); d.onclick = defOpen;
+  const f = document.createElement('button'); f.id = 'ownFull'; f.textContent = '🏟 Full Game'; f.title = 'Only you see this: the whole game, starting on its opening screen'; d.after(f); f.onclick = () => ownGo(); }
+/* fullgame 2026-12-29 (DW: "put a link to the full game in my lobby like you did with batting practice. Just for me. and the pitching sandbox and defensive sandbox"): only while the owner's account is signed in.
+   The game page lets it through with sbOwner (enterLobby sets it; ?owner=sw48 does too). go = 'drill' or 'defpr' skips the opening screen, the same way the opening screen itself starts them. */
+function ownGo(go) { if (!amOwner) return; LS('sbOwner', '1'); LS('sbPsb', null); LS('sbGameType', 'game'); const S = sessionStorage;
+  if (go) { S.setItem('sbHomeGo', '1'); S.setItem('sbDrillGo', go); } else { S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }
+  const u = '../index.html?full=1&v=' + Date.now().toString(36); if (window.__lbMob) { try { voiceLeave(); } catch (e) { } location.href = u; return; }
+  window.open(u, '_blank'); S.removeItem('sbHomeGo'); S.removeItem('sbDrillGo'); }   /* the new tab starts with its own copy of these */
+function defOpen() { if (!amOwner) return; let m = $('mDef');
+  if (!m) { m = document.createElement('div'); m.id = 'mDef'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+    m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🧤 Defense Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
+      '<div class="row"><div style="flex:1"><label for="dfKind">What to practice</label><select id="dfKind">' + o('drill', 'Infield drill: rapid grounders at one infielder') + o('defpr', 'Defense practice: move a fielder and throw') + '</select></div></div>' +
+      '<div class="row"><div style="flex:1"><label for="dfPark">Field</label><select id="dfPark">' + OPTS.parks.filter(([v]) => !OFFP(v) && DERBY_FIELDS.includes(v)).map(([v, t]) => o(v, t)).join('') + '</select></div></div>' +
+      '<div class="muted" style="font-size:13px;margin:6px 0 10px">Defense practice: arrow keys run the fielder, W A D S X throw.' + (window.__lbMob ? '' : ' Opens in a new tab. Close that tab when you\'re done.') + '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="dfX">Cancel</button><button id="dfGo" class="go">Start</button></div></div>'; document.body.appendChild(m);
+    const pick = (id, v) => { if (v && [...$(id).options].some(x => x.value === v)) $(id).value = v; }; pick('dfPark', 'cs3'); pick('dfPark', LS('sbDefPark')); pick('dfKind', LS('sbDefKind'));
+    $('dfX').onclick = () => show('mDef', false);
+    $('dfGo').onclick = () => { const pk = $('dfPark').value; LS('sbDefPark', pk); LS('sbDefKind', $('dfKind').value); LS('sbPark', pk); LS('sbBall', null); LS('sbWind', 'calm'); LS('sbWindPick', 'calm'); show('mDef', false); ownGo($('dfKind').value); }; }
+  show('mDef'); }
 function psbOpen() { if (!amOwner) return; let m = $('mPsb');
   if (!m) { m = document.createElement('div'); m.id = 'mPsb'; m.className = 'modal hide'; const o = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>', row = (id, t, h) => '<div class="row"><div style="flex:1"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + h + '</select></div></div>';
     m.innerHTML = '<div class="card" style="max-width:460px"><h2 style="margin-top:0">🥎 Pitching Sandbox <span class="muted" style="font-size:14px">(only you)</span></h2>' +
@@ -4334,7 +4359,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '199';
+const PTV = '200';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
@@ -4625,7 +4650,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 732, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 734, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

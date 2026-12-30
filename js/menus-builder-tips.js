@@ -9,12 +9,12 @@ try{
   /* menuorder 2026-12-04 */ const GROUPS=[
     ['Game',       ['#btnNewGame','#btnResume']],
     ['Rules',      ['L:Visitors ','L:Home ','#btnBox','#btnTestStats','L:Home run limit','#rrWrap','L:Bases','#btnFakes','#btnAutoPitch','#btnAutoDef','#btnPractice','#btnDrill','#ballWrap']],
-    ['Graphics',   ['L:Layout','#btnFill','#btnText','#btnView','#btnZone','#btnGuide','#btnTrail','#btnFollowCam','#btnShadows','#btnCall','#btnInfo','#btnRatePop','#btnRateName','L:Board photo','#board1Wrap','L:Touch buttons','#annBtn','L:Voice','#btnSayNames','#btnReplay','#btnReplayRec','#btnRec','#btnRecBat']],
+    ['Graphics',   ['L:Layout','#btnFill','#btnText','#btnView','#btnZone','#btnGuide','#btnTrail','#btnFollowCam','#btnShadows','#bshWrap','#btnCall','#btnInfo','#btnRatePop','#btnRateName','L:Board photo','#board1Wrap','L:Touch buttons','#annBtn','L:Voice','#btnSayNames','#btnReplay','#btnReplayRec','#btnRec','#btnRecBat']],
     ['Wind',       ['L:Wind','#wxPickBox','L:Date','#wxCityNote']],
     ['Pick Field', ['#parkWrap']],
     ['Build Field',['#btnStadium','#btnParkEdit','#turfWrap','#turfPatWrap','#wallWrap']],
     ['Uniforms',   ["L:Visitors' shirts","L:Visitors' pants","L:Visitors' stripes ","L:Visitors' stripe style","L:Visitors' 2nd","L:Visitors' hats",'L:Home shirts','L:Home pants','L:Home stripes ','L:Home stripe style','L:Home 2nd','L:Home hats']],
-    ['Sliders',    ['#btnOvl','#bshWrap']]];
+    ['Sliders',    ['#btnOvl']]];
   let KEY='sbMenuOpen';
   function find(bar,sel){ if(sel[0]==='#') return document.getElementById(sel.slice(1));
     const t=sel.slice(2); for(const el of bar.querySelectorAll(':scope > label')){ const tx=(el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent:el.textContent).replace(/\s+/g,' ').trimStart(); if(tx.startsWith(t.trim()) && (t.endsWith(' ')?tx.trim()===t.trim():true)) return el; } return null; }
