@@ -122,11 +122,11 @@ try{
   function turn(){ var D=window.__DB, d=D&&D.st; return (window.__dbTurnN|0)+'|'+(d?(d.i|0)+'|'+(d.round==null?'':d.round)+'|'+!!d.over:''); }
   function rects(q){ var o=[]; document.querySelectorAll(q).forEach(function(e){ var r=e.getBoundingClientRect(); if(r.width>2&&r.height>2&&getComputedStyle(e).visibility!=='hidden') o.push(r); }); return o; }
   function clash(a,L){ return L.some(function(b){ return a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4; }); }
-  var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #pureBox, #hudPitch, header .titlebox';
+  var KEYQ='#keyOv button', ALLQ='#keyOv, #keyOv button, #wuTag, #phHud, #nswBox, #hudPitch, header .titlebox';
   function saved(){ try{ return !!(window.__boxSaved&&window.__boxSaved('ctBox')); }catch(e){ return false; } }
   /* leftside 2026-12-24 (Mutalator; DW: "the swing stats need to be on the opposite side for lefties than righties", "but the boxes can't cover the buttons"): a lefty gets the ms box
      and MY SWINGS (js/new-swing.js) on the other side of the picture. Never over a swing button, the derby box or each other; no room there = the usual side. A box somebody dragged stays where he put it. */
-  var lefty=function(){ try{ return HAND()>0&&!(window.__PURE&&phone()); }catch(e){ return false; } };
+  var lefty=function(){ try{ return HAND()>0; }catch(e){ return false; } };
   /* computers: the top right corner under the wind line, right above the derby box when it fits, else beside MY SWINGS */
   function right(){ var sg=document.getElementById('stage'); if(!sg) return false; if(el.parentElement!==sg) sg.appendChild(el); var S=sg.getBoundingClientRect(), b=el.getBoundingClientRect(), w=Math.max(b.width,215), h=Math.max(b.height,150), R=Math.min(S.right,innerWidth)-10, wc=document.getElementById('windChip'), q=wc&&wc.getBoundingClientRect(), t=(q&&q.width?q.bottom:S.top+40)+6,
       hd=document.getElementById('derbyHud'), d=hd&&hd.getBoundingClientRect(), L=rects('#keyOv, #derbyHud, #nswBox, #windChip, #hudPitch, header .titlebox'), ok=function(x,y){ return !clash({left:x-w,top:y,right:x,bottom:y+h},L); }, set=function(x,y,up){ el.style.left='auto'; el.style.right=Math.round(S.right-x)+'px'; el.style.top=up?'auto':Math.round(y-S.top)+'px'; el.style.bottom=up?Math.round(S.bottom-y-h)+'px':'auto'; return true; };
@@ -143,7 +143,7 @@ try{
      on computers the ms box is always up: the turn on top, the last swing under it. js/new-swing.js sends the turn's lines (read from the hidden derby box) and keeps MY SWINGS right under this box */
   var info='', home=function(){ return !!document.querySelector('#teamPick.home'); };
   function card(){ return document.documentElement.classList.contains('msBox'); }
-  function low(){ var n=document.getElementById(window.__PURE?'pureBox':'nswBox'), sg=document.getElementById('stage'), S0=sg.getBoundingClientRect(), h=n&&n.__under&&n.offsetHeight?n.offsetHeight+6:0, x=Math.round(Math.max(10,S0.width*0.025))+'px', L=!lefty() /* DW 2026-12-28: left side for lefties, right side for righties */, s=el.style, b=Math.round(Math.max(0,S0.bottom-innerHeight)+12+h)+'px';
+  function low(){ var n=document.getElementById('nswBox'), sg=document.getElementById('stage'), S0=sg.getBoundingClientRect(), h=n&&n.__under&&n.offsetHeight?n.offsetHeight+6:0, x=Math.round(Math.max(10,S0.width*0.025))+'px', L=!lefty() /* DW 2026-12-28: left side for lefties, right side for righties */, s=el.style, b=Math.round(Math.max(0,S0.bottom-innerHeight)+12+h)+'px';
     if(el.parentElement!==sg) sg.appendChild(el); if(s.position) s.position=''; var l=L?'auto':x, r=L?x:'auto'; if(s.left!==l) s.left=l; if(s.right!==r) s.right=r; if(s.top!=='auto') s.top='auto'; if(s.bottom!==b) s.bottom=b; }
   function put(){ if(home()){ if(el.style.display!=='none') el.style.display='none'; return; } if(el.style.display!=='block') el.style.display='block'; if(el.style.opacity!=='1') el.style.opacity='1'; if(el.__dr) return; if(saved()) window.__boxHold('ctBox'); else low(); }
   try{ if(localStorage.getItem('sbCtMini')==='1') setTimeout(function(){ el.classList.add('mini'); },0); }catch(e){}
@@ -484,7 +484,7 @@ try{
   function pitching() { try { return typeof S !== 'undefined' && !!S.pitchInFlight && typeof ball !== 'undefined' && !!ball && !ball.done && !ball.hit; } catch (e) { return false; } }
   function inMiddle(el, W, H) { const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
     const sr = (el.id === 'ctBox' || el.id === 'phHud' || el.id === 'nswBox') && document.getElementById('stage'); if (sr && r.top >= sr.getBoundingClientRect().bottom - 2) return false;   /* phclean: under the picture they cover nothing */
-    if ((el.id === 'ctBox' || el.id === 'pureBox' && document.documentElement.classList.contains('msBox') || el.id === 'phHud' /* opplive 2026-12-28: with the opponent or the wind on it the phone's score box is taller and was hidden during every pitch */) && (r.right < W * 0.45 || r.left > W * 0.55)) return false;   /* ctstay 2026-12-23: the ms box stays up at the side */
+    if ((el.id === 'ctBox' || el.id === 'phHud' /* opplive 2026-12-28: with the opponent or the wind on it the phone's score box is taller and was hidden during every pitch */) && (r.right < W * 0.45 || r.left > W * 0.55)) return false;   /* ctstay 2026-12-23: the ms box stays up at the side */
     if (r.width > W * 0.9 && r.height > H * 0.9) return false;   /* the whole-screen game layers */
     return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.2 && r.top < H * 0.85; }
   const SKIP = el => el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HEADER' || el.id === 'derbyHud' || el.id === 'keyOv' || el.id === 'field3d' || el.id === 'verTag' || el.classList.contains('stage') || el.querySelector && el.querySelector('canvas');
