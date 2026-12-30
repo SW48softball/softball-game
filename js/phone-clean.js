@@ -1,6 +1,6 @@
 /* phone-clean 2026-12-27 (OklahomaKings, iPhone: "way too much going on, on one screen when you're hitting"; DW picked the layout): phones and iPads, new swing only.
-   - while you hit, Ball flight, Distance and the pitch chip are off the screen; the buttons come back when the game is paused.
-     Move 7 8 9 stays on the screen the whole time (DW 2026-12-29: "don't hide it while you hit").
+   - while you hit, Distance and the pitch chip are off the screen; Distance comes back when the game is paused.
+     Ball flight stays at the top the whole time (DW 2026-12-29: "I want the option on phones to track the ball with a button at the top"). Move 7 8 9 stays on the screen the whole time (DW 2026-12-29: "don't hide it while you hit").
    - the ms box also says how far the last ball went. Held sideways: bottom left for a lefty, bottom right for a righty (free() in js/derby-tools.js).
      Held tall: big letters between the swing buttons, under the picture.
    - MY SWINGS (js/new-swing.js) is off unless the player turns it on with the "My swings" button, there while paused (saved per device, sbPhMySw).
@@ -9,11 +9,12 @@
 (function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')) return;
   var BIG=1.5, get=function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set=function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} };
   var css=document.createElement('style'); css.textContent=
-    'html.phClean:not(.phPz) #flightGrp,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
+    'html.phClean:not(.phPz) #ldBox,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
+   +'html.phClean:not(.phPz) #flightGrp #btnFlight{border-radius:9px}'
    +'html:not(.phClean) #mySwBtn,html.phClean:not(.phMySw) #nswBox{display:none!important}'
    +'#mySwBtn{pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}'
    +'#ctBox .phLh{font-size:14px;line-height:1.25;color:#fff}'
-   +'html.phBig header .titlebox{min-height:38px}'   /* so the picture does not shift when the paused-only buttons show */
+   +'html.phBig header .titlebox{min-height:52px}html.phBig #flightGrp #btnFlight{max-width:none;white-space:nowrap!important;font-size:24px!important;font-weight:800;line-height:1!important;padding:12px 16px!important}html.phBig #ldBox{font-size:18px}html.phBig header .titlebox h1{max-width:320px!important;overflow:hidden;text-overflow:ellipsis}'   /* held tall the page is shrunk to fit, so Ball flight is drawn bigger. min-height: so the picture does not shift when the paused-only buttons show */
    +'html.phBig .stage{aspect-ratio:auto!important;background:var(--bg,#0f1519);height:var(--phH)}'
    +'html.phBig #cv{position:absolute;left:'+(-(BIG-1)*50)+'%;top:0;width:'+BIG*100+'%!important;max-width:none!important;height:100%!important}'
    +'html.phBig .stage .field3d{bottom:auto;height:auto;aspect-ratio:16/9}html.phBig.phField #cv{opacity:0}'
