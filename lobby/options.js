@@ -304,7 +304,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Aaron Jackson",
 "Jarvis Riggins",
 "Angel Ortega",
-"Jaquavius Cureton"
+"Jaquavius Cureton",
+"Jaquez Williams"
 ]
 ],
 [
