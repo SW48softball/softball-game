@@ -113,6 +113,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 
 - A download that stalls while the game loads (2026-12-30, Tdaddy_86): field files (`__loadJS`, `js/field3d.js`) and late pictures (`__lateMedia`, index.html) are asked for again after 12, 18, 24... seconds, like the hitters (`picScript`). For files the page can't go on without, "loadstuck" (index.html) shows a "Loading got stuck. Tap here to load again" button after 30 seconds with no field and nothing arriving for 20. A new loader must also ask again after a stall, not only after an error. Test: `/mnt/project-files/tests/load-stall/`.
 
+- Faster loading (DW 2026-12-30): `lobby/gamewarm.js` fetches the game's files quietly while a player waits on the page of an event he is in (`__warmFor` in `lobby/lobby.js`), so his turn opens from his own browser. Its addresses must be exactly the game's own, or files load twice: a new file every turn needs goes in its `FLD` / `plan`, and a renamed one there too. `preFielders` in `js/field3d.js` asks for the 3D player's files together. In a derby only the pitcher is built in 3D (`RUN3D.sync`); anyone else is made when first shown. Test: `/mnt/project-files/tests/game-warm/`.
+
 - Weak internet warning (DW 2026-12-30): `lobby/netcheck.js` measures the connection in the lobby and on the event page (never while a game is open) and shows a red strip at the top while it is weak; limits are in its first lines. While weak (`sbNetWeak`, 15 minutes) `js/juno-load.js` shows no ad, and a banner never holds up the loading screen (it is fetched, not an `<img src>`). If you change it, raise its `?v=` in `lobby/index.html`. Test: `/mnt/project-files/tests/weak-net/`.
 
 ## Changing the game
