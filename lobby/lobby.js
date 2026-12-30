@@ -3459,7 +3459,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
 }
 $('hEdit').onclick = () => openEdit();
 /* tsmash 2026-12-19 (DW): Target Smash: big targets behind a short fence, points by how deep the target stands. Plays as Hit Now on one of these fields. */
-$('hrPrac').addEventListener('click', () => { try { $('mPrac').querySelector('h2').textContent = '⚾ Hit Now'; tgMode(false); } catch (e) { } });   /* a real Hit Now click puts the title back after Target Smash */
+$('hrPrac').addEventListener('click', () => { try { if (!playing && $('psPlay')) LS('sbPracPure', '0'); $('mPrac').querySelector('h2').textContent = '⚾ Hit Now'; tgMode(false); } catch (e) { } });   /* a real Hit Now click puts the title back after Target Smash */
 const TG_PARKS = [['tgtk', '🎯 Target Smash (Kids) (LF-300, LC-305, CF-310, RC-305, RF-300)']];
 const isTg = v => /^tgt/.test(v || '');
 function tgLock() { const tg = isTg($('prPark').value); if (tg) { $('prType').value = 'prac'; $('prType').onchange && $('prType').onchange(); $('prBall').value = 'prom'; } $('prType').disabled = tg; $('prBall').disabled = tg; }   /* DW 12-20: Target Smash (Kids) is always a one-hitter practice with the Pro-M ball */
@@ -3548,6 +3548,8 @@ async function pureJoin(eid, park) { if (!pureEvOK()) { toast(pureOK() ? 'Perfec
 async function pureBuild(go, park) { const had = myHitter(); let b = null; try { b = await MyHitter.open({ user: me.name, build: had, first: !had, go, park: park || $('prPark').value || LS('sbPracPark') || 'cs3' }); } catch (e) { console.warn('my hitter', e); $('prErr').textContent = 'Build My Hitter did not load. Check your internet and try again.'; return false; }
   if (!b) return false; b.uid = me.uid; const j = JSON.stringify(b); LS('sbMyHitter', j); (myR.tm = myR.tm || {}).myhit = j; update(ref(db, 'users/' + me.uid + '/timing'), { myhit: j }).catch(e => console.warn('my hitter save', e)); pureDraw(); return true; }
 $('prPure').onchange = () => { LS('sbPracPure', $('prPure').checked ? '1' : '0'); pureDraw(); if ($('prPure').checked) { brSay('lg_perfect'); if (LS('sbPureHow') !== '1') pureHow(); } };
+/* psbtn 2026-12-30 (DW: "make a Perfect Swing Practice button here to go to Hit Now perfect swing"): opens Hit Now with Perfect Swing already ticked (and its how-to card the first time). The Hit Now button itself always opens the regular game now that each has its own button; the box is still there. */
+if ($('psPlay')) { show('psPlay', pureOK()); $('psPlay').onclick = () => { if (playing) return; LS('sbPracPure', '0'); $('hrPrac').onclick(); if ($('mPrac').classList.contains('hide')) return; $('mPrac').querySelector('h2').textContent = '\u26be Hit Now'; tgMode(false); if (!pureOK()) return; $('prPure').checked = true; $('prPure').onchange(); }; }
 /* purehow 2026-12-30 (DW): "The first time they click perfect swing in Hit Now, have a card that shows all the details and what to do." The How it works button beside Build My Hitter opens it again.
    PURE_VID = the how-to video, '' = no button */
 const PURE_VID = 'howto/perfect_swing_how_to.mp4?v=1';   /* DW put it on YouTube 12-30: youtu.be/RSlIQQ3L1Vc */
@@ -4847,7 +4849,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 756, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 757, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
