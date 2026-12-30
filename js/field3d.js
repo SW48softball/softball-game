@@ -5760,7 +5760,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
    (measured), our banners where the sponsors hang, three speakers over the wall, our video board, white fabric held up by air. The dome's height is Claude's
    guess (nobody gives it): 125 ft at the top, about 80 over the fence. A ball off the fabric before the fence stays in play; past the fence it is a home run.
    Uses the Toronto (tor3) branches. DW 2026-12-29: the video board stands 25 ft left of the batter's eye (brd = its two edges, in degrees). */
-const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-23.1,-11.1], brdH:[14,38], bOff:4, spkA:[-37,-8,9.2], eyA:5.2, eyH:30, lamps:[], wallAds:[] };
+const PAP={ R:250, wallH:8, aE:45, y0:75, yR:191, w:210, H:125, brd:[-23.1,-11.1], brdH:[14,38], bOff:4, spkA:[-37,-8,9.2], eyA:5.2, eyH:30, eyOff:5 /* 5 ft behind the fence (DW 2026-12-30, was 2); the sign stays at 3 ft so the ball still reaches it */, lamps:[], wallAds:[] };
 PAP.He=y=>{ const q=Math.abs((y-PAP.y0)/PAP.yR); return q>=1?0:PAP.H*Math.cbrt(1-q*q*q); };
 PAP.wd=y=>y>163?Math.sqrt(Math.max(1,266*266-y*y)):PAP.w;
 PAP.roofAt=(x,y)=>{ const q=Math.abs(x)/PAP.wd(y); return q>=1?0:PAP.He(y)*Math.cbrt(1-q*q*q); };
@@ -5826,7 +5826,7 @@ function papSpeaker(a){ const [x,y]=f65P(a,PAP.R+5.6), G=new THREE.Group(), grey
   add(4.4,11,3,grey,0,5.5,0); add(5,3.6,3.8,blk,0,12.6,0); add(3.2,2,0.2,lt,0,12.5,1.95); { const q=add(5,0.7,4.6,blk,0,14.6,0.3); q.rotation.x=0.14; } for(const v of [9,8]) add(3,0.35,0.2,blk,0,v,1.55);
   G.position.copy(W(x,y,0)); G.rotation.y=-a*Math.PI/180; scene.add(G); f65Ob(x,y,PAP.wallH,15,5,3.8,'metal','the speaker'); }
 /* papeye 2026-12-28 (DW "give the field a black batters eye"): flat black windscreen in dead center, 44 ft high (30 since the steel sign hangs over it, 2026-12-29), so the pitch shows against black. DW 12-27 8:19 PM: half as wide (46 ft) and 2 ft behind the green fence. A homer into it bounces back off the padding */
-function papEye(){ const a=PAP.eyA, H=PAP.eyH, off=2, c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(16); g.fillStyle='#0a0b0c'; g.fillRect(0,0,1024,512);
+function papEye(){ const a=PAP.eyA, H=PAP.eyH, off=PAP.eyOff, c=rCanvas(1024,512), g=c.getContext('2d'), r=mulberry(16); g.fillStyle='#0a0b0c'; g.fillRect(0,0,1024,512);
   for(let k=0;k<7000;k++){ g.fillStyle=r()<0.5?'rgba(0,0,0,.22)':'rgba(80,86,90,.07)'; g.fillRect(r()*1024,r()*512,2,2); } g.fillStyle='rgba(0,0,0,.55)'; for(let k=1;k<5;k++) g.fillRect(k*1024/5-1.5,0,3,512);
   const t=rTex(c,{rep:false}); t.anisotropy=renderer.capabilities.getMaxAnisotropy(); const face=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,fog:false}), steel=new THREE.MeshLambertMaterial({color:0x15181a,side:THREE.DoubleSide,emissive:0x050606});
   ctCurved(-a,a,off,0,H,face,10); ctCurved(-a,a,off+0.6,0,H+0.5,steel,10);
@@ -5877,7 +5877,7 @@ function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); f65Ob(x,y,PAP.wallH,38,1.3
 function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit('the roof','fence'); } }
+      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit(h<40?'the back wall':'the roof','fence'); } }   /* papwall 2026-12-30 (DW): the fabric comes down to the floor 16 ft behind the fence; low on it is the back wall, not the roof */
   return null; }
 /* ==== jake 2026-12-27 (DW "cleveland real field lets make it 3d ... make the scoreboards real and working and everything hittable", "call the field The Jake", "Put our banners on but put Juno
    the most prominent", "even the juno thumbnail"): the downtown Cleveland ballpark, built in 3D from his night picture; park id cleReal (it replaces the flat photo) ====
