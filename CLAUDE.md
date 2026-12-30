@@ -87,6 +87,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 
 - A download that stalls while the game loads (2026-12-30, Tdaddy_86): field files (`__loadJS`, `js/field3d.js`) and late pictures (`__lateMedia`, index.html) are asked for again after 12, 18, 24... seconds, like the hitters (`picScript`). For files the page can't go on without, "loadstuck" (index.html) shows a "Loading got stuck. Tap here to load again" button after 30 seconds with no field and nothing arriving for 20. A new loader must also ask again after a stall, not only after an error. Test: `/mnt/project-files/tests/load-stall/`.
 
+- Weak internet warning (DW 2026-12-30): `lobby/netcheck.js` measures the connection in the lobby and on the event page (never while a game is open) and shows a red strip at the top while it is weak; limits are in its first lines. While weak (`sbNetWeak`, 15 minutes) `js/juno-load.js` shows no ad, and a banner never holds up the loading screen (it is fetched, not an `<img src>`). If you change it, raise its `?v=` in `lobby/index.html`. Test: `/mnt/project-files/tests/weak-net/`.
+
 ## Changing the game
 
 1. Edit the right file in `js/` (find code with `grep -n "text" js/*.js index.html`). Old patch scripts that took `index.html` as their path can use `tools/patchlib.py` (`Game('.')`, `rep(old,new)`, `save()`): it finds the anchor in whichever file has it.

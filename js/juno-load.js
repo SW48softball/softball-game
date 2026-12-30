@@ -7,6 +7,7 @@
    To take it down: remove this file's tag from index.html. Test: ?juno=1 or ?juno=2 shows one of them (add &hn=1 for Hit Now). */
 (function(){ try{
   var d=document.getElementById('ldBar'); if(!d) return; var q=location.search, L=localStorage, m=/[?&]juno=([12])/.exec(q), n=0, hn=/[?&]hn=1(&|$)/.test(q);
+  try{ var nw=Date.now()-(+L.getItem('sbNetWeak')||0), nc=navigator.connection; if(!m && ((nw>=0 && nw<9e5) || navigator.onLine===false || (nc && /2g/.test(nc.effectiveType||'')))) return; }catch(e){}   /* DW 2026-12-30: "on a weak connection don't show the ad" (lobby/netcheck.js measures it). It does not count as shown, so a later turn can still show it */
   if(m) n=+m[1];
   else { if(/[?&]watch=1/.test(q) || !/[?&]mp=1/.test(q)) return; var k='';
    if(hn){ try{ if(window.parent!==window && parent.document.getElementById('pcTag')) return; }catch(e){}
@@ -31,7 +32,9 @@
   document.head.appendChild(st);
   [].forEach.call(d.children,function(c){ if(!c.matches('.t,.bb,.p')) c.classList.add('jnTip'); }); d.classList.add('jn','jn'+n);
   new MutationObserver(function(r){ r.forEach(function(x){ x.addedNodes.forEach(function(c){ if(c.id==='ldSwNote') c.classList.add('jnTip'); }); }); }).observe(d,{childList:true});
-  var img=function(c,src,alt){ var i=new Image(); i.className=c; i.alt=alt; i.src=src; d.appendChild(i); return i; }, tall=innerHeight>=innerWidth;
+  var img=function(c,src,alt){ var i=new Image(); i.className=c; i.alt=alt; i.style.display='none'; d.appendChild(i);
+    fetch(src).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ i.onload=function(){ i.style.display=''; URL.revokeObjectURL(i.src); }; i.src=URL.createObjectURL(b); }).catch(function(){}); return i; }   /* adwait 2026-12-30 (DW: "doesn't have anything to do with the advertisement?"): fetched, so the page's own loading never waits for a banner. A banner stuck on a weak connection kept the loading screen up about 20 seconds longer */
+ , tall=innerHeight>=innerWidth;
   var A='logos/juno_swing_v2.webp', B='logos/juno_mr3_v1.webp', C='lobby/pics/swing_juno_1224.webp';   /* Mason Farmer banner, MR-3 banner, the Swing Juno card */
   var t=document.createElement('div'); t.className='jnT'; t.innerHTML=n===1?WHAT+' is brought to you by <b>Juno Athletics</b>':'Check out the <b>Juno MR-3</b>!'; d.appendChild(t);
   img('jnP',n===1?A:B,TXT); var wide=function(){ if(n===1){ img('jnL',A,'Juno Athletics: Swing Juno'); img('jnR',B,'Juno Athletics MR-3'); } else img('jnW',C,'Swing Juno!'); };
