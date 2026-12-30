@@ -641,7 +641,7 @@ function teamLogoImg(nm,h){ const k=teamLogoKey(nm); return k?'<img class="tmLog
 function drawBug(b){ const c=VB.bug; window.__hasBug=!!c; if(!c) return; window.__redrawBug=()=>drawBug(null); if(window.__derbyOn||window.__bpOn){ if(VB.bugMesh) VB.bugMesh.visible=false; return; } b=b||VB.bugData||{half:0,inning:1,vn:'DAN SMITH',hn:'RESMONDO',vis:0,home:0,outs:0,bases:[false,false,false]}; VB.bugData=b;
   /* DW 2026-11-21: broadcast-style scorebug: team panels in their colours with a badge and a big score, inning and outs in the middle, bags on the right */
   const g=c.getContext('2d'), Wc=c.width, Hc=c.height, hx=(col,k)=>'#'+col.map(v=>Math.max(0,Math.min(255,Math.round(v*(k||1)))).toString(16).padStart(2,'0')).join('');
-  const cv=UNI_COLORS[UNI0.batShirt]||[252,18,62], ch=UNI_COLORS[UNI0.fldShirt]||[0,119,200], WH='#ffffff', YL='#ff4d5a';
+  const cv=UNI_COLORS[uniCard('bat')]||[252,18,62], ch=UNI_COLORS[uniCard('fld')]||[0,119,200], WH='#ffffff', YL='#ff4d5a';
   g.fillStyle='#05070a'; g.fillRect(0,0,Wc,Hc); g.textBaseline='middle';
   const cw=Hc*2.1, dw=Hc*1.5, tw=(Wc-cw-dw)/2, sw=Hc*1.45, BADGE=false, pad=Hc*0.06, mono=n=>String(n||'').split(' ').map(w=>w[0]||'').join('').slice(0,3);
   [[b.vn,b.vis,cv,!b.half,0],[b.hn,b.home,ch,!!b.half,1]].forEach(([nm,sc,col,up,i])=>{ const x=i?tw+cw:0, y=pad, hh=Hc-pad*2, LG=teamLogo(nm), BADGE=!!LG;
@@ -838,7 +838,7 @@ let ball, ballShadow, trail, trailPts=[];
    blue pants, red-white-red piping; fielders: Pantone 3005 C blue shirts). A pick re-tints those exact hues, keeping the shading. */
 const UNI_COLORS={ 'Red':[252,18,62], 'Scarlet':[200,16,46], 'Maroon':[122,22,40], 'Orange':[255,128,8], 'Gold':[255,184,28], 'Yellow':[250,224,40],
   'Kelly green':[22,150,70], 'Forest green':[22,84,46], 'Teal':[0,128,128], 'Light blue':[110,170,225], 'Pantone 3005 blue':[0,119,200], 'Royal blue':[36,74,182],
-  'Blue':[26,54,146], 'Navy':[20,30,72], 'Purple':[84,42,140], 'Pink':[240,110,170], 'Grey':[140,142,146], 'Black':[34,34,36], 'White':[236,236,232] };
+  'Blue':[26,54,146], 'Navy':[20,30,72], 'Purple':[84,42,140], 'Pink':[240,110,170], 'Grey':[140,142,146], 'Black':[34,34,36], 'White':[236,236,232], 'Cream':[243,231,200], 'Sky blue':[138,198,238], 'Light grey':[196,198,204] };
 const UNI_DEF={ batShirt:'Navy', batPants:'Navy', batStripe:'Same as shirt', batHat:'Same as shirt', fldShirt:'Light blue', fldPants:'Black', fldStripe:'Same as shirt', fldHat:'Same as shirt', batPipe:'Stripe', batStripe2:'White', fldPipe:'Stripe', fldStripe2:'White' };   /* DW 2026-11-22: per team pants, stripes, hats */
 const UNI_SAME=['Same as shirt','Same as pants'];
 /* DW 2026-11-24: pants stripe styles. Bands by distance from the drawn stripe's centre line, in units where 'Stripe' (as drawn) is 0..3; [from,to,colour 1|2,signed] */
@@ -855,6 +855,8 @@ const UNI=(()=>{ let u={}; try{ u=JSON.parse(localStorage.getItem('sbUniform')||
 const UNI0={...UNI};   /* the menu colours: visitors' shirts/pants, home shirts. UNI itself swaps each half inning */
 function uniSave(k,v){ try{ const u={...UNI0,[k]:v}; localStorage.setItem('sbUniform',JSON.stringify(u)); }catch(e){} }
 /* kind 'bat' = hitters and runners, 'fld' = fielders and the pitcher. Returns a canvas (or the image itself when nothing changes). */
+/* 2026-12-30: the color of a team's cards and scoreboard (white letters on it): its shirt, or its cap / pants when the shirt is white, cream or light grey */
+function uniCard(side){ const l=n=>{ const c=UNI_COLORS[n]; return c?0.3*c[0]+0.59*c[1]+0.11*c[2]:999; }, U=typeof UNI0!=='undefined'?UNI0:UNI, sh=U[side+'Shirt'], h=U[side+'Hat'], hat=h==='Same as shirt'?sh:h==='Same as pants'?U[side+'Pants']:h; if(l(sh)<190) return sh; return [hat,U[side+'Pants']].find(n=>l(n)<190)||sh; }
 function uniHat(side){ const h=UNI[side+'Hat']; return h==='Same as shirt'?UNI[side+'Shirt']:h==='Same as pants'?UNI[side+'Pants']:h; }
 /* menuresume_2026-11-24 */
 /* DW 2026-11-24: redraw the pants stripe in another style. The drawn stripe (red edges, light core) is found row by row, then repainted:
