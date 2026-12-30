@@ -4,7 +4,7 @@
      Not played at Colt, Griffith or the Polo Grounds (lobby.js PNO). Papa Magoo's has the same rules as every field (DW 12-30: "Make papa magoos for perfect swing the same").
    - Wrong swing (one off) = a home run only within 10 ms. Bad swing (pull on an outside strike, push on an inside one) = never (DW 12-22 7:36 PM).
    - No wind. The hitter is the user's own (Build My Hitter, js/pure-hitter.js): height, weight and muscles are looks only.
-   - Swings are counted here and kept in localStorage sbPureQ2; the lobby adds them to users/<uid>/timing/pure2 (DW 12-22 7:42 PM: everyone starts over with the new home run rule; the old counts stay in timing/pure, not shown). They never go in the regular Hit Now totals. */
+   - Swings are counted here and kept in localStorage sbPureQ3; the lobby adds them to users/<uid>/timing/pure3 (DW 12-30: everyone starts at zero now that its events are open; the old counts stay in timing/pure and timing/pure2, not shown). They never go in the regular Hit Now totals. */
 (function(){
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   /* pureev 2026-12-22: also in a Perfect Swing event (the lobby sets sbPureEv = {build} for each turn). A watcher (watch=1) gets the hitter's own hitter, not the rules: the hits come recorded. */
@@ -101,8 +101,8 @@
   /* ---- counting ---- */
   const RG=P.RANGES=[['k',5,'0 to 5'],['l',10,'6 to 10'],['b',20,'11 to 20'],['g',32,'21 to 32'],['h',50,'33 to 50'],['i',70,'51 to 70'],['j',1e9,'over 70']]   /* a was 0 to 10 in one until 12-29 10 PM (DW: table of 0 to 5, 6 to 10, 11 to 32, 33 and above). c to f were the ranges before 12-29 (21-39, 40-50, 51-75, over 75); kept in the saved counts */, rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
   function done(c){ if(c.fin) return; c.fin=1; const h=c.r==='H'; P.streak=h?P.streak+1:0; P.best=Math.max(P.best,P.streak);
-    try{ const q=JSON.parse(ls('sbPureQ2')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('rv_'+rg(c.d)+c.v+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('rv_'+rg(c.d)+c.v+'/h',1); a('z_'+c.l+'/h',1); }
-      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ2',JSON.stringify(q)); }catch(e){}
+    try{ const q=JSON.parse(ls('sbPureQ3')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('rv_'+rg(c.d)+c.v+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('rv_'+rg(c.d)+c.v+'/h',1); a('z_'+c.l+'/h',1); }
+      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ3',JSON.stringify(q)); }catch(e){}
     SW.log.push(swing(c)); box(); say(c); }
   /* why it wasn't a home run, in words (the box) and Brodie's voice */
   const LN={I:'inside',M:'middle',O:'outside'}, KN={'7':'Pull power','8':'Middle power','9':'Push power'};
