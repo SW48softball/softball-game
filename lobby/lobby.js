@@ -19,6 +19,7 @@ import { clinched } from './clinch.js?v=1';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=1';   /* My Top 10 */
+import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } from './friends.js?v=1';   /* Friends: who of them is online */
 import { rosInit } from './roster.js?v=3';   /* See the Hitters */
 import { BATS, HR_RANK } from './bats.js?v=59';
 import * as BATM from './bats.js?v=59';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
@@ -457,11 +458,13 @@ function enterLobby() {
   const ev = Q.get('event'); if (ev) { Q.delete('event');   /* DW 2026-12-16: an invite link joins once; Back to Lobby must not put you back in */
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]event=[^&]*/, '')); setTimeout(() => tryJoin(ev), 600); }
 }
-function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? Object.entries(lobbyPeople) : [];
+/* friends 2026-12-30: my friends stand first in the online lists, with a star */
+const frFirst = l => [...l.filter(([u]) => frHas(u)), ...l.filter(([u]) => !frHas(u))], frStar = u => frHas(u) ? '⭐ ' : '';
+function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? frFirst(Object.entries(lobbyPeople)) : [];
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = PR.n == null ? '' : '(' + PR.n + ')';
     if (PR.open && !PR.fullOk) { rowKeep($('evOnList'), ['<span class="muted" style="background:none">Loading...</span>']); return; }
-    rowKeep($('evOnList'), ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + bdg(u) + esc(p.name) + (u === me.uid ? ' (you)' : '') + evTag(u) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>')); } catch (e) { }
+    rowKeep($('evOnList'), ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '"' + (inEv[u] ? ' title="Already in this event"' : '') + '>' + (inEv[u] ? '✓ ' : '') + frStar(u) + bdg(u) + esc(p.name) + (u === me.uid ? ' (you)' : '') + evTag(u) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>')); } catch (e) { }
 }
 const evTip = { eid: null, cache: {} };
 /* evrules 2026-12-26 (KeithMurrayLA: "make the rules for the derby viewable before having to join"): every event that isn't finished has a Rules button (phones have no hover box).
@@ -557,11 +560,11 @@ function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
     const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
     hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
     if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
-  const ppl = Object.entries(lobbyPeople);
+  const ppl = frFirst(Object.entries(lobbyPeople)); frDraw();
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
   $('onCount').textContent = [PR.n == null ? '' : PR.n + ' online', SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') + ' registered' : ''].filter(Boolean).join(' / ').replace(/^(.+)$/, '($1)');   /* DW 12-18: online / registered */
-  rowKeep($('onList'), !PR.open ? [] : !PR.fullOk ? ['<span class="muted" style="background:none">Loading...</span>'] : ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(phRow(p) ? boardR(u) : p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>'));
+  rowKeep($('onList'), !PR.open ? [] : !PR.fullOk ? ['<span class="muted" style="background:none">Loading...</span>'] : ppl.map(([u, p]) => '<span class="cu" data-u="' + esc(u) + '" data-n="' + esc(p.name) + '">' + frStar(u) + bdg(u) + (MODS[ukey(p.name || '')] ? '🛡 ' : '') + esc(p.name) + (u === me.uid ? ' (you)' : '') + rTag(phRow(p) ? boardR(u) : p) + ' <i class="doing">' + esc(doingTxt(p)) + '</i></span>'));
   drawEvOn();
   const now = Date.now();
   /* DW 2026-12-16: waiting events with nobody on them (the host left) clutter the list: hide them after 3 minutes (the host and the owner still see them) */
@@ -3998,7 +4001,7 @@ document.addEventListener('click', e => {
   const inEv = !!(cur && el.closest('#vEvent')), host = inEv && isHostNow(), mod = amMod(); if (u === me.uid || (!host && !mod)) { if (!playing) histOpen(u, n); return; }   /* DW 2026-12-17: click a name = his event history */
   const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
   const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') +
+  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') + B('fr', frHas(u) ? '⭐ Take off my friends' : '☆ Add friend', 'Your own list in the lobby of who is online. He is not told.') +
     (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + (mod ? B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') : '')   /* DW 12-20: "Hosts should not be able to kick anyone out." Moderators only. */ +
     (mod ? B('pm', '✉ Private message', 'Only this player sees it, in a box the next time he is in the lobby') : '') +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
@@ -4006,7 +4009,7 @@ document.addEventListener('click', e => {
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
     (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
   document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
-  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n);
+  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n); if (a === 'fr') return frToggle(u, n);
     try {
       if (a === 'em10') await set(ref(db, 'eventData/' + E + '/mutes/' + u), { until: now + 600000, by: me.name });
       if (a === 'emoff') await remove(ref(db, 'eventData/' + E + '/mutes/' + u));
@@ -4611,10 +4614,10 @@ function fieldStrip(selId) { const sel = $(selId); if (!sel) return; let st = $(
 /* DW 2026-12-17: "when someone clicks their name it should show scrolling history with gain loss of rating and position in event" */
 const ORD = p => p + (p % 100 >= 11 && p % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][p % 10] || 'th');
 async function histOpen(u, n, many) {
-  let m = $('mHist'); if (!m) { m = document.createElement('div'); m.id = 'mHist'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(760px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 id="mHistT" style="flex:1;margin:0"></h2><button id="mHistX" title="Close">✕ Close</button></div><div id="mHistTop" class="muted" style="margin:6px 0 8px"></div><div id="mHistB" style="max-height:62vh;overflow:auto"></div></div>'; document.body.appendChild(m);
+  let m = $('mHist'); if (!m) { m = document.createElement('div'); m.id = 'mHist'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(760px,100%)"><div style="display:flex;align-items:center;gap:10px"><h2 id="mHistT" style="flex:1;margin:0"></h2><button id="mHistX" title="Close">✕ Close</button></div><div id="mHistF" style="margin:8px 0 0"></div><div id="mHistTop" class="muted" style="margin:6px 0 8px"></div><div id="mHistB" style="max-height:62vh;overflow:auto"></div></div>'; document.body.appendChild(m);
     m.addEventListener('click', e => { if (e.target === m) show('mHist', false); }); $('mHistX').onclick = () => show('mHist', false); }
   if ($('mEvR')) show('mEvR', false);   /* a name clicked in an event's results: his history comes to the front */
-  show('mHist', true); $('mHistT').innerHTML = '📜 ' + bdg(u) + esc(n || 'Player') + ' · event history'; $('mHistTop').textContent = ''; $('mHistB').innerHTML = '<div class="muted">Loading…</div>'; const tok = histOpen.tok = {};
+  show('mHist', true); $('mHistT').innerHTML = '📜 ' + bdg(u) + esc(n || 'Player') + ' · event history'; $('mHistF').innerHTML = frBtn(u, n); frPaint(); $('mHistTop').textContent = ''; $('mHistB').innerHTML = '<div class="muted">Loading…</div>'; const tok = histOpen.tok = {};
   try {
     const [, us] = [null, await get(ref(db, 'users/' + u + '/elo')).catch(() => null)];
     if (histOpen.tok !== tok) return;
@@ -5647,6 +5650,13 @@ async function swOpen() { if (!window.__swList) return; let m = $('mSwings');
   swR = window.__swList.last(me && me.uid); const best = () => { swTab = ['daily', 'derby', 'hit'].filter(k => swR[k]).sort((a, b) => swR[b].at - swR[a].at)[0] || 'daily'; }; best(); const first = swTab; swDraw(); show('mSwings');
   if (me && me.uid) try { const v = (await get(ref(db, 'users/' + me.uid + '/timing/dcSw'))).val(), o = swR.daily; if (v && v.s && /^\d{8}$/.test(v.day) && (!o || +v.day > +o.k.slice(6))) { swR.daily = { k: 'daily/' + v.day, at: v.at || 0, s: v.s }; if (swTab === first) best(); swDraw(); } } catch (e) { } }
 { const b = $('mySw'); if (b) b.onclick = swOpen; }
+frInit({ uid: () => (me && me.uid && me.name && !BG && me.uid) || '', LS, esc, rowKeep, toast,
+  read: async () => (await get(ref(db, 'friends/' + me.uid))).val() || '', write: t => set(ref(db, 'friends/' + me.uid), t),
+  watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(s.val()), () => { }),
+  find: async n => { const u = (await get(ref(db, 'usernames/' + (ukey(n) || '-')))).val(); return typeof u === 'string' ? { u, n: (await get(ref(db, 'users/' + u + '/name'))).val() || n } : null; },
+  here: () => !cur && !playing && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide'), all: () => PR.fullOk ? PR.all : null,
+  line: (u, n, p) => '<span class="cu' + (p ? ' frOn' : ' frOff') + '" data-u="' + esc(u) + '" data-n="' + esc(p ? p.name : n) + '"><i class="frDot" aria-hidden="true"></i>' + bdg(u) + esc(p ? p.name : n) + (p ? rTag(phRow(p) ? seenR[u] : p) : '') + ' <i class="doing">' + (p ? esc(doingTxt(p)) : p === null ? 'not online' : '...') + '</i></span>',
+  changed: () => { try { if (cur) drawEvOn(); else drawLobby(); } catch (e) { } } });
 rosInit({ esc, dn, bh, teams: TEAMS, prac: PRAC_ONLY, show });
 favInit({ uid: () => (me && me.uid) || '', LS, esc, dn, bh, btns: hitBtns, show, all: () => [...new Set(TEAMS.flatMap(([, ns]) => ns))].filter(n => !PRAC_ONLY.has(n)),
   read: async u => (await get(ref(db, 'users/' + u + '/timing/fav'))).val() || '', write: t => { (myR.tm = myR.tm || {}).fav = t; return set(ref(db, 'users/' + me.uid + '/timing/fav'), t); }, acct: () => ((myR || {}).tm || {}).fav || '',
