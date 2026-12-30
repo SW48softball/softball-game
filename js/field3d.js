@@ -3028,7 +3028,7 @@ const RWP=new Map();
 function rwPerson(fin){ try{ const H=(typeof HITTER!=='undefined')?HITTER:null, R=H&&window.__RW&&window.__RW[H.sheet]; if(!R||!R.img||!R.meta||!R.meta.length) return null;
   const idx=fin?R.meta.length-1:0, key=H.sheet+':'+idx+':'+(R.img.width||0); let c=RWP.get(key); if(c) return c;
   const m=R.meta[idx], k=R.img.__s||1, cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(m[2]*k)); cv.height=Math.max(1,Math.round(m[3]*k));
-  cv.getContext('2d').drawImage(R.img,m[0]*k,m[1]*k,m[2]*k,m[3]*k,0,0,cv.width,cv.height);
+  const half=R.img.__s; R.img.__s=0; try{ cv.getContext('2d').drawImage(R.img,m[0]*k,m[1]*k,m[2]*k,m[3]*k,0,0,cv.width,cv.height); }finally{ R.img.__s=half; }   /* fieldhead 2026-12-30 (DW: heads cut off on the field screen): phones shrink a small sheet's box again in drawImage (js/batter-screen.js) when __s is set, so a wrong blown-up piece of him was cut */
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
   c={mat:new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:0.35,color:0xd8d8d2,side:THREE.DoubleSide}), d:{w:m[2],h:m[3],ax:-m[4],ay:-m[5],ppf:742/(76/12)}};
   RWP.set(key,c); return c; }catch(e){ return null; } }   /* DW 2026-12-02: the real batter, small, on the field screen */
