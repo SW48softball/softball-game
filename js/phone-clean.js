@@ -26,15 +26,15 @@
    +'html.phBig #nswBox{position:fixed!important;left:50%!important;right:auto!important;top:calc(var(--kht) + 150px)!important;transform:translateX(-50%);font-size:26px!important;padding:8px 20px 10px!important;cursor:pointer}'
    +'html.phBig.phShort #nswBox{left:32px!important;top:'+'calc(var(--phT) + 8px)!important;transform:none;font-size:18px!important;padding:4px 12px 6px!important}html.phBig.phNmv #nswBox{left:var(--nx)!important;top:var(--ny)!important;transform:none}';
   document.head.appendChild(css);
-  var btn=null, lh='', lhFor=null, seen=null, my=get('sbPhMySw')==='1';
-  function on(){ return R.classList.contains('derbyOn')&&!!(window.__NSW&&window.__NSW.on)&&!window.__PURE; }
+  var WCH=/[?&]watch=1/.test(location.search), btn=null, lh='', lhFor=null, seen=null, my=get('sbPhMySw')==='1';
+  function on(){ return R.classList.contains('derbyOn')&&!!((window.__NSW||!WCH&&window.__PURE||{}).on); }   /* Perfect Swing too since 2026-12-29 (DW: the same on computer and phone as the regular derby) */
   function big(){ return R.classList.contains('phBig'); }
   function tog(c,v){ if(R.classList.contains(c)!==!!v) R.classList.toggle(c,!!v); }
   function sv(k,v){ if(R.style.getPropertyValue(k)!==v) R.style.setProperty(k,v); }
   function label(){ if(btn){ var t='My swings: '+(my?'on':'off'); if(btn.textContent!==t) btn.textContent=t; } }
   function size(){ var g=document.getElementById('stage'), o=on(), W=innerWidth; if(!g) return; tog('phClean',o); tog('phBig',o&&innerHeight>W*1.42);   /* iPads held tall keep the normal picture: no room under it */
     if(big()){ var w=g.clientWidth; if(w) sv('--phH',Math.round(w*9/16*BIG)+'px'); sv('--phM',Math.round(g.getBoundingClientRect().bottom+64)+'px'); sv('--phT',Math.round(g.getBoundingClientRect().top)+'px'); tog('phShort',(parseFloat(R.style.getPropertyValue('--kht'))||0)+480>innerHeight); } }   /* phShort: no room for MY SWINGS under the score */
-  function last(){ var e=document.getElementById('lastHit'), t=e&&!e.hidden?e.textContent.trim():'', c=document.getElementById('ctBox'); if(seen===null) seen=t; var sw=window.__NSW&&window.__NSW.cur; if(t!==seen){ seen=t; lh=t; lhFor=sw; }
+  function last(){ var e=document.getElementById('lastHit'), t=e&&!e.hidden?e.textContent.trim():'', c=document.getElementById('ctBox'); if(seen===null) seen=t; var sw=(window.__NSW||window.__PURE||{}).cur; if(t!==seen){ seen=t; lh=t; lhFor=sw; }
     if(!c||!c.firstChild) return; var h=c.querySelector('.h'), w=!!(h&&/WARM/.test(h.textContent)); if(c.classList.contains('wu')!==w) c.classList.toggle('wu',w);
     if(lh&&sw&&lhFor===sw&&on()&&!c.querySelector('.phLh')){ var d=document.createElement('div'); d.className='l phLh'; d.textContent=lh.replace(/ \((bounce|over the limit)\)/,''); c.appendChild(d); if(!big()&&!R.classList.contains('phField')&&window.__ctAgain) window.__ctAgain(); } }
   function tick(){ size(); if(!on()) return; tog('phPz',window.__paused); tog('phMySw',my); if(my&&big()) nspot();

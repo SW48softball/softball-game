@@ -42,7 +42,7 @@
     [/^moneyball/i,'The next pitch is the moneyball. A home run on it is worth 2.'],
     [/^bonus pitch/i,'Bonus pitch: this hitter keeps going until an out.'] ];
   const NSW=[ [/^home run %/i,'Share of your swings this turn that were home runs. The number in brackets is how many.'],
-    [/^perfect/i,'Right swing for the pitch, within 5 ms of perfect timing.'],
+    [/^perfect/i,'Right swing for the pitch, within '+(window.__PURE?(window.__PURE.WIN||39)+' ms of perfect timing. Always a home run.':'5 ms of perfect timing.')],
     [/^right swings/i,'Right swing for the pitch: pull an inside pitch, middle on a middle pitch, push an outside pitch.'],
     [/^wrong/i,'One off: for example the middle swing on an inside or outside pitch.'],
     [/^bad/i,'Two off: pulling an outside pitch, or pushing an inside one.'],
@@ -50,16 +50,6 @@
     [/^average ms/i,'How far off perfect timing your swings are, in thousandths of a second. Lower is better.'],
     [/^see (every|all)/i,'Lists each swing with its exact ms, and how the average is worked out. The game pauses while you look.'],
     [/^my swings/i,'Your swings this turn, warm-ups left out. Drag to move the box. Click to shrink or open it.'] ];
-  /* the Perfect Swing box: lines, the table by its columns and rows, and the In / Mid / Out boxes */
-  const PURE=[ [/^home runs/i,'Home runs out of all your swings this time.'],
-    [/^average off/i,'How far off perfect timing your swings are on average, in thousandths of a second. Lower is better.'],
-    [/^in a row/i,'Perfect Swing home runs in a row now, and your best run this time.'],
-    [/^swings/i,'Right, wrong and bad swings for the pitch. Right = pull inside, middle on middle, push outside. Wrong = one off. Bad = two off.'],
-    [/^perfect swing/i,'Your Perfect Swing stats this time. Drag to move the box. Click to shrink or open it.'] ];
-  function pureTip(el){ const z=el.closest('.z>div'); if(z) return 'Home run % on '+(/^in/i.test(txt(z))?'inside':/^mid/i.test(txt(z))?'middle':'outside')+' pitches.';
-    const td=el.closest('td'); if(td){ const tr=td.parentElement, ms=txt(tr.cells[0]), c=['','right','wrong','bad'][td.cellIndex]; if(!tr.rowIndex) return c?'Home run % on '+c+' swings, by how far off your timing was.':'How far off perfect timing the swing was, in thousandths of a second.';
-      return c?'Home run % on '+c+' swings that were '+ms+' ms off. The small number is how many swings.':'Swings that were '+ms+' ms off perfect timing.'; }
-    const r=el.closest('.r,.t'); return (r&&pick(PURE,txt(r)))||'Your Perfect Swing stats this time. Drag to move the box. Click to shrink or open it.'; }
   const COL={'HR':'Home runs','PTS':'Points','AVG':'Average home run distance, in feet','LONG':'Longest home run, in feet','DIST':'Total home run distance, in feet'};
   const pick=(L,t)=>{ for(const [r,s] of L) if(r.test(t)) return s; return ''; };
   const txt=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
@@ -82,7 +72,6 @@
     ['#dbPick',()=>'Clear the home run balls lying past the fence.'],
     ['#derbyHud',hudTip],
     ['#nswBox',e=>{ const r=e.closest('.r,.t,.all'); return pick(NSW,r?txt(r):'')||'Your swings this turn. Drag to move the box. Click to shrink or open it.'; }],
-    ['#pureBox',pureTip],
     ['#bpHud .big3 span, #bpHud .now, #bpHud .last',e=>{ if(e.closest('.now')) return 'The hitter in batting practice.'; if(e.closest('.last')) return 'What happened on the last pitch.'; const k=txt(e.closest('span').querySelector('i')||e); return {'AVG':'Batting average: hits divided by at bats.','OB%':'On-base percentage: times on base divided by plate appearances.','SLG':'Slugging: total bases divided by at bats.','RP7':'Runs a lineup of nine of this hitter would score in 7 innings.'}[k]||''; }],
     ['#hudPitch',()=>'The last pitch: spinner or knuckleball, where it was aimed, how high the arc went, and its speed.'],
     ['#hudCount',()=>'Inning, score, balls and strikes, outs, and who is on base.'],
