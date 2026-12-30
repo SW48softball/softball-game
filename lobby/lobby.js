@@ -3522,7 +3522,7 @@ async function pureBuild(go, park) { const had = myHitter(); let b = null; try {
 $('prPure').onchange = () => { LS('sbPracPure', $('prPure').checked ? '1' : '0'); pureDraw(); if ($('prPure').checked) { brSay('lg_perfect'); if (LS('sbPureHow') !== '1') pureHow(); } };
 /* purehow 2026-12-30 (DW): "The first time they click perfect swing in Hit Now, have a card that shows all the details and what to do." The How it works button beside Build My Hitter opens it again.
    PURE_VID = the how-to video, '' = no button */
-const PURE_VID = '';
+const PURE_VID = 'howto/perfect_swing_how_to.mp4?v=1';   /* DW put it on YouTube 12-30: youtu.be/RSlIQQ3L1Vc */
 function pureHow() { LS('sbPureHow', '1'); $('mPureHow')?.remove(); const m = document.createElement('div'); m.id = 'mPureHow'; m.className = 'modal'; const h = myHitter(), lf = !!h && h.hand === 'L', K = [['Inside', lf ? 9 : 7, 'Pull it'], ['Middle', 8, 'Hit it up the middle'], ['Outside', lf ? 7 : 9, 'Push it']]; if (lf) K.reverse();
   const row = (a, b, c) => '<div class="phL' + (c ? ' ' + c : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
   m.innerHTML = '<div class="card" role="dialog" aria-labelledby="pureHowT"><div class="phH"><h2 id="pureHowT">How Perfect Swing works</h2><button id="pureHowX" title="Close this card">✕ Close</button></div><p class="phB"><b>This is a new second mode. The regular derby is still here.</b> In Perfect Swing you build your own hitter, and only your swing decides a home run. His size and strength, the wind and luck don\'t matter.</p>' +
