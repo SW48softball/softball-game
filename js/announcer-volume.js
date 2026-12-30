@@ -215,7 +215,7 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
   function sentKeys(x){ const f=G.fix[x.toLowerCase()]; if(f) return KEYS.has(f)?[f]:null;
     for(const [re,parts] of GT){ const m=re.exec(x); if(!m) continue; let gi=1, ok=true; const out=[];
       for(const q of parts){ if(q[0]!=='@'){ out.push(q); continue; } const v=m[gi++]; let k=null;
-        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k='num_'+(+v); else if(q==='@FT') k='ft_c_'+(+v>600?'over600':+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
+        if(q==='@N'||q==='@L') k=nmKey(v); else if(q==='@#') k=(KEYS.has('nu_'+(+v))?'nu_':'num_')+(+v); /* smoothnum 2026-12-30 */ else if(q==='@FT') k='ft_c_'+(+v>600?'over600':+v); else if(q==='@T') k='tm_'+slug(v); else if(q==='@P') k='pos_'+slug(v);
         if(!k){ ok=false; break; } out.push(k); }
       if(ok && out.every(k=>KEYS.has(k))) return out; }
     return null; }

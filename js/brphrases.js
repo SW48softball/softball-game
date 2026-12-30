@@ -64,9 +64,21 @@
   /* any whole number: 0-60 are single clips, the rest is put together (1475 = one thousand four hundred seventy five) */
   function numKeys(n){ if(n<=60) return ['num_'+n]; var o=[]; if(n>=1000){ o=numKeys(Math.floor(n/1000)).concat('ew_thousand'); n%=1000; } if(n>=100){ o.push('num_'+Math.floor(n/100),'ew_hundred'); n%=100; }
     if(n>60){ o.push('num_'+Math.floor(n/10)*10); n%=10; } if(n) o.push('num_'+n); return o; }
+  /* smoothnum 2026-12-30 (DW: "why do I hear the computer announcer say numbers?"): it was Brodie, but every number was one word recorded by itself, clipped and higher than
+     the rest of his voice, so it sounded like the computer. Now numbers come out of whole sentences: np_8 "eight points", te_6 "to six", nu_12 "twelve", th_4 "four thousand", hu_2
+     "two hundred", ti_3 "Still tied, three points each.", wi_15 "The wind is blowing fifteen miles per hour". The old num_ clips are only used when one of these is missing.
+     Made by mk.py, gen.py, cut.py in /mnt/project-files/announcer/numbers_1230/. Never record a number as one word by itself again. */
+  (function(){ var a=[],i; for(i=0;i<100;i++) a.push('np_'+i,'te_'+i,'nu_'+i); for(i=0;i<=60;i++) a.push('ti_'+i); for(i=6;i<=30;i++) a.push('wi_'+i); for(i=1;i<10;i++) a.push('th_'+i,'hu_'+i); window.__BR_X_KEYS=window.__BR_X_KEYS.concat(a); })();
+  function big(n,last,none){ var o=[]; if(n>=1000){ o.push(['th_'+Math.floor(n/1000),'']); n%=1000; } if(n>=100){ o.push(['hu_'+Math.floor(n/100),'']); n%=100; } if(n||!o.length) o.push([last+n,'']); else if(none) o.push([none,'']); return o; }
+  /* [[clip, words], ...] for the number words that start at the first of these words, and how many words that is (n) */
+  function numPhrase(sp){ var m,o; if((m=/^Still tied, (\d{1,2}) points? each\./i.exec(sp))) return {n:5,o:[['ti_'+(+m[1]),m[0]]]};
+    if((m=/^The wind is blowing (\d{1,2}) miles per hour(?= |$)/i.exec(sp))) return {n:8,o:[['wi_'+(+m[1]),m[0]]]};
+    if((m=/^(\d{1,4}) (points?) to (\d{1,4})([.,!]?)(?= |$)/i.exec(sp))){ o=big(+m[1],'np_','ew_points'); o[0][1]=m[1]+' '+m[2]; var b=+m[3]<100?[['te_'+(+m[3]),'']]:[['c_to','']].concat(big(+m[3],'nu_')); b[0][1]='to'; b[b.length-1][1]='to '+m[3]+m[4]; return {n:4,o:o.concat(b)}; }
+    if((m=/^(\d{1,4})([.,!?:]*)(?= |$)/.exec(sp))){ o=big(+m[1],'nu_'); o[o.length-1][1]=m[0]; return {n:1,o:o}; }
+    return null; }
   function ordKeys(n){ if(n<=20) return ['ord_'+n]; if(n<70) return n%10?['num_'+(n-n%10),'ord_'+n%10]:['ord_'+n]; return null; }
   /* usernames in the lobby's lines are kept whole, so "Home Run King" or "Drew Smith" is never cut into Brodie words */
-  var UL=[/^(.+?), you're hitting as [^,]+?(?:, against (.+) and [^,]+?|, against (.+?))?\.(?= You get| This is|$)/, /^(.+?), you're up against (?:(.+) and [^,]+?|(.+?))\.(?= This is|$)/, /^In the hit-off, (.+) and [^,]+? against (.+) and [^,]+?\.$/, /^(.+) and [^,]+? beat (.+) and [^,]+? in the hit-off, \d+ points? to \d+\.$/, /^In the hit-off, (.+?) against (.+?)\.$/, /^(.+?) beat (.+?) in the hit-off, \d+ points? to \d+\.$/, /^(.+?) beat (.+?), \d+ points? to \d+\.$/, /^(.+?), you lost the tie/, /(?:^|\. )([^.]+(?:\.[^ .][^.]*)*) wins with the (?:longest home run|farthest hit)/, /are tied too, so (.+?) moves on as the higher seed/];
+  var UL=[/^(.+?), you're hitting as [^,]+?(?:, against (.+) and [^,]+?|, against (.+?))?\.(?= You get| This is|$)/, /^(.+?), you're up against (?:(.+) and [^,]+?|(.+?))\.(?= This is|$)/, /^In the hit-off, (.+) and [^,]+? against (.+) and [^,]+?\.$/, /^(.+) and [^,]+? beat (.+) and [^,]+? in the hit-off, \d+ points? to \d+\.$/, /^In the hit-off, (.+?) against (.+?)\.$/, /^(.+?) beat (.+?) in the hit-off, \d+ points? to \d+\.$/, /^(.+?) beat ((?:(?! in the hit-off).)+?), \d+ points? to \d+\.$/, /^(.+?), you lost the tie/, /(?:^|\. )([^.]+(?:\.[^ .][^.]*)*) wins with the (?:longest home run|farthest hit)/, /are tied too, so (.+?) moves on as the higher seed/];
   function markUsers(t,users,known){ UL.forEach(function(re){ var m=re.exec(t); if(!m) return; for(var g=m.length-1;g>=1;g--){ var n=m[g]; if(!n || n.indexOf('\u0001')>=0 || known(n)) continue;
       var at=m[0].lastIndexOf(n)+m.index; if(g===1) at=m[0].indexOf(n)+m.index; users.push(n.trim()); t=t.slice(0,at)+'\u0001'+(users.length-1)+t.slice(at+n.length); } }); return t; }
   window.__brSplit=function(text, has, extra){ var out=[], buf='';
@@ -77,6 +89,8 @@
     var all=function(ks){ return ks && ks.length && ks.every(has); }, span=function(i,n){ return toks.slice(i,i+n).map(function(t){ return t.raw; }).join(' '); };
     var i=0; while(i<toks.length){ var hit=null, n, s, k;   /* hit.k = list of clips */
       if((s=/\u0001(\d+)/.exec(toks[i].raw))){ flush(); out.push({t:users[+s[1]], user:1}); i++; continue; }
+      var np=/^(\d|Still$|The$)/i.test(toks[i].raw) ? numPhrase(span(i,8)) : null; if(np && !(np.n>1 && np.o.every(function(x){ return has(x[0]); }))) np=null;   /* smoothnum */
+      if(np){ flush(); np.o.forEach(function(x){ out.push({k:x[0],t:x[1]}); }); i+=np.n; continue; }
       for(n=Math.min(Math.max(MAXN,4),toks.length-i); n>=1 && !hit; n--){ s=span(i,n); k=ix[norm(s)]; if(k && all(k=k.split('+'))) hit={k:k,t:s,n:n};   /* longest first: "Bubba Mack" before the nickname "Bubba" */
           else if(n<=4){ var core=s.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,''); k='name_'+slug(core); if(core && has(k)) hit={k:[k],t:s,n:n}; } }
       if(!hit && i+1<toks.length && /^has$/i.test(toks[i+1].raw) && has('has_'+slug(toks[i].raw))) hit={k:['has_'+slug(toks[i].raw)],t:span(i,2),n:2};
@@ -85,6 +99,7 @@
         var fk=mm&&('ft_c_'+(+mm[1]>600?'over600':+mm[1]));   /* over490 2026-12-21 */
         if(mm && nx && /^feet[.!]?$/i.test(nx) && has(fk)) hit={k:[fk],t:r+' '+nx,n:2};
         else if(mm && nx && /^points?[.!]$/i.test(nx) && has('pts_'+(+mm[1]))) hit={k:['pts_'+(+mm[1])],t:r+' '+nx,n:2};
+        else if(mm && (np=numPhrase(r)) && np.o.every(function(x){ return has(x[0]); })) hit={k:np.o.map(function(x){ return x[0]; }),t:r,n:1};   /* smoothnum */
         else if(mm && all(k=numKeys(+mm[1]))) hit={k:k,t:r,n:1};
         else if(od && all(k=ordKeys(+od[1]))) hit={k:k,t:r,n:1}; }
       if(hit){ flush(); hit.k.forEach(function(k,j){ out.push({k:k,t:j?'':hit.t}); }); i+=hit.n; }
