@@ -23,6 +23,7 @@ import { favInit, favMine, favOf, favPick } from './favs.js?v=2';   /* My Top 10
 import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } from './friends.js?v=1';   /* Friends: who of them is online */
 import { ptsInit, ptsOpen } from './points.js?v=1';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
 import { rosInit } from './roster.js?v=4';   /* See the Hitters */
+import { bpInit, bpStart, bpClose, bpOpen } from './waitbp.js?v=1';   /* batting practice while waiting in an event */
 import { BATS, HR_RANK } from './bats.js?v=63';
 import * as BATM from './bats.js?v=63';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
@@ -448,7 +449,7 @@ function enterLobby() {
   if (BG) { if (cur || window.__bgOn) { window.__bgDone = 1; cur = null; unwatchAll(); } else { window.__bgOn = 1; openEvent(BG); } return; }   /* hidden frame: straight to its event, and finished when it leaves it */
   setTimeout(() => { step('lb'); stepPend(); newHint(); }, 500); setTimeout(ccSave, 6000);
   isOwner().then(v => { amOwner = v; try { psbOwner(v); } catch (e) { console.warn('sandbox', e); } drawLobby(); pureLate(); if (v) { try { if (ukey(me.name) === 'dw' && localStorage.getItem('sbLrOn') == null) localStorage.setItem('sbLrOn', '1');   /* liverelay: DW's browsers use DW's server from the next load */ localStorage.setItem('sbOwner', '1'); const g = $('gameHomeLink'); if (g) g.style.display = ''; } catch (e) { } } });   /* DW 2026-12-15: only the owner reaches the full game (index.html derbyonly) */
-  hlLeave(); voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
+  hlLeave(); voiceLeave(); unwatchAll(); stayOff(); cur = null; stopPlay(); show('mRes', false); show('mWatch', false); try { rpUnwatch(); } catch (e) { } bpClose(); chW = null; if (wBox($('liveBox'))) tvUnwatch(); $('liveBox').dataset.k = '';
   ['vName', 'vEvent'].forEach(v => show(v, false)); show('vLobby');
   $('meName').textContent = me.name; $('meName').classList.toggle('lng', me.name.length > 7);
   setPresence(null); myStatsLoad(); bdgLoad();
@@ -2167,10 +2168,10 @@ const heldOver = w => { try { const s = w && w.__DB && w.__DB.st; return !s || !
 function gateHold() { try { const w = $('game').contentWindow, D = w && w.__DB; if (w) w.__lbHold = true; if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }
 function gateOff() { try { const w = $('game').contentWindow; if (w) w.__lbHold = false; } catch (e) { } if (gate) { clearInterval(gate.iv); gate = null; } const b = $('startGate'); if (b) { if (b.__kd) b.__kd(); b.remove(); } }
 function startPlay(key, hitter, pitches, round, slot) {
-  step('ev');
+  step('ev'); const inBP = bpOpen(); bpClose();   /* waitbp: his turn is up: batting practice is over at once, before his game opens */
   /* DW 12-19 (DW2, Sandy Springs): he was watching another hitter when his own hit-off started; the watch box covers the whole screen, so his
      game started behind it, never got a swing and the clock ran out at 0. A turn starting now closes the watch box and calls him up to bat. */
-  let wasWatching = false; try { const wm = $('hwWatch'); if (RW || (wm && wm.style.display !== 'none')) { wasWatching = true; rpUnwatch(); } } catch (e) { }
+  let wasWatching = false; try { const wm = $('hwWatch'); if (RW || (wm && wm.style.display !== 'none')) { wasWatching = true; rpUnwatch(); } } catch (e) { } if (inBP) wasWatching = true;
   if (!playing && !LS('sbLobbyKeep')) { const keep = {}; GAMEKEYS.forEach(k => keep[k] = LS(k)); LS('sbLobbyKeep', JSON.stringify(keep)); }
   /* a reload or closed tab mid-round: keep what the board already has and hit only the pitches that are left */
   let st0 = cur.data.state || {}; { const em = /e(\d+)_(\d+)$/.exec(String(round)); if (em) st0 = { ...st0, tb: { level: +em[2], big: ((st0.eh || {})[em[1]] || {}).big || null, mids: [+em[1]] } }; }   /* earlyhit: an early hit-off plays like a hit-off */
@@ -4984,7 +4985,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 786, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 787, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5992,6 +5993,22 @@ async function swOpen() { if (!window.__swList) return; let m = $('mSwings');
   swR = window.__swList.last(me && me.uid); const best = () => { swTab = ['daily', 'derby', 'hit'].filter(k => swR[k]).sort((a, b) => swR[b].at - swR[a].at)[0] || 'daily'; }; best(); const first = swTab; swDraw(); show('mSwings');
   if (me && me.uid) try { const v = (await get(ref(db, 'users/' + me.uid + '/timing/dcSw'))).val(), o = swR.daily; if (v && v.s && /^\d{8}$/.test(v.day) && (!o || +v.day > +o.k.slice(6))) { swR.daily = { k: 'daily/' + v.day, at: v.at || 0, s: v.s }; if (swTab === first) best(); swDraw(); } } catch (e) { } }
 { const b = $('mySw'); if (b) b.onclick = swOpen; }
+/* waitbp 2026-12-31 (DW): batting practice in a small window while waiting (waitbp.js). Moderators on computers only until DW opens it to everyone: BP_ALL = true. */
+const BP_ALL = false;
+const bpCan = () => { if (window.__lbMob || BG || !cur || !cur.data || !me || !me.uid || playing || hrPrac || rulesErr || !(BP_ALL || amMod()) || LS('sbXLite') === '1') return false;   /* not with Extra Light graphics: a second game is too much there */
+  const d = cur.data, ev = cur.ev || {}; if (!/^(open|running)$/.test(ev.status || '') || ['bp', 'psb'].includes((d.config || {}).kind) || !(d.config || {}).setup || !(d.realPlayers || d.players || {})[me.uid]) return false;
+  if (d.draft && d.draft.order && !d.draft.done) return false;   /* the draft clock is running */
+  return !oweTurn() && !ehTurn(d, d.state || {}); };
+const bpHitter = () => { const d = cur.data, e = myEntries(d).find(x => (d.assign || {})[x]); return e ? d.assign[e] : ((d.config || {}).setup || {}).pure ? pureNm(me.name) : LS('sbPracHitter') || 'Ryan Harvey'; };
+/* the event's own setup, with random pitches and plain scoring. applySetup writes this browser's settings, and the game waiting for his next turn reads them, so everything is put back in the same moment */
+function bpSeed() { const keys = [...new Set([...GAMEKEYS, 'sbSwU'])], was = keys.map(k => LS(k)), SS = ['sbTurnSet', 'sbHomeWind'], ss = SS.map(k => sessionStorage.getItem(k)), o = {};
+  try { applySetup({ ...cur.data.config.setup, same: false, money: false, extra: false, bonus: false, outs: 0, timed: 0, seed: 0, dist: 0, lball: 0, music: false, crowd: false }, (cur.data.state || {}).round); GAMEKEYS.forEach(k => { o[k] = LS(k) ?? null; }); const w = sessionStorage.getItem('sbHomeWind'); o.__ss = { sbTurnSet: null, ...(w ? { sbHomeWind: w } : {}) }; }
+  finally { keys.forEach((k, i) => LS(k, was[i] ?? null)); SS.forEach((k, i) => { if (ss[i] == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, ss[i]); }); }
+  for (const k of ['sbDerbyState', 'sbDerbySave1', 'sbDbMac', 'sbDbSet', 'sbDbSeed', 'sbDerbyTarget', 'sbFinal', 'sbTurnB', 'sbTurnC', 'sbTurnG', 'sbTurnL', 'sbLobbyRound', 'sbLobbyKeep', 'sbLayout', 'sbTrail', 'sbPitchMark', 'sbPitchCall', 'sbSwQ']) o[k] = null;
+  return Object.assign(o, { sbGameType: 'derby', sbDerbyPlayers: JSON.stringify([bpHitter()]), sbDerbyCut2: '0', sbDerbyCutF: '0', sbDbN: '999' }); }
+function bpBtn() { let b = $('bpBtn'); const on = bpCan(); if (!b) { if (!on) return; b = document.createElement('button'); b.id = 'bpBtn'; b.className = 'go'; b.style.cssText = 'font-size:16px;padding:6px 14px'; b.title = 'Batting practice in a small window until you are up. Nothing counts.'; b.onclick = () => { bpOpen() ? bpClose() : bpStart(); }; $('bdHead').appendChild(b); }
+  const t = bpOpen() ? '✕ Close BP' : '⚾ Take BP while you wait'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('hide', !on); }
+bpInit({ LS, can: bpCan, seed: bpSeed, name: () => dn(bpHitter()), changed: bpBtn }); setInterval(() => { try { bpBtn(); } catch (e) { } }, 1000);
 frInit({ uid: () => (me && me.uid && me.name && !BG && me.uid) || '', LS, esc, rowKeep, toast,
   read: async () => (await get(ref(db, 'friends/' + me.uid))).val() || '', write: t => set(ref(db, 'friends/' + me.uid), t),
   watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(s.val()), () => { }),
