@@ -731,7 +731,7 @@ function realFlagPole(px,py,POLE_H){
   const ballT=new THREE.Mesh(new THREE.SphereGeometry(0.75,24,16), gold); ballT.position.copy(W(px,py,POLE_H+1.0)); scene.add(ballT);
   const truck=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.6,24), al); truck.position.copy(W(px,py,POLE_H+0.2)); scene.add(truck);
   const conc=new THREE.MeshLambertMaterial({color:0x6d6c68});
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.0,32), conc); base.position.copy(W(px,py,0.5)); scene.add(base);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.0,32), conc); base.position.copy(W(px,py,0.5)); if(!PARK.tig) scene.add(base);   /* at Old Tiger Stadium it stands so close behind the wall that the base would stick out in front */
   const collar=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.0,1.4,24), al); collar.position.copy(W(px,py,1.6)); scene.add(collar);
   const cleat=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.9,0.25), al); cleat.position.copy(W(px+0.62,py,5)); scene.add(cleat);
   const rope=new THREE.LineBasicMaterial({color:0xbfc2c6, transparent:true, opacity:0.75});
