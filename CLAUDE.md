@@ -120,6 +120,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 
 - Faster loading (DW 2026-12-30): `lobby/gamewarm.js` fetches the game's files quietly while a player waits on the page of an event he is in (`__warmFor` in `lobby/lobby.js`), so his turn opens from his own browser. Its addresses must be exactly the game's own, or files load twice: a new file every turn needs goes in its `FLD` / `plan`, and a renamed one there too. `preFielders` in `js/field3d.js` asks for the 3D player's files together. In a derby only the pitcher is built in 3D (`RUN3D.sync`); anyone else is made when first shown. Test: `/mnt/project-files/tests/game-warm/`.
 
+- Black field behind the pitcher (2026-12-31, Not too hefty, iPhone): when the phone takes the graphics card away from the 3D park, the park's picture for the batter screen comes out black. `bgBlack` / `bgAgain` in `js/batter-screen.js` never use an all black one: they ask again, and after 8 seconds load the page again between pitches (once in 3 minutes at most). `js/field3d.js` sends `lost` / `f3dback`. A window listener never hears `webglcontextlost` from the park: it sits in a shadow root. Test: `/mnt/project-files/tests/black-field/`.
+
 - Weak internet warning (DW 2026-12-30): `lobby/netcheck.js` measures the connection in the lobby and on the event page (never while a game is open) and shows a red strip at the top while it is weak; limits are in its first lines. While weak (`sbNetWeak`, 15 minutes) `js/juno-load.js` shows no ad, and a banner never holds up the loading screen (it is fetched, not an `<img src>`). If you change it, raise its `?v=` in `lobby/index.html`. Test: `/mnt/project-files/tests/weak-net/`.
 
 ## Changing the game
