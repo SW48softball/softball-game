@@ -4651,7 +4651,9 @@ $('peekBack').onclick = () => peek(false);
 const MOB = !!window.__lbMob, IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const phPlay = () => MOB && !!(playing || hrPrac);
 /* DW 2026-12-17: remind iPhone users every visit (not just once) until they open the lobby from the Home Screen icon; ✕ hides it for this visit */
-setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
+setTimeout(() => { try { const fb = IN_APP && MOB && window.__inAppShow; if (!(IOS || fb) || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
+  if (fb) { t.childNodes.forEach(n => { if (n.id !== 'a2hsX') n.textContent = ''; }); t.insertAdjacentHTML('afterbegin', "📱 <b>You're inside another app.</b> The game runs better outside of it. <button type='button' id='a2hsHow' style='margin-left:4px;padding:4px 10px;border-radius:8px;border:0;background:#f5c84b;color:#1a1400;font-weight:700'>Show me how</button>"); $('a2hsHow').onclick = () => { t.classList.add('hide'); window.__inAppShow(); }; }   /* inappbox 2026-12-31: the Safari steps don't fit inside Facebook */
+
   const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
   $('a2hsX').onclick = () => { t.classList.add('hide'); try { sessionStorage.setItem('sbA2hsOff', '1'); } catch (e) { } }; } catch (e) { } }, 4000);
 let phWas = false;
@@ -4982,7 +4984,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 785, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 786, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5345,7 +5347,7 @@ setInterval(() => { try {
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
     if (!LS('sbTourDone')) { brTour(); return; }
     if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
-    if (brIsPhone() && brOnceDay('phone')) brSay('lg_phone', 'phone');   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
+    if (brIsPhone() && brOnceDay('phone')) { if (!IN_APP) brSay('lg_phone', 'phone'); else if (sessionStorage.getItem('sbInAppSaid') !== '1') brSay(IOS ? 'lg_inapp_ios' : 'lg_inapp_and', 'phone'); }   /* inappbox 2026-12-31: inside Facebook he says the steps for there, unless the box already did */   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
     BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
     try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
     return; }
@@ -5584,6 +5586,8 @@ BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field
 BR_FILE.lg_daily = 'lg_daily_rap1';   /* DW 12-21: rapped 'let it fly' take 1 over a beat. New file name for every change (Cloudflare keeps old ones) */
 BR_TXT.dc_lead = "You're in the lead! That's the top score in today's Daily Challenge!"; BR_TXT.dc_place_more = "Your score is on the board. Check the leaderboard to see where you stand in today's Daily Challenge.";
 ["", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"].forEach((o, n) => { if (o) BR_TXT['dc_place_' + n] = "Your score puts you in " + o + " place in today's Daily Challenge."; });
+BR_TXT.lg_inapp_ios = "You're playing inside another app, and the game runs better outside of it. Tap the three dots at the top right, and open it in Safari. Then add it to your home screen, and it plays full screen. Or, play on a computer.";
+BR_TXT.lg_inapp_and = "You're playing inside another app, and the game runs better outside of it. Tap the three dots at the top right, and open it in Chrome. Then add it to your home screen, and it plays full screen. Or, play on a computer.";
 BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";
 function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; return !standalone && (!!window.__lbMob || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)); } catch (e) { return false; } }
 
