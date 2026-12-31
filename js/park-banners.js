@@ -41,7 +41,13 @@ window.SIGN_BANS=T;
    "Hit the X banner!" and "Off the X sign!". The short names stay on the screen. A new row needs three clips (hit_the_.._banner, off_c_ / off_x_the_.._sign) and its keys in js/announcer-volume.js */
 const SAY={'SW48':'SW48 YouTube','Softball Center':'SoftballCenter Facebook page','USSSA Live':'USSSA Live YouTube','Slowpitch 27':"DW's Slowpitch 27",'DW Slowpitch':'DW Slowpitch dot com',
   'Home Run Derby':'nightly 9 PM Home Run Derby','Official HR Derby':'nightly 9 PM Home Run Derby','Free Derby':'free Home Run Derby','Shore OL':'Shore Outdoor Living','I-57':'I-57 Roofing','Greinert':'Greinert Sports','Cardinals':'Evolution Cardinals'};
-window.__banCall=t=>String(t||'').replace(/\bHit the scoreboard!/,'Off the scoreboard!').replace(/\b(Hit|Off) the ([^!.]+?) (banner|sign)!/g,(m,v,n,b)=>n==='Juno'?'Swing Juno!':SAY[n]?v+' the '+SAY[n]+' '+b+'!':m);
+/* banonce 2026-12-30 (DW: "only say the banner once per round"): each banner or sign is named the first time it is hit in a round, after that only the rest of the call is said
+   (the screen still names it). A derby makes a new list of hitters for every round and hit-off, so that list is the round; a regular game counts by half inning.
+   live = the calls of the regular game (liveCall in field3d.js): in a derby they are not always spoken, so there they never use up the one time. */
+let banRd=null, banSaid=new Set();
+const banFirst=(k,live)=>{ let r='', db=false; try{ const D=window.__DB; db=!!(D&&D.on&&D.st); r=db?D.st.list:S.inning+'_'+S.half; }catch(e){}
+  if(r!==banRd){ banRd=r; banSaid=new Set(); } if(banSaid.has(k)) return false; if(!(live&&db)) banSaid.add(k); return true; };
+window.__banCall=(t,live)=>String(t||'').replace(/\bHit the scoreboard!/,'Off the scoreboard!').replace(/\b(Hit|Off) the ([^!.]+?) (banner|sign)!\s*/g,(m,v,n,b)=>!banFirst(SAY[n]||n,live)?'':(n==='Juno'?'Swing Juno!':SAY[n]?v+' the '+SAY[n]+' '+b+'!':m.trim())+' ').trim();
 window.signBansReady=function(names){ const N=names||Object.keys(T).slice(0,15).concat(Object.keys(T).slice(21)), K=new Set(); N.forEach(n=>{ const q=T[n]; if(!q) return; if(q.logo) K.add(q.logo); if(q.hit) K.add(q.hit); if(q.ball) K.add('ball'); });
   if(!font){ try{ const f=new FontFace('ParkBan','url(logos/ban/anton.woff2)'); font=f.load().then(q=>{ document.fonts.add(q); okFont=true; }).catch(()=>{}); }catch(e){ font=Promise.resolve(); } }
   return Promise.race([Promise.all([font,...[...K].map(load)]), new Promise(r=>setTimeout(r,6000))]); };

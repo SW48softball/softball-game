@@ -124,8 +124,10 @@ function loadParkFile(){
     const go=()=>{ if(over) return; const me=n++, sc=d.createElement('script'); let next=false; const again=ms=>{ if(!next && !over && n<5){ next=true; T.push(setTimeout(go,ms)); } };
       sc.src=(window.__PARKS_BASE||'')+path+(me?((path.includes('?')?'&':'?')+'r='+me+'_'+Date.now()):''); sc.onload=()=>end(ok); sc.onerror=()=>{ sc.remove(); if(++errs>=3) end(bad); else again(errs>1?2000:800); }; d.head.appendChild(sc);
       T.push(setTimeout(()=>again(0),12000+6000*me)); }; go(); };   /* parkstall 2026-12-30 (Tdaddy_86, Android: "every other loading screen... have to close it and try again"): a field file whose download stalled was never asked for again: the loading bar left and only the hitter stood on a black screen. Now it is asked for again after 12, 18, 24... seconds; the first copy to arrive wins */   /* DW 2026-11-23: retry before giving up */
-  if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband) return Promise.resolve();   /* swe: __loadJS is set up first, for the tree pictures */
-  return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
+  if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband){ preFielders(); return Promise.resolve(); }   /* swe: __loadJS is set up first, for the tree pictures */
+  return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>{ preFielders(); res(); }, ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
+/* fastload 2026-12-30: the 3D player's files came one after another (each waited for the one before, on a line that was often free by then). Asked for together, quietly, once the field is in; load(), loadGlove() and the looks find them already here. Same addresses as theirs, or they would load twice. */
+function preFielders(){ try{ if(window.__noFld3D || !window.HTMLLinkElement) return; for(const f of ['arlis_runner','arlis_moves','dw_moves','glove_mizuno','arlis_slide','look_shave','look_marks','look_chest']){ const l=window.document.createElement('link'); l.rel='preload'; l.as='script'; l.setAttribute('fetchpriority','low'); l.href=(window.__PARKS_BASE||'')+'players/'+f+'.js'; window.document.head.appendChild(l); } }catch(e){} }
 /* medparts 2026-12-29: the plain ground, the night park's board logos and the flat fielders come only when they are shown (window.__lateMedia, index.html) */
 const latePic=(f,k)=>{ const M=window.__MEDIA||{}; return M[k]?Promise.resolve(M[k]):window.__lateMedia?window.__lateMedia('media/parts/'+f+'.js',k):Promise.resolve(M[k]); };
 const FIELD_X0=-(PARK.fieldXW||300), FIELD_X1=PARK.fieldXW||300, FIELD_Y0=-60, FIELD_Y1=PARK.fieldY1||420;   // texture covers these feet (x right, y toward center field)
@@ -145,7 +147,10 @@ const LITE=(()=>{ try{ const q=new URL(location.href).searchParams.get('lite'); 
 window.__LITE=LITE;
 const REPLAY3D=(()=>{ try{ return localStorage.getItem('sbReplay')==='1'; }catch(e){ return false; } })();   /* DW 2026-11-19 (stutter): the draw buffer is only kept when replay recording is on */
 const PX_BUDGET=1920*1080*1.05; function capPR(pr){ const w=canvas.clientWidth||window.innerWidth, h=canvas.clientHeight||window.innerHeight; return Math.min(pr, Math.sqrt(PX_BUDGET/Math.max(1,w*h))); }   /* never more than about a 1920x1080 picture */
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;   /* the sandbox records it for replays */
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!LITE,preserveDrawingBuffer:!LITE&&REPLAY3D,powerPreference:'high-performance'}); window.__fieldCanvas=renderer.domElement;
+/* blackfield 2026-12-31: the batter screen is told when the phone takes the graphics card away from the park and when it is back (js/batter-screen.js asks for a new picture then) */
+if(window.__EMBED__===true) try{ canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); parent.postMessage({f3d:'lost'},'*'); }); canvas.addEventListener('webglcontextrestored',()=>setTimeout(()=>parent.postMessage({f3d:'f3dback'},'*'),300)); }catch(e){}
+   /* the sandbox records it for replays */
 renderer.setPixelRatio(LITE?1:Math.min(window.__EMBED__?1.5:2,window.devicePixelRatio||1)); try{ if(((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))) renderer.setPixelRatio(1); }catch(_){}   /* phone: 1x keeps memory down */
 { try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'), rs=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):''; if(/swiftshader|llvmpipe|basic render|software|warp/i.test(rs)) renderer.setPixelRatio(1); }catch(e){} } if(window.__XLITE) renderer.setPixelRatio(0.6);   /* xlite 2026-12-18: Extra Light draws the 3D park at 0.6x */   // DW (smoothness): no graphics card in use, so draw fewer pixels   // inside the sandbox: 1.5x is sharp enough and keeps the flight smooth
 renderer.outputColorSpace = THREE.SRGBColorSpace; if(window.__LOOK&&window.__LOOK.on) window.__LOOK.renderer(renderer);   /* better look 2026-12-24 (js/better-look.js) */
@@ -201,7 +206,8 @@ function realGroundTextures(){
   if(R_.det) return;
   // fine detail, tiles every 3 ft: R = turf fibres + black rubber crumb, G = clay grain + pebbles, B = cleat scuffs
   const N=512, c=rCanvas(N,N), g=c.getContext('2d'), im=g.createImageData(N,N), d=im.data, A=new Float32Array(N*N), B=new Float32Array(N*N), C=new Float32Array(N*N);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const k=y*N+x; A[k]=0.5+(rFbmT(x/6,y/6,3,N/6,3)-0.5)*0.5; B[k]=0.5+(rFbmT(x/3,y/3,9,N/3,3)-0.5)*0.7+(rFbmT(x/40,y/40,5,N/40,3)-0.5)*0.35; C[k]=0.5; }
+  const n6=rFbmRow(N,6,6,3,N/6,3), n3=rFbmRow(N,3,3,9,N/3,3), n40=rFbmRow(N,40,40,5,N/40,3);   /* fastload 2026-12-30: every rFbmT picture loop below and in this file goes a row at a time (rFbmRow), same numbers */
+  for(let y=0;y<N;y++){ const a6=n6(y), a3=n3(y), a40=n40(y); for(let x=0;x<N;x++){ const k=y*N+x; A[k]=0.5+(a6[x]-0.5)*0.5; B[k]=0.5+(a3[x]-0.5)*0.7+(a40[x]-0.5)*0.35; C[k]=0.5; } }
   const rnd=mulberry(77), put=(Arr,x,y,v,a)=>{ x=((x|0)+N)%N; y=((y|0)+N)%N; const k=y*N+x; Arr[k]+= (v-Arr[k])*a; };
   for(let n=0;n<38000;n++){ // fibre blades: short strokes, mostly leaning the same way (the turf's grain)
     let x=rnd()*N, y=rnd()*N; const ang=-1.2+rnd()*0.9+ (rnd()<0.2?rnd()*3:0), L=4+rnd()*9, v=rnd()<0.5?0.15+rnd()*0.25:0.7+rnd()*0.3;
@@ -215,7 +221,8 @@ function realGroundTextures(){
   g.putImageData(im,0,0); R_.det=rTex(c,{srgb:false});
   // big soft mottling (worn / newer patches), tiles every 120 ft
   const M=256, c2=rCanvas(M,M), g2=c2.getContext('2d'), im2=g2.createImageData(M,M), d2=im2.data;
-  for(let y=0;y<M;y++) for(let x=0;x<M;x++){ const v=rFbmT(x/16,y/16,41,M/16,5), w=rFbmT(x/6,y/6,53,M/6,3), i=(y*M+x)*4; d2[i]=v*255; d2[i+1]=w*255; d2[i+2]=128; d2[i+3]=255; }
+  const n16=rFbmRow(M,16,16,41,M/16,5), n6b=rFbmRow(M,6,6,53,M/6,3);
+  for(let y=0;y<M;y++){ const vr=n16(y), wr=n6b(y); for(let x=0;x<M;x++){ const i=(y*M+x)*4; d2[i]=vr[x]*255; d2[i+1]=wr[x]*255; d2[i+2]=128; d2[i+3]=255; } }
   g2.putImageData(im2,0,0); R_.big=rTex(c2,{srgb:false});
 }
 const LOOKON=!!(window.__LOOK&&window.__LOOK.on);
@@ -456,15 +463,16 @@ function realSkyline(){
 function realBattersEye(){
   const grp=new THREE.Group(), PW=10, w=512, h=1229, Hh=new Float32Array(w*h), c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, rnd=mulberry(9);
   const px=w/(2*PW);   // 2 panels per tile
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const u=(x%(w/2))/(w/2), v=y/h;
-    const sag=Math.sin(u*Math.PI)*0.6*Math.sin(v*Math.PI*6+u*2)*0.5, wr=rFbmT(x/18,y/40,21,w/18,3);
+  const nr=rFbmRow(w,18,40,21,w/18,3);
+  for(let y=0;y<h;y++){ const nw=nr(y); for(let x=0;x<w;x++){ const u=(x%(w/2))/(w/2), v=y/h;
+    const sag=Math.sin(u*Math.PI)*0.6*Math.sin(v*Math.PI*6+u*2)*0.5, wr=nw[x];
     const weave=((x+y)%3===0?0.5:0)+((x-y+999)%3===0?0.5:0);
     const hem=Math.min(u,1-u)*(w/2)<5;
     Hh[y*w+x]=sag+(wr-0.5)*0.5+weave*0.05+(hem?0.4:0);
     let L=14+(wr-0.5)*7+sag*3+weave*2; if(hem) L+=6; if(PARK.eyeHex!=null) L=Math.min(255,150+(L-14)*6);   /* eyecol 2026-12-17: light fabric, tinted by the chosen colour */
     const gx=Math.min(u,1-u)*(w/2), gy=(y%Math.round(2*px))-px;      // grommets every 2 ft on the hems
     if(gx<5 && Math.abs(gy)<2.5) L=38;
-    const i=(y*w+x)*4; d[i]=L; d[i+1]=L+1; d[i+2]=L+2; d[i+3]=255; }
+    const i=(y*w+x)*4; d[i]=L; d[i+1]=L+1; d[i+2]=L+2; d[i+3]=255; } }
   g.putImageData(im,0,0);
   const map=rTex(c), nrm=rNormal(Hh,w,h,4);
   const EW=2*EYE_HALF_W; map.repeat.set(EW/(2*PW),1); nrm.repeat.copy(map.repeat);
@@ -807,9 +815,10 @@ function daySky(){
   const stops=PARK.sky||[[0,[58,112,184]],[.28,[86,142,206]],[.42,[132,176,224]],[.49,[190,212,232]],[.505,[200,214,226]],[1,[150,160,170]]];
   const rowCol=v=>{ for(let k=1;k<stops.length;k++) if(v<=stops[k][0]){ const [a,ca]=stops[k-1], [b,cb]=stops[k], u=(v-a)/(b-a), s=u*u*(3-2*u); return ca.map((q,m)=>q+(cb[m]-q)*s); } return stops.at(-1)[1]; };
   const rnd=mulberry(37);
-  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), band=v>0.22&&v<0.485 ? Math.sin((v-0.22)/0.265*Math.PI) : 0;
+  const nr=PARK.sky?null:rFbmRow(w,150,42,53,w/150,5);
+  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), band=v>0.22&&v<0.485 ? Math.sin((v-0.22)/0.265*Math.PI) : 0, nw=band>0&&nr?nr(y):null;
     for(let x=0;x<w;x++){ const i=(y*w+x)*4; let cl=0;
-      if(band>0 && !PARK.sky){ const n=rFbmT(x/150,y/42,53,w/150,5); cl=Math.max(0,Math.min(1,(n-0.56)*3.2))*band; }
+      if(nw){ const n=nw[x]; cl=Math.max(0,Math.min(1,(n-0.56)*3.2))*band; }
       const jit=(rnd()-0.5)*0.9, sh=1-0.12*cl*cl;   // cloud bottoms a touch grey
       d[i]=base[0]+(248*sh-base[0])*cl+jit; d[i+1]=base[1]+(250*sh-base[1])*cl+jit; d[i+2]=base[2]+(252*sh-base[2])*cl+jit; d[i+3]=255; } }
   g.putImageData(im,0,0);
@@ -822,9 +831,10 @@ function realSky(){   // drawn pixel by pixel: canvas gradients are dithered, an
   const stops=[[0,[1,2,5]],[.3,[3,6,13]],[.43,[10,18,32]],[.49,[24,32,45]],[.505,[13,17,23]],[1,[0,0,0]]];
   const rowCol=v=>{ for(let k=1;k<stops.length;k++) if(v<=stops[k][0]){ const [a,ca]=stops[k-1], [b,cb]=stops[k], u=(v-a)/(b-a), s=u*u*(3-2*u); return ca.map((q,m)=>q+(cb[m]-q)*s); } return [0,0,0]; };
   const rnd=mulberry(31);
-  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), cloudBand=v>0.28&&v<0.49 ? Math.sin((v-0.28)/0.21*Math.PI) : 0;
+  const nr=rFbmRow(w,90,30,71,w/90,4);
+  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), cloudBand=v>0.28&&v<0.49 ? Math.sin((v-0.28)/0.21*Math.PI) : 0, nw=cloudBand>0?nr(y):null;
     for(let x=0;x<w;x++){ const i=(y*w+x)*4; let k=1;
-      if(cloudBand>0){ const n=rFbmT(x/90,y/30,71,w/90,4); k+=Math.max(0,n-0.5)*1.6*cloudBand; }
+      if(nw){ const n=nw[x]; k+=Math.max(0,n-0.5)*1.6*cloudBand; }
       const jit=(rnd()-0.5)*0.9;
       d[i]=base[0]*k+jit; d[i+1]=base[1]*k+jit; d[i+2]=base[2]*k*1.02+jit; d[i+3]=255; } }
   for(let n=0;n<900;n++){ const y=(rnd()*h*0.42)|0, x=(rnd()*w)|0, a=(0.12+rnd()*0.45)*(1-y/(h*0.45)), i=(y*w+x)*4;   // a few faint stars
@@ -2308,7 +2318,7 @@ function ratePop(f,kind){ try{ if(localStorage.getItem('sbRatePop')==='0' || !f 
 function padThump(vol){ try{ const a=window.__thumpCtx||(window.__thumpCtx=new (window.AudioContext||window.webkitAudioContext)()); if(a.state==='suspended') a.resume(); const n=Math.floor(a.sampleRate*0.18), b=a.createBuffer(1,n,a.sampleRate), d=b.getChannelData(0);
     for(let i=0;i<n;i++){ const e=Math.exp(-i/(a.sampleRate*0.03)); d[i]=(Math.random()*2-1)*e*0.6+Math.sin(2*Math.PI*85*i/a.sampleRate)*e; }
     const src=a.createBufferSource(); src.buffer=b; const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=380; const g=a.createGain(); g.gain.value=Math.min(1,vol||0.8); src.connect(lp).connect(g).connect(a.destination); src.start(); }catch(e){} }   /* DW 2026-11-22: ball off the padding */
-function liveCall(text){ try{ if(window.__banCall) text=__banCall(text); parent.postMessage({f3d:'call', text},'*'); }catch(e){} }
+function liveCall(text){ try{ if(window.__banCall) text=__banCall(text,true); parent.postMessage({f3d:'call', text},'*'); }catch(e){} }
 function playCalls(P,t){ const nm=P.name&&P.fielder?String(P.name[P.fielder.pos]).replace(/ \(.*\)/,''):'he';
   if(P.wallAt && !P.saidWall && t>=P.wallAt.t && !(P.catch && P.catch.t<P.wallAt.t)){ P.saidWall=true; padThump(0.5+0.5*Math.min(1,(P.wallAt.vn||30)/70)); const w=P.wallAt, hard=(w.vn||0)>55;
     liveCall(w.low ? (hard?pickOne(['Off the base of the wall, and it ricochets away!','It caroms off the bottom of the wall and kicks away!']):pickOne(['Off the base of the wall.','It rattles around at the base of the wall.']))
@@ -2734,7 +2744,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
         g2.putImageData(d,0,0); const tx=new THREE.CanvasTexture(cv); tx.flipY=mat.map.flipY; tx.colorSpace=mat.map.colorSpace; tx.wrapS=mat.map.wrapS; tx.wrapT=mat.map.wrapT; tx.anisotropy=4; this.fmat=mat.clone(); this.fmat.map=tx; }catch(e){ console.error('3D fielders colour',e); this.fmat=null; } }
     { const I=this.make(); let last=0, cross=0; I.aRun.setEffectiveWeight(1); I.aStand.setEffectiveWeight(0); for(let i=0;i<=80;i++){ I.mixer.setTime(this.runDur*i/80*0.999); I.root.updateMatrixWorld(true); const d=I.b.LeftFoot.getWorldPosition(V()).y-I.b.RightFoot.getWorldPosition(V()).y, sg=Math.sign(d); if(sg&&last&&sg!==last) cross++; if(sg) last=sg; } this.cyc=Math.max(1,Math.round(cross/2)); I.mixer.setTime(0);
       this.spare=[I]; I.root.visible=true; I.root.position.copy(W(0,60,-40)); try{ renderer.compile(scene,camera); }catch(e){} I.root.visible=false; }   /* warm the shaders now, not at the crack of the bat */
-    for(const f of FIELDERS.list) if(f.isRun && !this.inst.has(f)) this.inst.set(f,this.spare.pop()||this.make());
+    for(const f of FIELDERS.list) if(f.isRun && !this.inst.has(f) && !window.__derbyOn) this.inst.set(f,this.spare.pop()||this.make());
     this.ready=true; this.loadGlove(); this.loadSlide(); if(this.fo) try{ this.feed(this.fo.o,this.fo.cam); }catch(e){ console.error('3D feed',e); } },
   make(fld){ const inner=this.clone(this.src), root=new THREE.Group(), b={}; { const m0=fld?this.fmat:this.rmat; if(m0) inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=m0; }); } inner.scale.setScalar(this.FT); inner.rotation.y+=this.yaw; root.add(inner); root.rotation.order='YXZ'; root.visible=false; scene.add(root);
     inner.traverse(o=>{ if(o.isBone) b[this.key(o.name)]=o; o.layers.enable(3); });
@@ -2745,7 +2755,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
     if(this.skinKey!==uniKey3D()) this.reskin();
     for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(this.back){ const nm=this.nameOf(f,I); this.back(I,nm,nm?((I.fld&&f.r&&f.r.no)||(window.__jerseyNo&&window.__jerseyNo(nm))||''):'',UNI_COLORS[UNI[I.fld?'fldShirt':'batShirt']]||[200,0,20]); }   /* his own name and number */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
     const PL=FIELDERS.play, fld3=!!this.mv && !window.__noFld3D;
-    for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
+    for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ if(window.__derbyOn && f.kind!=='P' && !f.grp.visible) continue;   /* fastload 2026-12-30: a derby shows only the pitcher in 3D, but all 13 players were built, dressed and painted while it loaded (time, and memory on phones). Anyone else is made when he is first shown */ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
       if(isF){ this.fielder(f,I,dt,PL); continue; }
       if(!f.grp.visible){ I.root.visible=false; I.last=null; I.h=null; I.v=0; continue; }
       f.mesh.visible=false; I.root.visible=true;
@@ -3374,8 +3384,9 @@ function chWallSign(a0,a1,h0,h1){ const [x0,y0]=chP(a0), [x1,y1]=chP(a1), w=Math
   chZadd('wwos'+(a0<0?'L':'R'),m,0,0,1,1,()=>{ const b=rCanvas(c.width+80,c.height+60), q=b.getContext('2d'); q.fillStyle='#285a63'; q.fillRect(0,0,b.width,b.height); q.drawImage(c,40,30); return b; }); return m; }
 /* ===== LF hill: a grass berm rising behind the 8 ft wall, pennants along the top (73 ft behind the fence, DW) ===== */
 function chGrassTex(){ const c=rCanvas(512,512), g=c.getContext('2d'), im=g.createImageData(512,512), d=im.data;
-  for(let y=0;y<512;y++) for(let x=0;x<512;x++){ const n=rFbmT(x/24,y/24,5,512/24,4), f=rHash(x,y,9), i=(y*512+x)*4, L=0.75+0.35*n+0.12*(f-0.5);
-    d[i]=72*L; d[i+1]=116*L; d[i+2]=58*L; d[i+3]=255; } g.putImageData(im,0,0); const t=rTex(c); t.repeat.set(1,1); return t; }
+  const nr=rFbmRow(512,24,24,5,512/24,4);
+  for(let y=0;y<512;y++){ const nw=nr(y); for(let x=0;x<512;x++){ const n=nw[x], f=rHash(x,y,9), i=(y*512+x)*4, L=0.75+0.35*n+0.12*(f-0.5);
+    d[i]=72*L; d[i+1]=116*L; d[i+2]=58*L; d[i+3]=255; } } g.putImageData(im,0,0); const t=rTex(c); t.repeat.set(1,1); return t; }
 function chHillH(d){ if(d<0) return 0; const s=t=>t<=0?0:t>=1?1:t*t*(3-2*t); return 6+18*s(d/76)-16*s((d-80)/45); }
 /* ground height (ft) at field point x,y: the LF hill behind the wall, else 0 (game: home run balls rest on it) */
 function chGround(x,y){ const A0=-52, A1=-18.5, a=Math.atan2(x,y)*180/Math.PI; if(!(a>=A0&&a<=A1)) return 0;
@@ -3577,8 +3588,9 @@ function chFieldHi(){ const src=(PKD()||{}).field; if(!src) return; const im=new
         g.putImageData(D,0,0); } }catch(e){ console.warn('edge cut',e); }
     // grain tile (512 px = 32 ft, seamless): fine speckle, blade clumps and 1-2 ft patches, so the grass keeps its texture at a distance too
     const T=512, n=rCanvas(T,T), ng=n.getContext('2d'), id=ng.createImageData(T,T), dd=id.data, r=mulberry(911);
-    for(let y=0;y<T;y++) for(let x=0;x<T;x++){ const i=y*T+x, v=128+(r()-0.5)*60+70*(rFbmT(x/3,y/3,5,T/3,2)-0.5)+80*(rFbmT(x/14,y/14,9,T/14,3)-0.5)+50*(rFbmT(x/48,y/48,13,T/48,2)-0.5);
-      dd[i*4]=dd[i*4+1]=dd[i*4+2]=Math.max(0,Math.min(255,v)); dd[i*4+3]=255; } ng.putImageData(id,0,0);
+    const q3=rFbmRow(T,3,3,5,T/3,2), q14=rFbmRow(T,14,14,9,T/14,3), q48=rFbmRow(T,48,48,13,T/48,2);
+    for(let y=0;y<T;y++){ const a3=q3(y), a14=q14(y), a48=q48(y); for(let x=0;x<T;x++){ const i=y*T+x, v=128+(r()-0.5)*60+70*(a3[x]-0.5)+80*(a14[x]-0.5)+50*(a48[x]-0.5);
+      dd[i*4]=dd[i*4+1]=dd[i*4+2]=Math.max(0,Math.min(255,v)); dd[i*4+3]=255; } } ng.putImageData(id,0,0);
     ng.lineCap='round'; for(let k=0;k<9000;k++){ const x=r()*T, y=r()*T, a=r()*Math.PI*2, l=2+r()*5; ng.strokeStyle=r()<0.5?'rgba(30,30,30,0.35)':'rgba(235,235,235,0.3)'; ng.lineWidth=0.8+r()*0.7; ng.beginPath(); ng.moveTo(x,y); ng.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); ng.stroke(); }
     g.globalCompositeOperation='overlay'; g.globalAlpha=0.7; g.fillStyle=g.createPattern(n,'repeat'); g.fillRect(0,0,Wd,Ht);
     // soft edges so it melts into the full field picture
@@ -3883,6 +3895,12 @@ function f65ObHit(ob,x,y,h){ const rx=x-ob.x, ry=y-ob.y, far=(ob.w+ob.d)/2+0.5; 
   const L=Math.hypot(ob.x,ob.y)||1, ux=ob.x/L, uy=ob.y/L, dr=rx*ux+ry*uy, dt=rx*uy-ry*ux, B=0.16;
   if(ob.cyl) return Math.hypot(rx,ry)<=ob.w/2+B && h>=ob.h0-B && h<=ob.h1+B;
   return Math.abs(dt)<=ob.w/2+B && Math.abs(dr)<=ob.d/2+B && h>=ob.h0-B && h<=ob.h1+B; }
+/* obnear 2026-12-30 (VinnieTSNE: "Perfect Swing practice is extremely laggy"): only the things near this piece of the flight, in the same order as in the list. Things never move once a park is built.
+   Every one is put into each 24 ft square it reaches, with 8 ft to spare, so the ball's own square names them all; a longer piece (over 7 ft) looks at the whole list as before. */
+function obNear(L,A,B){ if(L.length<12 || (B && !(Math.abs(B.x-A.x)<=7 && Math.abs(B.y-A.y)<=7))) return L; let G=L.__grid; if(!G || G.n!==L.length){ G={n:L.length,m:new Map()}; Object.defineProperty(L,'__grid',{value:G,configurable:true,enumerable:false,writable:true});
+    for(const o of L){ const r=(o.w+o.d)/2+9; if(!(r<1e4)) { L.__grid=null; return L; } for(let i=Math.floor((o.x-r)/24);i<=Math.floor((o.x+r)/24);i++) for(let j=Math.floor((o.y-r)/24);j<=Math.floor((o.y+r)/24);j++){ const k=i*4096+j; let c=G.m.get(k); if(!c) G.m.set(k,c=[]); c.push(o); } } }
+  return G.m.get(Math.floor(A.x/24)*4096+Math.floor(A.y/24))||OB0; }
+const OB0=[];
 function f65P(a,r){ const t=a*Math.PI/180; return [r*Math.sin(t), r*Math.cos(t)]; }
 function f65Wood(){ if(R_.f65w) return R_.f65w; const c=rCanvas(512,512), g=c.getContext('2d'), r=mulberry(65);
   g.fillStyle='#3b6a55'; g.fillRect(0,0,512,512);
@@ -4071,7 +4089,7 @@ function f65FlagO(){ const a=-8.6, R=F65.R(a)+14; const [x,y]=f65P(a,R); f65Ob(x
 function f65Gone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)){ let snd=ob.sound, nm=ob.name; if(ob.disk && Math.hypot((x-ob.x)*(ob.y/Math.hypot(ob.x,ob.y))-(y-ob.y)*(ob.x/Math.hypot(ob.x,ob.y)),h-ob.disk[0])>ob.disk[1]+0.16){ snd='concrete'; nm='the clock tower'; } return Object.assign(lerp(f,nm),{ob:true,sound:snd,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } } }
     if(a>=F65.a0 && a<=45.6){ const R=F65.R(a), dB=rB-R, dA=rA-F65.R(Math.atan2(A.x,A.y)*180/Math.PI), dep=F65.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=F65.sH(a,dB)){ if(a<2.6 && PARK.f65) return Object.assign(lerp(1,"the batter's eye"),{h:F65.sH(a,dB),eye:true,ob:true,sound:'wood',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* eyewood 2026-12-19 (DW): the green batter's eye in center is wood: the ball bounces off it, it never disappears */
         return lerp(1,'the crowd'); }
@@ -4323,7 +4341,7 @@ async function ctBuild(){ const glowTex=makeGlow();
 function ctGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y), aA=Math.atan2(A.x,A.y)*180/Math.PI;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     if(Math.abs(a)>=CT.aS+CT.lean*Math.max(0,Math.min(1,(rB-CT.R(a))/CT.dep(a))) && Math.abs(a)<=CT.aE){ const R=CT.R(a), dB=rB-R, dA=rA-CT.R(aA), dep=CT.dep(a);
       if(dB>=0.5 && dB<=dep && B.h<=CT.sH(a,dB)) return lerp(1,'the bleachers');
       if(dA<=dep+0.5 && dB>dep+0.5){ const f=(dep+0.5-dA)/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=CT.back(a)) return lerp(f,'the back wall'); } }
@@ -4579,7 +4597,7 @@ function aubWindow(ob,x,y,h){ const W0=ob.win, L=Math.hypot(ob.x,ob.y)||1, ux=ob
 function aubGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of AUB.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f;
+    if(!noObs && rB>150) for(const ob of obNear(AUB.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f;
         if(ob.along){ const rx=x-ob.x, ry=y-ob.y, al=rx*ob.along[0]+ry*ob.along[1], ac=rx*ob.along[1]-ry*ob.along[0]; if(!(Math.abs(al)<=ob.w/2+0.16 && Math.abs(ac)<=ob.d/2+0.16 && h>=ob.h0-0.16 && h<=ob.h1+0.16)) continue; }
         else if(!f65ObHit(ob,x,y,h)) continue;
         if(ob.win && aubWindow(ob,x,y,h)) return Object.assign(lerp(f,'a window'),{ob,sound:'glass',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});   /* DW 2026-12-18: a window = breaking glass */
@@ -4878,7 +4896,7 @@ function houGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-HOU.R(aA), dB=rB-HOU.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,dflt,snd)=>{ const z=houSignAt(s,aAt(f),hAt(f)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return dflt?lerp(f,dflt):null; };
     if(Math.abs(aB)<=HOU.aE){
@@ -5089,7 +5107,7 @@ function torGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-TOR.R(aA), dB=rB-TOR.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,dflt,hOff)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(hOff||0)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return dflt?lerp(f,dflt):null; };
     if(Math.abs(aB)<=TOR.aE && dB>0.4){
@@ -5351,7 +5369,7 @@ function tokGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     const dA=rA-TOK.R(aA), dB=rB-TOK.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,hOff)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(hOff||0)); if(z) return noObs?lerp(f,z.name):hit(f,z.name,z.snd); return null; };
     if(Math.abs(aB)<=TOK.aE && dB>0.4){
@@ -5540,7 +5558,7 @@ function metFlagO(){ const a=-44.6, [x,y]=f65P(a,MET.R(a)+MET.D+2), b=MET.fas[1]
 function metGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, D2=180/Math.PI;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*D2, aA=Math.atan2(A.x,A.y)*D2, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y);
     const lerp=(f,what)=>({i,t:A.t+(B.t-A.t)*f,x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f,h:A.h+(B.h-A.h)*f,what}), hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     const dA=rA-MET.R(aA), dB=rB-MET.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     const sign=(s,f,o)=>{ const z=torSignAt(s,aAt(f),hAt(f)-(o||0)); return z?hit(f,z.name,z.snd):null; };
     if(Math.abs(aB)<=MET.aE && dB>0.4){
@@ -5736,7 +5754,7 @@ function jackGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=ang(A), aB=ang(B), rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     if(Math.abs(aB)<=JACK.aE){ const dA=rA-JACK.R(aA), dB=rB-JACK.R(aB), a=aB, gap=JACK.inGap(a), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
       const face=(D,h0,h1,s,name,snd)=>{ const f=cross(D); if(f<0) return null; const h=hAt(f); if(h<h0||h>h1) return null; const z=jackSignAt(s,aAt(f),h); return z?hit(f,z.name,z.snd):name?(snd?hit(f,name,snd):lerp(f,name)):null; };
       let q=face(JACK.wallD,0,JACK.wallH+0.5,'old','the back wall','concrete'); if(q) return q;
@@ -5877,7 +5895,7 @@ function papFlagO(){ const [x,y]=f65P(-33.2,PAP.R+5); return {px:x,py:y,poleH:38
 function papGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit(h<40?'the back wall':'the roof','fence'); } }   /* papwall 2026-12-30 (DW): the fabric comes down to the floor 16 ft behind the fence; low on it is the back wall, not the roof */
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound); if((Math.hypot(x,y)>PAP.R || Math.abs(Math.atan2(x,y))>0.79) && h>=PAP.roofAt(x,y)-0.3) return hit(h<40?'the back wall':'the roof','fence'); } }   /* papwall 2026-12-30 (DW): the fabric comes down to the floor 16 ft behind the fence; low on it is the back wall, not the roof */
   return null; }
 /* ==== jake 2026-12-27 (DW "cleveland real field lets make it 3d ... make the scoreboards real and working and everything hittable", "call the field The Jake", "Put our banners on but put Juno
    the most prominent", "even the juno thumbnail"): the downtown Cleveland ballpark, built in 3D from his night picture; park id cleReal (it replaces the flat photo) ====
@@ -6087,7 +6105,7 @@ function jakeGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=ang(A), aB=ang(B), rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const L of [F65.obs,AUB.obs]) for(const ob of L) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && rB>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const L of [F65.obs,AUB.obs]) for(const ob of obNear(L,A,B)) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
     if(Math.abs(aB)<=JAKE.aE){ const dA=rA-JAKE.R(aA), dB=rB-JAKE.R(aB), a=aB, cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
       const face=(D,h0,h1,s,name,snd)=>{ const f=cross(D); if(f<0) return null; const h=hAt(f); if(h<h0||h>h1) return null; const z=jakeSignAt(s,aAt(f),h); return z?hit(f,z.name,z.snd):name?(snd?hit(f,name,snd):lerp(f,name)):null; };
       let q=null;
@@ -6240,7 +6258,7 @@ function poloGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, aA=Math.atan2(A.x,A.y)*180/Math.PI, rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
     const hit=(f,name,snd)=>Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); } }
     if(Math.abs(aB)<=50){ const dA=poloD(A.x,A.y), dB=poloD(B.x,B.y), k=PG.kind(aB);
       if(dB>=0.3 && (dA<0.3 || (!noObs && k==='club' && dA<=PG.club.d))){ const f=Math.max(0,(0.3-dA)/Math.max(1e-6,dB-dA)), h=A.h+(B.h-A.h)*f;   // reaching the wall line
         if(k==='club' && h<=PG.club.h) return noObs?lerp(f,"the batter's eye"):hit(f,"the batter's eye",'wood');
@@ -6414,7 +6432,7 @@ function grFlagO(){ const a=-0.4, [x,y]=f65P(a,GR.R(a)+6); f65Ob(x,y,0,78,1.3,1.
 function grGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), a=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y), rA=Math.hypot(A.x,A.y), aA=Math.atan2(A.x,A.y)*180/Math.PI;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const dB=rB-GR.R(a), dA=rA-GR.R(aA), aEnd=GR.a1-GR.lean*Math.max(0,Math.min(1,dB/GR.dep));
     if(a>=GR.a0 && a<=aEnd){
       if(dB>=0.5 && dB<=GR.dep && B.h<=GR.sH(a,dB)) return lerp(1,'the bleachers');
@@ -6670,7 +6688,7 @@ function sweNetBounce(fl,g){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t
 function sweBehind(x,y){ return Math.hypot(x,y)>=SWE.R(Math.atan2(x,y)*180/Math.PI)+SWE.net.off+0.6; }
 function sweGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, N=SWE.net;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if((ob.name!=='a tree' || sweBehind(x,y)) && f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if((ob.name!=='a tree' || sweBehind(x,y)) && f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI; if(Math.abs(aB)>46) continue;
     const dA=Math.hypot(A.x,A.y)-SWE.R(aA)-N.off, dB=Math.hypot(B.x,B.y)-SWE.R(aB)-N.off;
     if(dA<0 && dB>=0){ const f=-dA/Math.max(1e-6,dB-dA), h=A.h+(B.h-A.h)*f; if(h<=N.h) return lerp(f,'the net'); } }
@@ -6794,7 +6812,7 @@ async function fodBuild(){ const r=mulberry(1989), glowTex=PARK.day?null:makeGlo
 /* a ball over the wall: the barn, the boards, the poles, the shelter, the house, the barn and the trees stop it (F65.obs); the corn swallows it; a foul into the bleachers is gone */
 function fodGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q, C=FOD.corn;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && Math.hypot(B.x,B.y)>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const aB=Math.atan2(B.x,B.y)*180/Math.PI;
     if(Math.abs(aB)<=58 && Math.hypot(B.x,B.y)>=FOD.R(aB)+FOD.coff(aB) && B.h<=C.h){ const aA=Math.atan2(A.x,A.y)*180/Math.PI, eA=Math.hypot(A.x,A.y)-FOD.R(aA)-FOD.coff(aA), eB=Math.hypot(B.x,B.y)-FOD.R(aB)-FOD.coff(aB);
       let f=1; if(eA<0) f=Math.max(0,Math.min(1,-eA/Math.max(1e-6,eB-eA))); else if(A.h>C.h) f=Math.max(0,Math.min(1,(A.h-C.h)/Math.max(1e-6,A.h-B.h)));
@@ -7009,7 +7027,7 @@ function maiFlagO(){ const a=7.6, [x,y]=f65P(a,MAI.R(a)+6); f65Ob(x,y,0,52,1.3,1
 function maiGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aB=Math.atan2(B.x,B.y)*180/Math.PI, rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h)) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}); } }
     const dB=rB-MAI.R(aB); if(aB>=MAI.blA0 && aB<=MAI.blA1 && dB>=0.5 && dB<=MAI.blD1 && B.h<=MAI.blH(aB,Math.max(MAI.blD0,dB))) return lerp(1,'the bleachers');
     for(const fs of (MAI.fs||[])){ const d=(B.x-fs.P0[0])*fs.n[0]+(B.y-fs.P0[1])*fs.n[1], s=(B.x-fs.P0[0])*fs.u[0]+(B.y-fs.P0[1])*fs.u[1], dA2=(A.x-fs.P0[0])*fs.n[0]+(A.y-fs.P0[1])*fs.n[1], F=CT.foul;
       if(s<0 || s>fs.L) continue;
@@ -7180,7 +7198,7 @@ function lvBehind(x,y){ const a=Math.atan2(x,y)*180/Math.PI; return Math.abs(a)>
 function lvGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]), aA=Math.atan2(A.x,A.y)*180/Math.PI, aB=Math.atan2(B.x,B.y)*180/Math.PI, rA=Math.hypot(A.x,A.y), rB=Math.hypot(B.x,B.y);
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what, dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && rB>150) for(const ob of F65.obs){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
+    if(!noObs && rB>150) for(const ob of obNear(F65.obs,A,B)){ for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; if(f65ObHit(ob,x,y,h) && (!/tree$/.test(ob.name) || lvBehind(x,y))) return Object.assign(lerp(f,ob.name),{ob:true,sound:ob.sound}); } }
     if(Math.abs(aB)>46.2) continue;
     const dA=rA-LV.R(aA), dB=rB-LV.R(aB), cross=D=>(dA<D && dB>=D)?(D-dA)/Math.max(1e-6,dB-dA):-1, hAt=f=>A.h+(B.h-A.h)*f, aAt=f=>aA+(aB-aA)*f;
     if(aA>=LV.mA && aB<LV.mA && dB>LV.netOff(aB)){ const f=(aA-LV.mA)/(aA-aB), h=hAt(f), d=dA+(dB-dA)*f; if(d>LV.netOff(aB) && d<=LV.dep+0.6 && h>=LV.mH && h<=LV.net) return Object.assign(lerp(f,'the net'),{lv:'net',side:true}); }   /* the side panel, where the net steps back from the monster to the back wall */
@@ -7342,7 +7360,7 @@ function cinTop(a){ const q=(Math.max(-62,Math.min(62,a))+62)/2, i=Math.floor(q)
 function cinGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
       const a=Math.atan2(x,y)*180/Math.PI; if(Math.abs(a)<62 && Math.hypot(x,y)>=CIN.R(a)+CIN.line && h<=cinTop(a)) return hit('a tree','leaves'); } }
   return null; }
 /* ==== ber 2026-12-24 (DW "the field in the upper right Berliner 303-330-352-352-298 dimensions. Make real 3d use the actual turf on the infield and the actual grass on the
@@ -7464,7 +7482,7 @@ function r3Top(a){ const q=(Math.max(-61.9,Math.min(61.9,a))+62)*2, i=Math.floor
 function r3Gone(S,noObs){ if(noObs) return null; const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
     for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f, hit=(what,sound)=>({i,t:A.t+(B.t-A.t)*f,x,y,h,what,ob:true,sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-      for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
+      for(const ob of obNear(F65.obs,{x,y})) if(f65ObHit(ob,x,y,h)) return hit(ob.name,ob.sound);
       if(!R3.prof) continue; const a=Math.atan2(x,y)*57.29578, r=Math.hypot(x,y); if(Math.abs(a)<62 && r>=R3.R(a)+R3.gap(a) && h<=5+r*r3Top(a)){ const q=R3.name&&R3.name(a); return q?hit(q,'wood'):hit('a tree','leaves'); } } }
   return null; }
 /* grass past the field's own picture, lit like it */
@@ -7657,7 +7675,8 @@ async function pifSigns(){ await teamBansReady(BAN_OURS.concat(['Softball Canada
 function pifBanAt(a,h){ if(h<0.2||h>6.1) return null; for(const [a0,a1,nm] of PIF.ads) if(a>=a0 && a<a1) return nm; return null; }
 /* the meadow by day: long wild grass, green with dry tan patches and darker clumps (one tile = 260 ft) */
 function pifWild(){ const w=1024, c=rCanvas(w,w), g=c.getContext('2d'), im=g.createImageData(w,w), d=im.data, rnd=mulberry(77), sm=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); };
-  for(let y=0,i=0;y<w;y++) for(let x=0;x<w;x++,i+=4){ const dry=sm(0.46,0.68,rFbmT(x/128,y/128,11,8,4)), dk=sm(0.52,0.70,rFbmT(x/32,y/32,23,32,3)), f=0.88+0.24*rFbmT(x/6.4,y/6.4,41,160,2)+(rnd()-0.5)*0.10; const G=[104+dk*-34,138+dk*-34,58+dk*-16], T=[168,160,92]; for(let q=0;q<3;q++) d[i+q]=(G[q]+(T[q]-G[q])*dry*0.6)*f; d[i+3]=255; }
+  const w1=rFbmRow(w,128,128,11,8,4), w2=rFbmRow(w,32,32,23,32,3), w3=rFbmRow(w,6.4,6.4,41,160,2);
+  for(let y=0,i=0;y<w;y++){ const a1=w1(y), a2=w2(y), a3=w3(y); for(let x=0;x<w;x++,i+=4){ const dry=sm(0.46,0.68,a1[x]), dk=sm(0.52,0.70,a2[x]), f=0.88+0.24*a3[x]+(rnd()-0.5)*0.10; const G=[104+dk*-34,138+dk*-34,58+dk*-16], T=[168,160,92]; for(let q=0;q<3;q++) d[i+q]=(G[q]+(T[q]-G[q])*dry*0.6)*f; d[i+3]=255; } }
   g.putImageData(im,0,0); return c; }
 /* the meadow behind the fence: lit by the field lights near the boards, darker toward the town, where it takes the picture's own color */
 function pifMeadow(){ const tile=PARK.day?260:46, NA=200, rings=[0.2,14,34,62,100,160,240,350,PIF.town-352], pos=[], uv=[], col=[], idx=[], near=PARK.day?[158,158,158]:[74,100,48], far=PARK.day?[158,158,158]:[33,42,30], lin=v=>Math.pow(v/255,2.2)/Math.pow(0.62,2.2);
@@ -7753,7 +7772,7 @@ function pifEyeHop(fl){ const S=fl.samples, g=pifGone(S); if(!g || !g.rb) return
 /* a ball over the boards: the poles, scoreboard, can, flags and trees stop it; otherwise it lands in the meadow and hops (cinHop) */
 function pifGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; if(noObs) return null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<=150) continue;
-    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of F65.obs) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
+    for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return {i,t:A.t+(B.t-A.t)*f,x,y,h,what:ob.name,rb:ob.rb,ob:true,sound:ob.sound,dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]}; } }
   return null; }
 async function build(){ await loadParkFile();
   const fieldT=await loadTex(TEX.field||await latePic('ground','field3d_33_1')); turfRecolor(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); baseWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); parkWarp(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.cin) await (PARK.ber?berPaint:cinPaint)(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pif) pifPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='wds') await wdsPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.r3==='dea') evvPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.met) await metPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]); if(PARK.pap) papPaint(fieldT,[FIELD_X0,FIELD_X1,FIELD_Y0,FIELD_Y1]);
@@ -7995,33 +8014,35 @@ function buildFlag(o){ o=o||{};
   for(let j=0;j<=NY;j++) for(let i=0;i<=NX;i++){ const k=j*(NX+1)+i;
     if(i<NX) cons.push(k,k+1,rx); if(j<NY) cons.push(k,k+NX+1,ry);
     if(i<NX&&j<NY){ cons.push(k,k+NX+2,rd); cons.push(k+1,k+NX+1,rd); } }
+  /* flagfast 2026-12-30: the same threads as cons, in number lists the browser reads faster (stepFlag runs them 16 times a frame): spots times 3, length, and which end hangs on the pole (1 = first, 2 = second, 3 = both) */
+  const nc=cons.length/3, CA=new Int32Array(nc), CB=new Int32Array(nc), CR=new Float64Array(nc), CP=new Uint8Array(nc);
+  for(let c=0;c<nc;c++){ const a=cons[c*3], b=cons[c*3+1]; CA[c]=a*3; CB[c]=b*3; CR[c]=cons[c*3+2]; CP[c]=(a%(NX+1)===0?1:0)|(b%(NX+1)===0?2:0); }
   const mat=realFlagMaterial(); if(o.hide) mat.visible=false;
   const mesh=new THREE.Mesh(geo,mat); mesh.frustumCulled=false; scene.add(mesh);
-  flag={mesh,pos,prev,cons,NX,NY,H,top,hx:P0.x+0.7,hz:P0.z,acc:0};
+  flag={mesh,pos,prev,CA,CB,CR,CP,NX,NY,H,top,hx:P0.x+0.7,hz:P0.z,acc:0};
   for(let s=0;s<300;s++) stepFlag(1/60, s/60);                       // settle before the first frame
 }
 function stepFlag(dt,s){
   const f=flag, p=f.pos, q=f.prev, NX=f.NX, NY=f.NY, n=(NX+1)*(NY+1);
   const _fm=Math.max(0,WIND.mph||0), _fe=_fm<5?_fm*(_fm/5)*(_fm/5):_fm;   /* flagcalm 2026-12-04 */
   const gust=Math.max(0, _fe*(1+0.25*Math.sin(s*0.9)+0.15*Math.sin(s*2.7+1)+0.1*Math.sin(s*5.3+2)));
-  const d=WIND.dir*Math.PI/180, W_=gust*1.467, wx=Math.sin(d)*W_, wz=-Math.cos(d)*W_;   // ft/s in three's x and z
+  const d=WIND.dir*Math.PI/180, W_=gust*1.467, wx=Math.sin(d)*W_, wz=-Math.cos(d)*W_, cd=Math.cos(d), sd=Math.sin(d);   // ft/s in three's x and z
   for(let k=0;k<n;k++){ const i=k%(NX+1), j=(k/(NX+1))|0; if(i===0) continue;
     const x=p[k*3],y=p[k*3+1],z=p[k*3+2], vx=(x-q[k*3])/dt, vy=(y-q[k*3+1])/dt, vz=(z-q[k*3+2])/dt;
     // turbulence: little swirls that travel down the flag
     const tb=0.35*Math.sin(i*0.55 - s*7.0 + j*0.3) + 0.2*Math.sin(i*0.9 + j*0.7 - s*11.0);
     const CD=3.2, ax=(wx*(1+tb*0.4)-vx)*CD, ay=-32 + (tb*W_*0.25 - vy)*CD*0.3, az=(wz*(1+tb*0.4)-vz)*CD;
     const sideKick=tb*W_*0.7;                                               // flutter across the wind
-    const fx=ax + Math.cos(d)*sideKick*0.6, fz=az + Math.sin(d)*sideKick*0.6;
+    const fx=ax + cd*sideKick*0.6, fz=az + sd*sideKick*0.6;
     q[k*3]=x; q[k*3+1]=y; q[k*3+2]=z;
     p[k*3]=x+(x-q[k*3]+vx*dt)*0.0 + vx*dt*0.985 + fx*dt*dt; p[k*3+1]=y + vy*dt*0.985 + ay*dt*dt; p[k*3+2]=z + vz*dt*0.985 + fz*dt*dt; }
-  const C=f.cons;
+  const CA=f.CA, CB=f.CB, CR=f.CR, CP=f.CP, nc=CA.length;
   for(let it=0;it<8;it++){   // DW 2026-11-19: back to 8 passes (the stutter was the browser not using the graphics card, not the cloth)
-    for(let c=0;c<C.length;c+=3){ const a=C[c]*3, b=C[c+1]*3, r=C[c+2];
-      const dx=p[b]-p[a], dy=p[b+1]-p[a+1], dz=p[b+2]-p[a+2], L=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6, e=(L-r)/L*0.5;   /* ipadload 2026-12-25: hypot is several times slower */
-      const ia=(C[c]%(NX+1))===0, ib=(C[c+1]%(NX+1))===0;
-      if(ia&&!ib){ p[b]-=dx*e*2; p[b+1]-=dy*e*2; p[b+2]-=dz*e*2; }
-      else if(ib&&!ia){ p[a]+=dx*e*2; p[a+1]+=dy*e*2; p[a+2]+=dz*e*2; }
-      else if(!ia&&!ib){ p[a]+=dx*e; p[a+1]+=dy*e; p[a+2]+=dz*e; p[b]-=dx*e; p[b+1]-=dy*e; p[b+2]-=dz*e; } }
+    for(let c=0;c<nc;c++){ const a=CA[c], b=CB[c], r=CR[c], pin=CP[c], ax=p[a], ay=p[a+1], az=p[a+2], bx=p[b], by=p[b+1], bz=p[b+2];
+      const dx=bx-ax, dy=by-ay, dz=bz-az, L=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6, e=(L-r)/L*0.5;   /* ipadload 2026-12-25: hypot is several times slower */
+      if(pin===0){ p[a]=ax+dx*e; p[a+1]=ay+dy*e; p[a+2]=az+dz*e; p[b]=bx-dx*e; p[b+1]=by-dy*e; p[b+2]=bz-dz*e; }
+      else if(pin===1){ p[b]=bx-dx*e*2; p[b+1]=by-dy*e*2; p[b+2]=bz-dz*e*2; }
+      else if(pin===2){ p[a]=ax+dx*e*2; p[a+1]=ay+dy*e*2; p[a+2]=az+dz*e*2; } }
     for(let j=0;j<=NY;j++){ const k=j*(NX+1); p[k*3]=f.hx; p[k*3+1]=f.top-j*f.H/NY; p[k*3+2]=f.hz; }   // hoist stays on the pole
   }
 }

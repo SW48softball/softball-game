@@ -15,11 +15,21 @@
     let u = 'lobby/?phone=1' + (T && T.eid ? '&event=' + encodeURIComponent(T.eid) : '') + (emu ? '&emu=' + encodeURIComponent(emu) : '') + (extra || '');
     location.replace(u); };
   /* Close game / Exit: we own the way back (capture phase, before the game's own handler) */
-  let closing = false;
+  /* lastclose 2026-12-30 (house8199: "Lag in hitoff"; Johnny27, Dboothe22): Close game pressed as the last ball came down left the turn saved as "not finished", and the others waited minutes until it was
+     forfeited. If his last pitch is in the air or just counted, the way back waits for it (9 s at most) and saves the turn as finished. A homer that earns a bonus pitch closes as before. Same as closeTurn in lobby.js. */
+  let closing = false, closeEnd = false;
+  const lastP = () => { try { if (T.hitnow || (window.__wuLive && window.__wuLive())) return ''; const D = window.__DB, s = D && D.on && D.st; if (!s || !s.list || !s.list[0]) return ''; if (s.over) return 'end';
+    const p = s.list.find(q => q.name === T.hitter) || s.list[0], L = window.__dbLim(s, p), air = !!window.__pitchLive(); return (p.sw | 0) >= L ? (air ? 'air' : 'end') : air && (p.sw | 0) >= L - 1 ? 'air' : ''; } catch (e) { return ''; } };
+  async function lastOut() { if (!T || !T.key || T.hitnow || T.mac) return false; const nap = ms => new Promise(r => setTimeout(r, ms)), t = Date.now(); let b = null, end = 0;
+    try { while (Date.now() - t < 9000) { if (done) { if (savedDone) return true; } else { const k = lastP(); if (!k) { if (b) await nap(1100); return false; }   /* a bonus pitch: the board gets this one first */
+         if (k === 'end') { end = end || Date.now(); if (Date.now() - end > 500) closeEnd = true; } }   /* half a second: the feet of a homer are added a little later */
+        if (!b) { b = document.createElement('div'); b.id = 'phClosing'; b.textContent = 'Saving your last pitch...'; b.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#0d1a28;color:#fff;font:800 18px system-ui,sans-serif;padding:14px 20px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(b); }
+        await nap(100); } } catch (e) { console.warn('lastclose', e); }
+    return savedDone; }
   const onClose = e => { e.preventDefault(); e.stopImmediatePropagation(); if (closing) return; closing = true;
     if (T && T.key && !T.hitnow) { try { sessionStorage.setItem('sbPhDismiss', T.key); } catch (e2) { } }
     try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { }
-    Promise.race([flush(), new Promise(r => setTimeout(r, 8000))]).finally(() => back('', 'close')); };   /* connlimit: Close game never waits for good on a dead connection */
+    lastOut().then(fin => fin ? back('', 'done') : Promise.race([flush(), new Promise(r => setTimeout(r, 8000))]).finally(() => back('', 'close'))); };   /* connlimit: Close game never waits for good on a dead connection */
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn,#closeGame,#btnHome'); if (b) onClose(e); }, true);
   /* on phones the game's touch code cancels the click after a tap, so a finger lifting on Close game also counts */
   addEventListener('pointerup', e => { const b = e.target && e.target.closest && e.target.closest('#exitBtn'); if (b) onClose(e); }, true);
@@ -28,9 +38,9 @@
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
-      await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
-      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
-      const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
+      await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
+      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v), SI = await import('./signin.js?v=1');
+      const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = SI.openAuth(app), d = D.getDatabase(app);
       if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
       await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
       return { D, d, uid: auth.currentUser && auth.currentUser.uid }; })());
@@ -72,16 +82,24 @@
     try { const u = new URL(dbUrl), tok = await auN.currentUser.getIdToken(); u.pathname = '/' + path.split('/').map(encodeURIComponent).join('/') + '.json'; u.searchParams.set('auth', tok);
       const r = await fetch(u, { method, signal: c.signal, cache: 'no-store', ...(val === undefined ? {} : { body: JSON.stringify(val) }) }); if (!r.ok) throw new Error('web ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
   /* one score write: over the live connection when there is one, else by web request. A write that was still waiting when a web request got through is old news: its refusal means nothing. */
+  /* savehang 2026-12-30 (KC13: "Once my round is over it tells me to stay on screen so score can be saved. I end up restarting the game"): the line to the scores can be dead while the phone still thinks it
+     is open. The finished score then waited for an answer that never came, up to a minute. After 2.5 s without an answer it also goes by a plain web request; whichever gets through first counts. */
+  function putDone(path, val, patch) { return new Promise((ok, no) => { const t = Date.now(); let bad = 0, err = null, tried = false; const yes = () => { if (!savedDone && Date.now() - t > 2500 && window.__pgLog) window.__pgLog('save', (Date.now() - t) / 1000, 'game'); savedDone = true; ok(); };
+      const fail = e => { err = err || e; if (savedDone) return ok(); if (++bad > 1) no(err); };
+      const viaWeb = () => { if (tried || savedDone) return; tried = true; Promise.race([web(path, val, patch ? 'PATCH' : 'PUT'), slp(9000).then(() => { throw new Error('web slow'); })]).then(() => { webN++; yes(); }, async e => {
+        if (/web 40[13]/.test(e.message)) { const x = await web(path, undefined, 'GET').catch(() => null); if (x && x.done) return yes(); } fail(e); }); };   /* refused because it is saved already */
+      (patch ? M.update : M.set)(M.ref(db, path), val).then(yes, e => { fail(e); viaWeb(); }); setTimeout(viaWeb, 2500); }); }
   async function put(path, val, patch) { const isDone = !!val.done;
+    if (conn && isDone) return putDone(path, val, patch);
     if (conn) { const n = webN; try { await (patch ? M.update : M.set)(M.ref(db, path), val); } catch (e) { if (savedDone || webN !== n) return; throw e; } if (isDone) savedDone = true; return; }
     try { await web(path, val, patch ? 'PATCH' : 'PUT'); webN++; if (isDone) savedDone = true; }
     catch (e) { if (isDone && /web 40[13]/.test(e.message)) { const x = await web(path, undefined, 'GET').catch(() => null); if (x && x.done) { savedDone = true; return; } } await slp(2000); throw e; } }
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
-    await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
-    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
-    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
+    await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
+    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v), SI = await import('./signin.js?v=1');
+    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = SI.openAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
     M.onValue(M.ref(db, '.info/connected'), x => { conn = !!x.val(); });   /* connlimit */
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
@@ -112,13 +130,17 @@
       const start = n => M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(x => { const nm = x.val(); if (!nm) return; let t = 0; here(nm);
         M.onValue(pr, s => { clearTimeout(t); if (!s.exists() && !closing) t = setTimeout(() => here(nm), 500); }); }).catch(e => { console.warn('phpres', e); if (n < 5) setTimeout(() => start(n + 1), 3000); });
       start(0); }
-    if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })
+    if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ if (flowStuck()) return; M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })
       .then(() => M.onDisconnect(M.ref(db, 'eventData/' + T.eid + '/hb')).set(Math.round(Date.now() + off - 46e3))).catch(() => { }); } catch (e) { } };   /* hostleft: only the host's page gets this far, see lobby.js */ hb(); setInterval(hb, 15000); }
   })().catch(e => { console.warn('phoneturn', e); if (!T.hitnow && /not signed in/.test(String(e && e.message))) { done = true; try { localStorage.removeItem('sbLobbyRound'); } catch (e2) { } back('&phErr=1', 'auth'); } });
   /* flow 2026-12-28 (DW: every game of a bracket that can be played starts by itself): the host's lobby page starts them, and on a phone that page is closed while the host hits.
      So the other games don't wait for the host's own turn, the game page does the same job meanwhile (flow.js, FL.flowHost). It never forfeits anyone for leaving
      (it can't see who is here) and never finishes the event: his lobby page does that when he is back. It listens only to the scores of the games being played now. */
-  const FP = { raw: null, sc: {}, on: {}, seen: {}, run: null };
+  const FP = { raw: null, sc: {}, on: {}, seen: {}, run: null, due: null, k: '', at: 0, rest: 0, off: () => 0 };
+  /* flowstuck 2026-12-30, same as in lobby.js: something has to be saved and nothing moves for 25 s: this page lets go of the event for a minute, so another one can step in */
+  function flowStuck() { let due = false; try { due = !!(FP.due && FP.due()); } catch (e) { due = true; } const n = Date.now(), k = String((FP.raw || {}).t); if (!due) { FP.k = ''; FP.rest = 0; return false; }
+    if (k !== FP.k) { FP.k = k; FP.at = n; FP.rest = 0; return false; } if (FP.rest) { if (n < FP.rest) return true; FP.rest = 0; FP.at = n; return false; } if (n - FP.at < 25e3) return false;
+    FP.rest = n + 60e3; console.warn('the bracket does not move on this page: given up'); M.update(M.ref(db, 'eventData/' + T.eid), { hb: Math.round(n + FP.off() - 50e3) }).catch(() => { }); return true; }
   function flowPhone(raw) { FP.raw = raw; if (!FLM.isFlow(raw)) return; const want = new Set(); for (const m of FLM.openGames(raw, raw.cp)) { want.add(String(m.wv)); const e = (raw.eh || {})[m.id]; if (e) want.add(FLM.ehKey(m, e)); }
     for (const k of want) if (!FP.on[k]) FP.on[k] = M.onValue(M.ref(db, 'eventData/' + T.eid + '/scores/' + k), x => { FP.sc[k] = x.val() || {}; for (const u in FP.sc[k]) { const id = k + '/' + u, sw = FP.sc[k][u].sw | 0; if (!FP.seen[id] || FP.seen[id].sw !== sw) FP.seen[id] = { sw, at: Date.now() }; } }, () => { });
     for (const k in FP.on) if (!want.has(k)) { FP.on[k](); delete FP.on[k]; delete FP.sc[k]; }
@@ -132,7 +154,8 @@
         if (P(a) !== P(b) && FLM.isTitle(cp, m)) return (P(a) > P(b) ? ga && !gb && !b.done : gb && !ga && !a.done) ? null : { w: P(a) > P(b) ? 0 : 1, ff: (P(a) > P(b) ? ga : gb) ? 1 : null };
         if (ga !== gb) return { w: ga ? 1 : 0, ff: 1 }; if (cp.kind === 'rr') return { w: 0, ff: 3 }; return { w: P(a) !== P(b) ? P(a) > P(b) ? 0 : 1 : cp.seeds.indexOf(m.A) < cp.seeds.indexOf(m.B) ? 0 : 1, ff: 2 }; } });
     const ready = () => FP.raw && FLM.openGames(FP.raw, FP.raw.cp).every(m => { const e = (FP.raw.eh || {})[m.id]; return FP.sc[String(m.wv)] && (!e || FP.sc[FLM.ehKey(m, e)]); });   /* never decide on scores that have not arrived */
-    FP.run = FLM.flowHost({ M, db, eid: T.eid, raw: () => ready() ? { state: FP.raw, scores: FP.sc } : null, step: d => { const r = FLM.flowStep(d, rules()); return r && r.done ? null : r; }, sure: async () => true, champ: () => '' });
+    const step = d => { const r = FLM.flowStep(d, rules()); return r && r.done ? null : r; }; FP.off = () => off; FP.due = () => !!FP.raw && FLM.isFlow(FP.raw) && (!ready() || !!step({ state: FP.raw, scores: FP.sc }));
+    FP.run = FLM.flowHost({ M, db, eid: T.eid, raw: () => ready() ? { state: FP.raw, scores: FP.sc } : null, step, sure: async () => true, champ: () => '' });
     setInterval(() => { if (conn) FP.run(); }, 1000); }
   /* phwatch 2026-12-26 (Judd2021: "clicking the option to view another hitter ... just pops up black"): the host's and moderators' Watch box plays the pitches the hitter's
      page sends to rp/<event>/<slot>. Only the lobby page sent them, and on phones that page is closed during a turn, so nobody hitting on a phone could be watched.
@@ -210,8 +233,8 @@
     const soon = nextHo(); if (n - t1 < 40000 && (n - t1 < (soon ? 3500 : 8500) || !quietAt || n - quietAt < (soon ? 500 : 1200))) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now(); const GS = (T && T.gateS) || 60;
-  const nsOK = !!(T && T.eid && !T.mac && !T.daily && !T.hitnow && !((T.base || {}).sw | 0)), GN = nsOK && GS >= 60; let act = 0, nsT = 0, nsRow = 0;   /* noshow 2026-12-30 (DW): a minute without starting is a forfeit, same as lobby.js */
-  for (const k of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(k, () => { if (!gateUp) act = 1; }, true);
+  const nsOK = !!(T && T.eid && !T.mac && !T.daily && !T.hitnow && !((T.base || {}).sw | 0)), GN = nsOK && GS >= 60 && !/[te]/.test(String(T.round)); let act = 0, gAct = 0, nsT = 0, nsRow = 0;   /* noshow 2026-12-30 (DW): a minute without starting is a forfeit, same as lobby.js */
+  for (const k of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(k, () => { if (!gateUp) act = 1; else gAct = 1; }, true);   /* hitoffstart 2026-12-30: a hit-off always starts by itself, and a tap beside the box means he is here; same as lobby.js */
   function nsQuit() { if (done || !nsOK || ((best || {}).sw | 0)) return; gateUp = false; const g = document.getElementById('phGate'); if (g) g.remove(); window.__lbTimeUp = true; const b = best || {};
     try { const m = document.createElement('div'); m.id = 'phNs'; m.textContent = 'You did not start hitting within a minute, so this round is a forfeit. Back to the event...'; m.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(m); } catch (e) { }
     M.push(M.ref(db, 'eventData/' + T.eid + '/chat'), { u: window.__ptUid, n: T.name, sys: 1, t: '📣 ' + T.name + ' did not start hitting within a minute and forfeits this ' + (/[te]/.test(String(T.round)) ? 'hit-off.' : 'round.'), at: M.serverTimestamp() }).catch(() => { });
@@ -222,8 +245,8 @@
     const kd = e => { if (!gateUp || (e.key !== 'Enter' && e.key !== ' ' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return; e.preventDefault(); e.stopImmediatePropagation(); go(); };
     const go = () => { if (!gateUp) return; gateUp = false; act = 1; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
-    const tL = Date.now(); let seen = GS >= 60;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads */
-    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > 25000) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN) return go(); if (db && window.__ptUid) nsQuit(); return; }
+    const tL = Date.now(); let seen = false;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads. gateload 2026-12-30 (WHAL019): the minute to start or forfeit too (60 s at most) */
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > (GN ? 60000 : 25000)) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN || gAct) return go(); if (db && window.__ptUid) nsQuit(); return; }
       if (GN && !nsRow && db && window.__ptUid && document.readyState === 'complete') { nsRow = 1; post({ pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false }); }   /* the host sees that he is here */
       t0 = 0; seen1 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
@@ -239,7 +262,7 @@
     const p = s.list.find(q => q.name === T.hitter) || s.list[0]; if (p.name && p.name !== T.hitter) return;
     if (!seen1) seen1 = Date.now(); if (!t0 && (window.__pitchAt === undefined || window.__pitchAt || Date.now() - seen1 > 45000)) t0 = Date.now();   /* firstpitch 2026-12-29 (Big uncle): the clock starts with the first pitch, same as lobby.js */
     const mq = T.mac ? s.list.find(q => q.name === MAC) : null;
-    let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || (!T.extra && (p.sw | 0) >= T.left) };
+    let row = { pts: p.pts != null ? p.pts | 0 : p.hr | 0, hr: p.hr | 0, sw: p.sw | 0, long: p.long | 0, hd: Math.round(p.hd || 0), done: !!s.over || closeEnd || (!T.extra && (p.sw | 0) >= T.left) };
     if (p.mb) row.mb = p.mb | 0;   /* DW 2026-12-22: moneyball home runs for the $ column (phones never sent them, so 7 points with 6 HR showed no $) */
     if (/[te]/.test(String(T.round)) || localStorage.getItem('sbDbLong') === '1') row.far = Math.max(p.far | 0, p.long | 0);   /* farhit 2026-12-24 (DW): hit-offs keep the farthest fair ball, homer or not */
     if (p.ct) row.ct = p.ct | 0;   /* ctstar 2026-12-23: home runs over the clock tower */

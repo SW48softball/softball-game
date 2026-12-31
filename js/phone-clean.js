@@ -1,18 +1,17 @@
 /* phone-clean 2026-12-27 (OklahomaKings, iPhone: "way too much going on, on one screen when you're hitting"; DW picked the layout): phones and iPads, new swing only.
-   - while you hit, Distance and the pitch chip are off the screen; Distance comes back when the game is paused.
+   - while you hit, the pitch chip is off the screen. Distance, My swings and every other box: js/phone-boxes.js, the "Boxes" button at the top.
      Ball flight stays at the top the whole time (DW 2026-12-29: "I want the option on phones to track the ball with a button at the top"). Move 7 8 9 stays on the screen the whole time (DW 2026-12-29: "don't hide it while you hit").
    - the ms box also says how far the last ball went. Held sideways: bottom left for a lefty, bottom right for a righty (free() in js/derby-tools.js).
      Held tall: big letters between the swing buttons, under the picture.
-   - MY SWINGS (js/new-swing.js) is off unless the player turns it on with the "My swings" button, there while paused (saved per device, sbPhMySw).
+   - MY SWINGS (js/new-swing.js) is off unless the player turns it on in the Boxes list (saved per device, sbPhMySw).
    - held tall the picture is half as high again: only the batter screen (#cv) is cut at the sides. The field view keeps its whole picture and never changes size
      (its camera is locked, and a new size at contact would stutter). */
 (function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')) return;
   var BIG=1.5, get=function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set=function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} };
   var css=document.createElement('style'); css.textContent=
-    'html.phClean:not(.phPz) #ldBox,html.phClean:not(.phPz) #mySwBtn,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
-   +'html.phClean:not(.phPz) #flightGrp #btnFlight{border-radius:9px}'
-   +'html:not(.phClean) #mySwBtn,html.phClean:not(.phMySw) #nswBox{display:none!important}'
-   +'#mySwBtn{pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}'
+    'html.phClean #ldBox,html.phClean #hudPitch,html.phClean #lastHit{display:none!important}'
+   +'html.phClean #flightGrp #btnFlight{border-radius:9px}'
+   +'html.phClean:not(.phMySw) #nswBox{display:none!important}'
    +'#ctBox .phLh{font-size:14px;line-height:1.25;color:#fff}'
    +'html.phBig header .titlebox{min-height:52px}html.phBig #flightGrp #btnFlight{max-width:none;white-space:nowrap!important;font-size:24px!important;font-weight:800;line-height:1!important;padding:12px 16px!important}html.phBig #ldBox{font-size:18px}html.phBig header .titlebox h1{max-width:320px!important;overflow:hidden;text-overflow:ellipsis}'   /* held tall the page is shrunk to fit, so Ball flight is drawn bigger. min-height: so the picture does not shift when the paused-only buttons show */
    +'html.phBig .stage{aspect-ratio:auto!important;background:var(--bg,#0f1519);height:var(--phH)}'
@@ -26,26 +25,30 @@
    +'html.phBig #phHud .b{font-size:34px;padding:12px 24px}html.phBig #phHud .b i{font-size:44px}html.phBig #phPause{font-size:32px;padding:16px 28px}'
    +'html.phBig #nswBox{position:fixed!important;left:50%!important;right:auto!important;top:calc(var(--kht) + 150px)!important;transform:translateX(-50%);font-size:26px!important;padding:8px 20px 10px!important;cursor:pointer}'
    +'html.phBig.phShort #nswBox{left:32px!important;top:'+'calc(var(--phT) + 8px)!important;transform:none;font-size:18px!important;padding:4px 12px 6px!important}html.phBig.phNmv #nswBox{left:var(--nx)!important;top:var(--ny)!important;transform:none}';
+  /* smallbox 2026-12-30 (Booshie24: "It takes up a lot of my screen on mobile"; DW: "can you make things smaller on phone?"): phones held sideways. The ms box is about half as wide and
+     keeps the same lines as held tall (ms, EV and launch, the swing, the feet). A miss or a foul still says so (.mf). Paused, all its lines are back. The feet counter: js/live-distance.js */
+  var SM='html.phClean.phSm.phoneUI #ctBox'; css.textContent+=SM+'{min-width:0!important;padding:3px 8px 4px!important;border-width:1px!important;border-radius:8px!important}'
+   +SM+' .m{font-size:17px!important;line-height:1.15!important;margin:0!important}'+SM+' .nsw{font-size:13px!important;line-height:1.2!important;margin:0!important}'+SM+' .ev{font-size:12px!important;line-height:1.25!important}'+SM+' .l{font-size:12px!important;line-height:1.25!important}'
+   +'html.phClean.phSm.phoneUI:not(.phPz) #ctBox .l:not(.phLh){display:none}html.phClean.phSm.phoneUI:not(.phPz) #ctBox.mf>.m+.l{display:block}';
   document.head.appendChild(css);
-  var WCH=/[?&]watch=1/.test(location.search), btn=null, lh='', lhFor=null, seen=null, my=get('sbPhMySw')==='1';
+  var WCH=/[?&]watch=1/.test(location.search), lh='', lhFor=null, seen=null, my=get('sbPhMySw')==='1';
   function on(){ return R.classList.contains('derbyOn')&&!!((window.__NSW||!WCH&&window.__PURE||{}).on); }   /* Perfect Swing too since 2026-12-29 (DW: the same on computer and phone as the regular derby) */
   function big(){ return R.classList.contains('phBig'); }
   function tog(c,v){ if(R.classList.contains(c)!==!!v) R.classList.toggle(c,!!v); }
   function sv(k,v){ if(R.style.getPropertyValue(k)!==v) R.style.setProperty(k,v); }
-  function label(){ if(btn){ var t='My swings: '+(my?'on':'off'); if(btn.textContent!==t) btn.textContent=t; } }
-  function size(){ var g=document.getElementById('stage'), o=on(), W=innerWidth; if(!g) return; tog('phClean',o); tog('phBig',o&&innerHeight>W*1.42);   /* iPads held tall keep the normal picture: no room under it */
+  function size(){ var g=document.getElementById('stage'), o=on(), W=innerWidth; if(!g) return; tog('phClean',o); tog('phBig',o&&innerHeight>W*1.42); tog('phSm',o&&innerHeight<=500);   /* iPads held tall keep the normal picture: no room under it */
     if(big()){ var w=g.clientWidth; if(w) sv('--phH',Math.round(w*9/16*BIG)+'px'); sv('--phM',Math.round(g.getBoundingClientRect().bottom+64)+'px'); sv('--phT',Math.round(g.getBoundingClientRect().top)+'px'); tog('phShort',(parseFloat(R.style.getPropertyValue('--kht'))||0)+480>innerHeight); } }   /* phShort: no room for MY SWINGS under the score */
   function last(){ var e=document.getElementById('lastHit'), t=e&&!e.hidden?e.textContent.trim():'', c=document.getElementById('ctBox'); if(seen===null) seen=t; var sw=(window.__NSW||window.__PURE||{}).cur; if(t!==seen){ seen=t; lh=t; lhFor=sw; }
-    if(!c||!c.firstChild) return; var h=c.querySelector('.h'), w=!!(h&&/WARM/.test(h.textContent)); if(c.classList.contains('wu')!==w) c.classList.toggle('wu',w);
+    if(!c||!c.firstChild) return; var h=c.querySelector('.h'), w=!!(h&&/WARM/.test(h.textContent)); if(c.classList.contains('wu')!==w) c.classList.toggle('wu',w); var g=c.querySelector('.m+.l'), mf=!!(g&&/miss|foul/i.test(g.textContent)); if(c.classList.contains('mf')!==mf) c.classList.toggle('mf',mf);
     if(lh&&sw&&lhFor===sw&&on()&&!c.querySelector('.phLh')){ var d=document.createElement('div'); d.className='l phLh'; d.textContent=lh.replace(/ \((bounce|over the limit)\)/,''); c.appendChild(d); if(!big()&&!R.classList.contains('phField')&&window.__ctAgain) window.__ctAgain(); } }
-  function tick(){ size(); if(!on()) return; tog('phPz',window.__paused); tog('phMySw',my); if(my&&big()) nspot();
+  function tick(){ size(); if(!on()) return; var pz=R.classList.contains('phPz'); tog('phPz',window.__paused); if(pz!==!!window.__paused&&R.classList.contains('phSm')&&!R.classList.contains('phField')&&window.__ctAgain) window.__ctAgain();   /* smallbox: the box changed size */ tog('phMySw',my); if(my&&big()) nspot();
     last();
-    if(!btn){ var tb=document.querySelector('header .titlebox'); if(tb){ btn=document.createElement('button'); btn.type='button'; btn.id='mySwBtn'; btn.title='Show your swing stats on the hitting screen, or leave them off'; label(); btn.onclick=function(e){ e.stopPropagation(); btn.blur(); my=!my; set('sbPhMySw',my?'1':'0'); label(); tick(); }; tb.appendChild(btn); } } }
+  }   /* the My swings switch is in the Boxes list (js/phone-boxes.js) */
   /* MY SWINGS held tall stands on the whole screen, not on the picture, so it has its own saved spot (its corner, as a share of the screen) */
   var NK='sbPhMySwAt', nd=null;
   function nput(x,y){ var n=document.getElementById('nswBox'); if(!n) return; var w=n.offsetWidth, h=n.offsetHeight; x=Math.max(0,Math.min(innerWidth-w,x)); y=Math.max(0,Math.min(innerHeight-h,y)); sv('--nx',Math.round(x)+'px'); sv('--ny',Math.round(y)+'px'); return {left:x,top:y,right:x+w,bottom:y+h}; }
   function nspot(){ if(nd) return; var v=null, r, B=window.__swBoxes; try{ v=JSON.parse(get(NK)||'null'); }catch(e){} v=Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1])&&v[0]!==null&&v[1]!==null?v:null; r=v&&nput(v[0]*innerWidth,v[1]*innerHeight); tog('phNmv',!!r&&!(B&&B.clash(r,B.rects('#keyOv button')))); }   /* never on a swing button */
-  window.__phClean={ on:on, big:big, drag:function(x,y){ var r=nput(x,y); nd=[r.left/innerWidth,r.top/innerHeight]; tog('phNmv',true); }, drop:function(){ if(nd) set(NK,JSON.stringify(nd)); nd=null; nspot(); } };
+  window.__phClean={ on:on, big:big, my:function(v){ if(v!==undefined){ my=!!v; set('sbPhMySw',my?'1':'0'); tick(); } return my; }, drag:function(x,y){ var r=nput(x,y); nd=[r.left/innerWidth,r.top/innerHeight]; tog('phNmv',true); }, drop:function(){ if(nd) set(NK,JSON.stringify(nd)); nd=null; nspot(); } };
   addEventListener('resize',size); tick(); (window.__every||setInterval)(tick,150);
 }catch(e){ console.error('[js/phone-clean.js]',e); } })();
 
