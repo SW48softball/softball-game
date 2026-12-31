@@ -131,6 +131,8 @@ Since v519 (cleanup, 2026-12-14) the game is no longer one 17 MB page. Every par
 
 - Stuck sign-in on phones (2026-12-31, Not too hefty, Dboothe22: "I got kicked"): the lobby and `lobby/phoneturn.js` open the sign-in through `openAuth` in `lobby/signin.js`, never `getAuth()`: that downloads Google's pop-up helper on every phone first and waits for it up to a minute. A copy of the sign-in in localStorage (`sbSI_`) is used when the browser's storage gives no answer for 2.5 s, and the account check gets 5 s. Page log lines `sign-db` / `sign-net` say which one it was. If you change it, raise its `?v=` in `lobby/lobby.js` and twice in `lobby/phoneturn.js`, and `PTV`. Tests: `si.cjs`, `acct.cjs` in `/mnt/project-files/tests/signin-stuck/`.
 
+- Players inside Facebook, Instagram etc. on a phone (DW 2026-12-31): `js/inapp-tip.js`. In the lobby a box with the steps (Safari / Chrome, home screen, computer), once a day, and Brodie says it (`lg_inapp_ios` / `lg_inapp_and`); in the game only the thin strip. "Don't show me this anymore" (`sbInAppNever`) turns all of it off on that device. `#a2hs` shows a reminder there instead of the Safari steps. If you change it, raise its `?v=` in `lobby/index.html`. Test: `/mnt/project-files/tests/facebook-box/`.
+
 - Weak internet warning (DW 2026-12-30): `lobby/netcheck.js` measures the connection in the lobby and on the event page (never while a game is open) and shows a red strip at the top while it is weak; limits are in its first lines. While weak (`sbNetWeak`, 15 minutes) `js/juno-load.js` shows no ad, and a banner never holds up the loading screen (it is fetched, not an `<img src>`). If you change it, raise its `?v=` in `lobby/index.html`. Test: `/mnt/project-files/tests/weak-net/`.
 
 ## Changing the game
