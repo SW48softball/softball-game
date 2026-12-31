@@ -71,16 +71,14 @@ window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__M
   window.__rpWatch = true;
   document.documentElement.classList.add('rpWatch');
   let seedLS = {}; try { seedLS = JSON.parse(Q.get('rpls') || '{}') || {}; } catch (e) { }
-  function overlay(store, init) {
-    const mem = new Map(); for (const k in init) mem.set(k, init[k] === null ? null : String(init[k]));
-    const real = { get: store.getItem.bind(store) };
-    try {
-      store.getItem = function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return real.get(k); };
-      store.setItem = function (k, v) { mem.set(String(k), String(v)); };
-      store.removeItem = function (k) { mem.set(String(k), null); };
-      store.clear = function () { };
-    } catch (e) { }
-  }
+  /* watchown 2026-12-30 (DW's iPhone: the Batting Practice box while watching): the methods are replaced on Storage.prototype, as in "turnset" above. Set on localStorage itself, some browsers
+     ignore them, and the watch game then opened (and saved over) this device's own game instead of the hitter's derby. Never go back to store.getItem = ... */
+  const SP = Storage.prototype, G = { g: SP.getItem, s: SP.setItem, r: SP.removeItem, c: SP.clear }, OV = [], memOf = st => { for (const o of OV) if (o[0] === st) return o[1]; return null; };
+  SP.getItem = function (k) { const m = memOf(this); k = String(k); return m && m.has(k) ? m.get(k) : G.g.call(this, k); };
+  SP.setItem = function (k, v) { const m = memOf(this); if (m) m.set(String(k), String(v)); else G.s.call(this, k, v); };
+  SP.removeItem = function (k) { const m = memOf(this); if (m) m.set(String(k), null); else G.r.call(this, k); };
+  SP.clear = function () { if (!memOf(this)) G.c.call(this); };
+  function overlay(store, init) { const mem = new Map(); for (const k in init) mem.set(k, init[k] === null ? null : String(init[k])); OV.push([store, mem]); }
   try { overlay(window.localStorage, Object.assign({ sbGpuPopOff: '1', sbLobbyRound: null, sbLobbyKeep: null }, seedLS)); } catch (e) { }
   try { overlay(window.sessionStorage, seedLS.__ss || {}); } catch (e) { }
 })();
@@ -749,7 +747,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/sandbox-derby-ui.js?h=752abc9c19"></script><style>/* keypad 2026-12-07 */
+<script src="js/sandbox-derby-ui.js?h=7b651aebef"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
