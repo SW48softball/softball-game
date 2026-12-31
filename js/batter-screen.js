@@ -1174,8 +1174,8 @@ function ballWhy(r){ if(!r||r.isStrike) return []; const w=[];
   if(!r.hitPlate){ if(r.depthIn<0) w.push('short'); else if(r.depthIn<=rearEdgeIn(r.offsetIn)) w.push('never crossed the plate'); else if(r.depthIn>PLATE_BACK_IN+ZONE_DEEP_IN) w.push('heavy'); }   /* DW 2026-11-22 wording */
   return w; }
 /* DW 2026-11-22: "strike down the middle", "inside strike", "outside strike", "deep strike" from where it actually landed (the announcer used to pick one at random) */
-function strikeWhy(r){ if(!r||!r.isStrike) return {loc:'',deep:false}; let u=0; try{ u=zoneU(r.offsetIn, r.depthIn); }catch(e){}
-  const loc=Math.abs(u)<0.4?'middle':(r.offsetIn*HAND()<0?'inside':'outside'), deep=r.depthIn>PLATE_BACK_IN+0.65*ZONE_DEEP_IN; return {loc,deep}; }
+function strikeWhy(r){ if(!r||!r.isStrike) return {loc:'',deep:false}; const x=-r.offsetIn*HAND();   /* samecall 2026-12-31 (DW): the same thirds the swing is graded by (new-swing.js, pure-swing.js), or a pitch called "down the middle" could be graded as an inside or outside strike */
+  const loc=Math.abs(x)<=(r.tolerance||10.4)/3?'middle':(x>0?'inside':'outside'), deep=r.depthIn>PLATE_BACK_IN+0.65*ZONE_DEEP_IN; return {loc,deep}; }
 function strikeCall(r){ const w=strikeWhy(r); if(w.deep) return ANN.pick(['Deep strike.','Strike, deep in the zone.']);   /* DW 2026-11-22: deep is its own call */
   if(w.loc==='middle') return w.deep?ANN.pick(['Deep strike, right down the middle.','Strike, down the middle and deep.']):ANN.pick(['Strike down the middle.','Right down the middle, strike.']);
   const S_=w.loc==='inside'?'Inside':'Outside'; return w.deep?ANN.pick(['Deep strike, on the '+w.loc+' corner.','Deep '+w.loc+' strike.']):ANN.pick([S_+' strike.','Strike, on the '+w.loc+' corner.']); }
