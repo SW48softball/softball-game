@@ -1006,6 +1006,25 @@ const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draf
 /* batonly 2026-12-29 (DW: "if its just one bat company then make it flashing big at the top that the event is Mizuno Hitters Only to choose from"): every hitter on the list (2 or more) swings
    that company's bat (BAT_CO in bats.js). Flashes at the top of the event page until round 1 starts; the settings line says it everywhere else. */
 function batOnly(cfg) { const hs = [...new Set((cfg || {}).hitters || [])]; if (hs.length < 2 || isPureCfg(cfg)) return ''; return Object.keys(BAT_CO).find(c => hs.every(h => BAT_CO[c].includes(h))) || ''; }
+/* flyer 2026-12-31 (DW: "Show this banner when anyone joins a 16 inch tournament at magoos. Show it on the side of the event and make it clickoutable and then clickoffable"):
+   the Uncle Jimmy & Cousin Donnie flyer on every event at Papa Magoo's (only the 16 inch ball is played there). A click opens it big, another click (or Esc) closes it; its own X takes it off this event
+   on this device (sbFlyX). Computers: at the right side; narrow windows and phones: one line at the top. Gone by itself after the tournament (May 14-15, 2027).
+   The big one is under the game (z-index 40) on purpose, so it can never cover a turn. */
+const FLY_END = Date.UTC(2027, 4, 16, 6), flyPic = s => new URL('./pics/uncle_jimmy_' + s + '1231.webp', import.meta.url).href;
+{ const c = document.createElement('style'); c.textContent = '#jimFly{position:relative;box-sizing:border-box;border:2px solid var(--gold);border-radius:10px;background:var(--panel2);overflow:hidden;min-width:0}#jimFly .jfGo{display:block;width:100%;padding:0;margin:0;border:0;border-radius:0;background:none;color:#fff;cursor:zoom-in;text-align:center}#jimFly img{display:block;width:100%;height:auto;aspect-ratio:2/3}#jimFly .jfT{display:block;padding:7px 6px;font:700 15px/1.25 Barlow,system-ui,sans-serif}#jimFly .jfT i{font-style:normal;color:var(--gold)}' +
+  '#jimFly .jfX{position:absolute;top:4px;right:4px;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.82);border:2px solid #fff;color:#fff;font:700 17px/1 system-ui,sans-serif;cursor:pointer}' +
+  '@media (min-width:1280px){#vEvent.hasFly{position:relative;padding-right:262px}#jimFly{position:absolute;top:18px;right:16px;width:230px}}' +
+  '@media (max-width:1279px){#jimFly{margin:0 0 12px}#jimFly .jfGo{display:flex;align-items:center;gap:12px;text-align:left;padding-right:52px;box-sizing:border-box}#jimFly img{width:60px;flex:none}#jimFly .jfT{font-size:16px;padding:6px 0}#jimFly .jfX{top:50%;margin-top:-20px;right:8px;width:40px;height:40px}}' +
+  '#jimBig{position:fixed;inset:0;z-index:39;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);cursor:zoom-out;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}#jimBig.hide{display:none}#jimBig img{display:block;max-width:100%;max-height:100%;border-radius:8px}#jimBig button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;padding:10px 18px;font-size:18px;font-weight:700}'; document.head.appendChild(c); }
+const flyBig = on => { let b = $('jimBig'); if (!b) { if (!on) return; b = document.createElement('div'); b.id = 'jimBig'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Uncle Jimmy & Cousin Donnie Softball Tournament');
+    b.innerHTML = '<img alt="2nd Annual Uncle Jimmy & Cousin Donnie Softball Tournament, May 14-15. All levels welcome. $500 per team, 4 games guaranteed. Please call Uncle Jimmy to get a team in."><button type="button">✕ Close</button>'; b.onclick = () => flyBig(false); $('vEvent').appendChild(b); }
+  if (on) b.querySelector('img').src = flyPic(''); b.classList.toggle('hide', !on); if (on) b.querySelector('button').focus(); };
+document.addEventListener('keydown', e => { const b = $('jimBig'); if (e.key === 'Escape' && b && !b.classList.contains('hide') && b.getClientRects().length && !playing) { e.preventDefault(); e.stopImmediatePropagation(); flyBig(false); } }, true);
+function flyDraw(cfg) { const on = !BG && ((cfg || {}).setup || {}).park === 'pap' && Date.now() < FLY_END && LS('sbFlyX') !== cur.eid; let f = $('jimFly');
+  if (!on || playing) flyBig(false);
+  const g = $('vEvent'); g.classList.toggle('hasFly', on); if (!on) { if (f) f.remove(); return; } if (f) return;
+  f = document.createElement('div'); f.id = 'jimFly'; f.innerHTML = '<button type="button" class="jfGo" title="Click to see it big"><img alt="" src="' + flyPic('s_') + '"><span class="jfT">Uncle Jimmy &amp; Cousin Donnie Tournament, May 14-15<br><i>' + (touchDev() ? 'Tap' : 'Click') + ' to see it big</i></span></button><button type="button" class="jfX" title="Take this off the screen" aria-label="Take this off the screen">✕</button>';
+  f.querySelector('.jfGo').onclick = () => flyBig(true); f.querySelector('.jfX').onclick = () => { LS('sbFlyX', cur && cur.eid); flyBig(false); f.remove(); g.classList.remove('hasFly'); }; g.querySelector('.grid').before(f); }
 function batDraw(cfg, ev, r) { const c = r < 0 && ev.status === 'open' ? batOnly(cfg) : ''; let b = $('batOnly'); if (!c) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'batOnly'; b.className = 'dFlash'; $('evRules').before(b); }
   const t = '⚾ ' + c + ' Hitters Only' + (hpVal(cfg.hitPick) === 'random' ? '' : ' to choose from'); if (b.textContent !== t) b.textContent = t; }
@@ -1062,6 +1081,7 @@ function drawEvent0() {
   { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + (unevTxt(cfg) ? '<b class="hotWx hotWxF" title="Uneven hitters: ' + unevTxt(cfg) + '">Uneven hitters</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   batDraw(cfg, ev, r);
+  try { flyDraw(cfg); } catch (x) { console.warn('flyDraw', x); }
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', picks: anyOpen(d) ? anyPicks(d, u) : null, ...(sc[u] || {}), alive: alive.includes(u) }));
@@ -4953,7 +4973,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 783, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 784, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
