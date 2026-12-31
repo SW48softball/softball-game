@@ -347,7 +347,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div class="top"><h1>DW's Slowpitch 27 · Home Run Derby</h1><a href="../" id="gameHomeLink" class="pill" style="text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:8px;display:none">← Game home screen</a><script>try{ if(localStorage.getItem('sbOwner')==='1') document.getElementById('gameHomeLink').style.display=''; }catch(e){}</script></div>
   <div class="card" style="max-width:440px">
     <h2 class="cond" style="font-size:24px" id="nameH">Type your name to enter the lobby</h2>
-    <div id="inAppNote" class="hide" style="background:#3a2a00;border:1px solid #f5c84b;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px">You opened this inside the Facebook (or Instagram) app. Sign-up works best in your phone's real browser: tap <b>•••</b> at the top right and pick <b>Open in browser</b>.</div>
+    <div id="inAppNote" class="hide" style="background:#3a2a00;border:1px solid #f5c84b;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px">You're inside another app (like Facebook). The game and sign-up work better in your phone's own browser. <button type="button" onclick="window.__inAppShow&&__inAppShow()" style="margin-left:4px;padding:4px 10px;border-radius:8px;border:0;background:#f5c84b;color:#1a1400;font-weight:700">Show me how</button></div>
     <div id="acTabs" class="hide" style="display:flex;gap:6px;margin-bottom:10px"><button id="acUp" class="go" title="First time here: pick your username and sign up with your email">Sign up</button><button id="acIn" title="Already signed up: sign in with your email and password">Sign in</button></div>
     <div id="nameRow"><label for="nameIn" id="nameLbl">Your name</label>
     <input id="nameIn" maxlength="24" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Pick a username"></div>
@@ -637,13 +637,13 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 785</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 786</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=64"></script><script src="../js/padnav.js?v=3"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=5"></script><script type="module" src="lobby.js?v=785"></script>
+<script src="../js/brphrases.js?v=64"></script><script src="../js/padnav.js?v=3"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=5"></script><script type="module" src="lobby.js?v=786"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="netcheck.js?v=2"></script>
 <script src="pagelog.js?v=2"></script>
 <script src="gamewarm.js?v=1"></script>
-<script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
+<script src="../js/inapp-tip.js?v=2"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
 </html>
