@@ -4951,7 +4951,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 776, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 777, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4970,7 +4970,33 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 29)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 30)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New field and ball:</b> <b>Woodside</b> in Mauston, Wisconsin (320-365-380-365-320) in real 3D, all turf, with its own woods and sky. It starts with the new <b>USA</b> ball (52/300), and you can also pick the Classic-M or Pro-M. Hover the picture to see it big.</div>' +
+    '<div class="wnF">' + [["wds", "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>Perfect Swing (Video Game Mode)</b> is open to everyone. It is a new second mode, and the regular derby is still here. Build your own hitter, then swing for the right spot: a right swing within 32 ms is a home run. Press <b>Perfect Swing Practice</b> in the lobby to try it. To play others, make an event and pick the green <b>Perfect Swing</b> under Kind of event. It has its own leaderboards.</li>' +
+    '<li><b>2 new hitters</b> with their own real swings:<br><b>GTL:</b> Wilkyns Jimenez.<br><b>Creator Team</b> (practice events and Hit Now only): Shane Carder.</li>' +
+    '<li><b>1 round, winner takes all:</b> a new choice under How many rounds. Everyone hits one round and the top score wins. A tie for first is a hit-off.</li>' +
+    '<li><b>10 Outs:</b> no more time limit while you keep swinging.</li>' +
+    '<li><b>Your last pitch counts:</b> if the pitch is thrown before time runs out, it counts, in every event type.</li>' +
+    '<li><b>Start within 1 minute:</b> if you don\'t start hitting within a minute of your game being ready, you forfeit the round. A hit-off always starts by itself, so nobody forfeits one from the start box.</li>' +
+    '<li><b>Drafts:</b> you get 25 seconds a pick instead of 15 when there are more than 20 hitters to choose from.</li>' +
+    '<li><b>Hidden until the start:</b> an event with a start time can stay out of the events list until 5 minutes before it starts (thanks Joe Conlon - DNGRZ!). League events start out that way.</li>' +
+    '<li><b>Deleting events:</b> once 4 players are in your event, you can no longer delete it.</li>' +
+    '<li><b>Hourly derbies:</b> Transformed fields come up about a quarter as often, and Everett Williams and Josh Riley are now in the list of 20 hitters.</li>' +
+    '<li><b>What is making it slow?</b> The game now tells you if it is your internet, your device or our server. The lobby warns you in red when your internet is too weak to play safely. iPhones and iPads in Low Power Mode are told to turn it off.</li>' +
+    '<li><b>Loading:</b> the game loads quietly while you wait in an event, so your turn opens faster. If loading gets stuck, a button lets you tap to load again.</li>' +
+    '<li><b>The bat meets the ball:</b> the ball no longer looks like it goes past the bat before it is hit. Your ms is judged the same as before.</li>' +
+    '<li><b>Brodie</b> says scores and other numbers in a smoother voice, names each banner only once a round, and now and then reminds you that the space bar pauses the game on a computer.</li>' +
+    '<li><b>Tokyo Dome:</b> the upper deck by both foul poles is now real 3D with fans, and your homers can land on the steps.</li>' +
+    '<li><b>Papa Magoo\'s:</b> the batter\'s eye is farther behind the fence, the flag is gone, the 16 inch ball sounds louder off the bat, and low homers are now called "Off the back wall!"</li>' +
+    '<li><b>How to play:</b> the How to Play video and cards now show the new swing.</li>' +
+    '<li><b>Lobby:</b> on computers and iPads, Crowd, Sound &amp; view and Brodie are now under one <b>Sounds</b> button. On a computer, you can drag the tips box that shows while a game loads.</li>' +
+    '<li><b>Hitters:</b> Drew Hall\'s bat now sits in both hands, Sarah Davis is her real height, and Tyler Marshburn and Steele Lewis stand a little farther back in the box and closer to the plate.</li>' +
+    '<li><b>Phone and iPad fixes:</b> no more black field behind the pitcher, no more getting stuck signing in and losing your turn, hitters\' heads are no longer cut off on the field view, your score saves faster after your round, and tapping the Daily Challenge again no longer locks you out. The crack of the bat should also come back after a phone call or another app.</li>' +
+    '<li><b>More fixes:</b> perfect pushes no longer go foul in Timed derbies, the picture no longer shakes when the window isn\'t full screen, joining right before the start always gets you a hitter, closing the game after your last pitch saves your turn, and brackets that get stuck move on by themselves.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 29</h2>' +
     '<div><b>New field and ball:</b> <b>Papa Magoo\'s Go Pro Sports Dome</b> (250 feet all the way around) in real 3D, indoors with no wind. It plays only the new <b>16 inch ball</b>, and no other field has that ball. A big steel sign hangs over center field: hit it and you hear it. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["pap", "Papa Magoo's Go Pro Sports Dome (LF-250, LC-250, CF-250, RC-250, RF-250)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -5001,7 +5027,6 @@ async function whatsNew(force) { if (playing) return;
     '<h2 style="margin:16px 0 6px">New Dec 28</h2>' +
     '<div><b>The Jake</b> (325-370-405-375-325) is now in real 3D and replaces Cleveland (Real). The scoreboards work, there is a full crowd, and your homers can hit the seats, signs and boards. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["cleReal", "The Jake (LF-325, LC-370, CF-405, RC-375, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    (WDSON ? '<div><b>New field and ball, out Dec 30:</b> <b>Woodside</b> in Mauston, Wisconsin (320-365-380-365-320) in real 3D, all turf, with its own woods and sky. It starts with the new <b>USA</b> ball (52/300), and you can also pick the Classic-M or Pro-M.</div>' + '<div class="wnF">' + [["wds", "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' : '') +   /* out Wed Dec 30 11 AM ET, by the clock (WDS_AT) */
     '<ul style="margin:6px 0 0 18px;padding:0">' +
     '<li><b>38 new hitters,</b> all with their own real swings:<br><b>ACS</b> (new team): Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat</b> (new team): Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS</b> (new team): Tim Bowser, Rian Cellers, Jayden Darnell, Garrett Grisham, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Colton Patterson, Ryan Taylor and Brendan Vasquez.<br><b>GTL</b> (new team): Nick Horsley, Blake Madewell and Eric Soto.<br><b>Primetime:</b> Jaquavius Cureton and Angel Ortega.<br><b>Greinert:</b> Spencer Davis.</li>' +
     '<li><b>No more waiting in brackets:</b> each game starts as soon as both of its hitters are ready, even while other games are still going. The championship does too.</li>' +
@@ -5051,28 +5076,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Fields:</b> center field at Maimonides Park looks right now, the padded fence has a fuller thump, and the Santa hat is off Champ Stadium.</li>' +
     '<li><b>Phone fixes:</b> buttons work while you are zoomed in, the chat box stays in view while you type, the warm-up sign no longer covers the 7, and Rules opens on a weak signal.</li>' +
     '<li><b>Fixes:</b> hitters no longer flicker or disappear, older hitters start their swing without a jump, and ratings on the event page no longer show 1,500 for people hitting on phones.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 26</h2>' +
-    '<div><b>New leaderboards</b> for the longest home runs, and you can now read any event\'s <b>rules</b> before you join.</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>37 new hitters,</b> all with their own real swings:<br><b>Anarchy:</b> Lonnie Cheatwood, Sage Delaunay, Joe Dowlen, Steven Smith and Mike Snyder.<br><b>Bay Area:</b> Randal Adams, Demario Boyd, Dante Broome and Billy Malovrh.<br><b>BeHappy:</b> Justin Lutheran and CJ Shepherd.<br><b>Dirty Vegas:</b> Charlie Cano, Zachary Goleniak, Donald Hollingsworth, Steven Paramore and Travis Tucker.<br><b>Envy AA:</b> Argen Dodds, Matt Mosel and Shane Stratton.<br><b>Greinert:</b> Wade Beasley, Jesse Francis, Josh Moore, Wendell Rieves and Cabot Van Til.<br><b>I-57 Roofing:</b> Blake Haag, Cody Roton and Billy Wright.<br><b>Primetime:</b> Will Fisher, Donta Frazier and Detorren Means.<br><b>WestPoint:</b> Deklen Greene, Gavin Lambright, Neil Smith, Josh Vance and Daryl Yoder.<br><b>Worshams:</b> Matthew Chromy.<br><b>Others</b> (new group): OJ McFarland.</li>' +
-    '<li><b>Longest home runs:</b> Leaders now has a top 10 for no wind, for each ball and overall. Click a title for the top 100, or use the buttons at the top to jump to any list.</li>' +
-    '<li><b>Rules button:</b> press <b>Rules</b> on any event to see how it works before you join (thanks KeithMurrayLA!). Looking never joins you. If the event has a password, you type that first.</li>' +
-    '<li><b>Past results:</b> click a player\'s name to see their event history, then click an event for the final standings and the bracket or every round. Brackets and round scores are kept for 30 days.</li>' +
-    '<li><b>My messages:</b> a new button next to Your Swings lists every private message sent to you, so you can read them again.</li>' +
-    '<li><b>Your screen, your way:</b> the boxes on the batter screen and the feet counter stay where you drag them. Double-click a box to put it back.</li>' +
-    '<li><b>Event page:</b> each section opens and closes from its own bar, and the page remembers your choices. Phones start with only what you need open.</li>' +
-    '<li><b>Player cards</b> open right away.</li>' +
-    '<li><b>Find yourself faster:</b> on a computer, your own line in the score list beside the game is bold and pulses gold.</li>' +
-    '<li><b>Hit Now:</b> there are HIT buttons at the top, middle and bottom of the setup screen and a Cancel button at the top. On a computer, hover a hitter to see him at the plate.</li>' +
-    '<li><b>Bats:</b> every hitter\'s bat is now drawn the same length and width. Brandon Traylor has his new red Axe Fury, and Johnathon Williams has a cleaner swing.</li>' +
-    '<li><b>Pitchers:</b> Austyn Dawe, Brian Therkildsen, Faron Fry, Corey Miller and Josh Miron are drawn bigger to match their real size.</li>' +
-    '<li><b>Dan Smith in the field:</b> all 14 players now have their own size, beards and tattoos as fielders and runners.</li>' +
-    '<li><b>Timed events at Champ Stadium:</b> a homer over the clock tower still counts, but it no longer adds 30 seconds.</li>' +
-    '<li><b>Set start times:</b> if the host isn\'t there and 4 or more players are in, the event starts 2 minutes after its set time (it was 10).</li>' +
-    '<li><b>Phone fixes:</b> a touch just beside 7, 8 or 9 while the pitch is in the air now swings the nearest button, the red "game closed" note no longer covers a pitch, and if the connection has trouble at the end of your round, the game keeps trying to save your score for up to a minute, then takes you back to the lobby.</li>' +
-    '<li><b>Watch box:</b> you can now watch hitters who are playing on a phone, and the picture no longer jitters.</li>' +
-    '<li><b>Fixes:</b> a swing pressed just before the pitch is thrown now counts, round 2 and later wait for your click in events you made, and the event chat tells you why if a message can\'t be sent.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
