@@ -21,6 +21,7 @@ import { secInit, secSync, secSpot, secUsers } from './sections.js?v=3';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=2';   /* My Top 10 */
 import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } from './friends.js?v=1';   /* Friends: who of them is online */
+import { ptsInit, ptsOpen } from './points.js?v=1';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
 import { rosInit } from './roster.js?v=4';   /* See the Hitters */
 import { BATS, HR_RANK } from './bats.js?v=63';
 import * as BATM from './bats.js?v=63';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
@@ -3191,7 +3192,7 @@ addEventListener('resize', () => requestAnimationFrame(bkLines));
 function bracketView(cp, players, assign, curWave, hitting) {
   cp = JSON.parse(JSON.stringify(cp)); try { provWins(cp, curWave, hitting); } catch (e) { } CP.cpResolve(cp);   /* DW 2026-12-11: semifinal winners/losers show by name in the next games as soon as they are decided */
   if (cp.kind === 'rr') { return rrView(cp, players, assign, curWave, hitting); }
-  const rOf = u => { if (!u || u === MACU || u === CP.BYE) return ''; const x = evR(own(u)); return x != null ? ' <span class="bkR" title="' + evRTip(own(u)) + '">(' + Math.round(x) + ')</span>' : ''; };
+  const rOf = u => { if (!u || u === MACU || u === CP.BYE) return ''; const x = evR(own(u)); return x != null ? ' <span class="bkR" title="" data-rt="' + evRTip(own(u)) + '">(' + Math.round(x) + ')</span>' : ''; };
   const nameOf = u => who(players, assign, u).replace(/<\/span> <span class="muted"/, '</span>' + rOf(u) + ' <span class="muted"'), fin = CP.cpFinal(cp), K = cp.kind;   /* DW 2026-12-17: rating in ( ) */
   let html = '<div class="bk">';
   for (const br of K === 'double' ? ['E', 'L', 'G'] : K ? ['E', 'C'] : CP.CP_PLACE) {
@@ -3886,8 +3887,8 @@ function evR(u) { const d = (cur && cur.data) || {}, er = (d.state || {}).er, w 
 function evHas(u) { const d = (cur && cur.data) || {}, er = (d.state || {}).er, w = ((d.elo || {}).rows || {})[u]; if (er && er[u]) return (er[u][1] | 0) > 0; if (w && w.b != null) return +w.b !== ELO0;
   const kind = eloKind(d.config || {}); if (kind === 'pure') return !pureNo[u]; const p = boardR(u) || {}; return (kind === 'off' ? p.ro : p.rd) != null; }
 const evRTip = u => { const k = eloKind(((cur && cur.data) || {}).config || {}); return (k === 'off' ? 'Official' : k === 'pure' ? 'Perfect Swing' : 'Unofficial') + ' rating coming into this event: ' + rcTx(evHas(u) ? evR(u) : null) + '\n\n' + clsTip(); };
-const evTag = u => { const x = evR(u); return x != null ? ' <b class="rTag" title="' + evRTip(u) + '" style="color:var(--gold);font-size:12px;white-space:nowrap">' + (evHas(u) ? rcB(x) : '') + Math.round(x).toLocaleString('en-US') + '</b>' : ''; };
-const clTag = u => { const x = evR(u); return x != null && evHas(u) ? ' <b class="rTag" title="' + evRTip(u) + '" style="color:var(--gold);font-size:13px;white-space:nowrap">' + rcOf(x) + '</b>' : ''; };   /* beside the batter/pitcher screen (DW: "just the words of the rating and not the number") */
+const evTag = u => { const x = evR(u); return x != null ? ' <b class="rTag" title="" data-rt="' + evRTip(u) + '" style="color:var(--gold);font-size:12px;white-space:nowrap">' + (evHas(u) ? rcB(x) : '') + Math.round(x).toLocaleString('en-US') + '</b>' : ''; };
+const clTag = u => { const x = evR(u); return x != null && evHas(u) ? ' <b class="rTag" title="" data-rt="' + evRTip(u) + '" style="color:var(--gold);font-size:13px;white-space:nowrap">' + rcOf(x) + '</b>' : ''; };   /* beside the batter/pitcher screen (DW: "just the words of the rating and not the number") */
 function tmKind() { return hrPrac || (playing && playing.practice) || (cur && cur.ev && cur.ev.pracEv) ? 'prac' : (cur && cur.ev && cur.ev.official) ? 'off' : 'derby'; }   /* DW 2026-12-13: official derbies kept apart from open events */
 async function tmFlush() {
   if (!me || !me.uid) return; let w = null; try { w = $('game').contentWindow; } catch (e) { }
@@ -3968,15 +3969,15 @@ function tmLine(t) { t = t || {}; const n = (t.O | 0) + (t.e | 0) + (t.l | 0) + 
   return n ? 'On time ' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + ' (right on ' + pct(t.O | 0, n) + ', a hair early ' + pct(t.e | 0, n) + ', a hair late ' + pct(t.l | 0, n) + ') · early ' + pct(t.E | 0, n) + ' · late ' + pct(t.L | 0, n) + ' · ' + n + ' timed swings' : 'No swings yet'; }
 function rLine(x) { return x && x.r != null ? rcB(x.r) + Math.round(x.r) + (x.n < 5 ? ' (new: ' + (x.n | 0) + ' of 5 events)' : '') : ELO0 + ' (no events yet)'; }
 function myStatsDraw() {
-  let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; el.title = 'Your ratings and swing timing, and the top-rated players'; pill.after(el); el.onclick = ratingsOpen; }
+  let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; pill.after(el); el.onclick = ratingsOpen; }
   const one = x => '<span style="white-space:nowrap">' + (x && x.r != null ? rcB(x.r) + Math.round(x.r) : ELO0), sl = '/</span><wbr>';
-  el.innerHTML = one(myR.off) + sl + one(myR.derby) + (pureEvOK() ? sl + '<span style="color:' + PG + '">' + one(myR.pure) + '</span></span>' : '</span>'); el.classList.toggle('lng', el.textContent.length > 26); el.title = RTIP() + ' Click for your full ratings, swing timing and the top players.';
+  el.innerHTML = one(myR.off) + sl + one(myR.derby) + (pureEvOK() ? sl + '<span style="color:' + PG + '">' + one(myR.pure) + '</span></span>' : '</span>'); el.classList.toggle('lng', el.textContent.length > 26); el.title = ''; el.dataset.rt = RTIP() + ' Click for your full ratings, swing timing and the top players.'; el.setAttribute('aria-label', 'Your ratings: ' + el.textContent + '. Click for more');
 }
 async function ratingsOpen() {
   let m = $('mRate'); if (!m) { m = document.createElement('div'); m.id = 'mRate'; m.className = 'modal'; m.innerHTML = '<div class="card" style="max-width:820px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:26px;flex:1">Ratings and timing</h2><button id="mRateX" title="Close">Close</button></div><div id="mRateB"></div></div>'; document.body.appendChild(m); $('mRateX').onclick = () => show('mRate', false); m.onclick = e => { if (e.target === m) show('mRate', false); }; }
   show('mRate'); const B = $('mRateB'); tmFlush(); pureFlush();
   const T = myR.tm || {};
-  B.innerHTML = '<div style="font-size:17px;margin-bottom:4px"><b>' + esc(me.name) + '</b></div>' +
+  B.innerHTML = '<div style="font-size:17px;margin-bottom:4px"><b>' + esc(me.name) + '</b></div>' + '<button id="mRatePt" title="How points are won and lost, with examples" style="margin:2px 0 8px;background:#2a2208;border-color:var(--gold);color:var(--gold)">How rating points work ›</button>' +
     '<div>Unofficial HR Derby rating: <b style="color:var(--gold)">' + rLine(myR.derby) + '</b>' + (myR.derby && myR.derby.hi ? ' · best ' + Math.round(myR.derby.hi) : '') + '</div>' +
     '<div>Official HR Derby rating: <b style="color:var(--gold)">' + rLine(myR.off) + '</b>' + (myR.off && myR.off.hi ? ' · best ' + Math.round(myR.off.hi) : '') + ' <span class="muted">(official derbies only)</span></div>' +
     (pureEvOK() ? '<div title="Moves in Perfect Swing events only. Those events never change your Official or Unofficial rating."><span style="color:' + PG + '">⚡ Perfect Swing rating:</span> <b style="color:' + PG + '">' + rLine(myR.pure) + '</b>' + (myR.pure && myR.pure.hi ? ' · best ' + Math.round(myR.pure.hi) : '') + ' <span class="muted">(Perfect Swing events only)</span></div>' : '') +
@@ -3987,7 +3988,8 @@ async function ratingsOpen() {
     (pureOK() ? '<h3 class="cond" style="margin:14px 0 4px;color:#6dff8a">Perfect Swing</h3>' + MyHitter.stats((myR.tm || {}).pure3) + (pureEvOK() ? '<div style="margin-top:8px"><b>Perfect Swing rankings</b> <span class="muted">(10 swings or more)</span></div><div id="pureRank" class="muted">Loading…</div><button id="pureLd" class="rtTab on" style="margin-top:8px" title="The Perfect Swing leader boards: wins, home runs, rating, timing and more">🏅 Perfect Swing leaders</button>' : '') : '') +
     clsTable() +
     '<h3 class="cond" style="margin:14px 0 6px;display:flex;gap:8px;align-items:center">Top ratings <button id="rtOpen" class="rtTab on" title="Unofficial rating: HR Derby events anyone makes">Unofficial</button><button id="rtOff" class="rtTab" title="Official rating: DW\'s Official Home Run Derby events only">Official</button>' + (pureEvOK() ? '<button id="rtPure" class="rtTab" title="Perfect Swing rating: Perfect Swing events only">⚡ Perfect Swing</button>' : '') + '</h3><div id="rtWrap"><div id="mRateTop" class="muted">Loading…</div></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1500. In a Round by Round event, each round you move on is a win over the players who went out, and going out is a loss to the players who moved on. Your place counts only in the final round, which is worth half as much as the others. In a bracket, every game is a win or a loss against the hitter you faced (half as much in a round robin). Beating higher-rated players counts more. Whoever wins an event always gains at least 5. New players move faster for their first 10 events, and the 9 PM Official counts 1.5 times as much.</div>';
+    '<div class="muted" style="font-size:12px;margin-top:8px">Chess-style rating: everyone starts at 1,500, and beating higher-rated players counts more. Press How rating points work at the top for the whole story with examples.</div>';
+  $('mRatePt').onclick = ptsOpen;
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); if ($('rtPure')) $('rtPure').classList.toggle('on', k === 'pure'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off'); if ($('rtPure')) $('rtPure').onclick = () => tabs('pure');
   if ($('pureLd')) $('pureLd').onclick = () => { show('mRate', false); leadersOpen('pure'); };
@@ -4018,7 +4020,7 @@ async function rateTop(K) {
   try { const rows = await topRated(K, 50);
     if (!rows.length && K === 'pure') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">Nobody has ' + EV_MIN + ' Perfect Swing events yet.</div>'; return; }
     if (!rows.length && K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">Nobody has ' + EV_MIN + ' official events yet. The next one is tonight at 9 PM Eastern.</div>'; return; }
-    $('mRateTop').outerHTML = rows.length ? '<div class="muted" style="font-size:12px;margin-bottom:4px">' + EV_MIN + ' or more events to be on this list.</div><table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th></tr></thead><tbody>' + rows.map((x, i) => { return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n" style="white-space:nowrap" title="' + clsTip() + '"><b>' + rcB(x.r) + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">Nobody has ' + EV_MIN + ' rated events yet.</div>';
+    $('mRateTop').outerHTML = rows.length ? '<div class="muted" style="font-size:12px;margin-bottom:4px">' + EV_MIN + ' or more events to be on this list.</div><table><thead><tr><th>#</th><th>Player</th><th class="n">Rating</th><th class="n">Events</th></tr></thead><tbody>' + rows.map((x, i) => { return '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n" style="white-space:nowrap" title="" data-rt="' + clsTip() + '"><b>' + rcB(x.r) + Math.round(x.r) + '</b></td><td class="n">' + x.e + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">Nobody has ' + EV_MIN + ' rated events yet.</div>';
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
     if (K === 'pure') { const el = $('mRateTop'); if (el) el.textContent = 'The list did not load. Try again.'; return; }
     if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
@@ -4060,7 +4062,7 @@ function eloLive(d, st) { try {
     eloLiveC = { k, v }; }
   return eloLiveC.v; } catch (e) { console.warn('rating live', e); return null; } }
 const eloPM = n => '<b style="color:' + (n > 0 ? '#5fd38a' : n < 0 ? '#ff6b6b' : '#ccc') + '">' + (n > 0 ? '+' : '') + n + '</b>';
-const eloCell = (L, e) => { const u = own(e); return L && L.show.has(u) ? '<span style="white-space:nowrap" title="Rating change in this event, and the new rating\n\n' + clsTip() + '">' + eloPM(L.d[u]) + ' <small class="muted">' + rcB(L.R[u].r + L.d[u]) + Math.round(L.R[u].r + L.d[u]).toLocaleString('en-US') + '</small></span>' : ''; };
+const eloCell = (L, e) => { const u = own(e); return L && L.show.has(u) ? '<span style="white-space:nowrap" title="" data-rt="Rating change in this event, and the new rating\n\n' + clsTip() + '">' + eloPM(L.d[u]) + ' <small class="muted">' + rcB(L.R[u].r + L.d[u]) + Math.round(L.R[u].r + L.d[u]).toLocaleString('en-US') + '</small></span>' : ''; };
 /* my own line: his new rating the moment he is out */
 function eloMine(d, st) { const L = eloLive(d, st), u = me.uid; if (!L || !L.show.has(u)) return '';
   const kind = eloKind(d.config || {}), nm = kind === 'off' ? 'Official rating' : kind === 'pure' ? 'Perfect Swing rating' : 'Unofficial rating', fin = (cur.ev || {}).status === 'done' || !!st.mac, es = myEntries(d);
@@ -4502,7 +4504,7 @@ async function leadersOpen(tab) {   /* DW 2026-12-15: Official and Unofficial le
     return '<h3 class="cond ldT" data-k="' + key + '" title="Click for the top 100" style="margin:10px 0 4px;cursor:pointer">' + lab + ' <span class="muted" style="font-size:12px">top 100 ›</span></h3>' + (top.length ? '<table><tbody>' + top.map(([u, t], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td style="overflow-wrap:anywhere"><span class="cu" data-u="' + esc(u) + '" data-n="' + esc(t.n || '') + '">' + bdg(u) + esc(t.n) + '</span></td><td class="n" style="white-space:nowrap"><b>' + t[key] + (key === 'ad' ? ' ft' : key === 'wp' ? '%' : '') + '</b></td><td class="n muted" style="white-space:nowrap">' + (key === 'ad' ? t.adn + ' HR' : key === 'wp' ? t.w + ' of ' + t.e4 : t.ev + ' event' + (t.ev === 1 ? '' : 's')) + '</td></tr>').join('') + '</tbody></table>' : '<div class="muted">Nobody yet.</div>'); };
   const rateHtml = async N => { let rate = '<div class="muted">Nobody yet.</div>';
   try { const rows = await topRated(K, N);
-    if (rows.length) rate = '<table><tbody>' + rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n" style="white-space:nowrap" title="' + clsTip() + '"><b>' + rcB(x.r) + Math.round(x.r) + '</b></td><td class="n muted">' + x.e + ' event' + (x.e === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>'; } catch (e) { }
+    if (rows.length) rate = '<table><tbody>' + rows.map((x, i) => '<tr class="' + (x.u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="cu" data-u="' + esc(x.u) + '" data-n="' + esc(x.n || '') + '">' + bdg(x.u) + esc(x.n) + '</span></td><td class="n" style="white-space:nowrap" title="" data-rt="' + clsTip() + '"><b>' + rcB(x.r) + Math.round(x.r) + '</b></td><td class="n muted">' + x.e + ' event' + (x.e === 1 ? '' : 's') + '</td></tr>').join('') + '</tbody></table>'; } catch (e) { }
   return rate; };
   const rate = await rateHtml(10);
   const LAB = { wp: 'Win %', w: 'Most wins (events with 4+ players)', hr: 'Most home runs', ad: 'Average distance', r: 'Top rating' };
@@ -4951,7 +4953,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 779, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 780, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5961,6 +5963,7 @@ frInit({ uid: () => (me && me.uid && me.name && !BG && me.uid) || '', LS, esc, r
   line: (u, n, p) => '<span class="cu' + (p ? ' frOn' : ' frOff') + '" data-u="' + esc(u) + '" data-n="' + esc(p ? p.name : n) + '"><i class="frDot" aria-hidden="true"></i>' + bdg(u) + esc(p ? p.name : n) + ' <i class="doing">' + (p ? esc(doingTxt(p)) : p === null ? 'not online' : '...') + '</i></span>',
   changed: () => { try { if (cur) drawEvOn(); else drawLobby(); } catch (e) { } } });
 rosInit({ esc, dn, bh, teams: TEAMS, prac: PRAC_ONLY, show });
+ptsInit({ show, turn: () => !!(playing || hrPrac), classes: clsTable, pure: pureEvOK, mine: () => [['Official', myR.off], ['Unofficial', myR.derby], ...(pureEvOK() ? [['Perfect Swing', myR.pure]] : [])].map(([k, x]) => ({ k, r: x && x.r != null ? +x.r : null, n: (x || {}).n | 0 })) });
 favInit({ uid: () => (me && me.uid) || '', LS, esc, dn, bh, btns: hitBtns, show, all: () => [...new Set(TEAMS.flatMap(([, ns]) => ns))].filter(n => !PRAC_ONLY.has(n)),
   read: async u => (await get(ref(db, 'users/' + u + '/timing/fav'))).val() || '', write: t => { (myR.tm = myR.tm || {}).fav = t; return set(ref(db, 'users/' + me.uid + '/timing/fav'), t); }, acct: () => ((myR || {}).tm || {}).fav || '',
   changed: () => { if (cur && !playing) try { drawEvent(); } catch (e) { } } });
