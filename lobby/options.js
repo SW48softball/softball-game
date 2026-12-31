@@ -323,7 +323,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ryan Murphy",
 "Lukas Owens",
 "Martin Soares Jr",
-"Bryan Torres"
+"Bryan Torres",
+"Nick Thompson"
 ]
 ],
 [
