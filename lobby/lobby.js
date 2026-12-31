@@ -998,7 +998,7 @@ function batOnly(cfg) { const hs = [...new Set((cfg || {}).hitters || [])]; if (
 function batDraw(cfg, ev, r) { const c = r < 0 && ev.status === 'open' ? batOnly(cfg) : ''; let b = $('batOnly'); if (!c) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'batOnly'; b.className = 'dFlash'; $('evRules').before(b); }
   const t = '⚾ ' + c + ' Hitters Only' + (hpVal(cfg.hitPick) === 'random' ? '' : ' to choose from'); if (b.textContent !== t) b.textContent = t; }
-const isOff20 = cfg => { const s = [...new Set((cfg || {}).hitters || [])], top = HR_RANK.slice(0, 26); /* also the Top 20 button's list with a hitter swapped (DW's 9 PM, 12-29) */ return s.length >= 20 && s.every(h => OFF20.includes(h) || top.includes(h)); };   /* DW 2026-12-29: "If its the top 20 hitters don't say uneven hitters" */
+const isOff20 = cfg => { const s = [...new Set((cfg || {}).hitters || [])], top = HR_RANK.slice(0, 26); /* also the Top 20 button's list with a hitter swapped (DW's 9 PM, 12-29) */ return s.length >= 20 && s.every(h => OFF20.includes(h) || top.includes(h) || h === 'Tyler Storey' || h === 'Filip Cabell-Washington'); };   /* DW 2026-12-29: "If its the top 20 hitters don't say uneven hitters" */
 function unevTxt(cfg) { cfg = cfg || {}; if (isAny(cfg) || isPureCfg(cfg) || isOff20(cfg)) return ''; const d = (cur || {}).data || {}, n = d.config === cfg ? Math.max(2, Object.keys(d.realPlayers || d.players || {}).length) : 2;
   const G = {}; for (const h of new Set(cfg.hitters || [])) { const c = LEGENDS().includes(h) ? 'Major' : clsOf(h); G[c] = (G[c] || 0) + 1; }
   const cs = HC_ORDER.filter(c => G[c]); return cs.length < 2 || G[cs[0]] >= n ? '' : 'only ' + G[cs[0]] + ' ' + cs[0] + ', the other ' + cs.slice(1).reduce((a, c) => a + G[c], 0) + ' are ' + cs.slice(1).join(' or '); }
@@ -5698,8 +5698,9 @@ async function hrJoin(p) { if (!me || !me.uid) return; if (!(await bigAsk(p.eid,
   tryJoin(p.eid); }
 /* the settings an hourly derby gets when it is made (also shown by its Rules button before anyone joins) */
 /* off20 2026-12-29 (DW: "take Kyle Pearson 23 and Henry Campbell out of the officials and go with the top 20 besides them"): the 20 hitters who won most often per use in the officials of Dec 16 to 29.
+   DW 2026-12-30: "Take out filip washington and tyler storey"; the next two by wins per use (Everett Williams, Josh Riley) came in.
    The hourlies hand out only these (hr20) and the Create form ticks them for a new Official. An hour saved on the Hourly Derbies page after this (hl) keeps the list the moderator ticked. The Daily Challenge (dcPlan) uses the top 50 home run hitters (dc50). */
-const OFF20 = ['Travis Clark', 'John Radich', 'Joseph Capparelli', 'Andrew Collins', 'Phil Matte', 'Johnathon Williams', 'Daniel Cayton', 'Bradley Jones', 'Austyn Dawe', 'Arlis Miller', 'Tyler Storey', 'Tyler Ervine', 'Steele Lewis', 'Filip Cabell-Washington', 'Tyler Marshburn', 'Ryan Honeycutt', 'Mason Farmer', 'Jason Matusik', 'Ryan Harvey', 'Buddy Wolf'];
+const OFF20 = ['Travis Clark', 'John Radich', 'Joseph Capparelli', 'Andrew Collins', 'Phil Matte', 'Johnathon Williams', 'Daniel Cayton', 'Bradley Jones', 'Austyn Dawe', 'Arlis Miller', 'Tyler Ervine', 'Steele Lewis', 'Tyler Marshburn', 'Ryan Honeycutt', 'Mason Farmer', 'Jason Matusik', 'Ryan Harvey', 'Buddy Wolf', 'Everett Williams', 'Josh Riley'];
 const hr20 = s => s.hl ? s.hitters || [] : OFF20.slice();
 /* a new Official: tick the 20 when the kind is changed to Official, or when the form opens on Official and none was made with this list yet (after that the last list is remembered, like every other setting) */
 function off20Tick(user) { if (editEid || hrSlotId != null || $('cLg').value !== 'official' || (!user && LS('sbOff20'))) return; document.querySelectorAll('.cH').forEach(x => { x.checked = OFF20.includes(x.value) && !x.disabled; }); try { poSync(); } catch (e) { } }
