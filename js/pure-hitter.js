@@ -114,7 +114,7 @@ function geom(fr,o){ const s=o.h/BASE_H, w=o.lb/(BASE_LB[o.body]*s*s*s), e=Math.
   if(fr.bk){ const [kx,ky,ux,uy,L,bh_]=fr.bk, hx=kx+ux*Math.min(60,L*.2), hy=ky+uy*Math.min(60,L*.2), sx=fwd(hx,hy)-hx; bat={kx:kx+sx, ky, ux, uy, L, hx:hx+sx, hy, w:L<200?26:25, behind:!!bh_, ang:Math.atan2(uy,ux)}; }
   if(fr.bat){ const [ex,ey,tx,ty,ww]=fr.bat, sx=fwd(ex,ey)-ex, L=Math.hypot(tx-ex,ty-ey), ux=(tx-ex)/L, uy=(ty-ey)/L, full=Math.min(352,fr.f>=71?L/.93:L/.76); bat={kx:tx-ux*full+sx, ky:ty-uy*full, ux, uy, L:full, hx:ex+sx, hy:ey, w:Math.max(21,Math.min(27,ww*.75)), behind:fr.f===65, ang:Math.atan2(uy,ux)}; }
   /* batsize 2026-12-29 (DW: "does my players bat seem to long and skinny?"): the same bat as every other hitter in the game, 267 px from the glove to the tip and a 23.5 px barrel, however tall he is (it used to grow with him) */
-  if(bat){ const [g0,full]=GRIP[o.body], grip=o.body===6?26+34*Math.max(0,Math.min(1,(fr.f-20)/14)):g0 /* Hitter 6 moves his hands up the bat as he loads */, out=PX*s; bat.L=Math.min(1,bat.L/full)*(grip+267/out); bat.w=23.5/out*STRIP_H/STRIP_B; }
+  if(bat){ const [g0,full]=GRIP[o.body], grip=o.body===6&&fr.f<=54?84:g0 /* Hitter 6: both hands show one under the other until the swing (DW 2026-12-30: left hand under the right) */, out=PX*s; bat.L=Math.min(1,bat.L/full)*(grip+267/out); bat.w=23.5/out*STRIP_H/STRIP_B; }
   let x0=bx-pad, x1=bx+bw+pad, y0=by, y1=by+bh; if(bat) for(const t of [0,1]){ const X=bat.kx+bat.ux*bat.L*t, Y=bat.ky+bat.uy*bat.L*t; x0=Math.min(x0,X-20); x1=Math.max(x1,X+20); y0=Math.min(y0,Y-20); y1=Math.max(y1,Y+20); }
   return {row,fwd,ax,bat,x0:Math.floor(x0),y0:Math.floor(y0),x1:Math.ceil(x1),y1:Math.ceil(y1),e}; }
 
