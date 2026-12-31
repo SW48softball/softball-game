@@ -113,7 +113,7 @@ try{
  function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } /* ctvis 2026-12-17: always installed; show() checks the mode (a lobby game can turn into a derby after it loads) */
   var pend=null, seenField=false;
   var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; } }catch(e){} return r; };
-  var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}#ctBox .ev{font-size:18px;line-height:1.25;color:#fff;white-space:nowrap}#ctBox .ev i{font-style:normal;color:#4fc3f7}html.msBox #ctBox{min-width:344px;box-sizing:border-box}#ctBox .msI{line-height:1.25;white-space:nowrap}#ctBox .msI>:first-child{font-size:21px}#ctBox .msI .pt{color:#ffd23f;font-size:19px}#ctBox .msI .pt b{font-size:28px;line-height:1}#ctBox .msI .ln b{color:#ffd23f}#ctBox .msI .sub{color:#cbd5df;font-size:13px}#ctBox .msI .low b{color:#ff4d5a}#ctBox .msI .go{color:#6dff8a}#ctBox .msI .wu{color:#4fc3f7;font-size:18px}#ctBox .msI+.m{border-top:1px solid rgba(79,195,247,.5);margin-top:6px;padding-top:6px}'
+  var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}#ctBox .ev{font-size:18px;line-height:1.25;color:#fff;white-space:nowrap}#ctBox .ev i{font-style:normal;color:#4fc3f7}html.msBox #ctBox{min-width:196px;box-sizing:border-box;padding:7px 9px}#ctBox .msI{line-height:1.25;white-space:nowrap}#ctBox .msI>:first-child{font-size:21px}#ctBox .msI .pt{color:#ffd23f;font-size:19px}#ctBox .msI .pt b{font-size:28px;line-height:1}#ctBox .msI .ln b{color:#ffd23f}#ctBox .msI .sub{color:#cbd5df;font-size:13px}#ctBox .msI .low b{color:#ff4d5a}#ctBox .msI .go{color:#6dff8a}#ctBox .msI .wu{color:#4fc3f7;font-size:18px}#ctBox .msI+.m{border-top:1px solid rgba(79,195,247,.5);margin-top:6px;padding-top:6px}'
    +'html.phoneUI:not(.phField) #ctBox{min-width:0;padding:4px 10px 5px;font-size:13px;margin-left:0!important}html.phoneUI:not(.phField) #ctBox .h{font-size:11px}html.phoneUI:not(.phField) #ctBox .m{font-size:20px;margin:0}html.phoneUI:not(.phField) #ctBox .l{font-size:11.5px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .ev{font-size:14px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .nsw{font-size:15px!important;margin-top:1px!important}';
   document.head.appendChild(st);
   /* ctstay 2026-12-23 (DW: "leave up the ms box don't make it disappear"): the box stays up, showing the last swing, until the next swing or the next hitter's turn.
@@ -795,7 +795,7 @@ try{
   function tick(t){ if(done) return; if(busy()){ n=0; t0=t; slow=0; requestAnimationFrame(tick); return; }
     if(!t0) t0=t; n++; if(t-t0>=1000){ var fps=n*1000/(t-t0); n=0; t0=t; slow=(fps<40)?slow+1:0; if(slow>=10 || force){ done=true; setTimeout(show, force?3000:0); return; } }
     requestAnimationFrame(tick); }
-  setTimeout(function(){ if(off() && !force) return; requestAnimationFrame(tick); },8000);
+  setTimeout(function(){ if(!force && window.__lag && window.__lag.on) return;   /* lagcheck 2026-12-30: js/lag-check.js tells it in the derby */ if(off() && !force) return; requestAnimationFrame(tick); },8000);
 })();
 }catch(e){ console.error("[js/derby-tools.js #137]",e); }
 /* ==== v518 script 138: dbcard 2026-12-13 ==== */
@@ -1036,6 +1036,24 @@ try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
     clearInterval(tm); try{ var D8=window.__DB; if(D8) D8.wait=Math.max(D8.wait||0,performance.now()+1800); }catch(e){}   /* smoothsay: the first pitch waits for it */
     setTimeout(function(){ try{ localStorage.setItem(K,day); ANN.say(document.documentElement.classList.contains('phoneUI') ? "Heads up! Tap the 7, 8 or 9 button to swing. And remember, go with the pitch for more success!" : window.__NSW||window.__PURE ? "Heads up! Press the 7, 8 or 9 key to swing. And remember, go with the pitch for more success!" : "Heads up! Cut/Backspin Power is now the 4 key, and Middle power is the 8 key. And remember, go with the pitch for more success!", false); }catch(e){} },1200); }catch(e){} },500); })(); }catch(e){ console.error('[key8note]',e); }
+
+/* ==== spacetip 2026-12-30 (DW: "brodie should say that when it loads once every 10 times"): on computers Brodie says the space bar pauses, on 1 of every 10 loads of the game
+   (the first load after this went live, then every 10th; sbSpaceN counts on this browser). Not on phones and iPads (no space bar), not while watching, not in the Pitching Sandbox or the
+   computer check. A load that already has a Juno line or the once-a-day key line leaves it for the next load, twice at most. Said once Play Ball! and any other line are over; the pitch waits.
+   Test: /mnt/project-files/tests/space-tip/ ==== */
+try{ (function(){ var K='sbSpaceN', TX='If you need to pause, just hit the space bar.', L=localStorage, day=new Date().toISOString().slice(0,10);
+  if(/[?&](watch|psb|juno)=/.test(location.search)) return;
+  try{ if(!matchMedia('(any-pointer:fine)').matches || document.documentElement.classList.contains('phoneUI')) return; if(window.parent!==window && parent.document.getElementById('pcTag')) return; }catch(e){}
+  var v=L.getItem(K), n=v===null?10:(+v||0)+1; L.setItem(K,String(n)); if(n<10) return;
+  if(n<12 && (window.__junoAd || L.getItem('sbKeys789Said')!==day)) return;
+  var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000 || document.documentElement.classList.contains('phoneUI')){ clearInterval(tm); return; }
+    if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || ANN.on===false || !window.__annSay || window.__paused || document.hidden) return;
+    if(L.getItem('sbKeys789Said')!==day) return;   /* the key line goes first */
+    if(window.__lbHold || (window.__lbTalk && window.__lbTalk()) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar')) return;
+    if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;
+    if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
+    clearInterval(tm); L.setItem(K,'0'); var D=window.__DB; if(D) D.wait=Math.max(D.wait||0,performance.now()+3200);
+    window.__annSay(TX); }catch(e){} },300); })(); }catch(e){ console.error('[spacetip]',e); }
 
 /* ==== boxvis 2026-12-17 (DW: no ms box and no warm-up box in lobby derbies): the timing box and the warm-up box can be dragged, and the spot
    is saved per browser. A spot saved in another window size can sit outside the picture or under something. Everyone starts from the default

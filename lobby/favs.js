@@ -38,5 +38,5 @@ function draw() { const L = document.getElementById('favL'); if (!L) return; con
     : '<div class="muted">Your list is empty. Click your number 1 hitter below, then your number 2, and so on.</div>';
   document.getElementById('favE').textContent = msg; drawAll(); }
 function drawAll() { const el = document.getElementById('favAll'); if (!el) return; const l = favMine(), { esc, dn, bh } = X, q = document.getElementById('favQ').value.trim().toLowerCase();
-  const ns = X.all().filter(n => !q || dn(n).toLowerCase().includes(q));
+  const ns = X.all().filter(n => !q || (dn(n) + ' ' + n).toLowerCase().includes(q));
   el.innerHTML = ns.length ? X.btns(ns, h => { const i = l.indexOf(h); return '<button class="favP' + (i >= 0 ? ' go' : '') + '" data-fh="' + esc(h) + '" data-h="' + esc(h) + '" aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'Take ' + esc(dn(h)) + ' off your list' : 'Add ' + esc(dn(h)) + ' to your list') + '">' + (i >= 0 ? (i + 1) + '. ' : '') + esc(dn(h)) + bh(h) + '</button>'; }) : '<div class="muted">No hitter with that name.</div>'; }

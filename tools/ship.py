@@ -17,6 +17,7 @@ changed=[]
 if new and not check:
     for p in ['index.html']+sorted(glob.glob('js/*.js',root_dir=ROOT)):
         s=rd(p); t=s.replace("v="+cur+"'","v="+new+"'")
+        t=re.sub(r"'v=\d+'\.slice\(2\)","'v="+new+"'.slice(2)",t)   # also a marker another thread's files part left on its own number (2026-12-30)
         if t!=s: wr(p,t); changed.append(p)
     idx=rd('index.html'); print('version',cur,'->',new,'in',', '.join(changed))
 # 1) ?h= on every local script tag

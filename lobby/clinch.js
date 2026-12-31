@@ -5,6 +5,12 @@
    Returns 'win' (beat his opponent / won the title), 'adv' (sure to make the next round) or ''. Anyone not finished can still catch him, so he only
    counts as beaten once he is done. Round robin never clinches: extra home runs break ties in its standings. */
 const P = x => x ? (x.pts != null ? x.pts | 0 : x.hr | 0) : 0;
+/* noshow 2026-12-30 (DW: "If you haven't started hitting in a minute you forfeit and the round is over and if head to head the other guys moves on if they hit a HR"): true when the hitter this one
+   faces never swung and is out (ns = his own page gave up after a minute, gf = the host's page did). The game then asks clinched() after every pitch: one home run ends the turn. */
+export function noShow(d, key, slot) {
+  const st = (d || {}).state, k = String(key), sc = ((d || {}).scores || {})[k] || {}; if (!st || !st.cp || st.mac || st.tb || st.cp.kind === 'rr' || st.status !== 'hitting' || k !== String(st.round)) return false;
+  const m = ((st.cp.waves || [])[st.round] || []).map(i => st.cp.m[i]).find(x => x && (x.A === slot || x.B === slot)), o = m && (m.A === slot ? m.B : m.A), x = o && sc[o];
+  return !!o && !String(o).startsWith('~') && !P(x) && !!((x && x.ns) || (!(x && (x.sw | 0)) && st.gf && st.gf[o] === k + '~2')); }
 export function clinched(d, key, slot, me) {
   const st = (d || {}).state, k = String(key), sc = ((d || {}).scores || {})[k] || {}; if (!st || !me || st.mac || st.status !== 'hitting') return '';
   const em = /^(\d+)e(\d+)_\d+$/.exec(k), live = String(st.round) + (st.tb ? 't' + st.tb.level : '');
