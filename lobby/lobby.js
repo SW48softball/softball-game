@@ -884,13 +884,19 @@ $('pwGo').onclick = async () => {
   catch (e) { $('pwErr').textContent = 'That password is not right.'; }
 };
 
-/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already. */
-const BIGF = v => PNO(v), bigOk = new Set();
-function bigAsk(eid, setup) { if (bigOk.has(eid) || !setup || !BIGF(setup.park)) return Promise.resolve(true);
+/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already.
+   far400 2026-12-31 (DW: "any field that has a part of the fence that is more than 400"): every field with a fence of 400 ft or more, read from the distances in its name (options.js). Not in Perfect Swing, where a right swing is always a homer. Really high walls count too (DW the same day: "any with a really high wall can catch a perfect ms"): 19 ft and up, BIGWALL, the wall heights of js/field3d.js (wallH). A new field with one goes in there. */
+const BIGSP = { LF: 'left field', LC: 'left center', CF: 'center field', RC: 'right center', RF: 'right field' }, bigOk = new Set();
+const bigSpots = v => { const o = OPTS.parks.find(x => x[0] === v); return [...String(o ? o[1] : '').matchAll(/\b(LF|LC|CF|RC|RF)-(\d+)/g)].filter(m => +m[2] >= 400).map(m => BIGSP[m[1]] + ' ' + m[2] + ' ft'); };
+const BIGWALL = { cle: '19 ft in left field', cleReal: '19 ft in left field', fen: '37 ft in left field', fen65Real: '37 ft in left field', grif: '30 ft in center and right field', gvl: '25 ft in left and right field', hou: '22 ft in left center', houReal: '22 ft in left center', lv: '25 ft in left field', lv2: '25 ft in left field', met: '23 ft in right field', wvc: '26 ft in left field', wvcReal: '26 ft in left field' };
+const BIGF = st => !!st && !st.pure && (bigSpots(st.park).length > 0 || !!BIGWALL[st.park]);
+function bigAsk(eid, setup) { if (bigOk.has(eid) || !BIGF(setup)) return Promise.resolve(true);
   let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
-    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div style="font-size:18px;line-height:1.4">This field has an unusually large outfield so low ms swings don\'t always go out.</div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to go in this tournament?</div>' +
+    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div id="bigFS" style="font-size:18px;line-height:1.4"></div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to enter?</div>' +
       '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="bigFY" style="flex:1;font-size:20px;padding:12px">Yes</button><button id="bigFN" style="flex:1;font-size:20px;padding:12px">No</button></div></div>'; document.body.appendChild(m); }
-  $('bigFT').textContent = '⚾ ' + parkName(setup); show('mBigF');
+  $('bigFT').textContent = '⚾ ' + parkName(setup); { const far = bigSpots(setup.park), w = BIGWALL[setup.park], y = t => '<div style="color:#ffd21a;font-weight:700;margin:2px 0 12px">' + esc(t) + '</div>';
+    $('bigFS').innerHTML = (far.length ? 'A perfect ms won\'t always go out to the parts of this park that are 400 feet or more.' + y('Here: ' + far.join(', ')) : '') + (w ? (far.length ? 'It also has a really high wall that can catch a perfect ms.' : 'This park has a really high wall that can catch a perfect ms.') + y('The wall: ' + w) : '') +
+      (far.length ? 'Remember, pulling a ball and getting a wrong swing can be better than trying to hit one 400 plus feet.' : ''); } show('mBigF');
   return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
 
 /* ---------- 3. event room ---------- */
@@ -914,7 +920,7 @@ async function openEvent(eid, isNew) {
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
   const goIn = !BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU));
-  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && cfg.setup && BIGF(cfg.setup.park)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
+  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && BIGF(cfg.setup)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
     if (y) return openEvent(eid, isNew);   /* read everything again: it may have filled up or started while he was thinking */
     if (isHost) await update(ref(db, 'eventData/' + eid + '/config'), { hostPlays: false }).catch(() => { }); LS('sbLobbyEv', null); return enterLobby(); }
   const yes = pureYes === eid; pureYes = '';
