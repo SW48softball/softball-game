@@ -13,7 +13,7 @@ var macCountFail = {}; var SITE = null; var NOCREATE = {}; var PROMO = null, pro
 import * as CP from './compass.js?v=13';
 import * as FL from './flow.js?v=2';   /* flow 2026-12-28 (DW): in a bracket every game starts as soon as both its hitters are ready. How it works: the top of flow.js */
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=2';
-import { OPTS } from './options.js?v=712';
+import { OPTS } from './options.js?v=713';
 import { addResult, boxes } from './leaders.js?v=3';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor } from './elo.js?v=4';
 import { clinched, noShow } from './clinch.js?v=2';
@@ -895,14 +895,23 @@ $('pwGo').onclick = async () => {
   catch (e) { $('pwErr').textContent = 'That password is not right.'; }
 };
 
-/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already. */
-const BIGF = v => PNO(v), bigOk = new Set();
-function bigAsk(eid, setup) { if (bigOk.has(eid) || !setup || !BIGF(setup.park)) return Promise.resolve(true);
+/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already.
+   far400 2026-12-31 (DW: "any field that has a part of the fence that is more than 400"): every field with a fence of 400 ft or more, read from the distances in its name (options.js). Not in Perfect Swing, where a right swing is always a homer. Really high walls count too (DW the same day: "any with a really high wall can catch a perfect ms"): only the walls that really caught perfect swings when all 279 hitters were measured ("Only put it for fields you agree with me on"; /mnt/project-files/stats/perfect-far-1231/): BIGWALL. Measure a new field with a high wall before it goes in there. */
+const BIGSP = { LF: 'left field', LC: 'left center', CF: 'center field', RC: 'right center', RF: 'right field' }, bigOk = new Set();
+const bigSpots = v => { const o = OPTS.parks.find(x => x[0] === v); return [...String(o ? o[1] : '').matchAll(/\b(LF|LC|CF|RC|RF)-(\d+)/g)].filter(m => +m[2] >= 400).map(m => BIGSP[m[1]] + ' ' + m[2] + ' ft'); };
+const BIGWALL = { fen: '37 ft in left field', fen65Real: '37 ft in left field', grif: '30 ft in center and right field' };
+const BIGF = st => !!st && !st.pure && (bigSpots(st.park).length > 0 || !!BIGWALL[st.park]) && !bigSeen(st.park);
+const BIG_DAILY = true, bigDay = () => new Date().toLocaleDateString('en-CA');   /* true = a Yes counts for that field for the rest of the day on this device (sbBigOk); false = asked in every event */
+const bigSeen = v => { try { const o = JSON.parse(LS('sbBigOk') || '{}'); return BIG_DAILY && o.d === bigDay() && (o.f || []).includes(v); } catch (e) { return false; } };
+const bigMark = v => { try { let o = JSON.parse(LS('sbBigOk') || '{}'); if (o.d !== bigDay()) o = { d: bigDay(), f: [] }; if (!o.f.includes(v)) o.f.push(v); LS('sbBigOk', JSON.stringify(o)); } catch (e) { } };
+function bigAsk(eid, setup) { if (bigOk.has(eid) || !BIGF(setup)) return Promise.resolve(true);
   let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
-    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div style="font-size:18px;line-height:1.4">This field has an unusually large outfield so low ms swings don\'t always go out.</div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to go in this tournament?</div>' +
+    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div id="bigFS" style="font-size:18px;line-height:1.4"></div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to enter?</div>' +
       '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="bigFY" style="flex:1;font-size:20px;padding:12px">Yes</button><button id="bigFN" style="flex:1;font-size:20px;padding:12px">No</button></div></div>'; document.body.appendChild(m); }
-  $('bigFT').textContent = '⚾ ' + parkName(setup); show('mBigF');
-  return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
+  $('bigFT').textContent = '⚾ ' + parkName(setup); { const far = bigSpots(setup.park), w = BIGWALL[setup.park], y = t => '<div style="color:#ffd21a;font-weight:700;margin:2px 0 12px">' + esc(t) + '</div>';
+    $('bigFS').innerHTML = (far.length ? 'A perfect ms won\'t always go out to the parts of this park that are 400 feet or more.' + y('Here: ' + far.join(', ')) : '') + (w ? (far.length ? 'It also has a really high wall that can catch a perfect ms.' : 'This park has a really high wall that can catch a perfect ms.') + y('The wall: ' + w) : '') +
+      (far.length ? 'Remember, pulling a ball and getting a wrong swing can be better than trying to hit one 400 plus feet.' : ''); } show('mBigF');
+  return new Promise(res => { const end = y => { show('mBigF', false); if (y) { bigOk.add(eid); bigMark(setup.park); } res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
@@ -925,7 +934,7 @@ async function openEvent(eid, isNew) {
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
   const goIn = !BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU));
-  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && cfg.setup && BIGF(cfg.setup.park)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
+  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && BIGF(cfg.setup)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
     if (y) return openEvent(eid, isNew);   /* read everything again: it may have filled up or started while he was thinking */
     if (isHost) await update(ref(db, 'eventData/' + eid + '/config'), { hostPlays: false }).catch(() => { }); LS('sbLobbyEv', null); return enterLobby(); }
   const yes = pureYes === eid; pureYes = '';
@@ -1017,6 +1026,25 @@ const pickLine = cfg => 'Hitter pick: <b>' + (isPureCfg(cfg) ? 'CUSTOM' : { draf
 /* batonly 2026-12-29 (DW: "if its just one bat company then make it flashing big at the top that the event is Mizuno Hitters Only to choose from"): every hitter on the list (2 or more) swings
    that company's bat (BAT_CO in bats.js). Flashes at the top of the event page until round 1 starts; the settings line says it everywhere else. */
 function batOnly(cfg) { const hs = [...new Set((cfg || {}).hitters || [])]; if (hs.length < 2 || isPureCfg(cfg)) return ''; return Object.keys(BAT_CO).find(c => hs.every(h => BAT_CO[c].includes(h))) || ''; }
+/* flyer 2026-12-31 (DW: "Show this banner when anyone joins a 16 inch tournament at magoos. Show it on the side of the event and make it clickoutable and then clickoffable"):
+   the Uncle Jimmy & Cousin Donnie flyer on every event at Papa Magoo's (only the 16 inch ball is played there). A click opens it big, another click (or Esc) closes it; its own X takes it off this event
+   on this device (sbFlyX). Computers: at the right side; narrow windows and phones: one line at the top. Gone by itself after the tournament (May 14-15, 2027).
+   The big one is under the game (z-index 40) on purpose, so it can never cover a turn. */
+const FLY_END = Date.UTC(2027, 4, 16, 6), flyPic = s => new URL('./pics/uncle_jimmy_' + s + '1231.webp', import.meta.url).href;
+{ const c = document.createElement('style'); c.textContent = '#jimFly{position:relative;box-sizing:border-box;border:2px solid var(--gold);border-radius:10px;background:var(--panel2);overflow:hidden;min-width:0}#jimFly .jfGo{display:block;width:100%;padding:0;margin:0;border:0;border-radius:0;background:none;color:#fff;cursor:zoom-in;text-align:center}#jimFly img{display:block;width:100%;height:auto;aspect-ratio:2/3}#jimFly .jfT{display:block;padding:7px 6px;font:700 15px/1.25 Barlow,system-ui,sans-serif}#jimFly .jfT i{font-style:normal;color:var(--gold)}' +
+  '#jimFly .jfX{position:absolute;top:4px;right:4px;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.82);border:2px solid #fff;color:#fff;font:700 17px/1 system-ui,sans-serif;cursor:pointer}' +
+  '@media (min-width:1280px){#vEvent.hasFly{position:relative;padding-right:262px}#jimFly{position:absolute;top:18px;right:16px;width:230px}}' +
+  '@media (max-width:1279px){#jimFly{margin:0 0 12px}#jimFly .jfGo{display:flex;align-items:center;gap:12px;text-align:left;padding-right:52px;box-sizing:border-box}#jimFly img{width:60px;flex:none}#jimFly .jfT{font-size:16px;padding:6px 0}#jimFly .jfX{top:50%;margin-top:-20px;right:8px;width:40px;height:40px}}' +
+  '#jimBig{position:fixed;inset:0;z-index:39;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);cursor:zoom-out;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}#jimBig.hide{display:none}#jimBig img{display:block;max-width:100%;max-height:100%;border-radius:8px}#jimBig button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;padding:10px 18px;font-size:18px;font-weight:700}'; document.head.appendChild(c); }
+const flyBig = on => { let b = $('jimBig'); if (!b) { if (!on) return; b = document.createElement('div'); b.id = 'jimBig'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Uncle Jimmy & Cousin Donnie Softball Tournament');
+    b.innerHTML = '<img alt="2nd Annual Uncle Jimmy & Cousin Donnie Softball Tournament, May 14-15. All levels welcome. $500 per team, 4 games guaranteed. Please call Uncle Jimmy to get a team in."><button type="button">✕ Close</button>'; b.onclick = () => flyBig(false); $('vEvent').appendChild(b); }
+  if (on) b.querySelector('img').src = flyPic(''); b.classList.toggle('hide', !on); if (on) b.querySelector('button').focus(); };
+document.addEventListener('keydown', e => { const b = $('jimBig'); if (e.key === 'Escape' && b && !b.classList.contains('hide') && b.getClientRects().length && !playing) { e.preventDefault(); e.stopImmediatePropagation(); flyBig(false); } }, true);
+function flyDraw(cfg) { const on = !BG && ((cfg || {}).setup || {}).park === 'pap' && Date.now() < FLY_END && LS('sbFlyX') !== cur.eid; let f = $('jimFly');
+  if (!on || playing) flyBig(false);
+  const g = $('vEvent'); g.classList.toggle('hasFly', on); if (!on) { if (f) f.remove(); return; } if (f) return;
+  f = document.createElement('div'); f.id = 'jimFly'; f.innerHTML = '<button type="button" class="jfGo" title="Click to see it big"><img alt="" src="' + flyPic('s_') + '"><span class="jfT">Uncle Jimmy &amp; Cousin Donnie Tournament, May 14-15<br><i>' + (touchDev() ? 'Tap' : 'Click') + ' to see it big</i></span></button><button type="button" class="jfX" title="Take this off the screen" aria-label="Take this off the screen">✕</button>';
+  f.querySelector('.jfGo').onclick = () => flyBig(true); f.querySelector('.jfX').onclick = () => { LS('sbFlyX', cur && cur.eid); flyBig(false); f.remove(); g.classList.remove('hasFly'); }; g.querySelector('.grid').before(f); }
 function batDraw(cfg, ev, r) { const c = r < 0 && ev.status === 'open' ? batOnly(cfg) : ''; let b = $('batOnly'); if (!c) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'batOnly'; b.className = 'dFlash'; $('evRules').before(b); }
   const t = '⚾ ' + c + ' Hitters Only' + (hpVal(cfg.hitPick) === 'random' ? '' : ' to choose from'); if (b.textContent !== t) b.textContent = t; }
@@ -1073,6 +1101,7 @@ function drawEvent0() {
   { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + (unevTxt(cfg) ? '<b class="hotWx hotWxF" title="Uneven hitters: ' + unevTxt(cfg) + '">Uneven hitters</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
   batDraw(cfg, ev, r);
+  try { flyDraw(cfg); } catch (x) { console.warn('flyDraw', x); }
   /* board: this round's scores; before round 1 just the players */
   const sc = (d.scores || {})[skOf(st)] || {}, alive = st.alive || Object.keys(players);
   let rows = Object.keys(players).map(u => ({ u, name: players[u].name, hitter: assign[u] || '', picks: anyOpen(d) ? anyPicks(d, u) : null, ...(sc[u] || {}), alive: alive.includes(u) }));
@@ -2692,7 +2721,7 @@ window.addEventListener('beforeunload', () => voiceLeave());
 
 /* ---------- event setup: field, ball, pitcher, wind (the same for every hitter in the event) ---------- */
 /* DW 2026-12-15: only the fields he ticked for the derby (null = every ready field until his list is in) */
-const DERBY_FIELDS = ['pap', 'ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'osc', 'pif', 'pif2', 'polo', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
+const DERBY_FIELDS = ['pap', 'ber', 'ber2', 'cin', 'cin2', 'ana', 'arl', 'aubReal', 'lv', 'lv2', 'cs3', 'cle', 'coltReal', 'colt', 'fod', 'deaReal', 'dea2Real', 'dea', 'fen65Real', 'fen', 'gvl', 'grif', 'hou', 'houReal', 'jack', 'night', 'mai', 'melDay', 'met', 'tig', 'tig2', 'osc', 'pif', 'pif2', 'polo', 'sspReal', 'ssp2Real', 'swe', 'swe2', 'cleReal', 'tok', 'tor', 'wvcReal', 'wvc'];
 /* sspgone 2026-12-29 (DW: "we can remove this field from the list to pick from since we made the day and night ones 3d real"): Sandy Springs #3 (Built) is in no list any more. It still loads for old events
    (its name and picture stay in options.js / FIELD_PICS). A remembered pick or an hourly row that still has it uses the night one: same fences, same ball. */
 const PGONE = { ssp: 'sspReal', ssp4: 'sspReal' }, pNow = v => PGONE[v] || v;
@@ -2713,7 +2742,7 @@ const WX_DEF = [72, 60], WXO = {}; for (const k in WXC) { const c = WXC[k]; WXO[
 const wxCityOf = pk => { const k = PCITY[String(pk || '').replace(/Real$/, '').replace(/\d+$/, '')]; return WXC[k] ? k : 'viera'; };
 const wxNew = s => { if (!s || s.w60 || s.temp == null) return s; const o = WXO[wxCityOf(s.park)]; return { ...s, temp: +s.temp === o[0] ? WX_DEF[0] : s.temp, hum: s.hum == null || [50, o[1], o[3]].includes(+s.hum) ? WX_DEF[1] : s.hum }; };
 const domeHum = h => h != null && +h === 50 ? 50 : WX_DEF[1];   /* an event saved in a dome before Dec 30 plays out at 50% */
-const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', wds: 'mauston', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', cleReal: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
+const PCITY = { ber: 'columbus', ber2: 'columbus', cin: 'cincinnati', cin2: 'cincinnati', lv: 'lasvegas', lv2: 'lasvegas', pif: 'sherbrooke', fod: 'dyersville', wds: 'mauston', mai: 'brooklyn', jack: 'sandiego', polo: 'newyork', swe: 'euless', swe2: 'euless', night: 'viera', cle: 'cleveland', cleReal: 'cleveland', fen: 'boston', atl: 'atlanta', dea: 'evansville', ana: 'anaheim', arl: 'arlington', aub: 'chicago', bak: 'philadelphia', ben: 'detroit', tig: 'detroit', tig2: 'detroit', cen: 'philadelphia', colt: 'houston', com: 'chicago', cms: 'philadelphia', cro: 'cincinnati', wvc: 'saratoga', cs: 'orlando', ssp: 'maryville', llp: 'yaphank', osc: 'orlando', grif: 'washington' };
 const DOME = pk => /^(hou|tor|tok|met|pap)/.test(String(pk || ''));   /* DW 12-20: domes = no wind, always 72°F / 60% (Houston, Toronto) */
 const PWX = pk => { pk = String(pk || ''); if (DOME(pk)) return [...WX_DEF, ...WX_DEF, true]; return WXC[wxCityOf(pk)]; };
 const wxHeavy = w => 0.0006 * (w[0] - 70) + 0.0012 * (w[1] - 40) >= 0.06;   /* hotwx 2026-12-29 (DW: "Keep it, but warn everyone"): the same sum as weatherMul in js/field3d.js; 0.06 = about 20 ft off a homer */
@@ -3581,9 +3610,9 @@ const pureFlip = () => { const on = pureOK() ? pureEvOK() ? 2 : 1 : 0; if (on ==
 setTimeout(() => setInterval(() => { try { if (me && me.uid && !playing && !hrPrac) pureFlip(); } catch (e) { } }, 5000), 1500);
 const pureLate = () => { try { if (me && me.uid && myR.tm) pureFlip(); } catch (e) { } try { if ($('mPrac') && !$('mPrac').classList.contains('hide') && !isTg($('prPark').value) && ($('prPureRow').classList.contains('hide') && !$('prPureDws'))) pureRow(); } catch (e) { } };   /* Hit Now opened before the moderator list came in */
 /* DW 2026-12-29: no Perfect Swing at Colt, Griffith or the Polo Grounds (too deep) */
-const PNO = v => ['colt', 'coltReal', 'grif', 'polo'].includes(v);
+const PNO = v => ['colt', 'coltReal', 'grif', 'polo', 'tig', 'tig2'].includes(v);   /* tig 2026-12-29: 440 to center, deeper than Colt (Claude's pick) */
 function purePark(id, on) { const s = $(id); if (!s) return; let ch = false; [...s.options].forEach(o => { if (!PNO(o.value)) return; if (on && !o.disabled) { o.disabled = true; o.__pno = 1; ch = true; } else if (!on && o.__pno) { o.disabled = false; o.__pno = 0; ch = true; } });
-  if (on && PNO(s.value)) { s.value = 'cs3'; s.dispatchEvent(new Event('change', { bubbles: true })); toast('Perfect Swing is not played at Colt, Griffith or the Polo Grounds, so the field is now Champions.'); } if (ch) try { fieldStrip(id); } catch (e) { } }
+  if (on && PNO(s.value)) { s.value = 'cs3'; s.dispatchEvent(new Event('change', { bubbles: true })); toast('Perfect Swing is not played at Colt, Griffith, Old Tiger Stadium or the Polo Grounds, so the field is now Champions.'); } if (ch) try { fieldStrip(id); } catch (e) { } }
 const pureOn = () => pureOK() && $('prPure').checked;
 function pureRow() { const ok = pureOK(); show('prPureRow', ok);
   { let n = $('prPureDws'); if (!n && onDws() && amMod()) { n = document.createElement('div'); n.id = 'prPureDws'; n.style.cssText = 'margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px'; n.innerHTML = '<b style="color:#6dff8a">Perfect Swing is not on this page.</b> This is the swing test page, which has its own swing rules. <a href="/lobby/" target="_top" style="color:#ffd13a" title="Opens the regular lobby, where Hit Now has the Perfect Swing box">Open the regular lobby</a>'; $('prPureRow').after(n); } }   /* DW 2026-12-22 looked for it here twice */ $('prPure').checked = ok && LS('sbPracPure') === '1'; pureDraw(); }
@@ -4647,8 +4676,10 @@ $('peekBack').onclick = () => peek(false);
 const MOB = !!window.__lbMob, IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const phPlay = () => MOB && !!(playing || hrPrac);
 /* DW 2026-12-17: remind iPhone users every visit (not just once) until they open the lobby from the Home Screen icon; ✕ hides it for this visit */
-setTimeout(() => { try { if (!IOS || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
-  const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
+setTimeout(() => { try { const fb = IN_APP && MOB && window.__inAppShow; if (!(IOS || fb) || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
+  if (fb) { t.childNodes.forEach(n => { if (n.id !== 'a2hsX') n.textContent = ''; }); t.insertAdjacentHTML('afterbegin', "📱 <b>You're inside another app.</b> The game runs better outside of it. <button type='button' id='a2hsHow' style='margin-left:4px;padding:4px 10px;border-radius:8px;border:0;background:#f5c84b;color:#1a1400;font-weight:700'>Show me how</button>"); $('a2hsHow').onclick = () => { t.classList.add('hide'); window.__inAppShow(); }; }   /* inappbox 2026-12-31: the Safari steps don't fit inside Facebook */
+
+  const showIt = () => { if (fb && LS('sbInAppNever') === '1') return; if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
   $('a2hsX').onclick = () => { t.classList.add('hide'); try { sessionStorage.setItem('sbA2hsOff', '1'); } catch (e) { } }; } catch (e) { } }, 4000);
 let phWas = false;
 setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
@@ -4857,7 +4888,7 @@ setInterval(() => { if (!pcT) return; try {
 
 /* DW 2026-12-16: "as they scroll the fields to pick show a thumbnail that can pop out of each field": a strip of field pictures under each
    field menu (Create event, Hit Now). Click a picture = pick that field; the ⤢ corner (or a double-click) opens it big. Pictures: lobby/fields/<id>.webp */
-const FIELD_PICS = new Set(['ber', 'ber2', 'cin', 'cin2', 'tgtk', 'lv', 'lv2', 'fod', 'jack', 'mai', 'met', 'ana', 'arl', 'aubReal', 'cle', 'cleReal', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'osc', 'pap', 'pif', 'pif2', 'polo', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal', 'wds']);
+const FIELD_PICS = new Set(['ber', 'ber2', 'cin', 'cin2', 'tgtk', 'lv', 'lv2', 'fod', 'jack', 'mai', 'met', 'ana', 'arl', 'aubReal', 'cle', 'cleReal', 'colt', 'coltReal', 'cs3', 'dea', 'dea2Real', 'deaReal', 'fen', 'fen65Real', 'gvl', 'grif', 'hou', 'houReal', 'melDay', 'night', 'tig', 'tig2', 'osc', 'pap', 'pif', 'pif2', 'polo', 'ssp', 'ssp2Real', 'sspReal', 'swe', 'swe2', 'tok', 'tor', 'wvc', 'wvcReal', 'wds']);
 const FPV = { cleReal: 2, pap: 4, jack: 3, ana: 2, arl: 2, cle: 2, wvc: 2, hou: 2, houReal: 2, tgtk: 2, lv2: 2, cin: 2, cin2: 2, deaReal: 2, dea2Real: 2, ssp: 2, sspReal: 2, ssp2Real: 2, wvcReal: 2, pif: 2 };   /* fieldpics 2026-12-18: re-shot pictures get a new number */
 const fPic = v => 'fields/' + v + '.webp?v=' + (FPV[v] || 1);
 function fieldBig(v, name) { let m = $('fBig'); if (!m) { m = document.createElement('div'); m.id = 'fBig'; m.onclick = () => m.classList.remove('on'); document.body.appendChild(m); }
@@ -4978,7 +5009,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 780, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 786, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -4997,7 +5028,9 @@ async function whatsNew(force) { if (playing) return;
   if (!force) { if (LS('sbSeenNote') === NOTE_ID) return; try { if (me && me.uid && (Number((await get(ref(db, 'users/' + me.uid + '/timing/wnSeen'))).val()) || 0) >= NOTE_AT) { LS('sbSeenNote', NOTE_ID); return; } } catch (e) { } if (playing) return; }
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
-    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 30)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 31)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
+    '<div><b>New field:</b> <b>Old Tiger Stadium</b> in Detroit (340-365-440-370-325) in real 3D, day and night, with two full decks. The upper deck in right field hangs over the grass like the real one, so a high fly ball can land in it.</div>' +
+    '<div class="wnF">' + [["tig", "Old Tiger Stadium Day (LF-340, LC-365, CF-440, RC-370, RF-325)"], ["tig2", "Old Tiger Stadium Night (LF-340, LC-365, CF-440, RC-370, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<div><b>New field and ball:</b> <b>Woodside</b> in Mauston, Wisconsin (320-365-380-365-320) in real 3D, all turf, with its own woods and sky. It starts with the new <b>USA</b> ball (52/300), and you can also pick the Classic-M or Pro-M. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["wds", "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -5161,10 +5194,12 @@ const adLink = c => String(c.link || '').trim() || (AD_LINKS.find(x => x[0].test
 function lcHtml(c) { if (c.type === 'yt') { const id = ytId(c.src); if (!id) return ''; return '<div class="lcYt" data-yt="' + esc(id) + '" title="Play the video"><img src="https://i.ytimg.com/vi/' + esc(id) + '/hqdefault.jpg" alt=""><div><b>▶ Watch</b><div>' + esc(c.t || 'Video') + '</div></div></div>'; }
   if (c.type === 'img' && httpsOk(c.src)) { const im = '<img class="lcImg" src="' + esc(picV(c.src)) + '" alt="' + esc(c.t || '') + '" title="' + esc(c.t || '') + '">'; const lk = adLink(c), yl = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(lk) ? ytId(lk) : '';   /* DW 12-20: #report / #suggest open those forms; a YouTube link plays in the lobby's video pop-up */
     if (lk === '#report' || lk === '#suggest') return '<div class="lcClk" data-lcrep="' + (lk === '#suggest' ? 1 : 0) + '" title="' + (lk === '#suggest' ? 'Send DW a suggestion' : 'Report a problem to DW') + '">' + im + '</div>';
+    if (lk === '#points') return '<div class="lcClk" data-lcpts="1" role="button" tabindex="0" title="How rating points work">' + im + '</div>';   /* DW 2026-12-31: the rating points card opens that page */
     if (lk === '#fullgame') return '<div class="lcClk" data-lcfg="1" title="Tell me when the full game is out">' + im + '</div>';
     if (yl) return '<div class="lcClk" data-yt="' + esc(yl) + '" title="Play the video">' + im + '</div>';
     return httpsOk(lk) ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + im + '</a>' : im; } return ''; }
 document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('#lbCardRot [data-lcrep]'); if (!r) return; e.preventDefault(); lcAt = Date.now(); try { repOpen(r.dataset.lcrep === '1'); } catch (er) { } });
+for (const ev of ['click', 'keydown']) document.addEventListener(ev, e => { if (ev === 'keydown' && e.key !== 'Enter') return; const r = e.target.closest && e.target.closest('#lbCardRot [data-lcpts]'); if (!r) return; e.preventDefault(); lcAt = Date.now() + 40000;   /* hold this card a minute while he reads */ try { ptsOpen(); } catch (er) { } });
 /* DW 12-22: "put a 'Tell me when the full game is out' button in the lobby now, and a thumbnail card to click thru to tell me".
    users/<uid>/timing/fullGame = when he asked (deleted if he takes himself off). He gets ONE email, on release day (on or before Feb 15, 2027), at his sign-up address. The card's click address is #fullgame. */
 let fgOn = false, fgUid = '';
@@ -5200,7 +5235,7 @@ function lcDraw(force) { const box = $('lbCards'), rot = $('lbCardRot'), adB = $
   if (ad) { rot.innerHTML = ''; rot.style.display = 'none'; adB.style.marginTop = '0'; lcAdPut(adB, ad, false); return; }
   lcAdPut(adB, null, false);
   if (force || Date.now() - lcAt >= 20000) { if (!force) lcI++; lcAt = Date.now(); R.forEach(x => { if (x.type === 'img' && x.src && !lcPre[x.src]) { const im = new Image(); im.src = x.src; lcPre[x.src] = im; } }); const k = ((lcI % R.length) + R.length) % R.length, c = R[k]; rot.innerHTML = lcHtml(c) + (R.length > 1 ? '<button class="lcArr lcPrev" data-lcd="-1" title="Previous card" aria-label="Previous card">&lsaquo;</button><button class="lcArr lcNext" data-lcd="1" title="Next card" aria-label="Next card">&rsaquo;</button><div class="lcDots">' + R.map((x, i) => i === k ? '●' : '○').join('') + '</div>' : ''); rot.style.display = ''; rot.classList.toggle('lcHasArr', R.length > 1); } }
-setInterval(() => { try { if (!me || !me.uid) return; if (fgUid !== me.uid && me.name && !lcBusy()) fgLoad(); if (!lcSub) { lcSub = true; onValue(ref(db, 'siteConfig/cards'), s => { LC = s.val() || {}; const nw = (lcActive().find(c => c.type !== 'ad') || {}).k || ''; if (nw !== lcTop) { lcTop = nw; lcI = 0; }   /* a card just added goes up right away */ if (!lcBusy()) lcDraw(true); else lcAt = 0; try { lcEditor(); if (!$('mHow').classList.contains('hide')) howCards(); } catch (e) { } }, () => { }); } const bz = lcBusy(); document.documentElement.classList.toggle('lcPlay', bz); if (!document.hidden && !bz && !chatTyping()) lcDraw(false);   /* the next card can be taller or shorter: never while someone types in the chat under it */ } catch (e) { } }, 1000);
+setInterval(() => { try { if (!me || !me.uid) return; if (fgUid !== me.uid && me.name && !lcBusy()) fgLoad(); if (location.hash === '#points' && me.name && !lcBusy()) { history.replaceState(null, '', location.pathname + location.search); ptsOpen(); }   /* the same card on dwslowpitch.com leads here */ if (!lcSub) { lcSub = true; onValue(ref(db, 'siteConfig/cards'), s => { LC = s.val() || {}; const nw = (lcActive().find(c => c.type !== 'ad') || {}).k || ''; if (nw !== lcTop) { lcTop = nw; lcI = 0; }   /* a card just added goes up right away */ if (!lcBusy()) lcDraw(true); else lcAt = 0; try { lcEditor(); if (!$('mHow').classList.contains('hide')) howCards(); } catch (e) { } }, () => { }); } const bz = lcBusy(); document.documentElement.classList.toggle('lcPlay', bz); if (!document.hidden && !bz && !chatTyping()) lcDraw(false);   /* the next card can be taller or shorter: never while someone types in the chat under it */ } catch (e) { } }, 1000);
 /* DW 12-20: big < > arrows on the Lobby cards; a click shows the next/previous card and restarts the 20 s timer */
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#lbCardRot .lcArr'); if (!a) return; e.preventDefault(); e.stopPropagation(); lcI += Number(a.dataset.lcd) || 1; try { lcDraw(true); } catch (er) { } }, true);
 document.addEventListener('click', e => { const y = e.target.closest && e.target.closest('#lbCardRot [data-yt],#howCards [data-yt]'); if (!y) return; lcAt = Date.now() + 600000;   /* hold this card while he watches */
@@ -5337,7 +5372,7 @@ setInterval(() => { try {
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
     if (!LS('sbTourDone')) { brTour(); return; }
     if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
-    if (brIsPhone() && brOnceDay('phone')) brSay('lg_phone', 'phone');   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
+    if (brIsPhone() && brOnceDay('phone')) { if (!IN_APP) brSay('lg_phone', 'phone'); else if (sessionStorage.getItem('sbInAppSaid') !== '1' && LS('sbInAppNever') !== '1') brSay(IOS ? 'lg_inapp_ios' : 'lg_inapp_and', 'phone'); }   /* inappbox 2026-12-31: inside Facebook he says the steps for there, unless the box already did */   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
     BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
     try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
     return; }
@@ -5576,6 +5611,8 @@ BR_TXT.lg_daily = "Welcome to the Daily Challenge! Everybody gets the same field
 BR_FILE.lg_daily = 'lg_daily_rap1';   /* DW 12-21: rapped 'let it fly' take 1 over a beat. New file name for every change (Cloudflare keeps old ones) */
 BR_TXT.dc_lead = "You're in the lead! That's the top score in today's Daily Challenge!"; BR_TXT.dc_place_more = "Your score is on the board. Check the leaderboard to see where you stand in today's Daily Challenge.";
 ["", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"].forEach((o, n) => { if (o) BR_TXT['dc_place_' + n] = "Your score puts you in " + o + " place in today's Daily Challenge."; });
+BR_TXT.lg_inapp_ios = "You're playing inside another app, and the game runs better outside of it. Tap the three dots at the top right, and open it in Safari. Then add it to your home screen, and it plays full screen. Or, play on a computer.";
+BR_TXT.lg_inapp_and = "You're playing inside another app, and the game runs better outside of it. Tap the three dots at the top right, and open it in Chrome. Then add it to your home screen, and it plays full screen. Or, play on a computer.";
 BR_TXT.lg_phone = "Playing on a phone? Type play dot D W slowpitch dot com into your browser. Don't play through a Facebook link. Then add it to your home screen, and it plays full screen.";
 function brIsPhone() { try { const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; return !standalone && (!!window.__lbMob || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)); } catch (e) { return false; } }
 

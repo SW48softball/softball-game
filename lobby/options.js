@@ -702,6 +702,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
  "Mid America Ballyard Night (LF-300, LC-305, CF-320, RC-305, RF-300)"
 ],
 [
+"tig",
+"Old Tiger Stadium Day (LF-340, LC-365, CF-440, RC-370, RF-325)"
+],
+[
+"tig2",
+"Old Tiger Stadium Night (LF-340, LC-365, CF-440, RC-370, RF-325)"
+],
+[
 "osc",
 "Osceola County Stadium (LF-330, LC-390, CF-410, RC-390, RF-330)"
 ],
