@@ -884,14 +884,23 @@ $('pwGo').onclick = async () => {
   catch (e) { $('pwErr').textContent = 'That password is not right.'; }
 };
 
-/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already. */
-const BIGF = v => PNO(v), bigOk = new Set();
-function bigAsk(eid, setup) { if (bigOk.has(eid) || !setup || !BIGF(setup.park)) return Promise.resolve(true);
+/* bigfield 2026-12-29 (DW: "Just say when they pick those tournaments"): before a player gets into an event at Griffith, the Polo Grounds or Colt he is asked, once per event. Not the maker (he picked the field), not somebody who is in already.
+   far400 2026-12-31 (DW: "any field that has a part of the fence that is more than 400"): every field with a fence of 400 ft or more, read from the distances in its name (options.js). Not in Perfect Swing, where a right swing is always a homer. Really high walls count too (DW the same day: "any with a really high wall can catch a perfect ms"): only the walls that really caught perfect swings when all 279 hitters were measured ("Only put it for fields you agree with me on"; /mnt/project-files/stats/perfect-far-1231/): BIGWALL. Measure a new field with a high wall before it goes in there. */
+const BIGSP = { LF: 'left field', LC: 'left center', CF: 'center field', RC: 'right center', RF: 'right field' }, bigOk = new Set();
+const bigSpots = v => { const o = OPTS.parks.find(x => x[0] === v); return [...String(o ? o[1] : '').matchAll(/\b(LF|LC|CF|RC|RF)-(\d+)/g)].filter(m => +m[2] >= 400).map(m => BIGSP[m[1]] + ' ' + m[2] + ' ft'); };
+const BIGWALL = { fen: '37 ft in left field', fen65Real: '37 ft in left field', grif: '30 ft in center and right field' };
+const BIGF = st => !!st && !st.pure && (bigSpots(st.park).length > 0 || !!BIGWALL[st.park]) && !bigSeen(st.park);
+const BIG_DAILY = true, bigDay = () => new Date().toLocaleDateString('en-CA');   /* true = a Yes counts for that field for the rest of the day on this device (sbBigOk); false = asked in every event */
+const bigSeen = v => { try { const o = JSON.parse(LS('sbBigOk') || '{}'); return BIG_DAILY && o.d === bigDay() && (o.f || []).includes(v); } catch (e) { return false; } };
+const bigMark = v => { try { let o = JSON.parse(LS('sbBigOk') || '{}'); if (o.d !== bigDay()) o = { d: bigDay(), f: [] }; if (!o.f.includes(v)) o.f.push(v); LS('sbBigOk', JSON.stringify(o)); } catch (e) { } };
+function bigAsk(eid, setup) { if (bigOk.has(eid) || !BIGF(setup)) return Promise.resolve(true);
   let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
-    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div style="font-size:18px;line-height:1.4">This field has an unusually large outfield so low ms swings don\'t always go out.</div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to go in this tournament?</div>' +
+    m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div id="bigFS" style="font-size:18px;line-height:1.4"></div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to enter?</div>' +
       '<div style="display:flex;gap:12px;margin-top:18px"><button class="go" id="bigFY" style="flex:1;font-size:20px;padding:12px">Yes</button><button id="bigFN" style="flex:1;font-size:20px;padding:12px">No</button></div></div>'; document.body.appendChild(m); }
-  $('bigFT').textContent = '⚾ ' + parkName(setup); show('mBigF');
-  return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
+  $('bigFT').textContent = '⚾ ' + parkName(setup); { const far = bigSpots(setup.park), w = BIGWALL[setup.park], y = t => '<div style="color:#ffd21a;font-weight:700;margin:2px 0 12px">' + esc(t) + '</div>';
+    $('bigFS').innerHTML = (far.length ? 'A perfect ms won\'t always go out to the parts of this park that are 400 feet or more.' + y('Here: ' + far.join(', ')) : '') + (w ? (far.length ? 'It also has a really high wall that can catch a perfect ms.' : 'This park has a really high wall that can catch a perfect ms.') + y('The wall: ' + w) : '') +
+      (far.length ? 'Remember, pulling a ball and getting a wrong swing can be better than trying to hit one 400 plus feet.' : ''); } show('mBigF');
+  return new Promise(res => { const end = y => { show('mBigF', false); if (y) { bigOk.add(eid); bigMark(setup.park); } res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
@@ -914,7 +923,7 @@ async function openEvent(eid, isNew) {
   const asg0 = ev0.status === 'open' ? ((await get(ref(db, 'eventData/' + eid + '/assign'))).val() || (await get(ref(db, 'eventData/' + eid + '/draft'))).val()) : null;   /* DW 2026-12-16: also once a draft has started */   /* DW 2026-12-16: once the hitters are picked, nobody new gets in */
   const st0 = ev0.status === 'open' && isAny(cfg) ? (await get(ref(db, 'eventData/' + eid + '/state')).catch(() => null))?.val() : null;   /* picktime: Start was pressed, the last picks are being made */
   const goIn = !BG && modPeek !== eid && ev0.status === 'open' && (!isHost || cfg.hostPlays !== false) && (pl0[me.uid] || (!asg0 && (isHost || !ev0.shut) && !pickBusy(st0) && Object.keys(pl0).length < maxU));
-  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && cfg.setup && BIGF(cfg.setup.park)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
+  if (goIn && !pl0[me.uid] && (!isHost || ev0.hourly) && !bigOk.has(eid) && BIGF(cfg.setup)) { const y = await bigAsk(eid, cfg.setup); if (!cur || cur.eid !== eid) return;   /* bigfield */
     if (y) return openEvent(eid, isNew);   /* read everything again: it may have filled up or started while he was thinking */
     if (isHost) await update(ref(db, 'eventData/' + eid + '/config'), { hostPlays: false }).catch(() => { }); LS('sbLobbyEv', null); return enterLobby(); }
   const yes = pureYes === eid; pureYes = '';
@@ -4973,7 +4982,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 784, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 785, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
