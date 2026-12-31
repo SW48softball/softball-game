@@ -10,7 +10,7 @@ try{ (function(){
     var css=document.createElement('style');
     css.textContent='#liveDist{position:fixed;left:50%;top:calc(7% + 72px);transform:translateX(-50%);z-index:9000;pointer-events:auto;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;font:900 clamp(20px,3.2vw,40px)/1 Inter,system-ui,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px #000;padding:4px 14px;white-space:nowrap;border-radius:10px;background:rgba(5,8,14,.45);display:none;font-variant-numeric:tabular-nums}'+
       '#liveDist small{font-size:.5em;font-weight:800;margin-left:4px;color:#cfe3ff}#liveDist.done{color:#ffe27a}#liveDist.hr{color:#ffd23f;animation:ldPop .35s ease-out}@keyframes ldPop{0%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%) scale(1)}}'+
-      '';
+      '@media (max-height:500px) and (pointer:coarse){#liveDist{font-size:22px;padding:3px 9px;border-radius:8px}}';   /* smallbox 2026-12-30: smaller on phones held sideways */
     var h=document.getElementById('field3d'), R=(h&&h.shadowRoot)||null; (R||document.head).appendChild(css); el=document.createElement('div'); el.id='liveDist'; el.setAttribute('aria-live','off'); (R||document.body).appendChild(el); drag(el); return el; }   /* inside the 3D park's own layer, next to its hit call */
   /* lddrag 2026-12-26 (DW: "I need to be able to drag the feet counter around screen"): drag it while it shows (pausing the game holds it there); the spot is kept (sbXY_liveDist = its middle).
      Double-click puts it back. It stays up while it is held, also when the play ends. */
