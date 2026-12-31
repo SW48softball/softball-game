@@ -4654,7 +4654,7 @@ const phPlay = () => MOB && !!(playing || hrPrac);
 setTimeout(() => { try { const fb = IN_APP && MOB && window.__inAppShow; if (!(IOS || fb) || navigator.standalone || window.top !== window) return; let off = false; try { off = sessionStorage.getItem('sbA2hsOff') === '1'; } catch (e) { } if (off) return; const t = $('a2hs'); if (!t) return;
   if (fb) { t.childNodes.forEach(n => { if (n.id !== 'a2hsX') n.textContent = ''; }); t.insertAdjacentHTML('afterbegin', "📱 <b>You're inside another app.</b> The game runs better outside of it. <button type='button' id='a2hsHow' style='margin-left:4px;padding:4px 10px;border-radius:8px;border:0;background:#f5c84b;color:#1a1400;font-weight:700'>Show me how</button>"); $('a2hsHow').onclick = () => { t.classList.add('hide'); window.__inAppShow(); }; }   /* inappbox 2026-12-31: the Safari steps don't fit inside Facebook */
 
-  const showIt = () => { if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
+  const showIt = () => { if (fb && LS('sbInAppNever') === '1') return; if (phPlay()) return setTimeout(showIt, 20000); if (signUpUp()) return setTimeout(showIt, 2000); t.classList.remove('hide'); }; showIt();
   $('a2hsX').onclick = () => { t.classList.add('hide'); try { sessionStorage.setItem('sbA2hsOff', '1'); } catch (e) { } }; } catch (e) { } }, 4000);
 let phWas = false;
 setInterval(() => { const on = phPlay(); if (on === phWas) return; phWas = on;
@@ -5347,7 +5347,7 @@ setInterval(() => { try {
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
     if (!LS('sbTourDone')) { brTour(); return; }
     if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
-    if (brIsPhone() && brOnceDay('phone')) { if (!IN_APP) brSay('lg_phone', 'phone'); else if (sessionStorage.getItem('sbInAppSaid') !== '1') brSay(IOS ? 'lg_inapp_ios' : 'lg_inapp_and', 'phone'); }   /* inappbox 2026-12-31: inside Facebook he says the steps for there, unless the box already did */   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
+    if (brIsPhone() && brOnceDay('phone')) { if (!IN_APP) brSay('lg_phone', 'phone'); else if (sessionStorage.getItem('sbInAppSaid') !== '1' && LS('sbInAppNever') !== '1') brSay(IOS ? 'lg_inapp_ios' : 'lg_inapp_and', 'phone'); }   /* inappbox 2026-12-31: inside Facebook he says the steps for there, unless the box already did */   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
     BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
     try { const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); if (hm[0] === 20 && hm[1] >= 30 && brOnceDay('official')) brSay('lg_official', 'official'); } catch (e) { }
     return; }

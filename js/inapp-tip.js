@@ -6,13 +6,14 @@
    - Nothing at all for normal browsers, Home Screen apps or computers.
    inappbox 2026-12-31 (DW: "remind facebook browser people that they are inside facebook and the game is better ... show them how to save it to
    their homescreen or play on computer"): in the LOBBY it is a box with numbered steps instead of the strip, once a day, and Brodie says it (on the
-   first tap when the phone blocks sound). __inAppShow() opens it again (sign-up page and the reminder at the bottom of the lobby). */
+   first tap when the phone blocks sound). "Don't show me this anymore" (DW 2026-12-31) = localStorage sbInAppNever: no box, reminder, Brodie line or strip. __inAppShow() opens it again (sign-up page and the reminder at the bottom of the lobby). */
 (function(){ try{
   var u=navigator.userAgent||'';
   var app=/Instagram/i.test(u)?'Instagram':/Messenger|FB_IAB\/MESSENGER|FBAN\/Messenger/i.test(u)?'Messenger':/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(u)?'Facebook':/TikTok|musical_ly|BytedanceWebview/i.test(u)?'TikTok':/Snapchat/i.test(u)?'Snapchat':/Line\//.test(u)?'LINE':/Twitter/i.test(u)?'X':'';
   if(!app || navigator.standalone || window.top!==window) return;
   var IOS=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
   if(/\/lobby\//.test(location.pathname)){ box(); return; }
+  var never=false; try{ never=localStorage.getItem('sbInAppNever')==='1'; }catch(e){} if(never) return;
   var today=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem('sbInAppTip')===today) return; }catch(e){}
   var ios=/iP(hone|od|ad)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1), br=ios?'Safari':'Chrome';
   var steps=ios?'Tap <b>&bull;&bull;&bull;</b> at the top right, then <b>Open in external browser</b> (or <b>Open in Safari</b>).'
@@ -48,21 +49,22 @@
       +'#inAppBox .s{display:flex;gap:10px;align-items:flex-start;background:#1a2a44;border-radius:10px;padding:9px 10px;margin:0 0 7px}#inAppBox .n{flex:none;width:28px;height:28px;border-radius:50%;background:#f5c84b;color:#1a1400;font-weight:800;text-align:center;line-height:28px}'
       +'#inAppBox .ic{display:inline-block;min-width:22px;padding:0 6px;border-radius:7px;background:#fff;color:#12203a;font-weight:800;text-align:center;line-height:23px}'
       +'#inAppBox .pc{margin:10px 0 12px}#inAppBox .b{display:flex;gap:8px}#inAppBox button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font-weight:800}#inAppBox .b button{flex:1;padding:12px 8px;border-radius:10px;font-size:16px}'
-      +'#inAppBox .cp{background:#f5c84b;color:#1a1400}#inAppBox .no{background:#26374f;color:#fff}#inAppBox .x{position:absolute;right:6px;top:6px;width:40px;height:40px;font-size:26px;line-height:40px}';
+      +'#inAppBox .cp{background:#f5c84b;color:#1a1400}#inAppBox .no{background:#26374f;color:#fff}#inAppBox .nv{display:block;width:100%;padding:12px 8px 4px;font-size:15px;font-weight:600;color:#b9c8de;text-decoration:underline}#inAppBox .x{position:absolute;right:6px;top:6px;width:40px;height:40px;font-size:26px;line-height:40px}';
       document.head.appendChild(st); }
     function hush(){ document.removeEventListener('click',tap,true); try{ if(snd) snd.pause(); }catch(_){} }
     /* Brodie: right away where the phone allows sound, else on the first tap in the box that isn't Close */
     function talk(){ try{ if(localStorage.getItem('sbBrodieMute')==='1'||(window.__lbTalking&&window.__lbTalking())) return; var v=parseInt(localStorage.getItem('sbBrodieVol')||'80',10);
       if(!snd){ var src='../sounds/announcer/lobby/'+key+'.mp3'; snd=window.__brAudio?window.__brAudio(src):new Audio(src); snd.volume=Math.max(0,Math.min(100,isNaN(v)?80:v))/100*0.6; }
       var p=snd.play(), said=function(){ document.removeEventListener('click',tap,true); try{ sessionStorage.setItem('sbInAppSaid','1'); }catch(_){} }; if(p&&p.then) p.then(said,function(){}); else said(); }catch(_){} }
-    function tap(e){ var t=e.target; if(t&&t.closest&&t.closest('#inAppBox')&&!t.closest('.x,.no')) talk(); }
+    function tap(e){ var t=e.target; if(t&&t.closest&&t.closest('#inAppBox')&&!t.closest('.x,.no,.nv')) talk(); }
     function open(){ if(document.getElementById('inAppBox')) return; css(); var el=document.createElement('div'); el.id='inAppBox'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Play outside '+app);
       el.innerHTML='<div class="c"><button class="x" type="button" aria-label="Close">&times;</button><h2>You\'re inside '+app+'</h2><p>The game runs better outside of it: smoother, full screen, and you stay signed in. It takes a minute:</p>'
         +steps.map(function(t,i){ return '<div class="s"><span class="n">'+(i+1)+'</span><div>'+t+'</div></div>'; }).join('')
-        +'<p class="pc">&#128187; <b>Best of all, play on a computer:</b> go to <b>play.dwslowpitch.com</b></p><div class="b"><button class="cp" type="button">Copy link</button><button class="no" type="button">Not now</button></div></div>';
+        +'<p class="pc">&#128187; <b>Best of all, play on a computer:</b> go to <b>play.dwslowpitch.com</b></p><div class="b"><button class="cp" type="button">Copy link</button><button class="no" type="button">Not now</button></div><button class="nv" type="button">Don\'t show me this anymore</button></div>';
       document.body.appendChild(el); try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(_){}
       var shut=function(e){ e.stopPropagation(); try{ localStorage.setItem('sbInAppTip',DAY); }catch(_){} hush(); el.remove(); };
       el.querySelector('.x').addEventListener('click',shut); el.querySelector('.no').addEventListener('click',shut);
+      el.querySelector('.nv').addEventListener('click',function(e){ try{ localStorage.setItem('sbInAppNever','1'); }catch(_){} var h=document.getElementById('a2hs'); if(h) h.classList.add('hide'); shut(e); });
       var cp=el.querySelector('.cp'); cp.addEventListener('click',function(){ var url=location.origin+'/lobby/', ok=function(){ cp.textContent='Copied! Paste it in '+br; };
         try{ navigator.clipboard.writeText(url).then(ok,function(){ prompt('Copy this link',url); }); }catch(_){ prompt('Copy this link',url); } });
       document.addEventListener('click',tap,true); talk(); }
@@ -70,5 +72,6 @@
     document.addEventListener('focusin',function(e){ if(document.getElementById('inAppBox')&&!e.target.closest('#inAppBox')) e.target.blur(); });
     window.__inAppShow=open;
     var seen=''; try{ seen=localStorage.getItem('sbInAppTip'); }catch(_){}
-    if(seen!==DAY){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',open); else open(); } }
+    var nv=''; try{ nv=localStorage.getItem('sbInAppNever'); }catch(_){}
+    if(seen!==DAY&&nv!=='1'){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',open); else open(); } }
 }catch(e){} })();
