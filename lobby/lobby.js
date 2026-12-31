@@ -3997,21 +3997,26 @@ async function myStatsLoad() {
 const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '-';
 function tmLine(t) { t = t || {}; const n = (t.O | 0) + (t.e | 0) + (t.l | 0) + (t.E | 0) + (t.L | 0);
   return n ? 'On time ' + pct((t.O | 0) + (t.e | 0) + (t.l | 0), n) + ' (right on ' + pct(t.O | 0, n) + ', a hair early ' + pct(t.e | 0, n) + ', a hair late ' + pct(t.l | 0, n) + ') · early ' + pct(t.E | 0, n) + ' · late ' + pct(t.L | 0, n) + ' · ' + n + ' timed swings' : 'No swings yet'; }
-function rLine(x) { return x && x.r != null ? rcB(x.r) + Math.round(x.r) + (x.n < 5 ? ' (new: ' + (x.n | 0) + ' of 5 events)' : '') : ELO0 + ' (no events yet)'; }
 function myStatsDraw() {
   let el = $('myStats'); if (!el) { const pill = $('meName'); if (!pill) return; el = document.createElement('button'); el.id = 'myStats'; pill.after(el); el.onclick = ratingsOpen; }
   const one = x => '<span style="white-space:nowrap">' + (x && x.r != null ? rcB(x.r) + Math.round(x.r) : ELO0), sl = '/</span><wbr>';
   el.innerHTML = one(myR.off) + sl + one(myR.derby) + (pureEvOK() ? sl + '<span style="color:' + PG + '">' + one(myR.pure) + '</span></span>' : '</span>'); el.classList.toggle('lng', el.textContent.length > 26); el.title = ''; el.dataset.rt = RTIP() + ' Click for your full ratings, swing timing and the top players.'; el.setAttribute('aria-label', 'Your ratings: ' + el.textContent + '. Click for more');
 }
+/* careerwins 2026-12-31 (DW: "by the top put career wins then break down. Then the next 3 lines should just be the scores next to the names Official, Unofficial, and perfect swing"): the wins are the
+   ones the Leaders count (leadState). The best rating so far is in the tip on each score. */
+const rRow = (t, x, c) => '<div class="rRow"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + ': <b title="" data-rt="' + esc((x && x.hi ? 'Best so far: ' + Math.round(x.hi).toLocaleString('en-US') + '\n' : '') + (x && x.r != null ? (x.n < 5 ? 'New: ' + (x.n | 0) + ' of 5 events played\n' : '') : 'No events yet\n') + '\n' + clsTip()) + '" style="color:' + (c || 'var(--gold)') + '">' + (x && x.r != null ? rcB(x.r) + Math.round(x.r) : ELO0) + '</b></div>';
+async function careerWins() { const f = n => n.toLocaleString('en-US'); let h;
+  try { const S = await leadState(), i = S.U.indexOf(me.uid), w = k => (((S.T[k] || {})[i] || [])[3]) | 0, o = w('off'), d = w('derby'), p = w('pure');
+    h = 'Career wins: <b style="color:var(--gold)">' + f(o + d + p) + '</b> <span style="white-space:nowrap">(Official <b>' + f(o) + '</b></span> · <span style="white-space:nowrap">Unofficial <b>' + f(d) + '</b></span>' + (pureEvOK() || p ? ' · <span style="white-space:nowrap;color:' + PG + '">Perfect Swing <b>' + f(p) + '</b></span>' : '') + ')'; }
+  catch (e) { console.warn('career wins', e); h = 'Career wins: <span class="muted">did not load. Close this and open it again.</span>'; }
+  if ($('mRateW')) $('mRateW').innerHTML = h; }
 async function ratingsOpen() {
   let m = $('mRate'); if (!m) { m = document.createElement('div'); m.id = 'mRate'; m.className = 'modal'; m.innerHTML = '<div class="card" style="max-width:820px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><h2 class="cond" style="font-size:26px;flex:1">Ratings and timing</h2><button id="mRateX" title="Close">Close</button></div><div id="mRateB"></div></div>'; document.body.appendChild(m); $('mRateX').onclick = () => show('mRate', false); m.onclick = e => { if (e.target === m) show('mRate', false); }; }
   show('mRate'); const B = $('mRateB'); tmFlush(); pureFlush();
   const T = myR.tm || {};
   B.innerHTML = '<div style="font-size:17px;margin-bottom:4px"><b>' + esc(me.name) + '</b></div>' + '<button id="mRatePt" title="How points are won and lost, with examples" style="margin:2px 0 8px;background:#2a2208;border-color:var(--gold);color:var(--gold)">How rating points work ›</button>' +
-    '<div>Unofficial HR Derby rating: <b style="color:var(--gold)">' + rLine(myR.derby) + '</b>' + (myR.derby && myR.derby.hi ? ' · best ' + Math.round(myR.derby.hi) : '') + '</div>' +
-    '<div>Official HR Derby rating: <b style="color:var(--gold)">' + rLine(myR.off) + '</b>' + (myR.off && myR.off.hi ? ' · best ' + Math.round(myR.off.hi) : '') + ' <span class="muted">(official derbies only)</span></div>' +
-    (pureEvOK() ? '<div title="Moves in Perfect Swing events only. Those events never change your Official or Unofficial rating."><span style="color:' + PG + '">⚡ Perfect Swing rating:</span> <b style="color:' + PG + '">' + rLine(myR.pure) + '</b>' + (myR.pure && myR.pure.hi ? ' · best ' + Math.round(myR.pure.hi) : '') + ' <span class="muted">(Perfect Swing events only)</span></div>' : '') +
-    '<div>Full game rating: <b>' + rLine(myR.game) + '</b> <span class="muted">(starts once full games are played online)</span></div>' +
+    '<div id="mRateW" style="font-size:16px;margin-bottom:6px" title="First places in finished events with 4 or more players. Practice events don\'t count.">Career wins: <span class="muted">Loading…</span></div>' +
+    rRow('Official', myR.off) + rRow('Unofficial', myR.derby) + (pureEvOK() ? rRow('Perfect Swing', myR.pure, PG) : '') +
     '<div style="margin-top:8px"><b>Swing timing</b> <span class="muted">(against what each pitch needed; warm-ups not counted)</span></div>' +
     '<div>Open derby events: ' + tmLine(T.derby) + '</div><div>Official derbies: ' + tmLine(T.off) + '</div><div>Practice: ' + tmLine(T.prac) + '</div>' +
     '<div class="muted" style="font-size:12px;margin-top:4px">Right on time = within 0.015 s. A hair early/late = 0.016 to 0.045 s, still good timing: a hair early pulls it, a hair late goes the other way.</div>' +
@@ -4023,7 +4028,7 @@ async function ratingsOpen() {
   const tabs = k => { $('rtOpen').classList.toggle('on', k === 'derby'); $('rtOff').classList.toggle('on', k === 'off'); if ($('rtPure')) $('rtPure').classList.toggle('on', k === 'pure'); $('rtWrap').innerHTML = '<div id="mRateTop" class="muted">Loading…</div>'; rateTop(k); };
   $('rtOpen').onclick = () => tabs('derby'); $('rtOff').onclick = () => tabs('off'); if ($('rtPure')) $('rtPure').onclick = () => tabs('pure');
   if ($('pureLd')) $('pureLd').onclick = () => { show('mRate', false); leadersOpen('pure'); };
-  rateTop('derby'); if (pureEvOK()) pureRank();
+  careerWins(); rateTop('derby'); if (pureEvOK()) pureRank();
 }
 /* min10 2026-12-28 (DW: "Make the leaderboards a minimum 10 events to qualify unless its hr distance"): wins, Win %, home runs and rating need 10 events, and so do the
    two ratings-leader crowns. The longest home run lists are open to everyone; Average distance keeps its 100 home runs. */
@@ -4188,15 +4193,16 @@ let LDS = null, ldBusy = null, ldAt = 0;
 const ldKeep = async S => { try { const c = await caches.open('sbLead'); await c.put('/sbLead', new Response(JSON.stringify(S))); } catch (e) { } };
 const ldKept = async () => { try { const r = await (await caches.open('sbLead')).match('/sbLead'); const S = r && await r.json(); return S && S.v === 1 && S.cut > 0 ? S : null; } catch (e) { return null; } };
 function leadState() { if (ldBusy) return ldBusy; if (LDS && Date.now() - ldAt < 60e3) return Promise.resolve(LDS);
-  ldBusy = (async () => { let S = LDS || await ldKept();
+  ldBusy = (async () => { let S = LDS || await ldKept(), ldNew = 0;
     /* leadfile 2026-12-29: the file on our own server is used whenever it is newer than what this browser kept (its cut is in the tiny nightly-past.json). Before, a browser back within 36 hours read everything it had missed from the database (up to 0.9 MB) */
     const hr = Math.floor(Date.now() / 3600e3); let want = !S;
     if (S && S.cut < evNow() - 3 * 3600e3) try { const r = await fetch('nightly-past.json?d=' + hr); want = r.ok && +(await r.json()).cut > S.cut; } catch (e) { }
     if (want) { const r = await fetch('leaders-past.json?d=' + hr), P = r.ok ? await r.json() : null; if (P && (!S || P.cut > S.cut)) S = P; }
     if (!S) throw new Error('the leaders file did not load');
-    const q = await get(query(ref(db, 'results'), orderByChild('at'), startAt(S.cut + 1), limitToFirst(500))), N = []; q.forEach(x => { N.push([x.key, x.val()]); });
-    for (const [id, r] of N) addResult(S, id, r, isNightly); S.wk = S.wk.filter(x => x[0] > evNow() - 8 * 864e5);
-    LDS = S; ldAt = Date.now(); if (N.length) ldKeep(S); return S; })().finally(() => { ldBusy = null; });
+    let N; do { N = []; const q = await get(query(ref(db, 'results'), orderByChild('at'), startAt(S.cut + 1), limitToFirst(500))); q.forEach(x => { N.push([x.key, x.val()]); });
+      for (const [id, r] of N) addResult(S, id, r, isNightly); ldNew += N.length; } while (N.length >= 500);   /* more than 500 since the file was made: go on, or the newest wins are missing */
+    S.wk = S.wk.filter(x => x[0] > evNow() - 8 * 864e5);
+    LDS = S; ldAt = Date.now(); if (ldNew) ldKeep(S); return S; })().finally(() => { ldBusy = null; });
   return ldBusy; }
 function siteCalc(S) { const n = ET(evNow()), day0 = evNow() - n.getHours() * 3600e3 - n.getMinutes() * 60e3 - n.getSeconds() * 1e3; return { hr: S.hr, done: S.done, ld: boxes(S, evNow(), day0) }; }
 /* DW 12-20 ("yes update"): with no moderator's lobby open the counts and the small Leaders box froze. Any open lobby now works them out when both saved copies
@@ -4985,7 +4991,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 787, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 788, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
