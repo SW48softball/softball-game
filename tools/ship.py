@@ -17,6 +17,7 @@ changed=[]
 if new and not check:
     for p in ['index.html']+sorted(glob.glob('js/*.js',root_dir=ROOT)):
         s=rd(p); t=s.replace("v="+cur+"'","v="+new+"'")
+        t=re.sub(r"'v=\d+'\.slice\(2\)","'v="+new+"'.slice(2)",t)   # also a marker another thread's files part left on its own number (2026-12-30)
         if t!=s: wr(p,t); changed.append(p)
     idx=rd('index.html'); print('version',cur,'->',new,'in',', '.join(changed))
 # 1) ?h= on every local script tag
@@ -40,10 +41,13 @@ def phone_stale():
     try: S=json.load(open(os.path.join(ROOT,'phone','.sources.json')))
     except Exception: S={}
     out=[]
-    for rel in sorted(glob.glob('players/rw_*.js',root_dir=ROOT)+glob.glob('parks/*.js',root_dir=ROOT))+['media/batter-screen.js','media/field3d.js']:
+    for rel in sorted(glob.glob('players/rw_*.js',root_dir=ROOT)+glob.glob('parks/*.js',root_dir=ROOT))+['media/parts/ground.js']:
         h=hashlib.sha1(open(os.path.join(ROOT,rel),'rb').read()).hexdigest()[:12]
         if S.get(rel)!=h or not os.path.exists(os.path.join(ROOT,'phone',rel)): out.append('phone/'+rel)
     return out
+# 2a) media/parts/ (2026-12-29): the big picture files split so a page loads only what it shows
+import media_parts
+stale+=media_parts.run(write=not check)
 if not check:
     import subprocess
     if phone_stale(): subprocess.run([sys.executable,os.path.join(ROOT,'tools','phone_assets.py')],check=True)
@@ -55,7 +59,7 @@ if LBH!=LB:
     if not check: wr('lobby/lobby.js',LBH); print("lobby/lobby.js changed (new hover pictures): raise the Lobby number too")
 # 3) players/*.js and players/photos/*.js hashes for the loaders (window.__AV)
 H={}
-for sub in ['players','players/photos','parks','media','phone/players','phone/parks','phone/media']:
+for sub in ['players','players/photos','parks','media','media/parts','phone/players','phone/parks','phone/media/parts']:
     for p in sorted(glob.glob(os.path.join(ROOT,*sub.split('/'),'*.js'))): H[sub+'/'+os.path.basename(p)]=h8(sub+'/'+os.path.basename(p))
 # pure 2026-12-22: files the pages load on demand (Build My Hitter): the renderer and its pictures
 H['js/pure-hitter.js']=h8('js/pure-hitter.js')

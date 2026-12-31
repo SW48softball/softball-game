@@ -23,7 +23,7 @@
 <link rel="icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?h=e029a64dae">
+<link rel="stylesheet" href="site.css?h=3f9972f99a">
 <!-- AdSense: paste Google's <script async src="https://pagead2.googlesyndication.com/..."> line here once the site is approved -->
 </head>
 <body>
@@ -90,8 +90,8 @@
     </div>
   </div>
 </section>
-<script src="live-relay.js?h=3cb554fec7"></script><!-- before cards.js and site.js: their database reads go through DW's own server -->
-<script type="module" src="cards.js?h=057890db83"></script>
+<script src="live-relay.js?h=4539348b11"></script><!-- before cards.js and site.js: their database reads go through DW's own server -->
+<script type="module" src="cards.js?h=ca419a30ef"></script>
 
 <section id="watch" class="band">
   <div class="wrap">
@@ -130,7 +130,7 @@
       <article class="card">
         <div class="tabs" role="tablist" id="rtTabs"><button data-k="off" class="on">Official rating</button><button data-k="derby">Unofficial rating</button></div>
         <ol class="lb" id="lbRate"></ol>
-        <p class="fine">Everyone starts at 1,500. Official derbies move your Official rating; player-made derbies move your Unofficial rating. You need 10 events to be on the list.</p>
+        <p class="fine">Everyone starts at 1,500. Official derbies move your Official rating; player-made derbies move your Unofficial rating. Perfect Swing events (green in the lobby) have their own rating. You need 10 events to be on the list.</p>
       </article>
       <article class="card">
         <h3>Longest home runs</h3>
@@ -193,6 +193,8 @@
         <li><b>No wasted swings:</b> if a homer on your last pitch means nobody can catch you, Brodie says you won and your round ends.</li>
         <li><b>Distance counter:</b> it stops when the ball first hits the ground, so a roll never counts. If the ball hits something, like a wall or a sign, it stops at that distance, then shows how far the ball was projected to go.</li>
         <li><b>New home run calls:</b> Brodie has 14 new ones for homers of 420 feet or more. <a href="new-calls.html">Hear them</a>.</li>
+        <li><b>Start within a minute:</b> once your game has loaded you have one minute to start hitting, or you forfeit the round. Head to head, the other hitter moves on with one home run.</li>
+        <li><b>Your last pitch counts:</b> if the pitch is thrown before time runs out, whatever you hit counts.</li>
         <li><b>No waiting in brackets:</b> your next game starts as soon as you and your opponent are both ready, even while other games and hit-offs are still going on.</li>
         <li><b>Know your bracket:</b> before the start, Brodie tells you if it's a compass, double elimination, drop down, single elimination or round robin event, and what happens if you lose.</li>
         <li><b>Lost, but not out:</b> in a losers, consolation or compass bracket, or a round robin, Brodie tells you when you still have a game to play. A gold box on the event page says it too.</li>
@@ -200,15 +202,15 @@
         <li><b>Your screen, your way:</b> drag the boxes and the feet counter where you want them in the game, and they stay there the next time you play on that device.</li>
         <li><b>Pick your hitters faster:</b> when you make an event or a Hit Now derby, choose the top power hitters, all the power hitters, the power hitters of one class, one whole team, or only the hitters who swing one bat company's bats.</li>
         <li><b>Longest home run leaderboards:</b> Leaders in the lobby now has a top 10 for no wind, for each ball and overall. Click a title for the top 100, or use the buttons at the top to jump to any list.</li>
-        <li><b>Round by Round Knockout:</b> everyone hits each round; the top scores make the next round. Pick how many get cut: Marathon 10/25/40/50/50%, Standard 20/35/50%, Fast Track 25/50/50%, Big Cut 35/50/50%, Quick 50/50%, Final Six, or Sudden Death (top 4 make the final). Big fields get extra rounds, so the final has 4 hitters or fewer.</li>
+        <li><b>Round by Round Knockout:</b> everyone hits each round; the top scores make the next round. Pick how many get cut: Marathon 10/25/40/50/50%, Standard 20/35/50%, Fast Track 25/50/50%, Big Cut 35/50/50%, Quick 50/50%, Final Six, or Sudden Death (top 4 make the final). Or pick 1 round, winner takes all: the top score wins, and a tie for first is a hit-off of 3 pitches, then 1 pitch until someone wins. Big fields get extra rounds, so the final has 4 hitters or fewer.</li>
         <li><b>Single Elimination:</b> head to head. Lose once and you are out.</li>
         <li><b>Double Elimination:</b> your first loss drops you to the losers bracket. The losers-bracket winner has to beat the winners-bracket champ twice.</li>
         <li><b>Compass:</b> head to head. Winners move on, losers drop to the place brackets, so everyone hits for a place.</li>
         <li><b>Drop Down:</b> everyone starts in the Championship bracket; lose your first game and you drop to the Consolation bracket.</li>
         <li><b>Round Robin:</b> everyone hits against everyone once (up to 16). Best record wins; ties go to total home runs, then average distance.</li>
         <li><b>Me vs You:</b> one on one, one game.</li>
-        <li><b>10 Outs:</b> Round by Round Knockout where each turn lasts 10 outs. Any swing that isn't a homer is an out. If you're ahead and nobody can still catch you, your turn ends right there.</li>
-        <li><b>Timed:</b> Round by Round Knockout on a 2 to 5 minute clock.</li>
+        <li><b>10 Outs:</b> Round by Round Knockout where each turn lasts 10 outs. Any swing that isn't a homer is an out. If you're ahead and nobody can still catch you, your turn ends right there. There's no time limit while you keep swinging.</li>
+        <li><b>Timed:</b> Round by Round Knockout on a 2 or 3 minute clock.</li>
         <li><b>Class divisions:</b> Round by Round Knockout with only Major, AA or A hitters.</li>
         <li><b>10 Pitch Total Distance:</b> one round of 10 pitches. Your score is the feet of all your home runs added up.</li>
         <li><b>Longest Ball:</b> one round of 4 to 12 swings (the event's creator picks). The one longest ball wins, home run or not: where it lands, or its projected distance if it hits something first. Bounces and rolls don't count. Balls that go 300 feet or more flash their distance where they come down.</li>
@@ -217,7 +219,7 @@
         <li>Everyone's rating starts at 1,500.</li>
         <li>Whoever wins an event always gains at least 5 rating points.</li>
         <li>Official derbies (nightly and hourly) count toward your <b>Official rating</b>. Only the 9 PM nightly Official qualifies you for the Championship.</li>
-        <li>Derbies players make count toward your <b>Unofficial rating</b>.</li>
+        <li>Derbies players make count toward your <b>Unofficial rating</b>. Perfect Swing events, a second mode shown in green, have their <b>own rating</b>.</li>
         <li>Practice events and Hit Now don't count toward any rating.</li>
         <li>Wins only count on the leaderboards in events with 4 or more players.</li>
       </ul></details>
@@ -239,23 +241,26 @@
         <li><b>Open the lobby</b><span>Go to play.dwslowpitch.com on a computer, iPhone or iPad. On a phone, type it into Safari or Chrome yourself (not from a Facebook link).</span></li>
         <li><b>Make your account</b><span>Pick a username. Your password is kept by Google, not by us.</span></li>
         <li><b>Hit Now or join a derby</b><span>Hit Now to practice with any hitter, Create to make your own derby, or Join an event in the list.</span></li>
-        <li><b>Time your swing</b><span>Watch the pitch and swing as it gets to the plate. Too early or too late and you'll foul it off or miss.</span></li>
+        <li><b>Go with the pitch</b><span>Pull inside pitches, hit middle ones up the middle, and push outside ones the other way. Swing as the ball gets to the plate.</span></li>
+        <li><b>Check your timing</b><span>After each swing a box shows how many ms early or late you were and whether it was the right swing. Closer to 0 is better.</span></li>
       </ol>
     </div>
     <div class="keys" aria-label="Swing keys">
       <h3>Swing keys (number pad)</h3>
+      <p class="padWho">Right-handed hitter</p>
       <div class="pad">
-        <div class="k"><kbd>7</kbd><span>Power to left field<br><i>righty: pull, 30 ms early<br>lefty: push, 30 ms late</i></span></div>
-        <div class="k big"><kbd>8</kbd><span>Middle power<br><i>right on time, up the middle</i></span></div>
-        <div class="k"><kbd>9</kbd><span>Power to right field<br><i>lefty: pull, 30 ms early<br>righty: push, 30 ms late</i></span></div>
-        <div class="k"><kbd>4</kbd><span>Cut/Backspin Power<br><i>right on time, half the window</i></span></div>
-        <div class="k"><kbd>5</kbd><span>Gap and Go Power<br><i>early: pull gap<br>late: other gap (15 ms)</i></span></div>
-        <div class="k off"><kbd>6</kbd></div>
-        <div class="k off"><kbd>1</kbd></div>
-        <div class="k off"><kbd>2</kbd></div>
-        <div class="k off"><kbd>3</kbd></div>
+        <div class="k"><kbd>7</kbd><span>Pull<br><i>inside pitch<br>a touch early (30 ms)</i></span></div>
+        <div class="k big"><kbd>8</kbd><span>Middle power<br><i>middle pitch<br>right on time</i></span></div>
+        <div class="k"><kbd>9</kbd><span>Push<br><i>outside pitch<br>a touch late (30 ms)</i></span></div>
       </div>
-      <p class="fine">Every swing has its own perfect time. Go with the pitch: pull inside pitches, push outside ones, and use Middle power (8) on the middle. The right swing within 5 ms is a <b>perfect swing</b>: it's your hitter's best hit, and with no wind it goes out unless the heat, a deep fence or your hitter's power keeps it in. In the derby, key 1 doesn't swing.</p>
+      <p class="padWho">Left-handed hitter: 7 and 9 trade places</p>
+      <div class="pad">
+        <div class="k"><kbd>7</kbd><span>Push<br><i>outside pitch<br>a touch late (30 ms)</i></span></div>
+        <div class="k big"><kbd>8</kbd><span>Middle power<br><i>middle pitch<br>right on time</i></span></div>
+        <div class="k"><kbd>9</kbd><span>Pull<br><i>inside pitch<br>a touch early (30 ms)</i></span></div>
+      </div>
+      <p class="fine">Inside means close to the hitter. 7 always hits toward left field and 9 toward right field. The right swing within 5 ms is <b>perfect timing</b>: your hitter's best ball, gone unless a deep fence or the weather keeps it in. A wrong swing can still go out, just not as often. You get two free takes every turn, so let a bad pitch go. A home run on the gold moneyball is worth 2.</p>
+      <p class="fine"><b>Want other keys?</b> On a computer, click <b>Swing keys</b> at the top of the game and pick your own three.</p>
     </div>
   </div>
   <div class="wrap howGuides" id="howGuides" hidden>
@@ -265,27 +270,27 @@
   <div class="wrap phoneHow">
     <h3>How to play on a phone or iPad</h3>
     <p><b>New:</b> tap <b>Menu → How to hit + tips</b> while you're batting to see how the new swing works and what everything on the screen means. The game pauses while you read, but in an event your turn clock keeps running.</p>
-    <p>Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself (not from a Facebook link). On iPhone, tap Share, then Add to Home Screen to play full screen. Pick how your swing keys sit in <b>Menu → Graphics → Swing keys</b>:</p>
+    <p>Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself (not from a Facebook link). On iPhone, tap Share, then Add to Home Screen to play full screen. Tap 7, 8 or 9 to swing. To move the buttons, tap <b>Move 7 8 9</b> at the top any time: drag them where your thumbs are, make them bigger or smaller, then tap Lock. You can also start from one of these:</p>
     <div class="phGrid">
       <figure>
-        <div class="ph"><div class="phPad"><i>7</i><i class="m">8</i><i>9</i><i>4</i><i>5</i><i class="o"></i></div></div>
-        <figcaption><b>Pad (normal)</b>The swing keys sit in one pad. Tap a key to swing it, right as the pitch gets to the plate.</figcaption>
+        <div class="ph"><div class="phL"><i>7</i></div><div class="phR"><i class="m">8</i><i>9</i></div></div>
+        <figcaption><b>7 left, 8 over 9 right (normal)</b>Left thumb swings 7. Right thumb swings 8 and 9.</figcaption>
       </figure>
       <figure>
-        <div class="ph"><div class="phL"><i>7</i><i class="m">8</i><i>4</i></div><div class="phR"><i>9</i><i>5</i></div></div>
-        <figcaption><b>Side buttons (two thumbs)</b>Hold the phone in both hands. Left thumb: 7 left field, 8 middle power, 4 cut. Right thumb: 9 right field, 5 Gap and Go.</figcaption>
+        <div class="ph"><div class="phL"><i>7</i><i class="m">8</i></div><div class="phR"><i>9</i></div></div>
+        <figcaption><b>7 over 8 left, 9 right</b>Left thumb swings 7 and 8. Right thumb swings 9.</figcaption>
       </figure>
       <figure>
-        <div class="ph"><div class="phL pk"><i>7</i><i class="on">8</i><i>9</i><i>4</i><i>5</i></div><div class="phGo">SWING</div></div>
-        <figcaption><b>Pick + Swing</b>Tap 7, 8, 9, 4 or 5 on the left to pick your swing. It stays lit. Then tap the big SWING button on the right to swing.</figcaption>
+        <div class="ph"><div class="phL pk"><i>7</i><i class="on">8</i><i>9</i></div><div class="phGo">SWING</div></div>
+        <figcaption><b>Pick + Swing</b>Tap 7, 8 or 9 on the left to pick your swing. It stays lit. Then tap the big SWING button. There is also a One pad choice with all three together.</figcaption>
       </figure>
     </div>
-    <p class="fine">Your points, pitches left and the Pause button are across the top. A computer still gives the best picture and timing.</p>
+    <p class="fine">Your home runs, points, pitches left and the Pause button stay on the screen while you hit. A computer still gives the best picture and timing.</p>
   </div>
   <div class="wrap ctrlCard">
     <h3>How to use a game controller</h3>
-    <p>Plug in or pair an Xbox or PlayStation style controller and press any button. A button map shows in the corner while you hit.</p>
-    <img src="img/controller_map.webp" alt="Game controller buttons. At bat: X power to left field, Y middle power, B power to right field, A Gap and Go Power, LB or RB Cut/Backspin Power, Start pause, Back scores. In the menus: the stick moves the gold box, A picks, B goes back, LB or RB jump sections, left and right change a drop-down, Start starts your round." loading="lazy" width="1280" height="720">
+    <p>Plug in or pair an Xbox or PlayStation style controller and press any button. A button map shows in the corner while you hit. <b>Want other buttons?</b> In the game open <b>Menu</b>, then <b>Controller buttons</b>, and pick your own.</p>
+    <img src="img/controller_map.webp?v=2" alt="Game controller buttons. At bat: X power to left field, Y middle power, B power to right field, Start pause, Back scores. In the menus: the stick moves the gold box, A picks, B goes back, LB or RB jump sections, left and right change a drop-down, Start starts your round." loading="lazy" width="1280" height="720">
   </div>
 </section>
 
@@ -298,12 +303,15 @@
     <h2>New pitchers</h2>
     <p class="intro">Fifteen more real pitchers are in, each with his own delivery: David Bare, Mitch Carriger, Austyn Dawe, Kyle Harmon, Ian Heizer, Kyle Johnson, Shawn Jones, Daniel Kirkwood, Gavin Lambright, Ryan McClanahan, Corey Miller, Mateo Pacheco, Brian Therkildsen, Spenser Washington and Jacob Zachmann. Pick one from the Pitcher list when you make an event.</p>
     <h2>New hitters</h2>
+    <p class="intro">Nick "Last Minute Pickup" Thompson, number 22, is the newest CutThroat hitter, with his own real swing and his Anarchy Mint Prototype.</p>
     <p class="intro">Jason "Vanilla Gorilla" Magnum is in for Worshams with his own real swing. He takes turns with two DeMarini bats, the cream Vanilla Gorilla and the black Twisted Mistress.</p>
+    <p class="intro">Donnie, number 42, joins Uncle Jimmie in the 16 Inch Players group, with a real left-handed swing and a silver Clincher bat. For practice events and Hit Now only.</p>
     <p class="intro">Uncle Jimmie is in with his own swing and his black Cut Shot bat. He is the first of a new group, 16 Inch Players, for practice events and Hit Now only.</p>
+    <p class="intro">Terry Lambright (WestPoint) has a new power swing, pulled deep to left, and he stands closer to the plate.</p>
     <p class="intro">All nine ACS hitters have sharper, cleaner uniforms in a more natural blue.</p>
     <p class="intro">Greg Connell's Easton Hype Fire has been redrawn, so you can read the bat now.</p>
-    <p class="intro">102 more hitters are in, each with his own real swing in his team's uniform.</p>
-    <p class="intro"><b>Dirty Vegas:</b> Taylor Albrecht, Charlie Cano, Ben Dunn, Zachary Goleniak, Donald Hollingsworth, Steven Paramore, Travis Tucker and Wyatte Velasco.<br><b>Anarchy:</b> Lonnie Cheatwood, Sage Delaunay, Joe Dowlen, Greg Downing, Jordan Jarrell, Isaiah Mack, Steven Smith and Mike Snyder.<br><b>Greinert:</b> Wade Beasley, Spencer Davis, Jesse Francis, Eric Keller, Eric Mattos, Josh Moore, Wendell Rieves and Cabot Van Til.<br><b>Envy:</b> Argen Dodds, Matt Mosel and Shane Stratton.<br><b>Bay Area:</b> Randal Adams, Demario Boyd, Dante Broome, Mike Echeverria, Isaac Gonzalez, Vincent Granados, Corey Miller, Billy Malovrh and Mateo Pacheco.<br><b>I-57 Roofing:</b> Blake Haag, Cody Roton and Billy Wright.<br><b>WestPoint:</b> Gavin Lambright, Neil Smith, Josh Vance, Deklen Greene and Daryl Yoder.<br><b>BeHappy:</b> Justin Lutheran and CJ Shepherd.<br><b>ACS (new team):</b> Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat (new team):</b> Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS (new team):</b> Jayden Darnell, Brendan Vasquez, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Ryan Taylor, Garrett Grisham, Rian Cellers, Tim Bowser and Colton Patterson.<br><b>Fishers (new team):</b> El Fisher, Luke Jess, Nathan Jess, Matt Miller, Zac Perkins and Raymond Stoltzfus.<br><b>GTL:</b> Blake Madewell, Eric Soto and Nick Horsley.<br><b>Primetime:</b> Donta Frazier, Will Fisher, Rob Banks, Chris Scott, John-Michael Mathews, Aaron Jackson, Jarvis Riggins, Detorren Means, Angel Ortega and Jaquavius Cureton.<br><b>Worshams:</b> Matthew Chromy and Jason Magnum.<br><b>Others (new group):</b> OJ McFarland and Robbie Fow.<br><b>16 Inch Players (new group):</b> Uncle Jimmie.</p>
+    <p class="intro">113 more hitters are in, each with his own real swing in his team's uniform.</p>
+    <p class="intro"><b>Creators:</b> Shane “Shortstop” Carder, #2 in his Team Canada uniform.<br><b>Dirty Vegas:</b> Jr Rivas, Taylor Albrecht, Charlie Cano, Ben Dunn, Zachary Goleniak, Donald Hollingsworth, Steven Paramore, Travis Tucker and Wyatte Velasco.<br><b>Anarchy:</b> Lonnie Cheatwood, Sage Delaunay, Joe Dowlen, Greg Downing, Jordan Jarrell, Isaiah Mack, Steven Smith and Mike Snyder.<br><b>Greinert:</b> Wade Beasley, Spencer Davis, Jesse Francis, Eric Keller, Eric Mattos, Josh Moore, Wendell Rieves and Cabot Van Til.<br><b>Envy:</b> Argen Dodds, Matt Mosel and Shane Stratton.<br><b>Bay Area:</b> Randal Adams, Demario Boyd, Dante Broome, Mike Echeverria, Isaac Gonzalez, Vincent Granados, Corey Miller, Billy Malovrh and Mateo Pacheco.<br><b>I-57 Roofing:</b> Blake Haag, Cody Roton and Billy Wright.<br><b>WestPoint:</b> Gavin Lambright, Neil Smith, Josh Vance, Deklen Greene and Daryl Yoder.<br><b>BeHappy:</b> Justin Lutheran and CJ Shepherd.<br><b>ACS (new team):</b> Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat (new team):</b> Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS (new team):</b> Jayden Darnell, Brendan Vasquez, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Ryan Taylor, Garrett Grisham, Rian Cellers, Tim Bowser and Colton Patterson.<br><b>Fishers (new team):</b> El Fisher, Luke Jess, Nathan Jess, Michael Kelbaugh, Matt Miller, Zac Perkins and Raymond Stoltzfus.<br><b>GTL:</b> Wilkyns Jimenez, Alix Garcia, Chris Benigno, Joe Acevedo, Mike Philp, Ty Smith, Justin Waldher, Blake Madewell, Eric Soto and Nick Horsley.<br><b>Primetime:</b> Jaquez Williams, Donta Frazier, Will Fisher, Rob Banks, Chris Scott, John-Michael Mathews, Aaron Jackson, Jarvis Riggins, Detorren Means, Angel Ortega and Jaquavius Cureton.<br><b>Worshams:</b> Matthew Chromy and Jason Magnum.<br><b>Others (new group):</b> OJ McFarland and Robbie Fow.<br><b>16 Inch Players (new group):</b> Uncle Jimmie.</p>
     <p class="intro">Ira Brown, number 20, and Roderick Armour, number 18, are the newest Primetime hitters, each with his own real swing. Armour swings his Marucci Block Party.</p>
     <p class="intro">Bryan Dunson, number 4, is the newest Primetime hitter, with his own real swing and a red Victus.</p>
     <p class="intro">33 new hitters are in, each with his own real swing, and there are three new teams: BeHappy, Bay Area and Dirty Vegas.</p>
@@ -342,13 +350,14 @@
     <h2>FAQ</h2>
     <div class="rules faq">
       <details><summary>Does it cost anything?</summary><ul><li>No. Make an account and play.</li></ul></details>
-      <details><summary>Can I play on my phone or iPad?</summary><ul><li>Yes. Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself. Links opened inside Facebook, Instagram or Messenger use their own browser, which can drop your sign-in.</li><li>On iPhone, use Share, then Add to Home Screen to play full screen. The iPhone video above shows how.</li><li><b>New:</b> your swing buttons and boxes stay where you drag them. Holding the phone upright and sideways each keep their own spots.</li><li><b>New:</b> a cleaner phone screen for hitting. Held upright, the picture is bigger and your timing shows under it, now with exit velocity (EV) and launch angle. Home runs, points and pitches left have their own boxes. Tap pause for Ball flight, Distance, Move 7 8 9 and My swings.</li><li><b>New:</b> when you hit against one other player, a line by your score shows their home runs, points and pitches left as they swing.</li><li>A computer gives the best picture and timing.</li></ul></details>
+      <details><summary>Can I play on my phone or iPad?</summary><ul><li>Yes. Type <b>play.dwslowpitch.com</b> into Safari or Chrome yourself. Links opened inside Facebook, Instagram or Messenger use their own browser, which can drop your sign-in.</li><li>On iPhone, use Share, then Add to Home Screen to play full screen. The iPhone video above shows how.</li><li><b>New:</b> your swing buttons and boxes stay where you drag them. Holding the phone upright and sideways each keep their own spots.</li><li><b>New:</b> a cleaner phone screen for hitting. Held upright, the picture is bigger and your timing shows under it, now with exit velocity (EV) and launch angle. Home runs, points and pitches left have their own boxes. <b>Ball flight</b> is at the top the whole time: turn it on and the camera follows your hits. <b>Move 7 8 9</b> is there too: pick a layout, drag the swing buttons and change their size.</li><li><b>New:</b> tap <b>Boxes</b> at the top of the hitting screen to turn any box on or off: timing, distance, My Swings, score, wind and more. With the timing box off, Brodie tells you your timing. The timing box is also smaller when you hold your phone sideways.</li><li><b>New on computers:</b> click <b>Swing keys</b> at the top of the game to pick your own keys in place of 7, 8 and 9.</li><li><b>New:</b> when you hit against one other player, a line by your score shows their home runs, points and pitches left as they swing.</li><li>A computer gives the best picture and timing.</li></ul></details>
       <details><summary>The game is choppy. What can I do?</summary><ul><li>Turn on <b>Use Light Graphics</b> (or Extra Light) in the lobby, on the left side.</li><li>On a computer, make sure graphics (hardware) acceleration is on in your browser settings, and close other tabs.</li><li>Click <b>Check my computer/device</b> in the lobby to see if your computer is ready.</li></ul></details>
       <details><summary>Which balls can I use?</summary><ul><li>Every field starts with its own ball, and you can change it when you make an event or use Hit Now.</li><li>In the lobby's event info, the ball's name pulses orange if it's hotter than the field's own ball, and blue if it's a lesser ball.</li><li>Baseball fields allow every ball, except Columbus: it starts with the Pro-M, and you can also pick the Hard Core<span class="pre29"> or the Classic-M</span><span class="at29" hidden>, the Classic-M or the USA</span>.</li><li>Softball fields allow the Classic-M<span class="at29" hidden>, the USA</span> and the Pro-M.<span class="at29" hidden> Woodside starts with the USA ball.</span> Sandy Springs and PIF also allow the Hard Core.</li><li><b>New:</b> Hit Now lets you use any other ball on any field. The 11 inch ball is not out yet, and Target Smash always uses the Pro-M.</li><li><b>New:</b> Papa Magoo's Go Pro Sports Dome is our first 16 inch field. It plays only the 16 inch ball, and no other field has it.</li></ul></details>
-      <details><summary>How do I make my own event?</summary><ul><li>Click <b>Create HR Derby Event</b> in the lobby, pick the field, ball, hitters and rounds, and press Create.</li><li><b>New:</b> the form remembers your settings from your last event, on any computer or phone you sign in on. The password is never kept. <b>Use standard settings</b> starts it over.</li><li><b>New:</b> pick a date and time, up to 30 days ahead, and the event starts by itself. Everyone sees the time in their own time zone. Whoever made it should have the lobby open at the start time, and players need to be on the event page.</li><li><b>New:</b> if the host leaves before the start, the event starts by itself about 2 minutes later when 4 or more players are in (a full bracket if it's a compass bracket). With a start time it starts by itself 2 minutes past it. With fewer players it closes.</li></ul></details>
+      <details><summary>How do I make my own event?</summary><ul><li>Click <b>Create HR Derby Event</b> in the lobby, pick the field, ball, hitters and rounds, and press Create.</li><li><b>New:</b> the form remembers your settings from your last event, on any computer or phone you sign in on. The password is never kept. <b>Use standard settings</b> starts it over.</li><li><b>New:</b> pick a date and time, up to 30 days ahead, and the event starts by itself. Everyone sees the time in their own time zone. Whoever made it should have the lobby open at the start time, and players need to be on the event page.</li><li><b>New:</b> an event with a start time can stay out of the lobby list until 5 minutes before it starts. League events do this unless you change it. Tell your players when to be there.</li><li><b>New:</b> if the host leaves before the start, the event starts by itself about 2 minutes later when 4 or more players are in (a full bracket if it's a compass bracket). With a start time it starts by itself 2 minutes past it. With fewer players it closes.</li></ul></details>
       <details><summary>How do I see my swing timing?</summary><ul><li><b>New:</b> a new hitting screen on computers. One box shows your HR, points, pitches, takes and last swing, now with exit velocity (EV) and launch angle. My Swings sits right under it.</li><li><b>New:</b> click <b>Your Swings</b> in the lobby, next to How to. It lists every swing from your last Daily Challenge, derby and Hit Now with its exact timing in ms (thousandths of a second), your average, and your right swing % (how often you used the right button for the pitch).</li><li>While you hit, click <b>See all</b> (on phones, <b>See every swing</b>) in the My Swings box. The game pauses while you look.</li><li>For lefties the swing boxes sit on the other side of the screen, and pull shows as 9 and push as 7. You can drag a box anywhere you like.</li></ul></details>
-      <details><summary>How do ratings work?</summary><ul><li>Everyone starts at 1,500. Beat players rated above you and you gain more; lose to players rated below you and you drop more.</li><li>Win an event and you always gain at least 5.</li><li>Official derbies move your Official rating. Derbies players make move your Unofficial rating. Practice and Hit Now don't count.</li></ul></details>
+      <details><summary>How do ratings work?</summary><ul><li>Everyone starts at 1,500. Beat players rated above you and you gain more; lose to players rated below you and you drop more.</li><li>Win an event and you always gain at least 5.</li><li>Official derbies move your Official rating. Derbies players make move your Unofficial rating. Perfect Swing events have their own rating. Practice and Hit Now don't count.</li></ul></details>
       <details><summary>Can I see a derby's rules before I join?</summary><ul><li><b>New:</b> yes. Press <b>Rules</b> on any event in the lobby. You see the type, how long a turn is, what happens if you lose, how many players are in and all the settings. Looking never joins you.</li><li>If the event has a password, you type the password first.</li></ul></details>
+      <details><summary>Can I see when my friends are online?</summary><ul><li><b>New:</b> yes. Click any player's name in the lobby and press <b>Add friend</b>, or type a username in the <b>Friends</b> box under the lobby chat. It shows who is online and what they are doing.</li><li>Your list is private, and players aren't told that you added them. You can have up to 50 friends.</li></ul></details>
       <details><summary>Can I see the results of past derbies?</summary><ul><li><b>New:</b> yes. Click any player's name in the lobby to see their event history, then pick an event. You get the final standings and the bracket or every round.</li><li>The bracket and round scores are kept for 30 days. The final standings stay.</li></ul></details>
       <details><summary>How do I qualify for the Championship?</summary><ul><li>Win any 9 PM Official Derby before Feb 10, 2027. The hourly Officials count toward your Official rating but don't qualify you.</li></ul></details>
       <details><summary>I forgot my password.</summary><ul><li>Click <b>Sign in</b>, then <b>Forgot password</b>. Google sends you a reset email. We never see your password.</li></ul></details>
@@ -404,11 +413,11 @@
  {"id":"promo30","tag":"Promo","t":"30-second promo","d":"A quick cut of the trailer to share.","src":"media/promo30.mp4","p":"img/p-promo30.jpg","len":"0:32"},
  {"id":"promo15","tag":"Promo","t":"15-second teaser","d":"The shortest version, made for stories and reels.","src":"media/promo15.mp4","p":"img/p-promo15.jpg","len":"0:16"},
  {"id":"tour","tag":"Tour","t":"Lobby tour with Brodie","d":"Brodie walks you around the lobby: Hit Now, Create, Events, Leaders and chat.","src":"media/lobby-tour.mp4","p":"img/p-tour.jpg","len":"1:14"},
- {"id":"howfull","tag":"How to","t":"How to play the Home Run Derby","d":"The full guide: every option, how to set up an event, and how to swing.","src":"https://play.dwslowpitch.com/lobby/howto/hr_derby_how_to.mp4","p":"img/p-howfull.jpg","len":"5:27"},
- {"id":"howquick","tag":"How to","t":"Quick start","d":"Sign up, find the lobby, Hit Now and the swing keys in under 3 minutes.","src":"media/howto-quick.mp4","p":"img/p-howquick.jpg","len":"2:53"},
+ {"id":"howfull","tag":"How to","t":"How to play the Home Run Derby","d":"The full guide with the new swing: the lobby, Hit Now, how to hit, phones, and making your own event.","src":"https://play.dwslowpitch.com/lobby/howto/hr_derby_how_to.mp4?v=4","p":"img/p-howfull4.jpg","len":"4:00"},
+ {"id":"howquick","tag":"How to","t":"How to hit: the new swing","d":"Just the swing: 7, 8 and 9, go with the pitch, your timing in ms, and the buttons on a phone.","src":"media/how-to-hit.mp4","p":"img/p-howhit.jpg","len":"2:17"},
  {"id":"iphone","tag":"How to","t":"Play on iPhone","d":"Type the address in Safari, add it to your Home Screen, and play full screen.","src":"media/iphone.mp4","p":"img/p-iphone.jpg","len":"1:16"}
 ]</script>
 <script id="fieldData" type="application/json">[["ana", "Anaheim (Transformed)", "LF-333, LC-369, CF-406, RC-369, RF-333"], ["arl", "Arlington (Transformed)", "LF-330, LC-380, CF-400, RC-380, RF-330"], ["aubReal", "Auburn Park (Real)", "LF-330, LC-365, CF-400, RC-365, RF-330"], ["cs3", "Champ Stadium", "LF-335, LC-380, CF-400, RC-380, RF-324"], ["cle", "Cleveland (Transformed)", "LF-325, LC-370, CF-405, RC-375, RF-325"], ["coltReal", "Colt Stadium (Real)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["colt", "Colt Stadium (Transformed)", "LF-360, LC-395, CF-420, RC-395, RF-360"], ["ber", "Columbus (day)", "LF-303, LC-330, CF-352, RC-352, RF-298"], ["ber2", "Columbus (night)", "LF-303, LC-330, CF-352, RC-352, RF-298"], ["fod", "Dreams", "LF-335, LC-380, CF-400, RC-380, RF-335"], ["dea2Real", "Evansville (Real, day)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["deaReal", "Evansville (Real)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["dea", "Evansville (Transformed)", "LF-300, LC-305, CF-315, RC-305, RF-300"], ["fen", "Fenway (Transformed)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["fen65Real", "Fenway 1965 (Real)", "LF-310, LC-379, CF-390, RC-380, RF-302"], ["gvl", "Greenville Park", "LF-335, LC-378, CF-400, RC-378, RF-335"], ["grif", "Griffith Stadium 1958", "LF-405, LC-391, CF-421, RC-373, RF-320"], ["houReal", "Houston (Real)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["hou", "Houston (Transformed)", "LF-315, LC-362, CF-409, RC-373, RF-326"], ["jack", "Jack Murphy Stadium", "LF-327, LC-370, CF-405, RC-370, RF-330"], ["lv", "Las Vegas Day", "LF-274, LC-303, CF-308, RC-297, RF-256"], ["lv2", "Las Vegas Night", "LF-274, LC-303, CF-308, RC-297, RF-256"], ["mai", "Maimonides Park", "LF-315, LC-368, CF-412, RC-372, RF-325"], ["melDay", "Melbourne Day", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["night", "Melbourne Night", "LF-325, LC-365, CF-385, RC-365, RF-325"], ["met", "Metrodome", "LF-343, LC-385, CF-408, RC-367, RF-327"], ["cin", "Mid America Ballyard Day", "LF-300, LC-305, CF-320, RC-305, RF-300"], ["cin2", "Mid America Ballyard Night", "LF-300, LC-305, CF-320, RC-305, RF-300"], ["tig", "Old Tiger Stadium Day", "LF-340, LC-365, CF-440, RC-370, RF-325"], ["tig2", "Old Tiger Stadium Night", "LF-340, LC-365, CF-440, RC-370, RF-325"], ["osc", "Osceola County Stadium", "LF-330, LC-390, CF-410, RC-390, RF-330"], ["pap", "Papa Magoo's Go Pro Sports Dome", "LF-250, LC-250, CF-250, RC-250, RF-250"], ["pif", "PIF Day", "LF-327, LC-344, CF-360, RC-344, RF-336"], ["pif2", "PIF Night", "LF-327, LC-344, CF-360, RC-344, RF-336"], ["polo", "Polo Grounds", "LF-279, LC-450, CF-483, RC-449, RF-258"], ["ssp2Real", "Sandy Springs Park #3 (Real, day)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["sspReal", "Sandy Springs Park #3 (Real, night)", "LF-315, LC-330, CF-355, RC-335, RF-315"], ["swe", "Softball World (Euless)", "LF-300, LC-305, CF-310, RC-305, RF-300"], ["swe2", "Softball World (Euless, night)", "LF-300, LC-305, CF-310, RC-305, RF-300"], ["cleReal", "The Jake", "LF-325, LC-370, CF-405, RC-375, RF-325"], ["tok", "Tokyo Dome", "LF-328, LC-361, CF-400, RC-361, RF-328"], ["tor", "Toronto", "LF-328, LC-368, CF-400, RC-359, RF-328"], ["wvcReal", "West Valley College (Real)", "LF-310, LC-365, CF-385, RC-365, RF-325"], ["wvc", "West Valley College (Transformed)", "LF-310, LC-365, CF-385, RC-365, RF-325"], ["wds", "Woodside", "LF-320, LC-365, CF-380, RC-365, RF-320"]]</script>
-<script type="module" src="site.js?h=51a1757dd4"></script>
+<script type="module" src="site.js?h=db2664e4f8"></script>
 </body>
 </html>

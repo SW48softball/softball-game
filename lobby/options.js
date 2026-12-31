@@ -260,7 +260,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Travis Tucker",
 "Ben Dunn",
 "Wyatte Velasco",
-"Taylor Albrecht"
+"Taylor Albrecht",
+"Salvador Rivas Jr"
 ]
 ],
 [
@@ -303,7 +304,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Aaron Jackson",
 "Jarvis Riggins",
 "Angel Ortega",
-"Jaquavius Cureton"
+"Jaquavius Cureton",
+"Jaquez Williams"
 ]
 ],
 [
@@ -321,7 +323,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ryan Murphy",
 "Lukas Owens",
 "Martin Soares Jr",
-"Bryan Torres"
+"Bryan Torres",
+"Nick Thompson"
 ]
 ],
 [
@@ -332,7 +335,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Nathan Jess",
 "Matt Miller",
 "Zac Perkins",
-"Raymond Stoltzfus"
+"Raymond Stoltzfus",
+"Michael Kelbaugh"
 ]
 ],
 [
@@ -340,7 +344,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "Blake Madewell",
 "Eric Soto",
-"Nick Horsley"
+"Nick Horsley",
+"Chris Benigno",
+"Joe Acevedo",
+"Mike Philp",
+"Ty Smith",
+"Justin Waldher",
+"Alix Garcia",
+"Wilkyns Jimenez"
 ]
 ],
 [
@@ -368,7 +379,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
 "16 Inch Players",
 [
-"Uncle Jimmie"
+"Uncle Jimmie",
+"Donnie"
 ]
 ],
 [
@@ -381,7 +393,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Sarah Davis",
 "Drew Henderson",
 "Billy Pearson",
-"Marcus Celestine"
+"Marcus Celestine",
+"Shane Carder"
 ]
 ]
 ],
