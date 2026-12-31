@@ -38,7 +38,7 @@
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
-      await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
+      await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
       const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
       const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
       if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
@@ -97,7 +97,7 @@
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
-    await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
+    await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
     const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
     const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
