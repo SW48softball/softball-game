@@ -6101,30 +6101,35 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
   wire(); window.__sndBox = open;
 })();
 
-/* DW 2026-12-29, phones: Crowd, Sound & view and Brodie sit under one "Sounds" button, and name + ratings + Account + Sounds are one line
-   right under the title. Phones only (q): on anything wider #meRow is display:contents and the three stand in the top bar as before. */
+/* DW 2026-12-30: Crowd, Sound & view and Brodie sit under one "Sounds" button on every device (phones only since 2026-12-29).
+   Phones (Q1): name + ratings + Account + Sounds are one line right under the title; on anything wider #meRow is display:contents. */
 (function () {
   const top = document.querySelector('#vLobby .top'), nm = $('meName'), ac = $('acctWrap'); if (!top || !nm || !ac) return;
-  const Q1 = '(max-width:600px),(max-width:1000px) and (max-height:500px)', q = matchMedia(Q1);
+  const Q1 = '(max-width:600px),(max-width:1000px) and (max-height:500px)';
   const row = document.createElement('div'); row.id = 'meRow'; nm.before(row);
   const parts = ['#crowdTgl', '#sndBtn', '.brCtl'].map(s => top.querySelector(s)).filter(Boolean);
-  row.append(nm); if ($('myStats')) row.append($('myStats')); row.append(...parts, ac);
-  const w = document.createElement('span'); w.id = 'sndsWrap'; w.innerHTML = '<button id="sndsBtn" title="Crowd, sound and view, and Brodie" aria-expanded="false">🔊 Sounds</button><div id="sndsMenu" class="hide"></div>'; row.append(w);
-  const btn = $('sndsBtn'), menu = $('sndsMenu'), ab = $('acctBtn'); ab.innerHTML = '⚙ Account<span class="acAr"> ▾</span>';
-  const open = o => { o = !!o && q.matches; menu.classList.toggle('hide', !o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); };
-  const place = () => { open(false); if (q.matches) menu.append(...parts); else ac.before(...parts); };
+  row.append(nm); if ($('myStats')) row.append($('myStats')); row.append(ac);
+  const w = document.createElement('span'); w.id = 'sndsWrap'; w.innerHTML = '<button id="sndsBtn" title="Crowd, sound and view, and Brodie" aria-expanded="false">🔊 Sounds<span class="acAr"> ▾</span></button><div id="sndsMenu" class="hide"></div>'; row.append(w);
+  const btn = $('sndsBtn'), menu = $('sndsMenu'), ab = $('acctBtn'); ab.innerHTML = '⚙ Account<span class="acAr"> ▾</span>'; menu.append(...parts);
+  const open = o => { o = !!o; menu.classList.toggle('hide', !o); btn.setAttribute('aria-expanded', o ? 'true' : 'false');
+    menu.style.transform = ''; if (o) { const l = menu.getBoundingClientRect().left; if (l < 8) menu.style.transform = 'translateX(' + Math.ceil(8 - l) + 'px)'; } };   /* iPad held tall: the button can wrap to the left edge */
   btn.onclick = () => open(menu.classList.contains('hide'));
   menu.addEventListener('click', e => { if (e.target.closest('#sndBtn,.brTourB')) open(false); });
   document.addEventListener('click', e => { if (!w.contains(e.target)) open(false); }, true);
-  const st = document.createElement('style'); st.textContent = '#meRow{display:contents}#sndsWrap{display:none}'
+  const st = document.createElement('style'); st.textContent = '#meRow{display:contents}#sndsWrap{position:relative}#vLobby .ttl .cond{white-space:nowrap}#lobbyExit.exS{font-size:12px!important;line-height:1.2;letter-spacing:0;padding:5px 8px!important;margin-left:10px;vertical-align:middle}'
+    + '#sndsMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;background:#0f1722;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.6)}#sndsMenu.hide{display:none}#sndsMenu > button{text-align:left}#sndsMenu .brCtl{margin:0;padding:8px 10px}#sndsMenu .brCtl button{padding:6px 9px}'
     + '@media ' + Q1 + '{#vLobby .top{position:relative;gap:10px}#vLobby .top .ttl{flex:1 0 100%!important}#vLobby .top h1{font-size:min(38px,7.3vw)}#vLobby .top .ttl .cond{display:none}'   /* DW: no "Home Run Derby Lobby" line on phones; Exit lobby sits beside the title */
     + '#meRow{display:flex;flex:0 1 auto;max-width:100%;min-width:0;align-items:stretch;gap:6px;position:relative}#meRow button{white-space:nowrap}'
     + '#meRow #meName{flex:0 0 auto;max-width:36%;box-sizing:border-box;font-size:14px;line-height:1.1;padding:4px 8px;display:flex;align-items:center;overflow:hidden;overflow-wrap:anywhere}#meRow #meName.lng{font-size:11.5px;letter-spacing:0}'
     + '#meRow #meName + #myStats{flex:0 1 auto;min-width:0;margin-left:-6px!important;font-size:12px;line-height:1.15;padding:3px 7px!important;white-space:normal}#meRow:has(.lng){gap:4px}#meRow #meName:has(+ .lng){max-width:21%;padding:4px 5px;font-size:10.5px}#meRow #meName + #myStats.lng{flex:none;width:min-content;font-size:10.5px;padding:3px 5px!important}'
-    + '#acctWrap{position:static!important}#acctWrap,#sndsWrap{display:flex;flex:none}#acctBtn,#sndsBtn{font-size:13px;padding:9px 7px}.acAr{display:none}'
-    + '#sndsMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;background:#0f1722;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:100%;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.6)}#sndsMenu.hide{display:none}#sndsMenu > button{text-align:left}#sndsMenu .brCtl{margin:0;padding:8px 10px}#sndsMenu .brCtl button{padding:6px 9px}'
+    + '#acctWrap,#sndsWrap{position:static!important}#acctWrap,#sndsWrap{display:flex;flex:none}#acctBtn,#sndsBtn{font-size:13px;padding:9px 7px}.acAr{display:none}'
+    + '#sndsMenu{max-width:100%}'
     + '#vLobby #lobbyExit{position:absolute;right:0;top:calc(min(38px,7.3vw)*.525 - 15px);font-size:12px;padding:6px 9px}}';
-  document.head.appendChild(st); place(); q.addEventListener('change', place); window.__sndsMenu = open;
+  document.head.appendChild(st); window.__sndsMenu = open;
+  /* laptops and iPads: Exit lobby would wrap to a line of its own, so there it stands beside "Home Run Derby Lobby" */
+  const mid = matchMedia('(min-width:601px) and (max-width:1535px) and (min-height:501px)'), sub = top.querySelector('.ttl .cond');
+  const exitAt = () => { const x = $('lobbyExit'); if (!x || !sub) return; x.classList.toggle('exS', mid.matches); if (mid.matches) sub.append(x); else if (x.parentElement === sub) top.append(x); };
+  exitAt(); mid.addEventListener('change', exitAt);
 })();
 
 /* DW 12-21: "The event chat and the regular chat should always be scrolled down to the most recent message unless the person scrolled up."
