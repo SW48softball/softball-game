@@ -1,13 +1,13 @@
 /* she 2026-12-19 (DW: "Announcer calls Sarah 'He'. Women's names should not be he." / "If you don't know if it's a woman then say he"):
    window.__WOMEN = hitters known to be women. In the derby, when one of them is up, Brodie uses the *_f clips and any spoken text says she/her. */
-window.__WOMEN=new Set(['sarah davis']);
+window.__WOMEN=new Set(["sarah davis","megan baltzell","alyssa derrick","fiana finau","alycia flores","eliyah flores","ashley langoni","nicole matson","jordan mittelsdorf","randi pauly","meagan pearson","melanie pfeiffer","ruby richie","caitlyn stoner","jess tolbert","patrika barlow","shenique brass","alaynie bryant","brittany cox","valisha fincher","tara licuanan","ashley mack","shawna montgomery","cherae rice","victoria rodebaugh","jaelyn sanders","tiffany smith","brittany tillery","pamela usry","zakierra webb","kristen connell","chelsea zgrabik","carmen fowler","whitney joslin","sasha killings","melissa rahrich","karina rocha deleon","makayla seyller","kylee studioso","bernadette tenuto","jenna warner","dani wayt","heather wesson","jessica alexander","vanessa alvarado","kasey britt","amanda clark","kennedy jantzi","ciara lovato","jetaime meginnis","alyssa schreiner","kristina sherriff","danielle smith","kaitlin turnage","ashley whaley","madelyn wilson","shelby engle","mariah garcia","carlie hart","jaexenne ioane","angelia jones","janna korak","stacey moore","chelsea showers","ashlyn spears","tylia sylestine","alexandra webb","justine morrison-smith"]);
 window.__brShe=function(){ try{ const D=window.__DB, d=D&&D.on&&D.st, p=d&&d.list&&d.list[d.i]; return !!(p && window.__WOMEN.has(String(p.name).trim().toLowerCase())); }catch(e){ return false; } };
 window.__ballShe=function(){ try{ if(window.__brShe()) return true; const D=window.__DB; if(D&&D.on&&D.st) return false; return window.__WOMEN.has(String(curBatter().name).trim().toLowerCase()); }catch(e){ return false; } };   /* cw11 2026-12-30: also outside a derby (batting practice, the full game) */
 window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:'Her',his:'her',His:'Her',himself:'herself',Himself:'Herself'}; return String(t).replace(/\b(he|He|HE|him|Him|his|His|himself|Himself)\b/g,w=>M[w]); };
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=1110'.slice(2); window.__gameVer=V;
+(function(){ const V='v=1115'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }

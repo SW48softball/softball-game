@@ -383,6 +383,104 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 ]
 ],
 [
+"Derby Girls",
+[
+"Megan Baltzell",
+"Alyssa Derrick",
+"Fiana Finau",
+"Alycia Flores",
+"Eliyah Flores",
+"Ashley Langoni",
+"Nicole Matson",
+"Jordan Mittelsdorf",
+"Randi Pauly",
+"Meagan Pearson",
+"Melanie Pfeiffer",
+"Ruby Richie",
+"Caitlyn Stoner",
+"Jess Tolbert",
+"Sarah Davis"
+]
+],
+[
+"GemGloves",
+[
+"Justine Morrison-Smith"
+]
+],
+[
+"Incognito",
+[
+"Patrika Barlow",
+"Shenique Brass",
+"Alaynie Bryant",
+"Brittany Cox",
+"Valisha Fincher",
+"Tara Licuanan",
+"Ashley Mack",
+"Shawna Montgomery",
+"Cherae Rice",
+"Victoria Rodebaugh",
+"Jaelyn Sanders",
+"Tiffany Smith",
+"Brittany Tillery",
+"Pamela Usry",
+"Zakierra Webb"
+]
+],
+[
+"Juno Women",
+[
+"Kristen Connell",
+"Chelsea Zgrabik",
+"Carmen Fowler",
+"Whitney Joslin",
+"Sasha Killings",
+"Melissa Rahrich",
+"Karina Rocha Deleon",
+"Makayla Seyller",
+"Kylee Studioso",
+"Bernadette Tenuto",
+"Jenna Warner",
+"Dani Wayt",
+"Heather Wesson"
+]
+],
+[
+"LaFamiglia",
+[
+"Jessica Alexander",
+"Vanessa Alvarado",
+"Kasey Britt",
+"Amanda Clark",
+"Kennedy Jantzi",
+"Ciara Lovato",
+"Jetaime Meginnis",
+"Alyssa Schreiner",
+"Kristina Sherriff",
+"Danielle Smith",
+"Kaitlin Turnage",
+"Ashley Whaley",
+"Madelyn Wilson"
+]
+],
+[
+"Team24",
+[
+"Shelby Engle",
+"Mariah Garcia",
+"Carlie Hart",
+"Jaexenne Ioane",
+"Angelia Jones",
+"Janna Korak",
+"Stacey Moore",
+"Chelsea Showers",
+"Ashlyn Spears",
+"Tylia Sylestine",
+"Alexandra Webb"
+]
+],
+[
 "Creator Team",
 [
 "Drew Irvine",

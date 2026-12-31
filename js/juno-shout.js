@@ -5,6 +5,7 @@
 try{ (function(){
   var JUNO=new Set([ 'Andrew Collins','Joe Bennett','Tyler Storey','Jason Branch','Mason Farmer','William Harris','Daniel Herren','Erik Nevoso','Michal Rainer','Matthew Valencia','Don Walsh','Mark Carucci',
     'Bubba Mack','Phil Matte','Carlos Abrigo','Drew Henderson','Chase Churchill','Jake Hathaway','Mossy Mueller','Isaiah Worlow',
+    /* the women, 2026-12-31 */ 'Chelsea Zgrabik','Carmen Fowler','Whitney Joslin','Sasha Killings','Melissa Rahrich','Karina Rocha Deleon','Bernadette Tenuto','Dani Wayt','Heather Wesson','Kristina Sherriff',
     /* picked a Juno, not in the game yet */ 'Kade Christensen','Kyle Johnson','Isaiah Mack','Adam Harrington','Spenser Washington' ]);
   /* Cody Herring's bat is a DeMarini model that is called "Juno": not a Juno bat */
   var N=4, FT=450, buf={}, asked=false, last=0;

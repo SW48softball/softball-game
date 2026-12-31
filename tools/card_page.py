@@ -30,7 +30,7 @@ try{ Object.defineProperty(window,'speechSynthesis',{value:undefined,configurabl
 </style>
 """
 TAIL=r"""<script>/* cardpage 2026-12-26 */
-playerSprite=function(b){ var im=document.createElement('img'); im.src=b.lefty?__MEDIA.cardL:__MEDIA.cardR; im.alt=''; im.style.objectFit='contain'; im.style.objectPosition='50% 100%'; return im; };   /* a hitter with no photo: the game's generic batter */
+playerSprite=function(b){ var wo=womanPic(b); if(wo) return wo; var im=document.createElement('img'); im.src=b.lefty?__MEDIA.cardL:__MEDIA.cardR; im.alt=''; im.style.objectFit='contain'; im.style.objectPosition='50% 100%'; return im; };   /* a hitter with no photo: the game's generic batter */
 (function(){ var got=window.__photoGot; window.__photoGot=function(name){ got.apply(this,arguments); if(PC_NAME===name && !document.getElementById('pcardWrap').hidden) openPlayer(name); }; })();   /* his photo file just arrived: show it */
 /* phonecard 2026-12-29: the same numbers turned on their side for phones; the CSS above picks which one shows */
 (function(){ var C=document.getElementById('pcard'), touch=matchMedia('(hover:none)').matches; function E(t,x){ var e=document.createElement(t); e.textContent=x; return e; }
