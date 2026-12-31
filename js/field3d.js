@@ -124,8 +124,10 @@ function loadParkFile(){
     const go=()=>{ if(over) return; const me=n++, sc=d.createElement('script'); let next=false; const again=ms=>{ if(!next && !over && n<5){ next=true; T.push(setTimeout(go,ms)); } };
       sc.src=(window.__PARKS_BASE||'')+path+(me?((path.includes('?')?'&':'?')+'r='+me+'_'+Date.now()):''); sc.onload=()=>end(ok); sc.onerror=()=>{ sc.remove(); if(++errs>=3) end(bad); else again(errs>1?2000:800); }; d.head.appendChild(sc);
       T.push(setTimeout(()=>again(0),12000+6000*me)); }; go(); };   /* parkstall 2026-12-30 (Tdaddy_86, Android: "every other loading screen... have to close it and try again"): a field file whose download stalled was never asked for again: the loading bar left and only the hitter stood on a black screen. Now it is asked for again after 12, 18, 24... seconds; the first copy to arrive wins */   /* DW 2026-11-23: retry before giving up */
-  if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband) return Promise.resolve();   /* swe: __loadJS is set up first, for the tree pictures */
-  return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>res(), ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
+  if(PARK_ID==='night' || PARK_ID==='melDay' || (PARKS[PARK_ID]&&(PARKS[PARK_ID].custom||PARKS[PARK_ID].noFile)) || PKD().field || PKD().skyband){ preFielders(); return Promise.resolve(); }   /* swe: __loadJS is set up first, for the tree pictures */
+  return new Promise(res=>{ const pp=window.__PH?window.__PH('parks/'+PARK_ID+'.js'):'parks/'+PARK_ID+'.js'; window.__loadJS(pp+window.__AV(pp),   /* phonever: smaller park pictures on phones. parkhash 2026-12-25 (DW: white marks at Auburn): computers asked for every park as ?v=337 forever, so a browser kept the OLD field picture for weeks after it changed; now by content hash like the rest */ ()=>{ preFielders(); res(); }, ()=>{ console.error('park pictures missing: parks/'+PARK_ID+'.js'); res(); }); }); }
+/* fastload 2026-12-30: the 3D player's files came one after another (each waited for the one before, on a line that was often free by then). Asked for together, quietly, once the field is in; load(), loadGlove() and the looks find them already here. Same addresses as theirs, or they would load twice. */
+function preFielders(){ try{ if(window.__noFld3D || !window.HTMLLinkElement) return; for(const f of ['arlis_runner','arlis_moves','dw_moves','glove_mizuno','arlis_slide','look_shave','look_marks','look_chest']){ const l=window.document.createElement('link'); l.rel='preload'; l.as='script'; l.setAttribute('fetchpriority','low'); l.href=(window.__PARKS_BASE||'')+'players/'+f+'.js'; window.document.head.appendChild(l); } }catch(e){} }
 /* medparts 2026-12-29: the plain ground, the night park's board logos and the flat fielders come only when they are shown (window.__lateMedia, index.html) */
 const latePic=(f,k)=>{ const M=window.__MEDIA||{}; return M[k]?Promise.resolve(M[k]):window.__lateMedia?window.__lateMedia('media/parts/'+f+'.js',k):Promise.resolve(M[k]); };
 const FIELD_X0=-(PARK.fieldXW||300), FIELD_X1=PARK.fieldXW||300, FIELD_Y0=-60, FIELD_Y1=PARK.fieldY1||420;   // texture covers these feet (x right, y toward center field)
@@ -201,7 +203,8 @@ function realGroundTextures(){
   if(R_.det) return;
   // fine detail, tiles every 3 ft: R = turf fibres + black rubber crumb, G = clay grain + pebbles, B = cleat scuffs
   const N=512, c=rCanvas(N,N), g=c.getContext('2d'), im=g.createImageData(N,N), d=im.data, A=new Float32Array(N*N), B=new Float32Array(N*N), C=new Float32Array(N*N);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const k=y*N+x; A[k]=0.5+(rFbmT(x/6,y/6,3,N/6,3)-0.5)*0.5; B[k]=0.5+(rFbmT(x/3,y/3,9,N/3,3)-0.5)*0.7+(rFbmT(x/40,y/40,5,N/40,3)-0.5)*0.35; C[k]=0.5; }
+  const n6=rFbmRow(N,6,6,3,N/6,3), n3=rFbmRow(N,3,3,9,N/3,3), n40=rFbmRow(N,40,40,5,N/40,3);   /* fastload 2026-12-30: every rFbmT picture loop below and in this file goes a row at a time (rFbmRow), same numbers */
+  for(let y=0;y<N;y++){ const a6=n6(y), a3=n3(y), a40=n40(y); for(let x=0;x<N;x++){ const k=y*N+x; A[k]=0.5+(a6[x]-0.5)*0.5; B[k]=0.5+(a3[x]-0.5)*0.7+(a40[x]-0.5)*0.35; C[k]=0.5; } }
   const rnd=mulberry(77), put=(Arr,x,y,v,a)=>{ x=((x|0)+N)%N; y=((y|0)+N)%N; const k=y*N+x; Arr[k]+= (v-Arr[k])*a; };
   for(let n=0;n<38000;n++){ // fibre blades: short strokes, mostly leaning the same way (the turf's grain)
     let x=rnd()*N, y=rnd()*N; const ang=-1.2+rnd()*0.9+ (rnd()<0.2?rnd()*3:0), L=4+rnd()*9, v=rnd()<0.5?0.15+rnd()*0.25:0.7+rnd()*0.3;
@@ -215,7 +218,8 @@ function realGroundTextures(){
   g.putImageData(im,0,0); R_.det=rTex(c,{srgb:false});
   // big soft mottling (worn / newer patches), tiles every 120 ft
   const M=256, c2=rCanvas(M,M), g2=c2.getContext('2d'), im2=g2.createImageData(M,M), d2=im2.data;
-  for(let y=0;y<M;y++) for(let x=0;x<M;x++){ const v=rFbmT(x/16,y/16,41,M/16,5), w=rFbmT(x/6,y/6,53,M/6,3), i=(y*M+x)*4; d2[i]=v*255; d2[i+1]=w*255; d2[i+2]=128; d2[i+3]=255; }
+  const n16=rFbmRow(M,16,16,41,M/16,5), n6b=rFbmRow(M,6,6,53,M/6,3);
+  for(let y=0;y<M;y++){ const vr=n16(y), wr=n6b(y); for(let x=0;x<M;x++){ const i=(y*M+x)*4; d2[i]=vr[x]*255; d2[i+1]=wr[x]*255; d2[i+2]=128; d2[i+3]=255; } }
   g2.putImageData(im2,0,0); R_.big=rTex(c2,{srgb:false});
 }
 const LOOKON=!!(window.__LOOK&&window.__LOOK.on);
@@ -456,15 +460,16 @@ function realSkyline(){
 function realBattersEye(){
   const grp=new THREE.Group(), PW=10, w=512, h=1229, Hh=new Float32Array(w*h), c=rCanvas(w,h), g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data, rnd=mulberry(9);
   const px=w/(2*PW);   // 2 panels per tile
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const u=(x%(w/2))/(w/2), v=y/h;
-    const sag=Math.sin(u*Math.PI)*0.6*Math.sin(v*Math.PI*6+u*2)*0.5, wr=rFbmT(x/18,y/40,21,w/18,3);
+  const nr=rFbmRow(w,18,40,21,w/18,3);
+  for(let y=0;y<h;y++){ const nw=nr(y); for(let x=0;x<w;x++){ const u=(x%(w/2))/(w/2), v=y/h;
+    const sag=Math.sin(u*Math.PI)*0.6*Math.sin(v*Math.PI*6+u*2)*0.5, wr=nw[x];
     const weave=((x+y)%3===0?0.5:0)+((x-y+999)%3===0?0.5:0);
     const hem=Math.min(u,1-u)*(w/2)<5;
     Hh[y*w+x]=sag+(wr-0.5)*0.5+weave*0.05+(hem?0.4:0);
     let L=14+(wr-0.5)*7+sag*3+weave*2; if(hem) L+=6; if(PARK.eyeHex!=null) L=Math.min(255,150+(L-14)*6);   /* eyecol 2026-12-17: light fabric, tinted by the chosen colour */
     const gx=Math.min(u,1-u)*(w/2), gy=(y%Math.round(2*px))-px;      // grommets every 2 ft on the hems
     if(gx<5 && Math.abs(gy)<2.5) L=38;
-    const i=(y*w+x)*4; d[i]=L; d[i+1]=L+1; d[i+2]=L+2; d[i+3]=255; }
+    const i=(y*w+x)*4; d[i]=L; d[i+1]=L+1; d[i+2]=L+2; d[i+3]=255; } }
   g.putImageData(im,0,0);
   const map=rTex(c), nrm=rNormal(Hh,w,h,4);
   const EW=2*EYE_HALF_W; map.repeat.set(EW/(2*PW),1); nrm.repeat.copy(map.repeat);
@@ -807,9 +812,10 @@ function daySky(){
   const stops=PARK.sky||[[0,[58,112,184]],[.28,[86,142,206]],[.42,[132,176,224]],[.49,[190,212,232]],[.505,[200,214,226]],[1,[150,160,170]]];
   const rowCol=v=>{ for(let k=1;k<stops.length;k++) if(v<=stops[k][0]){ const [a,ca]=stops[k-1], [b,cb]=stops[k], u=(v-a)/(b-a), s=u*u*(3-2*u); return ca.map((q,m)=>q+(cb[m]-q)*s); } return stops.at(-1)[1]; };
   const rnd=mulberry(37);
-  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), band=v>0.22&&v<0.485 ? Math.sin((v-0.22)/0.265*Math.PI) : 0;
+  const nr=PARK.sky?null:rFbmRow(w,150,42,53,w/150,5);
+  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), band=v>0.22&&v<0.485 ? Math.sin((v-0.22)/0.265*Math.PI) : 0, nw=band>0&&nr?nr(y):null;
     for(let x=0;x<w;x++){ const i=(y*w+x)*4; let cl=0;
-      if(band>0 && !PARK.sky){ const n=rFbmT(x/150,y/42,53,w/150,5); cl=Math.max(0,Math.min(1,(n-0.56)*3.2))*band; }
+      if(nw){ const n=nw[x]; cl=Math.max(0,Math.min(1,(n-0.56)*3.2))*band; }
       const jit=(rnd()-0.5)*0.9, sh=1-0.12*cl*cl;   // cloud bottoms a touch grey
       d[i]=base[0]+(248*sh-base[0])*cl+jit; d[i+1]=base[1]+(250*sh-base[1])*cl+jit; d[i+2]=base[2]+(252*sh-base[2])*cl+jit; d[i+3]=255; } }
   g.putImageData(im,0,0);
@@ -822,9 +828,10 @@ function realSky(){   // drawn pixel by pixel: canvas gradients are dithered, an
   const stops=[[0,[1,2,5]],[.3,[3,6,13]],[.43,[10,18,32]],[.49,[24,32,45]],[.505,[13,17,23]],[1,[0,0,0]]];
   const rowCol=v=>{ for(let k=1;k<stops.length;k++) if(v<=stops[k][0]){ const [a,ca]=stops[k-1], [b,cb]=stops[k], u=(v-a)/(b-a), s=u*u*(3-2*u); return ca.map((q,m)=>q+(cb[m]-q)*s); } return [0,0,0]; };
   const rnd=mulberry(31);
-  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), cloudBand=v>0.28&&v<0.49 ? Math.sin((v-0.28)/0.21*Math.PI) : 0;
+  const nr=rFbmRow(w,90,30,71,w/90,4);
+  for(let y=0;y<h;y++){ const v=y/h, base=rowCol(v), cloudBand=v>0.28&&v<0.49 ? Math.sin((v-0.28)/0.21*Math.PI) : 0, nw=cloudBand>0?nr(y):null;
     for(let x=0;x<w;x++){ const i=(y*w+x)*4; let k=1;
-      if(cloudBand>0){ const n=rFbmT(x/90,y/30,71,w/90,4); k+=Math.max(0,n-0.5)*1.6*cloudBand; }
+      if(nw){ const n=nw[x]; k+=Math.max(0,n-0.5)*1.6*cloudBand; }
       const jit=(rnd()-0.5)*0.9;
       d[i]=base[0]*k+jit; d[i+1]=base[1]*k+jit; d[i+2]=base[2]*k*1.02+jit; d[i+3]=255; } }
   for(let n=0;n<900;n++){ const y=(rnd()*h*0.42)|0, x=(rnd()*w)|0, a=(0.12+rnd()*0.45)*(1-y/(h*0.45)), i=(y*w+x)*4;   // a few faint stars
@@ -2734,7 +2741,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
         g2.putImageData(d,0,0); const tx=new THREE.CanvasTexture(cv); tx.flipY=mat.map.flipY; tx.colorSpace=mat.map.colorSpace; tx.wrapS=mat.map.wrapS; tx.wrapT=mat.map.wrapT; tx.anisotropy=4; this.fmat=mat.clone(); this.fmat.map=tx; }catch(e){ console.error('3D fielders colour',e); this.fmat=null; } }
     { const I=this.make(); let last=0, cross=0; I.aRun.setEffectiveWeight(1); I.aStand.setEffectiveWeight(0); for(let i=0;i<=80;i++){ I.mixer.setTime(this.runDur*i/80*0.999); I.root.updateMatrixWorld(true); const d=I.b.LeftFoot.getWorldPosition(V()).y-I.b.RightFoot.getWorldPosition(V()).y, sg=Math.sign(d); if(sg&&last&&sg!==last) cross++; if(sg) last=sg; } this.cyc=Math.max(1,Math.round(cross/2)); I.mixer.setTime(0);
       this.spare=[I]; I.root.visible=true; I.root.position.copy(W(0,60,-40)); try{ renderer.compile(scene,camera); }catch(e){} I.root.visible=false; }   /* warm the shaders now, not at the crack of the bat */
-    for(const f of FIELDERS.list) if(f.isRun && !this.inst.has(f)) this.inst.set(f,this.spare.pop()||this.make());
+    for(const f of FIELDERS.list) if(f.isRun && !this.inst.has(f) && !window.__derbyOn) this.inst.set(f,this.spare.pop()||this.make());
     this.ready=true; this.loadGlove(); this.loadSlide(); if(this.fo) try{ this.feed(this.fo.o,this.fo.cam); }catch(e){ console.error('3D feed',e); } },
   make(fld){ const inner=this.clone(this.src), root=new THREE.Group(), b={}; { const m0=fld?this.fmat:this.rmat; if(m0) inner.traverse(o=>{ if(o.isSkinnedMesh) o.material=m0; }); } inner.scale.setScalar(this.FT); inner.rotation.y+=this.yaw; root.add(inner); root.rotation.order='YXZ'; root.visible=false; scene.add(root);
     inner.traverse(o=>{ if(o.isBone) b[this.key(o.name)]=o; o.layers.enable(3); });
@@ -2745,7 +2752,7 @@ const RUN3D={ready:false, tried:false, failed:false, inst:new Map(), FT:(73/12)/
     if(this.skinKey!==uniKey3D()) this.reskin();
     for(const [f,I] of this.inst){ let want=I.fld?this.fmat:this.rmat; if(this.dress) want=this.dress(I,this.nameOf(f,I),want||this.mat0||null)||want;   /* DW 2026-12-22: his own body, face and skin (js/fielder-looks.js) */ if(this.back){ const nm=this.nameOf(f,I); this.back(I,nm,nm?((I.fld&&f.r&&f.r.no)||(window.__jerseyNo&&window.__jerseyNo(nm))||''):'',UNI_COLORS[UNI[I.fld?'fldShirt':'batShirt']]||[200,0,20]); }   /* his own name and number */ if(want && I.mat!==want){ I.inner.traverse(o=>{ if(o.isSkinnedMesh && !o.userData.back) o.material=want; }); I.mat=want; } }   /* DW 2026-11-23: nobody keeps an old uniform */
     const PL=FIELDERS.play, fld3=!!this.mv && !window.__noFld3D;
-    for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
+    for(const f of FIELDERS.list){ const isF=fld3 && (f.kind==='IF'||f.kind==='OF'||f.kind==='P'||(f.kind==='C'&&pit3D())); if(f.kind==='C' && !isF){ const I0=this.inst.get(f); if(I0 && I0.root.visible){ I0.root.visible=false; I0.last=null; I0.act=null; f.mesh.visible=true; } } if(!f.isRun && !isF){ continue; } let I=this.inst.get(f); if(!I){ if(window.__derbyOn && f.kind!=='P' && !f.grp.visible) continue;   /* fastload 2026-12-30: a derby shows only the pitcher in 3D, but all 13 players were built, dressed and painted while it loaded (time, and memory on phones). Anyone else is made when he is first shown */ I=this.make(isF); this.inst.set(f,I); if(isF) this.addGlove(I,f); }
       if(isF){ this.fielder(f,I,dt,PL); continue; }
       if(!f.grp.visible){ I.root.visible=false; I.last=null; I.h=null; I.v=0; continue; }
       f.mesh.visible=false; I.root.visible=true;
@@ -3374,8 +3381,9 @@ function chWallSign(a0,a1,h0,h1){ const [x0,y0]=chP(a0), [x1,y1]=chP(a1), w=Math
   chZadd('wwos'+(a0<0?'L':'R'),m,0,0,1,1,()=>{ const b=rCanvas(c.width+80,c.height+60), q=b.getContext('2d'); q.fillStyle='#285a63'; q.fillRect(0,0,b.width,b.height); q.drawImage(c,40,30); return b; }); return m; }
 /* ===== LF hill: a grass berm rising behind the 8 ft wall, pennants along the top (73 ft behind the fence, DW) ===== */
 function chGrassTex(){ const c=rCanvas(512,512), g=c.getContext('2d'), im=g.createImageData(512,512), d=im.data;
-  for(let y=0;y<512;y++) for(let x=0;x<512;x++){ const n=rFbmT(x/24,y/24,5,512/24,4), f=rHash(x,y,9), i=(y*512+x)*4, L=0.75+0.35*n+0.12*(f-0.5);
-    d[i]=72*L; d[i+1]=116*L; d[i+2]=58*L; d[i+3]=255; } g.putImageData(im,0,0); const t=rTex(c); t.repeat.set(1,1); return t; }
+  const nr=rFbmRow(512,24,24,5,512/24,4);
+  for(let y=0;y<512;y++){ const nw=nr(y); for(let x=0;x<512;x++){ const n=nw[x], f=rHash(x,y,9), i=(y*512+x)*4, L=0.75+0.35*n+0.12*(f-0.5);
+    d[i]=72*L; d[i+1]=116*L; d[i+2]=58*L; d[i+3]=255; } } g.putImageData(im,0,0); const t=rTex(c); t.repeat.set(1,1); return t; }
 function chHillH(d){ if(d<0) return 0; const s=t=>t<=0?0:t>=1?1:t*t*(3-2*t); return 6+18*s(d/76)-16*s((d-80)/45); }
 /* ground height (ft) at field point x,y: the LF hill behind the wall, else 0 (game: home run balls rest on it) */
 function chGround(x,y){ const A0=-52, A1=-18.5, a=Math.atan2(x,y)*180/Math.PI; if(!(a>=A0&&a<=A1)) return 0;
@@ -3577,8 +3585,9 @@ function chFieldHi(){ const src=(PKD()||{}).field; if(!src) return; const im=new
         g.putImageData(D,0,0); } }catch(e){ console.warn('edge cut',e); }
     // grain tile (512 px = 32 ft, seamless): fine speckle, blade clumps and 1-2 ft patches, so the grass keeps its texture at a distance too
     const T=512, n=rCanvas(T,T), ng=n.getContext('2d'), id=ng.createImageData(T,T), dd=id.data, r=mulberry(911);
-    for(let y=0;y<T;y++) for(let x=0;x<T;x++){ const i=y*T+x, v=128+(r()-0.5)*60+70*(rFbmT(x/3,y/3,5,T/3,2)-0.5)+80*(rFbmT(x/14,y/14,9,T/14,3)-0.5)+50*(rFbmT(x/48,y/48,13,T/48,2)-0.5);
-      dd[i*4]=dd[i*4+1]=dd[i*4+2]=Math.max(0,Math.min(255,v)); dd[i*4+3]=255; } ng.putImageData(id,0,0);
+    const q3=rFbmRow(T,3,3,5,T/3,2), q14=rFbmRow(T,14,14,9,T/14,3), q48=rFbmRow(T,48,48,13,T/48,2);
+    for(let y=0;y<T;y++){ const a3=q3(y), a14=q14(y), a48=q48(y); for(let x=0;x<T;x++){ const i=y*T+x, v=128+(r()-0.5)*60+70*(a3[x]-0.5)+80*(a14[x]-0.5)+50*(a48[x]-0.5);
+      dd[i*4]=dd[i*4+1]=dd[i*4+2]=Math.max(0,Math.min(255,v)); dd[i*4+3]=255; } } ng.putImageData(id,0,0);
     ng.lineCap='round'; for(let k=0;k<9000;k++){ const x=r()*T, y=r()*T, a=r()*Math.PI*2, l=2+r()*5; ng.strokeStyle=r()<0.5?'rgba(30,30,30,0.35)':'rgba(235,235,235,0.3)'; ng.lineWidth=0.8+r()*0.7; ng.beginPath(); ng.moveTo(x,y); ng.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); ng.stroke(); }
     g.globalCompositeOperation='overlay'; g.globalAlpha=0.7; g.fillStyle=g.createPattern(n,'repeat'); g.fillRect(0,0,Wd,Ht);
     // soft edges so it melts into the full field picture
@@ -7663,7 +7672,8 @@ async function pifSigns(){ await teamBansReady(BAN_OURS.concat(['Softball Canada
 function pifBanAt(a,h){ if(h<0.2||h>6.1) return null; for(const [a0,a1,nm] of PIF.ads) if(a>=a0 && a<a1) return nm; return null; }
 /* the meadow by day: long wild grass, green with dry tan patches and darker clumps (one tile = 260 ft) */
 function pifWild(){ const w=1024, c=rCanvas(w,w), g=c.getContext('2d'), im=g.createImageData(w,w), d=im.data, rnd=mulberry(77), sm=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); };
-  for(let y=0,i=0;y<w;y++) for(let x=0;x<w;x++,i+=4){ const dry=sm(0.46,0.68,rFbmT(x/128,y/128,11,8,4)), dk=sm(0.52,0.70,rFbmT(x/32,y/32,23,32,3)), f=0.88+0.24*rFbmT(x/6.4,y/6.4,41,160,2)+(rnd()-0.5)*0.10; const G=[104+dk*-34,138+dk*-34,58+dk*-16], T=[168,160,92]; for(let q=0;q<3;q++) d[i+q]=(G[q]+(T[q]-G[q])*dry*0.6)*f; d[i+3]=255; }
+  const w1=rFbmRow(w,128,128,11,8,4), w2=rFbmRow(w,32,32,23,32,3), w3=rFbmRow(w,6.4,6.4,41,160,2);
+  for(let y=0,i=0;y<w;y++){ const a1=w1(y), a2=w2(y), a3=w3(y); for(let x=0;x<w;x++,i+=4){ const dry=sm(0.46,0.68,a1[x]), dk=sm(0.52,0.70,a2[x]), f=0.88+0.24*a3[x]+(rnd()-0.5)*0.10; const G=[104+dk*-34,138+dk*-34,58+dk*-16], T=[168,160,92]; for(let q=0;q<3;q++) d[i+q]=(G[q]+(T[q]-G[q])*dry*0.6)*f; d[i+3]=255; } }
   g.putImageData(im,0,0); return c; }
 /* the meadow behind the fence: lit by the field lights near the boards, darker toward the town, where it takes the picture's own color */
 function pifMeadow(){ const tile=PARK.day?260:46, NA=200, rings=[0.2,14,34,62,100,160,240,350,PIF.town-352], pos=[], uv=[], col=[], idx=[], near=PARK.day?[158,158,158]:[74,100,48], far=PARK.day?[158,158,158]:[33,42,30], lin=v=>Math.pow(v/255,2.2)/Math.pow(0.62,2.2);
@@ -8001,33 +8011,35 @@ function buildFlag(o){ o=o||{};
   for(let j=0;j<=NY;j++) for(let i=0;i<=NX;i++){ const k=j*(NX+1)+i;
     if(i<NX) cons.push(k,k+1,rx); if(j<NY) cons.push(k,k+NX+1,ry);
     if(i<NX&&j<NY){ cons.push(k,k+NX+2,rd); cons.push(k+1,k+NX+1,rd); } }
+  /* flagfast 2026-12-30: the same threads as cons, in number lists the browser reads faster (stepFlag runs them 16 times a frame): spots times 3, length, and which end hangs on the pole (1 = first, 2 = second, 3 = both) */
+  const nc=cons.length/3, CA=new Int32Array(nc), CB=new Int32Array(nc), CR=new Float64Array(nc), CP=new Uint8Array(nc);
+  for(let c=0;c<nc;c++){ const a=cons[c*3], b=cons[c*3+1]; CA[c]=a*3; CB[c]=b*3; CR[c]=cons[c*3+2]; CP[c]=(a%(NX+1)===0?1:0)|(b%(NX+1)===0?2:0); }
   const mat=realFlagMaterial(); if(o.hide) mat.visible=false;
   const mesh=new THREE.Mesh(geo,mat); mesh.frustumCulled=false; scene.add(mesh);
-  flag={mesh,pos,prev,cons,NX,NY,H,top,hx:P0.x+0.7,hz:P0.z,acc:0};
+  flag={mesh,pos,prev,CA,CB,CR,CP,NX,NY,H,top,hx:P0.x+0.7,hz:P0.z,acc:0};
   for(let s=0;s<300;s++) stepFlag(1/60, s/60);                       // settle before the first frame
 }
 function stepFlag(dt,s){
   const f=flag, p=f.pos, q=f.prev, NX=f.NX, NY=f.NY, n=(NX+1)*(NY+1);
   const _fm=Math.max(0,WIND.mph||0), _fe=_fm<5?_fm*(_fm/5)*(_fm/5):_fm;   /* flagcalm 2026-12-04 */
   const gust=Math.max(0, _fe*(1+0.25*Math.sin(s*0.9)+0.15*Math.sin(s*2.7+1)+0.1*Math.sin(s*5.3+2)));
-  const d=WIND.dir*Math.PI/180, W_=gust*1.467, wx=Math.sin(d)*W_, wz=-Math.cos(d)*W_;   // ft/s in three's x and z
+  const d=WIND.dir*Math.PI/180, W_=gust*1.467, wx=Math.sin(d)*W_, wz=-Math.cos(d)*W_, cd=Math.cos(d), sd=Math.sin(d);   // ft/s in three's x and z
   for(let k=0;k<n;k++){ const i=k%(NX+1), j=(k/(NX+1))|0; if(i===0) continue;
     const x=p[k*3],y=p[k*3+1],z=p[k*3+2], vx=(x-q[k*3])/dt, vy=(y-q[k*3+1])/dt, vz=(z-q[k*3+2])/dt;
     // turbulence: little swirls that travel down the flag
     const tb=0.35*Math.sin(i*0.55 - s*7.0 + j*0.3) + 0.2*Math.sin(i*0.9 + j*0.7 - s*11.0);
     const CD=3.2, ax=(wx*(1+tb*0.4)-vx)*CD, ay=-32 + (tb*W_*0.25 - vy)*CD*0.3, az=(wz*(1+tb*0.4)-vz)*CD;
     const sideKick=tb*W_*0.7;                                               // flutter across the wind
-    const fx=ax + Math.cos(d)*sideKick*0.6, fz=az + Math.sin(d)*sideKick*0.6;
+    const fx=ax + cd*sideKick*0.6, fz=az + sd*sideKick*0.6;
     q[k*3]=x; q[k*3+1]=y; q[k*3+2]=z;
     p[k*3]=x+(x-q[k*3]+vx*dt)*0.0 + vx*dt*0.985 + fx*dt*dt; p[k*3+1]=y + vy*dt*0.985 + ay*dt*dt; p[k*3+2]=z + vz*dt*0.985 + fz*dt*dt; }
-  const C=f.cons;
+  const CA=f.CA, CB=f.CB, CR=f.CR, CP=f.CP, nc=CA.length;
   for(let it=0;it<8;it++){   // DW 2026-11-19: back to 8 passes (the stutter was the browser not using the graphics card, not the cloth)
-    for(let c=0;c<C.length;c+=3){ const a=C[c]*3, b=C[c+1]*3, r=C[c+2];
-      const dx=p[b]-p[a], dy=p[b+1]-p[a+1], dz=p[b+2]-p[a+2], L=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6, e=(L-r)/L*0.5;   /* ipadload 2026-12-25: hypot is several times slower */
-      const ia=(C[c]%(NX+1))===0, ib=(C[c+1]%(NX+1))===0;
-      if(ia&&!ib){ p[b]-=dx*e*2; p[b+1]-=dy*e*2; p[b+2]-=dz*e*2; }
-      else if(ib&&!ia){ p[a]+=dx*e*2; p[a+1]+=dy*e*2; p[a+2]+=dz*e*2; }
-      else if(!ia&&!ib){ p[a]+=dx*e; p[a+1]+=dy*e; p[a+2]+=dz*e; p[b]-=dx*e; p[b+1]-=dy*e; p[b+2]-=dz*e; } }
+    for(let c=0;c<nc;c++){ const a=CA[c], b=CB[c], r=CR[c], pin=CP[c], ax=p[a], ay=p[a+1], az=p[a+2], bx=p[b], by=p[b+1], bz=p[b+2];
+      const dx=bx-ax, dy=by-ay, dz=bz-az, L=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6, e=(L-r)/L*0.5;   /* ipadload 2026-12-25: hypot is several times slower */
+      if(pin===0){ p[a]=ax+dx*e; p[a+1]=ay+dy*e; p[a+2]=az+dz*e; p[b]=bx-dx*e; p[b+1]=by-dy*e; p[b+2]=bz-dz*e; }
+      else if(pin===1){ p[b]=bx-dx*e*2; p[b+1]=by-dy*e*2; p[b+2]=bz-dz*e*2; }
+      else if(pin===2){ p[a]=ax+dx*e*2; p[a+1]=ay+dy*e*2; p[a+2]=az+dz*e*2; } }
     for(let j=0;j<=NY;j++){ const k=j*(NX+1); p[k*3]=f.hx; p[k*3+1]=f.top-j*f.H/NY; p[k*3+2]=f.hz; }   // hoist stays on the pole
   }
 }
