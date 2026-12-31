@@ -2315,7 +2315,7 @@ function ratePop(f,kind){ try{ if(localStorage.getItem('sbRatePop')==='0' || !f 
 function padThump(vol){ try{ const a=window.__thumpCtx||(window.__thumpCtx=new (window.AudioContext||window.webkitAudioContext)()); if(a.state==='suspended') a.resume(); const n=Math.floor(a.sampleRate*0.18), b=a.createBuffer(1,n,a.sampleRate), d=b.getChannelData(0);
     for(let i=0;i<n;i++){ const e=Math.exp(-i/(a.sampleRate*0.03)); d[i]=(Math.random()*2-1)*e*0.6+Math.sin(2*Math.PI*85*i/a.sampleRate)*e; }
     const src=a.createBufferSource(); src.buffer=b; const lp=a.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=380; const g=a.createGain(); g.gain.value=Math.min(1,vol||0.8); src.connect(lp).connect(g).connect(a.destination); src.start(); }catch(e){} }   /* DW 2026-11-22: ball off the padding */
-function liveCall(text){ try{ if(window.__banCall) text=__banCall(text); parent.postMessage({f3d:'call', text},'*'); }catch(e){} }
+function liveCall(text){ try{ if(window.__banCall) text=__banCall(text,true); parent.postMessage({f3d:'call', text},'*'); }catch(e){} }
 function playCalls(P,t){ const nm=P.name&&P.fielder?String(P.name[P.fielder.pos]).replace(/ \(.*\)/,''):'he';
   if(P.wallAt && !P.saidWall && t>=P.wallAt.t && !(P.catch && P.catch.t<P.wallAt.t)){ P.saidWall=true; padThump(0.5+0.5*Math.min(1,(P.wallAt.vn||30)/70)); const w=P.wallAt, hard=(w.vn||0)>55;
     liveCall(w.low ? (hard?pickOne(['Off the base of the wall, and it ricochets away!','It caroms off the bottom of the wall and kicks away!']):pickOne(['Off the base of the wall.','It rattles around at the base of the wall.']))

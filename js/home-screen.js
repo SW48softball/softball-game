@@ -1063,7 +1063,7 @@ window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) 
 /* treesay 2026-12-29 (DW: "Don't always say off a tree, just once in awhile"): about 1 tree homer in 6, never two running; everything else a homer hits is still named */
 let treeSaid=false; const sayOb=ob=>{ if(!/ tree$/.test(ob)) return true; return treeSaid=!treeSaid && Math.random()<0.2; };
 const pickHR=()=>{ const a=['Home run!','Gone!','Goodbye!','That ball is gone!']; return a[Math.floor(Math.random()*a.length)]; };
-function dbSay(t){ DB.saidAt=performance.now(); try{ if(window.__banCall) t=__banCall(t);   /* bancall 2026-12-29 */ (ANN.__raw||ANN.say).call(ANN,t,true); }catch(e){} }
+function dbSay(t){ DB.saidAt=performance.now(); try{ if(window.__banCall) t=__banCall(t);   /* bancall 2026-12-29 */ if(!t) return;   /* banonce 2026-12-30 */ (ANN.__raw||ANN.say).call(ANN,t,true); }catch(e){} }
 
 /* ---- the box ---- */
 const dbTeamOf=n=>{ try{ const t=TEAMS.find(t=>(t.lineup0||t.lineup||[]).some(x=>x&&x.name===n)); return t?t.name:''; }catch(e){ return ''; } };
