@@ -37,9 +37,10 @@ function linkOf(c) {
   const lk = String(c.link || '').trim();
   if (ytId(lk) === 'E7IXsQeF49s') return 'https://www.youtube.com/watch?v=efPaA05RUKU';   /* 2026-12-30 (DW): the new How to Play on SW48; the saved card still has the old link */
   if (okUrl(lk)) return lk;
+  if (lk === '#points') return LOBBY + '#points';   /* DW 2026-12-31: opens How rating points work in the lobby */
   return LOBBY;
 }
-const tipOf = c => { const lk = String(c.link || '').trim(); return lk === '#report' ? 'Report a problem from the lobby' : lk === '#suggest' ? 'Send DW a suggestion from the lobby' : c.type === 'yt' || /youtu/.test(lk) ? 'Watch on YouTube' : okUrl(lk) ? 'Open' : 'Go to the lobby'; };
+const tipOf = c => { const lk = String(c.link || '').trim(); return lk === '#report' ? 'Report a problem from the lobby' : lk === '#suggest' ? 'Send DW a suggestion from the lobby' : lk === '#points' ? 'How rating points work' : c.type === 'yt' || /youtu/.test(lk) ? 'Watch on YouTube' : okUrl(lk) ? 'Open' : 'Go to the lobby'; };
 
 function drawCards() {
   const A = active(), box = $c('dayCards'); if (!box) return;
