@@ -137,14 +137,26 @@
       while(hi-lo>.6){ const m=(lo+hi)/2; if(ok(P(m,la,s))) hi=m; else lo=m; }
       s=Math.round((s+want-at(P(hi,la,s)))*10)/10; for(let k=0;k<8;k++,hi+=.5){ const e=Math.round(hi*10)/10, f=P(e,la,s); if(ok(f)&&Math.abs(at(f)-want)<1.5) return Object.assign({},o,{ev:e,la,spray:s}); } }
     return null; };
+  /* womenhr 2026-12-31 (DW: "they don't hit like the men", "The hitters for women with the womens hardcore would hit a homer twice as often as their percentage. So an 8% would hit it 16% of the time"): in derbies and Hit Now
+     a woman's home run chance is her own percentage (__WOMEN_HR in js/batter-screen.js, never under 8%), twice that with the women's Hard Core (cw11). That is the average of a well timed right swing (0 to 32 ms): WMS makes a better ms count more,
+     a wrong swing gets 0.35 of it, a bad one 0.1. The ball is then hit just hard enough for a homer (stronger women farther), or it stays in. The seed goes along, so the flight does exactly that */
+  const WMS=[[5,1.35],[10,1.2],[20,1],[32,.8],[45,.55],[60,.35],[90,.18]], womanP=(a,off)=>{ let r=null; try{ r=(window.__WOMEN_HR||{})[curBatter().name]; }catch(e){} if(r==null||GAME||!FIELD3D.quick) return null;
+    r=Math.max(r,.08); const m=WMS.find(x=>Math.round(a)<=x[0]); return {r,p:Math.min(.95,r*(window.ballKind&&ballKind()==='cw11'?2:1)*(m?m[1]:.05)*[1,.35,.1][Math.min(2,off)])}; };
+  const woman=(o0,w)=>{ const P=c=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), hr=c=>{ const f=P(c); return f.hr&&!f.foul; }, r1=x=>Math.round(x*10)/10;
+    D.seed=(Math.random()*4294967296)>>>0; D.armed=true; const o=Object.assign({},o0,{knuckle:0}); delete o.carry;
+    if(Math.random()<w.p){ const lim=Math.max(-36,Math.min(36,o.spray)); for(const k of [1,.75,.45,0]){ const c=Object.assign({},o,{mishit:null,la:r1(26+5*Math.random()),spray:Math.round(lim*k)}); let lo=70, hi=124; if(!hr(Object.assign({},c,{ev:hi}))) continue;
+        while(hi-lo>.4){ const m=(lo+hi)/2; if(hr(Object.assign({},c,{ev:m}))) hi=m; else lo=m; }
+        for(const x of [Math.random()*(1.5+20*w.r),.5,0]){ c.ev=r1(hi+.2+x); if(hr(c)) return c; } } return o; }
+    if(!hr(o)) return o; let lo=60, hi=o.ev; if(hr(Object.assign({},o,{ev:lo}))) lo=40; while(hi-lo>.4){ const m=(lo+hi)/2; if(hr(Object.assign({},o,{ev:m}))) hi=m; else lo=m; }
+    for(let x=1+12*Math.random();x<40;x+=5){ const c=Object.assign({},o,{ev:r1(lo-x)}); if(!hr(c)) return c; } return o; };
   const install=()=>{
     const kp0=window.__keyPerfect; window.__keyPerfect=function(){ return kp0.apply(this,arguments)+(swingType==='power'?30*leanM():0); };
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
         const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
-        if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
-        let po=null; if(pf && b===FIT[LOC(ins)] && b!=='8' && windy() && (po=pole(o,b))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
-        if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
+        const wo=womanP(a,fit?0:Math.abs('789'.indexOf(b)-'IMO'.indexOf(LOC(ins)))); if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
+        let po=null; if(wo) o=woman(o,wo); else if(pf && b===FIT[LOC(ins)] && b!=='8' && windy() && (po=pole(o,b))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
+        if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf||!!wo);
         if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
