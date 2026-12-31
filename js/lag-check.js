@@ -26,13 +26,14 @@
   /* ---- frames ---- */
   var R=[], P=[], last=0, wasOn=false;
   function live(){ try{ return !!(window.__pitchAir || S.playing || window.__playLive); }catch(e){ return false; } }
-  function sum(D){ var n=D.length, t=0, l=0, w=0; if(!n) return null; D.forEach(function(x){ t+=x; if(x>40) l++; if(x>w) w=x; }); var s=D.slice().sort(function(a,b){ return a-b; }), m=s[n>>1];
-    return {n:n,ms:t,med:m,p90:s[Math.floor(n*0.9)],worst:Math.round(w),fps:Math.round(1000*n/t),bad:m>25||l/n>=0.25}; }
+  function sum(D){ var n=D.length, t=0, l=0, w=0, q=0; if(!n) return null; D.forEach(function(x){ t+=x; if(x>40) l++; if(x<25) q++; if(x>w) w=x; }); var s=D.slice().sort(function(a,b){ return a-b; }), m=s[n>>1];
+    return {n:n,ms:t,med:m,p90:s[Math.floor(n*0.9)],quick:q/n,worst:Math.round(w),fps:Math.round(1000*n/t),bad:m>25||l/n>=0.25}; }
   function fr(){ requestAnimationFrame(fr); var t=real(), d=t-last; last=t; if(document.hidden || window.__paused || d<=0){ wasOn=false; return; } if(!wasOn){ wasOn=true; return; }   /* the first frame after a pause or another tab is no frame */
     if(!L.pb){ if(R.length>400) R.splice(0,200); R.push([t,d]); } else if(live() && P.length<3000) P.push(d); }
   requestAnimationFrame(fr);
-  /* an iPhone in Low Power Mode draws exactly 30 a second, evenly */
-  function lowPower(s){ return ios && s && s.med>31 && s.med<36 && s.p90<40; }
+  /* an iPhone in Low Power Mode is held at 30 a second. lowpower 2026-12-30 (Booshie24: 27 to 29 a second in every game, same after Extra Light): a frame dropped now and then still counts,
+     what tells it apart is that hardly any frame is quicker than 25 ms. Lighter graphics can't help there, so the message says Low Power Mode first and doesn't offer them */
+  function lowPower(s){ return !!(ios && s && s.med>31 && s.med<36 && s.quick<0.05); }
 
   /* ---- internet and server ---- */
   function ask(u,ms){ var c=new AbortController(), t=setTimeout(function(){ c.abort(); },ms), t0=Date.now(), U=u+'?n='+Math.random().toString(36).slice(2);
@@ -58,9 +59,10 @@
   /* ---- the message ---- */
   function tips(w,s){ if(w==='net') return ['Your internet is weak right now',["It's not your "+NAME+" and not our server.","Move closer to your wifi, or switch between wifi and cell.","Stop downloads and videos on the same wifi."],'If it drops out, your turn could be cut off.'];
     if(w==='srv') return ["Our server is slow right now",["It's not your "+NAME+" and not your internet.","You don't have to change anything. Scores may show up a little late."],'This was saved so DW can look at it.'];
-    var a=[]; if(NET==='ok') a.push("Your internet and our server are fine."); if(lowPower(s)) a.push('Turn off Low Power Mode (Settings, Battery).'); a.push(mob?'Close your other apps.':'Close other tabs and programs.');
-    if(mob && !lowPower(s)) a.push(ios?'Make sure Low Power Mode is off.':'Make sure Battery Saver is off.'); if(!mob) a.push('On a laptop, plug it in.'); if(!window.__XLITE) a.push('Extra Light graphics makes the game smoother.'); return ['Your '+NAME+' is running slow',a,'']; }
-  function box(w,s,early,cb){ var M=tips(w,s), d=document.createElement('div'), t0=Date.now(), over=false, xl=w==='dev' && !window.__XLITE && !!window.__setGfxLevel;
+    if(lowPower(s)) return ['Your '+NAME+' is held at half speed',['Low Power Mode is most likely on. Turn it off: Settings, then Battery.','Already off? Close your other apps and let your '+NAME+' cool down.'].concat(NET==='ok'?['Your internet and our server are fine.']:[]),''];
+    var a=[]; if(NET==='ok') a.push("Your internet and our server are fine."); a.push(mob?'Close your other apps.':'Close other tabs and programs.');
+    if(mob) a.push(ios?'Make sure Low Power Mode is off.':'Make sure Battery Saver is off.'); if(!mob) a.push('On a laptop, plug it in.'); if(!window.__XLITE) a.push('Extra Light graphics makes the game smoother.'); return ['Your '+NAME+' is running slow',a,'']; }
+  function box(w,s,early,cb){ var M=tips(w,s), d=document.createElement('div'), t0=Date.now(), over=false, xl=w==='dev' && !lowPower(s) && !window.__XLITE && !!window.__setGfxLevel;
     d.id='lagBox'; if(NAME==='phone') d.className='m';   /* held tall, a phone's page is drawn zoomed out: sizes by the width of the screen */ d.setAttribute('role','alertdialog'); d.setAttribute('aria-label',M[0]);
     d.innerHTML='<style>#lagBox{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(4,8,14,.6);visibility:visible}#lagBox .c{box-sizing:border-box;width:min(460px,100%);max-height:100%;overflow:auto;background:#0d1622;color:#eef3f1;border:2px solid #ffd13a;border-radius:14px;padding:16px 18px;font:500 17px/1.4 system-ui,sans-serif;text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.7)}#lagBox h3{margin:0 0 8px;font:800 23px/1.2 system-ui,sans-serif;color:#ffd13a}#lagBox ul{margin:0;padding-left:20px}#lagBox li{margin:3px 0}#lagBox .f{margin-top:8px;color:#b9c7d6;font-size:15px}#lagBox .b{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#lagBox button{flex:1 1 170px;min-height:46px;border-radius:10px;border:1px solid #4a6078;background:#1b2a3c;color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}#lagBox #lagOk{background:#ffd13a;color:#111;border-color:#ffd13a}#lagBox label{display:block;margin-top:10px;font-size:14px;color:#b9c7d6}html.lagUp #pauseBanner{visibility:hidden!important}@media(max-height:430px){#lagBox .c{width:min(620px,100%);padding:10px 16px;font-size:15px}#lagBox h3{font-size:20px;margin-bottom:4px}#lagBox .b{margin-top:8px}#lagBox label{margin-top:6px}}@media(max-aspect-ratio:1/1){#lagBox.m .c{width:94vw;padding:4vw 4.5vw;font-size:4.4vw;border-radius:3.5vw}#lagBox.m h3{font-size:6vw}#lagBox.m ul{padding-left:5vw}#lagBox.m .f,#lagBox.m label{font-size:3.8vw}#lagBox.m .b{gap:2.5vw;margin-top:3.5vw}#lagBox.m button{flex-basis:100%;min-height:12.5vw;font-size:4.6vw;border-radius:2.5vw}#lagBox.m input{width:4.5vw;height:4.5vw;vertical-align:middle}}</style>'
       +'<div class="c"><h3></h3><ul></ul><div class="f"></div><div class="b"><button type="button" id="lagOk" title="Close this and play"></button>'+(xl?'<button type="button" id="lagXl"></button>':'')+'</div>'+(w==='dev'?'<label title="Never show the slow device message again in this browser"><input type="checkbox" id="lagNo"> Don\u2019t tell me this again</label>':'')+'</div>';
