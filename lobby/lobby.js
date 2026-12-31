@@ -889,7 +889,10 @@ $('pwGo').onclick = async () => {
 const BIGSP = { LF: 'left field', LC: 'left center', CF: 'center field', RC: 'right center', RF: 'right field' }, bigOk = new Set();
 const bigSpots = v => { const o = OPTS.parks.find(x => x[0] === v); return [...String(o ? o[1] : '').matchAll(/\b(LF|LC|CF|RC|RF)-(\d+)/g)].filter(m => +m[2] >= 400).map(m => BIGSP[m[1]] + ' ' + m[2] + ' ft'); };
 const BIGWALL = { cle: '19 ft in left field', cleReal: '19 ft in left field', fen: '37 ft in left field', fen65Real: '37 ft in left field', grif: '30 ft in center and right field', gvl: '25 ft in left and right field', hou: '22 ft in left center', houReal: '22 ft in left center', lv: '25 ft in left field', lv2: '25 ft in left field', met: '23 ft in right field', wvc: '26 ft in left field', wvcReal: '26 ft in left field' };
-const BIGF = st => !!st && !st.pure && (bigSpots(st.park).length > 0 || !!BIGWALL[st.park]);
+const BIGF = st => !!st && !st.pure && (bigSpots(st.park).length > 0 || !!BIGWALL[st.park]) && !bigSeen(st.park);
+const BIG_DAILY = true, bigDay = () => new Date().toLocaleDateString('en-CA');   /* true = a Yes counts for that field for the rest of the day on this device (sbBigOk); false = asked in every event */
+const bigSeen = v => { try { const o = JSON.parse(LS('sbBigOk') || '{}'); return BIG_DAILY && o.d === bigDay() && (o.f || []).includes(v); } catch (e) { return false; } };
+const bigMark = v => { try { let o = JSON.parse(LS('sbBigOk') || '{}'); if (o.d !== bigDay()) o = { d: bigDay(), f: [] }; if (!o.f.includes(v)) o.f.push(v); LS('sbBigOk', JSON.stringify(o)); } catch (e) { } };
 function bigAsk(eid, setup) { if (bigOk.has(eid) || !BIGF(setup)) return Promise.resolve(true);
   let m = $('mBigF'); if (!m) { m = document.createElement('div'); m.id = 'mBigF'; m.className = 'modal hide'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'bigFT');
     m.innerHTML = '<div class="card" style="width:min(460px,100%);text-align:center"><h2 id="bigFT" style="margin:0 0 10px"></h2><div id="bigFS" style="font-size:18px;line-height:1.4"></div><div style="font-size:18px;line-height:1.4;font-weight:700;margin-top:12px">Do you still want to enter?</div>' +
@@ -897,7 +900,7 @@ function bigAsk(eid, setup) { if (bigOk.has(eid) || !BIGF(setup)) return Promise
   $('bigFT').textContent = '⚾ ' + parkName(setup); { const far = bigSpots(setup.park), w = BIGWALL[setup.park], y = t => '<div style="color:#ffd21a;font-weight:700;margin:2px 0 12px">' + esc(t) + '</div>';
     $('bigFS').innerHTML = (far.length ? 'A perfect ms won\'t always go out to the parts of this park that are 400 feet or more.' + y('Here: ' + far.join(', ')) : '') + (w ? (far.length ? 'It also has a really high wall that can catch a perfect ms.' : 'This park has a really high wall that can catch a perfect ms.') + y('The wall: ' + w) : '') +
       (far.length ? 'Remember, pulling a ball and getting a wrong swing can be better than trying to hit one 400 plus feet.' : ''); } show('mBigF');
-  return new Promise(res => { const end = y => { show('mBigF', false); if (y) bigOk.add(eid); res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
+  return new Promise(res => { const end = y => { show('mBigF', false); if (y) { bigOk.add(eid); bigMark(setup.park); } res(y); }; $('bigFY').onclick = () => end(true); $('bigFN').onclick = () => end(false); }); }
 
 /* ---------- 3. event room ---------- */
 async function openEvent(eid, isNew) {
