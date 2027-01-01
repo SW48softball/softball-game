@@ -15,13 +15,13 @@ import * as FL from './flow.js?v=2';   /* flow 2026-12-28 (DW): in a bracket eve
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=2';
 import { OPTS } from './options.js?v=713';
 import { addResult, boxes } from './leaders.js?v=3';
-import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor } from './elo.js?v=4';
+import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor, noDuel } from './elo.js?v=5';
 import { clinched, noShow } from './clinch.js?v=2';
 import { secInit, secSync, secSpot, secUsers } from './sections.js?v=4';
 import { typeTips as etTips } from './evtypes.js?v=1';
 import { favInit, favMine, favOf, favPick } from './favs.js?v=2';   /* My Top 10 */
 import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } from './friends.js?v=1';   /* Friends: who of them is online */
-import { ptsInit, ptsOpen } from './points.js?v=1';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
+import { ptsInit, ptsOpen } from './points.js?v=2';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
 import { rosInit } from './roster.js?v=4';   /* See the Hitters */
 import { bpInit, bpStart, bpClose, bpOpen } from './waitbp.js?v=2';   /* batting practice while waiting in an event */
 import { BATS, HR_RANK } from './bats.js?v=63';
@@ -4147,6 +4147,7 @@ async function eloSave(d, st, cfg) {
 async function eloApply(eid, E) {
   if (!me || !E || !E.rows || !E.rows[me.uid]) return; const kind = ['game', 'off', 'pure'].includes(E.kind) ? E.kind : 'derby', key = 'sbElo_' + eid;
   if (LS(key) || eloApply.busy === eid) return; eloApply.busy = eid; const dlt = +E.rows[me.uid].d || 0;
+  if (dlt && E.N === 2 && noDuel(me.uid, Object.keys(E.rows))) { LS(key, '0'); eloApply.busy = null; return; }   /* the host still had an older page: these points are not taken */
   /* anti-cheat (rules 2026-12-12): the new rating must equal old + the host's change for this event, and eloGot/<eid>/<uid> (never removable) is set in the same write */
   try { if ((await get(ref(db, 'eloGot/' + eid + '/' + me.uid)).catch(() => null))?.val()) { LS(key, '1'); return; }
     const x = (await get(ref(db, 'users/' + me.uid + '/elo/' + kind)).catch(() => null))?.val() || {}; const seen = x.seen || {}; if (seen[eid]) { LS(key, '1'); return; }

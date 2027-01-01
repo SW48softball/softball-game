@@ -2,7 +2,7 @@
    1. The tip on every rating is drawn here, not by the browser (a browser's own title tip can't hold a link). In lobby.js a rating carries data-rt="tip text" (and an empty title, so nothing
       else shows). The last line of the tip opens the page. During a player's own turn there is no link: a page over the game would cost him a pitch.
    2. The page: pop-up #mPts. Every number on it is worked out by elo.js, the same code that changes the ratings, so it can't say something else. If a RULE in elo.js changes, read the words here again. */
-import { ELO0, eloK, NINE_K, WIN_MIN, eloPairs, eloChanges, winFloor } from './elo.js?v=4';
+import { ELO0, eloK, NINE_K, WIN_MIN, eloPairs, eloChanges, winFloor } from './elo.js?v=5';
 let X = null, T = null, at = null, tOn = 0, tOff = 0, mx = 0, my = 0;
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const pm = n => { n = Math.round(n) || 0; return '<b style="color:' + (n > 0 ? '#5fd38a' : n < 0 ? '#ff6b6b' : '#ccc') + '">' + (n > 0 ? '+' : '') + n + '</b>'; };
