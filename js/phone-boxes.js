@@ -1,7 +1,8 @@
 /* phone-boxes 2026-12-30 (DW: "make the boxes on phone toggleoffable also"; "a setting to toggle it on and off ... still have the announcer say if it was good or bad timing and what the distance was"):
    phones and iPads, derbies only. The "Boxes" button at the top opens a list with an on/off switch for every box on the hitting screen. What is off is saved on the device (sbPhOff, a list of the
    keys below). The game pauses while the list is open. A new box on the phone screen goes in ROWS.
-   With the timing box off Brodie says the timing after each swing (tmg_*.mp3), and the feet from 300 up when his own call did not already say them. */
+   With the timing box off Brodie says the timing after each swing (tmg_*.mp3), and the feet from 300 up when his own call did not already say them.
+   On a homer the timing comes in place of his home run call (hr() / said(), used by __brHR in js/announcer-volume.js; DW 2027-01-01), then the feet. */
 (function(){ try{ var R=document.documentElement; if(!R.classList.contains('phoneUI')||/[?&](watch|psb|bp)=/.test(location.search)) return;
   var K='sbPhOff', off={}, btn=null, box=null, mine=false;
   try{ (JSON.parse(localStorage.getItem(K)||'[]')||[]).forEach(function(k){ off[k]=1; }); }catch(e){}
@@ -35,16 +36,17 @@
     ['pointerdown','pointerup','touchstart'].forEach(function(t){ box.addEventListener(t,function(e){ e.stopPropagation(); },{passive:true}); });
     box.addEventListener('click',function(e){ e.stopPropagation(); if(e.target===box||e.target.closest('.x')) return close(); var r=e.target.closest('.r'); if(!r) return; flip(r.dataset.k); var o=isOn(r.dataset.k); r.setAttribute('aria-checked',o); r.querySelector('b').textContent=o?'ON':'OFF'; });
     document.body.appendChild(box); }
-  window.__phBoxes={open:open,close:close,off:function(k){ return !!off[k]; }};
+  window.__phBoxes={open:open,close:close,off:function(k){ return !!off[k]; },
+    hr:function(){ var c=off.ct&&(window.__NSW||window.__PURE||{}).cur; return c&&c.d!=null&&R.classList.contains('derbyOn')?key(c.d):null; }, said:function(){ told=(window.__NSW||window.__PURE||{}).cur||null; }};
   /* Brodie, with the timing box off */
-  var TK=['perfect','great','good','avg_e','avg_l','ok_e','ok_l','bad_e','bad_l'].map(function(k){ return 'tmg_'+k; }), BR=null, ftAt=0, was=null, first=true, arm=null;
+  var TK=['perfect','great','good','avg_e','avg_l','ok_e','ok_l','bad_e','bad_l'].map(function(k){ return 'tmg_'+k; }), BR=null, ftAt=0, told=null, was=null, first=true, arm=null;
   function load(){ var B=window.__BR; if(!B||!B.addKeys) return; if(BR!==B){ BR=B; B.addKeys(TK); var p0=B.play; B.play=function(k,o){ if((k||[]).some(function(x){ return /^ft_/.test(x); })) ftAt=performance.now(); return p0.call(this,k,o); }; } if(off.ct) B.preload(TK); }
   function key(d){ var a=Math.abs(d), s=d<0?'_e':'_l'; return 'tmg_'+(a<=5?'perfect':a<=10?'great':a<=32?'good':a<=45?'avg'+s:a<=90?'ok'+s:'bad'+s); }   /* the same steps as the ms box (GR in js/new-swing.js) */
   function txt(){ var e=document.getElementById('lastHit'); return e&&!e.hidden?e.textContent.trim():''; }
   function call(){ var c=(window.__NSW||window.__PURE||{}).cur||null, now=performance.now(); if(first||c!==was){ was=c; arm=c&&!first?{c:c,t:now,lh:txt(),at:0}:null; first=false; } if(!off.ct||!arm) return;
     if(!arm.at){ var up=typeof S!=='undefined'&&(S.pitchInFlight||S.playing); if(txt()!==arm.lh||!up&&now-arm.t>1500) arm.at=now; return; }
     if(now-arm.at<600) return; var a=arm; arm=null; if(!BR||!BR.active()) return;   /* 600 ms: his own landing call goes first */
-    var k=[key(a.c.d)], m=/^(?:HR )?(\d+) ft/.exec(txt()), f=m&&+m[1]; if(f>=300&&ftAt<a.t) k.push('ft_c_'+(f>600?'over600':f)); BR.play(k,{prot:true}); }
+    var k=a.c===told?[]:[key(a.c.d)], m=/^(?:HR )?(\d+) ft/.exec(txt()), f=m&&+m[1]; if(f>=300&&ftAt<a.t) k.push('ft_c_'+(f>600?'over600':f)); if(k.length) BR.play(k,{prot:true}); }
   function tick(){ if(!R.classList.contains('derbyOn')) return; if(!btn){ var tb=document.querySelector('header .titlebox'); if(tb){ btn=document.createElement('button'); btn.type='button'; btn.id='bxBtn'; btn.textContent='Boxes'; btn.title='Turn each box on the hitting screen on or off'; btn.onclick=function(e){ e.stopPropagation(); btn.blur(); open(); }; tb.appendChild(btn); } }
     if(!BR) load(); call(); }
   apply(); (window.__every||setInterval)(tick,100);
