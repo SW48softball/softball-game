@@ -82,6 +82,10 @@ R.stretch=function(I,bag,d,k){ const b=I.b, root=I.root, mir=I.mir||1, s=root.sc
   for(const S of ['Left','Right']){ const t=from[S].clone().lerp(at[S],k); t.y+=0.35*s*Math.sin(Math.PI*k)*(S==='Left'?1:0); legTo(I,S,t,S==='Left'?dm.clone().addScaledVector(up,0.5):dm.clone().multiplyScalar(0.55).addScaledVector(up,-0.85)); if(b[S+'ToeBase']){ const q=pos(S+'ToeBase').sub(pos(S+'Foot')), L=q.length(), w=S==='Left'?dm.clone().setY(-0.35):dm.clone().multiplyScalar(0.55).setY(-0.8); swing(b[S+'Foot'],q.clone(),q.clone().lerp(w.normalize().multiplyScalar(L),k)); } }
   root.scale.x*=mir; root.updateMatrixWorld(true); };
 /* o: to = the ball's spot, from = the way it comes from (both in the world), w = how much (0 to 1), two = the bare hand helps, look = the spot he watches, lw */
+/* real movement (2027-01-01, DW: "his glove is on backwards"): the film gives the hand only roughly, so before the catch the pocket is turned to the ball and after it up at his eyes. y = where the fingers point, z = where the pocket looks: [forward, his left, up] */
+R.turnGlove=function(I,y,z,k){ const b=I.b, g=I.gloveGrp, root=I.root, mir=I.mir||1; if(!g||!b.LeftHand||k<=0.01) return; root.scale.x*=mir; root.updateMatrixWorld(true);
+  const a=root.rotation.y, fwd=V().set(Math.sin(a),0,Math.cos(a)), left=V().set(fwd.z,0,-fwd.x), w=v=>V().addScaledVector(fwd,v[0]).addScaledVector(left,v[1]).addScaledVector(C.set(0,1,0),v[2]).normalize();
+  Z.copy(w(z)); Y.copy(w(y)); Y.addScaledVector(Z,-Y.dot(Z)).normalize(); X.crossVectors(Y,Z).normalize(); M.makeBasis(X,Y,Z); const want=Q().setFromRotationMatrix(M).multiply(g.quaternion.clone().invert()), now=b.LeftHand.getWorldQuaternion(Q()); setW(b.LeftHand,now.slerp(want,k)); root.scale.x*=mir; root.updateMatrixWorld(true); };
 R.reach=function(I,o){ const b=I.b, mir=I.mir||1, root=I.root; if(!b.LeftArm||!b.LeftForeArm||!b.LeftHand) return 0; root.updateMatrixWorld(true);
   const toL=v=>{ const l=root.worldToLocal(v.clone()); return l; }, tl=o.to&&toL(o.to), fl=o.from&&toL(root.position.clone().add(o.from)), ll=o.look&&toL(o.look);
   root.scale.x*=mir; root.updateMatrixWorld(true); let gap=0;
