@@ -152,7 +152,7 @@
     return null; };
   /* finalbase 2027-01-01 (DW: "in hit now give the moderators a button for new baseball field spray"): FINAL BASEBALL FIELD FIX %, the new swing for baseball fields, numbers in js/final-baseball.js. Only when the lobby turned it on
      (sbFbf, moderators, Hit Now). One roll against his home run %. A homer lands on the tab's spot, everything else on the same fan 10 spots wider on each side. Then 0 to 5 spots of drift, more early on an early swing, more late on a late one,
-     none at 0 ms; 0 to 5 ms never goes foul, a homer never drifts past the line. 100 ms or more off = fouled off anywhere. A hitter's power only decides how far it goes (and whether he can reach a deep fence at all).
+     none at 0 ms; 0 to 5 ms never goes foul, a homer never drifts past the line. 100 ms or more off = fouled off anywhere. A hitter's power only decides how far it goes (and whether he can reach a deep fence at all; a right swing within 5 ms always reaches one of 405 ft or less, "reach405").
      The numbers are for no wind: the hit is made without it, then the wind moves the ball */
   const SOFTF=/^(ssp|dea|swe|lv|cin|pif|tgt|pap|llp)/, fbf=()=>{ try{ return HITNOW && !!window.__FBF && localStorage.getItem('sbFbf')==='1' && !!FIELD3D.quick && !SOFTF.test(String(window.__parkId||'')); }catch(e){ return false; } };
   window.__fbOn=fbf;   /* js/spray-sandbox.js */
@@ -171,6 +171,7 @@
     if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(D.fbx.x=Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
       o.la=pf?29:Math.round(R1(24,34)*10)/10; o.spray=Math.round(A*10)/10; o.ev=Math.round(top); if(pf) o.carry=deep(); inside(turn(o,A,3));
       if(!ok(P(o)) && !pf) o.la=29; if(!ok(P(o))) inside(turn(o,A,2));
+      if(pf && !ok(P(o)) && window.__fenceR && __fenceR(A)<=405.5) for(let i=0;i<40&&!ok(P(o));i++){ o.carry=Math.round(((o.carry||1)+.01)*100)/100; if(i%4===3) inside(turn(o,A,1)); }   /* reach405 (DW 3:13 PM Jan 1): a right swing within 5 ms gets just enough carry to reach a fence of 405 ft or less, whoever bats. Every other swing: "if it doesn't go it doesn't go" */
       if(ok(P(o))){ let lo=80, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(ok(P({...o,ev:m}))) hi=m; else lo=m; }
         o.ev=pf?Math.max(hi,cap):Math.min(Math.round(top),hi+Math.round(Math.max(0,cap-hi)*Math.random()*(1-a/70))); inside(turn(o,A,2)); for(let i=0;i<6&&!ok(P(o))&&o.ev<top;i++) o.ev++; }
       if(line && ok(P(o))){ const g=Math.sign(A); let c={...o}; for(let i=0;i<30;i++){ c={...c,spray:Math.round((c.spray+g*.05)*100)/100}; const f=P(c); if(f.foul) break; if(f.hr) o.spray=c.spray; if(f.fl.poleHit) break; } }   /* a homer that drifts to the line hits the fair pole, or goes over it (DW 11:36 AM: "remember a 0 or 300 hits the foul pole or goes over it") */
