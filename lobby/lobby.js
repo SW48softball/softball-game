@@ -5012,7 +5012,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 798, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 799, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5974,15 +5974,27 @@ function dcPlan(day) { day = day || dcDay(); let rows = []; try { rows = hrRows(
    (kept on this device between page loads), and the past days added up in daily-past.json on our own server. Needs the database rule ".indexOn": "pts" on daily/<day>. */
 const dcTop = async (day, N) => { const s = await get(query(ref(db, 'daily/' + day), orderByChild('pts'), limitToLast(N))), v = {}; s.forEach(x => { v[x.key] = x.val(); }); return v; };
 function dcAvgLoad() { const day = dcDay(); if (DC.avgDay !== day) { DC.avgDay = day; DC.avgP = (async () => { try { const r = await fetch('daily-past.json?r=3&d=' + day + Math.floor(Date.now() / 6 / 3600e3)); if (r.ok) DC.avg = dcAvg(await r.json()); } catch (e) { } })(); } return DC.avgP; }   /* once a day, for the list and the badges */
-async function dcLoad(force) { const day = dcDay(), age = Date.now() - DC.at; if (DC.day === day && age < (force ? 15e3 : 180e3)) return; if (DC.busy || !me || !me.uid) return; DC.busy = true;
+async function dcLoad(force) { const day = dcDay(), age = Date.now() - DC.at; if (DC.day === day && age < (force ? 15e3 : 180e3)) { dcAllLoad(force); return; } if (DC.busy || !me || !me.uid) return; DC.busy = true;
   let c = null; try { c = JSON.parse(LS('sbDcTop') || 'null'); } catch (e) { }
   if (!force && c && c.day === day && Date.now() - c.at < 180e3) { DC.rows = c.rows; DC.day = day; DC.at = c.at; }
   else try { DC.rows = await dcTop(day, 30); DC.day = day; DC.at = Date.now(); LS('sbDcTop', JSON.stringify({ day, at: DC.at, rows: DC.rows })); } catch (e) { console.warn('daily list', e && e.message); DC.rows = DC.day === day && DC.rows || {}; DC.day = day; DC.at = Date.now(); }
-  await dcAvgLoad();
+  await dcAvgLoad(); dcAllLoad(force);
   DC.busy = false; if (lbLdK === 'daily') lbLdDraw(); }
 /* DW 2026-12-28: "if someone ties in daily challenge they get credit for that position along with everyone else that tied": same points = same place (19 18 17 17 17 16 = 1 2 3 3 3 6).
    The longest homer only decides who is listed first. tools/leaders_past.mjs counts the averages the same way. */
 const dcPl = rows => { rows.forEach((r, i) => { r.pl = i && (rows[i - 1].pts | 0) === (r.pts | 0) ? rows[i - 1].pl : i + 1; }); return rows; };
+/* dcplace 2027-01-01 (DW had 13 and saw no place: "It should say what place you are in that day"): the list holds only the best 30, so a lower score needs everybody's points to be counted.
+   Asked for only by a player who has taken today's shot and isn't among the 30, every 10 minutes at most, with the same question from everyone, so DW's server answers from its one copy. Only the points are kept. */
+const dcMine = day => DC.mineDay === day && dcTook(DC.mine) ? DC.mine : null;
+function dcPlace(day) { const m = dcMine(day); if (!m) return 0; const pt = m.pts | 0, above = L => 1 + L.filter(x => x > pt).length;
+  const top = DC.day === day && DC.rows ? Object.entries(DC.rows).filter(([u, r]) => r && r.n && u !== me.uid).map(x => x[1].pts | 0) : null; if (top && (Object.keys(DC.rows).length < 30 || DC.rows[me.uid] || top.some(x => x <= pt))) return above(top);
+  return DC.all && DC.all.day === day && DC.all.u === me.uid ? above(DC.all.p) : 0; }
+async function dcAllLoad(force) { const day = dcDay(), m = dcMine(day); if (!m || DC.day !== day) return; const A = DC.all; DC.all = null; const near = dcPlace(day); DC.all = A; if (near) return;
+  const ok = a => a && a.day === day && a.u === me.uid && Date.now() - a.at < (force ? 60e3 : 600e3); if (ok(DC.all)) return;
+  try { const c = JSON.parse(LS('sbDcAll') || 'null'); if (ok(c)) { DC.all = c; return; } } catch (e) { }
+  if (Date.now() - (DC.allTry || 0) < 60e3) return; DC.allTry = Date.now();
+  try { const u = me.uid, v = await dcTop(day, 3000); DC.all = { day, u, at: Date.now(), p: Object.entries(v).filter(([k, r]) => r && r.n && k !== u).map(x => x[1].pts | 0) }; LS('sbDcAll', JSON.stringify(DC.all)); if (lbLdK === 'daily') lbLdDraw(); } catch (e) { console.warn('daily place', e && e.message); } }
+const dcTh = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const DC_AVG_MIN = 5;   /* days played before a player shows in Best average finish (DW 2026-12-28: at least 5, was 3) */
 function dcAvg(P) { return Object.entries(P.t || {}).map(([u, [n, sum, d]]) => ({ u, n, sum, d, avg: sum / d })).sort((a, b) => a.avg - b.avg || b.d - a.d); }   /* best average finishing place, past days only (DW 12-20) */
 /* DW 2026-12-29: "this should show your average if you have 5 or more daily challenges": my average finish on my own line, from the past days already loaded (nothing extra is read) */
@@ -5991,10 +6003,10 @@ function dcMyAvg() { const m = (DC.avg || []).find(x => me && x.u === me.uid);
 function dcHtml() { const P = dcPlan(); if (!P) return '<div class="muted">Today\'s Daily Challenge shows here once the hourly derbies are set up.</div>';
   dcWatchMine(); const myRow = DC.mineDay === P.day && dcTook(DC.mine) ? { u: me.uid, n: me.name, ...DC.mine } : null;
   const rows = Object.entries(DC.day === P.day ? DC.rows || {} : {}).map(([u, r]) => ({ u, ...r })).filter(r => r.n && r.u !== me.uid); if (myRow) rows.push(myRow); const mine = myRow, open = dcOpen(P, mine);
-  rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); dcPl(rows); const rk = mine ? mine.pl : 0;
+  rows.sort((a, b) => (b.pts | 0) - (a.pts | 0) || (b.long | 0) - (a.long | 0) || (b.hr | 0) - (a.hr | 0)); dcPl(rows); const rk = dcPlace(P.day);
   const st = P.setup, park = parkName(st), wind = hrWindTxt(st);
   return '<div style="font-size:13px;color:#cfe6ff;margin-bottom:6px">' + esc(park) + ' · ' + esc(wind) + ' · <b>' + esc(dn(P.hitter)) + '</b>' + bh(P.hitter) + ' · ' + P.pitches + ' pitches · one shot</div>' +
-    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR)' + (rk <= 10 ? ' · #' + rk : '') + dcMyAvg() + '</div>' + (open ? '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Your shot was cut off. Pick it up where you left it.">⚾ Finish your daily shot (' + dcLeft(P, open) + ' left)</button>' : '')
+    (mine ? '<div style="font-size:14px;margin-bottom:6px">' + cuN(me.uid, me.name || 'You') + ': <b style="color:var(--gold)">' + (mine.pts | 0) + (mine.done ? '' : ' so far') + '</b>' + ctS(mine, st) + ' (' + (mine.hr | 0) + ' HR)' + (rk ? ' · <b style="white-space:nowrap" title="Your place in today\'s Daily Challenge. Players with the same points share the same place.">' + dcTh(rk) + ' place today</b>' : '') + dcMyAvg() + '</div>' + (open ? '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Your shot was cut off. Pick it up where you left it.">⚾ Finish your daily shot (' + dcLeft(P, open) + ' left)</button>' : '')
       : !(DC.mineOk && DC.mineDay === P.day) ? '<div class="muted" style="margin-bottom:8px">Checking your shot…</div>' : '<button class="go pulseGo" id="dcGo" style="width:100%;margin-bottom:8px" title="Everyone gets the same field, wind, hitter and pitches today. One shot a day.">⚾ Take your daily shot</button>') +
     (rows.length ? rows.slice(0, 10).map(r => '<div class="lr"><i>' + r.pl + '</i><span>' + cuN(r.u, r.n) + '</span><b>' + (r.pts | 0) + (r.done ? '' : '…') + ctS(r, st) + '</b></div>').join('') : '<div class="muted">Nobody has taken today\'s shot yet.</div>') + dcAvgHtml(); }
 function dcAvgHtml() { const L = DC.avg || [], q = L.filter(x => x.d >= DC_AVG_MIN), mine = L.find(x => me && x.u === me.uid);
