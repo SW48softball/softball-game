@@ -161,14 +161,14 @@
   const FBP=[87,4], fbMan=(c,bv)=>c<=0||c>=100?c:Math.round(Math.max(c/2,Math.min(99,c+(derbyBasePw(curBatter(),bv)-FBP[0])/FBP[1])));   /* the hitter (DW 1:23 PM Jan 1: "what about the affect of the batter?"): his tab is for a power of 87, the average of OFF20; 1 point for every 4 power (his pick, 1:35 PM), never under half the tab's number; 0% and 100% stay */
   const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), base=fbChance(b,l,h,d), ch=fbMan(base,bv), u=ch%1?10:1, roll=(Math.floor(Math.random()*100*u)+1)/u, want0=roll<=ch, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
     D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[ch,want0?1:0,roll];
-    D.box={b,l,h,d,ch,base,who:curBatter().name,want:want0,roll:ch>0&&ch<100?roll:null,lefty:HAND()>0};   /* js/spray-sandbox.js */
+    D.fbx={b,l,h,d,ch,base,who:curBatter().name,want:want0,roll:ch>0&&ch<100?roll:null,lefty:HAND()>0};   /* js/spray-sandbox.js. Never D.box: that is the MY SWINGS box, in every game, and it once opened this box for everybody (1:50 PM Jan 1) */
     const P=(c,wind)=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...(wind?WN():{wMph:0,wDir:0})}), ok=f=>f.hr&&!f.foul;
     if(a>=100 && (b==='8'||(b==='7')===(d>0))){   /* DW 1:20 PM Jan 1: "a 100 or more ms that currently goes to the middle of the field should actually foul tip": every 8, a late 7, an early 9. An early 7 and a late 9 are foul by the line anyway */
-       const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); D.box.tip=1; return o; }
-    const mid=MID[b](l), S5=window.__FBF.sp, sp=a?S5[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:(S5[b+l+'E'][0]+S5[b+l+'L'][0])/2, dr=sd*Math.floor(Math.random()*6); D.box.dr=dr;
+       const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); D.fbx.tip=1; return o; }
+    const mid=MID[b](l), S5=window.__FBF.sp, sp=a?S5[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:(S5[b+l+'E'][0]+S5[b+l+'L'][0])/2, dr=sd*Math.floor(Math.random()*6); D.fbx.dr=dr;
     const DEG=x=>side*(-45+(x-.5)*.3), ang=f=>{ const L=f.fl.landed||f.fl.samples[f.fl.samples.length-1]; return Math.atan2(L.x,L.y)*180/Math.PI; };
     const turn=(c,A,n)=>{ for(let i=0;i<n;i++){ const e=A-ang(P(c)); if(Math.abs(e)<.25) break; c.spray=Math.round((c.spray+e)*10)/10; } return c; }, inside=c=>{ for(let i=0;i<12&&P(c).foul;i++) c.spray=Math.round((c.spray-Math.sign(c.spray)*.5)*10)/10; return c; };
-    if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(D.box.x=Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
+    if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(D.fbx.x=Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
       o.la=pf?29:Math.round(R1(24,34)*10)/10; o.spray=Math.round(A*10)/10; o.ev=Math.round(top); if(pf) o.carry=deep(); inside(turn(o,A,3));
       if(!ok(P(o)) && !pf) o.la=29; if(!ok(P(o))) inside(turn(o,A,2));
       if(ok(P(o))){ let lo=80, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(ok(P({...o,ev:m}))) hi=m; else lo=m; }
@@ -177,7 +177,7 @@
       if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
       return windy()?o:longer(o,fit,a,true); }
     let x=(a>49?sp:mid+sd*(a>5?8+1.4535*(a-6):12.9*a)*80.5/70.5)+dr;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots, 6 to 49 ms too (12:45 PM: the blue has no gaps any more) */
-     if(a<=5) x=Math.max(2,Math.min(299,x)); D.box.x=x; const A=DEG(x), F=x<1||x>300;
+     if(a<=5) x=Math.max(2,Math.min(299,x)); D.fbx.x=x; const A=DEG(x), F=x<1||x>300;
     if(o.la>=8 && o.la<50 && Math.random()<.45) o.la=Math.round(R1(11,18)*10)/10; if(o.la>50) o.la=Math.round(R1(46,60)); o.spray=Math.round(A*10)/10; if(o.la>=8 && o.ev<62) o.ev=Math.round(R1(62,80)); if(o.la>=8) turn(o,A,3);
     if(P(o).hr){ let lo=55, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(P({...o,ev:m}).hr) hi=m; else lo=m; } o.ev=Math.max(55,lo-3-Math.floor(Math.random()*9)); turn(o,A,2); for(let i=0;i<8&&P(o).hr;i++) o.ev-=3; }
     if(F){ o.mishit='foul'; for(let i=0;i<12&&!P(o).foul;i++) o.spray=Math.round((o.spray+Math.sign(A)*.5)*10)/10; } else inside(o);
@@ -185,7 +185,7 @@
   const install=()=>{
     const kp0=window.__keyPerfect; window.__keyPerfect=function(){ return kp0.apply(this,arguments)+(swingType==='power'?30*leanM():0); };
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
-        if(fbf()){ const l=LOC(ins), o=fbHit(r,b,l,HT(res.peakHeight),t.d,FIT[l]===b,bv), fq=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), foul=Math.abs(o.spray)>90||fq.foul; D.box.foul=foul; D.box.hr=fq.hr&&!foul; D.box.wind=windy();
+        if(fbf()){ const l=LOC(ins), o=fbHit(r,b,l,HT(res.peakHeight),t.d,FIT[l]===b,bv), fq=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), foul=Math.abs(o.spray)>90||fq.foul; D.fbx.foul=foul; D.fbx.hr=fq.hr&&!foul; D.fbx.wind=windy();
           if(foul){ if(D.cur) D.cur.r='F'; t.lbl='fouled it off'; } else if(t.lbl!=='perfect swing') t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase(); const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }   /* finalbase */
         const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
@@ -197,7 +197,7 @@
         if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };
-    const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(D.box && !(opts&&opts.__rs)){ const s=D.box; D.box=null; if(window.__sprayBox) __sprayBox.show(s); } if(D.armed && !(opts&&opts.__rs)){ D.armed=false; const L=window.__RPLOG, g=L&&L[L.length-1], w={seed:D.seed,gustT0:0,...WN()}; if(g&&g.ho&&g.bb&&g.bb.ev===ev) Object.assign(g.ho,w); return h0.call(this,ev,la,spray,Object.assign({},opts,w)); } return h0.apply(this,arguments); };
+    const h0=FIELD3D.hit; FIELD3D.hit=function(ev,la,spray,opts){ if(D.fbx && !(opts&&opts.__rs)){ const s=D.fbx; D.fbx=null; if(window.__sprayBox) __sprayBox.show(s); } if(D.armed && !(opts&&opts.__rs)){ D.armed=false; const L=window.__RPLOG, g=L&&L[L.length-1], w={seed:D.seed,gustT0:0,...WN()}; if(g&&g.ho&&g.bb&&g.bb.ev===ev) Object.assign(g.ho,w); return h0.call(this,ev,la,spray,Object.assign({},opts,w)); } return h0.apply(this,arguments); };
     if(!GAME){ const sk0=swingKey; swingKey=function(t){ if(t==='cut'||t==='gap') return; return sk0.apply(this,arguments); };   /* only 7, 8 and 9 */
     const st=document.createElement('style'); st.textContent='[data-s="cut"],[data-s="gap"],#touch .kg button[data-key="4"],#touch .kg button[data-key="5"]{display:none!important}'; document.head.appendChild(st);
     const hide=()=>document.querySelectorAll('#touch button[data-key="4"],#touch button[data-key="5"]').forEach(b=>{ if(/^(Cut|Gap)/.test(b.textContent.trim())) b.style.setProperty('display','none','important'); }); hide(); __every(hide,700); }

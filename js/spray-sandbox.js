@@ -46,6 +46,6 @@
     if(!box){ if(ph||!window.__fbOn||!__fbOn()||!document.body) return; make(); box.innerHTML='<h4>Baseball Field Spray sandbox</h4><svg viewBox="45 1 210 149" aria-hidden="true"><path d="'+wedge(.5,300.5,130)+'" fill="#24472c"/><path d="M'+pt(.5,137)+'L150 146L'+pt(300.5,137)+'" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M'+pt(.5,130)+'A130 130 0 0 1 '+pt(300.5,130)+'" fill="none" stroke="#ffd13a" stroke-width="2"/></svg><div class="n">Your swing shows up here</div>'; }
     if(box.hidden) return; if(ph&&(!R.classList.contains('phField')&&performance.now()-box.__t>1500||typeof S!=='undefined'&&S.pitchInFlight&&ball!==was)) return hide(); place(); }catch(e){} }
   (window.__every||setInterval)(tick,150);
-  window.__sprayBox={ hide:hide, show:function(s){ try{ make();
+  window.__sprayBox={ hide:hide, show:function(s){ try{ if(!s||!s.b||!window.__fbOn||!__fbOn()) return;   /* only the sandbox, never another game */ make();
     box.innerHTML='<h4>'+N[s.b]+', '+H[s.h]+' '+L[s.l]+' pitch'+(R.classList.contains('phoneUI')?'':', '+(s.d?Math.abs(s.d)+' ms '+(s.d<0?'early':'late'):'0 ms'))+'</h4>'+svg(s)+words(s); was=typeof ball!=='undefined'?ball:null; box.__t=performance.now(); box.hidden=false; place(); }catch(e){ console.warn('newswing spray box',e); } } };
 }catch(e){ console.error('[js/spray-sandbox.js]',e); } })();
