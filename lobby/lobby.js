@@ -1393,7 +1393,11 @@ setInterval(() => { try { if (me && me.name && amMod() && !playing && !cur && !$
 async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTried[eid] < 120e3) return; closeTried[eid] = Date.now();
   try { if (e.official || e.hourly) return;   /* DW 12-20: hourly derbies close themselves at the start if fewer than 4 joined */   /* DW 2026-12-18: his Official event (60 joined) was closed while they waited in the lobby: never auto-close an Official */
     if (e.status === 'open') { const n = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}).length; if (n >= 2) return; }   /* people joined and are waiting in the lobby: not empty */
-    if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; if (Date.now() + srvOff - t < (window.__lbRunIdle || 420e3)) return; }
+    if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; const idle = Date.now() + srvOff - t; if (idle < (window.__lbRunIdle || 420e3)) return;
+      /* stillhitting 2027-01-01 (princeofnortho: 10 Outs final on two phones, 13 minutes long, closed under them, so nobody won): only the page that runs the event sends the heartbeat. When that
+         player leaves and everybody else is in a game on a phone, nothing is heard for a whole turn. So ask first who of its players is still on it (45 minutes at most). */
+      if (idle < 2700e3) { const us = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {});
+        if ((await Promise.all(us.map(u => get(ref(db, 'presence/' + u + '/ev')).then(s => s.val())))).includes(eid)) return; } }
     if (e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
     await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Everyone left' });
     console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
@@ -5012,7 +5016,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 801, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 802, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
