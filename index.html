@@ -42,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1127'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1128'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -806,7 +806,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=2adbd5cb88"></script><script src="js/sandbox-derby-ui.js?h=530f3f8c22"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=0b41307df7"></script><script src="js/announcer-volume.js?h=cb06df2ba2"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=2adbd5cb88"></script><script src="js/sandbox-derby-ui.js?h=4cd16bab67"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=0b41307df7"></script><script src="js/announcer-volume.js?h=d06d21e24e"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
@@ -830,7 +830,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #gpuPop button{font:700 15px Inter,system-ui,sans-serif;padding:8px 22px;border-radius:9px;border:0;background:#c0283a;color:#fff;cursor:pointer}</style>
 <script src="js/gpu-popup.js?h=5bf8a6e446"></script>
 <style>/* annvol 2026-12-08 */ #annVolTop{align-self:center;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:rgba(8,14,22,.82);color:#fff;font:700 12px Inter,system-ui,sans-serif;white-space:nowrap}#annVolTop input{width:72px;accent-color:#c8102e;margin:0}#annVolTop b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}</style>
-<script src="js/derby-tools.js?h=a7bb9c22a7"></script><script src="js/swing-list.js?h=b60befc474"></script><script src="js/new-swing.js?h=73bd75ed01"></script>
+<script src="js/derby-tools.js?h=a7bb9c22a7"></script><script src="js/swing-list.js?h=b60befc474"></script><script src="js/new-swing.js?h=d8cb7f0345"></script>
 <script src="lobby/pagelog.js?v=2"></script><script src="js/lag-check.js?h=c40e1bd4a6"></script><script src="js/live-distance.js?h=626841f09f"></script><script src="js/juno-shout.js?h=21a95ae72f"></script>
 <style id="fitbarCss">/* fitbar 2026-12-14 */
 .wrap{grid-template-columns:minmax(0,1fr)!important}
