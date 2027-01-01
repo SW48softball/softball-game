@@ -1053,12 +1053,19 @@ function passiveMove(P,tp){ if(!tp) return; P.cover=P.cover||{};
   assignCover(P);
   for(const f of FIELDERS.list){ if(f.task || !(f.kind==='IF'||f.kind==='OF')) continue; const dx=tp.x-f.x, dy=tp.y-f.y, d=Math.hypot(dx,dy)||1, go=Math.min(f.kind==='OF'?40:25, d*0.35); f.task={type:'chase', tx:f.x+dx/d*go, ty:f.y+dy/d*go, stop:0}; } }   /* the rest drift over to back up the play */
 /* everybody else does his job: bases covered, cutoff man out, so a homer or a foul looks like any other ball until it is decided */
-function foulRoom(s){ const a=Math.abs(Math.atan2(s.x,s.y)*180/Math.PI); if(a<=45) return true; const r=Math.hypot(s.x,s.y), e=(a-45)*Math.PI/180;
-  if(s.y<-22) return false;   /* the backstop */ return r*Math.sin(e)<=38 && r*Math.cos(e)<=fenceR(s.x<0?-45:45)-2; }   /* foul ground runs about 38 ft out from the lines (Claude's figure) */
+/* DW 2027-01-01 (great plays): the low wall down the foul lines (4 ft high, WALLS) stands about 43 ft off the line beside home and 29 ft off it in left and right field. How far off the line it is, `al` feet up the line (side -1 = left, 1 = right) */
+const FWALL={}, FW_H=4;
+function foulWallAt(side,al){ let L=FWALL[side]; if(!L){ L=FWALL[side]=((side<0?WALLS.left:WALLS.right)||[]).map(q=>[(Math.abs(q[0])+q[1])*Math.SQRT1_2,(Math.abs(q[0])-q[1])*Math.SQRT1_2]).sort((a,b)=>a[0]-b[0]); } if(L.length<2) return 38;
+  let i=0; while(i<L.length-2 && L[i+1][0]<al) i++; const a=L[i], b=L[i+1]; return Math.max(6,Math.min(46,a[1]+(b[1]-a[1])*(al-a[0])/((b[0]-a[0])||1))); }
+function foulSpot(x,y){ const side=x<0?-1:1, al=(Math.abs(x)+y)*Math.SQRT1_2, off=(Math.abs(x)-y)*Math.SQRT1_2; return {side,al,off,wall:foulWallAt(side,al)}; }
+function foulXY(q,off){ return [q.side*(q.al+off)*Math.SQRT1_2,(q.al-off)*Math.SQRT1_2]; }
+const RAIL=2.6;   /* how far over the wall he can lean */
+function foulRoom(s,rail){ const a=Math.abs(Math.atan2(s.x,s.y)*180/Math.PI); if(a<=45) return true; const r=Math.hypot(s.x,s.y), e=(a-45)*Math.PI/180;
+  if(s.y<-22) return false;   /* the backstop */ if(r*Math.cos(e)>fenceR(s.x<0?-45:45)-2) return false; const q=foulSpot(s.x,s.y); return q.off<=q.wall-1 || (!!rail && s.h>=FW_H+0.5 && q.off<=q.wall+RAIL); }   /* as far as the wall; rail = a ball he can take leaning over it */
 function inPlay(x,y){ const a=Math.atan2(x,y)*180/Math.PI, r=Math.hypot(x,y);
   if(Math.abs(a)<=45){ const R=fenceR(a)-3; return r>R?[x*R/r,y*R/r]:[x,y]; }
-  const s=x<0?-1:1, e=(Math.abs(a)-45)*Math.PI/180, along=Math.max(0,Math.min(r*Math.cos(e), fenceR(45*s)-3)), off=Math.min(r*Math.sin(e), 36), c=Math.SQRT1_2;
-  let X=s*c*along+s*c*off, Y=c*along-c*off; if(Y<-20){ Y=-20; } return [X,Y]; }   /* stays inside the fence and in foul ground (about 38 ft off the lines) */
+  const s=x<0?-1:1, e=(Math.abs(a)-45)*Math.PI/180, along=Math.max(0,Math.min(r*Math.cos(e), fenceR(45*s)-3)), off=Math.min(r*Math.sin(e), foulWallAt(s,along)-1.3), c=Math.SQRT1_2;
+  let X=s*c*along+s*c*off, Y=c*along-c*off; if(Y<-20){ Y=-20; } return [X,Y]; }   /* stays inside the fence and in front of the wall in foul ground */
 let ROB=null; const LEAP_H=10.6;   /* DW 2026-11-26: top of a leap at the wall, glove up (about 7.5 ft standing reach plus a 3 ft jump; Claude's figure) */
 function leapFind(fl){ const S=fl.samples, L=fl.landed; let best=null;
   for(const s of S){ if(s.t<0.6) continue; if(L && s.t>=L.t-0.02) break; if(fl.wallAt && s.t>=fl.wallAt.t) break;
@@ -1067,18 +1074,23 @@ function leapFind(fl){ const S=fl.samples, L=fl.landed; let best=null;
     const k=Math.min(r,R-1.5)/(r||1), sx=s.x*k, sy=s.y*k;
     for(const f of FIELDERS.list){ if(f.kind!=='OF') continue; const need=reactT(f)+coverTime(f,Math.max(0,Math.hypot(sx-f.x,sy-f.y)-1));
       if(need<=s.t-0.75 && (!best || s.h<best.s.h)) best={f,s,stand:{x:sx,y:sy},need,over:r>R}; } }
+  /* DW 2027-01-01: he goes up and gets it with his arm stretched out (about 10 ft), not beside his face as it comes down. How hard it is still counts from the lowest spot */
+  if(best && RUN3D.leap){ best.h0=best.s.h; let q=best.s; for(const s of S){ if(s.t>=best.s.t) break; if(s.t<best.need+0.75 || s.h>LEAP_H || s.h<CATCH_H) continue; const r=Math.hypot(s.x,s.y), R=fenceR(Math.atan2(s.x,s.y)*180/Math.PI); if(r<R-4.5) continue; if(Math.abs(s.h-10.1)<Math.abs(q.h-10.1)) q=s; }
+    if(q!==best.s){ const r=Math.hypot(q.x,q.y), R=fenceR(Math.atan2(q.x,q.y)*180/Math.PI), k=Math.min(r,R-1.5)/(r||1), sx=q.x*k, sy=q.y*k, need=reactT(best.f)+coverTime(best.f,Math.max(0,Math.hypot(sx-best.f.x,sy-best.f.y)-1)); if(need<=q.t-0.6){ best.s=q; best.stand={x:sx,y:sy}; best.need=need; } } }
   return best; }
-function leapOdds(c){ const R=c.f.r||{}, fld=((R.field??R.fielding)??50)/99, rg=(R.range??50)/99, hi=(c.s.h-CATCH_H)/(LEAP_H-CATCH_H);
+function leapOdds(c){ const R=c.f.r||{}, fld=((R.field??R.fielding)??50)/99, rg=(R.range??50)/99, hi=((c.h0||c.s.h)-CATCH_H)/(LEAP_H-CATCH_H);
   return Math.max(0.12, Math.min(0.85, 0.3+0.35*fld+0.2*rg-0.25*hi-(c.over?0.15:0))); }   /* Claude's figures: higher and over the fence is harder */
 function leapPlan(fl,c){ ROB=c; let P; try{ P=planPlay0(fl); }finally{ ROB=null; } if(!P || P.passive) return P;
   P.leap=true; if(P.fielder && P.fielder.task){ P.fielder.task.tx=c.stand.x; P.fielder.task.ty=c.stand.y; } return P; }
 window.__dbCheerMs=function(S,tc,L){ try{ if((window.__lastCarry||0)>=420){ for(const q of S){ const a=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=0.5*fenceR(Math.max(-45,Math.min(45,a)))) return Math.max(250,q.t*1000); } } }catch(e){} return Math.max(700,((tc!=null?tc:L.t)-1.2)*1000); };   /* DW 2026-12-05 hitsnd: big crack = cheer at halfway out */
 function planPlay(fl){ try{ if((window.__derbyOn||window.__bpOn) && fl && fl.hr && !fl.foul && !fl.__cheer && window.__dbCheerFly && fl.samples && fl.samples.length){ fl.__cheer=true; const S2=fl.samples; let tc=null; for(const q of S2){ const a=Math.atan2(q.x,q.y)*180/Math.PI; if(Math.hypot(q.x,q.y)>=fenceR(Math.max(-45,Math.min(45,a)))){ tc=q.t; break; } } const L=fl.landed||S2[S2.length-1]; window.__dbCheerFly(Math.hypot(L.x,L.y), window.__dbCheerMs(S2,tc,L));   /* DW 2026-12-05 pullpow: a little earlier */ } }catch(e){}   /* DW 2026-12-02: cheer as it goes out */
   if(!fl.foul) return planLeap(fl);
-  const L=fl.landed, air=fl.samples.filter(s=>s.t>=0.12 && s.h<=CATCH_H && (!L||s.t<L.t-0.02) && foulRoom(s));
+  const L=fl.landed, air=fl.samples.filter(s=>s.t>=0.12 && s.h<=CATCH_H && (!L||s.t<L.t-0.02) && foulRoom(s,RUN3D.bend));
   let can=false; for(const f of FIELDERS.list){ if(!(f.kind==='IF'||f.kind==='OF')) continue; for(const s of air){ if(reactT(f)+coverTime(f,Math.hypot(s.x-f.x,s.y-f.y)-REACH)<=s.t){ can=true; break; } } if(can) break; }
-  if(can){ const P=planPlay0(Object.assign({},fl,{foul:false, samples:fl.samples.filter(s=>(!L||s.t<L.t-0.02) ? foulRoom(s) : false).concat(L?[]:[])}));
-    if(P && !P.passive && P.how==='caught' && P.catch && P.catch.air && !P.bobble){ P.foulCatch=true; P.note=P.note.replace(/^Caught by/,'Caught in foul territory by'); return P; }
+  if(can){ const P=planPlay0(Object.assign({},fl,{foul:false, samples:fl.samples.filter(s=>(!L||s.t<L.t-0.02) ? foulRoom(s,RUN3D.bend) : false).concat(L?[]:[])}));
+    if(P && !P.passive && P.how==='caught' && P.catch && P.catch.air && !P.bobble){ P.foulCatch=true; P.note=P.note.replace(/^Caught by/,'Caught in foul territory by');
+      if(RUN3D.bend && !P.diver && P.fielder.task){ const c=P.catch, q=foulSpot(c.x,c.y); if(q.off>1 && q.off>q.wall-4){ c.rail=q.off>q.wall-0.8?2:1; const m=foulXY(q,Math.min(q.off,q.wall-1.7)); P.fielder.task.tx=m[0]; P.fielder.task.ty=m[1]; if(c.rail===2){ P.railCatch=true; P.note=P.note.replace(/^Caught in foul territory by (.*)\.$/,'$1 leans over the wall and catches it in foul ground!'); } } }
+      return P; }
     for(const f of FIELDERS.list) f.task=null; for(const k in P||{}) if(P.diver) P.diver=null; }
   return planPlay0(fl); }
 function planLeap(fl){ const off=!!window.__derbyOn || window.__robOff===true;
@@ -1125,7 +1137,7 @@ function planPlay0(fl){
     try{ passiveMove(P,tp); }catch(e){}
     P.hrLive=true; P.hrOutT=tp.t; { const of=FIELDERS.list.filter(g=>g.kind==='OF').sort((a,b)=>Math.hypot(a.x-tp.x,a.y-tp.y)-Math.hypot(b.x-tp.x,b.y-tp.y))[0]; if(of) setTimeout(()=>{ if(FIELDERS.play===P) ratePop(of,'Range'); },500); }   /* DW 2026-11-22: tag on homers too */   /* DW 2026-11-18: you can still run the bases until it clears the fence, so a homer isn't given away */
     return P; }
-  const fs=FIELDERS.list, best={}, dive={}; const popUp=S.reduce((m,s)=>Math.max(m,s.h||0),0)>=22;   /* DW 2026-11-25: was 35 */   /* DW 2026-11-23 */
+  const fs=FIELDERS.list, best={}, dive={}, ofDive={}; const popUp=S.reduce((m,s)=>Math.max(m,s.h||0),0)>=22;   /* DW 2026-11-25: was 35 */   /* DW 2026-11-23 */
   for(const f of fs){ if(f.kind==='C'||f.kind==='P'||f.kind==='R'||f.kind==='BR') continue;
     for(const s of S){ if(s.t<0.12 || s.h>CATCH_H) continue; const r=Math.hypot(s.x,s.y); const airS=(!L||s.t<L.t-0.02); if(f.kind==='IF' && r>IF_R && !(popUp && airS && r<=235)) continue; if(r>fenceR(Math.atan2(s.x,s.y)*180/Math.PI)-2) continue;
       if(f.kind==='IF' && !airS && r>125) continue;   /* DW 2026-11-25 */ const d=Math.hypot(s.x-f.x,s.y-f.y), back=f.kind==='IF' && popUp && airS && r>Math.hypot(f.x,f.y)+3, need=reactT(f)+coverTime(f,d-REACH)*(back?1.35:1);   /* DW 2026-11-25: was 2 */   /* going back on a popup: half speed */
@@ -1133,8 +1145,12 @@ function planPlay0(fl){
     if(f.kind==='IF' && !best[f.pos]){ let m=null; for(const s of S){ if(s.t<0.12 || s.h>DIVE_H) continue; if(Math.hypot(s.x,s.y)>IF_R) break;
         const d=Math.hypot(s.x-f.x,s.y-f.y), mg=d-REACH-coverDist(f,s.t-reactT(f)); if(mg<=diveReach(f) && (!m||mg<m.mg)) m={mg,t:s.t,x:s.x,y:s.y,h:s.h,air:(!L||s.t<L.t-0.02)&&(!fl.wallAt||s.t<fl.wallAt.t)}; }
       if(m) dive[f.pos]=m; }
+    /* DW 2027-01-01 (great plays): an outfielder lays out for a ball that would drop a step in front of him or beside him. Only when he is sure enough: a ball he can't reach he plays on the hop, so nothing gets by him */
+    if(f.kind==='OF' && RUN3D.layout && !(best[f.pos] && best[f.pos].air)){ let m=null; for(const s of S){ if(s.t<1 || s.h>2.4) continue; if((L && s.t>=L.t-0.02) || (fl.wallAt && s.t>=fl.wallAt.t) || Math.hypot(s.x,s.y)>fenceR(Math.atan2(s.x,s.y)*180/Math.PI)-14) break;
+        const mg=Math.hypot(s.x-f.x,s.y-f.y)-REACH-coverDist(f,s.t-reactT(f)); if(!m||mg<m.mg) m={mg,t:s.t,x:s.x,y:s.y,h:s.h,air:true}; }
+      const dq=(f.r?f.r.diving??50:50)/99; if(m && m.mg<=1.2+2.3*dq) ofDive[f.pos]=m; }
   }
-  if(ROB){ for(const k in best) delete best[k]; for(const k in dive) delete dive[k]; const s=ROB.s; best[ROB.f.pos]={t:s.t,x:s.x,y:s.y,h:s.h,need:ROB.need,back:false,air:true,leap:true}; }   /* DW 2026-11-26: his leap at the wall */
+  if(ROB){ for(const k in best) delete best[k]; for(const k in dive) delete dive[k]; for(const k in ofDive) delete ofDive[k]; const s=ROB.s; best[ROB.f.pos]={t:s.t,x:s.x,y:s.y,h:s.h,need:ROB.need,back:false,air:true,leap:true}; }   /* DW 2026-11-26: his leap at the wall */
   const order=Object.entries(best).sort((a,b)=>a[1].t-b[1].t);
   let firstIF=order.find(([p])=>SPOTS[p][2]==='IF'); const firstOF=order.find(([p])=>SPOTS[p][2]==='OF');
   const byPos=p=>fs.find(f=>f.pos===p);
@@ -1160,6 +1176,8 @@ function planPlay0(fl){
       P.diver={f, at:dv[1], ok};
       if(ok){ fielder=f; catchPt=dv[1]; how='diving stop'; }
     }
+    const od=!fielder && !(firstOF && firstOF[1].air) && Object.entries(ofDive).sort((a,b)=>a[1].mg-b[1].mg)[0];
+    if(od && !(P.diver) && Math.random()<0.45+0.4*((byPos(od[0]).r?byPos(od[0]).r.diving??50:50)/99)){ const f=byPos(od[0]); P.diver={f, at:od[1], ok:true}; fielder=f; catchPt=od[1]; how='diving stop'; }
     if(!fielder){
       if(firstOF){ fielder=byPos(firstOF[0]); catchPt=firstOF[1]; how=catchPt.air?'caught':'fielded'; }
       else { const e=S.at(-1); let bf=null,bd=1e9; for(const f of fs) if(f.kind==='OF'){ const d=Math.hypot(e.x-f.x,e.y-f.y); if(d<bd){bd=d;bf=f;} }
@@ -2291,13 +2309,19 @@ function startThrow(P,f,k,t){   // the man with the ball throws to base k (an ou
   const rel=P.toss ? 0.1 : (f.kind==='P'||f.kind==='C' ? 0.2 : f.kind==='IF' ? 0.34-0.16*fq : 0.25);   /* DW 2026-11-23: outfielders come up throwing */
   if(f.mats && !P.toss && !(f.task&&f.task.dv&&(f.anim==='dive_right'||f.anim==='getup'))){ setAnim(f,'throw',true,screenDir(f,BASES[k][0],BASES[k][1])>0); f.fi=4; }
   let at=Math.max(t+rel, readyAt(P,f,t,P.toss));   /* 2026-12-31: glove down, ball out, feet set, throw */
+  P.knee=false; { const D=f.task&&f.task.dv; if(D && D.ok && !D.kn && f.kind==='IF' && !P.toss && RUN3D.layout && t-D.t1<0.42){ const [bx,by]=bagSpot(k), d=Math.hypot(bx-f.x,by-f.y), n={D:1,W:2,A:3,X:4}[k], v=armSpeed(f); let rt=null; for(const r of (P.runners||[])) if(!r.out&&!r.scored&&Math.round(r.target)===n){ const q=Math.abs(n-r.s)*BASE_FT/(18+10*(r.speed||75)/99); if(rt==null||q<rt) rt=q; }
+    /* DW 2027-01-01 (great plays): a dive and a throw from his knees: only when getting up first would be too late or really close, and not from deep. Less on the ball (KNEE of his arm), but it is gone half a second sooner */
+    const q=D.t1+0.95-0.12*fq; if(window.__kneeAll || (rt!=null && d<=105 && rt-(at-t)-d/v<0.3 && q+d/(v*KNEE)<at+d/v-0.08)){ D.kn=q-D.t1; D.up=D.kn+0.9; D.tg=W(bx,by,4); D.h1=Math.atan2(bx-f.x,-(by-f.y))-0.3*((RUN3D.inst.get(f)||{}).mir||1); at=q; P.knee=true; window.__kneeN=(window.__kneeN|0)+1; } } }
   P.pending={f,k,at,t0:t};
 }
+const KNEE=0.8;
 function releaseThrow(P,t){ const {f,k}=P.pending; P.pending=null; P.held=null; P.thrower=f; if(!P.toss) ratePop(f,'Arm');
   const relay=false;   /* DW: an outfielder's throw goes all the way to the base; press the same key again while it's low enough and the cutoff man cuts it */
-  { const r=P.cover[k]||PITCHER_SPOT, [bx,by]=bagSpot(k), near=Math.hypot(r.x-bx,r.y-by)<4, to=near?(RUN3D.reach&&RUN3D.inst.get(r)?(()=>{ const q=Math.hypot(r.x-bx,r.y-by), j=q>1.6?0.8/q:1, rx=bx+(r.x-bx)*j, ry=by+(r.y-by)*j, L=Math.hypot(f.x-rx,f.y-ry)||1, z=Math.min(2.3,L*0.4); return [rx+(f.x-rx)/L*z, ry+(f.y-ry)/L*z]; })():[bx,by]):[r.x+(bx-r.x)*0.3, r.y+(by-r.y)*0.3];   /* 2026-12-31: he takes it out in front of him, not on top of the bag */
+  /* DW 2027-01-01: a close play on a force: the man at the base stretches for it */
+  P.stretch=null; if(RUN3D.stretch && RUN3D.reach && !P.toss && 'DWA'.includes(k) && f.kind!=='OF'){ const [bx,by]=bagSpot(k), r=P.cover[k], n={D:1,W:2,A:3}[k], d=Math.hypot(bx-f.x,by-f.y); if(r && r!==f && r.kind==='IF' && RUN3D.inst.get(r) && d>32 && Math.hypot(r.x-bx,r.y-by)<4) for(const q of (P.runners||[])) if(!q.out&&!q.scored&&Math.round(q.target)===n&&q.s<n&&forceAt(P,q,n,1)){ const m=(n-q.s)*BASE_FT/(18+10*(q.speed||75)/99)-d/(armSpeed(f)*(P.knee?KNEE:1)); if((m<0.75&&m>-0.35)||window.__strAll){ P.stretch={r,k,bag:[bx,by],u:[(f.x-bx)/d,(f.y-by)/d]}; window.__strN=(window.__strN|0)+1; } } }
+  { const r=P.cover[k]||PITCHER_SPOT, [bx,by]=bagSpot(k), near=Math.hypot(r.x-bx,r.y-by)<4, to=P.stretch?[bx+P.stretch.u[0]*5,by+P.stretch.u[1]*5]:near?(RUN3D.reach&&RUN3D.inst.get(r)?(()=>{ const q=Math.hypot(r.x-bx,r.y-by), j=q>1.6?0.8/q:1, rx=bx+(r.x-bx)*j, ry=by+(r.y-by)*j, L=Math.hypot(f.x-rx,f.y-ry)||1, z=Math.min(2.3,L*0.4); return [rx+(f.x-rx)/L*z, ry+(f.y-ry)/L*z]; })():[bx,by]):[r.x+(bx-r.x)*0.3, r.y+(by-r.y)*0.3];   /* 2026-12-31: he takes it out in front of him, not on top of the bag */
     P.recv=r; P.recvBase=k;
-    if(f.kind==='OF'){ const c=P.cutter, bs=bagSpot(k), Dk=Math.hypot(bs[0]-f.x,bs[1]-f.y); if(c && c.mats!==undefined && c!==P.cover[k] && Dk>150 && Math.hypot(c.x-f.x,c.y-f.y)<Dk-30){ c.task=null; P.recv=c; P.cutDirect=1; ofThrow(P,f,[c.x,c.y],t); } else ofThrow(P,f,to,t); }   /* DW 2026-12-01: off the wall he hits the cutoff man */ else if(k==='D' && !P.toss && f.kind==='IF' && onTurf() && Math.hypot(to[0]-f.x,to[1]-f.y)>45 && Math.random()<0.7){ bounceThrow(P,[f.x,f.y],to,t,armSpeed(f)); P.bounced=true; } else throwBall(P,[f.x,f.y],to,t,P.toss?Math.max(40,armSpeed(f)*0.5):armSpeed(f)); if(P.toss){ P.toss=false; P.tossedTo=k; } }
+    if(f.kind==='OF'){ const c=P.cutter, bs=bagSpot(k), Dk=Math.hypot(bs[0]-f.x,bs[1]-f.y); if(c && c.mats!==undefined && c!==P.cover[k] && Dk>150 && Math.hypot(c.x-f.x,c.y-f.y)<Dk-30){ c.task=null; P.recv=c; P.cutDirect=1; ofThrow(P,f,[c.x,c.y],t); } else ofThrow(P,f,to,t); }   /* DW 2026-12-01: off the wall he hits the cutoff man */ else if(k==='D' && !P.toss && f.kind==='IF' && onTurf() && Math.hypot(to[0]-f.x,to[1]-f.y)>45 && Math.random()<0.7){ bounceThrow(P,[f.x,f.y],to,t,armSpeed(f)*(P.knee?KNEE:1)); P.bounced=true; } else throwBall(P,[f.x,f.y],to,t,P.toss?Math.max(40,armSpeed(f)*0.5):armSpeed(f)*(P.knee?KNEE:1)); P.knee=false; if(P.toss){ P.toss=false; P.tossedTo=k; } }
   try{ const tv=f.r?(f.r.field??f.r.fielding??50):50; if(!P.toss && P.ballFly && Math.random()<errFlash(f,null,GM.throwMiss0+GM.throwPerLevel*levelsBelow(tv),'throw',k)) wildThrow(P,f,t); }catch(e){}   /* DW 2026-11-22: throws 90% at Elite+ */
   (P.throws=P.throws||[]).push(k);
   if(P.wantCut){ P.wantCut=false; const r=tryCut(P,t); P.cutMsg=r==='high'?'Too high to cut':r==='missed'?'Already past the cutoff':''; }
@@ -2398,13 +2422,13 @@ function stepPlay(t,dt){ { const P=FIELDERS.play; if(P && P.defl && !P.defl.go &
     if(T.type==='field' || T.type==='divemiss'){
       if(T.phase===undefined){ T.phase='run'; }
       if(T.phase==='run'){
-        const isDive=T.type==='divemiss'||T.dive, stopAt=isDive?diveReach(f)*0.8:REACH*0.6;
-        const under=!isDive && f===P.fielder && RUN3D.reach && P.how==='caught' && P.catch && P.catch.air && !P.stab && !P.catch.leap;   /* 2026-12-31: a fly: he gets right under it, the ball just in front of him */
+        const isDive=T.type==='divemiss'||T.dive, stopAt=isDive?diveReach(f)*0.8:RUN3D.leap&&P.catch&&(P.catch.leap||P.catch.rail)&&f===P.fielder?0.2:REACH*0.6;
+        const under=!isDive && f===P.fielder && RUN3D.reach && P.how==='caught' && P.catch && P.catch.air && !P.stab && !P.catch.leap && !P.catch.rail;   /* 2026-12-31: a fly: he gets right under it, the ball just in front of him */
         const dx=T.tx-f.x, dy=T.ty-f.y, d=Math.hypot(dx,dy);
         if(under){ if(t>reactT(f) && dt>0) flyStep(P,f,T,t,dt); }
         else if(t>reactT(f) && d>stopAt){ const step=Math.min(d-stopAt, runStep(f,dt)*(T.half?0.5:1)); f.x+=dx/d*step; f.y+=dy/d*step; if(f.anim!=='move_right') setAnim(f,'move_right',false,screenDir(f,T.tx,T.ty)>0); }
         else if(f.anim==='move_right' && !isDive) setAnim(f,'ready',false);
-        if(isDive && RUN3D.layout && RUN3D.inst.get(f)){ if(t>=T.at-0.36 && t>reactT(f)*0.7){ const d0=Math.hypot(T.tx-f.x,T.ty-f.y)||1, R=4.2*bodyK(f.r&&f.r.name)[0], ok=T.type==='field', go=Math.max(0,Math.min(d0-R-(ok?0:1.3), ok?99:Math.max(3,(f.v||0)*0.4)));   /* 2026-12-31: he leaves his feet and lands with the glove on the ball (f.x,f.y = under his belt) */
+        if(isDive && RUN3D.layout && RUN3D.inst.get(f)){ if(t>=T.at-0.36 && t>reactT(f)*0.7){ const d0=Math.hypot(T.tx-f.x,T.ty-f.y)||1, R=4.2*bodyK(f.r&&f.r.name)[0]*(f.kind==='OF'?1.15:1), ok=T.type==='field', go=Math.max(0,Math.min(d0-R-(ok?0:1.3), ok?99:Math.max(3,(f.v||0)*0.4)));   /* 2026-12-31: he leaves his feet and lands with the glove on the ball (f.x,f.y = under his belt) */
             T.dv={t0:t,t1:Math.max(T.at,t+0.12),x0:f.x,y0:f.y,ux:(T.tx-f.x)/d0,uy:(T.ty-f.y)/d0,go,ok,up:diveUp(f)}; setAnim(f,'dive_right',true,screenDir(f,T.tx,T.ty)>0); T.phase='dive'; } }
         else if(isDive && t>=T.at-0.2){ setAnim(f,'dive_right',true,screenDir(f,T.tx,T.ty)>0); T.phase='dive'; }
         if(!isDive && f===P.fielder && t>=T.at && !P.held && !(P.bobble && t>T.at+0.05) && d>REACH+1) lateReplan(P,f,T,t);   /* DW: fielders never speed up; if he isn't there, the ball goes on by and he gets it where he can */
@@ -2876,8 +2900,8 @@ RUN3D.fielder=function(f,I,dt,P){
     for(const k in I.acts) if(I.acts[k]!==a && !(I.pa===I.acts[k] && mode==='throw')) I.acts[k].stop(); if(mode!=='throw') I.pa=null; a.reset(); a.play(); a.timeScale=0; a.setEffectiveWeight(0); I.act={clip,a,c,t:Math.max(c.t0,t),mode,yaw}; I.cur=a; a.time=I.act.t; };
   if(P && !P.passive && f.anim!=='dive_right' && f.anim!=='getup'){
     /* the catch or pickup, timed so the glove meets the ball */
-    const FLY=I.fly=this.reach && f===P.fielder && P.how==='caught' && P.catch && P.catch.air && !P.catch.leap && !P.bobble && !P.hitBy && this.mv.infield_stand_and_throw && !(I.act&&I.act.dw!=null) && !(T&&T.dive);
-    if(FLY && T && T.type==='field'){ I.got=true; const e=now-P.catch.t; if(e>-1.3 && !I.act && !I.fld0 && !P.pending && I.v<2.5 && (!P.held || P.held.f===f)){ I.fld0=P; I.got=true; if(!this.mv.camp){ const c=this.stand.clone(); c.t0=0; this.mv.camp=c; } start('camp',0,'fly',home); }  }
+    const FLY=I.fly=this.reach && f===P.fielder && P.how==='caught' && P.catch && P.catch.air && (!P.catch.leap || this.leap) && !P.bobble && !P.hitBy && this.mv.infield_stand_and_throw && !(I.act&&I.act.dw!=null) && !(T&&T.dive);
+    if(FLY && T && T.type==='field'){ I.got=true; const e=now-P.catch.t; if(e>-1.3 && !I.act && !I.fld0 && !P.pending && I.v<2.5 && (!P.held || P.held.f===f)){ I.fld0=P; I.got=true; if(!this.mv.camp){ const c=this.stand.clone(); c.t0=0; this.mv.camp=c; } start('camp',0,'fly',P.catch.rail===2?Math.atan2(P.catch.x<0?-1:1,1)-0.9*mir:home+(P.catch.leap?0.95*mir:0)); }   /* a leap at the wall: glove shoulder to the wall */  }
     if(f===P.fielder && T && T.type==='field' && P.catch && !I.got && !P.held && !P.hitBy){ const air=!!P.catch.air || (P.bobble && P.catch.h>2.5), bob=!!P.bobble, hard=f.kind==='IF' && P.catch.t<1.0;
       let st=null; if(!air && !bob && f.kind==='IF' && this.mv && I.p0 && !T.dive && window.__dwGround!==false){ const L0=Math.hypot(I.p0[0],I.p0[1])||1, lat=Math.abs(I.p0[0]*T.ty-I.p0[1]*T.tx)/(Math.hypot(T.tx,T.ty)||1), sd=mir*((T.tx-I.p0[0])*(-I.p0[1])+(T.ty-I.p0[1])*I.p0[0])/L0;   /* sd: how far to his right (backhand side) */
         if(lat<4 && this.mv.dw_grounder_straight_on) st='dw_grounder_straight_on'; else if(sd>3 && this.mv.dw_backhand_reach) st='dw_backhand_reach'; else if(sd<-3 && this.mv.dw_glove_side_reach) st='dw_glove_side_reach'; }   /* DW 2026-11-25: his own moves */
@@ -2898,7 +2922,7 @@ RUN3D.fielder=function(f,I,dt,P){
         I.tagP=P; I.tagAt=now; window.__tags=(window.__tags|0)+1; window.__tagInfo=[f.pos,to,+f.x.toFixed(1),+f.y.toFixed(1),+r.f.x.toFixed(1),+r.f.y.toFixed(1)]; start('infield_throw',M.infield_throw.pick-0.32,'tag',Math.atan2(r.f.x-f.x,-(r.f.y-f.y))); I.wa=Math.max(I.wa,0.5); break; } } }
   if(I.act){ const A=I.act, m=M[A.clip]; A.t+=dt;
     if(A.mode==='throw' && P && P.pending && P.pending.f===f && A.rn!=null && P.pending.at>A.rn){ const u=Math.min(1,(now-A.rn)/(P.pending.at-A.rn)); A.t=A.r0+(m.rel-0.05-A.r0)*u; }   /* the ball leaves his hand exactly when the move lets it go */
-    if(A.mode==='fly'){ const e=P&&P.catch?now-P.catch.t:9, sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, u=sm(0.12,0.75,e); A.t=A.t%Math.max(0.1,A.c.duration-0.02);   /* camped under it; after the catch he turns toward the base he would throw to */
+    if(A.mode==='fly'){ const e=P&&P.catch?now-P.catch.t:9, sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, u=P&&P.catch&&P.catch.leap?sm(0.4,1.0,e):sm(0.12,0.75,e); A.t=A.t%Math.max(0.1,A.c.duration-0.02);   /* camped under it; after the catch he turns toward the base he would throw to */
       if(P && P.held && P.held.f===f && u>0){ let k='W'; const lr=(P.runners||[]).filter(r=>!r.out&&!r.scored&&!r.batter).sort((a,b)=>b.s-a.s)[0]; if(lr) k=[null,'W','A','X','X'][Math.max(1,Math.min(4,Math.floor(lr.s+1e-6)))]||'W'; const Bs=BASES[k]||[0,0], y1=Math.atan2(Bs[0]-f.x,-(Bs[1]-f.y))-M.infield_stand_and_throw.yaw*mir; let d=y1-A.yaw0; if(A.yaw0==null){ A.yaw0=A.yaw; d=y1-A.yaw0; } d=Math.atan2(Math.sin(d),Math.cos(d)); A.yaw=A.yaw0+d*u; } } if(A.dw!=null && P && P.catch && !P.held){ const tt=P.catch.t-now; if(tt>0) A.t=tt>A.dw?m.s0:m.pick-tt; } if(A.mode==='tag'){ A.t=Math.min(A.t,m.pick); A.el=(A.el||0)+dt; } if(A.mode==='catch' && A.t>m.hold) A.t=m.hold;
     if(A.mode==='fly' && (!P || (!P.held && I.v>3.5) || (P.held && P.held.f!==f) || P.ballFly || (P.held && I.v>9))) I.act=null;
     else if(A.mode==='catch' && (!P || (P.held && P.held.f!==f && A.t>=m.hold) || (A.t>=m.hold && I.v>2.5) || (!P.held && A.t>=m.hold && now>(P.catch?P.catch.t:0)+1.2))) I.act=null;
@@ -2909,7 +2933,7 @@ RUN3D.fielder=function(f,I,dt,P){
   else if(!moved || I.v<1) I.ht=f.kind==='C'?Math.PI:(P && P.held && P.held.f===f && I.h!=null)?I.h:home;   /* DW 2026-11-30: the catcher looks out at the field */
   if(I.h==null) I.h=I.ht; else { let d=I.ht-I.h; d=Math.atan2(Math.sin(d),Math.cos(d)); I.h+=d*Math.min(1,dt*(I.act?(I.act.ease!=null?9*Math.min(1,0.25+(now-I.act.ease)/0.3):9):12)); }
   /* no dive in the motion pack yet: he lays out toward the ball and gets back up */
-  const DV=T&&T.dv&&this.layout&&P&&(f.anim==='dive_right'||f.anim==='getup'||now-T.dv.t1<T.dv.up+0.3)?T.dv:null; if(DV && f.anim!=='throw' && f.anim!=='ready'){ const hd=Math.atan2(DV.ux,-DV.uy); let d=hd-I.h; d=Math.atan2(Math.sin(d),Math.cos(d)); I.h+=d*Math.min(1,dt*16); }
+  const DV=T&&T.dv&&this.layout&&P&&(f.anim==='dive_right'||f.anim==='getup'||now-T.dv.t1<T.dv.up+0.3)?T.dv:null; if(DV && f.anim!=='throw' && f.anim!=='ready'){ let hd=Math.atan2(DV.ux,-DV.uy); if(DV.kn){ let q=DV.h1-hd; q=Math.atan2(Math.sin(q),Math.cos(q)); const u=Math.max(0,Math.min(1,(now-DV.t1-0.34)/0.32)); hd+=q*u*u*(3-2*u); }   /* on his knees he turns to the base */ let d=hd-I.h; d=Math.atan2(Math.sin(d),Math.cos(d)); I.h+=d*Math.min(1,dt*16); }
   const dv=!DV&&f.anim==='dive_right'?1:0; I.dive+=(dv-I.dive)*Math.min(1,dt*(dv?14:5)); if(dv && T) I.h=Math.atan2(T.tx-f.x,-(T.ty-f.y));
   const sc=f.kind==='OF'?1.15:1; { const k=bodyK(f.r&&f.r.name); I.root.scale.set(mir*sc*k[0]*k[1],sc*k[0],sc*k[0]*k[1]); }   /* DW 2026-11-22: his own size */ I.root.position.copy(W(f.x,f.y,0.25*I.dive)); { let ox=0, oy=0; const A=I.act; if(A && A.dw!=null && A.mode==='catch' && P && P.catch){ const m=M[A.clip]; if(m && m.gl){ const c=Math.cos(I.h), sn=Math.sin(I.h), lx=m.gl[0]*I.root.scale.x, lz=m.gl[1]*I.root.scale.z, gx=lx*c+lz*sn, gz=-lx*sn+lz*c; let dx=P.catch.x-(f.x+gx), dy=P.catch.y-(f.y-gz); const L=Math.hypot(dx,dy); if(L>3){ dx*=3/L; dy*=3/L; }
       const sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/((b-a)||1e-3))); return x*x*(3-2*x); }, w=A.t<=m.pick ? sm(Math.min(A.ts,m.pick-0.35),m.pick,A.t) : 1-sm(m.pick+0.15,m.hold,A.t); ox=dx*w; oy=dy*w; } }
@@ -2934,8 +2958,10 @@ RUN3D.gloveUp=function(f,I,dt,P,now){ const T=f.task; if(I.fly && this.hop && T 
     const a=bp(c.t-0.12), b=bp(c.t); from=a.clone().sub(b); if(from.lengthSq()<1e-4) from.set(0,1,0); from.normalize();
     if(e<=0){ w=sm(-0.62,-0.14,e); look=bp(now); lw=sm(-2.2,-1.5,e); } else { w=P.pending?1-sm(0,0.22,Math.min(now-P.pending.t0,e-0.4)):1; lw=1-sm(0.28,0.6,e); }   /* his eyes stay on it all the way into the glove */
     to=C.clone(); if(e<=0) I.c0=null; else { if(!I.c0) I.c0=[f.x,f.y]; to.x+=f.x-I.c0[0]; to.z-=f.y-I.c0[1];   /* the glove goes along with him */ I.root.updateMatrixWorld(true); const u=sm(0.04,0.42,e), ch=I.root.localToWorld(new V3(0.12,4.15,1.05)), o0=I.root.localToWorld(new V3(0,0,0)), d=I.root.localToWorld(new V3(-0.75,0.55,-0.1)).sub(o0).normalize(); to.lerp(ch,u); to.y+=0.15*Math.sin(Math.PI*u); from.lerp(d,u).normalize(); look=to; }   /* he gives with the ball, the glove comes down to his chest and the bare hand goes in */
-    two=c.h>4.2?1-sm(11,17,I.vc!=null&&e>0?I.vc:I.v):0; if(e<0) two*=sm(-0.34,-0.12,e);
-    if(this.bend){ const k=(e<=0?sm(-1.5,-0.7,e):1-sm(0.45,0.85,e))*(P.pending?1-sm(0,0.2,now-P.pending.t0):1), st=1-sm(1,4,I.v), give=Math.exp(-Math.pow((e-0.12)/0.13,2)); if(k>0.01) this.bend(I,(0.17+0.10*st+0.13*give)*k,st*k,((0.10+0.05*give)*st-0.30*sm(3,7,I.v)*(1-sm(14,20,I.v)))*k); }   /* jogging in he carries himself more upright than at a sprint */ if(e<=0) I.vc=I.v; }
+    two=(c.leap||c.rail===2)&&e<0.3?0:c.h>4.2?1-sm(11,17,I.vc!=null&&e>0?I.vc:I.v):0; if(e<0) two*=sm(-0.34,-0.12,e);
+    if(c.leap&&this.leap){ if(I.lpP!==P){ I.lpP=P; const S0=I.root.scale.y, L=2.7*S0, hz=Math.min(L*0.9,Math.hypot(c.x-(T?T.tx:f.x),c.y-(T?T.ty:f.y))); I.lpJ=Math.max(0.6,Math.min(3.6,c.h-(I.b.LeftArm.getWorldPosition(new V3()).y-I.root.position.y)-Math.sqrt(L*L-hz*hz))); } this.leap(I,I.lpJ,e); }
+    else if(c.rail===2 && this.bend){ const k=sm(-0.6,-0.1,e)*(1-sm(0.25,0.7,e)); if(k>0.01) this.bend(I,0.22*k,0.8*k,0.5*k); I.brc=k; }   /* he leans out over the wall, one hand */
+    else if(this.bend){ const k=(e<=0?sm(-1.5,-0.7,e):1-sm(0.45,0.85,e))*(P.pending?1-sm(0,0.2,now-P.pending.t0):1), st=1-sm(1,4,I.v), give=Math.exp(-Math.pow((e-0.12)/0.13,2)); if(k>0.01) this.bend(I,(0.17+0.10*st+0.13*give)*k,st*k,((0.10+0.05*give)*st-0.30*sm(3,7,I.v)*(1-sm(14,20,I.v)))*k); }   /* jogging in he carries himself more upright than at a sprint */ if(e<=0) I.vc=I.v; }
   /* a grounder, a ball off the grass, a liner: the move is running already, the glove goes the last few inches onto the ball */
   else if(!I.fly && P && P.catch && f===P.fielder && !P.hitBy && f.task && f.task.type==='field' && !P.ballFly && !(P.throws&&P.throws.length) && now-P.catch.t<0.55 && now-P.catch.t>-1.75){ const c=P.catch, e=now-c.t, S=P.S||[], bp=tt=>{ let a=S[0]; for(const s of S){ if(s.t>tt) break; a=s; } return a?W(a.x,a.y,a.h):null; }; if(Math.hypot(f.x-c.x,f.y-c.y)<(now<c.t-0.55?60:8)){ to=W(c.x,c.y,Math.max(0.3,c.h||0)); from=(bp(c.t-0.12)||to).clone().sub(bp(c.t)||to); if(from.lengthSq()<1e-4) from.copy(W(0,0,1)).sub(to); from.y=Math.max(from.y,0); from.normalize();
       w=e<=0?sm(-0.5,-0.12,e):1-sm(0.04,0.3,e); look=e<=0?this.ballIn(P,now)[0]:to; lw=e<=0?sm(-1.7,-1.2,e):1-sm(0.22,0.5,e); two=I.v<6&&!c.air?0.8:0;   /* DW 2026-12-31: head up at the ball as it comes, then his head and eyes go down with it into the glove */ } }
@@ -2944,9 +2970,11 @@ RUN3D.gloveUp=function(f,I,dt,P,now){ const T=f.task; if(I.fly && this.hop && T 
     const R0=I.rc; if(R0 && R0.P===P && Math.hypot(R0.to.x-f.x,-R0.to.z-f.y)<8){ const e=now-R0.t; to=R0.to.clone(); from=R0.from.clone(); w=e<=0?sm(-0.55,-0.12,e):1-sm(0.08,0.42,e); lw=e<=0?sm(-0.9,-0.5,e):0; look=e<=0&&P.ballFly?(q=>W(q[0],q[1],q[2]))(playBallPos(now)):to; two=to.y>2.5&&I.v<6?0.6:0; } }
   /* DW 2027-01-01: "he should turn toward the base he is going to throw to and the head and eyes lead the way": ball in the glove, then his eyes go to the base and the body comes after */
   let far=false; { const pd=P&&P.pending&&P.pending.f===f?P.pending:null; if(pd) I.tl={P,k:pd.k,at:pd.at}; const q=I.tl; if(q && q.P===P && (pd || (P.thrower===f && now<q.at+0.9))){ const t0=Math.max(pd&&pd.t0!=null?pd.t0:-9,P.catch&&f===P.fielder&&P.catch.t!=null?P.catch.t+(I.fly?0.22:0.1):-9); if(pd) q.s=t0; const k=sm(0,0.24,now-(q.s||0))*(1-sm(0.5,0.9,now-q.at)); if(k>0){ const B=bagSpot(q.k), hd=I.b.Head.getWorldPosition(new V3()), d=W(B[0],B[1],5).sub(hd).normalize(); if(look&&lw>0.02) d.lerp(look.clone().sub(hd).normalize(),(1-k)*lw).normalize(); look=hd.addScaledVector(d,10); lw=Math.max(lw,k); far=true; } } }
+  if(P && P.stretch && P.stretch.r===f && I.rc && I.rc.P===P && P.recv===f){ const e=now-I.rc.t, q=P.stretch, k=sm(-0.5,-0.1,e)*(1-sm(0.3,0.85,e)); if(k>0.01) this.stretch(I,W(q.bag[0],q.bag[1],0),W(q.bag[0]+q.u[0],q.bag[1]+q.u[1],0).sub(W(q.bag[0],q.bag[1],0)).normalize(),k); }
   /* short by a step: he stretches: the whole body leans that way */
   I.nud=I.nud||new V3(); const nd=new V3(); if(to && w>0.02){ const sh=I.b.LeftArm.getWorldPosition(new V3()), dx=to.x-sh.x, dy=to.y-sh.y, dz=to.z-sh.z, L=2.75*I.root.scale.y, hz=Math.hypot(dx,dz), can=Math.sqrt(Math.max(0.04,L*L-dy*dy)); if(hz>can) nd.set(dx/hz*(hz-can),0,dz/hz*(hz-can)).multiplyScalar(w); if(nd.length()>3) nd.setLength(3); }
-  I.nud.lerp(nd,Math.min(1,dt*18)); if(I.nud.length()>0.01) I.root.position.add(I.nud);
+  I.nud.lerp(nd,Math.min(1,dt*18)); if(I.nud.length()>0.01) I.root.position.add(I.nud); if(P && P.catch && P.catch.leap && f===P.fielder){ const x=I.root.position.x, y=-I.root.position.z, r=Math.hypot(x,y), R=fenceR(Math.atan2(x,y)*180/Math.PI)-1.15; if(r>R){ I.root.position.x*=R/r; I.root.position.z*=R/r; } }   /* only his arm goes over the fence */
+  if(P && P.catch && P.catch.rail && f===P.fielder){ const q=foulSpot(I.root.position.x,-I.root.position.z); if(q.off>q.wall-1.5){ const m=foulXY(q,q.wall-1.5); I.root.position.x=m[0]; I.root.position.z=-m[1]; } if(I.brc>0.01){ const mi=I.mir||1, h=I.root.rotation.y, rx=-Math.cos(h)*mi, ry=-Math.sin(h)*mi, u=q.side*rx*Math.SQRT1_2+ry*Math.SQRT1_2, z=foulXY({side:q.side,al:q.al+1.1*Math.sign(u||1)},q.wall-0.1); this.brace(I,W(z[0],z[1],FW_H+0.15),I.brc); } I.brc=0; }   /* the bare hand leans on top of the wall */
   if((w>0.01&&to) || lw>0.01) I.gap=this.reach(I,{to:w>0.01?to:null,from,w,two,look,lw,far}); };   /* the feet are levelled on the unmirrored body (its turns can't be read mirrored); heights are the same */
 /* pithit: a jolt backwards, then doubled over (a shot off the head snaps his head back instead), and he straightens up again */
 RUN3D.ouch=function(I){ const H=flight&&flight.pitHit; if(!H || flight.lastT==null) return; const e=flight.lastT-H.t; if(e<0 || e>1.9) return;
