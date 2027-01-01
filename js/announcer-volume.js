@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=1146'.slice(2); window.__gameVer=V;
+(function(){ const V='v=1147'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -65,15 +65,20 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
 
   /* ---- playing ---- */
   let srcNode=null;
+  /* lateintro 2027-01-01 (DW: "it didn't pitch for over 25 seconds ... then brodie said all the matchup stuff while i was hitting"): an iPhone allows no sound on a new page until the first touch. His clips were started
+     anyway, stood still in the blocked sound, held the pitcher, and the first tap let them all out. A line that can't be heard is dropped now. BR.deaf() = no sound for 1.2 s or longer. Test: /mnt/project-files/tests/late-intro/ */
+  let deafAt=0; BR.deaf=()=>{ const a=ctx(); if(!a || a.state==='running'){ deafAt=0; return false; } if(!deafAt) deafAt=performance.now(); return performance.now()-deafAt>1200; };
   function playNext(){ const it=BR.q.shift(); if(!it){ BR.cur=null; BR.curProt=false; return; }
     try{ if(window.__brShe && window.__brShe()){ it.keys=it.keys.map(k=>KEYS.has(k+'_f')?k+'_f':k); if(it.text) it.text=window.__sheText(it.text); } }catch(e){}   /* she 2026-12-19 (DW): women hitters get she/her */
     const g=BR.gen; if(!it.keys.length){ BR.cur={pending:1}; BR.curProt=false; if(it.text) speakRaw(it.text,it.excited); const ms=String(it.text||'').length*62+300; BR.endsAt=performance.now()+ms; setTimeout(()=>{ if(g===BR.gen){ BR.cur=null; playNext(); } },ms); return; }   /* a line he has no clip for, in the browser voice, in its turn */
     Promise.all(it.keys.map(k=>BR.loadSure(k,0))).then(bs=>{ if(g!==BR.gen) return;
       const gp=it.gaps?it.gaps.filter((x,i)=>bs[i]):null; bs=bs.filter(Boolean); if(!bs.length){ BR.cur=null; BR.curProt=false; playNext(); return; }   /* everyword: say the clips that did load, never the computer voice */
-      const a=ctx(); if(!a){ BR.cur=null; return; } let t=a.currentTime+0.02; const out=a.createGain(); out.gain.value=1; out.__sndCat='ann'; out.connect(a.destination);
+      const a=ctx(); if(!a){ BR.cur=null; return; }
+      if(a.state!=='running'){ const again=()=>{ if(g!==BR.gen) return; if(a.state==='running') return go(); if(BR.deaf()){ BR.cur=null; BR.curProt=false; BR.endsAt=0; return playNext(); } setTimeout(again,60); }; return again(); } go();
+      function go(){ let t=a.currentTime+0.02; const out=a.createGain(); out.gain.value=1; out.__sndCat='ann'; out.connect(a.destination);
       const nodes=[]; bs.forEach((b,i)=>{ const s=a.createBufferSource(); s.buffer=b; s.connect(out); s.start(t); nodes.push(s); t+=b.duration+(i<bs.length-1?(gp?gp[i+1]:0.07):0); });   /* smoothsay 2026-12-28: gaps[i] = the pause before clip i, in seconds */
       BR.cur={nodes,out}; BR.curProt=!!it.prot; const ms=(t-a.currentTime)*1000; BR.endsAt=performance.now()+ms;
-      nodes[nodes.length-1].onended=()=>{ if(g!==BR.gen) return; BR.cur=null; BR.curProt=false; playNext(); }; }); }
+      nodes[nodes.length-1].onended=()=>{ if(g!==BR.gen) return; BR.cur=null; BR.curProt=false; playNext(); }; } }); }
   BR.__next=()=>playNext();   /* for tests */
   BR.addKeys=a=>{ (a||[]).forEach(k=>KEYS.add(k)); };   /* formats 2026-12-20 */
   BR.play=(keys,o={})=>{ if(!keys||!keys.length) return; try{ if(derby() && window.__DBX && window.__DBX.timed()) return; }catch(e){} BR.q.push({keys,text:o.text,excited:o.excited,prot:o.prot,gaps:o.gaps}); const est=keys.length*1500; BR.endsAt=Math.max(BR.endsAt,performance.now()+est); if(!BR.cur) { BR.cur={pending:1}; playNext(); } };
