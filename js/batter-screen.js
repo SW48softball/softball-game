@@ -3966,7 +3966,7 @@ setInterval(warmStep,40);
 function warmReady(){ try{ rpWarm(); const t=fldTeam(), n=rpName(t); if(n && !window.__RP[n].every(c=>RPX.img[c.id])) return false;
     const R=window.__RW&&window.__RW[HITTER.sheet]; if(R && !R.img){ rwLoad(HITTER.sheet); return false; } warmQueue(); return WARM.q.length===0; }catch(e){ return true; } }
 window.__warmState=()=>({q:WARM.q.length, ready:warmReady()});
-function checkPlayBall(){ if(PB.ok || PB.timer || window.__junoHold) return;   /* junoload 2026-12-28: Play ball! waits for the Juno line on the loading screen */
+function checkPlayBall(){ if(PB.ok || PB.timer || window.__junoHold || window.__introHold) return;   /* junoload 2026-12-28: Play ball! waits for the Juno line on the loading screen */
   const has3D=typeof F3D!=='undefined', bgGen=typeof BG_GEN!=='undefined' && BG_GEN;
   const drawn = !has3D || (F3D.ready && (!bgGen || (PB.bgN||0)>=1)   /* hitnow 2026-12-14: play on the first park picture; the 3.5 s safety re-render still replaces it quietly */ && (typeof PV==='undefined' || !PV.moved || IMG_BG_LIVE));
   if((drawn && warmReady()) || (performance.now()-PB.t0>25000 && !batMissing())) PB.timer=setTimeout(()=>{ const I=window.__intro; if(!I || I.done) playBall(); else { I.rdy=true; if(I.go) I.go(); } }, 1000); }
