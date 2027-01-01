@@ -731,7 +731,7 @@ function realFlagPole(px,py,POLE_H){
   const ballT=new THREE.Mesh(new THREE.SphereGeometry(0.75,24,16), gold); ballT.position.copy(W(px,py,POLE_H+1.0)); scene.add(ballT);
   const truck=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.6,24), al); truck.position.copy(W(px,py,POLE_H+0.2)); scene.add(truck);
   const conc=new THREE.MeshLambertMaterial({color:0x6d6c68});
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.0,32), conc); base.position.copy(W(px,py,0.5)); scene.add(base);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,1.0,32), conc); base.position.copy(W(px,py,0.5)); if(!PARK.tig) scene.add(base);   /* at Old Tiger Stadium it stands so close behind the wall that the base would stick out in front */
   const collar=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.0,1.4,24), al); collar.position.copy(W(px,py,1.6)); scene.add(collar);
   const cleat=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.9,0.25), al); cleat.position.copy(W(px+0.62,py,5)); scene.add(cleat);
   const rope=new THREE.LineBasicMaterial({color:0xbfc2c6, transparent:true, opacity:0.75});
@@ -4168,6 +4168,7 @@ function f65Stop(fl){ if(!fl || !fl.samples || fl.samples.length<3 || !(fl.hr ||
   if(PARK.pif && g.what==='the giant can'){ pifCanDrop(fl,g); return; }   /* pif 2026-12-22: the can is a balloon */
   if(PARK.lv && g.lv){ lvBounce(fl,g); return; }   /* lv 2026-12-21: the slope, the back wall, the net */
   if(g.eye){ f65Eye(fl,g); return; }
+  if(PARK.tig && g.pole){ tigRic(fl,g); return; }
   if(PARK.swe && (g.what==='the net' || (g.ob && g.what==='a net pole'))){ sweNetBounce(fl,g); return; }
   if(g.ob){ const [dx,dy,dh,dt]=g.dir, dl=Math.hypot(dx,dy)||1, back=g.rb?g.rb:PARK.ct?0.8:(PARK.hou3||PARK.tor3||PARK.polo3)?(g.sound==='glass'?1.5:2.5):g.sound==='concrete'?3:4.5; const keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]);
     let x=g.x, y=g.y, h=g.h, t=g.t, vz=Math.min(0,dh/Math.max(0.01,dt))*0.2; const vx=-dx/dl*back/0.6, vy=-dy/dl*back/0.6, behind=PARK.lv?lvBehind:sweBehind, held=(PARK.swe||PARK.lv) && behind(x,y);   /* swetree 2026-12-23: what is behind the net stays behind it */
@@ -6274,7 +6275,7 @@ function tigFace(a0,a1,off,h0,h1,draw,o){ o=o||{}; const q0=TIG.q(a0), q1=TIG.q(
 function tigSign(s,a0,a1,h0,h1,name,snd){ TIG.signs.push({s,a0,a1,h0,h1,name,snd:snd||'metal'}); }
 function tigSignAt(s,a,h){ for(const z of TIG.signs) if(z.s===s&&a>=z.a0&&a<=z.a1&&h>=z.h0&&h<=z.h1) return z; return null; }
 /* posts: every step feet along the ring, D(q) behind the wall */
-function tigPosts(q0,q1,D,h0,h1,r,mat,step,br){ const M=[], s0=tigAt(q0).s, s1=tigAt(q1).s, n=Math.max(1,Math.round((s1-s0)/step)); let q=q0; for(let i=0;i<=n;i++){ const s=s0+(s1-s0)*i/n; while(q<q1&&tigAt(q).s<s) q+=0.05; const T=tigAt(q), d=D(q), e=h1(q); M.push([T.x+T.nx*d,T.y+T.ny*d,h0(q),e,Math.atan2(T.nx,T.ny)]); }
+function tigPosts(q0,q1,D,h0,h1,r,mat,step,br,hitName){ const M=[], s0=tigAt(q0).s, s1=tigAt(q1).s, n=Math.max(1,Math.round((s1-s0)/step)); let q=q0; for(let i=0;i<=n;i++){ const s=s0+(s1-s0)*i/n; while(q<q1&&tigAt(q).s<s) q+=0.05; const T=tigAt(q), d=D(q), e=h1(q); M.push([T.x+T.nx*d,T.y+T.ny*d,h0(q),e,Math.atan2(T.nx,T.ny)]); if(hitName) f65Ob(T.x+T.nx*d,T.y+T.ny*d,h0(q),e,r*2.2,r*2.2,'metal',hitName,{cyl:true,pole:true}); }
   const I=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,M.length*(br?5:1)), O=new THREE.Object3D(); let k=0; const put=(x,y,z,sx,sy,sz,ry,rz)=>{ O.position.copy(W(x,y,z)); O.rotation.set(0,-ry,rz||0,'YXZ'); O.scale.set(sx,sy,sz); O.updateMatrix(); I.setMatrixAt(k++,O.matrix); };
   for(const [x,y,a,b,t] of M){ put(x,y,(a+b)/2,r*2,b-a,r*2,t); if(br) for(const s of [-1,1]){ const cx=Math.cos(t)*s, cy=-Math.sin(t)*s; put(x+cx*3.4,y+cy*3.4,b-3.4,0.5,9.6,0.5,t,-s*0.785); put(x+cx*1.8,y+cy*1.8,b-6.4,0.35,4,0.35,t,-s*0.785); } } I.count=k; I.frustumCulled=false; scene.add(I); }
 /* a light tower on the roof, like his pictures: an open steel frame, 8 rows of lamps, a little house on the side */
@@ -6309,7 +6310,7 @@ async function tigBuild(){ tigRing(); TIG.signs=[]; TIG.wallAds=[]; const day=!!
   tigSweep(q(-ey),q(ey),()=>[1.9,0],()=>[1.9,TIG.faB+0.2],eyeM,{}); for(const s of [-1,1]) houSide(s*ey,1.9,TIG.loD1,()=>0,()=>TIG.faB,eyeM);
   for(let a=-ey;a<ey-0.01;a+=0.8){ const m=a+0.4, [x,y]=f65P(m,TIG.R(m)+2.6); f65Ob(x,y,0,TIG.faB,0.8*Math.PI/180*TIG.R(m)+0.8,1.2,'wood',"the batter's eye"); }
   const ovr=z=>ov(z)+0.9; /* posts under the upper deck */
-  tigPosts(0,QE,z=>Math.max(1.0,ov(z)+3),()=>0,()=>TIG.faB+0.4,0.55,steel,36);
+  tigPosts(0,QE,z=>Math.max(1.0,ov(z)+3),()=>0,()=>TIG.faB+0.4,0.55,steel,36,false,'a deck pole');
   /* the front of the upper deck: a blue steel beam with our signs hanging on it */
   tigSweep(0,QE,z=>[ov(z),TIG.faB],z=>[ov(z),TIG.faB+2.6],lam(0x74abd4,0x16242f),{}); tigSweep(0,QE,z=>[ov(z)-0.25,TIG.faB+2.5],z=>[ov(z)-0.25,TIG.faB+3.1],rail,{}); tigSweep(0,QE,z=>[ov(z)+0.1,TIG.faB+3],z=>[ov(z)+0.1,TIG.faT],bas(kc(50,84,116)),{}); tigSweep(0,QE,z=>[ov(z)-0.1,TIG.faT],z=>[ov(z)-0.1,TIG.faT+0.35],rail,{});
   { const Z=[[-43.5,-37,20],[-34.5,-28,'j9'],[-25.8,-19.8,22],[-18,-12.8,'j2'],[-11.7,-6.9,24],[6.9,11.7,26],[12.8,18,'j10'],[19.6,25.2,23],[27.4,33.6,'j5'],[36.4,43,28]]; for(const [a0,a1,k] of Z){ const h0=TIG.faB-2.6, h1=TIG.faB+2.9; let nm=''; tigFace(a0,a1,a=>TIG.ov(a)-0.7,h0,h1,(g,Wc,Hc)=>{ nm=tigAd(g,0,0,Wc,Hc,k,'sign'); },{px:30,lit:day?1:0.86}); tigSign('fas',a0,a1,h0,h1,nm); } }
@@ -6326,7 +6327,7 @@ async function tigBuild(){ tigRing(); TIG.signs=[]; TIG.wallAds=[]; const day=!!
     tigSweep(q0,q1,z=>[F(z),TIG.rfAt(TIG.rfD)],RB,roofM,{uk:40}); tigSweep(q0,q1,z=>[F(z)+0.4,TIG.rfH+0.5],z=>[ov(z)+TIG.upN+5,TIG.rfAt(TIG.upN+5)-2],under,{});
     tigSweep(q0,q1,z=>[F(z),TIG.rfH],z=>[F(z),TIG.rfH+TIG.rfT],lam(0x74abd4,0x16242f),{}); tigSweep(q0,q1,z=>[F(z)-0.2,TIG.rfH+TIG.rfT-0.5],z=>[F(z)-0.2,TIG.rfH+TIG.rfT+0.3],bas(kc(46,58,70)),{});
     tigSweep(q0,q1,z=>[ov(z)+TIG.upN+0.3,TIG.faB+1],z=>[ov(z)+TIG.upN+0.3,UT+1],dark,{}); tigSweep(q0,q1,z=>[ov(z)+TIG.upN+0.3,UT+1],z=>[ov(z)+TIG.upN+0.3,TIG.rfAt(TIG.upN)],bas(kc(38,54,70)),{});
-    tigPosts(q0,q1,F,()=>TIG.upH(TIG.rfD),()=>TIG.rfH+0.3,0.6,steel,36,true); tigPosts(q0,q1,z=>ov(z)+TIG.rfD+34,()=>TIG.upH(TIG.rfD+34),()=>TIG.rfAt(TIG.rfD+34)-3,0.5,steel,36);
+    tigPosts(q0,q1,F,()=>TIG.upH(TIG.rfD),()=>TIG.rfH+0.3,0.6,steel,36,true,'a deck pole'); tigPosts(q0,q1,z=>ov(z)+TIG.rfD+34,()=>TIG.upH(TIG.rfD+34),()=>TIG.rfAt(TIG.rfD+34)-3,0.5,steel,36,false,'a deck pole');
     const s=q0?1:-1, a=s*TIG.rA, o=TIG.ov(a); houSide(a,o+TIG.rfD,o+TIG.upN+5,(A,d)=>TIG.rfH+0.2,(A,d)=>TIG.rfAt(d-o),steel); }
   /* the press box on the right field roof, light blue like the picture, with our banners where theirs hung */
   { const a0=25.5, a1=44.5, h0=TIG.rfH-0.4, hM=h0+9, h1=h0+19, off=a=>TIG.ov(a)+TIG.rfD-0.6; tigFace(a0,a1,off,h0,hM,(g,Wc,Hc,p)=>{ g.fillStyle='#74aedb'; g.fillRect(0,0,Wc,Hc); g.fillStyle='#4f8bbb'; g.fillRect(0,Hc-p*0.9,Wc,p*0.9); g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(0,0,Wc,p*0.3); const L=[20,'j6',21,'j1',24,'j11'], n=L.length, sw=Wc/n; let i=0; TIG.pb=[]; for(const k of L){ const bw=Math.min(sw*0.86,p*7*4.2), bh=p*6.4; TIG.pb.push([a0+(a1-a0)*((i+0.5)*sw-bw/2)/Wc,a0+(a1-a0)*((i+0.5)*sw+bw/2)/Wc,tigAd(g,(i+0.5)*sw-bw/2,p*1.1,bw,bh,k,'sign')]); i++; } },{px:26,lit:K,N:20});
@@ -6337,12 +6338,12 @@ async function tigBuild(){ tigRing(); TIG.signs=[]; TIG.wallAds=[]; const day=!!
   { const [h0,h1]=TIG.brH, D=()=>3+TIG.brD, x=[-12.6,-8.95,-4.75,4.75,8.95,12.6]; const B=tigFace(x[2],x[3],D,h0,h1,(g,Wc,Hc)=>{ g.fillStyle='#05080f'; g.fillRect(0,0,Wc,Hc); },{px:window.__phone?14:22}); TOR.board=B; TOR.side=null; TOR.city='DETROIT';
     try{ const c=B.c, hTop=c.height*(1-0.12-0.2)-B.p*0.6, vc=rCanvas(1600,Math.round(1600*hTop/c.width)); VB.card=vc; VB.cardTex=null; VB.aspR=vc.width/vc.height; window.__LBcard=vc; drawBoardCard(VB.cardData||null); }catch(e){ console.warn('tig card',e); }
     [[0,1,'j3',1.5],[1,2,20,0],[3,4,'j8',0],[4,5,22,1.5]].forEach(([i,j,k,up])=>{ let nm=''; tigFace(x[i]+0.08,x[j]-0.08,D,h0+up,h1-1.5-up*2,(g,Wc,Hc)=>{ if(typeof k==='string'){ g.fillStyle='#0a1a3c'; g.fillRect(0,0,Wc,Hc); jakeJuno(g,0,0,Wc,Hc/2-2,+k.slice(1)); jakeJuno(g,0,Hc/2+2,Wc,Hc/2-2,+k.slice(1)+4); nm='the Juno sign'; } else nm=tigAd(g,0,0,Wc,Hc,k,'sign'); },{px:18,lit:day?1:0.95}); tigSign('board',x[i],x[j],h0,h1-1.5,nm); });
-    tigSign('board',x[2],x[3],h0-1,h1+1,'the scoreboard','glass'); tigSweep(q(x[0]),q(x[5]),()=>[D()+2,h0-1],()=>[D()+2,h1-2],bas(kc(70,76,80)),{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()+1,h0-1.2],()=>[D()+1,h1+1.2],dark,{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()-0.2,h1],()=>[D()+2.4,h1+1.2],dark,{}); tigPosts(q(x[0]+0.4),q(x[5]-0.4),()=>D()+2.4,()=>30,()=>h0+1,0.6,steel,26);
+    tigSign('board',x[2],x[3],h0-1,h1+1,'the scoreboard','glass'); tigSweep(q(x[0]),q(x[5]),()=>[D()+2,h0-1],()=>[D()+2,h1-2],bas(kc(70,76,80)),{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()+1,h0-1.2],()=>[D()+1,h1+1.2],dark,{}); tigSweep(q(x[2])-0.15,q(x[3])+0.15,()=>[D()-0.2,h1],()=>[D()+2.4,h1+1.2],dark,{}); tigPosts(q(x[0]+0.4),q(x[5]-0.4),()=>D()+2.4,()=>30,()=>h0+1,0.6,steel,26,false,'the scoreboard pole');
     torBoardDraw(); (window.__every||((f,ms)=>setInterval(f,ms)))(()=>{ try{ if(!document.hidden) torBoardDraw(); }catch(e){} },500); }
   /* the light towers on the roofs */
   for(const [a,s] of [[-27.5,-1],[-44,-1],[27,1],[43.5,1]]) tigTower(q(a),TIG.rfD+26,a>25?TIG.rfH+20:TIG.rfAt(TIG.rfD+26),glowTex,s);
   window.__chCleared=tigCleared; }
-function tigFlagO(){ const a=-4.2, [x,y]=f65P(a,TIG.R(a)-7); f65Ob(x,y,0,125,1.4,1.4,'metal','the flag pole',{cyl:true}); return {px:x, py:y, poleH:125, k:1.25}; }
+function tigFlagO(){ const a=-4.2, [x,y]=f65P(a,TIG.R(a)+1.1); f65Ob(x,y,0,125,1.4,1.4,'metal','the flag pole',{cyl:true,pole:true});   /* DW 2026-12-31: "The pole for the flag needs to be behind the fence": between the wall and the batter's eye */ return {px:x, py:y, poleH:125, k:1.25}; }
 /* where on the ring a spot is: {q, d} = place and feet behind the wall */
 function tigWhere(x,y){ tigRing(); const a=Math.atan2(x,y)*180/Math.PI, r=Math.hypot(x,y); if(Math.abs(a)<=TIG.aE) return {q:TIG.q(a),d:r-TIG.R(a),a}; const S=TIG.st, i0=x<0?0:TIG.q1, i1=x<0?TIG.q0:TIG.qE; let b=null, m=1e9;
   for(let i=i0;i<i1;i++){ const A=S[i], B=S[i+1], D=30, ax=A.x+A.nx*D, ay=A.y+A.ny*D, dx=B.x+B.nx*D-ax, dy=B.y+B.ny*D-ay, f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))), T=tigAt(i+f), d=(x-T.x)*T.nx+(y-T.y)*T.ny, e=Math.abs((x-T.x)*T.ny-(y-T.y)*T.nx); if(e<m){ m=e; b={q:i+f,d,a:x<0?-60:60}; } } return b&&m<8?b:null; }
@@ -6350,7 +6351,7 @@ function tigWhere(x,y){ tigRing(); const a=Math.atan2(x,y)*180/Math.PI, r=Math.h
 function tigGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q[3]}:q; let wA=null;
   for(let i=1;i<S.length;i++){ const A=P(S[i-1]), B=P(S[i]); if(Math.hypot(B.x,B.y)<40){ wA=null; continue; } const w0=wA||tigWhere(A.x,A.y), w1=tigWhere(B.x,B.y); wA=w1;
     const lerp=(f,what)=>({i, t:A.t+(B.t-A.t)*f, x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, h:A.h+(B.h-A.h)*f, what}), hit=(f,name,snd)=>noObs?lerp(f,name):Object.assign(lerp(f,name),{ob:true,sound:snd||'metal',dir:[B.x-A.x,B.y-A.y,B.h-A.h,B.t-A.t]});
-    if(!noObs && Math.hypot(B.x,B.y)>150) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return hit(f,ob.name,ob.sound); }
+    if(!noObs && Math.hypot(B.x,B.y)>60) for(const f of [0.25,0.5,0.75,1]){ const x=A.x+(B.x-A.x)*f, y=A.y+(B.y-A.y)*f, h=A.h+(B.h-A.h)*f; for(const ob of obNear(F65.obs,A,B)) if(f65ObHit(ob,x,y,h)) return Object.assign(hit(f,ob.name,ob.sound),{pole:ob.pole?ob:null}); }
     if(!w0||!w1) continue; const o0=TIG.ovQ(w0.q), o1=TIG.ovQ(w1.q), e0=w0.d-o0, e1=w1.d-o1, roof=w1.q<TIG.q(-TIG.rA)||w1.q>TIG.q(TIG.rA), a=w1.a;
     const cross=D=>(e0<D&&e1>=D)?(D-e0)/Math.max(1e-6,e1-e0):-1, hAt=f=>A.h+(B.h-A.h)*f; let f;
     if((f=cross(-0.7))>=0){ const h=hAt(f), z=Math.abs(a)<=45?tigSignAt('fas',w0.a+(a-w0.a)*f,h):null; if(z) return hit(f,z.name,z.snd); }
@@ -6361,6 +6362,24 @@ function tigGone(S,noObs){ const P=q=>Array.isArray(q)?{x:q[0],y:q[1],h:q[2],t:q
     else { if((f=cross(TIG.brD))>=0){ const h=hAt(f), z=tigSignAt('board',a,h); if(z) return hit(f,z.name,z.snd); } if((f=cross(TIG.upN))>=0&&hAt(f)<=TIG.upH(TIG.upN)+4) return lerp(f,'the upper deck'); }
     if(w1.d>=TIG.loD0&&w1.d<=TIG.loD1&&B.h<=TIG.faB&&B.h<=TIG.loH(w1.d)+0.6&&(w0.d>0.4||hAt(0.5)>4)) return lerp(1,'the seats'); if(w0.d<=TIG.loD1&&w1.d>TIG.loD1&&B.h<TIG.faB) return lerp(1,'the seats'); }
   return null; }
+/* DW 2026-12-31: "Make sure any ball hitting a pole or deck pole clangs and some ricochet wildly". Off round steel: where it meets the pole decides the way it goes.
+   About 4 in 10 are wild: harder, off to a side, or up in the air. The same hit always bounces the same way, so everyone watching sees the same. */
+function tigRic(fl,g){ const S=fl.samples, ob=g.pole, [dx,dy,dh,dt]=g.dir, k0=Math.max(0.004,dt), keep=S.slice(0,g.i).concat([Object.assign({},S[g.i],{x:g.x,y:g.y,h:g.h,t:g.t})]), R=n=>critRoll({x:g.x*(1+n*0.37),y:g.y*(1+n*0.19),h:g.h+n*1.7});
+  let vx=dx/k0, vy=dy/k0, vz=dh/k0; const sp=Math.hypot(vx,vy)||1; let nx=g.x-ob.x, ny=g.y-ob.y; { const n=Math.hypot(nx,ny); if(n<0.05||nx*vx+ny*vy>0){ nx=-vx/sp; ny=-vy/sp; } else { nx/=n; ny/=n; } }
+  const F=window.__ricForce, wild=F?F==='wild':R(1)<0.4, turn=(R(2)-0.5)*(wild?1.5:0.3), c=Math.cos(turn), s=Math.sin(turn); [nx,ny]=[nx*c-ny*s,nx*s+ny*c]; const vn=Math.min(0,vx*nx+vy*ny), e=wild?0.7+0.2*R(3):0.42, kt=wild?0.9:0.7;
+  let ox=(vx-vn*nx)*kt-vn*e*nx, oy=(vy-vn*ny)*kt-vn*e*ny; vz=wild?vz*0.4+(R(4)<0.6?14+30*R(5):-8*R(5)):vz*0.6; vx=ox; vy=oy;
+  let x=g.x, y=g.y, h=g.h, t=g.t, d0=null, hops=0; { const w=tigWhere(x,y); d0=w?w.d:null; } const st=0.02, imp=[{t:g.t,kind:'metal',v:40}], END=g.t+4.5;
+  while(t<END){ t+=st; vz-=32.2*st; const nX=x+vx*st, nY=y+vy*st, w=tigWhere(nX,nY), d=w?w.d:null; let turned=false;
+    if(w&&d0!=null){ const T=tigAt(w.q), n=vx*T.nx+vy*T.ny, wh=Math.abs(w.a)<=45?8.8:4.8, back=(lim,dir)=>{ if(n*dir>0){ vx-=T.nx*n*1.3; vy-=T.ny*n*1.3; turned=true; } };
+      if(h<wh && d0>0.15 && d<=0.15) back(0,-1);                                              // the back of the fence keeps it in
+      else if(h<wh && d0<-0.1 && d>=-0.1) back(0,1);                                             // the front of it, after a carom onto the field
+      else if(Math.abs(w.a)<TIG.eyA && h<TIG.faB && d0<1.9 && d>=1.9) back(0,1); }               // the batter's eye
+    if(!turned){ x=nX; y=nY; d0=d; } h+=vz*st;
+    if(h<=0){ h=0; keep.push({x,y,h,t}); if(++hops>3 || Math.abs(vz)<5 || (d0!=null&&d0>0)) break; vz=-vz*0.42; vx*=0.62; vy*=0.62; continue; } keep.push({x,y,h,t}); }
+  while(h>0){ t+=st; vz-=32.2*st; h=Math.max(0,h+vz*st); keep.push({x,y,h,t}); }
+  fl.samples=keep; fl.chStop=g.what; fl.ric=wild?'wild':'plain'; fl.impacts=(fl.impacts||[]).filter(m=>m.t<=g.t-0.005).concat(imp);
+  const g2=tigGone(keep.slice(g.i),true); if(g2){ const j=g.i+g2.i; fl.samples=keep.slice(0,j).concat([Object.assign({},keep[j],{x:g2.x,y:g2.y,h:g2.h,t:g2.t})]); fl.goneT=g2.t; fl.goneIn=g2.what; }
+  const L=fl.samples[fl.samples.length-1]; if(fl.landed) fl.landed=Object.assign({},fl.landed,{t:L.t}); fl.hop2=null; }
 /* "He cleared the roof!": over the roof in left or right and out of the ballpark, over the scoreboard in center */
 function tigCleared(path){ if(!path||path.length<2) return null; for(let i=1;i<path.length;i++){ const A=path[i-1], B=path[i], w0=tigWhere(A[0],A[1]), w1=tigWhere(B[0],B[1]); if(!w0||!w1||Math.abs(w1.a)>TIG.aE) continue; const e0=w0.d-TIG.ovQ(w0.q), e1=w1.d-TIG.ovQ(w1.q), D=TIG.upN+5; if(e0<D&&e1>=D){ if(TIG.roof(w1.a)) return B[2]>TIG.rfAt(D)?'the roof':null; return Math.abs(w1.a)<=TIG.brd[1]&&B[2]>TIG.brH[1]?'the scoreboard':null; } } return null; }
 /* ==== polo3 2026-12-21 (DW "Make real 3d out of polo grounds", from his night picture of the Polo Grounds) ====
