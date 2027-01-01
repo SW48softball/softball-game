@@ -164,11 +164,12 @@
     const mid=MID[b](l), sp=a?window.__FBF.sp[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:mid, dr=sd*Math.floor(Math.random()*6);
     const DEG=x=>side*(-45+(x-.5)*.3), ang=f=>{ const L=f.fl.landed||f.fl.samples[f.fl.samples.length-1]; return Math.atan2(L.x,L.y)*180/Math.PI; };
     const turn=(c,A,n)=>{ for(let i=0;i<n;i++){ const e=A-ang(P(c)); if(Math.abs(e)<.25) break; c.spray=Math.round((c.spray+e)*10)/10; } return c; }, inside=c=>{ for(let i=0;i<12&&P(c).foul;i++) c.spray=Math.round((c.spray-Math.sign(c.spray)*.5)*10)/10; return c; };
-    if(want0){ const A=DEG(Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
+    if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
       o.la=pf?29:Math.round(R1(24,34)*10)/10; o.spray=Math.round(A*10)/10; o.ev=Math.round(top); if(pf) o.carry=deep(); inside(turn(o,A,3));
       if(!ok(P(o)) && !pf) o.la=29; if(!ok(P(o))) inside(turn(o,A,2));
       if(ok(P(o))){ let lo=80, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(ok(P({...o,ev:m}))) hi=m; else lo=m; }
         o.ev=pf?Math.max(hi,cap):Math.min(Math.round(top),hi+Math.round(Math.max(0,cap-hi)*Math.random()*(1-a/70))); inside(turn(o,A,2)); for(let i=0;i<6&&!ok(P(o))&&o.ev<top;i++) o.ev++; }
+      if(line && ok(P(o))){ const g=Math.sign(A); let c={...o}; for(let i=0;i<30;i++){ c={...c,spray:Math.round((c.spray+g*.05)*100)/100}; const f=P(c); if(f.foul) break; if(f.hr) o.spray=c.spray; if(f.fl.poleHit) break; } }   /* a homer that drifts to the line hits the fair pole, or goes over it (DW 11:36 AM: "remember a 0 or 300 hits the foul pole or goes over it") */
       if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
       return windy()?o:longer(o,fit,a,true); }
     let x=(a>49?sp:mid+(sp-mid)*80.5/70.5)+dr; if(a<=5) x=Math.max(2,Math.min(299,x)); const A=DEG(x), F=x<1||x>300;
