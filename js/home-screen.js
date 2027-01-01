@@ -853,7 +853,8 @@ function dbFinalSay(d){ const p=d.list&&d.list[d.i]; if(!dbFinal(d,p)||p.fpSaid|
    still being played or counted before it ends a turn, and sets __lbTimeUp so no new one is thrown. Timed rounds always did this themselves (tick, below) */
 window.__pitchLive=()=>{ try{ return !!((typeof ball!=='undefined' && ball) || S.pitchInFlight || S.playing || window.__playLive || DB.cur); }catch(e){ return false; } };
 dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDef=true; const fpHold=dbClinchHold(d)||dbFinalSay(d)||!!window.__lbTimeUp; AUTOPITCH=!fpHold && performance.now()>DB.wait && !(DB.cur && !ball) && (DBX.timed()?window.__tmGo&&window.__tmGo():!dbTalking()) && !window.__lbHold && !window.__pbTurn;   /* DW 2026-12-02: count the last pitch before the next one */   /* formats 2026-12-20: Timed = what Brodie says never slows the next pitch */
-  if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; DB.hrNow=false; }
+  if(ball && ball!==DB.cur && !ball.done){ DB.cur=ball; DB.strike=null; DB.contact=null; DB.hrNow=false; DB.seen=null; DB.land0=DB.landFor; }
+  dbFresh();
   if(DB.cur && DB.strike===null && ball===DB.cur && pendingResult && pendingResult.flight===ball.flight) DB.strike=!!(pendingResult.result||{}).isStrike;
   if(!DB.cur || ball || S.pitchInFlight || S.playing || window.__playLive){ DB.idle=0; return; }
   if(!DB.idle){ DB.idle=performance.now(); return; } if(performance.now()-DB.idle<150) return;   /* DW 2026-11-24: keep moving */ DB.idle=0;
@@ -1043,10 +1044,20 @@ const _end=dbEnd; dbEnd=function(){ const d=DB.st; if(!d.champ){ return _end.app
   else try{ ANN.say(d.champTeam?(champ+' wins the team Home Run Derby!'):('The Home Run Derby Champion is '+champ+'!'), true); }catch(e){}
   try{ const M=d.macRes; if(M) setTimeout(()=>{ try{ ANN.say(M.win==='Mike Macenko'?'And in the Macenko Challenge, Mike Macenko wins it!':'And '+M.win+' beats the great Mike Macenko!', true); }catch(e){} },3500); }catch(e){} };
 
+/* boxnow 2026-12-31 (DW: "The information in ms box doesn't update right away"): a pitch is counted only when its play is over (dbTick), up to 10 s after the swing, and the home run stood there 4 s after its point.
+   dbSeen = the same numbers as they are shown: the pitch is used at the swing, the home run and its feet count as the ball lands, together with the points. Only for showing: scores, limits and saves still use p itself.
+   10 Outs waits for the landing, or the box would take an out away from a homer that is still in the air. */
+const dbSeen=p=>{ const c=DB.cur, L=DB.seen&&DB.seen.p===p&&c?DB.seen:null, o={sw:p.sw|0,hr:p.hr|0,hd:p.hd||0,far:p.far|0,long:p.long|0}; if(!c||c.__wu) return o;
+  if(L){ o.hr=Math.max(o.hr,L.hr); o.hd=Math.max(o.hd,L.hd); o.far=Math.max(o.far,L.far); }
+  const hit=DB.contact===c, used=hit||DB.swung===c&&S.contactDone; if(used&&!(DBX.outs()&&!p.lim&&hit&&DB.landFor===DB.land0&&!DB.hrNow)) o.sw++; return o; }; window.__dbSeen=dbSeen;
+window.__hrSeen=()=>!!(DB.cur&&!DB.cur.__wu&&DB.seen&&DB.st&&DB.st.list[DB.st.i]===DB.seen.p&&DB.seen.hr>(DB.seen.p.hr|0));   /* the homer that just landed is not counted yet (MY SWINGS) */
+let seenK=''; function dbFresh(){ const d=DB.st, p=d&&!d.over&&d.list[d.i]; if(!p) return; const s=dbSeen(p), k=[d.i,s.sw,s.hr,s.hd,s.far].join(); if(k!==seenK){ const was=seenK; seenK=k; if(was) dbHud(); } } window.__dbFresh=dbFresh;
+
 /* DW 2026-11-24: the call and the points as the ball lands (not after the play), the same result the scoring uses */
 window.__dbLand=function(fl,b){ try{ const d=DB.st; if(!DB.on||!d||d.over||!fl) return; const p=d.list[d.i]; if(!p) return;
   if(DB.landFor===fl) return; DB.landFor=fl; p.lev=fl.ev|0; p.lla=Math.round(fl.la);
   const lgP=dbLong()&&!fl.hr&&!fl.foul?dbFar(fl)|0:0, dist=lgP?lgP:b&&b.dist?b.dist:(window.__flDist&&!fl.foul?window.__flDist(fl):(fl.landed?Math.round(fl.landed.dist):0));   /* distchal 2026-12-21: off the wall = how far out it got (same number the total adds and the live counter shows), not where it bounced back to */
+  if(!fl.foul) DB.seen={p,hr:(p.hr|0)+(fl.hr&&!DB.hrNow?1:0),hd:(p.hd|0)+(fl.hr&&!DB.hrNow?dist:0),far:dbFar(fl)|0};   /* boxnow */
   if(fl.foul){ DB.lastTxt='Foul'; dbHud(); try{ dbSay(['Foul.','Foul ball.','That one hooked foul.'][Math.floor(Math.random()*3)]); }catch(e){} return; }   /* dbwindfoul */
   if(fl.hr && window.__tgOn){ const T=fl.tg, g=T?T.pts:0; p.pts=(p.pts|0)+g; DB.liveDone=true; DB.noPtsFl=fl; DB.noPtsT=performance.now();   /* tsmash 2026-12-19 (DW): Target Smash scores only the targets it knocks down; every word is a Brodie clip (js/brphrases.js tg_*) */
     const nm=T?T.what.replace(/^the /,''):'';
@@ -1069,17 +1080,17 @@ function dbSay(t){ DB.saidAt=performance.now(); try{ if(window.__banCall) t=__ba
 const dbTeamOf=n=>{ try{ const t=TEAMS.find(t=>(t.lineup0||t.lineup||[]).some(x=>x&&x.name===n)); return t?t.name:''; }catch(e){ return ''; } };
 const fmtLast=q=>q.lev?(q.lev+' mph · '+q.lla+'°'):'-';
 dbHud=function(){ let h=$('derbyHud'); if(!h){ h=document.createElement('div'); h.id='derbyHud'; document.body.appendChild(h); dbDrag(h); } const d=DB.st; if(!d) return; const p=d.list[d.i]||{};
-  h.classList.toggle('lefty', dbLefty()); dbPlace(h); const rn=dbRoundName(d,d.round), y=v=>'<b>'+v+'</b>', L=ptsL(d), N=dbLim(d,p), left=Math.max(0,N-(p.sw|0));
+  h.classList.toggle('lefty', dbLefty()); dbPlace(h); const rn=dbRoundName(d,d.round), y=v=>'<b>'+v+'</b>', L=ptsL(d), N=dbLim(d,p), s=dbSeen(p) /* boxnow */, left=Math.max(0,N-s.sw);
   const moneyNext=!d.over && p.name && isMoney(d,p,pitchesTo(d,p));
   let html=window.__frOn?'<h3>HOME RUN DERBY · <span class="frGold">FINAL ROUND</span></h3>':'<h3>HOME RUN DERBY'+(rn?' · '+rn.toUpperCase():'')+'</h3>';   /* finalround 2026-12-20 */
   if(d.over) html+='<div class="now">Final'+(d.champ?': '+d.champ[0]:'')+'</div>';
   else { const seen=(p.sws|0)   /* strpct 2026-12-05: swings only */, tm=dbTeamOf(p.name);
     const hn=N>=999||(function(){ try{ return /^hit now$/i.test(new URLSearchParams(location.search).get('evname')||''); }catch(e){ return false; } })();   /* hitnowbox 2026-12-13 */
     html+='<div class="now">'+p.name+(tm?' <span class="tm">· '+tm+'</span>':'')+'</div>'
-    +(dbLong()?'<div class="ln dbPts">Longest ball: <span class="dbPtsN">'+dbFarOf(p)+' ft</span> <span class="sub">('+(p.hr|0)+' HR)</span></div>':dbDist()?'<div class="ln dbPts">Total: <span class="dbPtsN">'+dbHd(p).toLocaleString()+' ft</span> <span class="sub">('+(p.hr|0)+' HR)</span></div>'
-      :'<div class="ln dbPts">Points: <span class="dbPtsN">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+(p.hr|0)+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>')   /* ptsup 2026-12-14 (DW): Points right under the hitter, standing out */
-    +(hn?'<div class="ln">Home runs: '+y((p.hr|0)+' of '+(p.sw|0)+' pitches')+' <span class="sub">('+((p.sw|0)?Math.round(100*(p.hr|0)/(p.sw|0)):0)+'%)</span></div>':'')
-    +(DBX.timed()&&!p.lim?'<div class="ln dbClk">Clock: <b id="dbClkN">'+(window.__tmTxt?window.__tmTxt():'')+'</b></div>':DBX.outs()&&!p.lim?'<div class="ln">Outs: '+y(Math.min(DBX.outs(),dbOutsOf(p))+' of '+DBX.outs())+' <span class="sub">·</span> '+y(Math.max(0,DBX.outs()-dbOutsOf(p))+' left')+' <span class="sub">('+(p.sw|0)+' pitch'+((p.sw|0)===1?'':'es')+')</span></div>':'<div class="ln">Pitches: '+y(N>=999?(p.sw|0):(p.sw|0)+' of '+N)+(p.lim?' swings':'')+(N<999&&!p.lim?' <span class="sub">·</span> '+y(left+' left'):'')+'</div>')   /* formats 2026-12-20 */   /* pleft 2026-12-15 (DW): always the total and what's left; only endless Hit Now (999) shows just the count */
+    +(dbLong()?'<div class="ln dbPts">Longest ball: <span class="dbPtsN">'+dbFarOf(s)+' ft</span> <span class="sub">('+s.hr+' HR)</span></div>':dbDist()?'<div class="ln dbPts">Total: <span class="dbPtsN">'+dbHd(s).toLocaleString()+' ft</span> <span class="sub">('+s.hr+' HR)</span></div>'
+      :'<div class="ln dbPts">Points: <span class="dbPtsN">'+P(p)+'</span>'+(L==='PTS'?' <span class="sub">('+s.hr+' HR'+(p.bon?', '+p.bon+' bonus':'')+')</span>':'')+'</div>')   /* ptsup 2026-12-14 (DW): Points right under the hitter, standing out */
+    +(hn?'<div class="ln">Home runs: '+y(s.hr+' of '+s.sw+' pitches')+' <span class="sub">('+(s.sw?Math.round(100*s.hr/s.sw):0)+'%)</span></div>':'')
+    +(DBX.timed()&&!p.lim?'<div class="ln dbClk">Clock: <b id="dbClkN">'+(window.__tmTxt?window.__tmTxt():'')+'</b></div>':DBX.outs()&&!p.lim?'<div class="ln">Outs: '+y(Math.min(DBX.outs(),dbOutsOf(s))+' of '+DBX.outs())+' <span class="sub">·</span> '+y(Math.max(0,DBX.outs()-dbOutsOf(s))+' left')+' <span class="sub">('+s.sw+' pitch'+(s.sw===1?'':'es')+')</span></div>':'<div class="ln">Pitches: '+y(N>=999?s.sw:s.sw+' of '+N)+(p.lim?' swings':'')+(N<999&&!p.lim?' <span class="sub">·</span> '+y(left+' left'):'')+'</div>')   /* formats 2026-12-20 */   /* pleft 2026-12-15 (DW): always the total and what's left; only endless Hit Now (999) shows just the count */
     +(window.__dbReal?'<div class="ln">Count: '+y(CB()+'-'+CS())+' <span class="sub">· Walks '+(p.bbR|0)+' · Strikeouts '+(p.kR|0)+'</span></div>':'<div class="ln">Takes: '+y(Math.min(2,p.tk|0)+' of 2')+'</div>')
     +(DB.lastTxt?'<div class="ln lastr" style="margin-top:7px">'+DB.lastTxt+(p.lev?' <span class="sub">'+p.lev+' mph · '+p.lla+'°</span>':'')+'</div>':'')   /* boxorder 2026-12-19 (DW): name, points, pitches, takes, small gap, then the distance */
     +'<div class="ln">Strikes hit: '+y(seen?Math.round(100*(p.sws_k|0)/seen)+'%':'-')+' <span class="sub">('+(p.sws_k|0)+' of '+seen+' swings)</span></div>'
