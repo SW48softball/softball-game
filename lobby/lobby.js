@@ -5000,7 +5000,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 795, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 796, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5020,8 +5020,24 @@ async function whatsNew(force) { if (playing) return;
   LS('sbSeenNote', NOTE_ID); try { if (me && me.uid) set(ref(db, 'users/' + me.uid + '/timing/wnSeen'), Date.now()).catch(() => { }); } catch (e) { }
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Dec 31)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
-    '<div><b>New field:</b> <b>Old Tiger Stadium</b> in Detroit (340-365-440-370-325) in real 3D, day and night, with two full decks. The upper deck in right field hangs over the grass like the real one, so a high fly ball can land in it.</div>' +
+    '<div><b>New field:</b> <b>Old Tiger Stadium</b> in Detroit (340-365-440-370-325) in real 3D, day and night, with two full decks. The upper deck in right field hangs over the grass like the real one, so a high fly ball can land in it. Balls off the flag pole and the deck poles clang, and some bounce away wildly. Hover a picture to see it big.</div>' +
     '<div class="wnF">' + [["tig", "Old Tiger Stadium Day (LF-340, LC-365, CF-440, RC-370, RF-325)"], ["tig2", "Old Tiger Stadium Night (LF-340, LC-365, CF-440, RC-370, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
+    '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>1 new hitter</b> with his own real swing:<br><b>CutThroat:</b> Nick Thompson.</li>' +
+    '<li><b>New swings for 13 hitters:</b> <br><b>Resmondo:</b> Heath Barnes, Cory Briggs, Daniel Cayton, Steele Lewis, Bubba Mack, Jason Matusik, Bradley Reckart, Everett Williams and Jeremy Yates.<br><b>Shore OL:</b> Carlos Abrigo, Joseph Capparelli, Chad Erickson and Marc Wik.</li>' +
+    '<li><b>More realistic hitters:</b> 18 hitters on the men\'s Major teams have more real looking uniforms and skin, and 30 of them stand in a better spot in the batter\'s box. Phil Matte and Tyler Marshburn have bats of the right length, and Kyle Pearson 23 is a little bigger.</li>' +
+    '<li><b>Your swing shows right away:</b> your ms, exit velocity and launch angle show the moment the bat meets the ball. Your home runs and points go up as the ball lands.</li>' +
+    '<li><b>Boxes button on phones and iPads:</b> turn each box on the hitting screen on or off, like the timing box, score, wind or My swings. If you turn the timing box off, Brodie tells you your timing and distance. The timing box is also smaller on phones held sideways.</li>' +
+    '<li><b>Strike calls</b> now match how your swing is graded. A pitch called down the middle is always graded as down the middle.</li>' +
+    '<li><b>Big fields ask you first:</b> before you join an event at a field with a fence of 400 feet or more, or at either Fenway with its high wall, the lobby tells you that a perfect ms won\'t always go out there and asks if you still want to enter. It asks once a day for each field.</li>' +
+    '<li><b>Career wins:</b> press the button with your scores next to your name in the lobby. Your career wins are at the top, split into Official, Unofficial and Perfect Swing.</li>' +
+    '<li><b>Event page:</b> only the <b>Hide</b> / <b>Show</b> button opens and closes a section now, so a click next to it no longer hides it by accident.</li>' +
+    '<li><b>Playing inside Facebook or Instagram on your phone?</b> The lobby now shows you how to open the game in Safari or Chrome and put it on your home screen, where it plays better.</li>' +
+    '<li><b>Loading screen:</b> it now fits phones held sideways.</li>' +
+    '<li><b>Uncle Jimmy &amp; Cousin Donnie Softball Tournament:</b> see the flyer on the event page of any event at Papa Magoo\'s. Click it to see it big.</li>' +
+    '<li><b>Happy New Year!</b> The lobby and event pages have a New Year\'s look through the end of Jan 1.</li>' +
+    '</ul>' +
+    '<h2 style="margin:16px 0 6px">New Dec 30</h2>' +
     '<div><b>New field and ball:</b> <b>Woodside</b> in Mauston, Wisconsin (320-365-380-365-320) in real 3D, all turf, with its own woods and sky. It starts with the new <b>USA</b> ball (52/300), and you can pick any other 12 inch ball too. Hover the picture to see it big.</div>' +
     '<div class="wnF">' + [["wds", "Woodside (LF-320, LC-365, CF-380, RC-365, RF-320)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -5101,32 +5117,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Event page:</b> the event settings fold up after you finish round 1. Press Show to see them again.</li>' +
     '<li><b>Sandy Springs Park #3:</b> the two older (Built) versions are off the field lists. The real 3D day and night versions stay.</li>' +
     '<li><b>Fixes:</b> boxes stay where you put them on computers, Enter starts your round every time, warm-up homers no longer count on the Sandy Springs scoreboard, and Hit Now derby results on phones have a Back to lobby button.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 27</h2>' +
-    '<div><b>New field:</b> <b>Jack Murphy Stadium</b> (327-370-405-370-330) in real 3D, with palm trees, a scoreboard and stands the ball can hit. Hover the picture to see it big.</div>' +
-    '<div class="wnF">' + [["jack", "Jack Murphy Stadium (LF-327, LC-370, CF-405, RC-370, RF-330)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>19 new hitters,</b> all with their own real swings:<br><b>Primetime:</b> Rob Banks, Aaron Jackson, John-Michael Mathews, Jarvis Riggins and Chris Scott.<br><b>Bay Area:</b> Mike Echeverria, Isaac Gonzalez, Vincent Granados, Corey Miller and Mateo Pacheco.<br><b>Anarchy:</b> Greg Downing, Jordan Jarrell and Isaiah Mack.<br><b>Dirty Vegas:</b> Taylor Albrecht, Ben Dunn and Wyatte Velasco.<br><b>Greinert:</b> Eric Keller and Eric Mattos.<br><b>Others</b> (practice events and Hit Now only): Robbie Fow.</li>' +
-    '<li><b>Longest Ball:</b> a new event type. One round of 4 to 12 swings, and the one longest fair ball wins, home run or not. Bounces and rolls don\'t count. Balls of 300 feet or more flash their distance where they come down.</li>' +
-    '<li><b>Not sure which event type to pick?</b> Every type now has a tip. Hover it on a computer, or press the round <b>?</b> on a phone.</li>' +
-    '<li><b>Fields now in real 3D:</b> Evansville (it was called Deaconess), Sandy Springs Park #3 and West Valley College. Homers no longer vanish at the fence there.</li>' +
-    '<li><b>Pick hitters faster:</b> when you make an event or use Hit Now, <b>Bat company</b> ticks only the hitters who swing that company\'s bats, and <b>Pick all</b> is now a menu where you can also pick just the power hitters or one team.</li>' +
-    '<li><b>Easier to find a hitter:</b> the event info and the draft now list hitters by class (Major, AA, A, B), then by first name.</li>' +
-    '<li><b>Cleaner phone screen:</b> held upright, the hitter is 1.5 times bigger and your timing (ms) shows in big numbers under the picture. Ball flight, Distance, Move 7 8 9 and My swings show only when you pause.</li>' +
-    '<li><b>Your spots on phones and iPads:</b> buttons and boxes stay where you drag them, and upright and sideways each keep their own spots.</li>' +
-    '<li><b>Brodie:</b> he tells you what kind of bracket you are in before it starts, and if you lose but still have games left, he tells you that too. A gold box on the event page says the same. He says a hitter\'s name only the first time you meet a player, and saves "crushed" for homers over 410 feet.</li>' +
-    '<li><b>New swings:</b> Demario "Mac Rio" Boyd, Patrick Center, Sage Delaunay, Joe Dowlen and Buddy Wolf.</li>' +
-    '<li><b>New looks:</b> Travis Clark has his neon green Victus Beacon, Cody Herring and Jake Inness wear the real Worshams jersey, Richard Rollice has his own hair and beard, and Jerry Williams pitches with a gold Crown logo on his glove. Marcus Celestine, Chase Churchill and 26 of the newest hitters are sharper.</li>' +
-    '<li><b>10,000 registered players!</b> Thank you for playing and sharing the game.</li>' +
-    '<li><b>Simpler lobby:</b> finished events are off the list (click a player\'s name to see past results), chat keeps the last 50 messages, and you see who is online when you click for it.</li>' +
-    '<li><b>One hitter per player:</b> every event now gives each player 1 hitter.</li>' +
-    '<li><b>Update messages</b> show only in the lobby now, never while you are hitting.</li>' +
-    '<li><b>Rules reminder:</b> on phones and iPads, Brodie reminds you once a day to press <b>Rules</b> next to an event.</li>' +
-    '<li><b>Field pictures:</b> on a computer, rest the mouse on a field for 1 second in the field picker to see it big.</li>' +
-    '<li><b>Weather:</b> no field is ever colder than 60 degrees.</li>' +
-    '<li><b>Fields:</b> center field at Maimonides Park looks right now, the padded fence has a fuller thump, and the Santa hat is off Champ Stadium.</li>' +
-    '<li><b>Phone fixes:</b> buttons work while you are zoomed in, the chat box stays in view while you type, the warm-up sign no longer covers the 7, and Rules opens on a weak signal.</li>' +
-    '<li><b>Fixes:</b> hitters no longer flicker or disappear, older hitters start their swing without a jump, and ratings on the event page no longer show 1,500 for people hitting on phones.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
