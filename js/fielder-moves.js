@@ -20,6 +20,11 @@ R.straight=function(I){ const b=I.b; if(SB.some(n=>!b[n])) return; I.rb=SB.map(n
   const A=[1/3,2/3,1].map((k,i)=>part(D,k).multiply(B.r[i])); b.Spine.quaternion.copy(A[0]); b.Spine1.quaternion.copy(A[0].clone().invert().multiply(A[1])); b.Spine2.quaternion.copy(A[1].clone().invert().multiply(A[2])); };
 /* which way his chest looks, from the front of the figure (radians, + = to his left) */
 R.chestYaw=function(I){ const r=I.root, l=r.worldToLocal(I.b.LeftArm.getWorldPosition(V())).sub(r.worldToLocal(I.b.RightArm.getWorldPosition(V()))); return Math.atan2(-l.z,l.x); };
+/* DW 2027-01-01 ("the bodies heads arms are all twisted around"): the standing clip is a pitcher's set position, its chest 74 degrees to the side of the way the figure is pointed.
+   Under a fly the head, the glove arm and the legs were bent back from that. Here the whole clip is turned so that his chest looks where the figure is pointed */
+R.squared=function(I,clip){ const c=clip.clone(), tr=c.tracks.find(t=>/Hips\.quaternion$/.test(t.name)); c.t0=0; if(!tr) return c; const m=new T.AnimationMixer(I.inner), names=Object.keys(I.b).filter(n=>I.b[n]&&I.b[n].quaternion), old=names.map(n=>[I.b[n].quaternion.clone(),I.b[n].position.clone()]);
+  const sx=I.root.scale.x; I.root.scale.x=Math.abs(sx); const a=m.clipAction(clip); a.play(); m.update(0); I.root.updateMatrixWorld(true); const y=R.chestYaw(I); const par=I.b.Hips.parent.getWorldQuaternion(Q()), rt=I.root.getWorldQuaternion(Q()), ax=V().set(0,1,0).applyQuaternion(rt).applyQuaternion(par.invert()).normalize(); q1.setFromAxisAngle(ax,-y);
+  const v=tr.values; for(let i=0;i<v.length;i+=4){ q2.fromArray(v,i).premultiply(q1); q2.toArray(v,i); } a.stop(); m.uncacheRoot(I.inner); names.forEach((n,i)=>{ I.b[n].quaternion.copy(old[i][0]); I.b[n].position.copy(old[i][1]); }); I.root.scale.x=sx; I.root.updateMatrixWorld(true); return c; };
 /* the middle of the glove's pocket, in the world */
 R.pocket=function(I,out){ out=out||V(); const g=I.gloveGrp; if(!g) { const h=I.b.LeftHand, m=I.b.LeftHandMiddle1; h.getWorldPosition(out); if(m) out.addScaledVector(m.getWorldPosition(C).sub(out),1.5); return out; }
   g.updateWorldMatrix(true,false); const bx=R.gBox; return g.localToWorld(out.set(0,(bx.max.y-bx.min.y)*0.56,(bx.max.z-bx.min.z)*0.12)); };
@@ -81,9 +86,13 @@ R.reach=function(I,o){ const b=I.b, mir=I.mir||1, root=I.root; if(!b.LeftArm||!b
   const toL=v=>{ const l=root.worldToLocal(v.clone()); return l; }, tl=o.to&&toL(o.to), fl=o.from&&toL(root.position.clone().add(o.from)), ll=o.look&&toL(o.look);
   root.scale.x*=mir; root.updateMatrixWorld(true); let gap=0;
   const fwd=V().set(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y)), left=V().set(fwd.z,0,-fwd.x), up=V().set(0,1,0);
-  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-1.25,1.0), hz=Math.atan2(D.dot(left),D.dot(fwd)), cy=o.far?R.chestYaw(I):0, yaw=o.far?cy+clamp(Math.atan2(Math.sin(hz-cy),Math.cos(hz-cy)),-1.35,1.35):clamp(hz,-1.1,1.1);
+  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-1.1,0.9), hz=Math.atan2(D.dot(left),D.dot(fwd)), wr=x=>Math.atan2(Math.sin(x),Math.cos(x));
+      /* his head turns at most about 65 degrees from his chest; for more the back turns along, up to 25. It never jumps from one shoulder to the other */
+      let cy=R.chestYaw(I), rel=wr(hz-cy); if(I.hy!=null && Math.abs(rel-I.hy)>Math.PI) rel+=2*Math.PI*Math.sign(I.hy-rel); rel=clamp(rel,-1.55,1.55); const st=7*(o.dt||0.0167); I.hy=I.hy==null?rel:I.hy+clamp(rel-I.hy,-st,st); rel=I.hy;
+      if(o.tw && b.Spine1 && b.Spine2 && Math.abs(rel)>0.75){ const k=clamp(rel-0.75*Math.sign(rel),-0.44,0.44)*o.lw; for(const n of ['Spine1','Spine2']){ q1.setFromAxisAngle(up,k/2); b[n].getWorldQuaternion(q3); setW(b[n],q1.clone().multiply(q3)); } cy+=k; rel-=k; }
+      const yaw=cy+clamp(rel,-1.13,1.13);
       /* where the face points now */ h.getWorldQuaternion(q3); const f0=X.copy(FACE).applyQuaternion(q3), p0=Math.asin(clamp(f0.y,-1,1)), y0=Math.atan2(f0.dot(left),f0.dot(fwd));
-      const dp=clamp(pitch-p0,-1.3,1.3)*o.lw, dy=clamp(yaw-y0,o.far?-1.7:-1.2,o.far?1.7:1.2)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
+      const dp=clamp(pitch-p0,-1.3,1.3)*o.lw, dy=clamp(wr(yaw-y0),-1.7,1.7)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
   if(tl && o.w>0){ const t=root.localToWorld(tl), inc=root.localToWorld(fl).sub(root.position).normalize(), keep={}; for(const s of ['Left','Right']) for(const k of ['Arm','ForeArm','Hand']) keep[s+k]=b[s+k].quaternion.clone();
     const S=b.LeftArm.getWorldPosition(V()), low=clamp((t.y-root.position.y)/(root.scale.y)-2.6,-1,1);   /* over 3.6 ft: fingers up; under 1.6 ft: fingers down */
     /* the pocket looks where the ball comes from, the fingers go up (or down on a low one) */
