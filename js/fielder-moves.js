@@ -7,6 +7,19 @@ const V=()=>new T.Vector3(), Q=()=>new T.Quaternion(), clamp=(x,a,b)=>Math.max(a
 const A=V(),B=V(),C=V(),D=V(),E=V(),F=V(),X=V(),Y=V(),Z=V(),q1=Q(),q2=Q(),q3=Q(),M=new T.Matrix4();
 /* which way his face looks, in the head bone's own axes (measured from the body: feet and spine of the rest pose); NOT its z axis */
 const FACE=new T.Vector3(0.74,0.53,-0.42).normalize();
+/* DW 2027-01-01 ("back is curved in and his ass is big"): the bought throwing moves bend the lowest joint of the back about 90 degrees forward and the next one back again. The chest keeps
+   the way it faces; the bend is shared out evenly over the three back joints, and a back arched more than ARCH degrees turns the hips under him instead (the legs stay as they were) */
+const ARCH=6, SB=['Hips','Spine','Spine1','Spine2','LeftUpLeg','RightUpLeg'];
+R.rawBack=function(I){ if(I.rb) SB.forEach((n,i)=>I.b[n].quaternion.copy(I.rb[i])); };   /* before the mixer: it writes only what changed */
+R.straight=function(I){ const b=I.b; if(SB.some(n=>!b[n])) return; I.rb=SB.map(n=>b[n].quaternion.clone());
+  let B=R.backRest; if(!B){ let sk=null; I.inner.traverse(o=>{ if(o.isSkinnedMesh&&!sk) sk=o.skeleton; }); if(!sk) return; const Wm=n=>{ const i=sk.bones.indexOf(b[n]); return i<0?null:sk.boneInverses[i].clone().invert(); }, H=Wm('Hips'); if(!H||SB.some(n=>!Wm(n))||!Wm('Neck')) return; const Hi=H.clone().invert(), at=n=>new T.Vector3().setFromMatrixPosition(Hi.clone().multiply(Wm(n))), rq=n=>{ const q=new T.Quaternion(); Hi.clone().multiply(Wm(n)).decompose(new T.Vector3(),q,new T.Vector3()); return q; };
+    B=R.backRest={r:['Spine','Spine1','Spine2'].map(rq), side:at('LeftUpLeg').sub(at('RightUpLeg')).normalize()}; }
+  const one=new T.Quaternion(), part=(q,k)=>one.clone().slerp(q,k), C=b.Spine.quaternion.clone().multiply(b.Spine1.quaternion).multiply(b.Spine2.quaternion), D=C.clone().multiply(B.r[2].clone().invert()); if(D.w<0) D.set(-D.x,-D.y,-D.z,-D.w);
+  const fl=2*Math.atan2(D.x*B.side.x+D.y*B.side.y+D.z*B.side.z,D.w)*57.3, over=Math.max(0,Math.min(40,-fl-ARCH)); I.arch=-fl;
+  if(over>0){ const P=new T.Quaternion().setFromAxisAngle(B.side,-over/57.3), Pi=P.clone().invert(); b.Hips.quaternion.multiply(P); b.LeftUpLeg.quaternion.premultiply(Pi); b.RightUpLeg.quaternion.premultiply(Pi); D.premultiply(Pi); }
+  const A=[1/3,2/3,1].map((k,i)=>part(D,k).multiply(B.r[i])); b.Spine.quaternion.copy(A[0]); b.Spine1.quaternion.copy(A[0].clone().invert().multiply(A[1])); b.Spine2.quaternion.copy(A[1].clone().invert().multiply(A[2])); };
+/* which way his chest looks, from the front of the figure (radians, + = to his left) */
+R.chestYaw=function(I){ const r=I.root, l=r.worldToLocal(I.b.LeftArm.getWorldPosition(V())).sub(r.worldToLocal(I.b.RightArm.getWorldPosition(V()))); return Math.atan2(-l.z,l.x); };
 /* the middle of the glove's pocket, in the world */
 R.pocket=function(I,out){ out=out||V(); const g=I.gloveGrp; if(!g) { const h=I.b.LeftHand, m=I.b.LeftHandMiddle1; h.getWorldPosition(out); if(m) out.addScaledVector(m.getWorldPosition(C).sub(out),1.5); return out; }
   g.updateWorldMatrix(true,false); const bx=R.gBox; return g.localToWorld(out.set(0,(bx.max.y-bx.min.y)*0.56,(bx.max.z-bx.min.z)*0.12)); };
@@ -47,12 +60,14 @@ R.reach=function(I,o){ const b=I.b, mir=I.mir||1, root=I.root; if(!b.LeftArm||!b
   const toL=v=>{ const l=root.worldToLocal(v.clone()); return l; }, tl=o.to&&toL(o.to), fl=o.from&&toL(root.position.clone().add(o.from)), ll=o.look&&toL(o.look);
   root.scale.x*=mir; root.updateMatrixWorld(true); let gap=0;
   const fwd=V().set(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y)), left=V().set(fwd.z,0,-fwd.x), up=V().set(0,1,0);
-  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-1.25,1.0), hz=Math.atan2(D.dot(left),D.dot(fwd)), yaw=clamp(hz,-1.1,1.1);
+  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-1.25,1.0), hz=Math.atan2(D.dot(left),D.dot(fwd)), cy=o.far?R.chestYaw(I):0, yaw=o.far?cy+clamp(Math.atan2(Math.sin(hz-cy),Math.cos(hz-cy)),-1.35,1.35):clamp(hz,-1.1,1.1);
       /* where the face points now */ h.getWorldQuaternion(q3); const f0=X.copy(FACE).applyQuaternion(q3), p0=Math.asin(clamp(f0.y,-1,1)), y0=Math.atan2(f0.dot(left),f0.dot(fwd));
-      const dp=clamp(pitch-p0,-1.3,1.3)*o.lw, dy=clamp(yaw-y0,-1.2,1.2)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
+      const dp=clamp(pitch-p0,-1.3,1.3)*o.lw, dy=clamp(yaw-y0,o.far?-1.7:-1.2,o.far?1.7:1.2)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
   if(tl && o.w>0){ const t=root.localToWorld(tl), inc=root.localToWorld(fl).sub(root.position).normalize(), keep={}; for(const s of ['Left','Right']) for(const k of ['Arm','ForeArm','Hand']) keep[s+k]=b[s+k].quaternion.clone();
     const S=b.LeftArm.getWorldPosition(V()), low=clamp((t.y-root.position.y)/(root.scale.y)-2.6,-1,1);   /* over 3.6 ft: fingers up; under 1.6 ft: fingers down */
     /* the pocket looks where the ball comes from, the fingers go up (or down on a low one) */
+    /* DW 2027-01-01: a high ball is caught overhand ("a backhand not an underhand", "point forward so we can see the top of the glove"): palm out, fingers up and a touch forward, never a palm turned up to the sky */
+    if(low>0.3 && inc.y>0.1){ const k=sm(0.3,0.9,low), el=Math.asin(clamp(inc.y,-1,1)), e1=el+(Math.min(0.14,el*0.2)-el)*k, hz=inc.clone().setY(0).addScaledVector(fwd,0.6).normalize(); inc.copy(hz).multiplyScalar(Math.cos(e1)).setY(Math.sin(e1)); }
     Z.copy(inc); Y.set(0,low>=0?Math.max(0.35,low):Math.min(-0.35,low),0).addScaledVector(fwd,0.15).addScaledVector(left,0.12); Y.addScaledVector(Z,-Y.dot(Z)); if(Y.lengthSq()<0.02) Y.copy(fwd).multiplyScalar(-Math.sign(low||1)).addScaledVector(Z,fwd.dot(Z)); Y.normalize(); X.crossVectors(Y,Z).normalize(); M.makeBasis(X,Y,Z);
     const want=new T.Quaternion().setFromRotationMatrix(M), g=I.gloveGrp; if(g) want.multiply(g.quaternion.clone().invert());   /* the hand that holds the glove that way */
     const place=()=>{ setW(b.LeftHand,want.clone()); const p=R.pocket(I,V()), h=b.LeftHand.getWorldPosition(V()); return p.sub(h); }, off=place(), wr=t.clone().sub(off), pole=V().copy(up).multiplyScalar(-1).addScaledVector(left,0.55).addScaledVector(fwd,0.25);

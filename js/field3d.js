@@ -2891,7 +2891,7 @@ RUN3D.fielder=function(f,I,dt,P){
     const dwW=I.act && I.act.dw!=null && I.act.mode==='catch' && I.act.t<M[I.act.clip].waist && P.pending && P.pending.at-now>0.3;
     if(P.pending && P.pending.f===f && I.thr!==P.pending && !dwW){ I.thr=P.pending; if(I.act && I.act.dw!=null){ I.pa=I.cur; I.pw=1; } const k=P.pending.k, B=BASES[k]||[0,RUB_Y], bear=Math.atan2(B[0]-f.x,-(B[1]-f.y));
       const clip=f.kind==='OF'||I.fly||(I.act&&I.act.mode==='fly')?'infield_stand_and_throw':(I.act&&M[I.act.clip]&&M[I.act.clip].rel&&I.act.mode==='catch'?I.act.clip:'infield_throw'), m=M[clip];
-      const from=I.fly||(I.act&&I.act.mode==='fly')?0.9:0; I.hp=null; if(from && I.act){ I.pa=I.cur; I.pw=1; } start(clip,Math.max(from,m.rel-Math.max(0,P.pending.at-now)-0.05),'throw',bear-m.yaw*mir); I.act.r0=I.act.t; I.act.rn=now; if(!from) I.wa=Math.max(I.wa,0.6); else I.act.ease=now; }   /* a fly caught on the run: the throw grows out of his stride, no jump */
+      const from=I.fly||(I.act&&I.act.mode==='fly')?0.9:0; I.hp=null; if(from && I.act){ I.pa=I.cur; I.pw=1; } start(clip,Math.max(from,m.rel-Math.max(0,P.pending.at-now)-0.05),'throw',bear-m.yaw*mir); I.act.r0=I.act.t; I.act.rn=now; if(!from) I.wa=Math.max(I.wa,0.6); I.act.ease=now; }   /* a fly caught on the run: the throw grows out of his stride, no jump */
     /* the tag: the man at the bag with the ball bends down to the runner coming in when it is not a force */
     if(f.kind!=='OF' && (!I.act || I.act.mode==='catch') && P.held && P.held.f===f && !P.pending && P.runners && (I.tagP!==P || now-I.tagAt>2.5)){ for(const r of P.runners){ if(r.out||r.scored||!r.f) continue; const to=Math.round(r.target), dir=Math.sign(r.target-r.s); if(!dir && !r.sl) continue;
         const B=BASEXY[to]; if(!B || Math.hypot(B[0]-f.x,B[1]-f.y)>7) continue; if(Math.hypot(r.f.x-f.x,r.f.y-f.y)>15 || forceAt(P,r,to,dir||1)) continue;
@@ -2904,7 +2904,7 @@ RUN3D.fielder=function(f,I,dt,P){
     else if(A.mode==='catch' && (!P || (P.held && P.held.f!==f && A.t>=m.hold) || (A.t>=m.hold && I.v>2.5) || (!P.held && A.t>=m.hold && now>(P.catch?P.catch.t:0)+1.2))) I.act=null;
     else if(A.mode==='tag' && A.el>1.1) I.act=null;
     else if(A.mode==='throw' && A.t>=A.c.duration-0.03) I.act=null;
-    else { A.a.time=Math.min(A.c.duration-1e-3,A.t); I.ht=A.yaw; } }
+    else { A.a.time=Math.min(A.c.duration-1e-3,A.t); I.ht=A.yaw; if(A.mode==='throw' && this.chestYaw && m.rel){ const u=Math.max(0,Math.min(1,(A.t-A.r0)/Math.max(0.1,m.rel-A.r0))), k=u<0.55?1:u>0.95?0:1-(u-0.55)/0.4; I.root.updateMatrixWorld(true); I.ht+=mir*k*k*(3-2*k)*Math.max(0,Math.min(1.2,m.yaw-1.0-this.chestYaw(I))); } } }   /* DW 2027-01-01: he turns toward the base he throws to, not away from it */
   else if(this.reach && P && !P.passive && (!moved || I.v<1) && f.kind!=='R' && f.kind!=='BR' && (()=>{ const g=P.ballFly&&P.recv===f?P.thrower:P.pending&&P.pending.f!==f&&P.cover&&P.cover[P.pending.k]===f?P.pending.f:null; if(!g || g===f || !g.mats) return false; I.ht=Math.atan2(g.x-f.x,-(g.y-f.y))-0.25*mir; return true; })()){}   /* 2026-12-31: the man taking the throw turns to the one who throws it */
   else if(!moved || I.v<1) I.ht=f.kind==='C'?Math.PI:(P && P.held && P.held.f===f && I.h!=null)?I.h:home;   /* DW 2026-11-30: the catcher looks out at the field */
   if(I.h==null) I.h=I.ht; else { let d=I.ht-I.h; d=Math.atan2(Math.sin(d),Math.cos(d)); I.h+=d*Math.min(1,dt*(I.act?(I.act.ease!=null?9*Math.min(1,0.25+(now-I.act.ease)/0.3):9):12)); }
@@ -2918,7 +2918,7 @@ RUN3D.fielder=function(f,I,dt,P){
   I.wa+=((I.act?1:0)-I.wa)*Math.min(1,dt*10); if(I.pa){ I.pw-=dt/0.2; if(I.pw<=0 || I.pa===I.cur){ if(I.pa!==I.cur) I.pa.stop(); I.pa=null; } } for(const k in I.acts){ const a=I.acts[k]; a.setEffectiveWeight(I.cur===a?I.wa*(I.pa?1-I.pw:1):(I.pa===a?I.wa*I.pw:0)); }
   I.aRun.setEffectiveWeight((1-I.wa)*wr); I.aStand.setEffectiveWeight((1-I.wa)*(1-wr));
   const cps=Math.max(I.v,1)/(2*5.2*(0.55+0.45*Math.min(1,I.v/26))); I.aRun.setEffectiveTimeScale(cps*this.runDur/this.cyc);
-  I.mixer.update(dt); if(f.kind==='P') try{ this.ouch(I); }catch(e){}
+  if(this.rawBack) this.rawBack(I); I.mixer.update(dt); if(this.straight) try{ this.straight(I); }catch(e){ if(!this.stErr){ this.stErr=1; console.error('back',e); } } if(f.kind==='P') try{ this.ouch(I); }catch(e){}
   /* these two moves drift up off the ground in the recording: keep his lower foot on the grass */
   { let lift=0; if(I.cur && I.wa>0.02){ const cn=I.cur.getClip().name.replace(/^mc_/,''), m=M[cn]; if(m && m.gnd){ I.root.updateMatrixWorld(true); const V=this._v||(this._v=new THREE.Vector3()), ly=I.b.LeftToeBase.getWorldPosition(V).y, ry=I.b.RightToeBase.getWorldPosition(V).y; lift=Math.max(0,Math.min(ly,ry)-0.25*sc)*I.wa; } }
     I.lift=(I.lift||0)+(lift-(I.lift||0))*Math.min(1,dt*20); if(I.lift>0.01) I.root.position.y-=I.lift; }
@@ -2942,10 +2942,12 @@ RUN3D.gloveUp=function(f,I,dt,P,now){ const T=f.task; if(I.fly && this.hop && T 
   /* a throw to him */
   else if(P && ((P.ballFly && !P.ballFly.wild && P.recv===f) || (I.rc && now-I.rc.t<0.45 && P.held && P.held.f===f && I.rc.P===P))){ if(P.ballFly){ const b=P.ballFly, t1=(P.cutPending&&P.cutter===f)?P.cutPending.at:b.t0+b.dur, q=playBallPos(t1), a=playBallPos(Math.max(b.t0,t1-0.1)); if(q&&a) I.rc={P,t:t1,to:W(q[0],q[1],Math.max(0.3,q[2])),from:W(a[0],a[1],a[2]).sub(W(q[0],q[1],q[2])).normalize()}; }
     const R0=I.rc; if(R0 && R0.P===P && Math.hypot(R0.to.x-f.x,-R0.to.z-f.y)<8){ const e=now-R0.t; to=R0.to.clone(); from=R0.from.clone(); w=e<=0?sm(-0.55,-0.12,e):1-sm(0.08,0.42,e); lw=e<=0?sm(-0.9,-0.5,e):0; look=e<=0&&P.ballFly?(q=>W(q[0],q[1],q[2]))(playBallPos(now)):to; two=to.y>2.5&&I.v<6?0.6:0; } }
+  /* DW 2027-01-01: "he should turn toward the base he is going to throw to and the head and eyes lead the way": ball in the glove, then his eyes go to the base and the body comes after */
+  let far=false; { const pd=P&&P.pending&&P.pending.f===f?P.pending:null; if(pd) I.tl={P,k:pd.k,at:pd.at}; const q=I.tl; if(q && q.P===P && (pd || (P.thrower===f && now<q.at+0.9))){ const t0=Math.max(pd&&pd.t0!=null?pd.t0:-9,P.catch&&f===P.fielder&&P.catch.t!=null?P.catch.t+(I.fly?0.22:0.1):-9); if(pd) q.s=t0; const k=sm(0,0.24,now-(q.s||0))*(1-sm(0.5,0.9,now-q.at)); if(k>0){ const B=bagSpot(q.k), hd=I.b.Head.getWorldPosition(new V3()), d=W(B[0],B[1],5).sub(hd).normalize(); if(look&&lw>0.02) d.lerp(look.clone().sub(hd).normalize(),(1-k)*lw).normalize(); look=hd.addScaledVector(d,10); lw=Math.max(lw,k); far=true; } } }
   /* short by a step: he stretches: the whole body leans that way */
   I.nud=I.nud||new V3(); const nd=new V3(); if(to && w>0.02){ const sh=I.b.LeftArm.getWorldPosition(new V3()), dx=to.x-sh.x, dy=to.y-sh.y, dz=to.z-sh.z, L=2.75*I.root.scale.y, hz=Math.hypot(dx,dz), can=Math.sqrt(Math.max(0.04,L*L-dy*dy)); if(hz>can) nd.set(dx/hz*(hz-can),0,dz/hz*(hz-can)).multiplyScalar(w); if(nd.length()>3) nd.setLength(3); }
   I.nud.lerp(nd,Math.min(1,dt*18)); if(I.nud.length()>0.01) I.root.position.add(I.nud);
-  if((w>0.01&&to) || lw>0.01) I.gap=this.reach(I,{to:w>0.01?to:null,from,w,two,look,lw}); };   /* the feet are levelled on the unmirrored body (its turns can't be read mirrored); heights are the same */
+  if((w>0.01&&to) || lw>0.01) I.gap=this.reach(I,{to:w>0.01?to:null,from,w,two,look,lw,far}); };   /* the feet are levelled on the unmirrored body (its turns can't be read mirrored); heights are the same */
 /* pithit: a jolt backwards, then doubled over (a shot off the head snaps his head back instead), and he straightens up again */
 RUN3D.ouch=function(I){ const H=flight&&flight.pitHit; if(!H || flight.lastT==null) return; const e=flight.lastT-H.t; if(e<0 || e>1.9) return;
   const sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, hard=0.7+0.3*Math.min(1,H.v/130), jolt=sm(0,0.09,e)*(1-sm(0.16,0.45,e))*hard, hunch=sm(0.18,0.45,e)*(1-sm(1.15,1.8,e))*hard, head=H.h>5.1*I.root.scale.y;
