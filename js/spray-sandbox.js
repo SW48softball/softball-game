@@ -1,5 +1,5 @@
 /* Baseball Field Spray sandbox (DW 2027-01-01: "show the spray chart for that swing and pitch on the screen as the ball is going and the percentage chance of homer with it and what the dice roll was if any"; "Call it the Baseball Field Spray sandbox").
-   Moderators, Hit Now, only with the new baseball swing (sbFbf). js/new-swing.js ("finalbase") calls __sprayBox.show(s) when the ball leaves the bat. s: b button, l strike (I M O), h height (L M H), d ms, ch chance, roll (null = no roll), want (the roll said homer),
+   Moderators, Hit Now, only with the new baseball swing (sbFbf). js/new-swing.js ("finalbase") calls __sprayBox.show(s) when the ball leaves the bat. s: b button, l strike (I M O), h height (L M H), d ms, ch chance (base = the sheet's, before the hitter's power; who = the hitter), roll (null = no roll), want (the roll said homer),
    hr / foul (what really happens, wind too), x the spot it was sent to with the drift, dr drift, lefty, tip (fouled off, 100 ms or more), wind. His two charts: a homer shows the blue one (dark = 0 to 5 ms), everything else the gray one; yellow = this ball. A lefty's chart is the mirror */
 (function(){ try{
   var box=null, was=null, dr=null, R=document.documentElement, N={7:'7 Pull',8:'8 Middle',9:'9 Push'}, L={I:'inside',M:'middle',O:'outside'}, H={L:'low',M:'medium',H:'high'}, MID={7:71.5,8:150.5,9:229.5};
@@ -20,7 +20,8 @@
     else if(t==null) r='No dice roll: '+(s.ch>=100?'always a home run':'never a home run');
     else { r='Dice roll '+t+': '+W; n=s.ch+' or lower is a home run'; }
     if(s.want&&!s.hr) n=s.wind?'The '+(t==null?'swing':'roll')+' was a home run, the wind kept it in':'The '+(t==null?'swing':'roll')+' was a home run, but he can\'t hit it that far here'; else if(!s.want&&s.hr) n='The wind carried it out';
-    return '<div class="c">Home run chance '+s.ch+'%</div><div class="r" style="color:'+k+'">'+r+'</div>'+(n?'<div class="n">'+n+'</div>':'')+(s.tip?'':'<div class="n">Spot '+Math.round(s.x)+(s.dr?', drifted '+Math.abs(s.dr):a?', no drift':'')+'</div>'); }
+    var bt=s.base==null||s.tip||s.base<=0||s.base>=100?'':'<div class="n">Sheet '+s.base+'%, '+(window.__dn?__dn(s.who):s.who)+(s.ch===s.base?' even':' '+(s.ch>s.base?'+':'-')+Math.round(Math.abs(s.ch-s.base)*10)/10)+'</div>';
+    return '<div class="c">Home run chance '+s.ch+'%</div>'+bt+'<div class="r" style="color:'+k+'">'+r+'</div>'+(n?'<div class="n">'+n+'</div>':'')+(s.tip?'':'<div class="n">Spot '+Math.round(s.x)+(s.dr?', drifted '+Math.abs(s.dr):a?', no drift':'')+'</div>'); }
   function rc(q){ var e=document.querySelector(q); if(!e) return null; var r=e.getBoundingClientRect(); return r.width>4&&r.height>4&&getComputedStyle(e).visibility!=='hidden'?r:null; }
   function place(){ if(dr) return; var ph=R.classList.contains('phoneUI'), W=innerWidth, HH=innerHeight, k=ph?Math.max(1,W/Math.min(W,W>HH?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height))):1; box.classList.toggle('sm',ph||HH<560); var tall=ph&&HH>W*1.2; box.classList.toggle('w',tall); box.style.zoom=k>1.05?k:'';
     var st=rc('.stage')||{left:0,right:W,bottom:HH,top:0}, l=Math.max(0,st.left), r=Math.min(W,st.right), bt=Math.min(HH,st.bottom), ms=rc('#ctBox'), left=!(ms&&ms.left+ms.width/2<(l+r)/2), z=k>1.05?k:1, b=box.getBoundingClientRect(), w=b.width, h=b.height, x=left?l+10:r-w-10, y=bt-h-10;
