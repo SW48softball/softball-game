@@ -28,7 +28,9 @@
 
   /* ---- who has the controller: the lobby page or the game inside it ---- */
   var ownV=true, ownAt=0;
-  function own(){ if(LOBBY){ var t=clock(); if(t-ownAt>100){ ownAt=t; ownV=lobbyOwn(); } return ownV; }
+  /* bppad 2026-12-31 (DW: "bp while you wait controller not working"): a third page can have it, the lobby's small batting practice window (lobby/waitbp.js says when: __bpPad). Then neither the lobby nor his own game waiting behind it gets a press */
+  function inBP(w){ try{ return !!(w.__bpPad&&w.__bpPad()); }catch(e){ return false; } }
+  function own(){ if(window.__bpWin) return inBP(window.parent); if(inBP(LOBBY?window:window.parent)) return false; if(LOBBY){ var t=clock(); if(t-ownAt>100){ ownAt=t; ownV=lobbyOwn(); } return ownV; }
     if(window.parent!==window){ try{ var p=window.parent.__pad; if(p) return !p.own(); }catch(e){} } return true; }
   function lobbyOwn(){ var f=document.getElementById('game'); if(!f||!f.offsetParent) return true; var r=f.getBoundingClientRect(); if(r.width<50||seen(document.getElementById('startGate'))) return true;
     return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)!==f; }
@@ -120,6 +122,6 @@
       move(L,dir==='l'?-1:dir==='r'?1:0,dir==='u'?-1:dir==='d'?1:0); return true; }
     if(P.down(4)||P.down(5)){ sections(L,P.down(5)?1:-1); return true; }
     if(P.down(0)){ pickIt(cur); wait=true; } return true; }
-  window.__pad={on:function(f){ fns.push(f); },grab:function(f){ grab=f||null; },info:function(){ return info; },own:own,connected:function(){ return !!tm; },say:say};
+  window.__pad={on:function(f){ fns.push(f); },grab:function(f){ grab=f||null; },info:function(){ return info; },own:own,at:function(e){ lastRoot=LOBBY?lobbyRoot():gameRoot(); set(e); },connected:function(){ return !!tm; },say:say};
   if(LOBBY){ addEventListener('gamepadconnected',function(){ if(own()) say('Controller connected: stick moves, A picks, B goes back'); }); }
 })();
