@@ -173,7 +173,7 @@
       if(line && ok(P(o))){ const g=Math.sign(A); let c={...o}; for(let i=0;i<30;i++){ c={...c,spray:Math.round((c.spray+g*.05)*100)/100}; const f=P(c); if(f.foul) break; if(f.hr) o.spray=c.spray; if(f.fl.poleHit) break; } }   /* a homer that drifts to the line hits the fair pole, or goes over it (DW 11:36 AM: "remember a 0 or 300 hits the foul pole or goes over it") */
       if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
       return windy()?o:longer(o,fit,a,true); }
-    let x=(a>49?sp:mid+((a>5?sp:mid+sd*12.9*a)-mid)*80.5/70.5)+dr;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots */
+    let x=(a>49?sp:mid+sd*(a>5?8+1.4535*(a-6):12.9*a)*80.5/70.5)+dr;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots, 6 to 49 ms too (12:45 PM: the blue has no gaps any more) */
      if(a<=5) x=Math.max(2,Math.min(299,x)); D.box.x=x; const A=DEG(x), F=x<1||x>300;
     if(o.la>=8 && o.la<50 && Math.random()<.45) o.la=Math.round(R1(11,18)*10)/10; if(o.la>50) o.la=Math.round(R1(46,60)); o.spray=Math.round(A*10)/10; if(o.la>=8 && o.ev<62) o.ev=Math.round(R1(62,80)); if(o.la>=8) turn(o,A,3);
     if(P(o).hr){ let lo=55, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(P({...o,ev:m}).hr) hi=m; else lo=m; } o.ev=Math.max(55,lo-3-Math.floor(Math.random()*9)); turn(o,A,2); for(let i=0;i<8&&P(o).hr;i++) o.ev-=3; }
