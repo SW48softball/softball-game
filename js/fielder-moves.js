@@ -41,6 +41,35 @@ function legTo(I,s,w,pole){ const u=I.b[s+'UpLeg'], f=I.b[s+'Leg'], h=I.b[s+'Foo
   E.copy(pole).addScaledVector(D,-pole.dot(D)).normalize(); E.multiplyScalar(r).addScaledVector(D,a); const to=A.clone().addScaledVector(D,d);
   swing(u,B.clone().sub(A),E.clone()); f.getWorldPosition(B); h.getWorldPosition(C); swing(f,C.clone().sub(B),to.sub(B)); }
 /* DW 2026-12-31: "he doesn't stand straight up and down he has a slight bend in the knees". down = feet his belt drops, spread = glove foot a bit in front, the other behind (standing only), lean = radians forward */
+/* DW 2027-01-01 ("he should never magically slide"): a foot on the ground stays where it is; when his body gets too far from it he picks it up and takes a step.
+   Runs last, after every pose. Works on the unmirrored body (lefties), the planted spots are kept in the real world. */
+R.feet=function(I,dt,now,off){ const T=THREE, b=I.b, root=I.root, mir=I.mir||1, V=()=>new T.Vector3(); if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot||!b.LeftToeBase) return;
+  const S=I.ft||(I.ft={}), rp=root.position; if(off || (S.rp && Math.hypot(rp.x-S.rp[0],rp.z-S.rp[1])>2.5)){ S.L=S.R=null; } S.rp=[rp.x,rp.z]; if(off) return;
+  if(this.ank0==null){ const q=V(); this.src.updateMatrixWorld(true); this.ank0=this.src.getObjectByName(b.LeftFoot.name).getWorldPosition(q).y*this.FT; }
+  root.scale.x*=mir; root.updateMatrixWorld(true);
+  const h=root.rotation.y, ax=V().set(Math.cos(h),0,-Math.sin(h)), sc=root.scale.y, leg=V(), rf=p=>{ if(mir>0) return p; const d=(p.x-rp.x)*ax.x+(p.z-rp.z)*ax.z; p.x-=2*d*ax.x; p.z-=2*d*ax.z; return p; }, rd=p=>{ if(mir>0) return p; const d=p.x*ax.x+p.z*ax.z; p.x-=2*d*ax.x; p.z-=2*d*ax.z; return p; };
+  /* how fast he really goes, for where the next step lands */
+  if(S.vp && dt>0){ const k=Math.min(1,dt*14); S.vx=(S.vx||0)+((rp.x-S.vp[0])/dt-(S.vx||0))*k; S.vz=(S.vz||0)+((rp.z-S.vp[1])/dt-(S.vz||0))*k; } S.vp=[rp.x,rp.z]; const sp=Math.min(30,Math.hypot(S.vx||0,S.vz||0)), g0=this.ank0*sc, F={};
+  for(const s of ['L','R']){ const n=s==='L'?'Left':'Right', A=b[n+'Foot'].getWorldPosition(V()), D=b[n+'ToeBase'].getWorldPosition(V()).sub(A); D.y=0; D.normalize(); F[s]={n,A:rf(A),D:rd(D),up:A.y-g0}; }
+  const mx=0.45+0.05*Math.min(8,sp);
+  for(const s of ['L','R']){ const q=F[s], o=F[s==='L'?'R':'L']; let st=S[s]; if(!st) st=S[s]={p:q.A.clone(),d:q.D.clone(),on:true,w:0,step:null,ox:0,oz:0,tw:0}; const other=S[s==='L'?'R':'L'];
+    const tw=(a,c)=>Math.atan2(a.z*c.x-a.x*c.z,a.x*c.x+a.z*c.z);
+    if(st.step){ const u=st.step; u.t+=dt; const e=Math.min(1,u.t/u.dur), k=e*e*(3-2*e), lead=Math.max(0,u.dur-u.t); u.to.set(q.A.x+(S.vx||0)*(lead+u.dur*0.45),0,q.A.z+(S.vz||0)*(lead+u.dur*0.45));
+      q.T=V().set(u.from.x+(u.to.x-u.from.x)*k,Math.max(q.A.y,g0)+u.h*(1-Math.pow(2*e-1,4)),u.from.z+(u.to.z-u.from.z)*k); q.tw=u.tw*(1-k); if(e>=1){ st.step=null; st.on=true; st.p.copy(q.T); st.d.copy(q.D); } }
+    else { const low=q.up<(st.on?0.34:0.16)*sc; if(low && !st.on){ st.on=true; st.p.set(q.A.x+st.ox,0,q.A.z+st.oz); st.d.copy(q.D); } else if(!low && st.on){ st.on=false; st.ox=st.p.x-q.A.x; st.oz=st.p.z-q.A.z; st.tw=tw(st.d,q.D); }
+      if(st.on){ const ex=q.A.x-st.p.x, ez=q.A.z-st.p.z, er=Math.hypot(ex,ez), a=tw(st.d,q.D); q.T=V().set(st.p.x,q.A.y,st.p.z); q.tw=a;
+        const behind=sp>1?(ex*(S.vx||0)+ez*(S.vz||0))/sp:er, free=!(other&&other.step)||er>mx*2.4; if(free && ((er>mx && (sp<1||behind>0||er>mx*1.6)) || Math.abs(a)>0.7 || (er>0.14 && sp<0.4 && (st.q=(st.q||0)+dt)>0.5))){ const dur=Math.max(0.13,0.27-0.012*sp); st.q=0; st.step={t:0,dur,from:st.p.clone(),to:V(),h:Math.min(0.42,0.12+0.22*er)*sc,tw:a}; st.on=false; } else if(er<=0.14) st.q=0; }
+      else { const k=Math.exp(-dt*11); st.ox*=k; st.oz*=k; st.tw*=k; q.T=V().set(q.A.x+st.ox,q.A.y,q.A.z+st.oz); q.tw=st.tw; } }
+  }
+  for(const s of ['L','R']) F[s].T.y=Math.max(F[s].T.y,g0);   /* and never under the grass */
+  const P=new T.Quaternion(), Q=new T.Quaternion(), K=new T.Quaternion(), turn=(bn,f,t)=>{ Q.setFromUnitVectors(f.normalize(),t.normalize()); bn.parent.getWorldQuaternion(P); bn.getWorldQuaternion(K); Q.multiply(K); bn.quaternion.copy(P.invert().multiply(Q)); bn.updateMatrixWorld(true); };
+  for(const s of ['L','R']){ const q=F[s], U=b[q.n+'UpLeg'], L=b[q.n+'Leg'], Fo=b[q.n+'Foot'], t=rf(q.T), f0=Fo.getWorldPosition(V()); if(t.distanceToSquared(f0)<1e-5 && Math.abs(q.tw)<0.01) continue;
+    const H=U.getWorldPosition(V()), k0=L.getWorldPosition(V()), fq=Fo.getWorldQuaternion(new T.Quaternion()), l1=k0.distanceTo(H), l2=f0.distanceTo(k0), n=t.clone().sub(H); let d=n.length(); const m=(l1+l2)*0.997; n.divideScalar(d); d=Math.min(m,Math.max(Math.abs(l1-l2)+0.1,d));
+    const n0=f0.clone().sub(H).normalize(), pole=k0.clone().sub(H); pole.addScaledVector(n0,-pole.dot(n0)); if(pole.length()<0.05) pole.set(Math.sin(h),0,Math.cos(h)).multiplyScalar(0.2); pole.applyQuaternion(new T.Quaternion().setFromUnitVectors(n0,n)); pole.addScaledVector(n,-pole.dot(n)).normalize();
+    const ca=Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))), kn=H.clone().addScaledVector(n,l1*ca).addScaledVector(pole,l1*Math.sqrt(1-ca*ca)), ft=H.clone().addScaledVector(n,d);
+    turn(U,k0.clone().sub(H),kn.clone().sub(H)); const k1=L.getWorldPosition(V()); turn(L,Fo.getWorldPosition(V()).sub(k1),ft.sub(k1));
+    Q.setFromAxisAngle(V().set(0,1,0),-(mir>0?q.tw:-q.tw)); Q.multiply(fq); Fo.parent.getWorldQuaternion(P); Fo.quaternion.copy(P.invert().multiply(Q)); Fo.updateMatrixWorld(true); }
+  root.scale.x*=mir; root.updateMatrixWorld(true); };
 R.bend=function(I,down,spread,lean){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y; if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot) return; root.scale.x*=mir; root.updateMatrixWorld(true);
   const h=root.rotation.y, fwd=V().set(Math.sin(h),0,Math.cos(h)), left=V().set(fwd.z,0,-fwd.x), at={}; for(const S of ['Left','Right']){ const ft=b[S+'Foot'], g=S==='Left'?1:-1; at[S]=[ft.getWorldPosition(V()).addScaledVector(fwd,g*0.42*spread*s).addScaledVector(left,g*0.22*spread*s), ft.getWorldQuaternion(Q())]; }
   root.position.y-=down*s; root.updateMatrixWorld(true);
