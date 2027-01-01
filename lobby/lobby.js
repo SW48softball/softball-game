@@ -4318,19 +4318,21 @@ function bannedScreen() { try { voiceLeave(); } catch (e) { } presRef = null; tr
 /* the menu when a host or moderator clicks a name in a chat or the online list */
 document.addEventListener('click', e => {
   const old = $('modMenu'); if (old && !old.contains(e.target)) old.remove();
-  const el = e.target.closest && e.target.closest('.cu'); if (!el) return; const u = el.dataset.u, n = el.dataset.n; if (!u) return;
+  const el = e.target.closest && e.target.closest('.cu, [data-cp] > b'); if (!el) return; const cl = amMod() && chatOf(el);   /* chatdel, DW 2027-01-01 ("how do I delete a chat on my phone?"): a moderator who taps the name in front of a chat line can delete that line */
+  if (cl && (!el.dataset.u || el.dataset.u === me.uid)) { const r = el.getBoundingClientRect(); setTimeout(() => chatMenu(cl, r.left, r.bottom + 4, el.dataset.u), 0); return; }   /* my own line, or a 📣 Lobby line: nobody to mute */
+  const u = el.dataset.u, n = el.dataset.n; if (!u) return;
   const inEv = !!(cur && el.closest('#vEvent')), host = inEv && isHostNow(), mod = amMod(); if (u === me.uid || (!host && !mod)) { if (!playing) histOpen(u, n); return; }   /* DW 2026-12-17: click a name = his event history */
   const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
   const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') + B('fr', frHas(u) ? '⭐ Take off my friends' : '☆ Add friend', 'Your own list in the lobby of who is online. He is not told.') +
+  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + (cl ? '<button data-a="delc" class="red" title="Takes this message out of the chat for everyone">🗑 Delete this message</button>' : '') + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') + B('fr', frHas(u) ? '⭐ Take off my friends' : '☆ Add friend', 'Your own list in the lobby of who is online. He is not told.') +
     (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + (mod ? B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') : '')   /* DW 12-20: "Hosts should not be able to kick anyone out." Moderators only. */ +
     (mod ? B('pm', '✉ Private message', 'Only this player sees it, in a box the next time he is in the lobby') : '') +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
       (NOCREATE[u] ? B('crOn', '➕ Give back the Create button', 'He can make events again') : B('crOff', '🚫 Take away the Create button', 'He can still join and play, but cannot make events')) +
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
     (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
-  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
-  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n); if (a === 'fr') return frToggle(u, n);
+  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px'; if (window.__tipLift) __tipLift();
+  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); if (a === 'delc') return chatDel(cl); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n); if (a === 'fr') return frToggle(u, n);
     try {
       if (a === 'em10') await set(ref(db, 'eventData/' + E + '/mutes/' + u), { until: now + 600000, by: me.name });
       if (a === 'emoff') await remove(ref(db, 'eventData/' + E + '/mutes/' + u));
@@ -4356,7 +4358,8 @@ function kickBox(evn, k) { try { const old = $('kickBox'); if (old) old.remove()
   b.innerHTML = '<div style="font-size:20px;font-weight:800;color:#ff6b6b;margin-bottom:6px">You were removed from ' + esc(evn) + '</div><div>' + esc(by) + ' removed you from this event, so your turn ended. You cannot join this event again, but you can join or create any other event.</div><button style="margin-top:12px;padding:8px 26px;font-weight:800">OK</button>';
   b.querySelector('button').onclick = () => b.remove(); document.body.appendChild(b); } catch (e) { toast('The host or a moderator removed you from ' + evn + '.'); } }
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
-function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
+function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b);
+  const st = document.createElement('style'); st.textContent = '#lChat [data-cp]>b,#chat [data-cp]>b{cursor:pointer}'; document.head.appendChild(st); }   /* chatdel: an iPhone sends no tap for words that don't look clickable */
 setInterval(ownerPanelBtn, 2000);
 /* DW 12-22: "Don't pulse the moderators button unless there is something not responded to": the 🛡 Moderators button pulses only while a report or suggestion
    has no ✉ Reply yet (Done deletes it, so that stops it too). Owner only (only he can read reports). It looks at the same newest 50 the panel lists.
@@ -5023,7 +5026,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 806, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 807, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5529,12 +5532,16 @@ setInterval(() => { const show = !!bcEid() && !SIM;
 
 /* DW 2026-12-18: "Allow moderators to delete chat comments by right clicking and selecting delete" (lobby chat and event chat; rules already let owner/mods delete) */
 function chatMenuOff() { const m = $('chatDelMenu'); if (m) m.remove(); }
-document.addEventListener('contextmenu', e => { const line = e.target.closest && e.target.closest('#lChat [data-cp], #chat [data-cp]'); if (!line || !amMod()) return;
-  e.preventDefault(); chatMenuOff(); const p = line.dataset.cp, m = document.createElement('div'); m.id = 'chatDelMenu';
-  m.style.cssText = 'position:fixed;z-index:9500;background:#0f1722;border:1px solid #ff6b5e;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.6);left:' + Math.min(e.clientX, innerWidth - 190) + 'px;top:' + Math.min(e.clientY, innerHeight - 50) + 'px';
-  m.innerHTML = '<button type="button" class="red" style="padding:6px 12px;font-size:14px">🗑 Delete message</button>';
-  m.querySelector('button').onclick = () => { chatMenuOff(); line.style.opacity = '.35'; remove(ref(db, p)).then(() => { window.__chatDel = (window.__chatDel || 0) + 1; }).catch(() => { line.style.opacity = ''; toast('Could not delete that message.'); }); };
-  document.body.appendChild(m); });
+/* chatdel 2027-01-01: iPhones have no right click, so the same Delete is also in the menu of the name in front of the line (see .cu above). The chat is drawn again with every new message, so a line is remembered by its place in the database, never by its element. */
+function chatOf(el) { const l = el.closest && el.closest('#lChat [data-cp], #chat [data-cp]'); return l ? l.dataset.cp : null; }
+function chatDel(p) { const fade = o => document.querySelectorAll('#lChat [data-cp], #chat [data-cp]').forEach(l => { if (l.dataset.cp === p) l.style.opacity = o; });
+  fade('.35'); remove(ref(db, p)).then(() => { window.__chatDel = (window.__chatDel || 0) + 1; }).catch(() => { fade(''); toast('Could not delete that message.'); }); }
+function chatMenu(p, x, y, own) { chatMenuOff(); const m = document.createElement('div'); m.id = 'chatDelMenu';
+  m.style.cssText = 'position:fixed;z-index:9500;background:#0f1722;border:1px solid #ff6b5e;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:5px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  m.innerHTML = '<button type="button" class="red" style="padding:6px 12px;font-size:14px">🗑 Delete message</button>' + (own ? '<button type="button" style="padding:6px 12px;font-size:14px">📜 Event history</button>' : '');
+  const b = m.querySelectorAll('button'); b[0].onclick = () => { chatMenuOff(); chatDel(p); }; if (own) b[1].onclick = () => { chatMenuOff(); if (!playing) histOpen(me.uid, me.name); };
+  document.body.appendChild(m); m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px'; if (window.__tipLift) __tipLift(); }
+document.addEventListener('contextmenu', e => { const p = amMod() && chatOf(e.target); if (!p) return; e.preventDefault(); chatMenu(p, e.clientX, e.clientY); });
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#chatDelMenu')) chatMenuOff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chatMenuOff(); });
 
@@ -6168,8 +6175,9 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
    Owner only: usersPrivate/<uid> is readable only by owners in the database rules, so nobody else can get it even from the page. */
 (() => { const pv = {}, tip = document.createElement('div'); let curEl = null;
   tip.id = 'ownTip'; tip.style.cssText = 'position:fixed;z-index:99999;display:none;pointer-events:none;background:#111c;border:1px solid #6cb6ff;border-radius:6px;padding:5px 8px;color:#fff;font-size:13px;line-height:1.35;max-width:320px;box-shadow:0 2px 8px #0008';
-  const put = (el, e) => { const v = pv[el.__ownU]; if (!v || curEl !== el) return; tip.innerHTML = v === 'none' ? '<i>No private info saved</i>' : '<b>' + esc(v.real || '(no real name)') + '</b><br>' + esc(v.email || '(no email)'); tip.style.display = 'block'; };
+  const put = (el, e) => { const v = pv[el.__ownU]; if (!v || curEl !== el) return; tip.innerHTML = v === 'none' ? '<i>No private info saved</i>' : '<b>' + esc(v.real || '(no real name)') + '</b><br>' + esc(v.email || '(no email)'); tip.style.display = 'block'; lift(); };
   const pos = e => { tip.style.left = Math.min(innerWidth - 330, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; };
+  const lift = window.__tipLift = () => { const m = $('modMenu') || $('chatDelMenu'); if (!m || tip.style.display !== 'block') return; const r = m.getBoundingClientRect(); tip.style.left = r.left + 'px'; tip.style.top = Math.max(4, r.top - tip.offsetHeight - 6) + 'px'; };   /* chatdel: over the menu of that name, never on its buttons */
   document.addEventListener('mouseover', async e => { if (!amOwner || window.__phOn || playing) return; const el = e.target && e.target.closest && e.target.closest('[data-u],[data-n]'); if (!el) return; if (!tip.isConnected) document.body.appendChild(tip);
     curEl = el; pos(e); let u = el.getAttribute('data-u') || ''; if (!u) { const n = el.getAttribute('data-n') || ''; if (!n) return; try { u = (await get(ref(db, 'usernames/' + ukey(n)))).val() || ''; } catch (x) { } if (!u) return; }
     el.__ownU = u; if (pv[u]) return put(el, e);
