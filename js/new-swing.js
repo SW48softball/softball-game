@@ -136,7 +136,7 @@
      toward one side moves the best moment of the middle swing toward that side, up to 30 ms at 20 mph (= a push), and the swing to that side counts more and more as the right one. Out to right or left and straight across count in full,
      straight out and straight in change nothing. The ms shown counts from the new best moment, because it goes through __keyPerfect like every button's own best moment */
   const FL={7:'I',9:'O'}, FO={7:'O',9:'I'}, WN=()=>{ const w=FIELD3D.wind; return windy()?{wMph:w.mph,wDir:w.dir}:{wMph:0,wDir:0}; };
-  const lean=()=>{ if(!HITNOW||!windy()) return 0; const w=FIELD3D.wind, s=Math.sin(w.dir*Math.PI/180), e=w.mph*Math.min(1,Math.abs(s)/Math.SQRT1_2), z=Math.max(0,Math.min(1,(e-10)/10)); return -HAND()*Math.sign(s)*(z>.97?1:z); };   /* + = toward his push side */
+  const lean=()=>{ if(!HITNOW||!windy()||fbf()) return 0; const w=FIELD3D.wind, s=Math.sin(w.dir*Math.PI/180), e=w.mph*Math.min(1,Math.abs(s)/Math.SQRT1_2), z=Math.max(0,Math.min(1,(e-10)/10)); return -HAND()*Math.sign(s)*(z>.97?1:z); };   /* + = toward his push side */
   const leanM=()=>LOC(ins)==='M'?lean():0, windRight=k=>{ const z=leanM(); return Math.abs(z)===1&&k===(z>0?'9':'7'); };
   const mix=(c1,c2,s,d)=>{ const a=q(c1,d), b=q(c2,d); return a+(b-a)*s; };
   /* windpole 2026-12-29 (DW: "For the 20 mph in from left and a perfect pull, just make it barely go out within 20 feet of the foul pole randomly and whatever the launch angle and exit speed to do that. Usually its a line drive that cuts the wind"),
@@ -150,9 +150,37 @@
       while(hi-lo>.6){ const m=(lo+hi)/2; if(ok(P(m,la,s))) hi=m; else lo=m; }
       s=Math.round((s+want-at(P(hi,la,s)))*10)/10; for(let k=0;k<8;k++,hi+=.5){ const e=Math.round(hi*10)/10, f=P(e,la,s); if(ok(f)&&Math.abs(at(f)-want)<1.5) return Object.assign({},o,{ev:e,la,spray:s}); } }
     return null; };
+  /* finalbase 2027-01-01 (DW: "in hit now give the moderators a button for new baseball field spray"): FINAL BASEBALL FIELD FIX %, the new swing for baseball fields, numbers in js/final-baseball.js. Only when the lobby turned it on
+     (sbFbf, moderators, Hit Now). One roll against his home run %. A homer lands on the tab's spot, everything else on the same fan 10 spots wider on each side. Then 0 to 5 spots of drift, more early on an early swing, more late on a late one,
+     none at 0 ms; 0 to 5 ms never goes foul, a homer never drifts past the line. Middle power more than 100 ms off = fouled off anywhere. A hitter's power only decides how far it goes (and whether he can reach a deep fence at all).
+     The numbers are for no wind: the hit is made without it, then the wind moves the ball */
+  const SOFTF=/^(ssp|dea|swe|lv|cin|pif|tgt|pap|llp)/, fbf=()=>{ try{ return HITNOW && !!window.__FBF && localStorage.getItem('sbFbf')==='1' && !!FIELD3D.quick && !SOFTF.test(String(window.__parkId||'')); }catch(e){ return false; } };
+  const MID={7:()=>71.5,9:()=>229.5,8:l=>l==='I'?120.5:l==='O'?180.5:150.5}, R1=(a,b)=>a+(b-a)*Math.random();
+  const fbChance=(b,l,h,d)=>{ const m=Math.round(Math.abs(d)), F=window.__FBF.hr, g=(s,i)=>F[b+l+h+s][i]||0; return m?g(d<0?'E':'L',m-1):(g('E',0)+g('L',0))/2; };
+  const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), want0=Math.random()*100<fbChance(b,l,h,d), o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
+    D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[fbChance(b,l,h,d),want0?1:0];
+    const P=(c,wind)=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...(wind?WN():{wMph:0,wDir:0})}), ok=f=>f.hr&&!f.foul;
+    if(b==='8' && a>100){ const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); return o; }
+    const mid=MID[b](l), sp=a?window.__FBF.sp[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:mid, dr=sd*Math.floor(Math.random()*6);
+    const DEG=x=>side*(-45+(x-.5)*.3), ang=f=>{ const L=f.fl.landed||f.fl.samples[f.fl.samples.length-1]; return Math.atan2(L.x,L.y)*180/Math.PI; };
+    const turn=(c,A,n)=>{ for(let i=0;i<n;i++){ const e=A-ang(P(c)); if(Math.abs(e)<.25) break; c.spray=Math.round((c.spray+e)*10)/10; } return c; }, inside=c=>{ for(let i=0;i<12&&P(c).foul;i++) c.spray=Math.round((c.spray-Math.sign(c.spray)*.5)*10)/10; return c; };
+    if(want0){ const A=DEG(Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
+      o.la=pf?29:Math.round(R1(24,34)*10)/10; o.spray=Math.round(A*10)/10; o.ev=Math.round(top); if(pf) o.carry=deep(); inside(turn(o,A,3));
+      if(!ok(P(o)) && !pf) o.la=29; if(!ok(P(o))) inside(turn(o,A,2));
+      if(ok(P(o))){ let lo=80, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(ok(P({...o,ev:m}))) hi=m; else lo=m; }
+        o.ev=pf?Math.max(hi,cap):Math.min(Math.round(top),hi+Math.round(Math.max(0,cap-hi)*Math.random()*(1-a/70))); inside(turn(o,A,2)); for(let i=0;i<6&&!ok(P(o))&&o.ev<top;i++) o.ev++; }
+      if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
+      return windy()?o:longer(o,fit,a,true); }
+    let x=(a>49?sp:mid+(sp-mid)*80.5/70.5)+dr; if(a<=5) x=Math.max(2,Math.min(299,x)); const A=DEG(x), F=x<1||x>300;
+    if(o.la>=8 && o.la<50 && Math.random()<.45) o.la=Math.round(R1(11,18)*10)/10; if(o.la>50) o.la=Math.round(R1(46,60)); o.spray=Math.round(A*10)/10; if(o.la>=8 && o.ev<62) o.ev=Math.round(R1(62,80)); if(o.la>=8) turn(o,A,3);
+    if(P(o).hr){ let lo=55, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(P({...o,ev:m}).hr) hi=m; else lo=m; } o.ev=Math.max(55,lo-3-Math.floor(Math.random()*9)); turn(o,A,2); for(let i=0;i<8&&P(o).hr;i++) o.ev-=3; }
+    if(F){ o.mishit='foul'; for(let i=0;i<12&&!P(o).foul;i++) o.spray=Math.round((o.spray+Math.sign(A)*.5)*10)/10; } else inside(o);
+    return o; }, t0=x=>{ try{ window.__lastTiming.lbl=x; }catch(e){} };
   const install=()=>{
     const kp0=window.__keyPerfect; window.__keyPerfect=function(){ return kp0.apply(this,arguments)+(swingType==='power'?30*leanM():0); };
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
+        if(fbf()){ const l=LOC(ins), o=fbHit(r,b,l,HT(res.peakHeight),t.d,FIT[l]===b,bv), foul=Math.abs(o.spray)>90||FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}).foul;
+          if(foul){ if(D.cur) D.cur.r='F'; t.lbl='fouled it off'; } else if(t.lbl!=='perfect swing') t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase(); const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }   /* finalbase */
         const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
