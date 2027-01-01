@@ -4991,7 +4991,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 792, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 793, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5265,6 +5265,13 @@ function brJoinWarn(eid, st) { if (!st) return; const bl = ballOf(st);
 function brSay(key, once) { if (once) { if (BRL.said[once]) return; BRL.said[once] = 1; } if (BRL.q.includes(key)) return; BRL.q.push(key); brPump(); }
 /* advsay 2026-12-25 (DW: "Brodie never said you advanced to the next round"): these are also said while his finished turn is still on screen (the last hitter
    of a round goes straight from that turn into his next one). */
+/* tiednow 2027-01-01 (DW: "after i won the hitoff it said you tied, get ready for a hitoff"): one of my hit-offs is still to be hit. Not once its game is decided
+   (a bracket whose games start by themselves marks the winner on the game, never on the hit-off) and not once I have hit in it. */
+function tiedNow(d, mine) { const st = (d || {}).state || {}, cp = st.cp, open = (k, u) => !(((d.scores || {})[k] || {})[u] || {}).done;
+  if (st.status !== 'hitting') return false;
+  if (!cp) return !!(st.tb && st.tb.top) && mine.some(u => (st.alive || []).includes(u) && open(skOf(st), u));
+  const my = (id, k) => { const m = cp.m[id]; return !!m && m.w == null && mine.some(u => (m.A === u || m.B === u) && open(k, u)); };
+  return (!!st.tb && (st.tb.mids || []).some(id => my(id, skOf(st)))) || Object.entries(st.eh || {}).some(([id, e]) => !!e && e.w == null && my(id, st.round + 'e' + id + '_' + e.lv)); }
 const BR_OVER = ['lg_made_cut', 'lg_missed_cut', 'lg_won_match', 'lg_out'];
 /* a Round by Round event whose round is over but not moved on yet (the results are up): who goes on, by the same rule as hostAdvance(); null = not decided */
 function cutNow(d, st, ev) { const r = st.round ?? -1, plan = st.plan || [], al = st.alive || []; if (st.cp || st.mac || st.tb || ev.status !== 'running' || r < 0 || r >= plan.length - 1 || !al.length) return null;
@@ -5315,7 +5322,7 @@ function drawStill(d, ev) { const b = $('stillBox'), st = d.state || {}; if (!b)
     return '<div>⚾ ' + (many ? esc(dn((d.assign || {})[u] || '')) + ' lost, but is <b>not out!</b>' : 'You lost that one, but <b>you are not out!</b>') + br + ' ' + left + (n.g && !(st.flow && cp.kind === 'rr' && !n.op) ? ' Next: Game ' + n.g + (opp && opp !== CP.BYE ? ' against ' + esc(((d.players || {})[own(opp)] || {}).name || 'your next opponent') : '') + '.' : '') + ' Stay on this page.</div>'; }).join('');
   if (b.__h !== h) { b.__h = h; b.innerHTML = h; } show('stillBox', !!h); }
 let brBusy = false; const BR_KEEP = ['lg_tied', 'lg_mac_you', 'lg_swing_ff', ...Object.keys(BR_STILL)];   /* DW 12-19: "when I load into a round I don't need to hear that I made it": made it / won are said when his game is decided, never as his next turn loads */   /* good news still said when his next turn opens right away (the start box holds the pitcher) */
-async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (BR_TYPE[k]) { if (!cur || typeOf(cur.data) !== k || LS('sbTypeSaid') === typeKey(cur.eid, cur.data)) continue; LS('sbTypeSaid', typeKey(cur.eid, cur.data)); } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
+async function brPump() { if (brBusy || BRL.tour) return; brBusy = true; try { while (BRL.q.length) { if (playing && !playing.practice) BRL.q = BRL.q.filter(k => BR_KEEP.includes(k) || (playing.ending && BR_OVER.includes(k))); if (!BRL.q.length) break; const k = BRL.q.shift(); if (/^lg_pick/.test(k) && !(cur && pickMine(cur.data))) continue;   /* he picked before it was his turn to be said */ if (k === 'lg_tied' && !(cur && cur.data && tiedNow(cur.data, myEntries(cur.data)))) continue; if (k === 'lg_got') { await gotPlay(); continue; } if (k === 'lg_rules') { await rulesSay(); continue; } if (BR_TYPE[k]) { if (!cur || typeOf(cur.data) !== k || LS('sbTypeSaid') === typeKey(cur.eid, cur.data)) continue; LS('sbTypeSaid', typeKey(cur.eid, cur.data)); } if (k === 'lg_swing_ff' && !swffStill()) continue;   /* DW 12-21: a warning queued earlier is dropped once he is loading in or has swung */ if ((k === 'lg_round_done' || k === 'lg_round_wait') && !brRoundOpen()) continue; await brPlay(k); } } finally { brBusy = false; } }
 const brDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); } catch (e) { return new Date().toDateString(); } };
 const brOnceDay = k => { const kk = 'sbBr_' + k; if (LS(kk) === brDay()) return false; LS(kk, brDay()); return true; };
 /* volume slider + mute + tour button (lobby top bar and event top bar) */
@@ -5403,9 +5410,8 @@ setInterval(() => { try {
       const won = (m.w === 0 ? m.A : m.B) === me1, eid0 = eid;
       setTimeout(() => { try { if (!cur || cur.eid !== eid0) return; const st2 = (cur.data || {}).state || {}; if (cur.ev.status === 'done' || st2.champ || st2.mac) return;   /* the final: champ / derby over is said instead */
         const cp2 = st2.cp || cp; if (m.bye) { if (!m.reset && Date.now() - (BRL.byeAt || 0) > 120000) { BRL.byeAt = Date.now(); brSay('lg_bye'); } return; } if (won) { if (cp2.kind !== 'compass' && moreGames(cp2, me1)) brSay('lg_won_match'); } else if (cp2.kind !== 'rr' && outIn(cp2, me1)) brSay('lg_out'); } catch (e) { } }, 3000); }
-    const tbMine = (st.tb && (st.tb.mids || []).some(id => { const m = cp.m[id]; return m && mine.some(e => m.A === e || m.B === e); })) || Object.entries(st.eh || {}).some(([id, e]) => e && e.w == null && cp.m[id] && mine.some(x => cp.m[id].A === x || cp.m[id].B === x));
-    if (tbMine && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
-  } else if (st.tb && st.tb.top && mine.some(e => (st.alive || []).includes(e)) && once('tbr' + skOf(st))) { brSay('lg_tied');   /* DW 12-21: Brodie calls the championship hit-off */
+    if (tiedNow(d, mine) && !playing && once('tb' + skOf(st) + JSON.stringify(Object.keys(st.eh || {})))) brSay('lg_tied');
+  } else if (st.tb && st.tb.top && tiedNow(d, mine) && once('tbr' + skOf(st))) { brSay('lg_tied');   /* DW 12-21: Brodie calls the championship hit-off */
   } else if (r !== brEv.r) { const was = brEv.r, wasIn = brEv.al !== false, alive = st.alive || [], nowIn = mine.some(e => alive.includes(e)); brEv.r = r; brEv.al = nowIn;
     /* DW 2026-12-18: "It should only do that the first time you get knocked out": missed-cut only when he was still in the round before */
     if (was >= 0 && r > was && !st.mac && wasIn && brEv.cut !== was) { brSay(nowIn ? 'lg_made_cut' : 'lg_missed_cut'); window.__brCut = (window.__brCut || []).concat(nowIn ? 'made' : 'missed'); } }
