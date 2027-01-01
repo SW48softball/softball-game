@@ -4729,12 +4729,13 @@ function introTxt(slot, hitter, w) { const nm = slot === MACU ? MAC : me.name; l
   const lv = playing && slot !== MACU ? hoLvOf(playing.round) : 0, st = (cur.data || {}).state || {}, big = lv && playing.pitches === BIG_SW;
   const farR = lv && st.cp && !st.mac && tbLast(st.cp, lv, big) ? " If you're still tied, the farthest hit wins, home run or not. It counts where the ball lands, not the roll." : '';   /* farhit (DW: "have Brodie announce this so they know"): said before the last hit-off */
   if (!mo && lv && !st.cp) { const o = (st.alive || []).filter(u => u !== slot); if (o.length === 1) mo = { name: (((cur.data || {}).players || {})[own(o[0])] || {}).name || '', hit: ((cur.data || {}).assign || {})[o[0]] || '' }; }   /* a tie for the title in a rounds event */
-  if (mo && (lv || (mo.m && metBefore(mo)))) mo.hit = '';   /* namesonce */
+  const own1 = slot !== MACU && pureEv();   /* ownname 2027-01-01 (DW: "it says DW hitting as DW ... no need to say DW twice"): in Perfect Swing everyone is his own hitter, so no hitter names */
+  if (mo && (own1 || lv || (mo.m && metBefore(mo)))) mo.hit = '';   /* namesonce */
   /* onceintro 2026-12-23 (DW): "We don't need to hear who our batter is after the 1st round": later rounds and hit-offs say only who he faces (nothing in a rounds event).
      His first turn of the event (warm-ups on, e.g. after a bye) and players with two or more hitters still hear which one is up. */
   if (slot !== MACU && playing && playing.noWU && (lv || (st.round | 0) > 0) && myEntries((cur || {}).data).length < 2)
     return (mo && mo.name ? nm + ", you're up against " + mo.name + (mo.hit ? ' and ' + mo.hit : '') + '.' : '') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR;
-  return nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.' + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR + (slot === MACU ? '' : typeIntro()) + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
+  return (own1 ? (mo && mo.name ? nm + ", you're up against " + mo.name + '.' : '') : nm + ", you're hitting as " + hn + (mo && mo.name ? ', against ' + mo.name + (mo.hit ? ' and ' + mo.hit : '') : '') + '.') + (big ? ' This is a hit-off, five pitches each.' : lv > 1 ? ' This is another hit-off, one swing each.' : lv ? ' This is a hit-off, three swings each.' : '') + farR + (slot === MACU ? '' : typeIntro()) + (playing && !playing.noWU && slot !== MACU ? ' You get two warm-up swings before we start pitching.' : ''); }   /* DW 2026-12-17 */
 /* swff 2026-12-19 (DW yes: Blake fraker stopped after 2 swings and was forfeited twice): Brodie warns a hitter who has gone 45 s without a swing
    during his turn (counted from the start box showing, or from his last swing). Once per swing count. */
 /* DW 12-19: "should play in the lobby if they left an event also": a player whose turn is running while he sits on the main lobby, or on the
@@ -4999,7 +5000,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 794, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 795, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
