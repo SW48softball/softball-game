@@ -3538,12 +3538,15 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     const nc = clean({ ...old, ...(editFree ? { pitches, per: 1 } : {}), ...(LBL ? { pitches } : DST ? { pitches: 10 } : {}), hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: DST ? [] : cutsVal(), cut2: DST ? 0 : cut2, cutF: DST ? 0 : cutF, cutPct: !DST && fmtV() === 'rounds' && isPct() ? cutVal($('cRounds').value) : null, mac: false, setup: su, hostPlays: $('cPlay').checked, hitPick: su.pure ? 'mine' : $('cHitPick').value === 'mine' ? old.hitPick || 'random' : $('cHitPick').value });
     if (isAny(nc) && !isAny(old) && d.assign && old.hitPick !== 'draft') nc.rnd1 = { ...(old.rnd1 || {}), ...d.assign };   /* drawonce */
     await set(ref(db, 'eventData/' + eid + '/config'), nc);
+    /* editplay 2027-01-01 (DW: "said i am not swinging and saved the edit it still put me in the tournament"): only the maker's own tick, never a moderator's who took over */
+    if ((ev.by || ev.host) === me.uid && !nc.hostPlays) await remove(ref(db, 'eventData/' + eid + '/players/' + me.uid));
+    const backIn = (ev.by || ev.host) === me.uid && nc.hostPlays && old.hostPlays === false && !(d.realPlayers || d.players || {})[me.uid];
     if (isAny(nc) && !isAny(old)) for (const k of ['assign', 'draft', 'scores/draft']) await remove(ref(db, 'eventData/' + eid + '/' + k));   /* changed to everyone picks: hitters already handed out are taken back so players can pick (and join) */
     if (!!su.pure !== !!ev.pure) await update(ref(db, 'events/' + eid), { pure: su.pure ? true : null }).catch(() => { });
     if (Object.keys(d.realPlayers || d.players || {}).some(u => u !== me.uid)) { let df = []; try { df = editDiff(old, nc, ev); } catch (e) { console.warn('edit diff', e); } if (moved) df.unshift(when ? 'It starts at the time picked by the host (see Event settings)' : 'No start time now: the host starts it');
       if (df.length) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: 'The host changed the event. ' + df.join(' · '), at: serverTimestamp() }).catch(() => { }); }
     if (!su.pure && (ev.by || ev.host) === me.uid && !ev.hourly) evSave({ edit: 1, rand: !!su.rand });   /* evkeep: your own event only, not one you took over */
-    show('mCreate', false); editEid = null;
+    show('mCreate', false); editEid = null; if (backIn) openEvent(eid, true);   /* ticked again: in like a new maker, if there is room and the hitters are not handed out */
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
   $('cGo').disabled = false;
 }
