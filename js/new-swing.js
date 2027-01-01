@@ -155,7 +155,7 @@
      none at 0 ms; 0 to 5 ms never goes foul, a homer never drifts past the line. Middle power more than 100 ms off = fouled off anywhere. A hitter's power only decides how far it goes (and whether he can reach a deep fence at all).
      The numbers are for no wind: the hit is made without it, then the wind moves the ball */
   const SOFTF=/^(ssp|dea|swe|lv|cin|pif|tgt|pap|llp)/, fbf=()=>{ try{ return HITNOW && !!window.__FBF && localStorage.getItem('sbFbf')==='1' && !!FIELD3D.quick && !SOFTF.test(String(window.__parkId||'')); }catch(e){ return false; } };
-  const MID={7:()=>71.5,9:()=>229.5,8:l=>l==='I'?120.5:l==='O'?180.5:150.5}, R1=(a,b)=>a+(b-a)*Math.random();
+  const MID={7:()=>71.5,9:()=>229.5,8:()=>150.5}   /* every middle swing sprays like the one on a middle pitch (DW 12:39 PM Jan 1) */, R1=(a,b)=>a+(b-a)*Math.random();
   const fbChance=(b,l,h,d)=>{ const m=Math.round(Math.abs(d)), F=window.__FBF.hr, g=(s,i)=>F[b+l+h+s][i]||0; return m?g(d<0?'E':'L',m-1):(g('E',0)+g('L',0))/2; };
   const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), ch=fbChance(b,l,h,d), u=ch%1?10:1, roll=(Math.floor(Math.random()*100*u)+1)/u, want0=roll<=ch, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
     D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[ch,want0?1:0,roll];
