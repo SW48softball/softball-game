@@ -42,7 +42,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script><script>/* bootlog 2026-12-13: phones keep a trail of how far loading got; a visit that closed early is reported at the top next time */
 (function(){ try{ var ph=((matchMedia('(pointer:coarse)').matches && (Math.min(screen.width,screen.height)<=600 || !matchMedia('(any-pointer:fine)').matches)) || /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1)); if(!ph||window.__inAppStop) return;
-  var K='sbBootLog', T0=Date.now(), ver='v=1129'.slice(2);
+  var K='sbBootLog', T0=Date.now(), ver='v=1131'.slice(2);
   var prev=null; try{ prev=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
   var NAMES={start:'starting to load',parsed:'reading the game file',loaded:'loading pictures and sounds',park:'building the 3D park',playball:'playing'};
   function put(st){ try{ localStorage.setItem(K,JSON.stringify({st:st,s:Math.round((Date.now()-T0)/1000),v:ver,lobby:/[?&]mp=1/.test(location.search),at:new Date().toISOString()})); }catch(e){} }
@@ -149,7 +149,7 @@ addEventListener('load',function(){ window.__ldp(97); setTimeout(done,6000); });
   var on=!document.hidden && !window.__pitchAir && Date.now()-t0>30000 && Date.now()-last>20000; if(!on){ if(b){ b.remove(); b=null; } return; }
   if(b) return; b=document.createElement('button'); b.id='ldAgain'; b.type='button'; b.textContent='Loading got stuck. Tap here to load again';
   b.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:2147483600;max-width:92vw;visibility:visible;background:#ffd13a;color:#111;border:0;border-radius:12px;padding:14px 20px;font:800 18px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.6)';
-  b.onclick=function(){ b.disabled=true; b.textContent='Loading again...'; location.reload(); }; (document.body||document.documentElement).appendChild(b); }catch(e){} },1000); }catch(e){} })();</script><script src="js/juno-load.js?h=e82bc1e1dd"></script>
+  b.onclick=function(){ b.disabled=true; b.textContent='Loading again...'; location.reload(); }; (document.body||document.documentElement).appendChild(b); }catch(e){} },1000); }catch(e){} })();</script><script src="js/ad-count.js?h=630132f022"></script><script src="js/juno-load.js?h=bcfbfee407"></script>
 
 <style>html.boot,html.boot body{background:#0b1320!important} html.boot body{visibility:hidden} html.boot .intro,html.boot #teamPick,html.boot #luWrap{visibility:visible}#btnFlight.hot{background:#d6ff3a;color:#111;border-color:#d6ff3a}#btnMusic.hot,#btnCrowd.hot{background:#e0283a;color:#fff;border-color:#ff4d5a}.titlebox .fvtop.active{background:#e0283a!important;color:#fff!important;border-color:#e0283a!important}</style>
 <script>window.__ldp&&__ldp(4)</script><script>/* DW 2026-11-30: no bare page while loading */ (function(){ const R=document.documentElement; R.classList.add('boot'); let seen=false, t0=0;
@@ -655,9 +655,9 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 { const bf=ballKind()==='hardcore'?'hardcore.js?r=1220':(BALLS[ballKind()].skin?BALLS[ballKind()].skin+'.js?r=1220b':''); if(bf) document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/'+bf+'"><\/script>'); if(ballKind()==='b16') document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/b16-hits.js?r=1228"><\/script>'); }   /* ballspec 2026-12-20: Classic-M and Pro-M have their own stamping (they set __BALL_HC too) */
 </script>
 <script>window.__ldp&&__ldp(4)</script><script>if(window.__BALL_HC){ window.BALL_TEX_URL=__BALL_HC.tex; window.BALL_SPIN_URL=__BALL_HC.spin; window.BALL_SPIN.src=__BALL_HC.spin; }</script>
-<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/gl2d.js?h=158d6f642c"></script><script>try{ if(!window.__ASSET_H['parks/'+ballPark()+'.js']) window.__pre(window.__medU('media/parts/ground.js')); }catch(e){}   /* medparts: a field without a picture file of its own starts from the plain ground pictures */ __med('media/parts/batter-screen.js')</script><script src="media/parts/champ-ads.js?h=0c7cd6228c"></script><script src="js/batter-screen.js?h=4d05eb31f2"></script>
+<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/gl2d.js?h=158d6f642c"></script><script>try{ if(!window.__ASSET_H['parks/'+ballPark()+'.js']) window.__pre(window.__medU('media/parts/ground.js')); }catch(e){}   /* medparts: a field without a picture file of its own starts from the plain ground pictures */ __med('media/parts/batter-screen.js')</script><script src="media/parts/champ-ads.js?h=0c7cd6228c"></script><script src="js/batter-screen.js?h=eed276e5f1"></script>
 <script src="js/pure-swing.js?h=c3e6af174a"></script>
-<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-moves.js?h=1d76a6ef89"></script><script src="js/fielder-looks.js?h=80a755a4b2"></script><script src="js/park-banners.js?h=610bc5151e"></script><script src="js/field3d.js?h=a87931aeee"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
+<script>window.__ldp&&__ldp(50)</script><script>__med('media/parts/field3d.js')</script><script src="lib/three.min.js?h=2493e57e4d"></script><script src="js/better-look.js?h=bdc49ef950"></script><script src="js/fielder-moves.js?h=1d76a6ef89"></script><script src="js/fielder-looks.js?h=80a755a4b2"></script><script src="js/park-banners.js?h=610bc5151e"></script><script src="js/field3d.js?h=640fe4107b"></script><script src="js/final-round.js?h=73f79075d9"></script><script src="js/hill-kids.js?h=92616508ef"></script>
 <script>window.__ldp&&__ldp(90)</script><script src="lib/GLTFLoader.js?h=f90d81aad7"></script>
 <script src="js/record-autodef.js?h=d4defeaa10"></script>
 <style>/* menuGroups_2026-11-22 */
@@ -806,7 +806,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/padnav.js?h=2adbd5cb88"></script><script src="js/sandbox-derby-ui.js?h=da49eaab10"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=0b41307df7"></script><script src="js/announcer-volume.js?h=de82eb6a12"></script><style>/* keypad 2026-12-07 */
+<script src="js/padnav.js?h=2adbd5cb88"></script><script src="js/sandbox-derby-ui.js?h=9e5137f2d4"></script><script src="js/salary-cap.js?h=dc5582bcd1"></script><script src="js/brphrases.js?h=0b41307df7"></script><script src="js/announcer-volume.js?h=286f2d51b4"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}
@@ -831,7 +831,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 <script src="js/gpu-popup.js?h=5bf8a6e446"></script>
 <style>/* annvol 2026-12-08 */ #annVolTop{align-self:center;display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:rgba(8,14,22,.82);color:#fff;font:700 12px Inter,system-ui,sans-serif;white-space:nowrap}#annVolTop input{width:72px;accent-color:#c8102e;margin:0}#annVolTop b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}</style>
 <script src="js/derby-tools.js?h=a7bb9c22a7"></script><script src="js/swing-list.js?h=b60befc474"></script><script src="js/new-swing.js?h=d8cb7f0345"></script>
-<script src="lobby/pagelog.js?v=2"></script><script src="js/lag-check.js?h=c40e1bd4a6"></script><script src="js/live-distance.js?h=626841f09f"></script><script src="js/juno-shout.js?h=21a95ae72f"></script>
+<script src="lobby/pagelog.js?v=2"></script><script src="js/lag-check.js?h=c40e1bd4a6"></script><script src="js/live-distance.js?h=626841f09f"></script><script src="js/juno-shout.js?h=7a7ce82074"></script>
 <style id="fitbarCss">/* fitbar 2026-12-14 */
 .wrap{grid-template-columns:minmax(0,1fr)!important}
 header .titlebox{flex-wrap:nowrap!important;gap:6px!important;min-width:0}
