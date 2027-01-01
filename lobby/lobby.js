@@ -3965,6 +3965,14 @@ window.__pgEv = () => (cur && cur.eid) || ''; let pgAt = 0, pgSent = LS('sbPgSen
 async function pgUp() { if (BG || SIM || !me || !me.uid || Date.now() - pgAt < 60e3) return; let a = []; try { a = JSON.parse(LS('sbPgQ') || '[]'); } catch (e) { } const z = Array.isArray(a) && a[a.length - 1]; if (!z || me.uid + z.t === pgSent) return; pgAt = Date.now();
   try { await update(ref(db, 'users/' + me.uid + '/timing'), { pg: JSON.stringify(a.slice(-10)).slice(0, 1500) }); pgSent = me.uid + z.t; LS('sbPgSent', pgSent); } catch (e) { console.warn('page log', e); } }
 setInterval(pgUp, 15e3);
+/* adcount 2027-01-01 (DW: "count clicks on ads"): js/ad-count.js leaves clicks and views of sponsors' ads in sbAdQ; added up here in users/<uid>/timing/ads (ev_c, ev_v, ...). A click goes up within 15 s, views alone
+   every 3 minutes, never while hitting. DW's own are thrown away. Totals are in the noon report (stats/daily_report.py). */
+let adAt = Date.now(), adBusy = false;
+async function adUp() { if (BG || SIM || adBusy || !me || !me.uid || playing || hrPrac) return; let q = {}; try { q = JSON.parse(LS('sbAdQ') || '{}') || {}; } catch (e) { } const ks = Object.keys(q).filter(k => /^[a-z0-9_]{1,42}$/.test(k) && q[k] > 0).slice(0, 30);
+  if (!ks.length || (Date.now() - adAt < 180e3 && !ks.some(k => /_c$/.test(k)))) return; adBusy = true; adAt = Date.now(); LS('sbAdQ', null);
+  if (!amOwner) try { await update(ref(db, 'users/' + me.uid + '/timing/ads'), Object.fromEntries(ks.map(k => [k, increment(Math.min(500, q[k] | 0))]))); }
+    catch (e) { console.warn('ad count', e); try { const n = JSON.parse(LS('sbAdQ') || '{}') || {}; ks.forEach(k => n[k] = (n[k] || 0) + q[k]); LS('sbAdQ', JSON.stringify(n)); } catch (_) { } } adBusy = false; }
+setInterval(adUp, 15e3);
 if (window.__pgLog && !BG && !SIM) { let was = false; onValue(ref(db, '.info/connected'), s => { const on = !!s.val(); if (!on && was && !document.hidden) pgOff = Date.now(); if (on) { if (pgOff && Date.now() - pgOff > 8e3) window.__pgLog('noconn', (Date.now() - pgOff) / 1e3); pgOff = 0; was = true; } });
   document.addEventListener('visibilitychange', () => { pgOff = 0; }); }
 /* the newest line in words, for a problem report */
