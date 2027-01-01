@@ -1003,7 +1003,7 @@ try{ (function(){
   /* lateintro 2027-01-01 (DW): on a phone's own turn page the matchup line is said while the game still loads; Play ball! waits until he is done (__introHold, 25 s at most). Where sound is blocked until the first
      touch, the loading screen asks for a tap. With no tap the pitcher doesn't wait for lines nobody can hear, and they are not said later over the hitting. */
   function deaf(){ var B=BRK(); try{ return !!(B && B.deaf && B.deaf()); }catch(e){ return false; } }
-  var PH=/[?&]mpTop=1(&|$)/.test(location.search), tapEl=null, early=0;
+  var PH=/[?&]mpTop=1(&|$)/.test(location.search), tapEl=null, early=0, boxAt=0;
   function tapAsk(ld){ var on=!!ld && PH && annOn() && deaf(); if(on===!!(tapEl&&tapEl.isConnected)) return; if(!on){ tapEl.remove(); return; }
     tapEl=document.createElement('div'); tapEl.id='ldTap'; tapEl.textContent='\uD83D\uDD0A Tap the screen to hear Brodie';
     var css=document.createElement('style'); css.textContent='#ldTap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(2.5vh + env(safe-area-inset-bottom));white-space:nowrap;z-index:5;background:#ffd13a;color:#111;border-radius:.8em;padding:.5em 1em;font:800 4.6vw/1.2 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.6)}'
@@ -1021,7 +1021,8 @@ try{ (function(){
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       if(window.__frHold && window.__frHold()) return;   /* finalround 2026-12-20: "Welcome to the FINAL ROUND!" goes first */
       if(!calmAt) calmAt=Date.now(); if(window.__gameReady && !window.__gameReady() && Date.now()-calmAt<4000) return;   /* smoothsay: not while the screen is still catching up from loading (4 s at most) */
-      if(deaf()){ window.__dbIntro=''; window.__junoSay=''; return; }
+      if(document.getElementById('phGate') || window.__lbHold){ boxAt=Date.now(); if(deaf()){ seenAt=Date.now(); return; } }   /* the tap on "Press here to start your round" turns the sound on: wait for it */
+      if(deaf()){ if(Date.now()-boxAt<1500) return; window.__dbIntro=''; window.__junoSay=''; return; }
       say(t); }catch(e){} }
   function say(t){ saying=true; var jn=window.__junoSay; window.__junoSay=''; (jn?window.__annSay(jn):Promise.resolve()).then(function(){ return window.__annSay(t); }).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; window.__introHold=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
