@@ -661,7 +661,7 @@ function roundsSet(cs, pct) { $('cRounds').value = cutKey(pct) ? cutKey(pct) : c
 $('cRounds').onchange = () => cutsDraw();
 function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].map(x => Math.max(0, parseInt(x.value) || 0)); }
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
-function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
+function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && (e.host === me.uid || (e.by === me.uid && srvRuns(e))) && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
 /* top picks 2026-12-23 (DW): the Quick picks box over a hitter list: best home run hitters in the first row, all / Legends / clear in the second. One pick at a time: a tick picks only those hitters and clears the other boxes.
    Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
@@ -1323,7 +1323,7 @@ async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
-  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && FST.bad !== eid && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
+  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && FST.bad !== eid && !document.hidden && !(srvRuns(ev) && typeof d.hb === 'number' && nowS - d.hb < HOST_GONE_RUN)) {   /* hostkeep: my event, and I'm back on its page */
     if (amMod() || (typeof d.hb === 'number' && nowS - d.hb > HOST_GONE_RUN && (d.players || {})[me.uid])) await hostBack(eid);
     else hostAsk(eid);   /* the database lets a regular maker take it only from a page that is gone, so the page running it hands it back */
     return; }
@@ -1338,9 +1338,12 @@ async function hbTick() { if (!me || !me.uid) return;
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
 /* hostkeep for every maker: his page puts "hk: <event>" in his own online row while he wants his event back; the page running it sees that and gives it back */
+/* srvhost 2026-12-30 (DW: "The game should be running all events at this point"): DW's own server runs events with this same page in hidden frames (lobby/referee.js), signed in as the moderator
+   account "Game Server". While it is alive nobody asks for the event back; when its heartbeat stops, everything below works as before (a player's page steps in). */
+const srvRuns = ev => !!(ev && ukey(ev.hostName || '') === 'gameserver'), iAmSrv = () => !!(BG && me && ukey(me.name || '') === 'gameserver');
 let hkOn = null;
 function hostAsk(eid) { if (BG) return; const row = (lobbyPeople || {})[me.uid] || {}; if (eid ? row.hk === eid : !row.hk && !hkOn) return; hkOn = eid; update(ref(db, 'presence/' + me.uid), { hk: eid }).catch(() => { }); }
-async function hostGive(ev, d, eid) { if (ev.hourly || !ev.by || !ev.byName || (d.config || {}).modTook || advancing || ((lobbyPeople || {})[ev.by] || {}).hk !== eid) return false;
+async function hostGive(ev, d, eid) { if (iAmSrv() || ev.hourly || !ev.by || !ev.byName || (d.config || {}).modTook || advancing || ((lobbyPeople || {})[ev.by] || {}).hk !== eid) return false;
   try { await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': null }); await update(ref(db, 'events/' + eid), { host: ev.by }); /* the database lets only the maker write the maker's name: his page does that (hbTick) */ console.log('hosting handed back to its maker'); return true; }
   catch (e) { console.warn('host give', e && e.message); return false; } }
 async function hostBack(eid) { try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, byName: me.name });
@@ -1357,7 +1360,7 @@ function hsState() { const ev = cur && cur.ev, d = cur && cur.data; if (!me || !
   const cfg = d.config || {}, us = Object.keys(d.players || {}).filter(u => u !== ev.host && !leftSite(u)), drafting = !!(d.draft && d.draft.order && !d.draft.done);
   const nE = anyOpen(d) ? us.length * Math.max(1, cfg.per | 0) : us.length, need = Math.max(HS_MIN, cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 0);
   return { us, need, drafting, ok: drafting ? us.length >= 2 : us.length >= HS_MIN && nE >= need, at: drafting ? base : base + HS_WAIT, close: +ev.startAt ? 0 : d.hb + HOST_GONE }; }   /* a hitter draft already going: carry on right away */
-const hsFirst = hs => hs.us.filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === cur.eid).sort()[0] === me.uid;
+const hsFirst = hs => iAmSrv() || hs.us.filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === cur.eid).sort()[0] === me.uid;
 const HS = { busy: false, eid: '', at: 0, said: '' };
 async function hsTake(hs) { if (HS.busy) return; HS.busy = true; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...makerKeep() });
@@ -1390,10 +1393,31 @@ async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cu
    (waiting 3+ min, or under way 5+ min with no round started or ended in the last 7 min) is taken over (allowed for mods) and closed. */
 const closeTried = {};
 setInterval(() => { try { if (me && me.name && amMod() && !playing && !cur && !$('vLobby').classList.contains('hide')) drawLobby(); } catch (e) { } }, window.__lbModTick || 30000);   /* re-check empty events even when nothing changes */
+/* crownleft 2027-01-01 (DW: "yes fix"): in about 2 of every 100 events everybody left within seconds of the last swing, before any page had crowned the winner. They were then closed as "Everyone left":
+   no winner, no result, no rating points. playedOut = every game is decided, or both hitters of what is left are done and not tied, so nobody has anything left to hit. Such an event is finished
+   instead: the moderator's lobby runs it in the hidden frame (bgKeep), which crowns the winner and saves the result and ratings as always. Two tries, then it is closed as before. */
+function playedOut(st, scores, cfg) { try { if (!st || st.mac || (cfg || {}).mac) return false; const S = scores || {}, su = (cfg || {}).setup || {}, done = (a, b) => !!(a && b && a.done && b.done), P = q => q.pts ?? q.hr ?? 0;
+    if (st.cp) { if (!FL.isFlow(st)) return false; const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp);
+      for (const m of FL.openGames(st, cp)) { const h = (st.eh || {})[m.id], r = S[h ? FL.ehKey(m, h) : m.wv] || {}, a = r[m.A], b = r[m.B]; if (!done(a, b) || P(a) === P(b)) return false; m.w = P(a) > P(b) ? 0 : 1; }
+      CP.cpResolve(cp); return cp.m.every(m => m.w != null); }
+    if (isBr(st.fmt) || !Array.isArray(st.plan) || (st.round | 0) < st.plan.length - 1) return false;
+    const r = S[skOf(st)] || {}, al = Object.values(st.alive || []), v = al.map(u => r[u]), k = q => isFtEv({ config: cfg }) ? ftOf(q, { config: cfg }) : P(q); if (al.length < 2 || !v.every(x => x && x.done)) return false;
+    const top = Math.max(...v.map(k)); return v.filter(x => k(x) === top).length === 1; }
+  catch (x) { console.warn('played out', x); return false; } }
+const crownN = {};
+async function crownLeft(eid, e) { if ((crownN[eid] | 0) >= 2) return false; const [st, sc, cfg] = (await Promise.all(['state', 'scores', 'config'].map(k => get(ref(db, 'eventData/' + eid + '/' + k))))).map(x => x.val());
+  if (!playedOut(st, sc, cfg)) return false; if (BG || BGK.eid || playing || hrPrac || cur) return true;   /* busy: not closed, looked at again in 2 minutes */
+  crownN[eid] = (crownN[eid] | 0) + 1; await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...(!e.byName && e.by && e.by === e.host && e.hostName ? { byName: e.hostName } : {}) });
+  await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': true }); ranNote(eid, 'finishes it: everybody left after the last game'); console.log('finishing event', e.name); bgKeep(eid); return true; }
 async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTried[eid] < 120e3) return; closeTried[eid] = Date.now();
   try { if (e.official || e.hourly) return;   /* DW 12-20: hourly derbies close themselves at the start if fewer than 4 joined */   /* DW 2026-12-18: his Official event (60 joined) was closed while they waited in the lobby: never auto-close an Official */
     if (e.status === 'open') { const n = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}).length; if (n >= 2) return; }   /* people joined and are waiting in the lobby: not empty */
-    if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; if (Date.now() + srvOff - t < (window.__lbRunIdle || 420e3)) return; }
+    if (e.status === 'running') { const t = (await get(ref(db, 'eventData/' + eid + '/state/t'))).val() || 0; const idle = Date.now() + srvOff - t; if (idle < (window.__lbRunIdle || 420e3)) return;
+      /* stillhitting 2027-01-01 (princeofnortho: 10 Outs final on two phones, 13 minutes long, closed under them, so nobody won): only the page that runs the event sends the heartbeat. When that
+         player leaves and everybody else is in a game on a phone, nothing is heard for a whole turn. So ask first who of its players is still on it (45 minutes at most). */
+      if (idle < 2700e3) { const us = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {});
+        if ((await Promise.all(us.map(u => get(ref(db, 'presence/' + u + '/ev')).then(s => s.val())))).includes(eid)) return; }
+      if (await crownLeft(eid, e)) return; }
     if (e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
     await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Everyone left' });
     console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
@@ -3531,12 +3555,15 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
     const nc = clean({ ...old, ...(editFree ? { pitches, per: 1 } : {}), ...(LBL ? { pitches } : DST ? { pitches: 10 } : {}), hitters: d.assign ? (old.hitters || hitters) : hitters, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, autoN: parseInt($('cAuto').value) || 0, cuts: DST ? [] : cutsVal(), cut2: DST ? 0 : cut2, cutF: DST ? 0 : cutF, cutPct: !DST && fmtV() === 'rounds' && isPct() ? cutVal($('cRounds').value) : null, mac: false, setup: su, hostPlays: $('cPlay').checked, hitPick: su.pure ? 'mine' : $('cHitPick').value === 'mine' ? old.hitPick || 'random' : $('cHitPick').value });
     if (isAny(nc) && !isAny(old) && d.assign && old.hitPick !== 'draft') nc.rnd1 = { ...(old.rnd1 || {}), ...d.assign };   /* drawonce */
     await set(ref(db, 'eventData/' + eid + '/config'), nc);
+    /* editplay 2027-01-01 (DW: "said i am not swinging and saved the edit it still put me in the tournament"): only the maker's own tick, never a moderator's who took over */
+    if ((ev.by || ev.host) === me.uid && !nc.hostPlays) await remove(ref(db, 'eventData/' + eid + '/players/' + me.uid));
+    const backIn = (ev.by || ev.host) === me.uid && nc.hostPlays && old.hostPlays === false && !(d.realPlayers || d.players || {})[me.uid];
     if (isAny(nc) && !isAny(old)) for (const k of ['assign', 'draft', 'scores/draft']) await remove(ref(db, 'eventData/' + eid + '/' + k));   /* changed to everyone picks: hitters already handed out are taken back so players can pick (and join) */
     if (!!su.pure !== !!ev.pure) await update(ref(db, 'events/' + eid), { pure: su.pure ? true : null }).catch(() => { });
     if (Object.keys(d.realPlayers || d.players || {}).some(u => u !== me.uid)) { let df = []; try { df = editDiff(old, nc, ev); } catch (e) { console.warn('edit diff', e); } if (moved) df.unshift(when ? 'It starts at the time picked by the host (see Event settings)' : 'No start time now: the host starts it');
       if (df.length) await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: 'The host changed the event. ' + df.join(' · '), at: serverTimestamp() }).catch(() => { }); }
     if (!su.pure && (ev.by || ev.host) === me.uid && !ev.hourly) evSave({ edit: 1, rand: !!su.rand });   /* evkeep: your own event only, not one you took over */
-    show('mCreate', false); editEid = null;
+    show('mCreate', false); editEid = null; if (backIn) openEvent(eid, true);   /* ticked again: in like a new maker, if there is room and the hitters are not handed out */
   } catch (e) { $('cErr').textContent = 'Could not save it: ' + e.message; }
   $('cGo').disabled = false;
 }
@@ -4230,14 +4257,14 @@ function siteCalc(S) { const n = ET(evNow()), day0 = evNow() - n.getHours() * 36
    are over 10 minutes old and saves them to siteConfig/pub (the rules let only one lobby do it every 9 minutes). The newer copy is shown. */
 let SITE0 = null, SITEP = null;
 function sitePick() { const a = SITE0, b = SITEP; SITE = !b ? a : !a ? { ...b, reg: 0 } : (+b.at > +a.at ? { ...a, hr: b.hr, done: b.done, ld: b.ld || a.ld, at: b.at } : a); drawSite(); drawLobby(); }
-async function pubRefresh() { try { if (!me || !me.uid || window.__lbNoStats || playing || hrPrac || document.visibilityState !== 'visible') return;
+async function pubRefresh() { try { if (BG || !me || !me.uid || window.__lbNoStats || playing || hrPrac || document.visibilityState !== 'visible') return;
   const old = x => !x || !(+x.at > Date.now() + srvOff - 600e3); if (!old(SITE0) || !old(SITEP)) return;
   if (!LDS && Math.max(+(SITEP || {}).at || 0, +(SITE0 || {}).at || 0) > Date.now() + srvOff - 1500e3 && !(await ldKept())) return;   /* a lobby that already keeps the sum does it for almost nothing: give those 15 minutes first */
   const c = siteCalc(await leadState());
   await set(ref(db, 'siteConfig/pub'), { at: Date.now() + srvOff, by: me.uid, hr: c.hr, done: c.done, ld: c.ld }); } catch (e) { } }
 setTimeout(() => { pubRefresh(); setInterval(pubRefresh, 60e3 + Math.random() * 30e3); }, 30e3 + Math.random() * 60e3);
 /* statslight 2026-12-22: never during a turn or Hit Now (tries again a minute later), and not when another moderator's lobby just did it. */
-async function statsRefresh() { try { if (!amMod() || window.__lbNoStats) return;
+async function statsRefresh() { try { if (BG || !amMod() || window.__lbNoStats) return;
   if (playing || hrPrac) { clearTimeout(statsRefresh.t); statsRefresh.t = setTimeout(statsRefresh, 60e3); return; }
   if (SITE0 && SITE0.reg && +SITE0.at > Date.now() + srvOff - 540e3) return;
   const { hr, done, ld } = siteCalc(await leadState());
@@ -4308,19 +4335,21 @@ function bannedScreen() { try { voiceLeave(); } catch (e) { } presRef = null; tr
 /* the menu when a host or moderator clicks a name in a chat or the online list */
 document.addEventListener('click', e => {
   const old = $('modMenu'); if (old && !old.contains(e.target)) old.remove();
-  const el = e.target.closest && e.target.closest('.cu'); if (!el) return; const u = el.dataset.u, n = el.dataset.n; if (!u) return;
+  const el = e.target.closest && e.target.closest('.cu, [data-cp] > b'); if (!el) return; const cl = amMod() && chatOf(el);   /* chatdel, DW 2027-01-01 ("how do I delete a chat on my phone?"): a moderator who taps the name in front of a chat line can delete that line */
+  if (cl && (!el.dataset.u || el.dataset.u === me.uid)) { const r = el.getBoundingClientRect(); setTimeout(() => chatMenu(cl, r.left, r.bottom + 4, el.dataset.u), 0); return; }   /* my own line, or a 📣 Lobby line: nobody to mute */
+  const u = el.dataset.u, n = el.dataset.n; if (!u) return;
   const inEv = !!(cur && el.closest('#vEvent')), host = inEv && isHostNow(), mod = amMod(); if (u === me.uid || (!host && !mod)) { if (!playing) histOpen(u, n); return; }   /* DW 2026-12-17: click a name = his event history */
   const B = (k, t, tip) => '<button data-a="' + k + '" title="' + esc(tip) + '">' + t + '</button>', isMod = !!MODS[ukey(n)];
   const m = document.createElement('div'); m.id = 'modMenu'; m.style.cssText = 'position:fixed;z-index:90;background:#0f1722;border:1px solid #ffd13a;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:190px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') + B('fr', frHas(u) ? '⭐ Take off my friends' : '☆ Add friend', 'Your own list in the lobby of who is online. He is not told.') +
+  m.innerHTML = '<div style="font-weight:700;color:#ffd13a">' + esc(n) + '</div>' + (cl ? '<button data-a="delc" class="red" title="Takes this message out of the chat for everyone">🗑 Delete this message</button>' : '') + B('hist', '📜 Event history', 'Every event he played: place, home runs, rating gained or lost') + B('fr', frHas(u) ? '⭐ Take off my friends' : '☆ Add friend', 'Your own list in the lobby of who is online. He is not told.') +
     (inEv ? B('em10', '🔇 Mute in this event (10 min)', 'He cannot type in this event\'s chat for 10 minutes') + B('emoff', 'Unmute in this event', 'Let him type again') + (mod ? B('kick', '🚪 Kick from this event', 'Removes him from this event; he cannot join it again') : '') : '')   /* DW 12-20: "Hosts should not be able to kick anyone out." Moderators only. */ +
     (mod ? B('pm', '✉ Private message', 'Only this player sees it, in a box the next time he is in the lobby') : '') +
     (mod ? B('m10', '🔇 Mute everywhere (10 min)', 'He cannot type in any chat for 10 minutes') + B('m60', '🔇 Mute everywhere (1 hour)', 'He cannot type in any chat for an hour') + B('moff', 'Unmute everywhere', 'Let him type again') +
       (NOCREATE[u] ? B('crOn', '➕ Give back the Create button', 'He can make events again') : B('crOff', '🚫 Take away the Create button', 'He can still join and play, but cannot make events')) +
       (BANS[u] ? B('unban', 'Unban', 'Let him back into the lobby') : B('ban', '⛔ Ban from the lobby', 'He can no longer chat, join or make events')) : '') +
     (amOwner ? B(isMod ? 'unmod' : 'mod', isMod ? 'Remove moderator' : '🛡 Make moderator', 'Moderators can mute, kick and ban') : '');
-  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
-  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n); if (a === 'fr') return frToggle(u, n);
+  document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px'; if (window.__tipLift) __tipLift();
+  m.onclick = async ev => { const a = ev.target.dataset && ev.target.dataset.a; if (!a) return; m.remove(); if (a === 'delc') return chatDel(cl); const now = Date.now(), E = cur && cur.eid; if (a === 'hist') return histOpen(u, n); if (a === 'pm') return pmCompose(u, n); if (a === 'fr') return frToggle(u, n);
     try {
       if (a === 'em10') await set(ref(db, 'eventData/' + E + '/mutes/' + u), { until: now + 600000, by: me.name });
       if (a === 'emoff') await remove(ref(db, 'eventData/' + E + '/mutes/' + u));
@@ -4346,7 +4375,8 @@ function kickBox(evn, k) { try { const old = $('kickBox'); if (old) old.remove()
   b.innerHTML = '<div style="font-size:20px;font-weight:800;color:#ff6b6b;margin-bottom:6px">You were removed from ' + esc(evn) + '</div><div>' + esc(by) + ' removed you from this event, so your turn ended. You cannot join this event again, but you can join or create any other event.</div><button style="margin-top:12px;padding:8px 26px;font-weight:800">OK</button>';
   b.querySelector('button').onclick = () => b.remove(); document.body.appendChild(b); } catch (e) { toast('The host or a moderator removed you from ' + evn + '.'); } }
 /* owner only: moderators, reserved-name invites (EW, DW2) and bans in one place */
-function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b); }
+function ownerPanelBtn() { if (!amMod() || $('ownMods')) return;   /* DW 12-19: every moderator gets the button (owner-only parts stay hidden for them) */ const b = document.createElement('button'); b.id = 'ownMods'; b.textContent = '🛡 Moderators'; b.title = amOwner ? 'Owner: moderators, reserved names (EW, DW2) and bans' : 'Moderators: who the moderators are, and bans'; b.onclick = ownerPanel; const a = $('myLg'); if (a) a.before(b);
+  const st = document.createElement('style'); st.textContent = '#lChat [data-cp]>b,#chat [data-cp]>b{cursor:pointer}'; document.head.appendChild(st); }   /* chatdel: an iPhone sends no tap for words that don't look clickable */
 setInterval(ownerPanelBtn, 2000);
 /* DW 12-22: "Don't pulse the moderators button unless there is something not responded to": the 🛡 Moderators button pulses only while a report or suggestion
    has no ✉ Reply yet (Done deletes it, so that stops it too). Owner only (only he can read reports). It looks at the same newest 50 the panel lists.
@@ -5013,7 +5043,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 802, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 808, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5519,12 +5549,16 @@ setInterval(() => { const show = !!bcEid() && !SIM;
 
 /* DW 2026-12-18: "Allow moderators to delete chat comments by right clicking and selecting delete" (lobby chat and event chat; rules already let owner/mods delete) */
 function chatMenuOff() { const m = $('chatDelMenu'); if (m) m.remove(); }
-document.addEventListener('contextmenu', e => { const line = e.target.closest && e.target.closest('#lChat [data-cp], #chat [data-cp]'); if (!line || !amMod()) return;
-  e.preventDefault(); chatMenuOff(); const p = line.dataset.cp, m = document.createElement('div'); m.id = 'chatDelMenu';
-  m.style.cssText = 'position:fixed;z-index:9500;background:#0f1722;border:1px solid #ff6b5e;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.6);left:' + Math.min(e.clientX, innerWidth - 190) + 'px;top:' + Math.min(e.clientY, innerHeight - 50) + 'px';
-  m.innerHTML = '<button type="button" class="red" style="padding:6px 12px;font-size:14px">🗑 Delete message</button>';
-  m.querySelector('button').onclick = () => { chatMenuOff(); line.style.opacity = '.35'; remove(ref(db, p)).then(() => { window.__chatDel = (window.__chatDel || 0) + 1; }).catch(() => { line.style.opacity = ''; toast('Could not delete that message.'); }); };
-  document.body.appendChild(m); });
+/* chatdel 2027-01-01: iPhones have no right click, so the same Delete is also in the menu of the name in front of the line (see .cu above). The chat is drawn again with every new message, so a line is remembered by its place in the database, never by its element. */
+function chatOf(el) { const l = el.closest && el.closest('#lChat [data-cp], #chat [data-cp]'); return l ? l.dataset.cp : null; }
+function chatDel(p) { const fade = o => document.querySelectorAll('#lChat [data-cp], #chat [data-cp]').forEach(l => { if (l.dataset.cp === p) l.style.opacity = o; });
+  fade('.35'); remove(ref(db, p)).then(() => { window.__chatDel = (window.__chatDel || 0) + 1; }).catch(() => { fade(''); toast('Could not delete that message.'); }); }
+function chatMenu(p, x, y, own) { chatMenuOff(); const m = document.createElement('div'); m.id = 'chatDelMenu';
+  m.style.cssText = 'position:fixed;z-index:9500;background:#0f1722;border:1px solid #ff6b5e;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:5px;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  m.innerHTML = '<button type="button" class="red" style="padding:6px 12px;font-size:14px">🗑 Delete message</button>' + (own ? '<button type="button" style="padding:6px 12px;font-size:14px">📜 Event history</button>' : '');
+  const b = m.querySelectorAll('button'); b[0].onclick = () => { chatMenuOff(); chatDel(p); }; if (own) b[1].onclick = () => { chatMenuOff(); if (!playing) histOpen(me.uid, me.name); };
+  document.body.appendChild(m); m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px'; if (window.__tipLift) __tipLift(); }
+document.addEventListener('contextmenu', e => { const p = amMod() && chatOf(e.target); if (!p) return; e.preventDefault(); chatMenu(p, e.clientX, e.clientY); });
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#chatDelMenu')) chatMenuOff(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chatMenuOff(); });
 
@@ -6158,8 +6192,9 @@ function dcWatchMine() { try { if (!me || !me.uid) return; const day = dcDay(); 
    Owner only: usersPrivate/<uid> is readable only by owners in the database rules, so nobody else can get it even from the page. */
 (() => { const pv = {}, tip = document.createElement('div'); let curEl = null;
   tip.id = 'ownTip'; tip.style.cssText = 'position:fixed;z-index:99999;display:none;pointer-events:none;background:#111c;border:1px solid #6cb6ff;border-radius:6px;padding:5px 8px;color:#fff;font-size:13px;line-height:1.35;max-width:320px;box-shadow:0 2px 8px #0008';
-  const put = (el, e) => { const v = pv[el.__ownU]; if (!v || curEl !== el) return; tip.innerHTML = v === 'none' ? '<i>No private info saved</i>' : '<b>' + esc(v.real || '(no real name)') + '</b><br>' + esc(v.email || '(no email)'); tip.style.display = 'block'; };
+  const put = (el, e) => { const v = pv[el.__ownU]; if (!v || curEl !== el) return; tip.innerHTML = v === 'none' ? '<i>No private info saved</i>' : '<b>' + esc(v.real || '(no real name)') + '</b><br>' + esc(v.email || '(no email)'); tip.style.display = 'block'; lift(); };
   const pos = e => { tip.style.left = Math.min(innerWidth - 330, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; };
+  const lift = window.__tipLift = () => { const m = $('modMenu') || $('chatDelMenu'); if (!m || tip.style.display !== 'block') return; const r = m.getBoundingClientRect(); tip.style.left = r.left + 'px'; tip.style.top = Math.max(4, r.top - tip.offsetHeight - 6) + 'px'; };   /* chatdel: over the menu of that name, never on its buttons */
   document.addEventListener('mouseover', async e => { if (!amOwner || window.__phOn || playing) return; const el = e.target && e.target.closest && e.target.closest('[data-u],[data-n]'); if (!el) return; if (!tip.isConnected) document.body.appendChild(tip);
     curEl = el; pos(e); let u = el.getAttribute('data-u') || ''; if (!u) { const n = el.getAttribute('data-n') || ''; if (!n) return; try { u = (await get(ref(db, 'usernames/' + ukey(n)))).val() || ''; } catch (x) { } if (!u) return; }
     el.__ownU = u; if (pv[u]) return put(el, e);

@@ -995,22 +995,36 @@ try{ (function(){
     var t0=Date.now(), cap=6000+p.ks.length*5000; return new Promise(function(res){ (function f(){ var over=true; try{ over=!B.busy() || (thenName && B.cur && B.cur.nodes && !B.q.length && B.endsAt-performance.now()<=ttsLag*0.7); }catch(e){} if(over || Date.now()-t0>cap) return res(); setTimeout(f,20); })(); }); }
   function ready(parts){ var B=BRK(), ks=parts.filter(function(x){ return x.k; }).map(function(x){ return x.k; }); if(!ks.length || !B || !B.loadSure) return Promise.resolve(); return Promise.race([Promise.all(ks.map(function(k){ return B.loadSure(k,0); })).catch(function(){}), wait(4000)]); }
   window.__annReady=function(text){ try{ if(annOn()) ready(split(String(text||'').trim())); }catch(e){} };   /* fetch a line's clips ahead of time */
-  window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn()) return Promise.resolve();
+  window.__annSay=function(text){ text=String(text||'').trim(); if(!text || !annOn() || deaf()) return Promise.resolve();
     var parts=split(text), L=pieces(parts);
     return ready(parts).then(function(){ return idle(9000); }).then(function(){ var p=Promise.resolve(); window.__annForce=(window.__annForce|0)+1;
       L.forEach(function(x,i){ p=p.then(function(){ return x.ks?sayClips(x,!!L[i+1]):sayText(x.t); }); }); return p; }).catch(function(){}).then(function(){ window.__annForce=Math.max(0,(window.__annForce|0)-1); }); };
 
+  /* lateintro 2027-01-01 (DW): on a phone's own turn page the matchup line is said while the game still loads; Play ball! waits until he is done (__introHold, 25 s at most). Where sound is blocked until the first
+     touch, the loading screen asks for a tap. With no tap the pitcher doesn't wait for lines nobody can hear, and they are not said later over the hitting. */
+  function deaf(){ var B=BRK(); try{ return !!(B && B.deaf && B.deaf()); }catch(e){ return false; } }
+  var PH=/[?&]mpTop=1(&|$)/.test(location.search), tapEl=null, early=0, boxAt=0;
+  function tapAsk(ld){ var on=!!ld && PH && annOn() && deaf(); if(on===!!(tapEl&&tapEl.isConnected)) return; if(!on){ tapEl.remove(); return; }
+    tapEl=document.createElement('div'); tapEl.id='ldTap'; tapEl.textContent='\uD83D\uDD0A Tap the screen to hear Brodie';
+    var css=document.createElement('style'); css.textContent='#ldTap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(2.5vh + env(safe-area-inset-bottom));white-space:nowrap;z-index:5;background:#ffd13a;color:#111;border-radius:.8em;padding:.5em 1em;font:800 4.6vw/1.2 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.6)}'
+      +'@media (min-aspect-ratio:1/1){#ldBar #ldTap{position:static;transform:none;order:9;font-size:4.4vh;padding:.3em 1em}#ldBar:has(#ldTap) .fb,#ldBar:has(#ldTap) #ldSwNote,#ldBar.jn:has(#ldTap) .t{display:none}}'; tapEl.appendChild(css); ld.appendChild(tapEl); }
   try{ var q=new URLSearchParams(location.search).get('intro'); if(q && !window.__dbIntro) window.__dbIntro=q.slice(0,400); }catch(e){}
   var saying=false, seenT=null, seenAt=0, calmAt=0;
-  function tick(){ try{ var t=window.__dbIntro, D=window.__DB; if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
+  function tick(){ try{ var t=window.__dbIntro, D=window.__DB, ld=document.getElementById('ldBar'); tapAsk(ld); if(window.__introHold && Date.now()-early>25000) window.__introHold=false;
+      if(!window.__derbyOn || typeof t!=='string' || !t.trim() || !D) return;
       if(t!==seenT){ seenT=t; seenAt=Date.now(); calmAt=0; window.__annReady(t); }
+      if(ld) seenAt=Date.now();   /* the 30 seconds count from when the game is up: on a slow load they ran out first and the line was lost */
       if(Date.now()-seenAt>30000 && !window.__paused){ window.__dbIntro=''; saying=false; return; }   /* never hold the pitcher more than 30 s */
       D.wait=Math.max(D.wait||0, performance.now()+1500);   /* hold the first pitch (warm-ups too) */
       if(saying) return;
+      if(PH && ld && typeof PB!=='undefined' && !PB.ok && !PB.timer && !document.hidden && !window.__paused && !window.__junoHold && !(window.__frHold && window.__frHold()) && BRK() && BRK().deaf && __sbAudio().state==='running'){ early=Date.now(); window.__introHold=true; say(t); return; }
       if(!(typeof PB!=='undefined' && PB.ok) || window.__pbTurn || document.querySelector('.intro,.playball,#teamPick.home') || document.getElementById('ldBar') || window.__paused) return;
       if(window.__frHold && window.__frHold()) return;   /* finalround 2026-12-20: "Welcome to the FINAL ROUND!" goes first */
       if(!calmAt) calmAt=Date.now(); if(window.__gameReady && !window.__gameReady() && Date.now()-calmAt<4000) return;   /* smoothsay: not while the screen is still catching up from loading (4 s at most) */
-      saying=true; var jn=window.__junoSay; window.__junoSay=''; (jn?window.__annSay(jn):Promise.resolve()).then(function(){ return window.__annSay(t); }).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }catch(e){} }
+      if(document.getElementById('phGate') || window.__lbHold){ boxAt=Date.now(); if(deaf()){ seenAt=Date.now(); return; } }   /* the tap on "Press here to start your round" turns the sound on: wait for it */
+      if(deaf()){ if(Date.now()-boxAt<1500) return; window.__dbIntro=''; window.__junoSay=''; return; }
+      say(t); }catch(e){} }
+  function say(t){ saying=true; var jn=window.__junoSay; window.__junoSay=''; (jn?window.__annSay(jn):Promise.resolve()).then(function(){ return window.__annSay(t); }).then(function(){ if(window.__dbIntro===t) window.__dbIntro=''; saying=false; window.__introHold=false; var D2=window.__DB; if(D2) D2.wait=performance.now()+700; }); }
   if(window.__every) window.__every(tick,150); else setInterval(tick,150);
 })();
 /* windcall 2026-12-17 (DW): wind over 5 mph -> the announcer tells the hitter how hard and which way before his first pitch */
@@ -1033,6 +1047,7 @@ try{ (function(){
 try{ (function(){ var K='sbKeys789Said',   /* keys789 2026-12-25 (DW: on a phone it still talked about pressing 4 for a cut swing): new line, so everyone hears it again. Phones and iPads: the 7, 8 and 9 buttons. Computers: the 7, 8 and 9 keys with the new swing or Perfect Swing (4 is off there); the old line only with the original swing */ day=new Date().toISOString().slice(0,10); try{ if(localStorage.getItem(K)===day) return; }catch(e){ return; }
   var t0=Date.now(), tm=setInterval(function(){ try{ if(Date.now()-t0>120000){ clearInterval(tm); return; }
     if(typeof PB==='undefined' || !PB.ok || typeof ANN==='undefined' || window.__paused || document.hidden) return;
+    if(window.__BR && window.__BR.deaf && window.__BR.deaf()){ if(window.__pitchAt) clearInterval(tm); return; }   /* lateintro: no sound yet; left for the next turn, never said over the hitting */
     if(window.__lbHold || (window.__lbTalk && window.__lbTalk())) return;   /* oneVoice 12-18: not over the lobby's Brodie, not behind the start box */
     if((window.__annForce|0)>0 || (typeof window.__dbIntro==='string' && window.__dbIntro.trim()) || (window.__BR && window.__BR.busy && window.__BR.busy())) return;   /* smoothsay: never in the middle of the matchup line */
     if((typeof S!=='undefined' && S.pitchInFlight) || (typeof ball!=='undefined' && ball && !ball.done)) return;
