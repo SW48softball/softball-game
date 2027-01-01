@@ -5012,7 +5012,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 799, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 800, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5345,7 +5345,7 @@ function brCtl() { const w = document.createElement('span'); w.className = 'brCt
   const sync = () => document.querySelectorAll('.brCtl').forEach(c => { c.querySelector('.brVol').value = String(Math.round((parseInt(LS('sbBrodieVol') ?? '80', 10) || 0))); c.querySelector('.brMute').textContent = LS('sbBrodieMute') === '1' ? '🔇 Unmute' : 'Mute'; c.classList.toggle('muted', LS('sbBrodieMute') === '1'); });
   w.querySelector('.brVol').addEventListener('input', e => { LS('sbBrodieVol', e.target.value); if (+e.target.value > 0 && LS('sbBrodieMute') === '1') LS('sbBrodieMute', null); if (BRL.cur) BRL.cur.volume = brClipV(); sync(); });
   w.querySelector('.brMute').addEventListener('click', () => { LS('sbBrodieMute', LS('sbBrodieMute') === '1' ? null : '1'); if (BRL.cur) BRL.cur.volume = brClipV(); sync(); });
-  w.querySelector('.brTourB').addEventListener('click', () => { if (cur) evTour(true); else brTour(true); });
+  w.querySelector('.brTourB').addEventListener('click', () => { if (cur) evTour(); else brTour(); });
   setTimeout(sync, 0); return w; }
 { const st = document.createElement('style'); st.textContent = '.brCtl{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,209,58,.45);border-radius:10px;padding:4px 10px;margin:0 8px;white-space:nowrap}.brCtl .brVol{width:90px;accent-color:#ffd13a}.brCtl button{padding:3px 9px;font-size:13px}.brCtl.muted .brVol{opacity:.4}'
     + '.brGlow{outline:4px solid #ffd13a!important;outline-offset:4px;border-radius:8px;position:relative;z-index:30}.brGlow::after{--gl:0 0 22px 8px rgba(255,209,58,.55);animation-duration:1s}'
@@ -5362,9 +5362,19 @@ async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = 
       document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); if (el) { el.classList.add('brGlow'); try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
       brCap(BR_TXT[key], stop); await brPlay(key); if (!brVolOf()) await new Promise(r => setTimeout(r, 1500 + BR_TXT[key].length * 55)); }
   } finally { document.querySelectorAll('.brGlow').forEach(x => x.classList.remove('brGlow')); brCap(null); if (window.__sndsMenu) __sndsMenu(false); BRL.tour = null; window.__brTourDone = (window.__brTourDone | 0) + 1; brPump(); } }
-function brTour(force) { if (!force && LS('sbTourDone')) return; LS('sbTourDone', '1'); BRL.said.welcome = 1;
+/* touronce 2027-01-01 (DW: "Don't give the tour to each person more than once ever."): "had it" was kept only in the browser, so a browser that forgets (cookies cleared, another device, private window)
+   played both tours again. Now it is on the account too: users/<uid>/timing/tour = {l: lobby tour, e: event tour}. Who signed up before TOUR_T has had them. Not sure (no answer) = no tour, asked again after 30 s.
+   The Tour button always plays. tourDue: true = play it, null = not known yet, false = had it. */
+const TOUR_T = Date.UTC(2027, 0, 1, 17, 50), TOUR = { uid: '', due: null, busy: false, next: 0 }, TOUR_LS = { l: 'sbTourDone', e: 'sbEvTourDone' };
+function tourDue(k) { if (LS(TOUR_LS[k])) return false; const u = me.uid; if (TOUR.uid !== u) Object.assign(TOUR, { uid: u, due: null, busy: false, next: 0 });
+  if (TOUR.due) return TOUR.due[k]; if (TOUR.busy || Date.now() < TOUR.next) return null; TOUR.busy = true;
+  Promise.all([get(ref(db, 'users/' + u + '/at')), get(ref(db, 'users/' + u + '/timing/tour'))]).then(([a, t]) => { if (TOUR.uid !== u) return; const isNew = a.val() >= TOUR_T, had = t.val() || {}; TOUR.due = { l: isNew && !had.l, e: isNew && !had.e };
+    for (const x in TOUR_LS) if (!TOUR.due[x]) LS(TOUR_LS[x], '1'); }).catch(e => { TOUR.next = Date.now() + 30000; console.warn('tour', e); }).finally(() => { if (TOUR.uid === u) TOUR.busy = false; });
+  return null; }
+function tourHad(k) { LS(TOUR_LS[k], '1'); if (TOUR.due) TOUR.due[k] = false; if (me && me.uid) dbRetry(() => set(ref(db, 'users/' + me.uid + '/timing/tour/' + k), Date.now())).catch(e => console.warn('tour save', e)); }
+function brTour() { tourHad('l'); BRL.said.welcome = 1;
   runTour([['t1', null], ['t2', '#hrPrac'], ['t3', '#newEv'], ['t4', '#evList'], ['t5', '#offPromo'], ['t6', '#leadBtn'], ['t7', '#onTg'], ['t8', '#lChat'], ['t10', '#howTo'], ['t11', '#wnLink'], ['t12', '#report'], ['t13', '#suggest'], ['t14', '#acctBtn'], ['t15', '#vLobby .brCtl']], 'lobby'); }
-function evTour(force) { if (!force && LS('sbEvTourDone')) return; LS('sbEvTourDone', '1');
+function evTour() { tourHad('e');
   runTour([['e1', '#board'], ['e2', '#bracket'], ['e3', '#chat'], ['e4', '#leave']], 'event'); }
 /* what's going on: checked every second */
 let brEv = null;
@@ -5373,7 +5383,7 @@ setInterval(() => { try {
   const modalUp = [...document.querySelectorAll('.modal')].some(m => m.offsetParent && !m.classList.contains('hide'));
   const lobbyOn = $('vLobby') && !$('vLobby').classList.contains('hide') && !cur;
   if (lobbyOn) { brEv = null; if (modalUp || BRL.tour) return;
-    if (!LS('sbTourDone')) { brTour(); return; }
+    { const due = tourDue('l'); if (due) { brTour(); return; } if (due === null && TOUR.busy) return; }
     if (brOnceDay('welcome')) brSay('lg_welcome', 'welcome');
     if (brIsPhone() && brOnceDay('phone')) { if (!IN_APP) brSay('lg_phone', 'phone'); else if (sessionStorage.getItem('sbInAppSaid') !== '1' && LS('sbInAppNever') !== '1') brSay(IOS ? 'lg_inapp_ios' : 'lg_inapp_and', 'phone'); }   /* inappbox 2026-12-31: inside Facebook he says the steps for there, unless the box already did */   /* DW 12-19: remind phone users to type the address (not a Facebook link) and add it to the home screen */
     BRL.lobbyAt = BRL.lobbyAt || Date.now(); if (Date.now() - BRL.lobbyAt > 60000 && brOnceDay('practice')) brSay('lg_practice', 'practice');
@@ -5395,7 +5405,7 @@ setInterval(() => { try {
     if (inEv && !wait && S.first) typeSay(eid, d);
     if (inEv && !wait && once('hotw')) brJoinWarn(eid, (d.config || {}).setup);   /* DW 12-21: warn on entering about a hotter ball than the field's own or wind over 5 mph */
     if (d.draft && !d.draft.done && !d.assign && inEv && once('draft')) { const D = draftState(d); brSay(D && D.turn && own(D.turn) !== me.uid && D.seq.some(e => own(e) === me.uid && !D.got[e]) ? 'lg_prepick' : 'lg_draft'); }   /* DW 12-22: Brodie tells the players waiting in line they can pre-pick; the one on the clock hears the old line */
-    if (inEv && !toPick && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { S.evTour = 1; if (!LS('sbEvTourDone')) evTour(); }
+    if (inEv && !toPick && !modalUp && !BRL.tour && !S.evTour && Date.now() - brEv.at > 4000) { const due = tourDue('e'); if (due !== null) S.evTour = 1; if (due) evTour(); }
     if (inEv && gotMine(d).length) { S.gotAt = S.gotAt || Date.now(); if (Date.now() - S.gotAt > 1900 && once('got')) gotSay(eid, d); }   /* 2 seconds later: Start hands out missing hitters a moment before the round begins, and then the game says it */
     if (inEv && Date.now() - brEv.at > 25000 && once('chat') && brOnceDay('chattip')) brSay('lg_chat_tip');
     return; }
