@@ -70,7 +70,7 @@
         const m=ct.querySelector('.m'); if(m) m.style.color=Math.abs(c.d)<=10?'#9fe39f':Math.abs(c.d)<=32?'#ffd54a':'#ff6b6b'; if(m) m.textContent=Math.abs(c.d)+' ms'+(c.d<0?' early':c.d>0?' late':''); ct.appendChild(e); }; new MutationObserver(put).observe(ct,{childList:true}); } };
   /* watchbox 2026-12-29 (DW, watching an official: "it looks like the hitter has all the old boxes"): people watching get the same ms box and the same words as the hitter, on computers. Only MY SWINGS stays the hitter's own.
      The swing is worked out here from the replayed pitch; nothing is counted or saved */
-  if(/[?&]watch=1/.test(location.search)){ if(!window.__derbyOn || window.__DWS) return;
+  if(/[?&]watch=1/.test(location.search) && !window.__bpWin){ if(!window.__derbyOn || window.__DWS) return;
     const D={cur:null}, go=()=>{ if(!(document.readyState==='complete' && window.FIELD3D && window.__tmRecord && window.__ctInfo && window.__keyPerfect && typeof __DB!=='undefined' && __DB)) return void setTimeout(go,100);
       const tr0=window.__tmRecord; window.__tmRecord=function(d,res,reason,b){ D.cur=null; try{ const x=-res.offsetIn*HAND(), W=(res.tolerance||10.4)/3, l=x>W?'I':x<-W?'O':'M', k=swingType==='power'?'8':swingType==='ppL'||swingType==='ppR'?(((swingType==='ppL'?-1:1)===HAND())?'7':'9'):'', v=Math.abs('789'.indexOf(k)-'IMO'.indexOf(l));
           let dT=d+x*((window.__SPR||{}).loc??4); dT-=window.__keyPerfect(dT); dT=Math.round(dT); if(k) D.cur={k,h:HAND()>0?'L':'R',l,d:dT,p:res.peakHeight,ht:res.peakHeight<8?'L':res.peakHeight>9?'H':'M',st:!!res.isStrike,v,pf:!v&&Math.abs(dT)<=5&&!reason?1:0}; }catch(e){ console.warn('watch words',e); } return tr0.apply(this,arguments); };

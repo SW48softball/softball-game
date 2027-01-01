@@ -68,8 +68,9 @@ window.__lateMedia=(function(){ var P={}; return function(f,k){ var M=window.__M
       P.setItem = function (k, v) { if (this === LSt && has(String(k))) put(String(k), String(v)); return s.call(this, k, v); };
       P.removeItem = function (k) { if (this === LSt && has(String(k))) put(String(k), null); return r.call(this, k); }; } } catch (e) { console.error('turnset', e); } }
   if (!/[?&]mp=1(&|$)/.test(QS) || !/[?&]watch=1(&|$)/.test(QS)) return;
-  window.__rpWatch = true;
-  document.documentElement.classList.add('rpWatch');
+  /* bpwin 2026-12-31 (DW: batting practice in a small window while waiting in an event; lobby/waitbp.js, js/bp-window.js): walled off from the real storage exactly like a watcher (watch=1), but he hits himself */
+  if (/[?&]bpw=1(&|$)/.test(QS)) { window.__bpWin = true; document.documentElement.classList.add('bpWin'); }
+  else { window.__rpWatch = true; document.documentElement.classList.add('rpWatch'); }
   let seedLS = {}; try { seedLS = JSON.parse(Q.get('rpls') || '{}') || {}; } catch (e) { }
   /* watchown 2026-12-30 (DW's iPhone: the Batting Practice box while watching): the methods are replaced on Storage.prototype, as in "turnset" above. Set on localStorage itself, some browsers
      ignore them, and the watch game then opened (and saved over) this device's own game instead of the hitter's derby. Never go back to store.getItem = ... */
@@ -597,7 +598,7 @@ window.ballP=function(){ return BALLS[ballKind()]||BALLS.stadium; };
 { const bf=ballKind()==='hardcore'?'hardcore.js?r=1220':(BALLS[ballKind()].skin?BALLS[ballKind()].skin+'.js?r=1220b':''); if(bf) document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/'+bf+'"><\/script>'); if(ballKind()==='b16') document.write('<script src="'+(window.__PARKS_BASE||'')+'balls/b16-hits.js?r=1228"><\/script>'); }   /* ballspec 2026-12-20: Classic-M and Pro-M have their own stamping (they set __BALL_HC too) */
 </script>
 <script>window.__ldp&&__ldp(4)</script>
-<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/batter-screen.js?h=a428129f0e"></script>
+<script>window.__ldp&&__ldp(4)</script><script src="js/hitter-names.js?h=fbf29174b7"></script><script src="js/batter-screen.js?h=b3788549a8"></script>
 
 <script>window.__ldp&&__ldp(50)</script>
 <script>window.__ldp&&__ldp(90)</script>
@@ -748,7 +749,7 @@ html:not(.owner) #btnOvl,html:not(.owner) #btnHitDir,html:not(.owner) #btnTestSt
 #defRecList video{width:100%;max-height:52vh;background:#000;border-radius:8px;margin-top:8px}
 </style>
 <script src="js/record-bats.js?h=128374873d"></script><script src="js/bat-colors.js?h=ac9912f50b"></script>
-<script src="js/sandbox-derby-ui.js?h=3c1a33bc3d"></script><style>/* keypad 2026-12-07 */
+<script src="js/sandbox-derby-ui.js?h=1fdf66457d"></script><style>/* keypad 2026-12-07 */
 .swpad .sw[data-s="ppL"]{grid-row:1;grid-column:1}.swpad .sw[data-s="ppR"]{grid-row:1;grid-column:3}
 .swpad .sw[data-s="power"]{grid-row:1;grid-column:2}.swpad .sw[data-s="gap"]{grid-row:2;grid-column:2}.swpad .sw[data-s="pull"]{grid-row:2;grid-column:3}
 .swpad .sw[data-s="cut"]{grid-row:2;grid-column:1}.swpad .sw[data-s="hole"]{grid-row:3;grid-column:2}.swpad .sw[data-s="keep"]{grid-row:3;grid-column:3}

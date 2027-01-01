@@ -8,7 +8,7 @@
 (function(){
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   /* pureev 2026-12-22: also in a Perfect Swing event (the lobby sets sbPureEv = {build} for each turn). A watcher (watch=1) gets the hitter's own hitter, not the rules: the hits come recorded. */
-  const HN=/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search), WATCH=/[?&]watch=1/.test(location.search); let EV=null; if(!HN&&/[?&]mp=1/.test(location.search)) try{ EV=JSON.parse(ls('sbPureEv')||'null'); }catch(e){}
+  const HN=/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search), WATCH=/[?&]watch=1/.test(location.search)&&!window.__bpWin; let EV=null; if(!HN&&/[?&]mp=1/.test(location.search)) try{ EV=JSON.parse(ls('sbPureEv')||'null'); }catch(e){}
   if(!window.__derbyOn || !(EV || (HN && ls('sbPracPure')==='1'))) return;
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=(EV?EV.build:JSON.parse(ls('sbMyHitter')||'{}'))||{}; }catch(e){} if(!who) return;
   /* freshlook 2026-12-22 (DW asked): once, on DW's own next Perfect Swing load, every box goes back to its first-time spot and size, and Ball flight / Distance to their normal setting. Nobody else's screen is touched. */

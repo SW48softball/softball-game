@@ -935,13 +935,13 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
       const d=DB.st, p=cur(); if(p && !p.lim && !d.tb && !p.tEnd && !window.__rpWatch){ p.tEnd=Date.now()+Math.max(0,Math.min(3000,((ball&&ball.t0)||0)-performance.now()))+(p.tL||DBX.timed()*1000); T.said=0; dbSave(); } if(p && !p.lim && !d.tb) keepL(p,true); } } }catch(e){} return r; };
   window.__pitchAt=0;
   /* no field screen: the flight is worked out at once (same fences, walls and screens as the 3D park) */
-  const _sf=showField3D; showField3D=function(bb){ if(!on()) return _sf.apply(this,arguments);
+  const _sf=showField3D; showField3D=function(bb){ if(!on() && !window.__bpWin) return _sf.apply(this,arguments);   /* bpwin 2026-12-31: the small batting practice window never shows the field either */
     let res=null; try{ const F=window.FIELD3D; if(F && F.quick) { const A=[window.__PURE,window.__NSW].find(q=>q&&q.armed), o={spin:bb.spin||0,cut:bb.cut||0,carry:bb.carry,hand:HAND(),knuckle:bb.knuckle||0};
         /* timedseed 2026-12-30 (DW2, Maimonides: a 3 ms push went foul): a swing already worked out as a home run flies with that same luck here too, as on the field screen. This used to draw new luck, and near the line that could slice it foul */
         if(A){ A.armed=false; Object.assign(o,{seed:A.seed,gustT0:0,wMph:0,wDir:0}); } res=F.quick(bb.ev,bb.la,bb.spray,o); } }catch(e){ console.error('tm quick',e); }
     if(!res) res={hr:false, foul:Math.abs(bb.spray)>45, wall:false, dist:0};
     const hr=!!(res.hr && !res.foul); res={hr, foul:!!res.foul, wall:false, dist:res.dist|0, caught:!hr && !res.foul, caughtBy:'', fl:res.fl};
-    try{ const p=cur(); if(hr && p){ say((res.dist|0)>=420?'tm_homer2':'tm_homer');
+    try{ const p=cur(); if(hr && p){ if(!window.__bpWin) say((res.dist|0)>=420?'tm_homer2':'tm_homer');
         const fl=res.fl; ctMark(p,fl); } }catch(e){ console.error('tm hr',e); }
     delete res.fl; S.playing=false; finishPlay(res,bb); };
   function tick(){ if(!on()) return; window.__wuOff=true; const d=DB.st, p=cur(); if(!p||p.lim||d.tb) return;
