@@ -4,6 +4,7 @@
    While it is weak it looks again every 45 s and the warning leaves by itself; while it is fine only the tiny requests run, every 2 minutes. Never while a game is open.
    The result stays on the device (sbNetWeak). Test: ?nettest=weak shows it; /mnt/project-files/tests/weak-net/. */
 (function(){ try{
+  if(/[?&]bg=/.test(location.search)) return;   /* a hidden page that only runs an event has nobody to warn */
   var Q=/[?&]nettest=weak/.test(location.search), KB=150, box=null, weak=false, srv=false, tiny=false, busy=false, closed=false, at=0, now=function(){ return performance.now(); }, wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
   function playing(){ var p=document.getElementById('play'); return document.hidden || !!(p && !p.classList.contains('hide')); }
   function ask(u,ms){ var c=new AbortController(), t=setTimeout(function(){ c.abort(); },ms), t0=now();

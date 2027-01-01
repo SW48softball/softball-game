@@ -661,7 +661,7 @@ function roundsSet(cs, pct) { $('cRounds').value = cutKey(pct) ? cutKey(pct) : c
 $('cRounds').onchange = () => cutsDraw();
 function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].map(x => Math.max(0, parseInt(x.value) || 0)); }
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
-function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && e.host === me.uid && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
+function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && (e.host === me.uid || (e.by === me.uid && srvRuns(e))) && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
 /* top picks 2026-12-23 (DW): the Quick picks box over a hitter list: best home run hitters in the first row, all / Legends / clear in the second. One pick at a time: a tick picks only those hitters and clears the other boxes.
    Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
@@ -1323,7 +1323,7 @@ async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16 "If the host leaves then just move it on yourself": a running round that has not moved for 7 minutes (rounds end at 5)
      means the host's lobby is not moving it, whatever its heartbeat says (older lobbies beat from the main screen) */
   const stT = d.rawState ? d.rawState.t : st0.t, stalled = ev.status === 'running' && typeof stT === 'number' && nowS - stT > (st0.tb ? 170e3 : STALL_MS);   /* hit-offs: under 3 minutes */
-  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && FST.bad !== eid && !document.hidden) {   /* hostkeep: my event, and I'm back on its page */
+  if (ev.by === me.uid && !ev.hourly && !(d.config || {}).modTook && !stalled && !(STUCK.rest > Date.now()) && FST.bad !== eid && !document.hidden && !(srvRuns(ev) && typeof d.hb === 'number' && nowS - d.hb < HOST_GONE_RUN)) {   /* hostkeep: my event, and I'm back on its page */
     if (amMod() || (typeof d.hb === 'number' && nowS - d.hb > HOST_GONE_RUN && (d.players || {})[me.uid])) await hostBack(eid);
     else hostAsk(eid);   /* the database lets a regular maker take it only from a page that is gone, so the page running it hands it back */
     return; }
@@ -1338,9 +1338,12 @@ async function hbTick() { if (!me || !me.uid) return;
   else if (ev.status === 'open') { if (!ev.hourly && !schedWait(ev)) closeHostGone(); } else if (ev.status === 'running') takeHost(false);
 }
 /* hostkeep for every maker: his page puts "hk: <event>" in his own online row while he wants his event back; the page running it sees that and gives it back */
+/* srvhost 2026-12-30 (DW: "The game should be running all events at this point"): DW's own server runs events with this same page in hidden frames (lobby/referee.js), signed in as the moderator
+   account "Game Server". While it is alive nobody asks for the event back; when its heartbeat stops, everything below works as before (a player's page steps in). */
+const srvRuns = ev => !!(ev && ukey(ev.hostName || '') === 'gameserver'), iAmSrv = () => !!(BG && me && ukey(me.name || '') === 'gameserver');
 let hkOn = null;
 function hostAsk(eid) { if (BG) return; const row = (lobbyPeople || {})[me.uid] || {}; if (eid ? row.hk === eid : !row.hk && !hkOn) return; hkOn = eid; update(ref(db, 'presence/' + me.uid), { hk: eid }).catch(() => { }); }
-async function hostGive(ev, d, eid) { if (ev.hourly || !ev.by || !ev.byName || (d.config || {}).modTook || advancing || ((lobbyPeople || {})[ev.by] || {}).hk !== eid) return false;
+async function hostGive(ev, d, eid) { if (iAmSrv() || ev.hourly || !ev.by || !ev.byName || (d.config || {}).modTook || advancing || ((lobbyPeople || {})[ev.by] || {}).hk !== eid) return false;
   try { await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': null }); await update(ref(db, 'events/' + eid), { host: ev.by }); /* the database lets only the maker write the maker's name: his page does that (hbTick) */ console.log('hosting handed back to its maker'); return true; }
   catch (e) { console.warn('host give', e && e.message); return false; } }
 async function hostBack(eid) { try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, byName: me.name });
@@ -1357,7 +1360,7 @@ function hsState() { const ev = cur && cur.ev, d = cur && cur.data; if (!me || !
   const cfg = d.config || {}, us = Object.keys(d.players || {}).filter(u => u !== ev.host && !leftSite(u)), drafting = !!(d.draft && d.draft.order && !d.draft.done);
   const nE = anyOpen(d) ? us.length * Math.max(1, cfg.per | 0) : us.length, need = Math.max(HS_MIN, cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 0);
   return { us, need, drafting, ok: drafting ? us.length >= 2 : us.length >= HS_MIN && nE >= need, at: drafting ? base : base + HS_WAIT, close: +ev.startAt ? 0 : d.hb + HOST_GONE }; }   /* a hitter draft already going: carry on right away */
-const hsFirst = hs => hs.us.filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === cur.eid).sort()[0] === me.uid;
+const hsFirst = hs => iAmSrv() || hs.us.filter(u => u === me.uid || ((lobbyPeople || {})[u] || {}).ev === cur.eid).sort()[0] === me.uid;
 const HS = { busy: false, eid: '', at: 0, said: '' };
 async function hsTake(hs) { if (HS.busy) return; HS.busy = true; const eid = cur.eid, hn = (cur.ev || {}).hostName || 'The host';
   try { await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...makerKeep() });
@@ -4234,14 +4237,14 @@ function siteCalc(S) { const n = ET(evNow()), day0 = evNow() - n.getHours() * 36
    are over 10 minutes old and saves them to siteConfig/pub (the rules let only one lobby do it every 9 minutes). The newer copy is shown. */
 let SITE0 = null, SITEP = null;
 function sitePick() { const a = SITE0, b = SITEP; SITE = !b ? a : !a ? { ...b, reg: 0 } : (+b.at > +a.at ? { ...a, hr: b.hr, done: b.done, ld: b.ld || a.ld, at: b.at } : a); drawSite(); drawLobby(); }
-async function pubRefresh() { try { if (!me || !me.uid || window.__lbNoStats || playing || hrPrac || document.visibilityState !== 'visible') return;
+async function pubRefresh() { try { if (BG || !me || !me.uid || window.__lbNoStats || playing || hrPrac || document.visibilityState !== 'visible') return;
   const old = x => !x || !(+x.at > Date.now() + srvOff - 600e3); if (!old(SITE0) || !old(SITEP)) return;
   if (!LDS && Math.max(+(SITEP || {}).at || 0, +(SITE0 || {}).at || 0) > Date.now() + srvOff - 1500e3 && !(await ldKept())) return;   /* a lobby that already keeps the sum does it for almost nothing: give those 15 minutes first */
   const c = siteCalc(await leadState());
   await set(ref(db, 'siteConfig/pub'), { at: Date.now() + srvOff, by: me.uid, hr: c.hr, done: c.done, ld: c.ld }); } catch (e) { } }
 setTimeout(() => { pubRefresh(); setInterval(pubRefresh, 60e3 + Math.random() * 30e3); }, 30e3 + Math.random() * 60e3);
 /* statslight 2026-12-22: never during a turn or Hit Now (tries again a minute later), and not when another moderator's lobby just did it. */
-async function statsRefresh() { try { if (!amMod() || window.__lbNoStats) return;
+async function statsRefresh() { try { if (BG || !amMod() || window.__lbNoStats) return;
   if (playing || hrPrac) { clearTimeout(statsRefresh.t); statsRefresh.t = setTimeout(statsRefresh, 60e3); return; }
   if (SITE0 && SITE0.reg && +SITE0.at > Date.now() + srvOff - 540e3) return;
   const { hr, done, ld } = siteCalc(await leadState());
@@ -5017,7 +5020,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 803, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 804, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
