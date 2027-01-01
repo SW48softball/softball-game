@@ -1494,7 +1494,6 @@ function battedBall(res, dMs, batterValue){
   const knB = (!spin && la>=4 && la<=45 && Math.random() < (0.08+0.5*skill*skill*Math.max(0.3,q))*hcBat*(1+0.8*hcF)*(hcLine?1.15:1)) ? (0.45+0.55*Math.random())*(1+0.6*hcF)*(hcLine?1.1:1) : 0;
   return { ev:evF, la, spray, q, spin, cut, knuckle:knB, mishit, swing:SW.name };
 }
-window.__bbRaw=battedBall;   /* hrdice 2026-12-31: the hit itself, before the other files add their part (js/new-swing.js rolls a swing again with it) */
 function resolveContact(now){
   S.contactDone=true;
   const p=pendingResult; if(!p || !ball){ reportSwingNoBall(); return; }
