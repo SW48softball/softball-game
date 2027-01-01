@@ -1393,6 +1393,22 @@ async function closeHostGone() { if (!cur) return; const eid = cur.eid, hn = (cu
    (waiting 3+ min, or under way 5+ min with no round started or ended in the last 7 min) is taken over (allowed for mods) and closed. */
 const closeTried = {};
 setInterval(() => { try { if (me && me.name && amMod() && !playing && !cur && !$('vLobby').classList.contains('hide')) drawLobby(); } catch (e) { } }, window.__lbModTick || 30000);   /* re-check empty events even when nothing changes */
+/* crownleft 2027-01-01 (DW: "yes fix"): in about 2 of every 100 events everybody left within seconds of the last swing, before any page had crowned the winner. They were then closed as "Everyone left":
+   no winner, no result, no rating points. playedOut = every game is decided, or both hitters of what is left are done and not tied, so nobody has anything left to hit. Such an event is finished
+   instead: the moderator's lobby runs it in the hidden frame (bgKeep), which crowns the winner and saves the result and ratings as always. Two tries, then it is closed as before. */
+function playedOut(st, scores, cfg) { try { if (!st || st.mac || (cfg || {}).mac) return false; const S = scores || {}, su = (cfg || {}).setup || {}, done = (a, b) => !!(a && b && a.done && b.done), P = q => q.pts ?? q.hr ?? 0;
+    if (st.cp) { if (!FL.isFlow(st)) return false; const cp = JSON.parse(JSON.stringify(st.cp)); CP.cpResolve(cp);
+      for (const m of FL.openGames(st, cp)) { const h = (st.eh || {})[m.id], r = S[h ? FL.ehKey(m, h) : m.wv] || {}, a = r[m.A], b = r[m.B]; if (!done(a, b) || P(a) === P(b)) return false; m.w = P(a) > P(b) ? 0 : 1; }
+      CP.cpResolve(cp); return cp.m.every(m => m.w != null); }
+    if (isBr(st.fmt) || !Array.isArray(st.plan) || (st.round | 0) < st.plan.length - 1) return false;
+    const r = S[skOf(st)] || {}, al = Object.values(st.alive || []), v = al.map(u => r[u]), k = q => isFtEv({ config: cfg }) ? ftOf(q, { config: cfg }) : P(q); if (al.length < 2 || !v.every(x => x && x.done)) return false;
+    const top = Math.max(...v.map(k)); return v.filter(x => k(x) === top).length === 1; }
+  catch (x) { console.warn('played out', x); return false; } }
+const crownN = {};
+async function crownLeft(eid, e) { if ((crownN[eid] | 0) >= 2) return false; const [st, sc, cfg] = (await Promise.all(['state', 'scores', 'config'].map(k => get(ref(db, 'eventData/' + eid + '/' + k))))).map(x => x.val());
+  if (!playedOut(st, sc, cfg)) return false; if (BG || BGK.eid || playing || hrPrac || cur) return true;   /* busy: not closed, looked at again in 2 minutes */
+  crownN[eid] = (crownN[eid] | 0) + 1; await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name, ...(!e.byName && e.by && e.by === e.host && e.hostName ? { byName: e.hostName } : {}) });
+  await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': true }); ranNote(eid, 'finishes it: everybody left after the last game'); console.log('finishing event', e.name); bgKeep(eid); return true; }
 async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTried[eid] < 120e3) return; closeTried[eid] = Date.now();
   try { if (e.official || e.hourly) return;   /* DW 12-20: hourly derbies close themselves at the start if fewer than 4 joined */   /* DW 2026-12-18: his Official event (60 joined) was closed while they waited in the lobby: never auto-close an Official */
     if (e.status === 'open') { const n = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {}).length; if (n >= 2) return; }   /* people joined and are waiting in the lobby: not empty */
@@ -1400,7 +1416,8 @@ async function closeEmpty(eid, e) { if (closeTried[eid] && Date.now() - closeTri
       /* stillhitting 2027-01-01 (princeofnortho: 10 Outs final on two phones, 13 minutes long, closed under them, so nobody won): only the page that runs the event sends the heartbeat. When that
          player leaves and everybody else is in a game on a phone, nothing is heard for a whole turn. So ask first who of its players is still on it (45 minutes at most). */
       if (idle < 2700e3) { const us = Object.keys((await get(ref(db, 'eventData/' + eid + '/players'))).val() || {});
-        if ((await Promise.all(us.map(u => get(ref(db, 'presence/' + u + '/ev')).then(s => s.val())))).includes(eid)) return; } }
+        if ((await Promise.all(us.map(u => get(ref(db, 'presence/' + u + '/ev')).then(s => s.val())))).includes(eid)) return; }
+      if (await crownLeft(eid, e)) return; }
     if (e.host !== me.uid) await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name });
     await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Everyone left' });
     console.log('closed empty event', e.name); } catch (x) { console.warn('close empty', e.name, x && x.message); } }
@@ -5026,7 +5043,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 807, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 808, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
