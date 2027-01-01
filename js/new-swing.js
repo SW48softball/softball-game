@@ -126,6 +126,11 @@
   const stayIn=o=>{ if(!FIELD3D.quick || o.la<8 || o.ev<70 || Math.abs(o.spray)>45) return o; const c=Object.assign({},o,{carry:undefined}); if(Math.random()<.5) c.la=Math.round((11+Math.random()*7)*10)/10;   /* half of them line drives, half fly balls */
     const out=e=>{ const f=FIELD3D.quick(e,c.la,c.spray,{spin:c.spin,cut:c.cut,hand:HAND(),knuckle:c.knuckle||0,seed:(Math.random()*4294967296)>>>0,...WN()}); return f.hr&&!f.foul; };
     let lo=Math.max(60,o.ev-40), hi=o.ev; if(out(hi)) while(hi-lo>2){ const m=(lo+hi)>>1; if(out(m)) hi=m; else lo=m; } else lo=hi; c.ev=Math.max(60,lo-6-Math.floor(Math.random()*5)); return c; };
+  /* fairlock 2027-01-01 (DW: "yes build it"; WW's push 13 ms off curved 21 ft foul in the Official): a right swing within 15 ms never lands foul. The ball gets other luck (seed) until it stays fair, and only if that never helps does it start a little farther inside the line.
+     The flight seen is the one tried here (D.armed). Not at Papa Magoo's, not in regular games */
+  const fair=(o,a,fit)=>{ if(GAME || !fit || Math.round(a)>15 || !FIELD3D.quick || /^pap/.test(String(window.__parkId||'')) || Math.abs(o.spray)<28) return o; const c=Object.assign({},o,{spray:Math.max(-44,Math.min(44,o.spray))});
+    if(!D.armed){ D.seed=(Math.random()*4294967296)>>>0; D.armed=true; } const foul=()=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:c.knuckle||0,seed:D.seed,gustT0:0,...WN()}).foul;
+    for(let i=0;i<30&&foul();i++){ D.seed=(Math.random()*4294967296)>>>0; if(i>7) c.spray-=Math.sign(c.spray); } return c; };
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   /* windmid 2026-12-29 (DW: "what if a rightie just late swings middle ... Could we give him as if he is pushing an outside pitch? Or some sliding scale based on wind over 10 mph"), Hit Now only: on a pitch down the middle a wind over 10 mph
      toward one side moves the best moment of the middle swing toward that side, up to 30 ms at 20 mph (= a push), and the swing to that side counts more and more as the right one. Out to right or left and straight across count in full,
@@ -153,6 +158,7 @@
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         let po=null; if(pf && b===FIT[LOC(ins)] && b!=='8' && windy() && (po=pole(o,b))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
         if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
+        if(!po) o=fair(o,Math.abs(t.d),fit);   /* fairlock */
         if(!po && Math.random()>=softK(b,LOC(ins),t.d)) o=stayIn(o);   /* softlate */
         if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase();
