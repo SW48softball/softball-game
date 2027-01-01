@@ -158,9 +158,10 @@
   window.__fbOn=fbf;   /* js/spray-sandbox.js */
   const MID={7:()=>71.5,9:()=>229.5,8:()=>150.5}   /* every middle swing sprays like the one on a middle pitch (DW 12:39 PM Jan 1) */, R1=(a,b)=>a+(b-a)*Math.random();
   const fbChance=(b,l,h,d)=>{ const m=Math.round(Math.abs(d)), F=window.__FBF.hr, g=(s,i)=>F[b+l+h+s][i]||0; return m?g(d<0?'E':'L',m-1):(g('E',0)+g('L',0))/2; };
-  const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), ch=fbChance(b,l,h,d), u=ch%1?10:1, roll=(Math.floor(Math.random()*100*u)+1)/u, want0=roll<=ch, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
+  const FBP=[87,4], fbMan=(c,bv)=>c<=0||c>=100?c:Math.round(Math.max(c/2,Math.min(99,c+(derbyBasePw(curBatter(),bv)-FBP[0])/FBP[1])));   /* the hitter (DW 1:23 PM Jan 1: "what about the affect of the batter?"): his tab is for a power of 87, the average of OFF20; 1 point for every 4 power (his pick, 1:35 PM), never under half the tab's number; 0% and 100% stay */
+  const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), base=fbChance(b,l,h,d), ch=fbMan(base,bv), u=ch%1?10:1, roll=(Math.floor(Math.random()*100*u)+1)/u, want0=roll<=ch, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
     D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[ch,want0?1:0,roll];
-    D.box={b,l,h,d,ch,want:want0,roll:ch>0&&ch<100?roll:null,lefty:HAND()>0};   /* js/spray-sandbox.js */
+    D.box={b,l,h,d,ch,base,who:curBatter().name,want:want0,roll:ch>0&&ch<100?roll:null,lefty:HAND()>0};   /* js/spray-sandbox.js */
     const P=(c,wind)=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...(wind?WN():{wMph:0,wDir:0})}), ok=f=>f.hr&&!f.foul;
     if(a>=100 && (b==='8'||(b==='7')===(d>0))){   /* DW 1:20 PM Jan 1: "a 100 or more ms that currently goes to the middle of the field should actually foul tip": every 8, a late 7, an early 9. An early 7 and a late 9 are foul by the line anyway */
        const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); D.box.tip=1; return o; }
