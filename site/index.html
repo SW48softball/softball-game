@@ -73,9 +73,9 @@
 <!-- Juno banner (DW 12-28); phones get the taller shape so it can be read -->
 <div class="juno wrap"><picture><source media="(max-width:700px)" srcset="img/juno_c_walsh_v1.webp" width="1430" height="550"><img src="img/juno_w_walsh_v1.webp" width="1500" height="238" alt="Swing Juno: Don Walsh"></picture></div>
 
-<!-- Card of the day: the same cards as the lobby, a new one first every day (cards.js) -->
+<!-- The same cards as the lobby, the advertiser's first (cards.js) -->
 <link rel="stylesheet" href="cards.css?h=3b03699875">
-<section class="dayCards" id="dayCards" aria-label="Card of the day">
+<section class="dayCards" id="dayCards" aria-label="Lobby cards">
   <div class="wrap dcGrid">
     <div class="dcStage">
       <div id="dcMain"></div>
@@ -83,15 +83,15 @@
       <button type="button" class="dcArr" id="dcNext" title="Next card" aria-label="Next card">&rsaquo;</button>
     </div>
     <div class="dcSide">
-      <span class="tag" id="dcTag">Card of the day</span>
+      <span class="tag" id="dcTag">Card 1</span>
       <h3 id="dcTitle"></h3>
-      <p>Straight from the lobby. A new card leads every day.</p>
+      <p>Straight from the lobby.</p>
       <div id="dcDots"></div>
     </div>
   </div>
 </section>
 <script src="live-relay.js?h=4539348b11"></script><!-- before cards.js and site.js: their database reads go through DW's own server -->
-<script type="module" src="cards.js?h=cc7adad130"></script>
+<script type="module" src="cards.js?h=9c860d5f2e"></script>
 
 <section id="watch" class="band">
   <div class="wrap">

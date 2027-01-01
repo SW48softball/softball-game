@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=1130'.slice(2); window.__gameVer=V;
+(function(){ const V='v=1135'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -153,11 +153,14 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
       let stk=1; try{ const d=D.st, p=d.list[d.i], sw=p.sw|0; if(BR.stk && BR.stk.d===d && BR.stk.p===p.name && sw===BR.stk.sw+1) stk=BR.stk.n+1; BR.stk={d,p:p.name,sw,n:stk}; }catch(e){}
       const long=carry>=420, lead=BR.lead(); const ex=long||lead||stk>=3; fl.__brX=ex; fl.__brLead=lead; fl.__brStk=stk; fl.__brLive=true; BR.liveFl=fl;
       const dist=fl.landed?Math.round(fl.landed.dist):0; if(BR.active() && dist>=300){ BR.mood=ex; BR.preload([FT(dist)]); }
+      const tm=window.__phBoxes&&__phBoxes.hr&&KEYS.has(__phBoxes.hr())?__phBoxes.hr():null;   /* timinghr 2027-01-01 (DW: "If you turn off timing box brody should say timing and distance instead of his home run calls"): the timing in place of the live call, then the feet as it lands; no streak or lead line */
+      if(tm){ fl.__brX=fl.__brLead=false; fl.__brStk=0; if(dist>=300){ BR.mood=false; BR.preload([FT(dist)]); } }
       const sp=BR.special(D,Math.max(carry,dist),fl);   /* squirrel 2026-12-19: DW's "420 or over" = the distance the game shows (with backspin); the flat no-spin carry is never 420 */   /* hrcalls 2026-12-19 (DW): special calls in place of the normal one */
       const ft=(window.__flDist&&window.__flDist(fl))||dist||carry, ck=sp?null:BR.pick(ft,fl.la,lead), big=!!ck && ck[3]==='x';   /* crushed410 2026-12-28 (DW): "crushed" lines only over 410 ft; the big lines now start at 430 */
       if(!sp && !big && !lead && stk<3) fl.__brX=false;   /* plainhr: a plain call gets the calm distance too */
       const lead_ms=(big||sp)?1500:450, when=Math.max(250,(tc!=null?tc*1000:1800)-lead_ms);
       setTimeout(()=>{ if(window.__lastFl!==fl) return; fl.__brSaid=true;
+        if(tm){ if(BR.active()){ BR.stop(); BR.play([tm],{prot:true}); __phBoxes.said(); } return; }
         if(sp){ if(BR.active() && KEYS.has(sp[0])){ BR.stop(); BR.play([sp[0]],{text:sp[1],excited:true,prot:true}); } else { try{ _cancel&&_cancel(); }catch(e){} speakRaw(sp[1],true); } return; }
         if(!ck) return;   /* plainhr: no call this time */
         const tx=big?HR_X_T[HR_X.indexOf(ck)]:HR_C_T[HR_C.indexOf(ck)];
