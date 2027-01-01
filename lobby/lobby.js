@@ -5365,7 +5365,7 @@ async function runTour(steps, tag) { if (BRL.tour) return; const T = BRL.tour = 
 /* touronce 2027-01-01 (DW: "Don't give the tour to each person more than once ever."): "had it" was kept only in the browser, so a browser that forgets (cookies cleared, another device, private window)
    played both tours again. Now it is on the account too: users/<uid>/timing/tour = {l: lobby tour, e: event tour}. Who signed up before TOUR_T has had them. Not sure (no answer) = no tour, asked again after 30 s.
    The Tour button always plays. tourDue: true = play it, null = not known yet, false = had it. */
-const TOUR_T = Date.UTC(2027, 0, 1, 18, 0), TOUR = { uid: '', due: null, busy: false, next: 0 }, TOUR_LS = { l: 'sbTourDone', e: 'sbEvTourDone' };
+const TOUR_T = Date.UTC(2027, 0, 1, 17, 50), TOUR = { uid: '', due: null, busy: false, next: 0 }, TOUR_LS = { l: 'sbTourDone', e: 'sbEvTourDone' };
 function tourDue(k) { if (LS(TOUR_LS[k])) return false; const u = me.uid; if (TOUR.uid !== u) Object.assign(TOUR, { uid: u, due: null, busy: false, next: 0 });
   if (TOUR.due) return TOUR.due[k]; if (TOUR.busy || Date.now() < TOUR.next) return null; TOUR.busy = true;
   Promise.all([get(ref(db, 'users/' + u + '/at')), get(ref(db, 'users/' + u + '/timing/tour'))]).then(([a, t]) => { if (TOUR.uid !== u) return; const isNew = a.val() >= TOUR_T, had = t.val() || {}; TOUR.due = { l: isNew && !had.l, e: isNew && !had.e };
