@@ -13,7 +13,8 @@
     ['op','Opponent\'s live score','Head to head games.','#phOpp'],
     ['wi','Wind and ball','The line by the score.','#phHud #windChip'],
     ['wu','Warm-up box','How many warm-up swings you have left.','#wuTag'],
-    ['pc','Strike call','The red or green call at the top after a pitch.','#pitchCall'] ];
+    ['pc','Strike call','The red or green call at the top after a pitch.','#pitchCall'],
+    ['sb','Baseball Field Spray sandbox','The spray chart, home run chance and dice roll.','#sprayBox'] ];
   var css=document.createElement('style'); css.textContent=ROWS.filter(function(r){ return r[3]; }).map(function(r){ return 'html.phoneUI.derbyOn.bxNo_'+r[0]+' '+r[3]; }).join(',')+'{display:none!important}'
    +'#bxBtn{display:none;pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}html.derbyOn #bxBtn{display:inline-block}html.phBig #bxBtn{font-size:22px!important;line-height:1!important;padding:12px 16px!important}'
    +'#phBoxes{position:fixed;inset:0;z-index:100000;background:rgba(4,8,13,.72);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#fff;touch-action:pan-y}'
@@ -31,7 +32,7 @@
   function close(){ if(!box) return; box.remove(); box=null; if(mine&&window.__setPaused) window.__setPaused(false); mine=false; }
   function open(){ if(box) return; mine=!window.__paused; if(mine&&window.__setPaused) window.__setPaused(true);   /* in an event a pitch in the air is played out first */
     box=document.createElement('div'); box.id='phBoxes'; box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Boxes on the screen');
-    box.innerHTML='<div class="in"><div class="top"><h2>Boxes on the screen</h2><button type="button" class="x">Done</button></div><div class="g">'+ROWS.filter(function(r){ return r[0]==='ld'?ld():r[0]==='my'?window.__phClean&&window.__phClean.on():true; }).map(function(r){ var o=isOn(r[0]); return '<button type="button" class="r" role="switch" data-k="'+r[0]+'" aria-checked="'+o+'"><span>'+r[1]+'<small>'+r[2]+'</small></span><b>'+(o?'ON':'OFF')+'</b></button>'; }).join('')+'</div></div>';
+    box.innerHTML='<div class="in"><div class="top"><h2>Boxes on the screen</h2><button type="button" class="x">Done</button></div><div class="g">'+ROWS.filter(function(r){ return r[0]==='sb'?localStorage.getItem('sbFbf')==='1':r[0]==='ld'?ld():r[0]==='my'?window.__phClean&&window.__phClean.on():true; }).map(function(r){ var o=isOn(r[0]); return '<button type="button" class="r" role="switch" data-k="'+r[0]+'" aria-checked="'+o+'"><span>'+r[1]+'<small>'+r[2]+'</small></span><b>'+(o?'ON':'OFF')+'</b></button>'; }).join('')+'</div></div>';
     var k=innerWidth/Math.min(innerWidth,innerWidth>innerHeight?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)); if(k>1.05) box.querySelector('.in').style.zoom=Math.min(2.4,k);   /* held tall the page is drawn smaller */
     ['pointerdown','pointerup','touchstart'].forEach(function(t){ box.addEventListener(t,function(e){ e.stopPropagation(); },{passive:true}); });
     box.addEventListener('click',function(e){ e.stopPropagation(); if(e.target===box||e.target.closest('.x')) return close(); var r=e.target.closest('.r'); if(!r) return; flip(r.dataset.k); var o=isOn(r.dataset.k); r.setAttribute('aria-checked',o); r.querySelector('b').textContent=o?'ON':'OFF'; });
