@@ -161,7 +161,7 @@
     D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[fbChance(b,l,h,d),want0?1:0];
     const P=(c,wind)=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...(wind?WN():{wMph:0,wDir:0})}), ok=f=>f.hr&&!f.foul;
     if(b==='8' && a>100){ const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); return o; }
-    const mid=MID[b](l), sp=a?window.__FBF.sp[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:mid, dr=sd*Math.floor(Math.random()*6);
+    const mid=MID[b](l), S5=window.__FBF.sp, sp=a?S5[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:(S5[b+l+'E'][0]+S5[b+l+'L'][0])/2, dr=sd*Math.floor(Math.random()*6);
     const DEG=x=>side*(-45+(x-.5)*.3), ang=f=>{ const L=f.fl.landed||f.fl.samples[f.fl.samples.length-1]; return Math.atan2(L.x,L.y)*180/Math.PI; };
     const turn=(c,A,n)=>{ for(let i=0;i<n;i++){ const e=A-ang(P(c)); if(Math.abs(e)<.25) break; c.spray=Math.round((c.spray+e)*10)/10; } return c; }, inside=c=>{ for(let i=0;i<12&&P(c).foul;i++) c.spray=Math.round((c.spray-Math.sign(c.spray)*.5)*10)/10; return c; };
     if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
@@ -172,7 +172,8 @@
       if(line && ok(P(o))){ const g=Math.sign(A); let c={...o}; for(let i=0;i<30;i++){ c={...c,spray:Math.round((c.spray+g*.05)*100)/100}; const f=P(c); if(f.foul) break; if(f.hr) o.spray=c.spray; if(f.fl.poleHit) break; } }   /* a homer that drifts to the line hits the fair pole, or goes over it (DW 11:36 AM: "remember a 0 or 300 hits the foul pole or goes over it") */
       if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
       return windy()?o:longer(o,fit,a,true); }
-    let x=(a>49?sp:mid+(sp-mid)*80.5/70.5)+dr; if(a<=5) x=Math.max(2,Math.min(299,x)); const A=DEG(x), F=x<1||x>300;
+    let x=(a>49?sp:mid+((a>5?sp:mid+sd*12.9*a)-mid)*80.5/70.5)+dr;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots */
+     if(a<=5) x=Math.max(2,Math.min(299,x)); const A=DEG(x), F=x<1||x>300;
     if(o.la>=8 && o.la<50 && Math.random()<.45) o.la=Math.round(R1(11,18)*10)/10; if(o.la>50) o.la=Math.round(R1(46,60)); o.spray=Math.round(A*10)/10; if(o.la>=8 && o.ev<62) o.ev=Math.round(R1(62,80)); if(o.la>=8) turn(o,A,3);
     if(P(o).hr){ let lo=55, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(P({...o,ev:m}).hr) hi=m; else lo=m; } o.ev=Math.max(55,lo-3-Math.floor(Math.random()*9)); turn(o,A,2); for(let i=0;i<8&&P(o).hr;i++) o.ev-=3; }
     if(F){ o.mishit='foul'; for(let i=0;i<12&&!P(o).foul;i++) o.spray=Math.round((o.spray+Math.sign(A)*.5)*10)/10; } else inside(o);
