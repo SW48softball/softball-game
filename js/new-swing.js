@@ -118,6 +118,19 @@
   const LONG=[20,18,16,14,12,10,9,8,7,6,5,4,3,2,1], longer=(o,fit,a,pf)=>{ const m=Math.round(a), P=c=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:c.knuckle||0,seed:D.seed,gustT0:0,wMph:0,wDir:0}); if(!FIELD3D.quick || !fit || (window.ballKind&&ballKind()==='b16') || m>=LONG.length || o.ev<80) return o;
     if(!pf) D.seed=(Math.random()*4294967296)>>>0; D.armed=true; const f=P(o); if(!f.hr||f.foul) return o;
     const c=Object.assign({},o,{carry:(o.carry||1)+LONG[m]*Math.random()/420}), g=P(c); return g.hr&&!g.foul?c:o; };
+  /* softlate 2027-01-01 (DW: "Make the 70 ms off 25% and go down from there", until his own softball percentages are in): on the softball fields TBL (made for Melbourne's deep center) let a swing 70 ms off go out 87% of the time.
+     From 46 ms on a right swing now drops from about 68% at 45 ms to 25% at 70 and 0 at 90, a wrong one to about 12 and a bad one to about 6. SOFTK = how many % of the hits are left alone at 48, 55, 62, 70, 80 and 88 ms
+     (swing + strike + early/late; p = PIF, a = the others), measured by tests/softball-late/rate.cjs and mk.py: measure again when TBL changes. The rest are brought down until they stay in */
+  const SOFTK={"a":{"7IE":[91,82,66,43,26,6],"7IL":[64,52,40,26,13,3],"7ME":[80,100,100,85,55,37],"7ML":[69,70,62,51,28,8],"7OE":[58,65,69,57,40,26],"7OL":[45,45,41,37,19,22],"8IE":[70,90,94,77,67,31],"8IL":[59,60,55,45,25,7],"8ME":[92,82,61,47,27,6],"8ML":[87,72,55,37,22,6],"8OE":[57,60,66,49,36,11],"8OL":[69,100,100,100,99,20],"9IE":[43,46,41,34,20,21],"9IL":[48,52,45,63,85,60],"9ME":[67,70,61,49,35,9],"9ML":[63,93,100,79,68,34],"9OE":[68,58,42,27,14,3],"9OL":[88,73,59,37,19,4]},"p":{"7IE":[93,88,67,51,31,8],"7IL":[85,68,53,35,18,6],"7ME":[85,100,100,100,73,88],"7ML":[81,92,73,73,48,16],"7OE":[98,99,93,64,56,60],"7OL":[50,85,65,67,56,60],"8IE":[100,100,100,100,61,100],"8IL":[73,100,93,84,77,29],"8ME":[96,91,68,50,37,8],"8ML":[100,80,64,45,25,6],"8OE":[75,100,94,57,68,25],"8OL":[91,100,100,100,100,100],"9IE":[63,80,85,51,64,45],"9IL":[60,100,100,100,100,60],"9ME":[81,91,93,77,39,18],"9ML":[88,100,100,90,100,100],"9OE":[88,73,60,38,22,5],"9OL":[100,100,82,49,24,5]}}, softK=(b,l,d)=>{ const a=Math.abs(d), P=String(window.__parkId||''), A=!GAME && a>45.5 && /^(ssp|dea|swe|lv|cin|pif|tgt)/.test(P) && SOFTK[/^pif/.test(P)?'p':'a'][b+l+(d<0?'E':'L')]; if(!A) return 1;
+    const X=[48,55,62,70,80,88]; if(a<=48) return A[0]/100; for(let i=1;i<6;i++) if(a<=X[i]) return (A[i-1]+(A[i]-A[i-1])*(a-X[i-1])/(X[i]-X[i-1]))/100; return A[5]/100; };
+  const stayIn=o=>{ if(!FIELD3D.quick || o.la<8 || o.ev<70 || Math.abs(o.spray)>45) return o; const c=Object.assign({},o,{carry:undefined}); if(Math.random()<.5) c.la=Math.round((11+Math.random()*7)*10)/10;   /* half of them line drives, half fly balls */
+    const out=e=>{ const f=FIELD3D.quick(e,c.la,c.spray,{spin:c.spin,cut:c.cut,hand:HAND(),knuckle:c.knuckle||0,seed:(Math.random()*4294967296)>>>0,...WN()}); return f.hr&&!f.foul; };
+    let lo=Math.max(60,o.ev-40), hi=o.ev; if(out(hi)) while(hi-lo>2){ const m=(lo+hi)>>1; if(out(m)) hi=m; else lo=m; } else lo=hi; c.ev=Math.max(60,lo-6-Math.floor(Math.random()*5)); return c; };
+  /* fairlock 2027-01-01 (DW: "yes build it"; WW's push 13 ms off curved 21 ft foul in the Official): a right swing within 15 ms never lands foul. The ball gets other luck (seed) until it stays fair, and only if that never helps does it start a little farther inside the line.
+     The flight seen is the one tried here (D.armed). Not at Papa Magoo's, not in regular games */
+  const fair=(o,a,fit)=>{ if(GAME || !fit || Math.round(a)>15 || !FIELD3D.quick || /^pap/.test(String(window.__parkId||'')) || Math.abs(o.spray)<28) return o; const c=Object.assign({},o,{spray:Math.max(-44,Math.min(44,o.spray))});
+    if(!D.armed){ D.seed=(Math.random()*4294967296)>>>0; D.armed=true; } const foul=()=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:c.knuckle||0,seed:D.seed,gustT0:0,...WN()}).foul;
+    for(let i=0;i<30&&foul();i++){ D.seed=(Math.random()*4294967296)>>>0; if(i>7) c.spray-=Math.sign(c.spray); } return c; };
   const rec=()=>{ const c=window.__rpCur&&window.__rpCur(); return c&&c.ball===ball?c:null; };   /* what the people watching see: the hit as decided here */
   /* windmid 2026-12-29 (DW: "what if a rightie just late swings middle ... Could we give him as if he is pushing an outside pitch? Or some sliding scale based on wind over 10 mph"), Hit Now only: on a pitch down the middle a wind over 10 mph
      toward one side moves the best moment of the middle swing toward that side, up to 30 ms at 20 mph (= a push), and the swing to that side counts more and more as the right one. Out to right or left and straight across count in full,
@@ -145,6 +158,8 @@
         if(pf){ o=perfect(o,r.spray); D.armed=!windy(); t.lbl='perfect swing'; if(D.cur) D.cur.pf=1; }
         let po=null; if(pf && b===FIT[LOC(ins)] && b!=='8' && windy() && (po=pole(o,b))){ o=po; D.armed=true; } else o=able(o,bv,pf&&!windy());
         if(!GAME && !windy()) o=longer(o,fit,Math.abs(t.d),pf);
+        if(!po) o=fair(o,Math.abs(t.d),fit);   /* fairlock */
+        if(!po && Math.random()>=softK(b,LOC(ins),t.d)) o=stayIn(o);   /* softlate */
         if(D.cur && !po && Math.abs(o.spray)>45) D.cur.r='F';
         if(!pf && Math.abs(o.spray)<=45) t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase();
         const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }catch(e){ console.warn('newswing',e); return r; } };

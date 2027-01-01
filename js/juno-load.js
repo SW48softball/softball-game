@@ -40,6 +40,11 @@
   img('jnP',n===1?A:B,TXT); var wide=function(){ if(n===1){ img('jnL',A,'Juno Athletics: Swing Juno'); img('jnR',B,'Juno Athletics MR-3'); } else img('jnW',C,'Swing Juno!'); };
   if(!tall) wide(); else addEventListener('resize',function f(){ if(innerHeight<innerWidth && d.isConnected){ removeEventListener('resize',f); wide(); } });
 
+  /* adcount 2027-01-01: one view once a picture is up and this page is really on the screen (a game loaded ahead waits behind the bracket) */
+  (function v(){ if(!d.isConnected) return; var seen=!document.hidden && [].some.call(d.querySelectorAll('img.jnP,img.jnL,img.jnR,img.jnW'),function(i){ return i.getClientRects().length>0; });
+    if(seen) try{ var f=window.frameElement; if(f){ var r=f.getBoundingClientRect(); seen=f.ownerDocument.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===f; } }catch(e){}
+    if(seen && window.__adHit) window.__adHit('load','v'); else setTimeout(v,500); })();
+
   /* the voice: same loudness as the game's announcer; never over the lobby's Brodie */
   window.__junoHold=true; var t0=Date.now(), end=function(){ window.__junoHold=false; }, vol=0.5, state='';
   try{ var V=JSON.parse(L.getItem('sbVol')||'{}')||{}, g=function(k,x){ var v=+V[k]; return V[k]!=null&&isFinite(v)?Math.max(0,Math.min(1,v)):x; }; vol=g('master',0.5)*g('ann',1); }catch(e){}

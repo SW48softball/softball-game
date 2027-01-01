@@ -6,7 +6,7 @@ window.__sheText=function(t){ const M={he:'she',He:'She',HE:'SHE',him:'her',Him:
 /* ==== v518 script 109: vertag 2026-12-06 ==== */
 try{
 /* vertag 2026-12-06 */
-(function(){ const V='v=1127'.slice(2); window.__gameVer=V;
+(function(){ const V='v=1130'.slice(2); window.__gameVer=V;
   function add(){ if(document.getElementById('verTag')) return; const d=document.createElement('div'); d.id='verTag'; d.textContent='v'+V; d.title='Game version';
     d.style.cssText='position:fixed;top:2px;right:4px;z-index:2147483002;visibility:visible;font:10px/1 system-ui,Arial,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 0 2px #000;letter-spacing:.3px';
     document.body.appendChild(d); }
@@ -134,8 +134,8 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
       return best!=null && best>0 && before<=best && before+g>best; }catch(e){ return false; } };
   const STK_T={2:"That's two in a row!",3:'Three in a row!',4:"Four straight! He's on fire!",5:'Five in a row! Unbelievable!',6:"Six straight home runs! He can't miss!",7:'Another one! He just keeps going!'};
   const stripTail=t=>{ t=String(t).replace(/\s*And he takes the lead!$/,''); for(const k in STK_T){ const x=' '+STK_T[k]; if(t.endsWith(x)) { t=t.slice(0,-x.length); break; } if(t===STK_T[k]) { t=''; break; } } return t; };
-  const HR_C=['hr_c_1','hr_c_2','hr_c_3','hr_c_4','hr_c_5','hr_c_6','hr_c_7'], HR_X=['hr_x_1','hr_x_2','hr_x_3','hr_x_4','hr_x_5','hr_x_6','hr_x_7','hr_x_8','hr_x_9','hr_x_10','hr_x_11','hr_x_12','hr_x_13','hr_x_14','hr_x_15','hr_x_16','hr_x_17','hr_x_18'];   /* cranked 2026-12-24 (DW): number 5 and up are for long homers (420+ ft) only; the moonshot needs a high one (30+ deg) */
-  const HR_C_T=['Home run.',"That one's gone.",'Over the fence.','Gone.',"It's gone.",'Goodbye.',"And it's gone."], HR_X_T=['Way back... and gone!','Get up... gone! That ball is out of here!','He crushed that one! Goodbye!','That ball is gone! See ya!','He cranked that one!',"And that's a no doubter!",'He launched it!','He absolutely crushed it!','He smoked that one!','He blasted it!','He hammered that one!','He nuked it!','He mashed that one!','He sent it!','He demolished that one!',"That's a moonshot!",'What a dinger!','Gone! That one is gone!'];
+  const HR_C=['hr_c_1','hr_c_2','hr_c_3','hr_c_4','hr_c_5','hr_c_6','hr_c_7'], HR_X=['hr_x_1','hr_x_2','hr_x_3','hr_x_4','hr_x_5','hr_x_6','hr_x_7','hr_x_8','hr_x_9','hr_x_10','hr_x_11','hr_x_12','hr_x_13','hr_x_14','hr_x_15','hr_x_16','hr_x_17'];   /* cranked 2026-12-24 (DW): number 5 and up are for long homers (420+ ft) only; the moonshot needs a high one (30+ deg) */
+  const HR_C_T=['Home run.',"That one's gone.",'Over the fence.','Gone.',"It's gone.",'Goodbye.',"And it's gone."], HR_X_T=['Way back... and gone!','Get up... gone! That ball is out of here!','He crushed that one! Goodbye!','That ball is gone! See ya!','He cranked that one!',"And that's a no doubter!",'He launched it!','He absolutely crushed it!','He smoked that one!','He blasted it!','He hammered that one!','He nuked it!','He mashed that one!','He sent it!','He demolished that one!',"That's a moonshot!",'What a dinger!'];   /* onegone 2027-01-01 (DW: repetitive): hr_x_18 "Gone! That one is gone!" is out, never say "gone" twice in one call */
   /* plainhr 2026-12-29 (DW: "Don't always say how great an average homer was, just say gone or nothing sometimes"): the live call goes by the shown distance.
      450+ ft: always a big line. 430 to 449: a big line 4 in 10. Shorter, or no big line: nothing 3 in 10 (never twice running), else a plain "gone" kind of call.
      A homer that takes the lead still gets "Way back... and gone!" half the time. Never the same line twice running.
@@ -143,7 +143,7 @@ window.__BR_KEYS=["../lobby/lg_type_compass","../lobby/lg_type_double","../lobby
   let lastCall=null;
   BR.pick=function(ft,la,lead,R){ R=R||Math.random; const any=a=>{ a=a.filter(k=>k!==lastCall); return a[Math.floor(R()*a.length)]; }; let k;
     if(ft>=450 || (ft>=430 && R()<0.4)) k=any(la>=30?HR_X:HR_X.filter(x=>x!=='hr_x_16'));   /* a line drive is no moonshot */
-    else if(lead && R()<0.5) k=any(['hr_x_1','hr_x_4','hr_x_18']);
+    else if(lead && R()<0.5) k=any(['hr_x_1','hr_x_4']);
     else if(lastCall!=='' && R()<0.3) k='';
     else k=any(R()<0.7?['hr_c_2','hr_c_4','hr_c_5','hr_c_7']:['hr_c_1','hr_c_3','hr_c_6']);
     return lastCall=k; };
