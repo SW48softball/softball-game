@@ -156,16 +156,16 @@
       /* phwind 2026-12-21 (DW: "on a phone this wind and info should be somewhere not in the way"): the wind / weather / ball line leaves the
          top right of the picture (where fly balls go) and sits small, right above Points / Pitches / Pause in the bottom right */
       var wc=document.getElementById('windChip'), tp=hud.firstChild; if(wc && wc.parentNode!==tp){ tp.appendChild(wc); wc.style.marginTop=''; } opp();
-      var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{};
-      var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(p.hr|0);
+      var D=window.__DB, d=D&&D.st, p=d&&d.list&&d.list[d.i]||{}, s=window.__dbSeen&&!(d&&d.over)?window.__dbSeen(p):p;   /* boxnow 2026-12-31: the numbers as they are right now (js/home-screen.js) */
+      var ptsEl=document.querySelector('#derbyHud .dbPtsN'), pts=ptsEl?ptsEl.textContent:String(s.hr|0);
       /* hudspot 2026-12-20: the full derby box is hidden on phones, so this box follows the event type: Timed = the clock (red in the last 20 s),
          10 Outs = outs left, endless Hit Now = pitches so far, everything else = pitches left */
       var lab='LEFT', left='-', low=0, X=window.__DBX||{}; if(d){ var tmd=X.timed&&X.timed(), ous=X.outs&&X.outs();
         if(d.over){ lab='FINAL'; left=''; }
         else if(tmd && !p.lim){ lab='TIME'; var ce=document.getElementById('dbClkN'); left=ce?ce.textContent:(window.__tmTxt?window.__tmTxt():'-'); low=ce&&ce.parentNode&&ce.parentNode.classList.contains('low')?1:0; }
-        else if(ous && !p.lim){ lab='OUTS LEFT'; left=String(Math.max(0,ous-Math.max(0,(p.sw|0)-(p.hr|0)))); }   /* outsleft2 2026-12-28 (Judd2021 read "8 of 10" as 2 outs still to come; DW): what is left, like the computers */
-        else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(p.sw|0); } else left=String(Math.max(0,N-(p.sw|0))); } }
-      var pz=!!window.__paused, hr=String(p.hr|0), k=hr+'|'+pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
+        else if(ous && !p.lim){ lab='OUTS LEFT'; left=String(Math.max(0,ous-Math.max(0,(s.sw|0)-(s.hr|0)))); }   /* outsleft2 2026-12-28 (Judd2021 read "8 of 10" as 2 outs still to come; DW): what is left, like the computers */
+        else { var N=(typeof dbLim==='function')?dbLim(d,p):(p.lim||d.N||0); if(N>=999){ lab='PITCHES'; left=String(s.sw|0); } else left=String(Math.max(0,N-(s.sw|0))); } }
+      var pz=!!window.__paused, hr=String(s.hr|0), k=hr+'|'+pts+'|'+lab+'|'+left+'|'+low+'|'+pz;
       if(k===last) return; last=k;
       hud.querySelector('#phHr i').textContent=hr; hud.querySelector('#phPts i').textContent=pts; hud.querySelector('#phLeft').innerHTML=lab+'<i'+(low?' style="color:#ff4d5a"':'')+'>'+left+'</i>';
       var pb=hud.querySelector('#phPause'); pb.classList.toggle('on',pz); pb.innerHTML=pz?'&#9654; RESUME':'&#10074;&#10074;'; pb.setAttribute('aria-label',pz?'Resume':'Pause'); }catch(e){} }
