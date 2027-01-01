@@ -246,7 +246,7 @@ const G={
  'WHIP':'Walks + hits per inning pitched','BAA':'Batting average against: hits allowed divided by at bats against',
  'RA/7':'Runs allowed per 7 innings: runs times 21 divided by outs','H/7':'Hits allowed per 7 innings','HR/7':'Home runs allowed per 7 innings',
  'BB/7':'Walks per 7 innings','SO/7':'Strikeouts per 7 innings','K/BB':'Strikeouts divided by walks',
- 'K%':'Strikeouts divided by plate appearances','BB%':'Walks divided by plate appearances','HR%':'Home runs divided by plate appearances',
+ 'K%':'Strikeouts divided by plate appearances','BB%':'Walks divided by plate appearances','HR%':'Home runs divided by balls put in play (walks never count)',
  'AB/HR':'At bats per home run','HR/FB':'Home runs divided by fly balls',
  'Strike%':'Pitches that were strikes (called, swinging, foul or put in play) divided by all pitches',
  'At strikes%':'Pitches thrown in the strike zone divided by all pitches','Swing%':'Swings divided by pitches seen',

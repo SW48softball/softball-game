@@ -1580,7 +1580,7 @@ const ROSTER={
 "eye": 75,
 "bat": 86,
 "pos": "RF",
-"bf": {"GM": 90, "PA": 435, "AB": 390, "H": 246, "1B": 70, "2B": 51, "3B": 30, "HR": 95, "RBI": 239, "R": 261, "BB": 45, "K": 6, "IF 1B": 4, "GR 2B": 0, "GO": 27, "GIDP": 1, "OF FLY OUT": 82, "IF POP OUT": 0, "LINE OUT": 10, "FOUL OUT": 0, "SAC FLY": 0, "FC": 2, "AVG": ".631", "OBP": ".669", "SLG": "1.646", "HR%": "21.8%", "BIP OUTS": 120, "GO%": "23.3%", "OF FLY%": "68.3%", "IF POP%": "0.0%", "LINE%": "8.3%", "y26": {"GM": 25, "PA": 120, "AB": 110, "H": 73, "1B": 15, "2B": 16, "3B": 11, "HR": 31, "RBI": 76, "R": 75, "BB": 10, "K": 0}},
+"bf": {"GM": 90, "PA": 435, "AB": 390, "H": 246, "1B": 70, "2B": 51, "3B": 30, "HR": 95, "RBI": 239, "R": 261, "BB": 45, "K": 6, "IF 1B": 4, "GR 2B": 0, "GO": 27, "GIDP": 1, "OF FLY OUT": 82, "IF POP OUT": 0, "LINE OUT": 10, "FOUL OUT": 0, "SAC FLY": 0, "FC": 2, "AVG": ".631", "OBP": ".669", "SLG": "1.646", "HR%": "24.4%", "BIP OUTS": 120, "GO%": "23.3%", "OF FLY%": "68.3%", "IF POP%": "0.0%", "LINE%": "8.3%", "y26": {"GM": 25, "PA": 120, "AB": 110, "H": 73, "1B": 15, "2B": 16, "3B": 11, "HR": 31, "RBI": 76, "R": 75, "BB": 10, "K": 0}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -1652,7 +1652,7 @@ const ROSTER={
 "eye": 82,
 "bat": 82,
 "pos": "MI",
-"bf": {"GM": 95, "PA": 452, "AB": 373, "H": 252, "1B": 102, "2B": 62, "3B": 16, "HR": 72, "RBI": 227, "R": 278, "BB": 76, "K": 3, "IF 1B": 3, "GR 2B": 0, "GO": 26, "GIDP": 0, "OF FLY OUT": 60, "IF POP OUT": 5, "LINE OUT": 8, "FOUL OUT": 1, "SAC FLY": 3, "FC": 7, "AVG": ".676", "OBP": ".726", "SLG": "1.507", "HR%": "15.9%", "BIP OUTS": 99, "GO%": "26.3%", "OF FLY%": "60.6%", "IF POP%": "5.1%", "LINE%": "8.1%", "y26": {"GM": 25, "PA": 121, "AB": 104, "H": 68, "1B": 38, "2B": 12, "3B": 3, "HR": 15, "RBI": 61, "R": 71, "BB": 16, "K": 1}},
+"bf": {"GM": 95, "PA": 452, "AB": 373, "H": 252, "1B": 102, "2B": 62, "3B": 16, "HR": 72, "RBI": 227, "R": 278, "BB": 76, "K": 3, "IF 1B": 3, "GR 2B": 0, "GO": 26, "GIDP": 0, "OF FLY OUT": 60, "IF POP OUT": 5, "LINE OUT": 8, "FOUL OUT": 1, "SAC FLY": 3, "FC": 7, "AVG": ".676", "OBP": ".726", "SLG": "1.507", "HR%": "19.3%", "BIP OUTS": 99, "GO%": "26.3%", "OF FLY%": "60.6%", "IF POP%": "5.1%", "LINE%": "8.1%", "y26": {"GM": 25, "PA": 121, "AB": 104, "H": 68, "1B": 38, "2B": 12, "3B": 3, "HR": 15, "RBI": 61, "R": 71, "BB": 16, "K": 1}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -1724,7 +1724,7 @@ const ROSTER={
 "eye": 62,
 "bat": 92,
 "pos": "2B",
-"bf": {"GM": 83, "PA": 378, "AB": 342, "H": 243, "1B": 81, "2B": 33, "3B": 8, "HR": 121, "RBI": 282, "R": 239, "BB": 31, "K": 2, "IF 1B": 3, "GR 2B": 0, "GO": 17, "GIDP": 2, "OF FLY OUT": 51, "IF POP OUT": 12, "LINE OUT": 3, "FOUL OUT": 1, "SAC FLY": 6, "FC": 9, "AVG": ".711", "OBP": ".725", "SLG": "1.915", "HR%": "32.0%", "BIP OUTS": 85, "GO%": "22.4%", "OF FLY%": "60.0%", "IF POP%": "14.1%", "LINE%": "3.5%", "y26": {"GM": 25, "PA": 115, "AB": 104, "H": 77, "1B": 22, "2B": 14, "3B": 1, "HR": 40, "RBI": 81, "R": 76, "BB": 11, "K": 1}},
+"bf": {"GM": 83, "PA": 378, "AB": 342, "H": 243, "1B": 81, "2B": 33, "3B": 8, "HR": 121, "RBI": 282, "R": 239, "BB": 31, "K": 2, "IF 1B": 3, "GR 2B": 0, "GO": 17, "GIDP": 2, "OF FLY OUT": 51, "IF POP OUT": 12, "LINE OUT": 3, "FOUL OUT": 1, "SAC FLY": 6, "FC": 9, "AVG": ".711", "OBP": ".725", "SLG": "1.915", "HR%": "35.4%", "BIP OUTS": 85, "GO%": "22.4%", "OF FLY%": "60.0%", "IF POP%": "14.1%", "LINE%": "3.5%", "y26": {"GM": 25, "PA": 115, "AB": 104, "H": 77, "1B": 22, "2B": 14, "3B": 1, "HR": 40, "RBI": 81, "R": 76, "BB": 11, "K": 1}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -1796,7 +1796,7 @@ const ROSTER={
 "eye": 38,
 "bat": 86,
 "pos": "SS",
-"bf": {"GM": 78, "PA": 349, "AB": 325, "H": 212, "1B": 70, "2B": 37, "3B": 15, "HR": 90, "RBI": 217, "R": 198, "BB": 18, "K": 3, "IF 1B": 4, "GR 2B": 0, "GO": 23, "GIDP": 1, "OF FLY OUT": 56, "IF POP OUT": 3, "LINE OUT": 6, "FOUL OUT": 1, "SAC FLY": 6, "FC": 10, "AVG": ".652", "OBP": ".659", "SLG": "1.689", "HR%": "25.8%", "BIP OUTS": 89, "GO%": "27.0%", "OF FLY%": "62.9%", "IF POP%": "3.4%", "LINE%": "6.7%", "y26": {"GM": 17, "PA": 75, "AB": 72, "H": 49, "1B": 16, "2B": 8, "3B": 0, "HR": 25, "RBI": 49, "R": 47, "BB": 3, "K": 0}},
+"bf": {"GM": 78, "PA": 349, "AB": 325, "H": 212, "1B": 70, "2B": 37, "3B": 15, "HR": 90, "RBI": 217, "R": 198, "BB": 18, "K": 3, "IF 1B": 4, "GR 2B": 0, "GO": 23, "GIDP": 1, "OF FLY OUT": 56, "IF POP OUT": 3, "LINE OUT": 6, "FOUL OUT": 1, "SAC FLY": 6, "FC": 10, "AVG": ".652", "OBP": ".659", "SLG": "1.689", "HR%": "27.7%", "BIP OUTS": 89, "GO%": "27.0%", "OF FLY%": "62.9%", "IF POP%": "3.4%", "LINE%": "6.7%", "y26": {"GM": 17, "PA": 75, "AB": 72, "H": 49, "1B": 16, "2B": 8, "3B": 0, "HR": 25, "RBI": 49, "R": 47, "BB": 3, "K": 0}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -1868,7 +1868,7 @@ const ROSTER={
 "eye": 62,
 "bat": 77,
 "pos": "1B",
-"bf": {"GM": 89, "PA": 402, "AB": 379, "H": 254, "1B": 86, "2B": 45, "3B": 8, "HR": 115, "RBI": 261, "R": 221, "BB": 21, "K": 7, "IF 1B": 3, "GR 2B": 0, "GO": 31, "GIDP": 1, "OF FLY OUT": 56, "IF POP OUT": 4, "LINE OUT": 18, "FOUL OUT": 0, "SAC FLY": 2, "FC": 2, "AVG": ".670", "OBP": ".684", "SLG": "1.741", "HR%": "28.6%", "BIP OUTS": 110, "GO%": "29.1%", "OF FLY%": "50.9%", "IF POP%": "3.6%", "LINE%": "16.4%", "y26": {"GM": 25, "PA": 108, "AB": 101, "H": 66, "1B": 21, "2B": 7, "3B": 4, "HR": 34, "RBI": 71, "R": 59, "BB": 7, "K": 0}},
+"bf": {"GM": 89, "PA": 402, "AB": 379, "H": 254, "1B": 86, "2B": 45, "3B": 8, "HR": 115, "RBI": 261, "R": 221, "BB": 21, "K": 7, "IF 1B": 3, "GR 2B": 0, "GO": 31, "GIDP": 1, "OF FLY OUT": 56, "IF POP OUT": 4, "LINE OUT": 18, "FOUL OUT": 0, "SAC FLY": 2, "FC": 2, "AVG": ".670", "OBP": ".684", "SLG": "1.741", "HR%": "30.3%", "BIP OUTS": 110, "GO%": "29.1%", "OF FLY%": "50.9%", "IF POP%": "3.6%", "LINE%": "16.4%", "y26": {"GM": 25, "PA": 108, "AB": 101, "H": 66, "1B": 21, "2B": 7, "3B": 4, "HR": 34, "RBI": 71, "R": 59, "BB": 7, "K": 0}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -1940,7 +1940,7 @@ const ROSTER={
 "eye": 58,
 "bat": 70,
 "pos": "LF",
-"bf": {"GM": 75, "PA": 320, "AB": 292, "H": 189, "1B": 66, "2B": 45, "3B": 7, "HR": 71, "RBI": 192, "R": 183, "BB": 25, "K": 5, "IF 1B": 3, "GR 2B": 0, "GO": 17, "GIDP": 2, "OF FLY OUT": 51, "IF POP OUT": 9, "LINE OUT": 7, "FOUL OUT": 1, "SAC FLY": 3, "FC": 6, "AVG": ".647", "OBP": ".669", "SLG": "1.579", "HR%": "22.2%", "BIP OUTS": 86, "GO%": "22.1%", "OF FLY%": "59.3%", "IF POP%": "10.5%", "LINE%": "8.1%", "y26": {"GM": 21, "PA": 83, "AB": 76, "H": 52, "1B": 19, "2B": 10, "3B": 4, "HR": 19, "RBI": 57, "R": 48, "BB": 7, "K": 1}},
+"bf": {"GM": 75, "PA": 320, "AB": 292, "H": 189, "1B": 66, "2B": 45, "3B": 7, "HR": 71, "RBI": 192, "R": 183, "BB": 25, "K": 5, "IF 1B": 3, "GR 2B": 0, "GO": 17, "GIDP": 2, "OF FLY OUT": 51, "IF POP OUT": 9, "LINE OUT": 7, "FOUL OUT": 1, "SAC FLY": 3, "FC": 6, "AVG": ".647", "OBP": ".669", "SLG": "1.579", "HR%": "24.3%", "BIP OUTS": 86, "GO%": "22.1%", "OF FLY%": "59.3%", "IF POP%": "10.5%", "LINE%": "8.1%", "y26": {"GM": 21, "PA": 83, "AB": 76, "H": 52, "1B": 19, "2B": 10, "3B": 4, "HR": 19, "RBI": 57, "R": 48, "BB": 7, "K": 1}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -2012,7 +2012,7 @@ const ROSTER={
 "eye": 52,
 "bat": 52,
 "pos": "C",
-"bf": {"GM": 64, "PA": 273, "AB": 266, "H": 154, "1B": 47, "2B": 19, "3B": 1, "HR": 87, "RBI": 184, "R": 141, "BB": 6, "K": 4, "IF 1B": 0, "GR 2B": 0, "GO": 10, "GIDP": 1, "OF FLY OUT": 66, "IF POP OUT": 14, "LINE OUT": 5, "FOUL OUT": 1, "SAC FLY": 1, "FC": 2, "AVG": ".579", "OBP": ".586", "SLG": "1.639", "HR%": "31.9%", "BIP OUTS": 96, "GO%": "11.5%", "OF FLY%": "68.8%", "IF POP%": "14.6%", "LINE%": "5.2%", "y26": {"GM": 15, "PA": 56, "AB": 52, "H": 26, "1B": 11, "2B": 3, "3B": 0, "HR": 12, "RBI": 30, "R": 25, "BB": 3, "K": 1}},
+"bf": {"GM": 64, "PA": 273, "AB": 266, "H": 154, "1B": 47, "2B": 19, "3B": 1, "HR": 87, "RBI": 184, "R": 141, "BB": 6, "K": 4, "IF 1B": 0, "GR 2B": 0, "GO": 10, "GIDP": 1, "OF FLY OUT": 66, "IF POP OUT": 14, "LINE OUT": 5, "FOUL OUT": 1, "SAC FLY": 1, "FC": 2, "AVG": ".579", "OBP": ".586", "SLG": "1.639", "HR%": "32.7%", "BIP OUTS": 96, "GO%": "11.5%", "OF FLY%": "68.8%", "IF POP%": "14.6%", "LINE%": "5.2%", "y26": {"GM": 15, "PA": 56, "AB": 52, "H": 26, "1B": 11, "2B": 3, "3B": 0, "HR": 12, "RBI": 30, "R": 25, "BB": 3, "K": 1}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -2084,7 +2084,7 @@ const ROSTER={
 "eye": 75,
 "bat": 80,
 "pos": "P",
-"bf": {"GM": 79, "PA": 301, "AB": 252, "H": 136, "1B": 44, "2B": 38, "3B": 6, "HR": 48, "RBI": 130, "R": 146, "BB": 48, "K": 2, "IF 1B": 2, "GR 2B": 0, "GO": 27, "GIDP": 2, "OF FLY OUT": 61, "IF POP OUT": 7, "LINE OUT": 5, "FOUL OUT": 2, "SAC FLY": 1, "FC": 5, "AVG": ".540", "OBP": ".611", "SLG": "1.310", "HR%": "15.9%", "BIP OUTS": 102, "GO%": "28.4%", "OF FLY%": "59.8%", "IF POP%": "6.9%", "LINE%": "4.9%", "y26": {"GM": 19, "PA": 69, "AB": 60, "H": 30, "1B": 10, "2B": 7, "3B": 1, "HR": 12, "RBI": 30, "R": 34, "BB": 9, "K": 0}},
+"bf": {"GM": 79, "PA": 301, "AB": 252, "H": 136, "1B": 44, "2B": 38, "3B": 6, "HR": 48, "RBI": 130, "R": 146, "BB": 48, "K": 2, "IF 1B": 2, "GR 2B": 0, "GO": 27, "GIDP": 2, "OF FLY OUT": 61, "IF POP OUT": 7, "LINE OUT": 5, "FOUL OUT": 2, "SAC FLY": 1, "FC": 5, "AVG": ".540", "OBP": ".611", "SLG": "1.310", "HR%": "19.0%", "BIP OUTS": 102, "GO%": "28.4%", "OF FLY%": "59.8%", "IF POP%": "6.9%", "LINE%": "4.9%", "y26": {"GM": 19, "PA": 69, "AB": 60, "H": 30, "1B": 10, "2B": 7, "3B": 1, "HR": 12, "RBI": 30, "R": 34, "BB": 9, "K": 0}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -2156,7 +2156,7 @@ const ROSTER={
 "eye": 89,
 "bat": 96,
 "pos": "3B",
-"bf": {"GM": 61, "PA": 194, "AB": 160, "H": 98, "1B": 37, "2B": 30, "3B": 14, "HR": 17, "RBI": 76, "R": 102, "BB": 33, "K": 2, "IF 1B": 2, "GR 2B": 0, "GO": 14, "GIDP": 0, "OF FLY OUT": 28, "IF POP OUT": 3, "LINE OUT": 1, "FOUL OUT": 0, "SAC FLY": 1, "FC": 5, "AVG": ".613", "OBP": ".675", "SLG": "1.294", "HR%": "8.8%", "BIP OUTS": 46, "GO%": "30.4%", "OF FLY%": "60.9%", "IF POP%": "6.5%", "LINE%": "2.2%", "y26": {"GM": 18, "PA": 50, "AB": 40, "H": 26, "1B": 10, "2B": 5, "3B": 2, "HR": 9, "RBI": 20, "R": 30, "BB": 10, "K": 1}},
+"bf": {"GM": 61, "PA": 194, "AB": 160, "H": 98, "1B": 37, "2B": 30, "3B": 14, "HR": 17, "RBI": 76, "R": 102, "BB": 33, "K": 2, "IF 1B": 2, "GR 2B": 0, "GO": 14, "GIDP": 0, "OF FLY OUT": 28, "IF POP OUT": 3, "LINE OUT": 1, "FOUL OUT": 0, "SAC FLY": 1, "FC": 5, "AVG": ".613", "OBP": ".675", "SLG": "1.294", "HR%": "10.6%", "BIP OUTS": 46, "GO%": "30.4%", "OF FLY%": "60.9%", "IF POP%": "6.5%", "LINE%": "2.2%", "y26": {"GM": 18, "PA": 50, "AB": 40, "H": 26, "1B": 10, "2B": 5, "3B": 2, "HR": 9, "RBI": 20, "R": 30, "BB": 10, "K": 1}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
@@ -2228,7 +2228,7 @@ const ROSTER={
 "eye": 75,
 "bat": 62,
 "pos": "CF",
-"bf": {"GM": 95, "PA": 392, "AB": 358, "H": 195, "1B": 46, "2B": 71, "3B": 28, "HR": 50, "RBI": 180, "R": 199, "BB": 32, "K": 7, "IF 1B": 5, "GR 2B": 0, "GO": 38, "GIDP": 0, "OF FLY OUT": 72, "IF POP OUT": 9, "LINE OUT": 5, "FOUL OUT": 3, "SAC FLY": 2, "FC": 13, "AVG": ".545", "OBP": ".579", "SLG": "1.318", "HR%": "12.8%", "BIP OUTS": 124, "GO%": "30.6%", "OF FLY%": "58.1%", "IF POP%": "7.3%", "LINE%": "4.0%", "y26": {"GM": 25, "PA": 98, "AB": 90, "H": 50, "1B": 13, "2B": 14, "3B": 6, "HR": 17, "RBI": 49, "R": 54, "BB": 8, "K": 2}},
+"bf": {"GM": 95, "PA": 392, "AB": 358, "H": 195, "1B": 46, "2B": 71, "3B": 28, "HR": 50, "RBI": 180, "R": 199, "BB": 32, "K": 7, "IF 1B": 5, "GR 2B": 0, "GO": 38, "GIDP": 0, "OF FLY OUT": 72, "IF POP OUT": 9, "LINE OUT": 5, "FOUL OUT": 3, "SAC FLY": 2, "FC": 13, "AVG": ".545", "OBP": ".579", "SLG": "1.318", "HR%": "14.0%", "BIP OUTS": 124, "GO%": "30.6%", "OF FLY%": "58.1%", "IF POP%": "7.3%", "LINE%": "4.0%", "y26": {"GM": 25, "PA": 98, "AB": 90, "H": 50, "1B": 13, "2B": 14, "3B": 6, "HR": 17, "RBI": 49, "R": 54, "BB": 8, "K": 2}},
 "prof": {
 "team": "DanSmith/Proton/Thunder/RoofX/RF/BD",
 "class": "Major",
