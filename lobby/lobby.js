@@ -213,7 +213,7 @@ function acShow(mode) {   /* up = sign up, in = sign in, pick = choose a usernam
   if (mode !== 'in') { const v = me && me.name || ''; if (v || mode !== 'up') $('nameIn').value = v; $('nameIn').focus(); } else $('acEmail').focus();   /* Sign up / Sign in tabs keep what was typed */
 }
 $('acUp').onclick = () => acShow('up'); $('acIn').onclick = () => acShow('in');
-$('acOut').onclick = async () => { LS(NAMEKEY, null); LS('sbLobbyEv', null); try { if (presRef) await remove(presRef); } catch (e) { } me = null; await signOut(auth); signInAnonymously(auth).catch(() => { }); };
+$('acOut').onclick = async () => { LS(NAMEKEY, null); LS('sbLobbyEv', null); try { const r = presRef; presRef = null; if (r) await remove(r); } catch (e) { } me = null; await signOut(auth); signInAnonymously(auth).catch(() => { }); };
 $('acForgot').onclick = async e => { e.preventDefault(); const em = $('acEmail').value.trim(); if (!em) { $('nameErr').textContent = 'Type your email in the Email box above first, then click Forgot password? again.'; $('acEmail').focus(); return; }
   $('nameErr').textContent = '';
   const back = /^https?:/.test(location.href) && !/127\.0\.0\.1|localhost/.test(location.host) ? { url: location.origin + location.pathname } : null;   /* the reset page's Continue button brings him back here */
@@ -359,6 +359,10 @@ setInterval(() => { if (!presRef || !me) return; const h = playing ? 't' : hrPra
 /* DW 12-18 (jodi850 forfeited while chatting in the event): after a network blip Firebase's onDisconnect removes presence/<uid>, and nothing put it back,
    so hosts saw him as gone. Put it back whenever it is missing (also covers a phone tab closing and removing the same node). */
 setInterval(() => { try { if (presRef && me && me.uid && prKnown(me.uid) && !lobbyPeople[me.uid] && !window.__phOn) setPresence(presEv).catch(() => { }); } catch (e) { } }, 10000);
+/* backnow 2027-01-01 (ItsTonyTone was taken out of the 5 AM hourly while still on its page): in a tab in the background the browser runs the timer above only about once a
+   minute, and the start takes out whoever was not seen for 45 s. So my row is put back the moment the database says it is gone. */
+let presAt = 0;
+function presAgain() { if (!presRef || BG || window.__phOn || Date.now() - presAt < 2000) return; presAt = Date.now(); setPresence(presEv).catch(() => { }); }
 function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e && evSee(p.ev, e) ? (e.name || 'an event') : 'an event';
   return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 /* my ratings changed: only those are sent, and only when they differ from what the list has (every write goes to every open lobby) */
@@ -384,7 +388,7 @@ function prChanged() { lobbyPeople = PR.fullOk ? PR.all : PR.one; seenRate(); se
 function prSync() { if (!me || !me.uid) return; const w = new Set([me.uid]);
   if (cur) { const d = cur.data || {}; [...Object.keys(d.players || {}), ...Object.keys(d.realPlayers || {}), (cur.ev || {}).host, (cur.ev || {}).by].forEach(u => { if (u && u !== MACU && /^[\w-]{6,128}$/.test(u)) w.add(u); }); }
   for (const u of Object.keys(PR.subs)) if (!w.has(u)) { PR.subs[u](); delete PR.subs[u]; delete PR.known[u]; delete PR.one[u]; }
-  for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); }, () => { }); } }
+  for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); if (!v && u === me?.uid) presAgain(); }, () => { }); } }
 /* start or stop the whole list */
 function prNeed() { const want = PR.open;
   if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(PR.all).length); prChanged(); }, () => { });
@@ -3469,7 +3473,7 @@ function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
 /* DW 2026-12-09: an Exit button on every screen; it leaves to a plain "You left" page (links to the game and the lobby) */
-function exitAll() { try { if (playing) { playing = null; LS('sbLobbyRound', null); } stopPlay(); } catch (e) { } try { voiceLeave(); } catch (e) { } const go = () => { try { $('game').src = 'about:blank'; } catch (e) { } try { window.close(); } catch (e) { } setTimeout(() => { location.href = 'left.html'; }, 250); };   /* DW 2026-12-13: Exit closes the game and the tab (browsers only allow it when the tab was opened by a link from the game; otherwise the goodbye page) */ try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } }
+function exitAll() { try { if (playing) { playing = null; LS('sbLobbyRound', null); } stopPlay(); } catch (e) { } try { voiceLeave(); } catch (e) { } const go = () => { try { $('game').src = 'about:blank'; } catch (e) { } try { window.close(); } catch (e) { } setTimeout(() => { location.href = 'left.html'; }, 250); };   /* DW 2026-12-13: Exit closes the game and the tab (browsers only allow it when the tab was opened by a link from the game; otherwise the goodbye page) */ presRef = null; try { remove(ref(db, 'presence/' + me.uid)).then(go, go); setTimeout(go, 1500); } catch (e) { go(); } }
 $('lobbyExit').onclick = exitAll; $('evExit').onclick = exitAll; $('playExit').onclick = exitAll;
 /* ---------- DW 2026-12-09: Edit event (host, before any hitters are handed out) ---------- */
 /* 2026-12-22 (DNGRZ, twice): the maker can change everything, wind and rules too, until the hitters are picked. In a busy lobby players join within
@@ -4290,7 +4294,7 @@ function chatLine(m) { const t = badWords(m.t) ? cleanChat(m.t) : m.t; return '<
 function mutedMsg() { const now = Date.now(), a = (MUTES[me.uid] || {}).until || 0, b = ((((cur && cur.data) || {}).mutes || {})[me.uid] || {}).until || 0, u = Math.max(a, b);
   if (u > now) { toast('You are muted for ' + Math.ceil((u - now) / 60000) + ' more minute(s).'); return true; } return false; }
 function toast(t) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#0f1722;border:1px solid #ffd13a;color:#fff;border-radius:10px;padding:10px 18px;font-size:15px;max-width:90vw'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
-function bannedScreen() { try { voiceLeave(); } catch (e) { } try { remove(ref(db, 'presence/' + me.uid)); } catch (e) { }
+function bannedScreen() { try { voiceLeave(); } catch (e) { } presRef = null; try { remove(ref(db, 'presence/' + me.uid)); } catch (e) { }
   document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:24px;background:#0f1722;border:1px solid #b3202b;border-radius:14px;color:#fff;font:16px Barlow,sans-serif"><h2 style="color:#ff6b6b">You have been removed from the lobby</h2><p>A moderator removed this account from the online lobby. If you think this is a mistake, contact DW' + (contactMail ? ' at ' + esc(contactMail) : '') + '.</p><p><a href="../index.html" style="color:#ffd13a">Play the game on your own</a></p></div>'; }
 /* the menu when a host or moderator clicks a name in a chat or the online list */
 document.addEventListener('click', e => {
