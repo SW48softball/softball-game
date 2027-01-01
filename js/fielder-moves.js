@@ -5,6 +5,8 @@
 window.__fielderMoves=function(R,T){
 const V=()=>new T.Vector3(), Q=()=>new T.Quaternion(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const A=V(),B=V(),C=V(),D=V(),E=V(),F=V(),X=V(),Y=V(),Z=V(),q1=Q(),q2=Q(),q3=Q(),M=new T.Matrix4();
+/* which way his face looks, in the head bone's own axes (measured from the body: feet and spine of the rest pose); NOT its z axis */
+const FACE=new T.Vector3(0.74,0.53,-0.42).normalize();
 /* the middle of the glove's pocket, in the world */
 R.pocket=function(I,out){ out=out||V(); const g=I.gloveGrp; if(!g) { const h=I.b.LeftHand, m=I.b.LeftHandMiddle1; h.getWorldPosition(out); if(m) out.addScaledVector(m.getWorldPosition(C).sub(out),1.5); return out; }
   g.updateWorldMatrix(true,false); const bx=R.gBox; return g.localToWorld(out.set(0,(bx.max.y-bx.min.y)*0.56,(bx.max.z-bx.min.z)*0.12)); };
@@ -15,14 +17,39 @@ function arm(I,s,w,pole){ const u=I.b[s+'Arm'], f=I.b[s+'ForeArm'], h=I.b[s+'Han
   D.copy(w).sub(A); const d=clamp(D.length(),Math.abs(l1-l2)*1.05+0.05,(l1+l2)*0.992); D.normalize(); const a=(l1*l1-l2*l2+d*d)/(2*d), r=Math.sqrt(Math.max(0,l1*l1-a*a));
   E.copy(pole).addScaledVector(D,-pole.dot(D)).normalize(); E.multiplyScalar(r).addScaledVector(D,a);   /* the elbow, from the shoulder */
   swing(u,B.clone().sub(A),E.clone()); f.getWorldPosition(B); h.getWorldPosition(C); swing(f,C.clone().sub(B),A.clone().addScaledVector(D,d).sub(B)); }
+/* the same for a leg: the ankle comes to w (pole = which way the knee points) */
+function legTo(I,s,w,pole){ const u=I.b[s+'UpLeg'], f=I.b[s+'Leg'], h=I.b[s+'Foot']; u.getWorldPosition(A); f.getWorldPosition(B); h.getWorldPosition(C); const l1=A.distanceTo(B), l2=B.distanceTo(C);
+  D.copy(w).sub(A); const d=clamp(D.length(),Math.abs(l1-l2)*1.05+0.05,(l1+l2)*0.995); D.normalize(); const a=(l1*l1-l2*l2+d*d)/(2*d), r=Math.sqrt(Math.max(0,l1*l1-a*a));
+  E.copy(pole).addScaledVector(D,-pole.dot(D)).normalize(); E.multiplyScalar(r).addScaledVector(D,a); const to=A.clone().addScaledVector(D,d);
+  swing(u,B.clone().sub(A),E.clone()); f.getWorldPosition(B); h.getWorldPosition(C); swing(f,C.clone().sub(B),to.sub(B)); }
+/* DW 2026-12-31: "he doesn't stand straight up and down he has a slight bend in the knees". down = feet his belt drops, spread = glove foot a bit in front, the other behind (standing only), lean = radians forward */
+R.bend=function(I,down,spread,lean){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y; if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot) return; root.scale.x*=mir; root.updateMatrixWorld(true);
+  const h=root.rotation.y, fwd=V().set(Math.sin(h),0,Math.cos(h)), left=V().set(fwd.z,0,-fwd.x), at={}; for(const S of ['Left','Right']){ const ft=b[S+'Foot'], g=S==='Left'?1:-1; at[S]=[ft.getWorldPosition(V()).addScaledVector(fwd,g*0.42*spread*s).addScaledVector(left,g*0.22*spread*s), ft.getWorldQuaternion(Q())]; }
+  root.position.y-=down*s; root.updateMatrixWorld(true);
+  if(lean && b.Spine){ q1.setFromAxisAngle(left,lean); b.Spine.getWorldQuaternion(q3); setW(b.Spine,q1.clone().multiply(q3)); }
+  for(const S of ['Left','Right']){ const g=S==='Left'?1:-1; legTo(I,S,at[S][0],fwd.clone().addScaledVector(left,0.22*g)); setW(b[S+'Foot'],at[S][1]); }
+  root.scale.x*=mir; root.updateMatrixWorld(true); };
+/* DW 2026-12-31: "momentum to crow hop and throw it". q = 0 at the start of the hop, 1 as the ball leaves his hand. Back foot up and through, off the glove foot, lands on the back foot, strides, throws. The feet stay where they land. dir = where he throws, vel = how he moves (ft/s), W = seconds the hop takes */
+R.hop=function(I,q,dir,vel,W){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y; if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftToeBase) return 0; const w=sm(0,0.12,q)*(1-sm(1.25,1.75,q)); if(w<=0) return 0;
+  const names=['LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'], old=names.map(n=>b[n].quaternion.clone()); root.position.y+=0.42*s*Math.max(0,Math.sin(Math.PI*clamp((q-0.27)/0.31,0,1)))-0.16*s*w;
+  root.scale.x*=mir; root.updateMatrixWorld(true); const c=root.position, mirror=v=>{ if(mir<0){ const l=V().set(Math.cos(I.h),0,-Math.sin(I.h)); v.addScaledVector(l,-2*v.clone().sub(c).dot(l)); } return v; }, pos=n=>b[n].getWorldPosition(V()), ank=0.34*s;
+  const H=I.hp||(I.hp={}), now=S=>mirror(pos(S+'Foot')); if(!H.L){ H.L=now('Left'); H.R=now('Right'); H.L.y=H.R.y=ank; }
+  const side=V().set(dir.z,0,-dir.x).multiplyScalar(mir), lead=(tq,f,g)=>{ const v=c.clone().addScaledVector(vel,Math.max(0,tq-q)*W).addScaledVector(dir,f*s).addScaledVector(side,g*s); v.y=ank; return v; };
+  const step=(k,a,z,f,g,up)=>{ if(q<=a) return H[k].clone(); const k1=k+'1'; if(!H[k1]||q<z) H[k1]=lead(z,f,g); const u=ease(clamp((q-a)/(z-a),0,1)), v=H[k].clone().lerp(H[k1],u); v.y=ank+up*s*Math.sin(Math.PI*u); return v; };
+  const rt=step('R',0.06,0.58,0.15,-0.25,1.0), lf=step('L',0.30,0.90,2.1,0.12,0.55); if(q>1.02){ const u=sm(1.02,1.6,q); rt.addScaledVector(dir,1.6*s*u); rt.y+=0.5*s*Math.sin(Math.PI*Math.min(1,u)); }
+  const face=mirror(c.clone().add(V().set(Math.sin(I.h),0,Math.cos(I.h)))).sub(c), dm=mirror(c.clone().add(dir)).sub(c);
+  legTo(I,'Left',mirror(lf.clone()),face.clone().multiplyScalar(0.6).add(dm)); legTo(I,'Right',mirror(rt.clone()),face.clone().addScaledVector(dm,0.7*(1-sm(0.45,0.7,q))+0.25));
+  const toe=(S,d,y)=>swing(b[S+'Foot'],pos(S+'ToeBase').sub(pos(S+'Foot')),d.clone().setY(0).normalize().setY(y)); toe('Left',dm.clone().addScaledVector(face,0.25),q>0.3&&q<0.88?-0.1:-0.38); toe('Right',face.clone().addScaledVector(dm,0.2),q>0.06&&q<0.56?-0.7:-0.38-0.9*sm(1.0,1.3,q));
+  if(w<1) names.forEach((n,j)=>b[n].quaternion.slerpQuaternions(old[j],b[n].quaternion.clone(),w));
+  root.scale.x*=mir; root.updateMatrixWorld(true); return w; };
 /* o: to = the ball's spot, from = the way it comes from (both in the world), w = how much (0 to 1), two = the bare hand helps, look = the spot he watches, lw */
 R.reach=function(I,o){ const b=I.b, mir=I.mir||1, root=I.root; if(!b.LeftArm||!b.LeftForeArm||!b.LeftHand) return 0; root.updateMatrixWorld(true);
   const toL=v=>{ const l=root.worldToLocal(v.clone()); return l; }, tl=o.to&&toL(o.to), fl=o.from&&toL(root.position.clone().add(o.from)), ll=o.look&&toL(o.look);
   root.scale.x*=mir; root.updateMatrixWorld(true); let gap=0;
   const fwd=V().set(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y)), left=V().set(fwd.z,0,-fwd.x), up=V().set(0,1,0);
-  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-0.7,1.0), hz=Math.atan2(D.dot(left),D.dot(fwd)), yaw=clamp(hz,-1.1,1.1);
-      /* where the face points now */ h.getWorldQuaternion(q3); const f0=X.set(0,0,1).applyQuaternion(q3), p0=Math.asin(clamp(f0.y,-1,1)), y0=Math.atan2(f0.dot(left),f0.dot(fwd));
-      const dp=clamp(pitch-p0,-1.1,1.1)*o.lw, dy=clamp(yaw-y0,-1.2,1.2)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
+  if(ll && o.lw>0){ const t=root.localToWorld(ll), n=b.Neck, h=b.Head; if(n&&h){ h.getWorldPosition(A); D.copy(t).sub(A).normalize(); const pitch=clamp(Math.asin(clamp(D.y,-1,1)),-1.25,1.0), hz=Math.atan2(D.dot(left),D.dot(fwd)), yaw=clamp(hz,-1.1,1.1);
+      /* where the face points now */ h.getWorldQuaternion(q3); const f0=X.copy(FACE).applyQuaternion(q3), p0=Math.asin(clamp(f0.y,-1,1)), y0=Math.atan2(f0.dot(left),f0.dot(fwd));
+      const dp=clamp(pitch-p0,-1.3,1.3)*o.lw, dy=clamp(yaw-y0,-1.2,1.2)*o.lw; for(const [k,s] of [[n,0.45],[h,0.55]]){ q1.setFromAxisAngle(left,-dp*s); k.getWorldQuaternion(q3); q1.multiply(q3); const q=q1.clone(); q1.setFromAxisAngle(up,dy*s).multiply(q); setW(k,q1); } } }
   if(tl && o.w>0){ const t=root.localToWorld(tl), inc=root.localToWorld(fl).sub(root.position).normalize(), keep={}; for(const s of ['Left','Right']) for(const k of ['Arm','ForeArm','Hand']) keep[s+k]=b[s+k].quaternion.clone();
     const S=b.LeftArm.getWorldPosition(V()), low=clamp((t.y-root.position.y)/(root.scale.y)-2.6,-1,1);   /* over 3.6 ft: fingers up; under 1.6 ft: fingers down */
     /* the pocket looks where the ball comes from, the fingers go up (or down on a low one) */
@@ -41,11 +68,12 @@ R.reach=function(I,o){ const b=I.b, mir=I.mir||1, root=I.root; if(!b.LeftArm||!b
    Each row: when (parts of `up`, his time to get to his feet, after the stop; seconds before it), lean of the body, height of his belt (ft), then hip and knee of the left and the right leg (degrees) */
 const K=[[-0.36,18,3.0,10,25,50,70],[-0.24,48,2.75,-5,20,25,60],[-0.10,76,1.7,-8,22,0,40],[0,87,0.72,-4,14,2,30],[0.40,87,0.62,-2,12,4,34],[0.58,55,1.25,45,95,60,105],[0.72,24,1.85,22,100,30,108],[0.86,30,2.15,20,95,92,88],[1.0,24,2.75,20,38,48,55],[1.3,14,3.05,12,24,20,30]];
 const ease=x=>x*x*(3-2*x), sm=(a,b,x)=>ease(clamp((x-a)/(b-a),0,1));
-R.layout=function(I,D,e,ball,sc){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y, x=e<0?e:e/D.up; if(x>1.3||!b.LeftUpLeg||!b.Hips) return 0; const w=sm(-0.36,-0.27,e)*(1-sm(D.up*0.92,D.up*1.3,e)); if(w<=0) return 0;
+R.layout=function(I,D,e,ball,sc,real,inc){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y, x=e<0?e:e/D.up; if(x>1.3||!b.LeftUpLeg||!b.Hips) return 0; const w=sm(-0.36,-0.27,e)*(1-sm(D.up*0.92,D.up*1.3,e)); if(w<=0) return 0;
   let i=0; while(i<K.length-2 && K[i+1][0]<x) i++; const a=K[i], c=K[i+1], u=ease(clamp((x-a[0])/(c[0]-a[0]),0,1)), k=a.map((v,j)=>v+(c[j]-v)*u), rad=Math.PI/180;
   const names=['Hips','Spine','Spine1','Spine2','Neck','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'].filter(n=>b[n]), old=names.map(n=>b[n].quaternion.clone()), p0=root.position.clone(), h=I.h;
   root.scale.x*=mir; root.updateMatrixWorld(true); const hip0=b.Hips.getWorldPosition(V());
   const f=V().set(Math.sin(h),0,Math.cos(h)), up=V().set(0,1,0), left=V().set(f.z,0,-f.x); if(ball && mir<0){ ball=ball.clone(); ball.addScaledVector(left,-2*ball.clone().sub(root.position).dot(left)); }   /* a lefty is worked out as a righty: the ball on the other side too */
+  if(mir<0){ if(real){ real=real.clone(); real.addScaledVector(left,-2*real.clone().sub(root.position).dot(left)); } if(inc){ inc=inc.clone(); inc.addScaledVector(left,-2*inc.dot(left)); } }
   const L=k[1]*rad, U=up.clone().multiplyScalar(Math.cos(L)).addScaledVector(f,Math.sin(L)), N=f.clone().multiplyScalar(Math.cos(L)).addScaledVector(up,-Math.sin(L));   /* U = along his back, N = where his chest looks */
   const pos=n=>b[n].getWorldPosition(V()), dir=(n,m,to)=>{ if(b[n]&&b[m]) swing(b[n],pos(m).sub(pos(n)),to.clone()); };
   /* back straight along U, a little arched when he is flat */ const ar=sm(50,87,k[1])*0.22, U2=U.clone().addScaledVector(N,-ar).normalize(), U3=U.clone().addScaledVector(N,-ar*2.2).normalize();
@@ -55,11 +83,13 @@ R.layout=function(I,D,e,ball,sc){ const b=I.b, root=I.root, mir=I.mir||1, s=root
   leg('Left',k[3],k[4],0.10); leg('Right',k[5],k[6],0.16);
   /* belt over his spot, at its height; nothing goes under the grass */ const hp=pos('Hips'); root.position.add(V().set(hip0.x-hp.x,0,hip0.z-hp.z)); root.position.y+=k[2]*s-hp.y; root.updateMatrixWorld(true);
   let lo=9; for(const n of ['LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase','Hips']) if(b[n]){ const y=pos(n).y-(/Toe/.test(n)?0.10:/Foot/.test(n)?0.2:n==='Hips'?0.42:0.2)*s; if(y<lo) lo=y; } if(lo<0){ root.position.y-=lo; root.updateMatrixWorld(true); }
-  /* face up at the ball */ if(b.Head){ const at=ball&&e<0.1?ball.clone():pos('Head').addScaledVector(f,8).addScaledVector(up,1.5); const hd=pos('Head'), want=at.sub(hd).normalize(); b.Head.getWorldQuaternion(q3); const f0=V().set(0,0,1).applyQuaternion(q3), ang=Math.min(1,1.15/Math.max(0.01,f0.angleTo(want))); q1.setFromUnitVectors(f0,want); const q=q1.clone(); q1.identity().slerp(q,ang); b.Head.getWorldQuaternion(q3); setW(b.Head,q1.clone().multiply(q3)); }
   /* the glove: stretched out for the ball, then in to his chest */ const chest=pos('Neck').addScaledVector(U,-0.75*s).addScaledVector(N,1.05*s), sL=pos('LeftArm'), far=sL.clone().addScaledVector(f,2.6*s); far.y=Math.max(0.35,far.y-0.5);
   const reachTo=ball?ball.clone():far.clone(); if(reachTo.distanceTo(sL)>2.9*s) reachTo.sub(sL).setLength(2.9*s).add(sL); if(e>0) reachTo.addScaledVector(f,Math.min(1.1,1.1*(1-Math.exp(-e*7)))); reachTo.y=Math.max(0.32,reachTo.y); const in1=e>0?sm(0.38,0.66,x):0, tgt=reachTo.lerp(chest,in1);
-  const Yf=f.clone().multiplyScalar(1-in1).addScaledVector(up,0.12+0.8*in1).addScaledVector(left,-0.1-0.5*in1).normalize(), Zf=up.clone().multiplyScalar(0.55).addScaledVector(D.in||left,0.75).lerp(f.clone().multiplyScalar(-0.3).addScaledVector(left,-0.8),in1); Zf.addScaledVector(Yf,-Yf.dot(Zf)).normalize(); X.crossVectors(Yf,Zf).normalize(); M.makeBasis(X,Yf,Zf); const wq=new T.Quaternion().setFromRotationMatrix(M); if(I.gloveGrp) wq.multiply(I.gloveGrp.quaternion.clone().invert());
+  const Yf=f.clone().multiplyScalar(1-in1).addScaledVector(up,0.12+0.8*in1).addScaledVector(left,-0.1-0.5*in1).normalize(), Zf=up.clone().multiplyScalar(0.3).addScaledVector(inc||left,1).lerp(f.clone().multiplyScalar(-0.3).addScaledVector(left,-0.8),in1); Zf.addScaledVector(Yf,-Yf.dot(Zf)).normalize(); X.crossVectors(Yf,Zf).normalize(); M.makeBasis(X,Yf,Zf); const wq=new T.Quaternion().setFromRotationMatrix(M); if(I.gloveGrp) wq.multiply(I.gloveGrp.quaternion.clone().invert());
   setW(b.LeftHand,wq.clone()); const off=R.pocket(I,V()).sub(pos('LeftHand')), pole=up.clone().multiplyScalar(0.5-in1*1.4).addScaledVector(left,0.8); arm(I,'Left',tgt.clone().sub(off),pole); setW(b.LeftHand,wq.clone());
+  /* DW 2026-12-31: his head is turned to the ball, and turns to the glove as the ball goes in; then he looks up to throw */
+  if(b.Head&&b.Neck){ const at=(real||ball||pos('Head').addScaledVector(f,8)).clone().lerp(R.pocket(I,V()),sm(-0.10,0.04,e)).lerp(pos('Head').addScaledVector(f,8).addScaledVector(up,1.5),e>0?sm(0.42,0.66,x):0);
+    for(const [n,mx] of [['Neck',0.75],['Head',1.05]]){ const want=at.clone().sub(pos('Head')).normalize(); b.Head.getWorldQuaternion(q3); const f0=V().copy(FACE).applyQuaternion(q3), an=f0.angleTo(want), full=Q().setFromUnitVectors(f0,want), part=Q().slerp(full,Math.min(n==='Neck'?0.45:1,mx/Math.max(0.01,an))); b[n].getWorldQuaternion(q3); setW(b[n],part.multiply(q3)); } }
   /* the bare hand breaks the fall, pushes him up, then goes to the ball */ const sR=pos('RightArm'), gd=sR.clone().addScaledVector(f,1.25*s-0.7*s*sm(0.36,0.5,x)).addScaledVector(left,-0.5*s); gd.y=0.18*s; const air=sR.clone().addScaledVector(f,1.7*s).addScaledVector(up,-0.7*s).addScaledVector(left,-0.35*s); gd.lerp(air,1-sm(-0.16,-0.02,e)); gd.lerp(chest.clone().addScaledVector(left,-0.35*s),e>0?sm(0.56,0.74,x):0); arm(I,'Right',gd,up.clone().multiplyScalar(0.3).addScaledVector(left,-1));
   /* mixed with the move before and after it */ if(w<1){ const p1=root.position.clone(); names.forEach((n,j)=>b[n].quaternion.slerpQuaternions(old[j],b[n].quaternion.clone(),w)); root.position.lerpVectors(p0,p1,w); }
   root.scale.x*=mir; root.updateMatrixWorld(true); return w; };
