@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1104'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1146'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -612,7 +612,8 @@ try{
   /* padnav 2026-12-21: js/padnav.js reads the controller every 4 ms and gives the moment of the press, so swings are timed to the press, not the picture frame */
   function read(P){ const b=P.b, down=P.down, ax=P.ax, ay=P.ay, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5; window.__pressTs=P.at; try{ act(down,up,dn,lf,rt); } finally{ window.__pressTs=0; } }
   function act(down,up,dn,lf,rt){
-    PK.fire(down,'any').forEach(tap);   /* pause, scores, the key list */
+    const any=PK.fire(down,'any'); if(window.__bpWin){ if(any.length){ try{ window.parent.__bpLeave(); }catch(e){} return; } }   /* bppad: in the lobby's batting practice window these go back to the event page */
+    else any.forEach(tap);   /* pause, scores, the key list */
     if(document.getElementById('cpView')){ if(down(0)||down(1)) tap('Enter'); return; }   /* the bracket view: A or B closes it */
     if(window.__playLive){   /* a play is on: throws and running */
       PK.fire(down,'play').forEach(tap);

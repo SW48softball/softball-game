@@ -112,7 +112,9 @@ try{
 /* contactbox 2026-12-10 */ (function(){
  function inst(){ if(typeof battedBall!=='function'||!document.body){ setTimeout(inst,150); return; } /* ctvis 2026-12-17: always installed; show() checks the mode (a lobby game can turn into a derby after it loads) */
   var pend=null, seenField=false;
-  var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; } }catch(e){} return r; };
+  var _bb=battedBall; battedBall=function(){ var r=_bb.apply(this,arguments); try{ var T=window.__lastTiming; if(T) { pend={t:performance.now(), d:T.d, lbl:T.lbl, wu:!!(typeof ball!=='undefined'&&ball&&ball.__wu)}; seenField=false; setTimeout(now,0); } }catch(e){} return r; };
+  /* boxnow 2026-12-31 (DW: "The information in ms box doesn't update right away"): the swing shows the moment the bat meets the ball, not when the field screen comes up (or the play ends, in Timed). Once the field is up it is drawn and placed again as before */
+  function now(){ try{ if(!pend||pend.sh||document.querySelector('#teamPick.home')) return; pend.sh=1; pend.bb=S.hitInfo; if(window.__dbFresh) window.__dbFresh(); show(pend); }catch(e){ console.error('boxnow',e); } }
   var st=document.createElement('style'); st.textContent='#ctBox{position:absolute;right:14px;top:56px;z-index:78;min-width:170px;background:rgba(8,14,22,.9);border:2px solid #4fc3f7;border-radius:10px;padding:8px 16px;font:700 16px "Barlow Condensed",system-ui,sans-serif;color:#fff;text-align:center;letter-spacing:.03em;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:opacity .3s;opacity:0;display:none}#ctBox .h{font-size:14px;color:#4fc3f7;letter-spacing:.12em}#ctBox .m{font-size:30px;line-height:1.05;margin:2px 0}#ctBox .l{font-size:14px;color:#cfe3f5}#ctBox .ev{font-size:18px;line-height:1.25;color:#fff;white-space:nowrap}#ctBox .ev i{font-style:normal;color:#4fc3f7}html.msBox #ctBox{min-width:196px;box-sizing:border-box;padding:7px 9px}#ctBox .msI{line-height:1.25;white-space:nowrap}#ctBox .msI>:first-child{font-size:21px}#ctBox .msI .pt{color:#ffd23f;font-size:19px}#ctBox .msI .pt b{font-size:28px;line-height:1}#ctBox .msI .ln b{color:#ffd23f}#ctBox .msI .sub{color:#cbd5df;font-size:13px}#ctBox .msI .low b{color:#ff4d5a}#ctBox .msI .go{color:#6dff8a}#ctBox .msI .wu{color:#4fc3f7;font-size:18px}#ctBox .msI+.m{border-top:1px solid rgba(79,195,247,.5);margin-top:6px;padding-top:6px}'
    +'html.phoneUI:not(.phField) #ctBox{min-width:0;padding:4px 10px 5px;font-size:13px;margin-left:0!important}html.phoneUI:not(.phField) #ctBox .h{font-size:11px}html.phoneUI:not(.phField) #ctBox .m{font-size:20px;margin:0}html.phoneUI:not(.phField) #ctBox .l{font-size:11.5px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .ev{font-size:14px;line-height:1.2}html.phoneUI:not(.phField) #ctBox .nsw{font-size:15px!important;margin-top:1px!important}';
   document.head.appendChild(st);
@@ -175,12 +177,12 @@ try{
      +(p.bb?'<div class="ev"><i>EV</i> '+Math.round(p.bb.ev)+' mph &nbsp;<i>Launch</i> '+(Math.round(p.bb.la)||0)+'°</div>':'');   /* evla 2026-12-28 (teezy, DW): exit velocity and launch angle of the hit, the same numbers its flight uses. Not on a miss */
     el.style.display='block'; if(window.__boxHold) window.__boxHold('ctBox'); requestAnimationFrame(function(){ el.style.opacity='1'; seen(); }); upKey=turn(); window.__ctT=performance.now(); if(phone()||lefty()) setTimeout(place,60); }
   var missT=0;
-  __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(typeof S!=='undefined' && S.pitchInFlight && typeof ball!=='undefined' && ball && !ball.done && performance.now()-M.t<4000) return;   /* wait until the missed pitch is over */
+  __every(function(){ try{ var M=window.__ctMiss; if(M && M.t>missT){ if(window.__dbFresh) window.__dbFresh();   /* boxnow: a miss shows right away too */
       missT=M.t; pend=null; show({d:M.d, lbl:'Swing and miss', wu:M.wu}); return; }   /* ctmiss 2026-12-17 */
     var f=document.getElementById('field3d'), up=!!(f&&f.classList.contains('show')); if(!pend) return; if(!pend.bb&&typeof S!=='undefined') pend.bb=S.hitInfo;   /* evla: the final hit, after every rule has changed it */
     if(up){ if(!seenField){ seenField=true; show(pend); } else { if(el.style.display!=='block'){ el.style.display='block'; } el.style.opacity='1'; } return; }   /* ctfield 2026-12-11: shown on the field screen too */ if(!seenField && (performance.now()-pend.t<1500 || (typeof S!=='undefined' && S.playing))) return;   /* wait until the field screen has come and gone (no field screen: when the play ends) */
     if(document.querySelector('#teamPick.home')){ pend=null; return; }
-    var p=pend; pend=null; show(p); }catch(e){} },100);
+    var p=pend; pend=null; if(!p.sh) show(p); }catch(e){} },100);
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',inst); else inst(); })();
 }catch(e){ console.error("[js/derby-tools.js #121]",e); }

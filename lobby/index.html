@@ -22,7 +22,7 @@
   window.__inAppStop=true; }catch(e){} })();
 </script>
 <script src="../js/tapzoom.js?v=1"></script>
-<script src="live-relay.js?v=2"></script>
+<script src="live-relay.js?v=3"></script>
 <script>/* 2026-12-13: never a blank screen. Keep the last errors; if nothing is showing after 10 s, show them with Reload / Reset buttons */
 (function(){ var E=window.__lbErr=[]; function add(m){ try{ E.push(String(m).slice(0,300)); if(E.length>6) E.shift(); }catch(e){} }
   addEventListener('error',function(e){ add((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')+(e.target&&e.target.src?' load '+e.target.src:'')); },true);
@@ -260,11 +260,11 @@ tr.me td{background:rgba(255,210,63,.07)}
 /* DW 2026-12-17: chat column on the left, narrow live scores */
 /* evsec 2026-12-26: the event page's sections open and close from their own bar (sections.js) */
 #vEvent .secShut:not(:has(>.secH)),#vEvent .secShut>:not(.secH){display:none!important}
-#vEvent .secH{display:flex;align-items:center;gap:8px;cursor:pointer}#vEvent .secH.hide{display:none}#vEvent .secT{margin-left:auto;flex:none;padding:3px 10px;font:600 13px Barlow,system-ui,sans-serif;color:var(--dim);background:none}
+#vEvent .secH{display:flex;align-items:center;gap:8px}#vEvent .secH.hide{display:none}#vEvent .secT{margin-left:auto;flex:none;padding:3px 10px;font:600 13px Barlow,system-ui,sans-serif;color:var(--dim);background:none}
 #vEvent #rndTop:not(.hide)+.secT{margin-left:0}#vEvent .secH::before{margin-right:0!important;flex:none}#vEvent h2.secH{margin-bottom:6px!important}#vEvent #usersH{font-size:18px!important;white-space:nowrap;gap:6px}#vEvent .secH:not(.secOff)>.secF{display:none}#vEvent .secN{font-size:16px;font-weight:600}#chatNew{background:var(--gold);color:#111;border-radius:99px;padding:2px 9px;font:700 13px Barlow,system-ui,sans-serif}
 @media (max-width:820px),(pointer:coarse) and (max-height:500px){
 #vEvent .secH{display:flex!important;min-height:48px;box-sizing:border-box;margin:10px 0 0!important;padding:6px 8px 6px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}#vEvent .secH.hide{display:none!important}
-#vEvent #bdHead{flex-wrap:wrap;align-content:center;row-gap:2px}#vEvent #bdHead .secT{padding-top:3px;padding-bottom:3px}#vEvent #boardTitle{font-size:20px!important;white-space:nowrap}#vEvent .secH.secOff{margin-bottom:0!important}#vEvent .secH:not(.secOff){margin-bottom:8px!important}#vEvent #bdHead #rndTop{margin:0 0 0 auto!important}#vEvent .secT{padding:6px 8px;border:0;color:var(--gold)}
+#vEvent #bdHead{flex-wrap:wrap;align-content:center;row-gap:2px}#vEvent #bdHead .secT{padding-top:3px;padding-bottom:3px}#vEvent #boardTitle{font-size:20px!important;white-space:nowrap}#vEvent .secH.secOff{margin-bottom:0!important}#vEvent .secH:not(.secOff){margin-bottom:8px!important}#vEvent #bdHead #rndTop{margin:0 0 0 auto!important}#vEvent .secT,#vEvent #bdHead .secT{padding:0 12px;min-height:38px;border:1px solid var(--line);color:var(--gold)}
 #vEvent #evRules>.secH,#vEvent #outStand>.secH{font-size:inherit}#vEvent #evRules{padding:0!important;border:0!important;background:none!important}#vEvent #evRules>.secH{margin-top:0!important}#vEvent #evRules>:not(.secH){padding:0 12px}}
 @media (max-width:480px){#vEvent .top{gap:8px;margin-bottom:12px}#vEvent .brCtl{margin:0}#vEvent .brCtl .brVol{width:64px}#vEvent #evExit{padding:9px 10px}}
 @media (max-width:820px){#vEvent>.grid>.card:first-child{display:flex;flex-direction:column}#vEvent>.grid>.card:first-child>*{flex:none;max-width:100%}
@@ -340,6 +340,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 </style>
 </head>
 <body>
+<div class="nyO" aria-hidden="true"><i></i><i></i></div>
 <div id="loading">Connecting to the lobby…</div>
 
 <!-- 1. name -->
@@ -347,7 +348,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div class="top"><h1>DW's Slowpitch 27 · Home Run Derby</h1><a href="../" id="gameHomeLink" class="pill" style="text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:8px;display:none">← Game home screen</a><script>try{ if(localStorage.getItem('sbOwner')==='1') document.getElementById('gameHomeLink').style.display=''; }catch(e){}</script></div>
   <div class="card" style="max-width:440px">
     <h2 class="cond" style="font-size:24px" id="nameH">Type your name to enter the lobby</h2>
-    <div id="inAppNote" class="hide" style="background:#3a2a00;border:1px solid #f5c84b;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px">You opened this inside the Facebook (or Instagram) app. Sign-up works best in your phone's real browser: tap <b>•••</b> at the top right and pick <b>Open in browser</b>.</div>
+    <div id="inAppNote" class="hide" style="background:#3a2a00;border:1px solid #f5c84b;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px">You're inside another app (like Facebook). The game and sign-up work better in your phone's own browser. <button type="button" onclick="window.__inAppShow&&__inAppShow()" style="margin-left:4px;padding:4px 10px;border-radius:8px;border:0;background:#f5c84b;color:#1a1400;font-weight:700">Show me how</button></div>
     <div id="acTabs" class="hide" style="display:flex;gap:6px;margin-bottom:10px"><button id="acUp" class="go" title="First time here: pick your username and sign up with your email">Sign up</button><button id="acIn" title="Already signed up: sign in with your email and password">Sign in</button></div>
     <div id="nameRow"><label for="nameIn" id="nameLbl">Your name</label>
     <input id="nameIn" maxlength="24" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Pick a username"></div>
@@ -365,8 +366,10 @@ tr.me td{background:rgba(255,210,63,.07)}
 
 <!-- 2. lobby -->
 <div id="vLobby" class="wrap hide">
+  <div class="nyL" aria-hidden="true"></div>
   <div class="top"><div class="ttl" style="flex:1"><h1 style="line-height:1.05">DW's Slowpitch 27</h1><div class="cond" style="font-size:22px;color:#e9eef5;letter-spacing:.5px;margin-top:2px">Home Run Derby Lobby</div></div><div id="soc" aria-label="Follow us"><span class="soc1 fb"><a href="https://www.facebook.com/DWsSlowpitch27" target="_blank" rel="noopener" title="Open the DW's Slowpitch 27 Facebook page (new tab)"><img src="pics/soc_dw27.webp" width="44" height="44" alt="DW's Slowpitch 27 on Facebook"></a><a class="socGo" href="https://www.facebook.com/DWsSlowpitch27" target="_blank" rel="noopener" title="Follow DW's Slowpitch 27: opens the Facebook page, then click Follow there"><b aria-hidden="true">f</b> Follow</a></span><span class="soc1 fb"><a href="https://www.facebook.com/SoftballCenter" target="_blank" rel="noopener" title="Open the SoftballCenter LLC Facebook page (new tab)"><img src="pics/soc_sbc.webp" width="91" height="44" alt="SoftballCenter LLC on Facebook"></a><a class="socGo" href="https://www.facebook.com/SoftballCenter" target="_blank" rel="noopener" title="Follow SoftballCenter LLC: opens the Facebook page, then click Follow there"><b aria-hidden="true">f</b> Follow</a></span><span class="soc1 yt"><a href="https://www.youtube.com/@sw48" target="_blank" rel="noopener" title="Open the SW48 YouTube channel (new tab)"><img src="pics/soc_sw48.webp" width="44" height="44" alt="SW48 on YouTube"></a><a class="socGo" href="https://www.youtube.com/@sw48?sub_confirmation=1" target="_blank" rel="noopener" title="Subscribe to SW48: opens YouTube and asks you to confirm"><b aria-hidden="true">▶</b> Subscribe</a></span><span class="soc1 web"><a href="https://conferenceusssa.com/" target="_blank" rel="noopener" title="Open ConferenceUSSSA.com (new tab)"><img src="pics/soc_conf.webp" width="84" height="44" alt="ConferenceUSSSA.com"></a><a class="socGo" href="https://conferenceusssa.com/" target="_blank" rel="noopener" title="Follow ConferenceUSSSA.com: opens the website"><b aria-hidden="true">★</b> Follow</a></span><span class="soc1 yt"><a href="https://www.youtube.com/@USSSALive" target="_blank" rel="noopener" title="Open the USSSALive YouTube channel (new tab)"><img src="pics/soc_usssalive.webp" width="84" height="44" alt="USSSALive on YouTube"></a><a class="socGo" href="https://www.youtube.com/@USSSALive?sub_confirmation=1" target="_blank" rel="noopener" title="Subscribe to USSSALive: opens YouTube and asks you to confirm"><b aria-hidden="true">▶</b> Subscribe</a></span></div><span class="pill" id="meName"></span><button id="crowdTgl" title="Turn the crowd noise in your turns on or off (just for you, on this device)">🔊 Crowd: On</button><button id="sndBtn" title="Volume for music, crowd and announcer, plus ball trail and camera (saved on this device)">🎚 Sound &amp; view</button><span id="acctWrap" style="position:relative"><button id="acctBtn" title="Your account and computer settings">⚙ Account ▾</button><div id="acctMenu" class="hide"></div></span><button id="rename" title="Pick a different username (your old one is freed for others)">Change username</button><button id="acOut" class="hide" title="Sign out of the lobby on this computer">Sign out</button><button id="lobbyExit" title="Leave the lobby and go back to the game's home screen" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit lobby</button></div>
   <div id="tabRow"><button id="howTo" title="Watch a short video: how the Home Run Derby lobby works and how to set up an event">▶ How to</button><button id="mySw" title="Every swing from your last Daily Challenge, derby and Hit Now, with the exact ms and your average">📋 Your Swings</button><button id="myLg" title="Every league, how many people are in it, sign up, standings and win-loss records">🏆 Leagues</button><button id="modBp" class="hide" title="Moderators only: open Batting Practice in a new tab">⚾ Batting Practice</button><button id="wnLink" title="See the latest swing changes again">🆕 What's new</button><button id="report" class="tabHot" title="Something not working? Type it here and send it to DW">🆘 Report a problem</button><button id="suggest" class="tabHot" title="Have an idea for the game or the lobby? Send it to DW">💡 Suggestion box</button><span id="tabSp" style="flex:1"></span></div>
+  <div class="nyB"><b class="nyA">HAPPY NEW YEAR!</b><span class="nyT"></span></div>
   <!-- DW 12-20: room for a 728x90 Google ad, computers only (Lobby cards "Google ad, 728x90 strip") -->
   <div id="lbAdBar" style="display:none;text-align:center;margin:0 0 10px;min-height:90px"></div>
   <div class="grid lbCols">
@@ -392,6 +395,7 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div class="people" id="onList"></div>
     </div>
   </div>
+  <div class="nyPk" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u><s></s><p><span class="nyU">HAPPY NEW YEAR!</span><b class="nyN">2027</b></p></div>
   <script>/* DW 2026-12-28: on phones the rotating cards sit right under the Facebook / YouTube links; wider screens keep them above Hit Now */
   (function(){ try{ var c=document.getElementById('lbCards'), t=document.getElementById('tabRow'), m=document.querySelector('#vLobby .lbMid'), q=matchMedia('(max-width:600px)'); if(!c||!t||!m) return;
     var put=function(){ if(q.matches){ if(c.nextElementSibling!==t) t.before(c); } else if(c.parentNode!==m) m.prepend(c); }; put();
@@ -400,6 +404,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 
 <!-- 3. event room -->
 <div id="vEvent" class="wrap hide">
+  <div class="nyL" aria-hidden="true"></div>
   <h1 id="evTitle" class="cond" style="font-size:34px;color:var(--gold);margin:0 0 8px;line-height:1.15"></h1>   <!-- DW 12-20: the event name on its own top line -->
   <div id="dndTip" style="display:none;margin:0 0 10px;padding:8px 36px 8px 12px;border:1px solid #2f4a85;border-radius:8px;background:#0e1a33;font-size:14px;position:relative">📵 <b>Tip:</b> turn on <b>Do Not Disturb</b> so calls and notifications don't interrupt your round. <b>iPhone / iPad:</b> open Control Center (swipe down from the top right), tap <b>Focus</b>, then <b>Do Not Disturb</b>. <b>Android:</b> swipe down twice from the top and tap <b>Do Not Disturb</b>.<button id="dndX" title="Hide this tip for today" style="position:absolute;top:4px;right:6px;padding:2px 8px;font-size:13px">✕</button></div>   <!-- DW 12-20: phones and tablets only, shown on the event page before the turns (never during a pitch) -->
   <div class="top"><span class="pill" id="evStage"></span><button id="leave" class="go" style="font-size:16px;padding:8px 16px" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button><button id="evCsv" class="hide" title="Download every player's scores, round by round, as a spreadsheet (CSV) file">⬇ Export results</button><button id="evExit" title="Leave the lobby" style="background:#b3202b;color:#fff;border-color:#ff6b6b;font-weight:700">✕ Exit</button></div>
@@ -448,6 +453,7 @@ tr.me td{background:rgba(255,210,63,.07)}
       <div style="margin-top:16px"><button type="button" class="go evBack" onclick="document.getElementById('leave').click()" title="Leave this event and go back to the lobby">⬅ Back to Lobby</button></div>
     </div>
   </div>
+  <div class="nyPk" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u><s></s><p><span class="nyU">HAPPY NEW YEAR!</span><b class="nyN">2027</b></p></div>
 </div>
 
 <!-- create event -->
@@ -486,7 +492,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   </div>
   <div class="muted dOnly" id="cFmtNote" style="font-size:13px;margin:6px 0 8px"></div>
   <div class="row hide dOnly" id="cCutRow">
-    <div><label for="cRounds">How many rounds</label><select id="cRounds"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option value="mar">Marathon: 10/25/40/50/50% cut</option><option value="std">Standard: 20/35/50% cut</option><option value="fast">Fast Track: 25/50/50% cut</option><option value="big">Big Cut: 35/50/50% cut</option><option value="quick">Quick: 50/50% cut</option><option value="sd">Sudden Death: top 4 make the final</option><option value="pct">Final Six: 20/35% cut, then 50% down to 6</option></select></div>
+    <div><label for="cRounds">How many rounds</label><select id="cRounds"><option value="one">1 round, winner takes all</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option value="mar">Marathon: 10/25/40/50/50% cut</option><option value="std">Standard: 20/35/50% cut</option><option value="fast">Fast Track: 25/50/50% cut</option><option value="big">Big Cut: 35/50/50% cut</option><option value="quick">Quick: 50/50% cut</option><option value="sd">Sudden Death: top 4 make the final</option><option value="pct">Final Six: 20/35% cut, then 50% down to 6</option></select></div>
     <div id="cCutsBox" style="display:flex;gap:10px;flex-wrap:wrap"></div>
     <input id="cCut2" type="hidden" value="4"><input id="cCutF" type="hidden" value="2">
   </div>
@@ -557,6 +563,7 @@ tr.me td{background:rgba(255,210,63,.07)}
   <div><label for="prType">Type</label><select id="prType" title="Practice one hitter, or play a whole derby by yourself, hitting for every hitter"><option value="prac">Practice, one hitter (endless pitches)</option><option value="rounds">Derby by myself: Rounds (top hitters move on)</option><option value="bracket">Derby by myself: Bracket (head to head)</option><option value="compass">Derby by myself: Compass bracket (everyone keeps hitting)</option></select></div>
   <div id="prPureRow" class="hide" style="margin-top:8px;border:2px solid #6dff8a;border-radius:9px;padding:8px 12px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label for="prPure" style="display:flex;gap:9px;align-items:center;margin:0;cursor:pointer;color:#6dff8a;font-size:18px;font-weight:700;flex:1 1 260px" title="The right swing is a home run within 32 ms, a wrong swing within 10 ms, a bad swing never. No wind."><input type="checkbox" id="prPure" style="width:22px;height:22px;min-width:0;margin:0;flex:none"><span>Perfect Swing (Video Game Mode)</span></label><button id="prPureB" title="Pick his size, muscles, hair, beard, uniform and bat">Build My Hitter</button></div>
     <div id="prPureNote" class="muted hide" style="margin-top:4px">A second mode: untick the box to play the regular game. You hit with your own hitter and there is no wind. The right swing for the strike location (7 inside, 8 middle, 9 outside; lefties the other way around) is a home run when your timing is within 32 ms. A wrong swing (one off) is a home run only within 10 ms. A bad swing (pull on an outside strike, or push on an inside one) is never a home run. Not played at Colt, Griffith or the Polo Grounds. Your Perfect Swing stats are kept; click your ratings at the top of the lobby to see them.</div></div>
+  <div id="prFbRow" class="hide" style="margin-top:8px;border:2px solid #58a6ff;border-radius:9px;padding:8px 12px"><style>#prFb{font-weight:700;border:2px solid #58a6ff}#prFb.on{background:#1f6feb;color:#fff}#prFb:disabled{opacity:.6}</style><button id="prFb" aria-pressed="false" aria-describedby="prFbT" title="Moderators only: home run chance and direction from the FINAL BASEBALL FIELD FIX % tab">Baseball Field Spray sandbox: OFF</button><div id="prFbT" class="muted" style="margin-top:4px"></div></div>
   <div id="prOneRow" style="margin-top:8px"><label for="prHit">Hitter</label><select id="prHit" title="The hitter you will swing as (Ryan Harvey to start)"></select></div>
   <div id="prMultiRow" class="hide" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label for="prN">Pitches per hitter</label><select id="prN"><option>4</option><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div><button id="prClear" style="padding:4px 10px;font-size:13px">Clear all</button></div>
     <label style="margin-top:6px">Hitters (you hit for every ticked hitter)</label><div class="teams" id="prTeams" style="max-height:38vh;overflow:auto"></div></div>
@@ -612,7 +619,7 @@ tr.me td{background:rgba(255,210,63,.07)}
 </div>
 
 <script>/* mine 2026-12-26: the score list is rebuilt with every new score; start the pulse where the old row's pulse was, so it never jumps */ (function(){ var b=document.getElementById('sideBoard'); new MutationObserver(function(){ b.style.setProperty('--pd',-(performance.now()%1600)+'ms'); }).observe(b,{childList:true}); })();</script>
-<script src="pccheck.js?v=6"></script><script src="myhitter.js?v=33"></script><script src="tips.js?v=13"></script>
+<script src="pccheck.js?v=6"></script><script src="myhitter.js?v=36"></script><script src="tips.js?v=13"></script>
 <script>/* DW 2026-12-09 22:15: Check my computer + Light graphics in the lobby too */ (function(){ var t=document.querySelector('#vLobby .top'); if(t&&window.__pcCheckUI) window.__pcCheckUI(t,'after'); })();</script>
 <style>#play.peek #playWait{display:block;position:absolute;left:3%;right:calc(260px + 1%);top:5%;bottom:6%;z-index:6;background:rgba(10,15,22,.95);border:2px solid #c9a227;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.7);padding:6px 6px 40px}
 #peekBar{display:none}#play.peek #peekBar{display:flex;position:absolute;left:3%;right:calc(260px + 1%);top:calc(5% - 34px);z-index:7;justify-content:space-between;align-items:center;color:#f2d27a;font-weight:700;font-size:15px}
@@ -636,14 +643,24 @@ html body #brCap{width:max-content;bottom:calc(22px + env(safe-area-inset-bottom
 @media (max-height:500px){#play #gameBox{margin-bottom:26px}#play #closeGame,#play #playExit{bottom:2px;padding:2px 10px;font-size:12px}#turnClock{bottom:2px;padding:1px 10px;font-size:12px}#loadTip{bottom:32px;font-size:12px;padding:6px 10px}#play.peek #playWait{top:30px;bottom:30px}#play.peek #peekBar{top:2px}}
 #a2hs b{color:#f2d27a}#a2hsX{position:absolute;right:8px;top:6px;background:none;border:0;color:#9fb3d9;font-size:20px;cursor:pointer}
 </style>
+<style>.nyO,.nyL,.nyB,.nyPk{display:none}</style>
+<script>/* New Year's look (DW 2026-12-31), lobby/newyear/: gone by itself when Jan 1 is over on the player's own clock, also on a page left open. ?nyr=0 / ?nyr=1 = off / on for a look, ?nyt=SECONDS = that many seconds before midnight */
+(function(){ var q=/[?&]nyr=([01])/.exec(location.search), H=document.documentElement, t0=+new Date(2027,0,1), end=+new Date(2027,0,2), sh=/[?&]nyt=(-?\d+)/.exec(location.search), off=sh?t0-sh[1]*1000-Date.now():0;
+  if(q?q[1]!=='1':Date.now()+off>=end) return; H.classList.add('nyr'); var l=document.createElement('link'); l.rel='stylesheet'; l.href='newyear/ny.css?v=1'; document.head.appendChild(l);
+  var two=function(n){ return (n<10?'0':'')+n; }, put=function(c,t){ var a=document.getElementsByClassName(c); for(var i=0;i<a.length;i++) if(a[i].textContent!==t) a[i].textContent=t; };
+  function tick(){ var now=Date.now()+off; if(now>=end&&!(q&&q[1]==='1')){ H.classList.remove('nyr'); clearInterval(iv); return; } if(document.hidden||H.classList.contains('lcPlay')) return;
+    var s=Math.ceil((t0-now)/1000), on=s>0, h=Math.floor(s/3600), c=on?(h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60):'';
+    put('nyA',on?'COUNTDOWN TO 2027':'HAPPY NEW YEAR!'); put('nyT',on?c:'Welcome to 2027. Let\'s hit some home runs.'); put('nyU',on?'2027 STARTS IN':'HAPPY NEW YEAR!'); put('nyN',on?c:'2027');
+    var d=on?Math.max(0,1-s/43200).toFixed(3):'1'; if(d!==tick.d){ tick.d=d; H.style.setProperty('--d',d); } }
+  var iv=setInterval(tick,1000); document.addEventListener('DOMContentLoaded',tick); document.addEventListener('visibilitychange',tick); })();</script>
 <style id="noWatchCss">#chWatch,#liveBox,#mWatch,[data-live],.chW,#mWatchBox{display:none!important}</style>
-<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 769</div>
+<div id="lbVer" style="position:fixed;right:6px;bottom:2px;font:11px sans-serif;color:#8a94a6;opacity:.8;pointer-events:none;z-index:5">Lobby 803</div>
 <script>/* new swing pop-up, DW's words 12-23 4:21 PM (the pop-up itself is in lobby.js, nsBan) */ new MutationObserver(function(){ var b=document.getElementById('nsBan'); if(!b||b.dataset.w) return; b.dataset.w='1'; var p=b.querySelector('p'), k=document.getElementById('nsOk'); if(p) p.innerHTML='<b>Your best chance for a home run is swinging on time and picking the right swing for the pitch.</b> The wrong swing can still go out, just not as often.'; if(k) k.textContent='Click here Yes, if you understand'; }).observe(document.body,{childList:true});</script>
-<script src="../js/brphrases.js?v=63"></script><script src="../js/padnav.js?v=3"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=5"></script><script type="module" src="lobby.js?v=769"></script>
+<script src="../js/brphrases.js?v=65"></script><script src="../js/padnav.js?v=4"></script><script src="../js/ballpick.js?v=1"></script><script src="../js/swing-list.js?v=5"></script><script src="../js/ad-count.js?v=1"></script><script type="module" src="lobby.js?v=803"></script>
 <div id="evTip" style="display:none;position:fixed;z-index:9000;max-width:420px;background:#0d1a28;border:2px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:auto;overflow:auto;max-height:calc(100vh - 16px);box-shadow:0 8px 30px rgba(0,0,0,.6)"></div>
 <script src="netcheck.js?v=3"></script>
 <script src="pagelog.js?v=2"></script>
 <script src="gamewarm.js?v=1"></script>
-<script src="../js/inapp-tip.js?v=1"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
+<script src="../js/inapp-tip.js?v=2"></script>   <!-- DW 12-18: Facebook/Instagram in-app browser tip (same strip as the game) -->
 </body>
 </html>

@@ -323,7 +323,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ryan Murphy",
 "Lukas Owens",
 "Martin Soares Jr",
-"Bryan Torres"
+"Bryan Torres",
+"Nick Thompson"
 ]
 ],
 [
@@ -601,6 +602,14 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 [
  "cin2",
  "Mid America Ballyard Night (LF-300, LC-305, CF-320, RC-305, RF-300)"
+],
+[
+"tig",
+"Old Tiger Stadium Day (LF-340, LC-365, CF-440, RC-370, RF-325)"
+],
+[
+"tig2",
+"Old Tiger Stadium Night (LF-340, LC-365, CF-440, RC-370, RF-325)"
 ],
 [
 "osc",

@@ -24,7 +24,7 @@ $('trailerBtn').addEventListener('click', e => { e.preventDefault(); pickVid(VID
 /* Woodside and the USA ball come out Wed Dec 30 11 AM ET (DW 2026-12-29) */
 const AT29 = Date.now() >= Date.UTC(2026, 11, 30, 16); if (AT29) { document.querySelectorAll('.at29').forEach(x => x.hidden = false); document.querySelectorAll('.pre29').forEach(x => x.hidden = true); }
 const FIELDS = JSON.parse($('fieldData').textContent).filter(f => AT29 || f[0] !== 'wds');
-const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif|wds|pap)/.test(id);   /* same split as the lobby's field picker (its 16 inch field counts as softball here) */
+const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif|pap)/.test(id);   /* same split as the lobby's field picker (its 16 inch field counts as softball here) */
 const fcard = ([id, n, d]) => '<figure class="fc" tabindex="0"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>';
 const SOFT = FIELDS.filter(f => SOFTF(f[0])), BASE = FIELDS.filter(f => !SOFTF(f[0]));
 $('fieldSoft').innerHTML = SOFT.map(fcard).join(''); $('fieldBase').innerHTML = BASE.map(fcard).join('');

@@ -41,6 +41,10 @@ export function eloPairs(st, own, ok, place) {
   return out;
 }
 
+/* 2027-01-01 (DW): these accounts get no rating points from an event with only two players, up or down. Bigger events count as always, and the other player's change stays the same. */
+const NO_DUEL = ['KOcdNEkx9EfIThWfff9bJj0DODs1'];
+export const noDuel = (u, us) => us.length === 2 && NO_DUEL.includes(u);
+
 /* R = {player: {r rating, n rated events}} -> {player: change}. k = the event's K factor (1.5 for the 9 PM Official).
    The database refuses a change over 40 x sqrt(players - 1), and with it the whole event, so a change never goes past that. */
 export function eloChanges(us, R, pairs, k = 1) {
@@ -51,12 +55,12 @@ export function eloChanges(us, R, pairs, k = 1) {
     sum[a] += x; sum[b] -= x;
   }
   const cap = Math.floor(40 * Math.sqrt(Math.max(1, us.length - 1))), out = {};
-  for (const u of us) out[u] = Math.max(-cap, Math.min(cap, Math.round(eloK(R[u].n) * k * sum[u]))) || 0;
+  for (const u of us) out[u] = noDuel(u, us) ? 0 : Math.max(-cap, Math.min(cap, Math.round(eloK(R[u].n) * k * sum[u]))) || 0;
   return out;
 }
 
 /* 1st place never gets less than WIN_MIN. place = player -> best final place. A winner who beat nobody (everyone else had left) stays where he is. Changes ch and gives it back */
-export function winFloor(ch, pairs, place) { for (const u in ch) if (place[u] === 1 && ch[u] < WIN_MIN && pairs.some(p => p[0] === u)) ch[u] = WIN_MIN; return ch; }
+export function winFloor(ch, pairs, place) { const us = Object.keys(ch); for (const u of us) if (place[u] === 1 && !noDuel(u, us) && ch[u] < WIN_MIN && pairs.some(p => p[0] === u)) ch[u] = WIN_MIN; return ch; }
 
 /* DW 2026-12-22: "+/- on the event chart as soon as their round is complete". The event as it stands right now, with everything already decided filled in,
    so nobody waits for the host's next step. sc = this round's scores, rank = best first, pts = a row's points, gone = did he forfeit.

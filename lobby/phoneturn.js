@@ -38,9 +38,9 @@
   /* DW 2026-12-17 step counter: game loaded / first swing; the lobby saves them when the player is back */
   { /* 12-17: save each step at once too (a phone that never comes back to the lobby still counts) */
     let fbW = null; const fbGet = () => fbW || (fbW = (async () => { const v = '?v=' + (Q.get('ptv') || '1');
-      await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
-      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
-      const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app), d = D.getDatabase(app);
+      await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
+      const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v), SI = await import('./signin.js?v=1');
+      const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = SI.openAuth(app), d = D.getDatabase(app);
       if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; try { Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(d, emu, 9000); } catch (e) { } }
       await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
       return { D, d, uid: auth.currentUser && auth.currentUser.uid }; })());
@@ -97,9 +97,9 @@
   const fitRow = r => { r.hr = Math.min(r.hr | 0, r.sw | 0); r.pts = Math.min(r.pts | 0, (r.sw | 0) * 10); r.long = r.hr ? Math.min(r.long | 0, 800) : 0; r.hd = Math.min(r.hd | 0, r.hr * 800); if (r.mb != null) r.mb = Math.min(r.mb | 0, r.hr); if (r.ct != null) r.ct = Math.min(r.ct | 0, r.hr); if (r.far != null) r.far = Math.min(r.far | 0, 800); return r; };
   ready = (async () => {
     const v = '?v=' + (Q.get('ptv') || '1');
-    await import('./live-relay.js?v=2').catch(() => { });   /* liverelay: before the Firebase library */
-    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v);
-    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = Au.getAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
+    await import('./live-relay.js?v=3').catch(() => { });   /* liverelay: before the Firebase library */
+    const A = await import('./fb/firebase-app.js'), Au = await import('./fb/firebase-auth.js'), D = await import('./fb/firebase-database.js?v=2'), C = await import('./config.js' + v), SI = await import('./signin.js?v=1');
+    const app = (A.getApps().length ? A.getApp() : A.initializeApp(C.FIREBASE_CONFIG)), auth = SI.openAuth(app); auN = auth; db = D.getDatabase(app); M = D; dbUrl = emu ? 'http://' + emu + ':9000/?ns=demo-derby-default-rtdb' : C.FIREBASE_CONFIG.databaseURL;
     if (emu && !window.__phEmuOn) { window.__phEmuOn = 1; Au.connectAuthEmulator(auth, 'http://' + emu + ':9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, emu, 9000); }
     M.onValue(M.ref(db, '.info/connected'), x => { conn = !!x.val(); });   /* connlimit */
     await new Promise(res => { const un = Au.onAuthStateChanged(auth, u => { if (u) { un(); res(u); } }); setTimeout(res, 15000); });
@@ -233,8 +233,8 @@
     const soon = nextHo(); if (n - t1 < 40000 && (n - t1 < (soon ? 3500 : 8500) || !quietAt || n - quietAt < (soon ? 500 : 1200))) return; clearInterval(iv); back(); }, 200); }
   /* startgate 2026-12-17 (DW): rounds after the first wait for a tap on "Press here to start your round" (60 s, then by itself); the pitcher and the clock wait */
   let gateUp = !!(T && T.gate), gateT = Date.now(); const GS = (T && T.gateS) || 60;
-  const nsOK = !!(T && T.eid && !T.mac && !T.daily && !T.hitnow && !((T.base || {}).sw | 0)), GN = nsOK && GS >= 60; let act = 0, nsT = 0, nsRow = 0;   /* noshow 2026-12-30 (DW): a minute without starting is a forfeit, same as lobby.js */
-  for (const k of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(k, () => { if (!gateUp) act = 1; }, true);
+  const nsOK = !!(T && T.eid && !T.mac && !T.daily && !T.hitnow && !((T.base || {}).sw | 0)), GN = nsOK && GS >= 60 && !/[te]/.test(String(T.round)); let act = 0, gAct = 0, nsT = 0, nsRow = 0;   /* noshow 2026-12-30 (DW): a minute without starting is a forfeit, same as lobby.js */
+  for (const k of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(k, () => { if (!gateUp) act = 1; else gAct = 1; }, true);   /* hitoffstart 2026-12-30: a hit-off always starts by itself, and a tap beside the box means he is here; same as lobby.js */
   function nsQuit() { if (done || !nsOK || ((best || {}).sw | 0)) return; gateUp = false; const g = document.getElementById('phGate'); if (g) g.remove(); window.__lbTimeUp = true; const b = best || {};
     try { const m = document.createElement('div'); m.id = 'phNs'; m.textContent = 'You did not start hitting within a minute, so this round is a forfeit. Back to the event...'; m.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:2147483000;background:#7a1420;color:#fff;font:800 20px system-ui,sans-serif;padding:16px 22px;border-radius:12px;text-align:center;max-width:90vw'; document.body.appendChild(m); } catch (e) { }
     M.push(M.ref(db, 'eventData/' + T.eid + '/chat'), { u: window.__ptUid, n: T.name, sys: 1, t: '📣 ' + T.name + ' did not start hitting within a minute and forfeits this ' + (/[te]/.test(String(T.round)) ? 'hit-off.' : 'round.'), at: M.serverTimestamp() }).catch(() => { });
@@ -246,7 +246,7 @@
     const go = () => { if (!gateUp) return; gateUp = false; act = 1; t0 = 0; b.remove(); window.removeEventListener('keydown', kd, true); }; window.addEventListener('keydown', kd, true); b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
     const add = () => (document.body ? document.body.appendChild(b) : setTimeout(add, 100)); add();
     const tL = Date.now(); let seen = false;   /* ho2now: the 5 s start once the game is up (25 s at most), not while it loads. gateload 2026-12-30 (WHAL019): the minute to start or forfeit too (60 s at most) */
-    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > (GN ? 60000 : 25000)) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN) return go(); if (db && window.__ptUid) nsQuit(); return; }
+    const iv = setInterval(() => { if (!gateUp) return clearInterval(iv); if (!seen) { let rdy = false; try { rdy = !!(window.__gameReady && window.__gameReady()); } catch (e) { } if (rdy || Date.now() - tL > (GN ? 60000 : 25000)) seen = true; gateT = Date.now(); } const left = GS - Math.floor((Date.now() - gateT) / 1000); const sm = b.querySelector('small'); if (sm) sm.textContent = gTx(Math.max(0, left)); if (left <= 0) { if (!GN || gAct) return go(); if (db && window.__ptUid) nsQuit(); return; }
       if (GN && !nsRow && db && window.__ptUid && document.readyState === 'complete') { nsRow = 1; post({ pts: 0, hr: 0, sw: 0, long: 0, hd: 0, done: false }); }   /* the host sees that he is here */
       t0 = 0; seen1 = 0; try { const D = window.__DB; if (D) D.wait = Math.max(D.wait || 0, performance.now() + 1500); } catch (e) { } }, 250); }
   setInterval(() => {
