@@ -1,6 +1,6 @@
 /* adcount 2027-01-01 (DW: "count clicks on ads"): counts clicks on sponsors' ads, and how often an ad was really on the screen. Used by the lobby and the game.
    __adHit(id,'c') = a click, 'v' = a view. They wait in localStorage sbAdQ; the lobby adds them to users/<uid>/timing/ads/<id>_c and <id>_v (adUp in lobby/lobby.js), never while somebody hits.
-   ids: ev = the "Events presented by Juno" banner, card_<website> = a lobby card with a sponsor's link, load = the Juno loading screen, jim = the Uncle Jimmy flyer, f_<sign> = a sign clicked on the field.
+   ids: ev = the "Events presented by Juno" banner, card_<website> = a lobby card with a sponsor's link, load = the Juno loading screen, shout = the crowd's "Swing Juno!" (js/juno-shout.js), jim = the Uncle Jimmy flyer, f_<sign> = a sign clicked on the field.
    Lobby views: at least half of the ad on top on the screen for a second; it counts again only after it was gone. */
 (function(){ try{
   var L=window.localStorage, K='sbAdQ', last={};
