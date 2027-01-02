@@ -129,6 +129,10 @@ function dbPlayer(n){ for(const t of TEAMS){ const p=(t.lineup0||[]).find(x=>x.n
 window.__derbySetup=function(){ if(!DB.on || DB.setup) return; DB.setup=true; let names=[]; try{ names=JSON.parse(LS('sbDerbyPlayers')||'[]'); }catch(e){} const ps=names.map(dbPlayer).filter(Boolean);
   if(!ps.length){ DB.on=false; window.__derbyOn=false; LS('sbGameType','game'); return; }
   try{ DB.st=JSON.parse(LS('sbDerbyState')||'null'); }catch(e){}
+  /* oldturn 2027-01-02 (Bubba85: every round and hit-off began with the same 8 homers, 2 pitches left): his iPhone had stopped saving in the middle of an earlier derby, so every new turn read that old derby
+     again. A phone's turn page knows its own turn from sessionStorage (sbPhTurn); if the saved turn (sbTurnB) is another one, this browser's saved derby is old and is not used. Computers: playing.fresh in lobby/lobby.js. */
+  try{ if(/[?&]mpTop=1/.test(location.search)){ const T=JSON.parse(sessionStorage.getItem('sbPhTurn')||'null'); if(T && T.key && !T.hitnow && !T.mac){ const a=String((JSON.parse(LS('sbTurnB')||'null')||{}).k||'').split('/'), b=String(T.key).split('/');
+    if(a.length!==b.length || !a.every((v,i)=>v===b[i] || (b.length>3 && i===3 && Math.abs((+v||0)-(+b[3]||0))<15000))){ window.__oldTurn=1; DB.st=null; } } } }catch(e){}
   try{ const mp=/[?&]mp=1/.test(location.search); if(!mp && window.__lobbyDerby(DB.st)) DB.st=null; if(!mp && DB.st && DB.st.over) DB.st=null; }catch(e){}   /* oldcard 2026-12-16 (DW): a finished derby is never reopened on a fresh load; the home screen shows (its stats stay in All derbies) */   /* lobbyderby 2026-12-16 (DW): the game link never shows or resumes a derby played in the lobby (same browser storage) */
   const cut2=parseInt(LS('sbDerbyCut2'))||0, cutF=parseInt(LS('sbDerbyCutF'))||0, plan=[ps.length]; if(cut2>0 && cut2<ps.length) plan.push(cut2); if(cutF>0 && cutF<plan[plan.length-1]) plan.push(cutF);
   if(!DB.st || !DB.st.all || DB.st.all.join('|')!==ps.map(p=>p.name).join('|')) DB.st={i:0, over:false, round:0, plan, all:ps.map(p=>p.name), past:[], list:ps.map(p=>dbNew(p.name))};
@@ -889,7 +893,7 @@ dbTick=function(){ const d=DB.st; if(!DB.on||!d||d.over) return; window.__autoDe
   let E=null, who=null, snap='', last='', fl0=null, bl=null;
   const put=()=>{ const k=K(); if(!k||!who||window.__lbStaleTurn) return; LSs('sbTurnG','{"k":'+JSON.stringify(k)+',"h":'+JSON.stringify(who.name)+',"p":'+snap+',"e":'+JSON.stringify(E)+'}'); };
   /* back after a reload: the pitch that was in the air counts; or a reopened turn keeps its used takes and warm-ups */
-  try{ const p=cur(), g=J('sbTurnG'), c=J('sbTurnC'), k=K(), d=DB.st;
+  if(!window.__oldTurn) try{ const p=cur(), g=J('sbTurnG'), c=J('sbTurnC'), k=K(), d=DB.st;
     if(p && k && g && g.k===k && g.h===p.name && g.e && g.e.at===at(p)){ tgRes(p,g.e); LSs('sbTurnG',null);
       if((p.sw|0)>=dbLim(d,p)){ if(d.extra && !p.lim && g.e.hr) p.ext=(p.ext|0)+1; else { DB.wait=performance.now()+1e9; setTimeout(()=>{ try{ if(DB.st===d && !d.over) dbNext(); }catch(e){ console.error('turnguard end',e); } },2500); } }
       dbSave(); }
