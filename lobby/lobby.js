@@ -24,7 +24,7 @@ import { favInit, favMine, favOf, favPick } from './favs.js?v=2';   /* My Top 10
 import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } from './friends.js?v=1';   /* Friends: who of them is online */
 import { ptsInit, ptsOpen } from './points.js?v=2';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
 import { rosInit } from './roster.js?v=4';   /* See the Hitters */
-import { bpInit, bpStart, bpClose, bpOpen } from './waitbp.js?v=2';   /* batting practice while waiting in an event */
+import { bpInit, bpStart, bpClose, bpOpen } from './waitbp.js?v=3';   /* batting practice while waiting in an event */
 import { BATS, HR_RANK } from './bats.js?v=63';
 import * as BATM from './bats.js?v=63';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
