@@ -293,7 +293,7 @@ try{
 /* fenwood 2026-12-04: version check. DW 2026-12-27: updates are offered only in the lobby, so the game shows no update message anywhere.
    The lobby's game (mp=1) is downloaded fresh for every turn, so it needs no check. The full game / Batting Practice page (DW, moderators) still
    swaps an old copy for the new one, once, while it loads and without a message. */
-(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1094'.slice(2));
+(function(){ if(!/^https?:/.test(location.protocol) || /[?&]mp=1/.test(location.search)) return; const MINE=+('v=1151'.slice(2));
   try{ if(sessionStorage.getItem('sbVerTry')==String(MINE)) return; }catch(e){ return; }
   fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store', headers:{Range:'bytes=0-16383'}   /* only the top 16 KB (holds the version) */}).then(r=>r.text()).then(t=>{ const m=/'v=(\d+)'\.slice\(2\)/.exec(t), live=m?+m[1]:0; if(!(live>MINE)) return;
     sessionStorage.setItem('sbVerTry',String(MINE)); const u=new URL(location.href); u.searchParams.set('v',live); location.replace(u.toString()); }).catch(()=>{}); })();
@@ -598,34 +598,30 @@ try{
             ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight'};
   const code=k=>KC[k]||(/^\d$/.test(k)?'Digit'+k:k), keyOf=k=>/^[A-Z]$/.test(k)?k.toLowerCase():k;
   function send(type,k){ const t=document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)?document.activeElement:(document.body||document);
-    t.dispatchEvent(new KeyboardEvent(type,{key:keyOf(k), code:code(k), bubbles:true, cancelable:true})); }
+    const ev=new KeyboardEvent(type,{key:keyOf(k), code:code(k), bubbles:true, cancelable:true}); ev.__pk=1;   /* padkeys: js/pc-keys.js must not turn it into the player's own keyboard key */ t.dispatchEvent(ev); }
   const tap=k=>{ send('keydown',k); send('keyup',k); }, held={};
   function hold(k,on){ if(!!held[k]===on) return; held[k]=on; send(on?'keydown':'keyup',k); }
-  const SWING={0:'0',1:'8',2:'2',3:'5',4:'4',5:'6',6:'3'};   /* key4cut: LB = Cut/Backspin Power, now key 4 */   /* key8 2026-12-17: B = Middle power, now key 8 */   /* A B X Y LB RB LT */
-  /* padderby 2026-12-18 (DW: "Do we need to change buttons for the controller?"): the derby has no line drive (0) or pull/push for hit (6),
-     so there A = Power to LF (7) and RB = Power to RF (9); everything else stays */
-  const SWING_DB={0:'5',1:'9',2:'7',3:'8',4:'4',5:'4'};   /* padmap2 2026-12-21 (DW OK): the four buttons sit like the field: X left, Y middle, B right, A gap; LB or RB cut. Hit a hole and Keep it in are gone in the derby */
-  const THROW={0:'X',1:'D',2:'A',3:'W',4:'S'};               /* A=home B=1st X=3rd Y=2nd LB=pitcher (a diamond) */
+  if(!window.__padKeys) try{ const x=new XMLHttpRequest(); x.open('GET','js/pad-keys.js?v=1',false); x.send(); if(x.status===200) (0,eval)(x.responseText); }catch(e){}   /* an index.html from before v1099 does not load it */
+  const PK=window.__padKeys;   /* padkeys 2026-12-30: which button does what (defaults and the player's own) is in js/pad-keys.js */
   let toast=null;
   function say(t){ try{ if(toast) toast.remove(); toast=document.createElement('div'); toast.textContent=t;
     toast.style.cssText='position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:99998;background:rgba(10,20,38,.92);color:#fff;border:2px solid #2f6fe4;border-radius:10px;padding:8px 18px;font:600 16px Inter,system-ui,sans-serif;pointer-events:none';
     document.body.appendChild(toast); const me=toast; setTimeout(()=>me.remove(),3500); }catch(e){} }
-  addEventListener('gamepadconnected',e=>say('Controller connected: press Start for the menus'));
+  addEventListener('gamepadconnected',e=>say('Controller connected: press '+PK.btn('pause')+' for the menus'));
   addEventListener('gamepaddisconnected',()=>say('Controller disconnected'));
   /* padnav 2026-12-21: js/padnav.js reads the controller every 4 ms and gives the moment of the press, so swings are timed to the press, not the picture frame */
   function read(P){ const b=P.b, down=P.down, ax=P.ax, ay=P.ay, up=b[12]||ay<-0.5, dn=b[13]||ay>0.5, lf=b[14]||ax<-0.5, rt=b[15]||ax>0.5; window.__pressTs=P.at; try{ act(down,up,dn,lf,rt); } finally{ window.__pressTs=0; } }
   function act(down,up,dn,lf,rt){
-    if(down(9)) tap(' ');
-    if(window.__derbyOn){ if(down(8)) tap('S'); if(down(11)) tap('K'); } else if(down(8)) tap('K');   /* padmap2: Back = scores and standings in the derby; the key list moves to a right stick press */
+    const any=PK.fire(down,'any'); if(window.__bpWin){ if(any.length){ try{ window.parent.__bpLeave(); }catch(e){} return; } }   /* bppad: in the lobby's batting practice window these go back to the event page */
+    else any.forEach(tap);   /* pause, scores, the key list */
     if(document.getElementById('cpView')){ if(down(0)||down(1)) tap('Enter'); return; }   /* the bracket view: A or B closes it */
     if(window.__playLive){   /* a play is on: throws and running */
-      for(const i in THROW) if(down(+i)) tap(THROW[i]);
+      PK.fire(down,'play').forEach(tap);
       hold('ArrowUp',up && !dn); hold('ArrowDown',dn && !up);
       hold('ArrowLeft',lf && !rt); hold('ArrowRight',rt && !lf); return; }
     ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(k=>hold(k,false));
-    const SW=window.__derbyOn?SWING_DB:SWING; for(const i in SW) if(down(+i)){ tap(SW[i]); padUse(true); }
-    if(down(7)&&!window.__derbyOn){ const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */
-    if(down(11)&&!window.__derbyOn) tap('F'); }
+    for(const k of PK.fire(down,'bat')){ if(k!=='PITCH'){ tap(k); if(k!=='F') padUse(true); continue; }
+      const row=up?0:dn?2:1, col=lf?0:rt?2:1; tap([['Q','W','E'],['A','S','D'],['Z','X','C']][row][col]); }   /* aim + RT = pitch */ }
   /* the button map and the SWING keypad share the bottom left: the keypad steps aside once he swings with the controller, and is back with the first mouse move, key or touch */
   let padU=false; function padUse(on){ if(padU===on) return; padU=on; document.documentElement.classList.toggle('padUse',on); }
   { const st=document.createElement('style'); st.textContent='html.padUse #keyOv{visibility:hidden!important}'; document.head.appendChild(st); }
@@ -633,15 +629,15 @@ try{
   if(window.__pad) window.__pad.on(read);
   /* padmap 2026-12-18 (DW: "do the controller players get a button map on the screen like the keypad does?"): while a controller is connected,
      a small button map shows bottom left with what each button swings right now (derby or game, righty or lefty names) */
-  const BTN=['A','B','X','Y','LB','RB','LT'], ORD=[2,3,1,0,4], COL={A:'#3fb950',B:'#e5534b',X:'#4f8cff',Y:'#e3b341'};
   const nameOf=k=>{ try{ for(const v of Object.values(SWINGS)) if(String(v.key)===String(k)) return v.name; }catch(e){} return 'key '+k; };
   let last='';
   __every(()=>{ try{ let g=null; try{ g=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean)[0]:null; }catch(e){}
       if(window.__padTest) g=g||{};
       let el=document.getElementById('padMap'); const fv=document.querySelector('#field3d.show'), show=!!g && !fv && !window.__playLive;
       if(!show){ if(el) el.style.display='none'; return; }
-      const DBY=!!window.__derbyOn, NS3=DBY&&((window.__NSW&&__NSW.on)||window.__PURE), SW=DBY?SWING_DB:SWING, rows=(NS3?[2,3,1]:DBY?ORD:BTN.map((b,i)=>i)).map(i=>'<div><b style="background:'+(COL[BTN[i]]||'#2a3442')+'">'+(DBY&&i===4?'LB / RB':BTN[i])+'</b>'+(DBY&&i===2?'Left field: ':DBY&&i===1?'Right field: ':'')+nameOf(SW[i])+'</div>').join('')
-        +(window.__derbyOn?'':'<div><b>RT</b>Pitch (aim with the stick)</div>')+'<div class="pmF">'+(DBY?'Start = pause + menus · Back = scores':'Start = pause + menus · Back = all keys')+'</div>';
+      const DBY=!!window.__derbyOn, NS3=DBY&&((window.__NSW&&__NSW.on)||window.__PURE), KY={ppL:7,power:8,ppR:9,gap:5,cut:4,line:0,hole:2,hit:6,keep:3}, IDS=NS3?['ppL','power','ppR']:DBY?['ppL','power','ppR','gap','cut']:['line','power','hole','gap','cut','hit','keep','ppL','ppR'],
+        rows=IDS.filter(id=>DBY||PK.at(id)!==null).map(id=>'<div><b style="background:'+PK.color(PK.at(id))+'">'+PK.btn(id)+'</b>'+(DBY&&id==='ppL'?'Left field: ':DBY&&id==='ppR'?'Right field: ':'')+nameOf(KY[id])+'</div>').join('')
+        +(DBY?'':'<div><b>'+PK.btn('pitch')+'</b>Pitch (aim with the stick)</div>')+'<div class="pmF">'+PK.btn('pause')+' = pause + menus · '+(DBY?PK.btn('scores')+' = scores':PK.btn('keys')+' = all keys')+'<br>Change them: Menu, Controller buttons</div>';
       if(!el){ el=document.createElement('div'); el.id='padMap'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;background:rgba(8,14,24,.86);border:1px solid #3b4a5e;border-radius:10px;padding:7px 10px;color:#fff;font:600 13px Inter,system-ui,sans-serif;pointer-events:none;line-height:1.5';
         const st=document.createElement('style'); st.textContent='#padMap b{display:inline-block;min-width:26px;margin-right:7px;padding:0 4px;border-radius:9px;text-align:center;color:#fff;font-weight:800;font-size:12px}#padMap .pmF{color:#9fb0c4;font-size:11px;margin-top:3px}#padMap .pmT{color:#ffd24a;font-size:12px;margin-bottom:2px}'; document.head.appendChild(st); document.body.appendChild(el); }
       const h='<div class="pmT">🎮 CONTROLLER</div>'+rows; if(h!==last){ last=h; el.innerHTML=h; } el.style.display='block'; }catch(e){} },500);

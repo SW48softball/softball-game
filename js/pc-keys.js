@@ -21,7 +21,7 @@
     if(e.__pk||e.ctrlKey||e.altKey||e.metaKey) return; var t=e.target; if(t&&(/^(SELECT|TEXTAREA)$/.test(t.tagName)||t.isContentEditable||(t.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(t.type)))) return;
     var k=slot(e.code); if(!k) return; e.preventDefault(); e.stopImmediatePropagation(); var n=new KeyboardEvent('keydown',{key:k,code:'Digit'+k,bubbles:true,cancelable:true,composed:true,repeat:e.repeat}); n.__pk=1; (t&&t.dispatchEvent?t:document.body).dispatchEvent(n); },true);
   /* the swing pad shows the picked key in place of 7, 8 or 9 */
-  function paint(){ if(!css){ css=document.createElement('style'); document.head.appendChild(css); }
+  function paint(){ if(!css){ var fold=document.createElement('style'); fold.textContent='@media(max-width:1200px){html:not(.phoneUI) header .titlebox{flex-wrap:wrap!important}}'; document.head.appendChild(fold);   /* smallwin 2026-12-30: in a small window the last button went past the edge of the screen; now it goes to a second line, only when there is no room */ css=document.createElement('style'); document.head.appendChild(css); }
     css.textContent=S.filter(function(s){ return own[s]; }).map(function(s){ var q='html:not(.phoneUI) #keyOv button[data-s="'+SL[s]+'"] b'; return q+'{font-size:0!important}'+q+'::after{content:'+JSON.stringify(own[s][1]).replace(/</g,'\\3c ')+';font-size:'+(own[s][1].length>2?14:20)+'px}'; }).join('');
     if(btn){ var t='Swing keys: '+S.map(show).join(' '); if(btn.textContent!==t) btn.textContent=t; } }
   function close(){ if(!pop) return; pop.remove(); pop=null; wait=null; msg=''; if(mine&&window.__paused&&window.__setPaused) window.__setPaused(false); mine=false; }

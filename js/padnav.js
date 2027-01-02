@@ -13,26 +13,30 @@
   var isOn=function(x){ return !!(x&&(x.pressed||x.value>0.5)); }, lastIx=-1;
   function pick(){ var L=all(); if(!L.length) return null; var i, g; for(i=0;i<L.length;i++) if(L[i].buttons.some(isOn)){ lastIx=L[i].index; return L[i]; }   /* two pads plugged in: the one being pressed */
     for(i=0;i<L.length;i++) if(L[i].index===lastIx) return L[i]; for(i=0;i<L.length;i++) if(L[i].mapping==='standard') return L[i]; g=L[0]; return g; }
-  var fns=[], prev=[], tPrev=0, tm=0, wait=true;
-  function read(){ var g=pick(), now=clock(); if(!g){ if(tm){ clearInterval(tm); tm=0; } prev=[]; wait=true; hideBox(); return; }
+  var fns=[], prev=[], tPrev=0, tm=0, wait=true, grab=null, info=null;
+  function read(){ var g=pick(), now=clock(); if(!g){ info=null; if(tm){ clearInterval(tm); tm=0; } prev=[]; wait=true; hideBox(); return; }
     if(!tm) tm=setInterval(read,4);
+    if(!info||info.id!==g.id) info={id:String(g.id||''),std:g.mapping==='standard'};
     var b=g.buttons.map(isOn), p0=prev; prev=b; var ts=g.timestamp, at=(ts>tPrev && ts<=now)?ts:now; tPrev=now;
     var a=g.axes||[], P={b:b,ax:a[0]||0,ay:a[1]||0,rx:a[2]||0,ry:a[3]||0,std:g.mapping==='standard',at:at,down:function(i){ return b[i]&&!p0[i]; }};
     var o=own(); if(!o){ wait=true; hideBox(); return; }
     if(wait){ if(b.some(Boolean)) return; wait=false; }
+    if(grab){ for(var j=0;j<b.length;j++) if(P.down(j)){ var gf=grab; grab=null; wait=true; try{ gf(j); }catch(e){ console.warn('pad',e); } return; } return; }   /* padkeys 2026-12-30: js/pad-keys.js waits for the button the player wants */
     try{ if(nav(P)) return; }catch(e){ console.warn('padnav',e); }
     for(var i=0;i<fns.length;i++) try{ fns[i](P); }catch(e){ console.warn('pad',e); } }
   addEventListener('gamepadconnected',read); setInterval(function(){ if(!tm) read(); },500);
 
   /* ---- who has the controller: the lobby page or the game inside it ---- */
   var ownV=true, ownAt=0;
-  function own(){ if(LOBBY){ var t=clock(); if(t-ownAt>100){ ownAt=t; ownV=lobbyOwn(); } return ownV; }
+  /* bppad 2026-12-31 (DW: "bp while you wait controller not working"): a third page can have it, the lobby's small batting practice window (lobby/waitbp.js says when: __bpPad). Then neither the lobby nor his own game waiting behind it gets a press */
+  function inBP(w){ try{ return !!(w.__bpPad&&w.__bpPad()); }catch(e){ return false; } }
+  function own(){ if(window.__bpWin) return inBP(window.parent); if(inBP(LOBBY?window:window.parent)) return false; if(LOBBY){ var t=clock(); if(t-ownAt>100){ ownAt=t; ownV=lobbyOwn(); } return ownV; }
     if(window.parent!==window){ try{ var p=window.parent.__pad; if(p) return !p.own(); }catch(e){} } return true; }
   function lobbyOwn(){ var f=document.getElementById('game'); if(!f||!f.offsetParent) return true; var r=f.getBoundingClientRect(); if(r.width<50||seen(document.getElementById('startGate'))) return true;
     return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)!==f; }
 
   /* ---- menus ---- */
-  var GAMEBOX=['#phTips','#phGate','#gpuPop','#pcardWrap','#boxWrap','#cpView','#dbStand','#keyGuide','#tsWrap','#capWrap','#dbPitAsk','#teamPick'];
+  var GAMEBOX=['#padKeys','#phTips','#phBoxes','#phGate','#gpuPop','#pcardWrap','#boxWrap','#cpView','#dbStand','#keyGuide','#tsWrap','#capWrap','#dbPitAsk','#teamPick'];
   var seen=function(e){ if(!e||e.hidden) return false; var r=e.getBoundingClientRect(); if(r.width<2||r.height<2) return false; var s=getComputedStyle(e); return s.visibility!=='hidden'&&s.display!=='none'&&s.opacity!=='0'; };
   function gameRoot(){ for(var i=0;i<GAMEBOX.length;i++){ var e=document.querySelector(GAMEBOX[i]); if(seen(e)) return e; }
     var h=document.querySelector('header.open'); if(h) return h; return window.__paused?document.body:null; }
@@ -102,7 +106,9 @@
     if(!LOBBY){ var fast=window.__paused||document.querySelector('header.open')||now-(nav.t||0)>100; if(fast){ nav.t=now; nav.root=gameRoot(); } if(!nav.root){ if(nav.was){ nav.was=0; hideBox(); if(any){ wait=true; return true; } } return false; } nav.was=1; }
     if(!any){ rep={}; return true; }
     var root=LOBBY?lobbyRoot():nav.root;
-    if(P.down(9)&&!LOBBY&&!root.matches('#phGate,#teamPick')){ if(root.matches('header')){ back(root); return true; } if(window.__setPaused){ window.__setPaused(!window.__paused); wait=true; } return true; }
+    var pz=!LOBBY&&window.__padKeys?window.__padKeys.at('pause'):9, go9=P.down(9)||(pz!==null&&pz>5&&(pz<12||pz>15)&&P.down(pz));   /* padkeys: the player's own pause button closes the menus too, unless the menus use it */
+    if(root.id==='padKeys'&&go9){ window.__padKeys.close(); wait=true; return true; }
+    if(go9&&!LOBBY&&!root.matches('#phGate,#teamPick')){ if(root.matches('header')){ back(root); return true; } if(window.__setPaused){ window.__setPaused(!window.__paused); wait=true; } return true; }
     if(LOBBY&&P.down(9)){ var pk=document.getElementById('peekBack'); if(seen(pk)){ pk.click(); wait=true; return true; } }
     if(ry) scroll(root,ry,dt);
     var dir=up?'u':dn?'d':lf?'l':rt?'r':'', go=false; if(dir){ if(rep.d!==dir){ rep={d:dir,t:now+380}; go=true; } else if(now>=rep.t){ rep.t=now+110; go=true; } } else rep={};
@@ -116,6 +122,6 @@
       move(L,dir==='l'?-1:dir==='r'?1:0,dir==='u'?-1:dir==='d'?1:0); return true; }
     if(P.down(4)||P.down(5)){ sections(L,P.down(5)?1:-1); return true; }
     if(P.down(0)){ pickIt(cur); wait=true; } return true; }
-  window.__pad={on:function(f){ fns.push(f); },own:own,connected:function(){ return !!tm; },say:say};
+  window.__pad={on:function(f){ fns.push(f); },grab:function(f){ grab=f||null; },info:function(){ return info; },own:own,at:function(e){ lastRoot=LOBBY?lobbyRoot():gameRoot(); set(e); },connected:function(){ return !!tm; },say:say};
   if(LOBBY){ addEventListener('gamepadconnected',function(){ if(own()) say('Controller connected: stick moves, A picks, B goes back'); }); }
 })();

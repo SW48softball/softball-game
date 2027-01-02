@@ -14,9 +14,11 @@ try{ (function(){
   function load(){ if(asked) return; var O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O) return; asked=true;
     for(let i=1;i<=N;i++) fetch((window.__PARKS_BASE||'')+'sounds/crowd/swing_juno_'+i+'.mp3').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); })
       .then(b=>new Promise((ok,no)=>{ const p=new O(1,1,44100).decodeAudioData(b,ok,no); if(p&&p.catch) p.catch(no); })).then(b=>{ buf[i]=b; }).catch(()=>{}); }
+  /* DW 2027-01-01: 'count the "swing juno" in the crowd as an impression for ads': one view each time it can really be heard (js/ad-count.js) */
+  function heard(a){ try{ if(!window.__adHit || (a.state && a.state!=='running')) return; var V=JSON.parse(localStorage.getItem('sbVol')||'{}')||{}; if(['master','crowd'].some(function(k){ return V[k]!=null && +V[k]<=0; })) return; window.__adHit('shout','v'); }catch(e){} }
   function play(){ try{ if(window.__crowdOn && !window.__crowdOn()) return; var a=window.__sbAudio&&window.__sbAudio(); if(!a) return;
     var K=Object.keys(buf).map(Number), L=K.filter(k=>k!==last); if(!L.length) L=K; if(!L.length) return; var k=last=L[Math.floor(Math.random()*L.length)];
-    var s=a.createBufferSource(), g=a.createGain(); s.buffer=buf[k]; g.gain.value=1; g.__sndCat='crowd'; s.connect(g); g.connect(a.destination); s.start(); window.__junoLog=(window.__junoLog||[]).concat(k).slice(-20); }catch(e){} }
+    var s=a.createBufferSource(), g=a.createGain(); s.buffer=buf[k]; g.gain.value=1; g.__sndCat='crowd'; s.connect(g); g.connect(a.destination); s.start(); heard(a); window.__junoLog=(window.__junoLog||[]).concat(k).slice(-20); }catch(e){} }
   window.__junoShout=function(fl,tc){ try{ if(!fl || !fl.hr || fl.foul || !swingsJuno()) return; var ft=window.__flDist?window.__flDist(fl):Math.round(fl.landed.dist); if(!(ft>=FT)) return;
     /* just after it clears the fence; if Brodie is still on his home run call, wait for him, up to a second */
     setTimeout(function(){ var B=window.__BR, w=0; try{ if(B && B.cur) w=Math.max(0,Math.min(1000,B.endsAt-performance.now())); }catch(e){} setTimeout(play,w); },Math.max(300,(tc!=null?tc:fl.goneT||2)*1000+250)); }catch(e){ console.error('junoShout',e); } };

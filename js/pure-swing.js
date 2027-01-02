@@ -4,11 +4,11 @@
      Not played at Colt, Griffith or the Polo Grounds (lobby.js PNO). Papa Magoo's has the same rules as every field (DW 12-30: "Make papa magoos for perfect swing the same").
    - Wrong swing (one off) = a home run only within 10 ms. Bad swing (pull on an outside strike, push on an inside one) = never (DW 12-22 7:36 PM).
    - No wind. The hitter is the user's own (Build My Hitter, js/pure-hitter.js): height, weight and muscles are looks only.
-   - Swings are counted here and kept in localStorage sbPureQ2; the lobby adds them to users/<uid>/timing/pure2 (DW 12-22 7:42 PM: everyone starts over with the new home run rule; the old counts stay in timing/pure, not shown). They never go in the regular Hit Now totals. */
+   - Swings are counted here and kept in localStorage sbPureQ3; the lobby adds them to users/<uid>/timing/pure3 (DW 12-30: everyone starts at zero now that its events are open; the old counts stay in timing/pure and timing/pure2, not shown). They never go in the regular Hit Now totals. */
 (function(){
   const ls=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, lset=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   /* pureev 2026-12-22: also in a Perfect Swing event (the lobby sets sbPureEv = {build} for each turn). A watcher (watch=1) gets the hitter's own hitter, not the rules: the hits come recorded. */
-  const HN=/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search), WATCH=/[?&]watch=1/.test(location.search); let EV=null; if(!HN&&/[?&]mp=1/.test(location.search)) try{ EV=JSON.parse(ls('sbPureEv')||'null'); }catch(e){}
+  const HN=/[?&]evname=Hit(%20|\+)Now(&|$)/.test(location.search), WATCH=/[?&]watch=1/.test(location.search)&&!window.__bpWin; let EV=null; if(!HN&&/[?&]mp=1/.test(location.search)) try{ EV=JSON.parse(ls('sbPureEv')||'null'); }catch(e){}
   if(!window.__derbyOn || !(EV || (HN && ls('sbPracPure')==='1'))) return;
   let who='', build={}; try{ who=(JSON.parse(ls('sbDerbyPlayers')||'[]')[0])||''; build=(EV?EV.build:JSON.parse(ls('sbMyHitter')||'{}'))||{}; }catch(e){} if(!who) return;
   /* freshlook 2026-12-22 (DW asked): once, on DW's own next Perfect Swing load, every box goes back to its first-time spot and size, and Ball flight / Distance to their normal setting. Nobody else's screen is touched. */
@@ -62,13 +62,14 @@
     o.c=lo; const a=land(Object.assign({},o,{carry:lo})); yield; const z=land(Object.assign({},o,{carry:lo-.04})); o.ft=(a-z)/.04; return o.ft>100?o:null; }
   const run=g=>{ let x; do x=g.next(); while(!x.done); return x.value; };
   P.make=(r,d,b)=>Object.assign({},r,{mishit:null},run(solve(d,b)));
-  /* worked out ahead, one step every 30 ms while nothing is moving (before the pitch), so contact itself costs nothing:
+  /* worked out ahead, up to 3 ms of work every 30 ms (one step at least; 2026-12-30, before that always one step, so many were not ready in the first swings) while nothing is moving (before the pitch), so contact itself costs nothing:
      one for each swing key and each 3 ms of timing; a used one is worked out again */
   P.T={}; const slot=d=>Math.max(-MX,Math.min(MX,Math.round(d/3)*3)), SL=[]; for(let d=0;d<=MX;d+=3) for(const b of ['7','8','9']){ SL.push(b+d); if(d) SL.push(b+(-d)); }
   const mslot=d=>Math.sign(d)*(Math.abs(d)<=38?35:Math.abs(d)<=44?41:47); for(const d of [35,-35,41,-41,47,-47]) for(const b of ['7','8','9']) SL.push('m'+b+d);
-  let job=null; P.ahead=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
+  let job=null; P.ahead=function(){ const t=performance.now(); while(P.step() && performance.now()-t<3); };
+  P.step=function(){ if(S.pitchInFlight||S.playing||batterMode==='swing') return; const sd=P.seed;
     if(!job){ const k=SL.find(k=>!P.T[k]); if(!k) return; job={k,seed:(Math.random()*4294967296)>>>0,g:k[0]==='m'?edge(+k.slice(2),k[1]):solve(+k.slice(1),k[0])}; }
-    P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ const v=x.value; if(v) P.T[job.k]={seed:job.seed,ev:v.ev,la:v.la,spray:v.spray,c:v.c,ft:v.ft}; job=null; } };
+    P.seed=job.seed; const x=job.g.next(); P.seed=sd; if(x.done){ const v=x.value; if(v) P.T[job.k]={seed:job.seed,ev:v.ev,la:v.la,spray:v.spray,c:v.c,ft:v.ft}; job=null; } return true; };
   P.hr=function(r,d,b){ let k=b+slot(d); if(!P.T[k]){ const n=Object.keys(P.T).filter(q=>q[0]===b).sort((x,y)=>Math.abs(x.slice(1)-d)-Math.abs(y.slice(1)-d))[0]; if(!n||Math.abs(n.slice(1)-d)>9) return P.make(r,d,b); k=n; }
     const t=P.T[k]; delete P.T[k]; P.seed=t.seed; return Object.assign({},r,{mishit:null,knuckle:0,cut:0,spin:2,ev:t.ev,la:t.la,spray:t.spray}); };
   /* right swing, 33 to 50 ms: out by one foot for every ms over 32 */
@@ -100,8 +101,8 @@
   /* ---- counting ---- */
   const RG=P.RANGES=[['k',5,'0 to 5'],['l',10,'6 to 10'],['b',20,'11 to 20'],['g',32,'21 to 32'],['h',50,'33 to 50'],['i',70,'51 to 70'],['j',1e9,'over 70']]   /* a was 0 to 10 in one until 12-29 10 PM (DW: table of 0 to 5, 6 to 10, 11 to 32, 33 and above). c to f were the ranges before 12-29 (21-39, 40-50, 51-75, over 75); kept in the saved counts */, rg=d=>RG.find(r=>Math.abs(d)<=r[1])[0];
   function done(c){ if(c.fin) return; c.fin=1; const h=c.r==='H'; P.streak=h?P.streak+1:0; P.best=Math.max(P.best,P.streak);
-    try{ const q=JSON.parse(ls('sbPureQ2')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('rv_'+rg(c.d)+c.v+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('rv_'+rg(c.d)+c.v+'/h',1); a('z_'+c.l+'/h',1); }
-      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ2',JSON.stringify(q)); }catch(e){}
+    try{ const q=JSON.parse(ls('sbPureQ3')||'{}'), a=(k,n)=>{ q[k]=(q[k]||0)+n; }, d=Math.min(400,Math.abs(c.d)); a('n',1); a('ms',d); a('v'+c.v,1); a('r_'+rg(c.d)+'/n',1); a('rv_'+rg(c.d)+c.v+'/n',1); a('z_'+c.l+'/n',1); if(c.d<0) a('early',1); else if(c.d>0) a('late',1); if(h){ a('h',1); a('ft',c.ft|0); a('r_'+rg(c.d)+'/h',1); a('rv_'+rg(c.d)+c.v+'/h',1); a('z_'+c.l+'/h',1); }
+      q.best=Math.max(q.best||0,P.best); q.long=Math.max(q.long||0,c.ft|0); lset('sbPureQ3',JSON.stringify(q)); }catch(e){}
     SW.log.push(swing(c)); box(); say(c); }
   /* why it wasn't a home run, in words (the box) and Brodie's voice */
   const LN={I:'inside',M:'middle',O:'outside'}, KN={'7':'Pull power','8':'Middle power','9':'Push power'};

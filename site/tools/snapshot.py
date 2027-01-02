@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Saves site/data/snapshot.json: the same leaderboard data the website reads live.
 The page shows it only if the live database can't be reached. Run: python3 -I site/tools/snapshot.py"""
-import json, os, urllib.request
+import json, os, time, urllib.request
 K = 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0'; DB = 'https://dws-slowpitch-27-default-rtdb.firebaseio.com'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'snapshot.json')
 def post(u, d):
@@ -14,13 +14,13 @@ try:
     res = g('results', '&orderBy="at"&limitToLast=150') or {}
     rate = {k: g('users', '&orderBy="elo/%s/r"&limitToLast=60' % k) or {} for k in ('off', 'derby')}
     night = {k: v for k, v in (g('results', '&orderBy="official"&equalTo=true&limitToFirst=60') or {}).items() if not k.startswith('H')}
-    running = sum(1 for v in (g('events', '&orderBy="created"&limitToLast=300') or {}).values() if isinstance(v, dict) and v.get('status') in ('running', 'open'))
+    running = sum(1 for v in (g('events', '&orderBy="created"&endAt=%d&limitToLast=300' % ((time.time() + 900) * 1000)) or {}).values() if isinstance(v, dict) and v.get('status') in ('running', 'open'))
     import datetime, zoneinfo
     dk = datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York')).strftime('%Y%m%d')
     try: dv = g('daily/' + dk) or {}
     except Exception: dv = {}
     daily = {'day': dk, 'rows': [x for k, x in dv.items() if not k.startswith('_') and isinstance(x, dict)]}
-    people = len(g('presence', '&shallow=true') or {})
+    people = sum(1 for p in (g('presence') or {}).values() if isinstance(p, dict) and time.time() * 1000 - (p.get('t') or 0) < 40 * 60e3)   # older rows: people who left
 finally:
     try: post('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + K, {'idToken': tok})
     except Exception: pass

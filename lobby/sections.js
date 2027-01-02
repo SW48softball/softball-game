@@ -57,7 +57,7 @@ export function secUsers(on) { if (oldPage()) return; usersOn = on; paint(); }
 export function secInit(opened, users) {
   if (oldPage()) return;
   onOpen = opened; onUsers = users; paint();
-  $('vEvent').addEventListener('click', e => { const h = e.target.closest('.secH'); if (!h || e.target.closest('a')) return;
+  $('vEvent').addEventListener('click', e => { const b = e.target.closest('.secT'), h = b && b.closest('.secH'); if (!h) return;   /* hidebtn 2026-12-31 (DW: "hide button on event is the entire row"): only the button, never the rest of the bar */
     const k = h.dataset.sec, on = !isOpen(k), d = dev(); if (k === 'users') { if (onUsers) onUsers(on); return; }
     if (k === 'rules' && r1Over) { rulesFor = on ? evNow : null; paint(); return; } (saved[d] = saved[d] || {})[keyOf(k)] = on ? 1 : 0;
     try { localStorage.setItem('sbEvSec', JSON.stringify(saved)); } catch (x) { }

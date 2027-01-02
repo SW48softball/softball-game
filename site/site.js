@@ -24,7 +24,7 @@ $('trailerBtn').addEventListener('click', e => { e.preventDefault(); pickVid(VID
 /* Woodside and the USA ball come out Wed Dec 30 11 AM ET (DW 2026-12-29) */
 const AT29 = Date.now() >= Date.UTC(2026, 11, 30, 16); if (AT29) { document.querySelectorAll('.at29').forEach(x => x.hidden = false); document.querySelectorAll('.pre29').forEach(x => x.hidden = true); }
 const FIELDS = JSON.parse($('fieldData').textContent).filter(f => AT29 || f[0] !== 'wds');
-const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif|wds|pap)/.test(id);   /* same split as the lobby's field picker (its 16 inch field counts as softball here) */
+const SOFTF = id => /^(ssp|dea|swe|lv|cin|pif|pap)/.test(id);   /* same split as the lobby's field picker (its 16 inch field counts as softball here) */
 const fcard = ([id, n, d]) => '<figure class="fc" tabindex="0"><img loading="lazy" src="fields/' + esc(id) + '.webp" alt="' + esc(n) + ' in the game"><figcaption><b>' + esc(n) + '</b><span>' + esc(d.replace(/-/g, ' ')) + '</span></figcaption></figure>';
 const SOFT = FIELDS.filter(f => SOFTF(f[0])), BASE = FIELDS.filter(f => !SOFTF(f[0]));
 $('fieldSoft').innerHTML = SOFT.map(fcard).join(''); $('fieldBase').innerHTML = BASE.map(fcard).join('');
@@ -106,7 +106,7 @@ async function snapshot() {
 async function live() {
   const [{ initializeApp }, A, B] = await Promise.all([import('./fb/firebase-app.js'), import('./fb/firebase-auth.js'), import('./fb/firebase-database.js')]);
   const app = initializeApp({ apiKey: 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0', authDomain: 'dws-slowpitch-27.firebaseapp.com', databaseURL: 'https://dws-slowpitch-27-default-rtdb.firebaseio.com', projectId: 'dws-slowpitch-27', appId: '1:458159258149:web:f8eb80d0b6d2299df35dcc' });
-  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, get, query, orderByChild, limitToLast } = B;
+  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, get, query, orderByChild, endAt, limitToLast } = B;
   if (auth.authStateReady) await auth.authStateReady();
   if (!auth.currentUser) await A.signInAnonymously(auth);   /* the database only answers signed-in visitors; same quiet guest sign-in the lobby uses */
   /* sitelight 2026-12-26 (DW: cut the database downloads): the saved file (refreshed every day) fills the page; from the database come only the small live numbers, the last 12 results
@@ -114,9 +114,9 @@ async function live() {
   const one = async (p, f) => { try { f((await get(p)).val()); D.live = true; } catch (e) { } }, seen = () => document.visibilityState === 'visible';
   const load = async () => { const k = etKey(Date.now());
     await Promise.all([one(ref(db, 'siteConfig/stats'), v => D.stats = v), one(ref(db, 'siteConfig/pub'), v => D.pub = v),
-      /* only the number of players online: names aren't asked for (onlist 2026-12-27) */
-      auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?shallow=true&auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.keys(v || {}).length; }).catch(() => { }),
-      one(query(ref(db, 'events'), orderByChild('created'), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
+      /* players online: rows older than 40 minutes are people who left (liveppl 2027-01-02, the same in lobby/lobby.js) */
+      auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.values(v || {}).filter(p => p && Date.now() - (p.t || 0) < 40 * 60e3).length; }).catch(() => { }),
+      one(query(ref(db, 'events'), orderByChild('created'), endAt(Date.now() + 9e5), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
       one(query(ref(db, 'daily/' + k), orderByChild('pts'), limitToLast(30)), v => D.daily = { day: k, rows: Object.entries(v || {}).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }),
       one(query(ref(db, 'results'), orderByChild('at'), limitToLast(12)), v => { const m = new Map(D.results.map(r => [r.id, r])); for (const [id, r] of Object.entries(v || {})) if (r && typeof r === 'object') { const x = slimResult(id, r); m.set(id, x); if (r.official && !/^H\d/.test(id) && !D.nightly.some(n => n.id === id)) D.nightly.push(x); } D.results = [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); })]);
     draw(); };
