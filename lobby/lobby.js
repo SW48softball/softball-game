@@ -3843,7 +3843,7 @@ function drawDraft(d, isHost, players) {
     setTimeout(() => set(ref0, { pick: auto, at: serverTimestamp() }).catch(() => { preSent = ''; }), 0); }
   const html = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(dn(S.got[e])) : '') + '</span>').join('') + '</div>'
-    + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
+    + (S.done ? '<div class="muted">The draft is done. ' + 'Handing out the hitters...' + '</div>'
       /* DW 2026-12-16: flash whose pick it is (on the event page, never over the batter screen) */
       : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(dn(auto)) + '...' : 'click a hitter below') + '</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
@@ -3871,8 +3871,21 @@ function drawDraft(d, isHost, players) {
     dTick(); if (!dClockIv) dClockIv = setInterval(dTick, 250); }
   else dClock = null;
   if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
-    (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
+    (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true, at: serverTimestamp() }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
 }
+
+/* draftgo 2027-01-01 (DW, gage rogers's Derby: "everyone had picked and it just sat there"): once the last pick is in, everyone sees a 10 second countdown where the hitter list
+   was, and the host's page starts round 1 by itself; the host can press Start sooner. draft/at = when the last pick was handed out (a draft ended by an old page has none: the host
+   presses Start as before). Not for scheduled events, hourlies, Officials, the nightly events and leagues, which have their own start. */
+const DRGO_MS = 10e3; let drGoBusy = 0;
+function drGoAt() { const ev = cur && cur.ev, d = cur && cur.data, cfg = (d && d.config) || {}, dr = (d && d.draft) || {}; if (!me || !ev || !d || !dr.done || !+dr.at || !d.assign || ev.status !== 'open' || ((d.state || {}).round ?? -1) >= 0 || schedOpen(ev) || ev.hourly || ev.nt || ev.official || cfg.league) return 0;
+  const n = Object.keys(d.players || {}).length; return n >= (cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2) ? +dr.at + DRGO_MS : 0; }
+setInterval(async () => { try { const at = drGoAt(), left = Math.ceil((at - evNow()) / 1000), isH = at && cur.ev.host === me.uid; let b = $('drGo');
+  if (!at || (left < -15 && !isH)) { if (b) b.remove(); } else {   /* still not started 15 s later: the host's page is gone, the "host left" countdown takes over */
+    if (!b) { b = document.createElement('div'); b.id = 'drGo'; b.setAttribute('role', 'status'); b.style.cssText = 'margin:12px 0;padding:12px 14px;border:2px solid var(--gold);border-radius:10px;background:rgba(255,209,58,.1);font-size:19px;line-height:1.4'; $('myBar').before(b); }
+    const h = '⚾ <b>Everyone has a hitter.</b> Round 1 starts ' + (left > 0 ? 'in <b style="color:var(--gold);font-variant-numeric:tabular-nums">' + left + ' s</b>.' : '<b style="color:var(--gold)">now</b>.'); if (b.__h !== h) { b.__h = h; b.innerHTML = h; } }
+  if (!isH || left > 0 || advancing || Date.now() < drGoBusy || $('vEvent').classList.contains('hide')) return; if (!$('mCreate').classList.contains('hide')) { if (left > -30) return; show('mCreate', false); }   /* he is changing the event: 30 seconds more */
+  drGoBusy = Date.now() + 8000; const eid = cur.eid; await dropGone(); if (cur && cur.eid === eid && drGoAt() && !$('hStart').disabled) await hostAdvance(); } catch (e) { console.warn('start after the draft', e && e.message); } }, 250);
 
 /* ---------- DW 2026-12-22: "everyone picks their own hitter means anyone can have anyone in the list even if its a duplicate and they pick anytime
    after they enter the event." hitPick 'any': no order, no clock. A pick is saved under scores/draft/<entry> (where a player may already write) and can be
