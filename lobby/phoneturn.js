@@ -128,6 +128,7 @@
     if (T && T.eid && !T.mac) { const uid = auth.currentUser.uid, pr = M.ref(db, 'presence/' + uid);
       const here = nm => { M.onDisconnect(pr).remove().catch(() => { }); return M.set(pr, { name: nm, t: M.serverTimestamp(), ev: T.eid, h: 't' }).catch(e => console.warn('phpres', e)); };
       const start = n => M.get(M.ref(db, 'eventData/' + T.eid + '/players/' + uid + '/name')).then(x => { const nm = x.val(); if (!nm) return; let t = 0; here(nm);
+        M.onValue(M.ref(db, '.info/connected'), c => { if (c.val() && !closing) M.onDisconnect(pr).remove().catch(() => { }); });   /* liveppl 2027-01-02: on every new line, or his row stays after he left (lobby.js) */
         M.onValue(pr, s => { clearTimeout(t); if (!s.exists() && !closing) t = setTimeout(() => here(nm), 500); }); }).catch(e => { console.warn('phpres', e); if (n < 5) setTimeout(() => start(n + 1), 3000); });
       start(0); }
     if (T && T.eid) { let over = 0, off = 0; M.onValue(M.ref(db, '.info/serverTimeOffset'), x => { off = x.val() || 0; }); const hb = () => { try { if (done && ++over > 3) return;   /* roundstuck: a game page left open after the turn must not keep the event for itself */ if (flowStuck()) return; M.update(M.ref(db, 'eventData/' + T.eid), { hb: M.serverTimestamp() })

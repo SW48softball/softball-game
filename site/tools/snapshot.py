@@ -20,7 +20,7 @@ try:
     try: dv = g('daily/' + dk) or {}
     except Exception: dv = {}
     daily = {'day': dk, 'rows': [x for k, x in dv.items() if not k.startswith('_') and isinstance(x, dict)]}
-    people = len(g('presence', '&shallow=true') or {})
+    people = sum(1 for p in (g('presence') or {}).values() if isinstance(p, dict) and time.time() * 1000 - (p.get('t') or 0) < 40 * 60e3)   # older rows: people who left
 finally:
     try: post('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + K, {'idToken': tok})
     except Exception: pass

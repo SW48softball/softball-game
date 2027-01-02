@@ -15,7 +15,7 @@ import { waitWhy, waitClips, waitLine, W_TXT } from './waitwhy.js?v=1';   /* why
 import { longGames, longClips, longLine, sigOf, L_TXT, EVERY, FRESH } from './longgame.js?v=1';   /* a long game: Brodie and a box keep everyone on the event page informed */
 import * as FL from './flow.js?v=2';   /* flow 2026-12-28 (DW): in a bracket every game starts as soon as both its hitters are ready. How it works: the top of flow.js */
 import { TB_SWINGS, TB_MAX, BIG_SW, tbSw, tbLast, bigDE, farPair, farWin } from './flow.js?v=2';
-import { OPTS } from './options.js?v=713';
+import { OPTS } from './options.js?v=714';
 import { addResult, boxes } from './leaders.js?v=3';
 import { ELO0, isNine, NINE_K, eloPairs, eloChanges, eloNow, eloSoFar, winFloor, noDuel } from './elo.js?v=5';
 import { clinched, noShow } from './clinch.js?v=2';
@@ -26,8 +26,8 @@ import { frInit, frHas, frToggle, frBtn, paintBtns as frPaint, draw as frDraw } 
 import { ptsInit, ptsOpen } from './points.js?v=2';   /* How rating points work: the page, and the tip with its link on every rating (data-rt) */
 import { rosInit } from './roster.js?v=4';   /* See the Hitters */
 import { bpInit, bpStart, bpClose, bpOpen } from './waitbp.js?v=3';   /* batting practice while waiting in an event */
-import { BATS, HR_RANK } from './bats.js?v=63';
-import * as BATM from './bats.js?v=63';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
+import { BATS, HR_RANK } from './bats.js?v=64';
+import * as BATM from './bats.js?v=64';   /* BAT_CO is read through this, so an old cached bats.js only hides the drop-down instead of stopping the lobby */
 /* hitternames 2026-12-25 (DW): what players SEE for the two Kyle Pearsons: Resmondo's = "Kyle Pearson 23", WestPoint's = "Kyle Pearson OG". The saved name (events, stats, pictures,
    Brodie's clips, the game) stays "Kyle Pearson" / "Kyle Pearson (FL)", so use dn(name) wherever a hitter's name is shown and never where it is saved, compared or spoken.
    The game page does the same in js/hitter-names.js. The space is a no-break one. */
@@ -54,7 +54,7 @@ const twinSync = bx => bx.forEach(x => x.dispatchEvent(new Event('change')));   
 const NOT_IN_TEAM_ALL = new Set(['Mark Carucci']);
 const teamAllNone = a => { const bx = [...a.closest('.t').querySelectorAll('input')], team = bx.filter(x => !NOT_IN_TEAM_ALL.has(x.value)), on = !team.every(x => x.checked); (on ? team : bx).forEach(x => { if (!x.disabled) x.checked = on; }); twinSync(bx); };
 /* formats 2026-12-20 (DW): Class divisions. Each hitter's class from column D of '2026 A+ Players'; a hitter not listed here is Major. Add new AA / A hitters here. */
-const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Jason Magnum': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Nick Thompson': 'B', 'Wilkyns Jimenez': 'B', 'Jaquez Williams': 'A', 'Alix Garcia': 'B', 'Salvador Rivas Jr': 'A', 'Michael Kelbaugh': 'B', 'Chris Benigno': 'B', 'Joe Acevedo': 'B', 'Mike Philp': 'B', 'Ty Smith': 'B', 'Justin Waldher': 'B', 'El Fisher': 'B', 'Luke Jess': 'B', 'Nathan Jess': 'B', 'Matt Miller': 'B', 'Zac Perkins': 'B', 'Raymond Stoltzfus': 'B', 'Jaquavius Cureton': 'A', 'Dalton Allen': 'A', 'Corey Armstrong': 'A', 'Jordan Blanchette': 'A', 'Garrett Brown': 'A', 'Brandon LeBlanc': 'A', 'Emilio Lovato': 'A', 'Chad Pearson': 'A', 'Gavin Tanner': 'A', 'Tyler Zinn': 'A', 'Juan Castaneda': 'B', 'Ryan Dettman': 'B', 'Kolby Force': 'B', 'Daunte Freeman': 'B', 'Michael Gibson': 'B', 'Alexander Ginestra': 'B', 'Kyle Harmon': 'B', 'Dylan Husted': 'B', 'Joe Lewis': 'B', 'Ryan Murphy': 'B', 'Lukas Owens': 'B', 'Martin Soares Jr': 'B', 'Bryan Torres': 'B', 'Angel Ortega': 'A', 'Nick Horsley': 'B', 'Jayden Darnell': 'B', 'Brendan Vasquez': 'B', 'Luke Hendrixson': 'B', 'Caleb Horton': 'B', 'Jimmy Pannell': 'B', 'Ryan Taylor': 'B', 'Garrett Grisham': 'B', 'Rian Cellers': 'B', 'Tim Bowser': 'B', 'Colton Patterson': 'B', 'Blake Madewell': 'B', 'Eric Soto': 'B', 'Spencer Davis': 'A', 'Jordan Jarrell': 'A', 'Wyatte Velasco': 'A', 'Taylor Albrecht': 'A', 'Eric Mattos': 'A', 'Isaiah Mack': 'A', 'Isaac Gonzalez': 'A', 'Mateo Pacheco': 'A', 'Corey Miller': 'A', 'Ben Dunn': 'A', 'Greg Downing': 'A', 'Mike Echeverria': 'A', 'Vincent Granados': 'A', 'Jarvis Riggins': 'A', 'Eric Keller': 'A', 'Aaron Jackson': 'A', 'John-Michael Mathews': 'A', 'Rob Banks': 'A', 'Chris Scott': 'A', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Shane Carder': 'B', 'Uncle Jimmie': 'B', 'Donnie': 'B', 'Robbie Fow': 'AA', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
+const CLS_OF = { 'Drew Irvine': 'AA', 'Misael Tavarez': 'AA', 'Cole Campbell': 'AA', 'Cody Anthony': 'AA', 'Sarah Davis': 'AA', 'Drew Henderson': 'AA', 'Chris Seise': 'AA', 'Jason Martel': 'AA', 'Josh Cardwell': 'AA', 'David Chabut': 'AA', 'Jason Magnum': 'AA', 'Josh Fyffe': 'AA', 'Scott Hartling': 'AA', 'Dagmar Pena': 'AA', 'Greg Popatak': 'AA', 'Adrian Ramos': 'AA', 'Jordan Robinson': 'AA', 'Casey Scoggins': 'AA', 'Cody Herring': 'AA', 'Jake Inness': 'AA', 'Justin Ogletree': 'AA', 'Zach Carter': 'A', 'Nick Day': 'A', 'Chris Greinert': 'A', 'Jarod Kashner': 'A', 'Tyler Lindsay': 'A', 'William Marable': 'A', 'Anthony Ottrando': 'A', 'Jacob Zachmann': 'A', 'Tanai Alston': 'A', 'Edmund Cheatham': 'A', 'Kyle Weseloh': 'A', 'Gary Levesque': 'A', 'Mossy Mueller': 'A', 'Adam Kaminski': 'A', 'Chase Churchill': 'A', 'Francis Fisk': 'A', 'Isaiah Worlow': 'A', 'Kyle Slicker': 'A', 'Nathan McGray': 'AA', 'Joe Boland': 'AA', 'Daniel Kirkwood': 'AA', 'Carlin Yoder': 'AA', 'Steven Hendrickson': 'AA', 'Kyle Pearson (FL)': 'AA', 'Ryan Ramirez': 'AA', 'Tyler Cowles': 'AA', 'Joseph Kampfer': 'AA', 'Kyle Miller': 'AA', 'Terry Lambright': 'AA', 'Canaan Baum': 'AA', 'Jake Hathaway': 'A', 'Orlando Castillo': 'AA', 'Zachary Sterry': 'AA', 'Orlando Olivera': 'AA', 'Adam Ussery': 'AA', 'David Yoder': 'AA', 'Nick Thompson': 'B', 'Wilkyns Jimenez': 'B', 'Jaquez Williams': 'A', 'Alix Garcia': 'B', 'Salvador Rivas Jr': 'A', 'Michael Kelbaugh': 'B', 'Chris Benigno': 'B', 'Joe Acevedo': 'B', 'Mike Philp': 'B', 'Ty Smith': 'B', 'Justin Waldher': 'B', 'El Fisher': 'B', 'Luke Jess': 'B', 'Nathan Jess': 'B', 'Matt Miller': 'B', 'Zac Perkins': 'B', 'Raymond Stoltzfus': 'B', 'Jaquavius Cureton': 'A', 'Dalton Allen': 'A', 'Corey Armstrong': 'A', 'Jordan Blanchette': 'A', 'Garrett Brown': 'A', 'Brandon LeBlanc': 'A', 'Emilio Lovato': 'A', 'Chad Pearson': 'A', 'Gavin Tanner': 'A', 'Tyler Zinn': 'A', 'Juan Castaneda': 'B', 'Ryan Dettman': 'B', 'Kolby Force': 'B', 'Daunte Freeman': 'B', 'Michael Gibson': 'B', 'Alexander Ginestra': 'B', 'Kyle Harmon': 'B', 'Dylan Husted': 'B', 'Joe Lewis': 'B', 'Ryan Murphy': 'B', 'Lukas Owens': 'B', 'Martin Soares Jr': 'B', 'Bryan Torres': 'B', 'Angel Ortega': 'A', 'Nick Horsley': 'B', 'Jayden Darnell': 'B', 'Brendan Vasquez': 'B', 'Luke Hendrixson': 'B', 'Caleb Horton': 'B', 'Jimmy Pannell': 'B', 'Ryan Taylor': 'B', 'Garrett Grisham': 'B', 'Rian Cellers': 'B', 'Tim Bowser': 'B', 'Colton Patterson': 'B', 'Blake Madewell': 'B', 'Eric Soto': 'B', 'Spencer Davis': 'A', 'Jordan Jarrell': 'A', 'Wyatte Velasco': 'A', 'Taylor Albrecht': 'A', 'Eric Mattos': 'A', 'Isaiah Mack': 'A', 'Isaac Gonzalez': 'A', 'Mateo Pacheco': 'A', 'Corey Miller': 'A', 'Ben Dunn': 'A', 'Greg Downing': 'A', 'Mike Echeverria': 'A', 'Vincent Granados': 'A', 'Jarvis Riggins': 'A', 'Eric Keller': 'A', 'Aaron Jackson': 'A', 'John-Michael Mathews': 'A', 'Rob Banks': 'A', 'Chris Scott': 'A', 'Will Fisher': 'A', 'Deklen Greene': 'AA', 'OJ McFarland': 'B', 'Shane Carder': 'B', 'Uncle Jimmie': 'B', 'Donnie': 'B', 'Robbie Fow': 'AA', 'Levi Lynch': 'B', 'Demario Boyd': 'A', 'Wade Beasley': 'A', 'Neil Smith': 'AA', 'Josh Vance': 'AA', 'CJ Shepherd': 'AA', 'Justin Lutheran': 'AA', 'Argen Dodds': 'AA', 'Matt Mosel': 'AA', 'Shane Stratton': 'AA', 'Blake Haag': 'AA', 'Cody Roton': 'AA', 'Billy Wright': 'AA', 'Gavin Lambright': 'AA', 'Daryl Yoder': 'AA', 'Matthew Chromy': 'AA', 'Lonnie Cheatwood': 'A', 'Sage Delaunay': 'A', 'Joe Dowlen': 'A', 'Steven Smith': 'A', 'Mike Snyder': 'A', 'Randal Adams': 'A', 'Dante Broome': 'A', 'Billy Malovrh': 'A', 'Charlie Cano': 'A', 'Zachary Goleniak': 'A', 'Donald Hollingsworth': 'A', 'Steven Paramore': 'A', 'Travis Tucker': 'A', 'Jesse Francis': 'A', 'Josh Moore': 'A', 'Wendell Rieves': 'A', 'Cabot Van Til': 'A', 'Donta Frazier': 'A', 'Detorren Means': 'A', 'Roderick Armour': 'A', 'Ira Brown': 'A', 'Bryan Dunson': 'A', 'Matthew Brady': 'AA', 'Kade Christensen': 'AA', 'Drew Hall': 'AA', 'Jagger Harjo': 'AA', 'Danny Higa': 'AA', 'Kyle Johnson': 'AA', 'Blake Lively': 'AA', 'Daontre Porter': 'AA', 'Richard Rollice': 'AA', 'Joel Sanchez': 'AA', 'Zack Smith': 'AA', 'John Schlabach': 'AA', 'David Schwartz': 'AA', 'Brock Frentzel': 'AA', 'Shawn Jones': 'AA', 'Ryan McClanahan': 'AA', 'Logan Rogers': 'AA', 'Nicholas Follo': 'A', 'Trevor MacDonald': 'A', 'Kevin Miller': 'A', 'Sean Ulmer': 'A', 'Brady Bate': 'A', 'John Franklin': 'A', 'Adam Harrington': 'A', 'Brent McClure': 'A', 'Brandon Newton': 'A', 'Nick Canfield': 'A', 'Ryan Shawn Huseman': 'A', 'Danny Larson': 'A', 'Billy Maggard': 'A', 'Brandon Traylor': 'A', 'Spenser Washington': 'A', 'Mike Williams': 'A', 'David Johnson': 'AA', 'Marcus Yoder': 'AA', 'Nic Perkins': 'AA', 'Mitch Carriger': 'AA', 'Jordan Spaulding': 'AA', 'Jeff Roxby': 'AA', 'Stephen Edwards': 'AA', 'Ian Heizer': 'AA', 'Josh Kirsten': 'AA' };
 const clsOf = n => CLS_OF[n] || 'Major';
 function clsSync() { const c = ($('cCls') || {}).value || ''; let n = 0; document.querySelectorAll('.cH').forEach(x => { const l = x.closest('label'), bad = !!c && clsOf(x.value) !== c;
     if (bad) { x.checked = false; x.disabled = true; } else if (x.dataset.cls === '1') x.disabled = PRAC_ONLY.has(x.value) && ($('cLg') || {}).value !== 'practice';
@@ -369,6 +369,15 @@ function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e && evSee(p.ev
   return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 /* my ratings changed: only those are sent, and only when they differ from what the list has (every write goes to every open lobby) */
 function presRate() { if (!presRef || BG) return; const k = [myR.derby, myR.off, myR.game, myR.pure].map(x => x && x.r != null ? x.r : null); if (k.join() === presRate.k) return; presRate.k = k.join(); LS('sbPresR', JSON.stringify([me.uid, ...k])); update(presRef, { rd: k[0], ro: k[1], rg: k[2], rp: k[3] }).catch(() => { }); }
+/* liveppl 2027-01-02 (Haron, Highmay: "How's there 148 and no derbies?"; DW): about 80 of 144 names online had been gone for days. The database takes my row away when my line drops, but only if that was
+   asked on the line I have now: a row saved just as the line broke is sent again on the next line without it, and then stays for good. So it is asked again on every new line, and every PRES_RE my row gets
+   a new time. Counts and lists leave out rows older than PRES_OLD (onHere). The rules of a game (who is gone) still look at the rows themselves. Old rows stay in the database: nobody may delete another's. */
+const PRES_RE = 15 * 60e3, PRES_OLD = 40 * 60e3;
+const onHere = (u, p) => !!p && ((me && u === me.uid) || !(p.t && evNow() - p.t > PRES_OLD)), onRows = P => Object.fromEntries(Object.entries(P || {}).filter(([u, p]) => onHere(u, p)));
+const presMine = () => presRef && me && me.uid && !BG && !window.__phOn;
+function presArm(t) { if (!presMine()) return; onDisconnect(presRef).remove().catch(() => { }); if (t && prKnown(me.uid) && lobbyPeople[me.uid]) update(presRef, { t: serverTimestamp() }).catch(() => { }); }
+setTimeout(() => { try { onValue(ref(db, '.info/connected'), s => { if (s.val()) presArm(); }); } catch (e) { } }, 0);
+setInterval(() => presArm(1), PRES_RE);
 function setPresence(ev) {
   if (BG) return Promise.resolve();   /* the visible lobby says where he is */
   presRef = ref(db, 'presence/' + me.uid);
@@ -393,19 +402,19 @@ function prSync() { if (!me || !me.uid) return; const w = new Set([me.uid]);
   for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); if (!v && u === me?.uid) presAgain(); }, () => { }); } }
 /* start or stop the whole list */
 function prNeed() { const want = PR.open;
-  if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(PR.all).length); prChanged(); }, () => { });
+  if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(onRows(PR.all)).length); prChanged(); }, () => { });
   else if (!want && PR.off) { PR.off(); PR.off = null; PR.fullOk = false; PR.all = {}; prChanged(); } }
 function prShow(on) { PR.open = !!on; secUsers(PR.open); prNeed(); if (!cur) drawLobby(); else drawEvOn(); }
-/* one look at everybody, kept 20 s */
-async function prAll() { if (PR.fullOk) return PR.all; if (!PR.look || Date.now() - PR.lookAt > 20e3) { PR.look = (await get(ref(db, 'presence'))).val() || {}; PR.lookAt = Date.now(); } return PR.look; }
+/* one look at everybody who is here, kept 20 s */
+async function prAll() { if (PR.fullOk) return onRows(PR.all); if (!PR.look || Date.now() - PR.lookAt > 20e3) { PR.look = onRows((await get(ref(db, 'presence'))).val()); PR.lookAt = Date.now(); } return PR.look; }
 async function prGet(us) { const o = {}; await Promise.all(us.map(async u => { const p = prKnown(u) ? lobbyPeople[u] : (await get(ref(db, 'presence/' + u))).val(); if (p) o[u] = p; })); return o; }
-/* how many are online: only the number is asked for (a few KB), at most every 10 minutes */
+/* how many are online: a few KB, at most every 10 minutes (with the times since 2027-01-02, or people long gone are counted) */
 function prCountIs(n) { PR.n = n; PR.nAt = Date.now(); LS('sbOnN', JSON.stringify([n, PR.nAt])); }
 async function prCount() { if (!me || !me.uid || BG || cur || playing || hrPrac || document.hidden || PR.fullOk) return;
   if (!PR.nAt) try { const o = JSON.parse(LS('sbOnN') || '[]'); if (o[1]) { PR.n = o[0]; PR.nAt = o[1]; } } catch (e) { }
   if (Date.now() - PR.nAt < 600e3) return; PR.nAt = Date.now() - 540e3;   /* a failed try waits a minute */
-  try { const u = new URL(FIREBASE_CONFIG.databaseURL), t = await auth.currentUser.getIdToken(); u.pathname = '/presence.json'; u.searchParams.set('shallow', 'true'); u.searchParams.set('auth', t);
-    const r = await fetch(u); if (!r.ok) return; prCountIs(Object.keys(await r.json() || {}).length); drawLobby(); try { drawSite(); } catch (e) { } } catch (e) { } }
+  try { const u = new URL(FIREBASE_CONFIG.databaseURL), t = await auth.currentUser.getIdToken(); u.pathname = '/presence.json'; u.searchParams.set('auth', t);
+    const r = await fetch(u); if (!r.ok) return; prCountIs(Object.keys(onRows(await r.json())).length); drawLobby(); try { drawSite(); } catch (e) { } } catch (e) { } }
 setInterval(prCount, 5000);
 setInterval(() => { try { if (me && me.name && !cur && !BG && !document.hidden) drawLobby(); } catch (e) { } }, 15000);   /* the list used to be redrawn whenever anyone moved; events still have to come and go by the clock */
 /* is anybody still in this event? Asked per event every 2 minutes (a running event's page sends a heartbeat). A waiting event counts as empty when its maker isn't on its
@@ -469,7 +478,7 @@ function enterLobby() {
 }
 /* friends 2026-12-30: my friends stand first in the online lists, with a star */
 const frFirst = l => [...l.filter(([u]) => frHas(u)), ...l.filter(([u]) => !frHas(u))], frStar = u => frHas(u) ? '⭐ ' : '';
-function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? frFirst(Object.entries(lobbyPeople)) : [];
+function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? frFirst(Object.entries(onRows(lobbyPeople))) : [];
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = PR.n == null ? '' : '(' + PR.n + ')';
     if (PR.open && !PR.fullOk) { rowKeep($('evOnList'), ['<span class="muted" style="background:none">Loading...</span>']); return; }
@@ -597,7 +606,7 @@ setInterval(() => { try { if (me && me.uid && !BG && !playing && !cur && !hrPrac
 function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
   if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
   hostCallDraw();
-  const ppl = frFirst(Object.entries(lobbyPeople)); frDraw();
+  const ppl = frFirst(Object.entries(onRows(lobbyPeople))); frDraw();
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
   $('onCount').textContent = [PR.n == null ? '' : PR.n + ' online', SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') + ' registered' : ''].filter(Boolean).join(' / ').replace(/^(.+)$/, '($1)');   /* DW 12-18: online / registered */
@@ -3656,7 +3665,7 @@ for (const [f, b] of [['cPark', 'cBall'], ['prPark', 'prBall']]) $(f).addEventLi
 const fbField = () => { const v = $('prPark').value; return !SOFTF(v) && !/^(tgt|pap|llp)/.test(v); }, fbOn = () => amMod() && !pureOn() && LS('sbPracFb') === '1' && fbField();
 function fbRow() { const ok = amMod() && !onDws() && !pureOn(), b = $('prFb'); if (!b) return; show('prFbRow', ok); if (!ok) return; const on = LS('sbPracFb') === '1', f = fbField();
   b.textContent = 'Baseball Field Spray sandbox: ' + (!f ? 'baseball fields only' : on ? 'ON' : 'OFF'); b.disabled = !f; b.setAttribute('aria-pressed', f && on ? 'true' : 'false'); b.classList.toggle('on', f && on);
-  $('prFbT').textContent = !f ? 'This field keeps the current swing. Pick a baseball field to use the new one.' : on ? 'You will hit with the new swing and see its spray chart, home run chance and dice roll on every hit. Click to go back to the current swing.' : 'You will hit with the current swing. Click to try the new one, with its spray chart, home run chance and dice roll on every hit.'; }
+  $('prFbT').textContent = !f ? 'This field keeps the current swing. Pick a baseball field to use the new one.' : on ? 'You will hit with the new swing and see its spray chart, sheet % and result on every hit. Click to go back to the current swing.' : 'You will hit with the current swing. Click to try the new one, with its spray chart, sheet % and result on every hit.'; }
 if ($('prFb')) $('prFb').onclick = () => { LS('sbPracFb', LS('sbPracFb') === '1' ? '0' : '1'); fbRow(); };
 $('prPark').addEventListener('change', () => setTimeout(fbRow, 0));
 function pureDraw() { setTimeout(fbRow, 0); if (!$('prType').onchange) return; const on = pureOn(); pureBalls(); $('prPureB').textContent = myHitter() ? 'Change My Hitter' : 'Build My Hitter'; purePark('prPark', on); if (!pureOK()) return void show('prPureNote', false);
@@ -3844,7 +3853,7 @@ function drawDraft(d, isHost, players) {
     setTimeout(() => set(ref0, { pick: auto, at: serverTimestamp() }).catch(() => { preSent = ''; }), 0); }
   const html = '<div class="big">Hitter draft</div><div class="muted" title="The draft order was drawn at random when the host started the draft">Draft order (random):</div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">' + S.seq.map((e, i) => '<span style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);' + (e === S.turn ? 'background:var(--gold);color:#111;font-weight:700' : S.got[e] ? 'opacity:.85' : 'opacity:.6') + '">' + (i + 1) + '. ' + nm(e) + (S.got[e] ? ': ' + esc(dn(S.got[e])) : '') + '</span>').join('') + '</div>'
-    + (S.done ? '<div class="muted">The draft is done. ' + (isHost ? 'Handing out the hitters...' : 'Waiting for the host to start.') + '</div>'
+    + (S.done ? '<div class="muted">The draft is done. ' + 'Handing out the hitters...' + '</div>'
       /* DW 2026-12-16: flash whose pick it is (on the event page, never over the batter screen) */
       : (myTurn ? '<div class="dFlash me">YOUR PICK' + (S.turn.includes('~') ? ' (hitter #' + S.turn.split('~')[1] + ')' : '') + ': ' + (auto ? 'putting in ' + esc(dn(auto)) + '...' : 'click a hitter below') + '</div>'
         : '<div class="dFlash">NOW PICKING: ' + nm(S.turn) + '</div>')
@@ -3872,8 +3881,21 @@ function drawDraft(d, isHost, players) {
     dTick(); if (!dClockIv) dClockIv = setInterval(dTick, 250); }
   else dClock = null;
   if (isHost && S.done && draftFin !== cur.eid + '|' + S.seq.join(',')) { draftFin = cur.eid + '|' + S.seq.join(',');
-    (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
+    (async () => { await set(ref(db, 'eventData/' + cur.eid + '/assign'), S.got); await update(ref(db, 'eventData/' + cur.eid + '/draft'), { done: true, at: serverTimestamp() }); await remove(ref(db, 'eventData/' + cur.eid + '/scores/draft')).catch(() => { }); })().catch(() => { draftFin = ''; }); }
 }
+
+/* draftgo 2027-01-01 (DW, gage rogers's Derby: "everyone had picked and it just sat there"): once the last pick is in, everyone sees a 10 second countdown where the hitter list
+   was, and the host's page starts round 1 by itself; the host can press Start sooner. draft/at = when the last pick was handed out (a draft ended by an old page has none: the host
+   presses Start as before). Not for scheduled events, hourlies, Officials, the nightly events and leagues, which have their own start. */
+const DRGO_MS = 10e3; let drGoBusy = 0;
+function drGoAt() { const ev = cur && cur.ev, d = cur && cur.data, cfg = (d && d.config) || {}, dr = (d && d.draft) || {}; if (!me || !ev || !d || !dr.done || !+dr.at || !d.assign || ev.status !== 'open' || ((d.state || {}).round ?? -1) >= 0 || schedOpen(ev) || ev.hourly || ev.nt || ev.official || cfg.league) return 0;
+  const n = Object.keys(d.players || {}).length; return n >= (cfg.fmt === 'compass' && cfg.size ? cfg.size | 0 : 2) ? +dr.at + DRGO_MS : 0; }
+setInterval(async () => { try { const at = drGoAt(), left = Math.ceil((at - evNow()) / 1000), isH = at && cur.ev.host === me.uid; let b = $('drGo');
+  if (!at || (left < -15 && !isH)) { if (b) b.remove(); } else {   /* still not started 15 s later: the host's page is gone, the "host left" countdown takes over */
+    if (!b) { b = document.createElement('div'); b.id = 'drGo'; b.setAttribute('role', 'status'); b.style.cssText = 'margin:12px 0;padding:12px 14px;border:2px solid var(--gold);border-radius:10px;background:rgba(255,209,58,.1);font-size:19px;line-height:1.4'; $('myBar').before(b); }
+    const h = '⚾ <b>Everyone has a hitter.</b> Round 1 starts ' + (left > 0 ? 'in <b style="color:var(--gold);font-variant-numeric:tabular-nums">' + left + ' s</b>.' : '<b style="color:var(--gold)">now</b>.'); if (b.__h !== h) { b.__h = h; b.innerHTML = h; } }
+  if (!isH || left > 0 || advancing || Date.now() < drGoBusy || $('vEvent').classList.contains('hide')) return; if (!$('mCreate').classList.contains('hide')) { if (left > -30) return; show('mCreate', false); }   /* he is changing the event: 30 seconds more */
+  drGoBusy = Date.now() + 8000; const eid = cur.eid; await dropGone(); if (cur && cur.eid === eid && drGoAt() && !$('hStart').disabled) await hostAdvance(); } catch (e) { console.warn('start after the draft', e && e.message); } }, 250);
 
 /* ---------- DW 2026-12-22: "everyone picks their own hitter means anyone can have anyone in the list even if its a duplicate and they pick anytime
    after they enter the event." hitPick 'any': no order, no clock. A pick is saved under scores/draft/<entry> (where a player may already write) and can be
@@ -3904,12 +3926,12 @@ function drawAny(d, box) {
 }
 
 /* DW 2026-12-09: hovering a hitter in Create event shows him in his stance (same pictures as the game's derby picker); 12-26: and in Hit Now's list (#prTeams) */
-import { SK } from './stance_keys.js?v=66';
+import { SK } from './stance_keys.js?v=67';
 { let tip = null, loading = false, curH = null;
   const st = document.createElement('style'); st.textContent = '#lbStance{position:fixed;z-index:99999;pointer-events:none;background:rgba(12,16,28,.94);border:2px solid #3f82ff;border-radius:10px;padding:6px 8px 4px;box-shadow:0 6px 24px rgba(0,0,0,.5);text-align:center;display:none}#lbStance img{display:block;height:260px;width:auto;margin:0 auto}#lbStance div{color:#fff;font:700 13px system-ui,sans-serif;margin-top:3px;white-space:nowrap}'; document.head.appendChild(st);
   const hide = () => { curH = null; if (tip) tip.style.display = 'none'; };
   const showS = (n, x, y) => { const k = SK[n]; if (!k) { hide(); return; }
-    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=2dfc549398'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
+    if (!window.__STANCE) { if (!loading) { loading = true; const sc = document.createElement('script'); sc.src = '../players/stance_thumbs.js?h=f00d5a1760'; sc.onload = () => { if (curH) showS(curH.n, curH.x, curH.y); }; document.head.appendChild(sc); } return; }
     const src = window.__STANCE[k[0]]; if (!src) { hide(); return; }
     if (!tip) { tip = document.createElement('div'); tip.id = 'lbStance'; tip.innerHTML = '<img alt=""><div></div>'; document.body.appendChild(tip); }
     const im = tip.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.style.transform = k[1] ? 'scaleX(-1)' : ''; tip.querySelector('div').textContent = dn(n); tip.style.display = 'block';
@@ -4127,7 +4149,7 @@ async function rateTop(K) {
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
     if (K === 'pure') { const el = $('mRateTop'); if (el) el.textContent = 'The list did not load. Try again.'; return; }
     if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
-    const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
+    const rows = Object.entries(onRows(lobbyPeople)).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
     const el = $('mRateTop'); if (el) el.outerHTML = '<div class="muted" style="margin-bottom:4px">Players in the lobby right now:</div>' + (rows.length ? '<table><tbody>' + rows.map(([u, p], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + cuN(u, p.name) + '</td><td class="n"><b>' + Math.round(p.rd) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">No rated players here yet.</div>'); }
 }
 /* eloLive 2026-12-22 (DW): "Can each hitter get their rating as soon as they are eliminated and +/- on the event chart as soon as their round is complete".
@@ -5064,7 +5086,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 816, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 821, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5085,7 +5107,19 @@ async function whatsNew(force) { if (playing) return;
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Jan 1)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>1 new hitter</b> with his own real swing:<br><b>Others:</b> Levi Lynch.</li>' +
     '<li><b>Take BP while you wait:</b> on a computer, press <b>⚾ Take BP while you wait</b> on the event page, before the event starts or between your turns. You hit in a small window with your keys or controller. Nothing counts, and it closes by itself when you are up.</li>' +
+    '<li><b>Why you are waiting:</b> when you are done hitting, Brodie tells you what you are waiting for, like your opponent, the losers bracket or a hit-off. A blue box on the event page shows it too, with how many games or hitters are left.</li>' +
+    '<li><b>Start button in round 1:</b> the yellow button to start your round now shows in round 1 too, on phones and computers. Your minute to start counts only after the loading screen is gone.</li>' +
+    '<li><b>Hitter drafts:</b> round 1 starts by itself 10 seconds after the last pick, and everyone sees the countdown. The host can still press Start sooner. Events with a set start time still wait for it.</li>' +
+    '<li><b>Daily Challenge:</b> your own line now shows your place today, even if you are not in the top 30.</li>' +
+    '<li><b>Right swings stay fair:</b> a right swing within 15 ms no longer lands foul, except at Papa Magoo\'s.</li>' +
+    '<li><b>Brodie on phones:</b> he introduces your matchup while the game loads. If your phone is blocking the sound, the loading screen asks you to tap so you can hear him, and the pitcher no longer makes you wait for lines you can\'t hear.</li>' +
+    '<li><b>Brodie repeats less:</b> he says "the winner of each matchup moves on" only once per event, and he no longer says "gone" twice in one home run call.</li>' +
+    '<li><b>The tour:</b> it plays by itself only once per person now. Press ▶ Tour to see it again any time.</li>' +
+    '<li><b>Hosting:</b> "You are hosting, go back to your event" now shows only when the event really needs you. If you untick "I\'m hitting in this event too" in Edit, you are now taken off the player list.</li>' +
+    '<li><b>Isaiah Worlow:</b> he is now drawn at his right size.</li>' +
+    '<li><b>Fixes:</b> a short connection drop no longer costs you your spot in an event, events no longer close while players are still hitting, an event that everyone leaves right after the last swing still gets its winner, and Brodie no longer says "You\'re tied" after your hit-off is over.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 31</h2>' +
     '<div><b>New field:</b> <b>Old Tiger Stadium</b> in Detroit (340-365-440-370-325) in real 3D, day and night, with two full decks. The upper deck in right field hangs over the grass like the real one, so a high fly ball can land in it. Balls off the flag pole and the deck poles clang, and some bounce away wildly. Hover a picture to see it big.</div>' +
@@ -5160,33 +5194,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Bats:</b> 66 hitters have fuller, cleaner bats, and Don Walsh and Drew Hall have a full-size bat through the whole swing. David Johnson no longer shows two bats.</li>' +
     '<li><b>Faster loading:</b> the game has less to download before you can hit.</li>' +
     '<li><b>Fixes:</b> hitters no longer blink or show up as a giant leg or shoe on phones, names in the lobby no longer flicker, the iPad page no longer jumps while you type in the chat, notes about slow graphics no longer cover a pitch, and events started from a phone no longer get lost or give the host a 0.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 28</h2>' +
-    '<div><b>The Jake</b> (325-370-405-375-325) is now in real 3D and replaces Cleveland (Real). The scoreboards work, there is a full crowd, and your homers can hit the seats, signs and boards. Hover the picture to see it big.</div>' +
-    '<div class="wnF">' + [["cleReal", "The Jake (LF-325, LC-370, CF-405, RC-375, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>38 new hitters,</b> all with their own real swings:<br><b>ACS</b> (new team): Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat</b> (new team): Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS</b> (new team): Tim Bowser, Rian Cellers, Jayden Darnell, Garrett Grisham, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Colton Patterson, Ryan Taylor and Brendan Vasquez.<br><b>GTL</b> (new team): Nick Horsley, Blake Madewell and Eric Soto.<br><b>Primetime:</b> Jaquavius Cureton and Angel Ortega.<br><b>Greinert:</b> Spencer Davis.</li>' +
-    '<li><b>No more waiting in brackets:</b> each game starts as soon as both of its hitters are ready, even while other games are still going. The championship does too.</li>' +
-    '<li><b>⭐ My Top 10:</b> list your 10 favorite hitters in order (thanks Sgtellis18!). If you miss your pick, you get your highest favorite still left instead of a random hitter. The button is inside draft events and events where everyone picks their own hitter.</li>' +
-    '<li><b>Close to new players:</b> if you host an event where everyone picks their own hitter, a new button stops more people from joining once you have enough. You can open it again.</li>' +
-    '<li><b>New hitting screen on computers:</b> one box shows your timing (ms), exit velocity, launch angle, home runs, points, pitches and takes, with MY SWINGS under it. It is on the left for lefties and the right for righties. You can move or shrink both boxes.</li>' +
-    '<li><b>Phones and iPads:</b> you now see your home runs, exit velocity, launch angle, the wind and which ball you are hitting. In a head-to-head game, one line shows your opponent\'s score live (thanks Dboothe22!). 10 Outs shows how many outs you have <b>left</b>.</li>' +
-    '<li><b>Daily Challenge:</b> no time limit on any device. If you get cut off, press <b>FINISH DAILY CHALLENGE</b> the same day on the same device and pick up where you left off. Players with the same points now share the same place, and Best average finish needs 5 days.</li>' +
-    '<li><b>Leaderboards:</b> wins, home runs and ratings now need at least 10 events. Win % for Unofficial events still needs 20, and the longest home run lists have no minimum.</li>' +
-    '<li><b>Weather:</b> every field starts at 72 degrees and 60% humidity. Whoever makes an event can change it, but official events are always 72 degrees.</li>' +
-    '<li><b>The clock waits for you:</b> in Timed derbies and on your turn, it starts with your first pitch, not while the game is loading.</li>' +
-    '<li><b>Wind in Hit Now:</b> a wind blowing across the field now acts like real life. It hurts a ball hit into it and helps a ball hit with it. There are also no more surprise gusts: the wind you see is the wind your ball gets.</li>' +
-    '<li><b>Trees:</b> about half of the balls that hit a tree now stay in the leaves. The rest drop out like before.</li>' +
-    '<li><b>New banners in the parks:</b> team logos and colors on the walls of 15 parks, and Juno hitters with their own bats at Jack Murphy, Maimonides Park, the Metrodome, Tokyo Dome and Toronto.</li>' +
-    '<li><b>Better looking fields:</b> sharper trees and palms, and stronger grass, dirt and shadows. PIF in the daytime has a dark green batter\'s eye in center that knocks balls down.</li>' +
-    '<li><b>Bats and looks:</b> Greg Connell\'s Easton Hype Fire is redrawn, William Harris and Don Walsh have full-length bats, and 29 more hitters had their bats fixed to match everyone else\'s. Isaiah Worlow has his real size, number 40 and a blue Juno MR-3.</li>' +
-    '<li><b>ACS hitters:</b> all 9 have sharper, cleaner uniforms in a more natural blue, and Dalton Allen\'s bat is the right length now.</li>' +
-    '<li><b>Swings start on your button:</b> the newest hitters no longer lift their leg before you press.</li>' +
-    '<li><b>Brodie</b> reads the matchups without choppy gaps, says Nicholas Follo\'s name right (FOH-low), and tells you "you are up to bat" only when your time is running and you haven\'t swung yet.</li>' +
-    '<li><b>Voice:</b> only DW can talk in events now. When DW talks, you hear it automatically, with <b>Mute</b> and <b>Stop listening</b> buttons if you want quiet. The lobby has no voice chat.</li>' +
-    '<li><b>Event page:</b> the event settings fold up after you finish round 1. Press Show to see them again.</li>' +
-    '<li><b>Sandy Springs Park #3:</b> the two older (Built) versions are off the field lists. The real 3D day and night versions stay.</li>' +
-    '<li><b>Fixes:</b> boxes stay where you put them on computers, Enter starts your round every time, warm-up homers no longer count on the Sandy Springs scoreboard, and Hit Now derby results on phones have a Back to lobby button.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
@@ -6224,9 +6231,9 @@ function bpBtn() { let b = $('bpBtn'); const on = bpCan(); if (!b) { if (!on) re
 bpInit({ LS, can: bpCan, seed: bpSeed, name: () => dn(bpHitter()), changed: bpBtn }); setInterval(() => { try { bpBtn(); } catch (e) { } }, 1000);
 frInit({ uid: () => (me && me.uid && me.name && !BG && me.uid) || '', LS, esc, rowKeep, toast,
   read: async () => (await get(ref(db, 'friends/' + me.uid))).val() || '', write: t => set(ref(db, 'friends/' + me.uid), t),
-  watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(s.val()), () => { }),
+  watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(onHere(u, s.val()) ? s.val() : null), () => { }),
   find: async n => { const u = (await get(ref(db, 'usernames/' + (ukey(n) || '-')))).val(); return typeof u === 'string' ? { u, n: (await get(ref(db, 'users/' + u + '/name'))).val() || n } : null; },
-  here: () => !cur && !playing && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide'), all: () => PR.fullOk ? PR.all : null,
+  here: () => !cur && !playing && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide'), all: () => PR.fullOk ? onRows(PR.all) : null,
   line: (u, n, p) => '<span class="cu' + (p ? ' frOn' : ' frOff') + '" data-u="' + esc(u) + '" data-n="' + esc(p ? p.name : n) + '"><i class="frDot" aria-hidden="true"></i>' + bdg(u) + esc(p ? p.name : n) + ' <i class="doing">' + (p ? esc(doingTxt(p)) : p === null ? 'not online' : '...') + '</i></span>',
   changed: () => { try { if (cur) drawEvOn(); else drawLobby(); } catch (e) { } } });
 rosInit({ esc, dn, bh, teams: TEAMS, prac: PRAC_ONLY, show });
