@@ -5076,7 +5076,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 818, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 819, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5097,7 +5097,19 @@ async function whatsNew(force) { if (playing) return;
   let m = $('mNew'); if (!m) { m = document.createElement('div'); m.id = 'mNew'; m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(720px,100%);padding-top:0">' +
     '<div id="mNewTop" style="position:sticky;top:0;margin:0 0 6px;padding:10px 0;background:var(--panel);display:flex;align-items:center;gap:10px;z-index:2;border-bottom:1px solid var(--line)"><h2 style="margin:0;flex:1">🆕 New today (Jan 1)</h2><button class="go" id="mNewXTop" title="Close">✕ Close</button></div>' +   /* DW 12-20: a close button at the top (stays put while scrolling) */
     '<ul style="margin:6px 0 0 18px;padding:0">' +
+    '<li><b>1 new hitter</b> with his own real swing:<br><b>Others:</b> Levi Lynch.</li>' +
     '<li><b>Take BP while you wait:</b> on a computer, press <b>⚾ Take BP while you wait</b> on the event page, before the event starts or between your turns. You hit in a small window with your keys or controller. Nothing counts, and it closes by itself when you are up.</li>' +
+    '<li><b>Why you are waiting:</b> when you are done hitting, Brodie tells you what you are waiting for, like your opponent, the losers bracket or a hit-off. A blue box on the event page shows it too, with how many games or hitters are left.</li>' +
+    '<li><b>Start button in round 1:</b> the yellow button to start your round now shows in round 1 too, on phones and computers. Your minute to start counts only after the loading screen is gone.</li>' +
+    '<li><b>Hitter drafts:</b> round 1 starts by itself 10 seconds after the last pick, and everyone sees the countdown. The host can still press Start sooner. Events with a set start time still wait for it.</li>' +
+    '<li><b>Daily Challenge:</b> your own line now shows your place today, even if you are not in the top 30.</li>' +
+    '<li><b>Right swings stay fair:</b> a right swing within 15 ms no longer lands foul, except at Papa Magoo\'s.</li>' +
+    '<li><b>Brodie on phones:</b> he introduces your matchup while the game loads. If your phone is blocking the sound, the loading screen asks you to tap so you can hear him, and the pitcher no longer makes you wait for lines you can\'t hear.</li>' +
+    '<li><b>Brodie repeats less:</b> he says "the winner of each matchup moves on" only once per event, and he no longer says "gone" twice in one home run call.</li>' +
+    '<li><b>The tour:</b> it plays by itself only once per person now. Press ▶ Tour to see it again any time.</li>' +
+    '<li><b>Hosting:</b> "You are hosting, go back to your event" now shows only when the event really needs you. If you untick "I\'m hitting in this event too" in Edit, you are now taken off the player list.</li>' +
+    '<li><b>Isaiah Worlow:</b> he is now drawn at his right size.</li>' +
+    '<li><b>Fixes:</b> a short connection drop no longer costs you your spot in an event, events no longer close while players are still hitting, an event that everyone leaves right after the last swing still gets its winner, and Brodie no longer says "You\'re tied" after your hit-off is over.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">New Dec 31</h2>' +
     '<div><b>New field:</b> <b>Old Tiger Stadium</b> in Detroit (340-365-440-370-325) in real 3D, day and night, with two full decks. The upper deck in right field hangs over the grass like the real one, so a high fly ball can land in it. Balls off the flag pole and the deck poles clang, and some bounce away wildly. Hover a picture to see it big.</div>' +
@@ -5172,33 +5184,6 @@ async function whatsNew(force) { if (playing) return;
     '<li><b>Bats:</b> 66 hitters have fuller, cleaner bats, and Don Walsh and Drew Hall have a full-size bat through the whole swing. David Johnson no longer shows two bats.</li>' +
     '<li><b>Faster loading:</b> the game has less to download before you can hit.</li>' +
     '<li><b>Fixes:</b> hitters no longer blink or show up as a giant leg or shoe on phones, names in the lobby no longer flicker, the iPad page no longer jumps while you type in the chat, notes about slow graphics no longer cover a pitch, and events started from a phone no longer get lost or give the host a 0.</li>' +
-    '</ul>' +
-    '<h2 style="margin:16px 0 6px">New Dec 28</h2>' +
-    '<div><b>The Jake</b> (325-370-405-375-325) is now in real 3D and replaces Cleveland (Real). The scoreboards work, there is a full crowd, and your homers can hit the seats, signs and boards. Hover the picture to see it big.</div>' +
-    '<div class="wnF">' + [["cleReal", "The Jake (LF-325, LC-370, CF-405, RC-375, RF-325)"]].map(([v, t]) => '<div class="fLink" data-fv="' + v + '" data-ft="' + esc(t) + '"><img src="' + fPic(v) + '" alt=""><div>' + esc(fName(t)) + '</div><div class="muted">' + esc(fDims(t)) + '</div></div>').join('') + '</div>' +
-    '<ul style="margin:6px 0 0 18px;padding:0">' +
-    '<li><b>38 new hitters,</b> all with their own real swings:<br><b>ACS</b> (new team): Dalton Allen, Corey Armstrong, Jordan Blanchette, Garrett Brown, Brandon LeBlanc, Emilio Lovato, Chad Pearson, Gavin Tanner and Tyler Zinn.<br><b>CutThroat</b> (new team): Juan Castaneda, Ryan Dettman, Kolby Force, Daunte Freeman, Michael Gibson, Alexander Ginestra, Kyle Harmon, Dylan Husted, Joe Lewis, Ryan Murphy, Lukas Owens, Martin Soares Jr and Bryan Torres.<br><b>JPS</b> (new team): Tim Bowser, Rian Cellers, Jayden Darnell, Garrett Grisham, Luke Hendrixson, Caleb Horton, Jimmy Pannell, Colton Patterson, Ryan Taylor and Brendan Vasquez.<br><b>GTL</b> (new team): Nick Horsley, Blake Madewell and Eric Soto.<br><b>Primetime:</b> Jaquavius Cureton and Angel Ortega.<br><b>Greinert:</b> Spencer Davis.</li>' +
-    '<li><b>No more waiting in brackets:</b> each game starts as soon as both of its hitters are ready, even while other games are still going. The championship does too.</li>' +
-    '<li><b>⭐ My Top 10:</b> list your 10 favorite hitters in order (thanks Sgtellis18!). If you miss your pick, you get your highest favorite still left instead of a random hitter. The button is inside draft events and events where everyone picks their own hitter.</li>' +
-    '<li><b>Close to new players:</b> if you host an event where everyone picks their own hitter, a new button stops more people from joining once you have enough. You can open it again.</li>' +
-    '<li><b>New hitting screen on computers:</b> one box shows your timing (ms), exit velocity, launch angle, home runs, points, pitches and takes, with MY SWINGS under it. It is on the left for lefties and the right for righties. You can move or shrink both boxes.</li>' +
-    '<li><b>Phones and iPads:</b> you now see your home runs, exit velocity, launch angle, the wind and which ball you are hitting. In a head-to-head game, one line shows your opponent\'s score live (thanks Dboothe22!). 10 Outs shows how many outs you have <b>left</b>.</li>' +
-    '<li><b>Daily Challenge:</b> no time limit on any device. If you get cut off, press <b>FINISH DAILY CHALLENGE</b> the same day on the same device and pick up where you left off. Players with the same points now share the same place, and Best average finish needs 5 days.</li>' +
-    '<li><b>Leaderboards:</b> wins, home runs and ratings now need at least 10 events. Win % for Unofficial events still needs 20, and the longest home run lists have no minimum.</li>' +
-    '<li><b>Weather:</b> every field starts at 72 degrees and 60% humidity. Whoever makes an event can change it, but official events are always 72 degrees.</li>' +
-    '<li><b>The clock waits for you:</b> in Timed derbies and on your turn, it starts with your first pitch, not while the game is loading.</li>' +
-    '<li><b>Wind in Hit Now:</b> a wind blowing across the field now acts like real life. It hurts a ball hit into it and helps a ball hit with it. There are also no more surprise gusts: the wind you see is the wind your ball gets.</li>' +
-    '<li><b>Trees:</b> about half of the balls that hit a tree now stay in the leaves. The rest drop out like before.</li>' +
-    '<li><b>New banners in the parks:</b> team logos and colors on the walls of 15 parks, and Juno hitters with their own bats at Jack Murphy, Maimonides Park, the Metrodome, Tokyo Dome and Toronto.</li>' +
-    '<li><b>Better looking fields:</b> sharper trees and palms, and stronger grass, dirt and shadows. PIF in the daytime has a dark green batter\'s eye in center that knocks balls down.</li>' +
-    '<li><b>Bats and looks:</b> Greg Connell\'s Easton Hype Fire is redrawn, William Harris and Don Walsh have full-length bats, and 29 more hitters had their bats fixed to match everyone else\'s. Isaiah Worlow has his real size, number 40 and a blue Juno MR-3.</li>' +
-    '<li><b>ACS hitters:</b> all 9 have sharper, cleaner uniforms in a more natural blue, and Dalton Allen\'s bat is the right length now.</li>' +
-    '<li><b>Swings start on your button:</b> the newest hitters no longer lift their leg before you press.</li>' +
-    '<li><b>Brodie</b> reads the matchups without choppy gaps, says Nicholas Follo\'s name right (FOH-low), and tells you "you are up to bat" only when your time is running and you haven\'t swung yet.</li>' +
-    '<li><b>Voice:</b> only DW can talk in events now. When DW talks, you hear it automatically, with <b>Mute</b> and <b>Stop listening</b> buttons if you want quiet. The lobby has no voice chat.</li>' +
-    '<li><b>Event page:</b> the event settings fold up after you finish round 1. Press Show to see them again.</li>' +
-    '<li><b>Sandy Springs Park #3:</b> the two older (Built) versions are off the field lists. The real 3D day and night versions stay.</li>' +
-    '<li><b>Fixes:</b> boxes stay where you put them on computers, Enter starts your round every time, warm-up homers no longer count on the Sandy Springs scoreboard, and Hit Now derby results on phones have a Back to lobby button.</li>' +
     '</ul>' +
     '<h2 style="margin:16px 0 6px">Event rules</h2>' +
     '<ul style="margin:6px 0 0 18px;padding:0">' +
