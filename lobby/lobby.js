@@ -575,12 +575,23 @@ function rowKeep(el, rows, pre = '') { const had = new Map(); for (const x of [.
   for (const h of rows) { const n = seen[h] = (seen[h] | 0) + 1, k = pre + n + '|' + h; let x = had.get(k); if (x) had.delete(k); else { const t = document.createElement('template'); t.innerHTML = h; x = t.content.firstElementChild; if (!x) continue; x.__rk = k; }
     if (x === at) { at = at.nextElementSibling; skip(); } else el.insertBefore(x, at); }
   for (const x of had.values()) x.remove(); }
+/* hostcall 2027-01-02 (DW: "Is that really necessary? The tournament seems to run itself"): the "You are hosting, go back to it" button came up every time the maker left his running event. The server or
+   another player's page moves it on by itself now, so it shows only when he is really needed: the Macenko Challenge (without the host it is called off), a league event (only the league's owner can save
+   its results), or nobody has moved the event for HC_MS. Three small values are read, the first two once per event, the last once a minute and only while he is still down as its host. */
+const HC = {}, HC_MS = () => window.__lbHcMs || 300e3; let hcShown = null;
+function hostCallDraw() { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
+  const mine = !me || cur ? null : Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
+  const on = mine && hostNeeded(mine[0]) ? mine : null, k = on ? on[0] + '|' + on[1].name : ''; if (k === hcShown && (!on || hc.firstChild)) return; hcShown = k;
+  hc.innerHTML = on ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(on[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
+  if (on) $('hostCallGo').onclick = () => tryJoin(on[0]); }
+function hostNeeded(eid) { const x = HC[eid] || (HC[eid] = { at: 0, need: false, quiet: false }), g = k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val());
+  if (!x.asked) { x.asked = 1; Promise.all([g('config/mac'), g('config/league')]).then(v => { x.need = !!(v[0] || v[1]); hostCallDraw(); }, () => { x.asked = 0; }); }
+  if (!x.need && Date.now() - x.at > 60e3) { x.at = Date.now(); g('hb').then(hb => { x.quiet = typeof hb === 'number' && evNow() - hb > HC_MS(); hostCallDraw(); }, () => { }); }
+  return x.need || x.quiet; }
+setInterval(() => { try { if (me && me.uid && !BG && !playing && !cur && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide')) hostCallDraw(); } catch (e) { } }, 20000);
 function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
   if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
-  { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
-    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
-    hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
-    if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
+  hostCallDraw();
   const ppl = frFirst(Object.entries(lobbyPeople)); frDraw();
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
