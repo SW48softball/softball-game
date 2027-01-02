@@ -4598,7 +4598,7 @@ async function qualHtml(S) {
 /* ---------- longboards 2026-12-26 (DW: "another top 10 that clicks out to top 100, longest hr with each ball and put overall longest homer last and longest with any ball but no wind first") ----------
    results/<eid> keeps the ball (bl) and each player's longest with no wind (nw, nh) since Lobby 563. All of it is added up in lobby/leaders.js. A new ball in options.js gets its own board by itself. */
 const LB_BALLS = OPTS.balls.filter(([k]) => k !== 'usa' || WDSON).map(([k, n]) => [k, n.replace(/\s*\(.*$/, '')]), lbBall = k => (LB_BALLS.find(x => x[0] === k) || [])[1] || '';
-const lbPic = k => '<img src="../balls/pics/' + esc(k) + '.webp" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:5px">';
+const lbPic = k => '<img src="../balls/pics/' + esc(k) + '.webp?v=2" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:5px">';
 function longBoards(S, K) { const B = { nw: {} }; for (const [k] of LB_BALLS) B[k] = {};
   for (const [b, m] of Object.entries(S.LB[K] || {})) if (B[b]) for (const [i, [lg, h, w, pk, bl]] of Object.entries(m)) B[b][S.U[i]] = { n: (S.T[K][i] || [])[0] || '', lg, h, w, pk, bl };
   return B; }
@@ -5085,7 +5085,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 820, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 821, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
