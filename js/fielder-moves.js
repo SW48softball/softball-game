@@ -82,8 +82,10 @@ R.grip=function(I,dir,e,k){ const b=I.b, root=I.root, mir=I.mir||1; if(k<=0.01||
   root.scale.x*=mir; root.updateMatrixWorld(true); const a=root.rotation.y, left=V().set(Math.cos(a),0,-Math.sin(a)), d=dir.clone().setY(0).normalize(); if(mir<0) d.addScaledVector(left,-2*d.dot(left));
   const pos=n=>b[n].getWorldPosition(V()), u=sm(-0.34,-0.12,e), want=V().set(0,-1,0).addScaledVector(d,-0.25).normalize().lerp(d,u).normalize(), tw=(bn,ax,an)=>{ q1.setFromAxisAngle(ax,an); b[bn].getWorldQuaternion(q3); setW(b[bn],q1.clone().multiply(q3)); };
   /* turned around the forearm (half there, the rest at the wrist), at most 100 degrees */
+  /* DW 2027-01-01 ("herky jerky"): the turn keeps its side near half a turn and never changes faster than about 690 degrees a second, or the forearm flipped over in one picture */
+  const g0=I.gA&&e>I.gA.e&&e-I.gA.e<0.1?I.gA:null, gA=I.gA={e};
   for(const [bn,pt] of [['RightForeArm',0.5],['RightHand',1]]){ const ax=pos('RightHand').sub(pos('RightForeArm')).normalize(), n=R.palm(I), n1=n.clone().addScaledVector(ax,-n.dot(ax)), w1=want.clone().addScaledVector(ax,-want.dot(ax)), m=Math.min(1,w1.length()*1.6)*Math.min(1,n1.length()*2); if(n1.lengthSq()<1e-4||w1.lengthSq()<1e-4) continue; n1.normalize(); w1.normalize();
-    const an=Math.atan2(V().crossVectors(n1,w1).dot(ax),n1.dot(w1)); tw(bn,ax,clamp(an,-1.75,1.75)*pt*k*m); }
+    let an=Math.atan2(V().crossVectors(n1,w1).dot(ax),n1.dot(w1)); const o=g0&&g0[bn]; if(o!=null&&Math.abs(an)>1.9&&an*o<0) an=-an; an=clamp(an,-1.75,1.75)*m; if(o!=null){ const mx=12*(e-g0.e); an=clamp(an,o-mx,o+mx); } gA[bn]=an; tw(bn,ax,an*pt*k); }
   /* and the wrist gives the rest, at most 45 degrees */
   { const n=R.palm(I), ax=V().crossVectors(n,want), L=ax.length(); if(L>1e-3) tw('RightHand',ax.divideScalar(L),Math.min(0.78,Math.atan2(L,n.dot(want)))*k); }
   /* fingers around the ball, open again just after it leaves */
