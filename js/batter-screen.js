@@ -1809,9 +1809,15 @@ function bigHand(clip,f){ if(!clip||!window.ballKind||ballKind()!=='b16') return
   g.globalCompositeOperation='multiply'; g.drawImage(G.img,b[0],b[1],n,n,0,0,n,n); g.globalCompositeOperation='destination-in'; g.drawImage(G.img,b[0],b[1],n,n,0,0,n,n);
   const q=c.getContext('2d'); q.imageSmoothingQuality='high'; q.scale(S,S); q.drawImage(im,r[0],r[1],r[2],r[3],BIGPAD,BIGPAD,r[2],r[3]); q.drawImage(B,0,0,n,n,BIGPAD+b[3],BIGPAD+b[4],b[5],b[5]);
   return bigHand.c[k]=c; }
+/* ballhalo 2027-01-02 (DW): a small yellow halo around the ball on phones, so it is easier to see; pitch and hit here, the flight in js/field3d.js. Phones only. ?halo=0 / ?halo=1 = off / on anywhere */
+window.__ballHalo=(()=>{ try{ const q=/[?&]halo=([01])/.exec(location.search); if(q) return q[1]==='1'; return PHONE_LITE && Math.min(screen.width,screen.height)<=600; }catch(e){ return false; } })();
+function drawHalo(x,y,r,al){ const w=r+Math.max(r*0.9,8), g=ctx.createRadialGradient(x,y,0,x,y,w), e=r/w;
+  g.addColorStop(0,`rgba(255,226,0,${0.9*al})`); g.addColorStop(e,`rgba(255,226,0,${0.9*al})`); g.addColorStop(e+(1-e)*0.45,`rgba(255,222,0,${0.42*al})`); g.addColorStop(1,'rgba(255,220,0,0)');
+  ctx.beginPath(); ctx.arc(x,y,w,0,Math.PI*2); ctx.fillStyle=g; ctx.fill(); }
 function drawBall(p, X,Y,Z, still, bspin){
   const q=project(X,Y,Z);   /* cleanup3 2026-12-14: ball steering removed (DW rejected it 2026-12-06) */
   const r=Math.max(1.2, q.s*BALL_DIAM_FT/2), SP=(window.__goldBall&&window.__goldOf&&window.BALL_SPIN)?window.__goldOf(window.BALL_SPIN):window.BALL_SPIN;
+  if(window.__ballHalo) drawHalo(q.x,q.y,r,window.__steerP===1?Math.max(0,Math.min(1,p/0.12)):1);   /* ballhalo: comes up softly as the ball leaves his hand */
   if(r>2.5 && SP && SP.complete && SP.naturalWidth){   // DW 2026-11-19: the real ball (from his video), turning with its backspin; a knuckler's seams barely turn
     const a=bspin?p*55:still?0.9+p*0.5:p*24,   /* realratio 2026-12-13: backspin on a batted ball shows (fast; seams on the side facing the hitter roll downward) */   /* DW 2026-11-22: tumblers spin more */ n=((Math.floor(a/(Math.PI*2)*36)%36)+36)%36, R=r*64/56;
     const sm=ctx.imageSmoothingQuality; ctx.imageSmoothingQuality='high';

@@ -8306,7 +8306,7 @@ async function build(){ await loadParkFile();
     const a=24*Math.PI/180, R=fenceR(24)+75;
     ballShadow.userData={ main:mk(), lights:[[-R*Math.sin(a),R*Math.cos(a),100],[R*Math.sin(a),R*Math.cos(a),100],[-60,-150,95],[60,-150,95]].map(L=>({L,m:mk()})) }; setShadows(SHADOWS_ALL); }
   { const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(90*3),3)); g.setDrawRange(0,0); trail=new THREE.Line(g, new THREE.LineBasicMaterial({color:0xfaff9a,transparent:true,opacity:.55})); trail.frustumCulled=false; trail.visible=TRAIL_ON; }
-  scene.add(trail);
+  scene.add(trail); if(window.__ballHalo) haloMake();
 }
 /* ============ Flag pole + American flag blowing in a random wind ============ */
 const WIND={ mph:0, dir:0, tMph:0, tDir:0, next:Infinity };   /* DW 2026-11-17: no wind by default */   // dir = where the wind blows TO (deg, 0 = toward center field, + = toward right)
@@ -8607,10 +8607,22 @@ function setFlagFeed(o){ try{
   FEED={r,cam,n:0,due:true,t0:performance.now(),tr:0}; window.__flagFeed={ver:0, canvas:r.domElement, x:x0, y:y0, w:x1-x0, h:y1-y0, W:o.w, H:o.h};
 }catch(e){ FEED=null; window.__flagFeed=null; } }
 let TRAIL_ON=false;   /* DW: default off */ function setTrail(on){ TRAIL_ON=!!on; if(trail) trail.visible=TRAIL_ON; }
+/* ballhalo 2027-01-02 (DW): the same small yellow halo around the ball in flight, phones only (window.__ballHalo, js/batter-screen.js). One flat ring that faces the camera with the ball showing through
+   its middle; shown only for the main picture, not on the video board. On the ground its lower edge is given the depth of the turf in front of it, or the turf would cut it in half. */
+let bHalo=null;
+function haloMake(){ bHalo=new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.ShaderMaterial({ transparent:true, depthWrite:false, fog:false, toneMapped:false, uniforms:{h:{value:0.4},gr:{value:0},lo:{value:0}},
+  vertexShader:`varying vec2 u; uniform float gr; void main(){ u=uv*2.0-1.0; vec4 w=modelMatrix*vec4(position,1.0); gl_Position=projectionMatrix*viewMatrix*w;
+    if(gr>0.5 && w.y<0.15){ vec3 c=cameraPosition; float s=(0.15-c.y)/(w.y-c.y); if(s>0.0 && s<1.0){ vec4 q=projectionMatrix*viewMatrix*vec4(c+(w.xyz-c)*s,1.0); gl_Position.z=q.z/q.w*gl_Position.w; } } }`,
+  fragmentShader:`varying vec2 u; uniform float h,lo; void main(){ float d=length(u), k=clamp((d-h)/(1.0-h),0.0,1.0), a=0.9*pow(1.0-k,1.6)*smoothstep(h*0.55,h,d); vec3 c=vec3(1.0,0.886,0.0); if(d<h && lo*0.9>a){ a=lo*0.9; c=vec3(1.0,0.97,0.55); } gl_FragColor=vec4(c,a); }` }));
+  bHalo.frustumCulled=false; bHalo.renderOrder=9; bHalo.visible=false; scene.add(bHalo); }
+function haloPlace(){ const P=FIELDERS.play; if(!bHalo || !ball.visible || !flight || (P&&P.held&&!P.ballFly&&!P.loose)){ if(bHalo) bHalo.visible=false; return; }
+  const d=camera.position.distanceTo(ball.position), H=Math.max(200,renderer.domElement.clientHeight||600), px=2*Math.tan(camera.fov*Math.PI/360)*d/H, r=0.55*ball.scale.x, zm=Math.max(1,Math.min(innerWidth,innerHeight)/Math.max(200,Math.min(screen.width,screen.height))), R=r+Math.max(r*0.9,3*px*zm);   /* zm: held tall the page is laid out 980 wide and shrunk to the phone, so it needs more of its own px to look the same */
+  const pl=Math.min(0.3,1.2*R/d);   /* a little toward the camera (same size and place on the picture), so a wall the ball touches doesn't swallow half of it */
+  bHalo.position.copy(ball.position).lerp(camera.position,pl); bHalo.quaternion.copy(camera.quaternion); bHalo.scale.set(R*(1-pl),R*(1-pl),1); const U=bHalo.material.uniforms; U.h.value=r/R; U.gr.value=flight.hr||flight.foul?0:1; U.lo.value=flight.hr?0:Math.max(0,Math.min(1,1.6-(ball.position.y-r)));   /* lo: on the turf the ball's own dark shadow lies over it, so the middle is filled in there */ bHalo.visible=true; }
 function trailPush(v){ if(!TRAIL_ON) return; trailPts.push(v.x,v.y,v.z); if(trailPts.length>90*3) trailPts.splice(0,3);
   const a=trail.geometry.attributes.position; a.array.set(trailPts); a.needsUpdate=true; trail.geometry.setDrawRange(0,trailPts.length/3); }
 function warmUp(){ // compile every shader (ball, shadow and trail included) before the first hit, so the flight starts without a hitch
-  try{ const vis=[ball.visible,ballShadow.visible]; ball.visible=ballShadow.visible=true; renderer.compile(scene,camera); renderer.render(scene,camera); ball.visible=vis[0]; ballShadow.visible=vis[1]; }catch(e){}
+  try{ const vis=[ball.visible,ballShadow.visible]; ball.visible=ballShadow.visible=true; if(bHalo) bHalo.visible=true; renderer.compile(scene,camera); renderer.render(scene,camera); ball.visible=vis[0]; ballShadow.visible=vis[1]; if(bHalo) bHalo.visible=false; }catch(e){}
   try{ if(VB.left && !VB.trk){ VB.trk=new THREE.WebGLRenderTarget(400,Math.round(VB.ch*400/640),{samples:0}); VB.trkCam=new THREE.PerspectiveCamera(44,VB.asp,2,4000); VB.trkLook=new THREE.Vector3(0,0,-160); }
     if(VB.trk){ const m=VB.left.material, old=m.map; m.map=VB.trk.texture; m.needsUpdate=true; renderer.compile(scene,camera); const o=renderer.getRenderTarget(); renderer.setRenderTarget(VB.trk); renderer.render(scene,camera); renderer.setRenderTarget(o); renderer.render(scene,camera); m.map=old; m.needsUpdate=true; renderer.compile(scene,camera); } }catch(e){} }   // DW 2026-11-19: the board's ball-camera look is built before the first hit too
 /* smooth 2026-12-20 (DW jitter): 3D players, gloves and park extras that load after warmUp() had their shaders built in the middle of the first hit's flight
@@ -9138,7 +9150,7 @@ function frameBody(now){
   updateVideoBoard(); if(!EMBED || ACTIVE) renderBoardRight();
   if(window.__frTick && (!EMBED || ACTIVE)) try{ window.__frTick(now,dt); }catch(e){}   /* finalround 2026-12-20: flashes, phone lights, gold trail (only in a final round) */
   if(window.__hkTick && (!EMBED || ACTIVE)) try{ window.__hkTick(now); }catch(e){ console.error('hillkids',e); window.__hkTick=null; }   /* hillkids 2026-12-22: kids and a dog chase homers on the Champions hill (js/hill-kids.js) */
-  if(!EMBED || ACTIVE) renderer.render(scene,camera);
+  if(!EMBED || ACTIVE){ if(bHalo) haloPlace(); renderer.render(scene,camera); if(bHalo) bHalo.visible=false; }
   try{ slideRec(); }catch(e){}
   if(EMBED && ACTIVE) copyBoardRight();   // DW (smoothness): inside the sandbox the park only draws while a hit is on screen
   if(FEED && !ACTIVE && (flagHold() ? feedDue() : (FEED.n=(FEED.n+1)%3)===0)){ const bg=scene.background; scene.background=null; try{ FEED.r.render(scene,FEED.cam); const fc=FEED.r.domElement; fc.__fv=(fc.__fv|0)+1; }catch(e){} scene.background=bg; }   // 30 fps is plenty for a flag   /* flagfv 2026-12-23: where the flag is painted into the batter picture (PIF, Polo, Mid America...), it is sent to the graphics card only when it was redrawn, not on every frame */
