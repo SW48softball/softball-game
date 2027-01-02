@@ -93,6 +93,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a;
   vec3 b=mix(s/w,own,smoothstep(0.93,1.0,A(v))*smoothstep(0.5,0.985,lo)); a=max(a,0.0); o=vec4(b*a,a); }`;
   /* phones and iPads time it first, on the first picture, while the game loads (2027-01-02, DW: "if it doesn't slow anything down"): all of a hitter's pictures (about 100) must
      take under 0.2 s together, or this device keeps the plain outlines. Decided before any picture is kept, so a hitter never has some of each. ?edge=1 skips the timing. */
+  if(phone && !/[?&]edge=1/.test(location.search)) edgeClean.off=true;   /* off on phones and iPads since 2027-01-02 (DW): the same day it went on there ChazM's hitter went in and out. ?edge=1 still tries it */
   function edgeFast(e,im,w,h){ if(edgeClean.ok || !phone || /[?&]edge=1/.test(location.search)) return edgeClean.ok=true; edgeClean.ok=true; const d=new Uint8Array(4), see=()=>{ gl.bindFramebuffer(gl.FRAMEBUFFER,CL.fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,d); gl.bindFramebuffer(gl.FRAMEBUFFER,null); };
     try{ if(!edgeClean(e,im,w,h,0.5)) return false; see(); const t=performance.now(); for(let i=0;i<4;i++) edgeClean(e,im,w,h,0.5); see(); stats.edgeMs=(performance.now()-t)/4; if(stats.edgeMs*100>200) edgeClean.off=true; }catch(err){ edgeClean.off=true; } return !edgeClean.off; }
   function edgeClean(e,im,w,h,k){   /* k: how far to look for the rim. Phone sheets are 35% size, so half as far, or the writing on the bats washes out (2027-01-02) */ try{ if(!CL){ const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -153,7 +154,8 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a;
       if(!p.e.tex) continue; const B=p.im.__bad||(p.im.__bad=new Map());
       if(!empty){ B.delete(p.key); p.im.__good=p.e; continue; }
       { const [x,y,w,h]=p.key.split(',').map(Number); if(chkNow(p.e,w,h)){ B.delete(p.key); p.im.__good=p.e; stats.wrong=(stats.wrong|0)+1; continue; }   /* noblink: it was there, only the look at it had failed */
-        p.im.__px=1; stats.empty=(stats.empty|0)+1; if(sendDots(p.e,p.im,x,y,w,h)){ B.delete(p.key); p.im.__good=p.e; continue; } }
+        p.im.__px=1; stats.empty=(stats.empty|0)+1; if(p.im.__cl && !edgeClean.off){ edgeClean.off=true; for(const o of [...reg]) if(o.map===p.e.map && o!==p.e && o!==p.im.__good) drop(o); }   /* edgeblink 2027-01-02 (ChazM, iPhone: "my hitter was glitching in and out"): a cleaned outline that comes out empty once can do it again, and only the first one sent dot by dot was looked at. So this device goes back to the plain outlines, and the sheet's other pictures are sent again the same way */
+        if(sendDots(p.e,p.im,x,y,w,h)){ B.delete(p.key); p.im.__good=p.e; continue; } }
       drop(p.e); for(const o of [...reg].filter(o=>o.used<frameId-60 && o!==p.im.__good)) drop(o);   /* make room; the next draw sends it again */
       const was=B.get(p.key), n=(was?was.n:0)+1; B.set(p.key,{n, next:performance.now()+(n<2?0:500)}); if(n>=4 && window.__rwRedo) setTimeout(()=>window.__rwRedo(p.im),0); } }
   /* noblink 2026-12-30 (SJonesJr, phone, 5 PM Official: "my person kept flickering then saying loading"): on some phones the look above finds the hitter's pictures empty again and
@@ -168,7 +170,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a;
       let some=false; for(let i=3;i<d.length;i+=28) if(d[i]>12){ some=true; break; } if(!some) return false;   /* the downloaded picture itself is gone */
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,e.tex); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
       const px=new Uint8Array(d.buffer), plain=()=>{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px); gl.generateMipmap(gl.TEXTURE_2D); };
-      if(im.__cl && !edgeClean.off && edgeClean(e,px,w,h,im.__s?0.5:1)){ gl.generateMipmap(gl.TEXTURE_2D); if(im.__pxOk || chkNow(e,w,h)) return im.__pxOk=true; edgeClean.off=true; }   /* same clean outline this way too, or it would change from picture to picture; if that comes out empty, plain */
+      if(im.__cl && !edgeClean.off && edgeClean(e,px,w,h,im.__s?0.5:1)){ gl.generateMipmap(gl.TEXTURE_2D); if(chkNow(e,w,h)) return im.__pxOk=true; edgeClean.off=true; }   /* same clean outline this way too, or it would change from picture to picture; if that comes out empty, plain */
       plain(); if(im.__pxOk) return true; return im.__pxOk=chkNow(e,w,h); }catch(err){ return false; } }
   function region(im, x, y, w, h, dyn, iw, ih){
     const hit=!dyn && typeof im.src==='string' && im.src.startsWith('rw:') && w*h>2000; if(!hit) return region0(im,x,y,w,h,dyn,iw,ih);
