@@ -368,6 +368,15 @@ function doingTxt(p) { const e = p.ev && lobbyEvents[p.ev], en = e && evSee(p.ev
   return p.h === 'p' ? '⚾ Hit Now' : p.ev ? (p.h === 't' ? '⚾ hitting in ' : 'in ') + en : 'in the lobby'; }
 /* my ratings changed: only those are sent, and only when they differ from what the list has (every write goes to every open lobby) */
 function presRate() { if (!presRef || BG) return; const k = [myR.derby, myR.off, myR.game, myR.pure].map(x => x && x.r != null ? x.r : null); if (k.join() === presRate.k) return; presRate.k = k.join(); LS('sbPresR', JSON.stringify([me.uid, ...k])); update(presRef, { rd: k[0], ro: k[1], rg: k[2], rp: k[3] }).catch(() => { }); }
+/* liveppl 2027-01-02 (Haron, Highmay: "How's there 148 and no derbies?"; DW): about 80 of 144 names online had been gone for days. The database takes my row away when my line drops, but only if that was
+   asked on the line I have now: a row saved just as the line broke is sent again on the next line without it, and then stays for good. So it is asked again on every new line, and every PRES_RE my row gets
+   a new time. Counts and lists leave out rows older than PRES_OLD (onHere). The rules of a game (who is gone) still look at the rows themselves. Old rows stay in the database: nobody may delete another's. */
+const PRES_RE = 15 * 60e3, PRES_OLD = 40 * 60e3;
+const onHere = (u, p) => !!p && ((me && u === me.uid) || !(p.t && evNow() - p.t > PRES_OLD)), onRows = P => Object.fromEntries(Object.entries(P || {}).filter(([u, p]) => onHere(u, p)));
+const presMine = () => presRef && me && me.uid && !BG && !window.__phOn;
+function presArm(t) { if (!presMine()) return; onDisconnect(presRef).remove().catch(() => { }); if (t && prKnown(me.uid) && lobbyPeople[me.uid]) update(presRef, { t: serverTimestamp() }).catch(() => { }); }
+setTimeout(() => { try { onValue(ref(db, '.info/connected'), s => { if (s.val()) presArm(); }); } catch (e) { } }, 0);
+setInterval(() => presArm(1), PRES_RE);
 function setPresence(ev) {
   if (BG) return Promise.resolve();   /* the visible lobby says where he is */
   presRef = ref(db, 'presence/' + me.uid);
@@ -392,19 +401,19 @@ function prSync() { if (!me || !me.uid) return; const w = new Set([me.uid]);
   for (const u of w) if (!PR.subs[u]) { seenAt[u] = seenAt[u] || Date.now(); PR.subs[u] = () => { }; PR.subs[u] = onValue(ref(db, 'presence/' + u), s => { const v = s.val(); PR.known[u] = true; if (v) PR.one[u] = v; else delete PR.one[u]; if (!PR.fullOk) prChanged(); if (!v && u === me?.uid) presAgain(); }, () => { }); } }
 /* start or stop the whole list */
 function prNeed() { const want = PR.open;
-  if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(PR.all).length); prChanged(); }, () => { });
+  if (want && !PR.off) PR.off = onValue(ref(db, 'presence'), s => { PR.all = s.val() || {}; PR.fullOk = true; prCountIs(Object.keys(onRows(PR.all)).length); prChanged(); }, () => { });
   else if (!want && PR.off) { PR.off(); PR.off = null; PR.fullOk = false; PR.all = {}; prChanged(); } }
 function prShow(on) { PR.open = !!on; secUsers(PR.open); prNeed(); if (!cur) drawLobby(); else drawEvOn(); }
-/* one look at everybody, kept 20 s */
-async function prAll() { if (PR.fullOk) return PR.all; if (!PR.look || Date.now() - PR.lookAt > 20e3) { PR.look = (await get(ref(db, 'presence'))).val() || {}; PR.lookAt = Date.now(); } return PR.look; }
+/* one look at everybody who is here, kept 20 s */
+async function prAll() { if (PR.fullOk) return onRows(PR.all); if (!PR.look || Date.now() - PR.lookAt > 20e3) { PR.look = onRows((await get(ref(db, 'presence'))).val()); PR.lookAt = Date.now(); } return PR.look; }
 async function prGet(us) { const o = {}; await Promise.all(us.map(async u => { const p = prKnown(u) ? lobbyPeople[u] : (await get(ref(db, 'presence/' + u))).val(); if (p) o[u] = p; })); return o; }
-/* how many are online: only the number is asked for (a few KB), at most every 10 minutes */
+/* how many are online: a few KB, at most every 10 minutes (with the times since 2027-01-02, or people long gone are counted) */
 function prCountIs(n) { PR.n = n; PR.nAt = Date.now(); LS('sbOnN', JSON.stringify([n, PR.nAt])); }
 async function prCount() { if (!me || !me.uid || BG || cur || playing || hrPrac || document.hidden || PR.fullOk) return;
   if (!PR.nAt) try { const o = JSON.parse(LS('sbOnN') || '[]'); if (o[1]) { PR.n = o[0]; PR.nAt = o[1]; } } catch (e) { }
   if (Date.now() - PR.nAt < 600e3) return; PR.nAt = Date.now() - 540e3;   /* a failed try waits a minute */
-  try { const u = new URL(FIREBASE_CONFIG.databaseURL), t = await auth.currentUser.getIdToken(); u.pathname = '/presence.json'; u.searchParams.set('shallow', 'true'); u.searchParams.set('auth', t);
-    const r = await fetch(u); if (!r.ok) return; prCountIs(Object.keys(await r.json() || {}).length); drawLobby(); try { drawSite(); } catch (e) { } } catch (e) { } }
+  try { const u = new URL(FIREBASE_CONFIG.databaseURL), t = await auth.currentUser.getIdToken(); u.pathname = '/presence.json'; u.searchParams.set('auth', t);
+    const r = await fetch(u); if (!r.ok) return; prCountIs(Object.keys(onRows(await r.json())).length); drawLobby(); try { drawSite(); } catch (e) { } } catch (e) { } }
 setInterval(prCount, 5000);
 setInterval(() => { try { if (me && me.name && !cur && !BG && !document.hidden) drawLobby(); } catch (e) { } }, 15000);   /* the list used to be redrawn whenever anyone moved; events still have to come and go by the clock */
 /* is anybody still in this event? Asked per event every 2 minutes (a running event's page sends a heartbeat). A waiting event counts as empty when its maker isn't on its
@@ -468,7 +477,7 @@ function enterLobby() {
 }
 /* friends 2026-12-30: my friends stand first in the online lists, with a star */
 const frFirst = l => [...l.filter(([u]) => frHas(u)), ...l.filter(([u]) => !frHas(u))], frStar = u => frHas(u) ? '⭐ ' : '';
-function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? frFirst(Object.entries(lobbyPeople)) : [];
+function drawEvOn() { setTimeout(() => { try { markGone(); } catch (e) { } }, 0); if (!$('evOnList') || (playing && !peeking) || hrPrac) return; const ppl = PR.open ? frFirst(Object.entries(onRows(lobbyPeople))) : [];
   try { const inEv = cur && cur.data && cur.data.players || {};   /* DW 2026-12-16: the host could not see who was in the lobby from inside his event */
     $('evOnCount').textContent = PR.n == null ? '' : '(' + PR.n + ')';
     if (PR.open && !PR.fullOk) { rowKeep($('evOnList'), ['<span class="muted" style="background:none">Loading...</span>']); return; }
@@ -596,7 +605,7 @@ setInterval(() => { try { if (me && me.uid && !BG && !playing && !cur && !hrPrac
 function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
   if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
   hostCallDraw();
-  const ppl = frFirst(Object.entries(lobbyPeople)); frDraw();
+  const ppl = frFirst(Object.entries(onRows(lobbyPeople))); frDraw();
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
   $('onCount').textContent = [PR.n == null ? '' : PR.n + ' online', SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') + ' registered' : ''].filter(Boolean).join(' / ').replace(/^(.+)$/, '($1)');   /* DW 12-18: online / registered */
@@ -4139,7 +4148,7 @@ async function rateTop(K) {
   } catch (e) {   /* the full list needs the 2026-12-12 rules (users readable + indexed); until then, the players in the lobby now */
     if (K === 'pure') { const el = $('mRateTop'); if (el) el.textContent = 'The list did not load. Try again.'; return; }
     if (K === 'off') { const el = $('mRateTop'); if (el) el.outerHTML = '<div id="mRateTop" class="muted">The official list starts once the new database rules are published.</div>'; return; }
-    const rows = Object.entries(lobbyPeople || {}).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
+    const rows = Object.entries(onRows(lobbyPeople)).filter(([, p]) => p && p.rd != null).sort((a, b) => b[1].rd - a[1].rd);
     const el = $('mRateTop'); if (el) el.outerHTML = '<div class="muted" style="margin-bottom:4px">Players in the lobby right now:</div>' + (rows.length ? '<table><tbody>' + rows.map(([u, p], i) => '<tr class="' + (u === me.uid ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + cuN(u, p.name) + '</td><td class="n"><b>' + Math.round(p.rd) + '</b></td></tr>').join('') + '</tbody></table>' : '<div class="muted">No rated players here yet.</div>'); }
 }
 /* eloLive 2026-12-22 (DW): "Can each hitter get their rating as soon as they are eliminated and +/- on the event chart as soon as their round is complete".
@@ -5076,7 +5085,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 819, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 820, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -6203,9 +6212,9 @@ function bpBtn() { let b = $('bpBtn'); const on = bpCan(); if (!b) { if (!on) re
 bpInit({ LS, can: bpCan, seed: bpSeed, name: () => dn(bpHitter()), changed: bpBtn }); setInterval(() => { try { bpBtn(); } catch (e) { } }, 1000);
 frInit({ uid: () => (me && me.uid && me.name && !BG && me.uid) || '', LS, esc, rowKeep, toast,
   read: async () => (await get(ref(db, 'friends/' + me.uid))).val() || '', write: t => set(ref(db, 'friends/' + me.uid), t),
-  watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(s.val()), () => { }),
+  watch: (u, cb) => onValue(ref(db, 'presence/' + u), s => cb(onHere(u, s.val()) ? s.val() : null), () => { }),
   find: async n => { const u = (await get(ref(db, 'usernames/' + (ukey(n) || '-')))).val(); return typeof u === 'string' ? { u, n: (await get(ref(db, 'users/' + u + '/name'))).val() || n } : null; },
-  here: () => !cur && !playing && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide'), all: () => PR.fullOk ? PR.all : null,
+  here: () => !cur && !playing && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide'), all: () => PR.fullOk ? onRows(PR.all) : null,
   line: (u, n, p) => '<span class="cu' + (p ? ' frOn' : ' frOff') + '" data-u="' + esc(u) + '" data-n="' + esc(p ? p.name : n) + '"><i class="frDot" aria-hidden="true"></i>' + bdg(u) + esc(p ? p.name : n) + ' <i class="doing">' + (p ? esc(doingTxt(p)) : p === null ? 'not online' : '...') + '</i></span>',
   changed: () => { try { if (cur) drawEvOn(); else drawLobby(); } catch (e) { } } });
 rosInit({ esc, dn, bh, teams: TEAMS, prac: PRAC_ONLY, show });

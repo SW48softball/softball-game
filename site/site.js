@@ -114,8 +114,8 @@ async function live() {
   const one = async (p, f) => { try { f((await get(p)).val()); D.live = true; } catch (e) { } }, seen = () => document.visibilityState === 'visible';
   const load = async () => { const k = etKey(Date.now());
     await Promise.all([one(ref(db, 'siteConfig/stats'), v => D.stats = v), one(ref(db, 'siteConfig/pub'), v => D.pub = v),
-      /* only the number of players online: names aren't asked for (onlist 2026-12-27) */
-      auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?shallow=true&auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.keys(v || {}).length; }).catch(() => { }),
+      /* players online: rows older than 40 minutes are people who left (liveppl 2027-01-02, the same in lobby/lobby.js) */
+      auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.values(v || {}).filter(p => p && Date.now() - (p.t || 0) < 40 * 60e3).length; }).catch(() => { }),
       one(query(ref(db, 'events'), orderByChild('created'), endAt(Date.now() + 9e5), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
       one(query(ref(db, 'daily/' + k), orderByChild('pts'), limitToLast(30)), v => D.daily = { day: k, rows: Object.entries(v || {}).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }),
       one(query(ref(db, 'results'), orderByChild('at'), limitToLast(12)), v => { const m = new Map(D.results.map(r => [r.id, r])); for (const [id, r] of Object.entries(v || {})) if (r && typeof r === 'object') { const x = slimResult(id, r); m.set(id, x); if (r.official && !/^H\d/.test(id) && !D.nightly.some(n => n.id === id)) D.nightly.push(x); } D.results = [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); })]);
