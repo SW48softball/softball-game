@@ -576,12 +576,23 @@ function rowKeep(el, rows, pre = '') { const had = new Map(); for (const x of [.
   for (const h of rows) { const n = seen[h] = (seen[h] | 0) + 1, k = pre + n + '|' + h; let x = had.get(k); if (x) had.delete(k); else { const t = document.createElement('template'); t.innerHTML = h; x = t.content.firstElementChild; if (!x) continue; x.__rk = k; }
     if (x === at) { at = at.nextElementSibling; skip(); } else el.insertBefore(x, at); }
   for (const x of had.values()) x.remove(); }
+/* hostcall 2027-01-02 (DW: "Is that really necessary? The tournament seems to run itself"): the "You are hosting, go back to it" button came up every time the maker left his running event. The server or
+   another player's page moves it on by itself now, so it shows only when he is really needed: the Macenko Challenge (without the host it is called off), a league event (only the league's owner can save
+   its results), or nobody has moved the event for HC_MS. Three small values are read, the first two once per event, the last once a minute and only while he is still down as its host. */
+const HC = {}, HC_MS = () => window.__lbHcMs || 300e3; let hcShown = null;
+function hostCallDraw() { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
+  const mine = !me || cur ? null : Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
+  const on = mine && hostNeeded(mine[0]) ? mine : null, k = on ? on[0] + '|' + on[1].name : ''; if (k === hcShown && (!on || hc.firstChild)) return; hcShown = k;
+  hc.innerHTML = on ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(on[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
+  if (on) $('hostCallGo').onclick = () => tryJoin(on[0]); }
+function hostNeeded(eid) { const x = HC[eid] || (HC[eid] = { at: 0, need: false, quiet: false }), g = k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val());
+  if (!x.asked) { x.asked = 1; Promise.all([g('config/mac'), g('config/league')]).then(v => { x.need = !!(v[0] || v[1]); hostCallDraw(); }, () => { x.asked = 0; }); }
+  if (!x.need && Date.now() - x.at > 60e3) { x.at = Date.now(); g('hb').then(hb => { x.quiet = typeof hb === 'number' && evNow() - hb > HC_MS(); hostCallDraw(); }, () => { }); }
+  return x.need || x.quiet; }
+setInterval(() => { try { if (me && me.uid && !BG && !playing && !cur && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide')) hostCallDraw(); } catch (e) { } }, 20000);
 function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
   if (window.__phOn || hrPrac || (playing && !SIM && !peeking)) return;   /* DW 12-20: no lobby list redraws during a turn (same as Hit Now) */
-  { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
-    const mine = Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
-    hc.innerHTML = mine ? '<button class="go pulseGo" id="hostCallGo" style="width:100%;font-size:18px;padding:12px;margin-bottom:10px">⚠ You are hosting "' + esc(mine[1].name || 'your event') + '". Go back to it so it can move on ▶</button>' : '';
-    if (mine) $('hostCallGo').onclick = () => tryJoin(mine[0]); }   /* DW 2026-12-16: nothing to redraw behind Hit Now */
+  hostCallDraw();
   const ppl = frFirst(Object.entries(lobbyPeople)); frDraw();
   { let b = $('onTg'); if (!b) { b = document.createElement('button'); b.id = 'onTg'; b.type = 'button'; b.style.cssText = 'margin:0 0 8px;font-size:14px;padding:5px 12px'; b.onclick = () => prShow(!PR.open); $('onList').before(b); }
     const t = PR.open ? 'Hide who is online ▴' : 'See who is online ▾'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', PR.open); show('onList', PR.open); }
@@ -2158,7 +2169,7 @@ function upLobShow(hit) { let bar = $('upCallBar');
   if (!upLob || upLob.k !== hit.k) { upLob = hit; upLobN = 0; upLobAt = 0; }
   if (!hit.sw && upLobN < 6 && Date.now() - upLobAt > 30000) { upLobN++; upLobAt = Date.now(); window.__lbUpLob = (window.__lbUpLob | 0) + 1; upSaid = ''; upCall('lob/' + hit.k + '/' + upLobN); } }
 setInterval(upLobbyCheck, 8000);
-/* startgate 2026-12-17 (DW): "each round after [the first] put up a box on the screen that says press here to start round" (computers, phones, iPads).
+/* startgate 2026-12-17 (DW): "each round after [the first] put up a box on the screen that says press here to start round" (computers, phones, iPads). Round 1 too since 2027-01-01 (DW).
    The pitcher waits (the game's derby hold) and the turn clock does not run until it is pressed; after 60 s it starts by itself so a round never stalls. */
 let gate = null;
 const gateSecs = rk => hoLvOf(rk) > 1 ? 5 : 60;   /* ho2now: a second (third, ...) hit-off starts by itself in 5 s, not 60 */
@@ -2178,7 +2189,7 @@ function gateOn(key) { gateOff(); const GS = gateSecs(key.split('/')[1]); const 
   b.__kd = () => { for (const k of ['keydown', 'pointerdown']) window.removeEventListener(k, here, true); for (const w of [window, gameWin()]) try { if (w) { w.removeEventListener('keydown', kd, true); w.__sgKd = null; } } catch (e) { } };
   b.addEventListener('click', go); b.addEventListener('touchend', e => { e.preventDefault(); go(); }, { passive: false });
   gate = { key, iv: setInterval(() => { try { if (!playing || !gate || playing.key !== gate.key) return gateOff();
-      if (!t0) { gateHold(); const w0 = gameWin(); let rdy = false; try { rdy = !!(w0 && w0.__gameReady && w0.__gameReady()); } catch (e) { } if (!rdy && Date.now() - tL < 25000) return; t0 = Date.now(); b.style.display = ''; window.__lbGateShownAt = t0; }
+      if (!t0) { gateHold(); const w0 = gameWin(); let rdy = false; try { rdy = !!(w0 && w0.__gameReady && w0.__gameReady()); } catch (e) { } let ld = false; try { ld = GN && (!w0.__DB || !!w0.document.getElementById('ldBar')); } catch (e) { } if (!rdy && Date.now() - tL < (ld ? 60000 : 25000)) return;   /* round 1 loads the whole game: no box and no minute running over the loading screen */ t0 = Date.now(); b.style.display = ''; window.__lbGateShownAt = t0; }
       const left = GS - Math.floor((Date.now() - t0) / 1000); const sg = $('sgS'); if (sg) sg.textContent = Math.max(0, left); if (left <= 0) { if (GN && !peeking && !playing.actK && !b.__here) return nsQuit(); peek(false); return go(); }   /* hitoffstart: a key or tap anywhere, or the event page open over the game (S), means he is here: the round starts instead */
       playing.t0 = 0; playing.seen = 0; gateHold(); const w = gameWin(), D = w && w.__DB; hear(gameWin()); if (D) D.wait = Math.max(D.wait || 0, w.performance.now() + 1500); } catch (e) { } }, 100) }; window.__lbGate = (window.__lbGate | 0) + 1; }
 /* noshow 2026-12-30 (DW): my own page gives up my turn: a finished score of 0 that says so (ns: 1) */
@@ -2237,7 +2248,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   { const k = 'sbWuPrev_' + cur.eid + '_' + slot; let pv = null; try { pv = JSON.parse(LS(k) || 'null'); } catch (e) { } playing.noWU = playing.tb || !!base || !!(pv && pv.h === hitter && String(pv.r) !== String(round)); if (!isMac) LS(k, JSON.stringify({ h: hitter, r: round })); }
   if (!isMac && !window.__lbMob && (document.hidden || wasWatching)) playing.upW = true;   /* upswing: called 20 s in, only if he hasn't swung (the timer below) */
   if (!window.__lbMob) sideNow();   /* sidelive */
-  const gateIt = !SIM && !isMac && !onAir && ((st0.round | 0) >= 1 || !!st0.tb);   /* startgate: every round after the first, hit-offs too */
+  const gateIt = !SIM && !isMac && !onAir;   /* startgate: every round and hit-off; round 1 too since 2027-01-01 (DW: "that never shows up on the first round on phone or computer") */
   const turn = playing; if (gateIt && !window.__lbMob) setTimeout(() => { if (playing === turn && !(gate && gate.key === turn.key)) gateOn(turn.key); }, 0);
   const gateNow = () => { if (gateIt && !window.__lbMob) { if (!(gate && gate.key === key)) gateOn(key); gateHold(); } };   /* DW 12-17: not for players already looking at the game screen */
   if (!SIM && tipEv !== cur.eid) { tipEv = cur.eid; setTimeout(tipOn, 0); }
@@ -2271,7 +2282,7 @@ function startPlay(key, hitter, pitches, round, slot) {
   $('sideMe').innerHTML = 'You are hitting as <b style="color:var(--gold)">' + pl(hitter) + '</b>';
   rpSendStart(slot, key, 'skip');
   if (SIM) { $('game').srcdoc = '<body style="background:#123;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center">Test round (sim) for ' + esc(dn(hitter)) + '</body>'; simRound(); }
-  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, outs: playing.outs ? 1 : 0, gate: gateIt ? 1 : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, o: outsRd(0) ? 1 : 0, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
+  else if (window.__lbMob) phoneGo({ eid: cur.eid, key, round, slot, hitter, left, pitches, base, mac: isMac, extra: playing.extra, tb: playing.tb, noWU: playing.noWU, rpls: RS.path ? RS.ls : null, swl: swOn(playing) ? 1 : 0, outs: playing.outs ? 1 : 0, gate: gateIt ? ((st0.round | 0) >= 1 || st0.tb ? 1 : 2) : 0, gateS: gateSecs(round), name: slot === MACU ? MAC : me.name, opp: isMac || onAir ? null : oppFor(st0, slot, round), intro: introTxt(slot, hitter), adv: advTxt(/^\d+$/.test(String(round)) ? +round : undefined), ...((cur.data.state || {}).flow && (cur.ev || {}).host === me.uid ? { fh: { auto: AUTO_MS, o: outsRd(0) ? 1 : 0, r: roundMaxOf({}), h: [1, 2].map(level => roundMaxOf({ tb: { level } })), big: roundMaxOf({ tb: { level: 1, big: 1 } }) } } : {}) }, left, (cur && cur.ev && cur.ev.name) || '');   /* phones: the game takes the whole tab (lobby/phoneturn.js posts the score) */
   else { try { const ow = $('game').contentWindow; if (ow) ow.__lbStaleTurn = 1; } catch (e) { }   /* DW 12-18 (jodi850 "advanced without hitting"): until the new game loads, the old window still shows last turn's finished count; never post it as this turn */
     gameSwap(); $('game').src = turnSnap('../index.html?home=0&mp=1&dbn=' + left + '&evname=' + encodeURIComponent((cur && cur.ev && cur.ev.name) || '') + '&v=' + Date.now().toString(36)); }   /* DW 2026-12-11: the game's top-left title shows the event name */
 }
@@ -4756,7 +4767,7 @@ function phoneGo(turn, n, evname) {
   const emu = Q.get('emu');
   location.href = turnSnap('../index.html?home=0&mp=1&mpTop=1&dbn=' + n + '&evname=' + encodeURIComponent(evname || '') + (turn.hitnow ? '&hn=1' : '') + (turn.intro ? '&intro=' + encodeURIComponent(turn.intro) : '') + (turn.adv ? '&adv=' + encodeURIComponent(JSON.stringify(turn.adv)) : '') + (turn.tb || turn.noWU ? '&nowu=1' : '') + '&ptv=' + PTV + (emu ? '&emu=' + encodeURIComponent(emu) : '') + '&v=' + Date.now().toString(36));
 }
-const PTV = '209';
+const PTV = '210';
 try { const k = sessionStorage.getItem('sbPhDismiss'); if (k) { dismissed = k; sessionStorage.removeItem('sbPhDismiss'); } } catch (e) { }   /* he closed the game mid-turn: don't send him straight back in */
 /* DW 12-19: why did the phone come back? phoneturn.js leaves sbPhWhy; a turn still in sessionStorage means the game page left before phoneturn ran */
 { let why = null; try { why = JSON.parse(LS('sbPhWhy') || 'null'); } catch (e) { }
