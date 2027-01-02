@@ -72,11 +72,12 @@ R.feet=function(I,dt,now,off){ const T=THREE, b=I.b, root=I.root, mir=I.mir||1, 
   root.scale.x*=mir; root.updateMatrixWorld(true); };
 /* DW 2027-01-01 ("why when he holds the ball is his hand not behind the ball"): the ball sits on his fingers, they close around it, and the palm is on top of the ball as the arm goes back,
    behind it as it comes up and at the release. dir = toward the base (world), e = seconds from the release (minus = before), k = how much. The mixer writes only what changed, so the raw pose goes back first (R.ungrip) */
-const GF=['Index','Middle','Ring','Pinky'], GB=['RightForeArm','RightHand','RightHandThumb1','RightHandThumb2'].concat(...GF.map(n=>[1,2,3].map(i=>'RightHand'+n+i)));
+const GF=['Index','Middle','Ring','Pinky'], GB=['RightForeArm','RightHand','RightHandThumb1','RightHandThumb2','RightHandThumb3'].concat(...GF.map(n=>[1,2,3].map(i=>'RightHand'+n+i)));
 R.ungrip=function(I){ const g=I.gr; if(!g) return; I.gr=null; for(const [b,raw] of g) b.quaternion.copy(raw); };
 /* where his palm looks (world, unit), and the middle of a ball in his fingers */
 R.palm=function(I,out){ const b=I.b, h=b.RightHand.getWorldPosition(V()), y=b.RightHandMiddle1.getWorldPosition(V()).sub(h).normalize(), x=b.RightHandIndex1.getWorldPosition(V()).sub(b.RightHandPinky1.getWorldPosition(V())); return (out||V()).crossVectors(x,y).multiplyScalar(I.root.scale.x<0?-1:1).normalize(); };
-R.inHand=function(I){ const b=I.b, m=b.RightHandMiddle1.getWorldPosition(V()), h=b.RightHand.getWorldPosition(V()), y=m.clone().sub(h), L=y.length(); return m.addScaledVector(y.normalize(),0.25*L).addScaledVector(R.palm(I),0.21); };
+R.inHand=function(I){ const b=I.b, m=b.RightHandMiddle1.getWorldPosition(V()), h=b.RightHand.getWorldPosition(V()), y=m.clone().sub(h), L=y.length(); const q=R.hold; return m.addScaledVector(y.normalize(),q.y*L).addScaledVector(R.palm(I),q.n+0.16*((window.ballP&&ballP().size)||1)); };
+R.hold={y:-0.1,n:0.03,c1:0.56,c2:1.17,c3:0.5,sp:0.08,th:0.4,tc:0};
 R.grip=function(I,dir,e,k){ const b=I.b, root=I.root, mir=I.mir||1; if(k<=0.01||!b.RightHandIndex1||!b.RightHandPinky1||!b.RightHandMiddle1) return; I.gr=GB.filter(n=>b[n]).map(n=>[b[n],b[n].quaternion.clone()]);
   root.scale.x*=mir; root.updateMatrixWorld(true); const a=root.rotation.y, left=V().set(Math.cos(a),0,-Math.sin(a)), d=dir.clone().setY(0).normalize(); if(mir<0) d.addScaledVector(left,-2*d.dot(left));
   const pos=n=>b[n].getWorldPosition(V()), u=sm(-0.34,-0.12,e), want=V().set(0,-1,0).addScaledVector(d,-0.25).normalize().lerp(d,u).normalize(), tw=(bn,ax,an)=>{ q1.setFromAxisAngle(ax,an); b[bn].getWorldQuaternion(q3); setW(b[bn],q1.clone().multiply(q3)); };
@@ -86,7 +87,10 @@ R.grip=function(I,dir,e,k){ const b=I.b, root=I.root, mir=I.mir||1; if(k<=0.01||
   /* and the wrist gives the rest, at most 45 degrees */
   { const n=R.palm(I), ax=V().crossVectors(n,want), L=ax.length(); if(L>1e-3) tw('RightHand',ax.divideScalar(L),Math.min(0.78,Math.atan2(L,n.dot(want)))*k); }
   /* fingers around the ball, open again just after it leaves */
-  const c=k*(1-0.75*sm(0,0.08,e)), x=pos('RightHandIndex1').sub(pos('RightHandPinky1')).normalize(); for(const n of GF) [0.30,0.55,0.40].forEach((an,i)=>{ const nm='RightHand'+n+(i+1); if(b[nm]) tw(nm,x,-an*c*R.curlS); });
+  const c=k*(1-0.75*sm(0,0.08,e)), x=pos('RightHandIndex1').sub(pos('RightHandPinky1')).normalize(); /* each part of a finger is laid along the ball, whatever the move does with it (the filmed hand opens before the ball is gone) */
+  const H=R.hold, pn=R.palm(I), hy=pos('RightHandMiddle1').sub(pos('RightHand')).normalize(), cv=GF.map((n,j)=>[H.c1,H.c2].map(a=>hy.clone().multiplyScalar(Math.cos(a)).addScaledVector(pn,Math.sin(a)).addScaledVector(x,H.sp*(1.5-j)*(mir*root.scale.x<0?-1:1)).normalize()));
+  GF.forEach((n,j)=>{ for(const i of [1,2]){ const nm='RightHand'+n+i, nx='RightHand'+n+(i+1); if(!b[nm]||!b[nx]) return; const d0=pos(nx).sub(pos(nm)).normalize(), ax=V().crossVectors(d0,cv[j][i-1]), L=ax.length(); if(L>1e-3) tw(nm,ax.divideScalar(L),Math.atan2(L,d0.dot(cv[j][i-1]))*c); } if(b['RightHand'+n+3]) tw('RightHand'+n+3,x,-H.c3*c*R.curlS); });
+  if(H.th&&b.RightHandThumb1){ const y=pos('RightHandMiddle1').sub(pos('RightHand')).normalize(); tw('RightHandThumb1',y,H.th*c); for(const n of ['RightHandThumb2','RightHandThumb3']) if(b[n]&&H.tc) tw(n,y,H.tc*c); }
   root.scale.x*=mir; root.updateMatrixWorld(true); };
 R.curlS=1;
 R.bend=function(I,down,spread,lean){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y; if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot) return; root.scale.x*=mir; root.updateMatrixWorld(true);
