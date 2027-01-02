@@ -6,9 +6,10 @@
    - fence: a soft shadow on the warning track at the foot of the outfield wall, in every view
    - players: a hitter's cut-out edges are cleaned once, as each picture goes to the graphics card (edgeClean in js/gl2d.js)
    2026-12-28 (DW: more): stronger contrast, corner shading, fence shadow and grain; sharp photo trees and palms (TREES, palmTex2 in js/field3d.js).
-   Test: ?edge=1 also cleans the hitters' edges on a phone. ?look=0 turns it all off. Extra Light never uses it. */
+   2027-01-02 (DW: "if it doesn't slow anything down ship these upgrades"): the hitters' edges are cleaned on phones and iPads too, while the game loads.
+   Test: ?edge=0 leaves the hitters' edges as they were. ?look=0 turns it all off. Extra Light never uses it. */
 (function(){
-  let on=!window.__XLITE, force=false, edge=false; try{ const q=new URL(location.href).searchParams.get('look'); if(q!=null) { on=q!=='0'; force=q==='1'; } edge=new URL(location.href).searchParams.get('edge')==='1'; }catch(e){}
+  let on=!window.__XLITE, force=false, edge=true; try{ const q=new URL(location.href).searchParams.get('look'); if(q!=null) { on=q!=='0'; force=q==='1'; } edge=new URL(location.href).searchParams.get('edge')!=='0'; }catch(e){}
   const L=window.__LOOK={on, edge, ao:0.80}; if(!on || !window.THREE) return; const T=window.THREE;
 
   /* color: three.js runs this for every park material that does not opt out. sqrt/square stand in for the exact sRGB curve. */

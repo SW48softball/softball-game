@@ -83,19 +83,25 @@ function GL2D(cv, phone){
   let CL=null; const CLF=`#version 300 es
 precision highp float; uniform sampler2D t; uniform vec2 px; in vec2 v; out vec4 o;
 float A(vec2 p){ return (texture(t,p+px*vec2(.5,.5)).a+texture(t,p+px*vec2(-.5,.5)).a+texture(t,p+px*vec2(.5,-.5)).a+texture(t,p+px*vec2(-.5,-.5)).a)*0.25; }
-void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7));
+void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a;
+  vec4 q4=vec4(texture(t,v+px*vec2(2.2,2.2)).a,texture(t,v+px*vec2(-2.2,2.2)).a,texture(t,v+px*vec2(2.2,-2.2)).a,texture(t,v+px*vec2(-2.2,-2.2)).a); if(min(lo,min(min(q4.x,q4.y),min(q4.z,q4.w)))>0.985 || max(hi,max(max(q4.x,q4.y),max(q4.z,q4.w)))<0.004){ o=c; return; }   /* nowhere near the rim: most of the picture leaves here, after 4 looks */
+  vec2 D[8]=vec2[8](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7));
   for(int i=0;i<8;i++){ float a=texture(t,v+D[i]*px*2.2).a; lo=min(lo,a); hi=max(hi,a); }
   if(lo>0.985 || hi<0.004){ o=c; return; }
   vec3 s=vec3(0.0); float w=0.0; for(int i=0;i<8;i++) for(int k=2;k<=4;k+=2){ vec2 p=v+D[i]*px*float(k); float q=smoothstep(0.9,1.0,A(p))*(k==2?1.0:0.6); if(q>0.0){ vec4 e=texture(t,p); s+=e.rgb/max(e.a,0.01)*q; w+=q; } }
   float a=smoothstep(0.30,0.92,A(v)); vec3 own=c.a>0.01?c.rgb/c.a:vec3(0.0); if(w<0.05){ o=c; return; }
   vec3 b=mix(s/w,own,smoothstep(0.93,1.0,A(v))*smoothstep(0.5,0.985,lo)); a=max(a,0.0); o=vec4(b*a,a); }`;
-  function edgeClean(e,im,w,h){ try{ if(!CL){ const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  /* phones and iPads time it first, on the first picture, while the game loads (2027-01-02, DW: "if it doesn't slow anything down"): all of a hitter's pictures (about 100) must
+     take under 0.2 s together, or this device keeps the plain outlines. Decided before any picture is kept, so a hitter never has some of each. ?edge=1 skips the timing. */
+  function edgeFast(e,im,w,h){ if(edgeClean.ok || !phone || /[?&]edge=1/.test(location.search)) return edgeClean.ok=true; edgeClean.ok=true; const d=new Uint8Array(4), see=()=>{ gl.bindFramebuffer(gl.FRAMEBUFFER,CL.fb); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,d); gl.bindFramebuffer(gl.FRAMEBUFFER,null); };
+    try{ if(!edgeClean(e,im,w,h,0.5)) return false; see(); const t=performance.now(); for(let i=0;i<4;i++) edgeClean(e,im,w,h,0.5); see(); stats.edgeMs=(performance.now()-t)/4; if(stats.edgeMs*100>200) edgeClean.off=true; }catch(err){ edgeClean.off=true; } return !edgeClean.off; }
+  function edgeClean(e,im,w,h,k){   /* k: how far to look for the rim. Phone sheets are 35% size, so half as far, or the writing on the bats washes out (2027-01-02) */ try{ if(!CL){ const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
         const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 a; out vec2 v; void main(){ v=a; gl_Position=vec4(a*2.0-1.0,0.0,1.0); }')); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,CLF)); gl.bindAttribLocation(p,0,'a'); gl.linkProgram(p);
         if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); CL={p, px:gl.getUniformLocation(p,'px'), raw:gl.createTexture(), fb:gl.createFramebuffer()}; }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,CL.raw); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im);
       gl.bindTexture(gl.TEXTURE_2D,e.tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
       gl.bindFramebuffer(gl.FRAMEBUFFER,CL.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.tex,0); if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer');
-      gl.useProgram(CL.p); gl.uniform2f(CL.px,1/w,1/h); gl.viewport(0,0,w,h); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,CL.raw); gl.bindSampler(0,smpLin);
+      gl.useProgram(CL.p); gl.uniform2f(CL.px,(k||1)/w,(k||1)/h); gl.viewport(0,0,w,h); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,CL.raw); gl.bindSampler(0,smpLin);
       gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return true; }
     catch(err){ console.warn('edgeClean',err); edgeClean.off=true; return false; }
     finally{ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.useProgram(prog); gl.viewport(0,0,W,H); gl.enable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D,e.tex); } }
@@ -161,7 +167,9 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
       const d=g.getImageData(0,0,w,h).data;
       let some=false; for(let i=3;i<d.length;i+=28) if(d[i]>12){ some=true; break; } if(!some) return false;   /* the downloaded picture itself is gone */
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,e.tex); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer)); gl.generateMipmap(gl.TEXTURE_2D); if(im.__pxOk) return true; return im.__pxOk=chkNow(e,w,h); }catch(err){ return false; } }
+      const px=new Uint8Array(d.buffer), plain=()=>{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px); gl.generateMipmap(gl.TEXTURE_2D); };
+      if(im.__cl && !edgeClean.off && edgeClean(e,px,w,h,im.__s?0.5:1)){ gl.generateMipmap(gl.TEXTURE_2D); if(im.__pxOk || chkNow(e,w,h)) return im.__pxOk=true; edgeClean.off=true; }   /* same clean outline this way too, or it would change from picture to picture; if that comes out empty, plain */
+      plain(); if(im.__pxOk) return true; return im.__pxOk=chkNow(e,w,h); }catch(err){ return false; } }
   function region(im, x, y, w, h, dyn, iw, ih){
     const hit=!dyn && typeof im.src==='string' && im.src.startsWith('rw:') && w*h>2000; if(!hit) return region0(im,x,y,w,h,dyn,iw,ih);
     const key=x+','+y+','+w+','+h, B=im.__bad||(im.__bad=new Map()), was=B.get(key), good=()=>{ const o=im.__good; if(!o || !o.tex) return null; o.used=frameId; return o; };
@@ -182,7 +190,7 @@ void main(){ vec4 c=texture(t,v); float lo=c.a, hi=c.a; vec2 D[8]=vec2[8](vec2(1
     e.ups++; const mip=!dyn && e.ups<=3 && (w>2 || h>2);   /* pictures that keep changing skip the mipmaps */
     gl.bindTexture(gl.TEXTURE_2D,e.tex);
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
-    try{ if(!(im.__cl && !dyn && !edgeClean.off && w<=4096 && h<=4096 && edgeClean(e,im,w,h))) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im); }catch(err){ gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0); drop(e); return null; }
+    try{ if(!(im.__cl && !dyn && !edgeClean.off && w<=4096 && h<=4096 && edgeFast(e,im,w,h) && edgeClean(e,im,w,h,im.__s?0.5:1))) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,im); }catch(err){ gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0); drop(e); return null; }
     gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
     if(mip) gl.generateMipmap(gl.TEXTURE_2D);
     e.mip=mip; bytes-=e.bytes; e.bytes=w*h*4*(mip?1.34:1); bytes+=e.bytes; e.ver=ver; e.used=frameId;
