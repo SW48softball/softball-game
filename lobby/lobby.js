@@ -577,7 +577,7 @@ function rowKeep(el, rows, pre = '') { const had = new Map(); for (const x of [.
   for (const x of had.values()) x.remove(); }
 /* hostcall 2027-01-02 (DW: "Is that really necessary? The tournament seems to run itself"): the "You are hosting, go back to it" button came up every time the maker left his running event. The server or
    another player's page moves it on by itself now, so it shows only when he is really needed: the Macenko Challenge (without the host it is called off), a league event (only the league's owner can save
-   its results), or nobody has moved the event for HC_MS. Three small values are read, the first two once per event, the last once a minute and only while he is still down as its host. */
+   its results), or nobody has moved the event for HC_MS and no other player is on it. Three small values are read, the first two once per event, the last once a minute and only while he is still down as its host. */
 const HC = {}, HC_MS = () => window.__lbHcMs || 300e3; let hcShown = null;
 function hostCallDraw() { let hc = $('hostCall'); if (!hc) { hc = document.createElement('div'); hc.id = 'hostCall'; const pr = $('playRow'); if (pr) pr.before(hc); }   /* DW 2026-12-16: the host must know his event needs him */
   const mine = !me || cur ? null : Object.entries(lobbyEvents || {}).find(([k, e]) => e && e.host === me.uid && e.status === 'running' && (!e.by || e.by === me.uid) && !e.hourly);   /* DW 12-21: an event your browser only keeps moving (automatic) is not yours to host: no banner */
@@ -586,7 +586,10 @@ function hostCallDraw() { let hc = $('hostCall'); if (!hc) { hc = document.creat
   if (on) $('hostCallGo').onclick = () => tryJoin(on[0]); }
 function hostNeeded(eid) { const x = HC[eid] || (HC[eid] = { at: 0, need: false, quiet: false }), g = k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val());
   if (!x.asked) { x.asked = 1; Promise.all([g('config/mac'), g('config/league')]).then(v => { x.need = !!(v[0] || v[1]); hostCallDraw(); }, () => { x.asked = 0; }); }
-  if (!x.need && Date.now() - x.at > 60e3) { x.at = Date.now(); g('hb').then(hb => { x.quiet = typeof hb === 'number' && evNow() - hb > HC_MS(); hostCallDraw(); }, () => { }); }
+  if (!x.need && Date.now() - x.at > 60e3) { x.at = Date.now(); g('hb').then(async hb => { let q = typeof hb === 'number' && evNow() - hb > HC_MS();
+    /* a long 10 Outs game on two phones sends no heartbeat either (Hcurrence3220's Derby, 2027-01-01): as long as another player is on the event, his page moves it on after his turn */
+    if (q) { const us = Object.keys(await g('players') || {}).filter(u => u !== me.uid); if ((await Promise.all(us.map(u => get(ref(db, 'presence/' + u + '/ev')).then(s => s.val())))).includes(eid)) q = false; }
+    x.quiet = q; hostCallDraw(); }).catch(() => { }); }
   return x.need || x.quiet; }
 setInterval(() => { try { if (me && me.uid && !BG && !playing && !cur && !hrPrac && !document.hidden && !$('vLobby').classList.contains('hide')) hostCallDraw(); } catch (e) { } }, 20000);
 function drawLobby() { if (lbTap.at) { lbTap.due = true; return; }
