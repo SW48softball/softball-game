@@ -106,7 +106,7 @@ async function snapshot() {
 async function live() {
   const [{ initializeApp }, A, B] = await Promise.all([import('./fb/firebase-app.js'), import('./fb/firebase-auth.js'), import('./fb/firebase-database.js')]);
   const app = initializeApp({ apiKey: 'AIzaSyB6kiWz2bmejHpzRk2XfyRlwkSnWBin-Z0', authDomain: 'dws-slowpitch-27.firebaseapp.com', databaseURL: 'https://dws-slowpitch-27-default-rtdb.firebaseio.com', projectId: 'dws-slowpitch-27', appId: '1:458159258149:web:f8eb80d0b6d2299df35dcc' });
-  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, get, query, orderByChild, limitToLast } = B;
+  const auth = A.getAuth(app), db = B.getDatabase(app), { ref, get, query, orderByChild, endAt, limitToLast } = B;
   if (auth.authStateReady) await auth.authStateReady();
   if (!auth.currentUser) await A.signInAnonymously(auth);   /* the database only answers signed-in visitors; same quiet guest sign-in the lobby uses */
   /* sitelight 2026-12-26 (DW: cut the database downloads): the saved file (refreshed every day) fills the page; from the database come only the small live numbers, the last 12 results
@@ -116,7 +116,7 @@ async function live() {
     await Promise.all([one(ref(db, 'siteConfig/stats'), v => D.stats = v), one(ref(db, 'siteConfig/pub'), v => D.pub = v),
       /* only the number of players online: names aren't asked for (onlist 2026-12-27) */
       auth.currentUser.getIdToken().then(t => fetch(app.options.databaseURL + '/presence.json?shallow=true&auth=' + encodeURIComponent(t))).then(r => r.ok ? r.json() : Promise.reject()).then(v => { D.people = Object.keys(v || {}).length; }).catch(() => { }),
-      one(query(ref(db, 'events'), orderByChild('created'), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
+      one(query(ref(db, 'events'), orderByChild('created'), endAt(Date.now() + 9e5), limitToLast(40)), v => D.running = Object.values(v || {}).filter(e => e && (e.status === 'running' || e.status === 'open')).length),
       one(query(ref(db, 'daily/' + k), orderByChild('pts'), limitToLast(30)), v => D.daily = { day: k, rows: Object.entries(v || {}).filter(([u, x]) => u[0] !== '_' && x && typeof x === 'object').map(([, x]) => x) }),
       one(query(ref(db, 'results'), orderByChild('at'), limitToLast(12)), v => { const m = new Map(D.results.map(r => [r.id, r])); for (const [id, r] of Object.entries(v || {})) if (r && typeof r === 'object') { const x = slimResult(id, r); m.set(id, x); if (r.official && !/^H\d/.test(id) && !D.nightly.some(n => n.id === id)) D.nightly.push(x); } D.results = [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); })]);
     draw(); };

@@ -662,7 +662,7 @@ function roundsSet(cs, pct) { $('cRounds').value = cutKey(pct) ? cutKey(pct) : c
 $('cRounds').onchange = () => cutsDraw();
 function cutsVal() { return [...document.querySelectorAll('#cCutsBox .cCut')].map(x => Math.max(0, parseInt(x.value) || 0)); }
 /* DW 2026-12-16: one open or running event per host (owner exempt) */
-function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && +e.startAt > evNow() + 1800e3) && (e.host === me.uid || (e.by === me.uid && srvRuns(e))) && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
+function myLiveEvent() { const now = Date.now(); return Object.entries(lobbyEvents || {}).find(([, e]) => e && !(schedOpen(e) && (+e.startAt > evNow() + 1800e3 || e.nt && evHid(e))) && (e.host === me.uid || (e.by === me.uid && srvRuns(e))) && (e.status === 'open' || e.status === 'running') && !['bp', 'psb'].includes(e.kind) && (now - (e.created || now)) < (e.status === 'open' ? 36 : 6) * 3600e3); }
 $('haveX').onclick = () => show('mHave', false);
 /* top picks 2026-12-23 (DW): the Quick picks box over a hitter list: best home run hitters in the first row, all / Legends / clear in the second. One pick at a time: a tick picks only those hitters and clears the other boxes.
    Any other change to the list clears the boxes. The top picks count only hitters who can be picked right now, so with a class division it is the best 10 or 20 of that class, and the Legends never count. */
@@ -707,8 +707,9 @@ if (!$('cWhenRow')) $('cTurn').closest('.row').insertAdjacentHTML('beforebegin',
 /* hidelist 2026-12-30 (Joe Conlon - DNGRZ, league events: "can we have them hidden until 5 minutes before launch?"): an event with a start time can stay out of the Events list until HIDE_MS before it
    starts (events/<eid>.hide). Until then only its maker, moderators and players who were already in it see it. It is the standard choice for league events. Only the list hides it: it is not a secret. */
 $('cWhenRow').insertAdjacentHTML('beforeend', '<div id="cHideBox" class="hide"><label for="cHide">Show it in the lobby</label><select id="cHide" title="When other players see this event in the Events list"><option value="0" selected>Right away</option><option value="1">5 minutes before it starts</option></select></div>');
-const HIDE_MS = 300e3, evHid = e => !!(e && e.hide && schedOpen(e) && evNow() < +e.startAt - HIDE_MS), evSee = (eid, e) => !evHid(e) || e.host === me.uid || e.by === me.uid || amMod() || evRec().includes(eid);
-const hidHtml = e => '<span style="color:#f5c26b">🙈 Hidden from other players until ' + esc(whenTxt(+e.startAt - HIDE_MS)) + '</span>';
+/* nightly 2027-01-01: a nightly event (e.nt) opens at its own time (e.openAt) and is in nobody's list before, also not DW's and the moderators' (14 of them wait there) */
+const HIDE_MS = 300e3, hidTo = e => +e.openAt || +e.startAt - HIDE_MS, evHid = e => !!(e && e.hide && schedOpen(e) && evNow() < hidTo(e)), evSee = (eid, e) => !evHid(e) || !e.nt && (e.host === me.uid || e.by === me.uid || amMod() || evRec().includes(eid));
+const hidHtml = e => '<span style="color:#f5c26b">🙈 Hidden from other players until ' + esc(whenTxt(hidTo(e))) + '</span>';
 let hideOwn = false;   /* he picked it himself: the kind of event no longer changes it */
 const hideOn = () => $('cWhen').value === '1' && $('cHide').value === '1' && !hideOff(), hideOff = () => !editEid && $('cLg').value === 'official';
 function hideDef() { if (!hideOwn) $('cHide').value = ['', 'practice', 'pure', 'official'].includes($('cLg').value) ? '0' : '1'; whenDraw(); }
@@ -731,17 +732,20 @@ function whenDraw() { const on = $('cWhen').value === '1', t = whenVal(); show('
 const whenErr = t => Number.isNaN(t) ? 'Pick the day the event starts.' : t && t < evNow() + 60e3 ? 'That start time has passed. Pick a later one.' : t > evNow() + (WHEN_DAYS + 1) * 864e5 ? 'Pick a day in the next ' + WHEN_DAYS + ' days.' : '';
 const WHEN = { busy: {}, said: {}, full: 0 };
 setInterval(() => { try { document.querySelectorAll('[data-wht]').forEach(el => { const t = whenLeft(+el.dataset.wht); if (el.textContent !== t) el.textContent = t; }); } catch (e) { } }, 5000);
-setInterval(async () => { if (BG || !me || !me.uid) return;
-  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || e.hourly || !+e.startAt || e.host !== me.uid || WHEN.busy[eid]) continue; const run = e.status === 'running' || e.status === 'done';
+setInterval(async () => { if (!me || !me.uid) return;
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || e.hourly || !+e.startAt || e.host !== me.uid || WHEN.busy[eid] || (BG && (!e.nt || eid !== BG))) continue;   /* nightly: these are started in the hidden frame too */ const run = e.status === 'running' || e.status === 'done';
     if (run ? !(+e.created > evNow() + 60e3) : e.status !== 'open') continue; WHEN.busy[eid] = 1;
     try {
       if (run) { await update(ref(db, 'events/' + eid), { created: serverTimestamp() }); continue; }   /* started early by hand: its age counts from now */
       const here = cur && cur.eid === eid && cur.data;
       if (evNow() < +e.startAt) { if (here && Date.now() - WHEN.full > 60e3 && Object.keys(cur.data.players || {}).length >= maxUsers(cur.data.config || {})) { WHEN.full = Date.now(); await dropGone(); } continue; }   /* full early: players who closed the page give their spot back */
+      if (!here && e.nt) { if (BG || evNow() < +e.startAt + (e.by === me.uid ? 8e3 : 0)) continue;   /* DW's server has it by then. If not, this lobby starts it in the background; only a player who is in it gets its page */
+        if (!(await get(ref(db, 'eventData/' + eid + '/players/' + me.uid))).exists()) { bgKeep(eid); continue; } }
       if (!here) { if (DC.play /* dcresume: his Daily Challenge shot is on screen */ || (playing && !playing.practice) || (cur && cur.ev && cur.ev.status === 'running')) continue;   /* busy in another event: this one starts when he is out of it */
         if (playing) { try { stopPlay(); } catch (x) { } playing = null; } await openEvent(eid); continue; }
       const d = cur.data; if (((d.state || {}).round ?? -1) >= 0 || (d.draft && d.draft.order && !d.draft.done)) continue;
       if (await dropGone()) continue;
+      if (e.nt && evNow() > +e.startAt + 600e3 && Object.keys(d.players || {}).length < 2) { await update(ref(db, 'events/' + eid), { status: 'closed', closedWhy: 'Too few players were here at the start time, so the event was closed.' }); continue; }
       const b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled), n = Object.keys(d.players || {}).length;
       if (b && n >= 2 && !$('mCreate').classList.contains('hide') && editEid === eid) show('mCreate', false);
       if (b && n >= 2) { if (!WHEN.said[eid]) { WHEN.said[eid] = 1; await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '⏰ It\'s time: ' + n + ' players are in, the event starts now!', at: serverTimestamp() }).catch(() => { }); } b.click(); }
@@ -1092,7 +1096,7 @@ function drawEvent0() {
   { let eb = $('ehBox'); const tb = $('board').closest('table'); if (!eb && tb) { eb = document.createElement('div'); eb.id = 'ehBox'; eb.style.cssText = 'margin:8px 0;color:#ffb4a8;font-weight:600'; tb.after(eb); } if (eb) { const h = ehLines(d, st); if (eb.innerHTML !== h) eb.innerHTML = h; } }   /* earlyhit */
   const r = st.round ?? -1;
   const maxU = maxUsers(cfg), nJ = Object.keys(d.realPlayers || players).length;
-  $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') + (shutOn(ev) ? ' · closed to new players' : '') + (evHid(ev) ? ' · hidden from other players until ' + whenTxt(+ev.startAt - HIDE_MS) : '') :
+  $('evStage').textContent = ev.status === 'closed' ? 'Closed' : ev.status === 'done' ? 'Finished' : r < 0 ? (schedOpen(ev) && evNow() < +ev.startAt ? 'Starts ' + whenTxt(ev.startAt) : 'Waiting to start') + ' · ' + nJ + ' joined' + (maxU < 256 ? ' of ' + maxU : '') + (ev.status === 'open' && !(d.realPlayers || players)[me.uid] && ev.host !== me.uid && nJ >= maxU ? ' · full, you are watching' : '') + (shutOn(ev) ? ' · closed to new players' : '') + (evHid(ev) ? ' · hidden from other players until ' + whenTxt(hidTo(ev)) : '') :
     st.flow ? flTxt(st) : roundName(plan, r) + (st.status === 'hitting' ? ' · hitting now' : ' · done');
   { const rh = '<div class="secH"><b style="color:var(--gold)">Event settings</b><span class="secN secF">' + esc(parkName(cfg.setup)) + '</span>' + (wxHot(cfg.setup) ? '<b class="hotWx hotWxF" title="Hot and humid: the ball won\'t carry">Ball won\'t carry</b>' : '') + (unevTxt(cfg) ? '<b class="hotWx hotWxF" title="Uneven hitters: ' + unevTxt(cfg) + '">Uneven hitters</b>' : '') + '</div>' + rulesHtml(cfg, ev, sofEv(cur.data, ev)).split(/<br\s*\/?>/).filter(x => x.trim()).map(x => '<div>• ' + x + '</div>').join('');   /* DW 12-18: one per line, stacked, not a paragraph */
     if ($('evRules').__h !== rh) { $('evRules').__h = rh; $('evRules').innerHTML = rh; } }   /* DW 2026-12-13: settings up under the event title */
@@ -1311,7 +1315,7 @@ function hlLeave() { const c = cur; if (!c || !c.ev || !me || c.ev.host !== me.u
 document.addEventListener('visibilitychange', () => { try { if (document.hidden && window.__lbMob && cur && cur.ev && me && cur.ev.host === me.uid && overNow(cur.ev, cur.data)) update(ref(db, 'eventData/' + cur.eid), { hb: Math.round(evNow() - 46e3) }).catch(() => { }); } catch (e) { } });   /* a phone put away between rounds falls asleep; if it doesn't, its next beat takes this back */
 async function hbTick() { if (!me || !me.uid) return;
   /* DW 2026-12-16: the host's lobby keeps every event it hosts alive, even from the main lobby screen (not only while on the event page) */
-  for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
+  for (const [k, e] of Object.entries(lobbyEvents || {})) if (e && e.host === me.uid && e.status === 'open' && !(e.nt && evHid(e)) && (!cur || cur.eid !== k))   /* DW 2026-12-16 live: a running event moves on only from the host's event page, so no beat from the main screen (players take over after 45 s) */
     update(ref(db, 'eventData/' + k), { hb: serverTimestamp() }).catch(() => { });
   if (HL.arm && (!cur || !cur.ev || cur.eid !== HL.arm || cur.ev.host !== me.uid || cur.ev.status !== 'running')) hlDrop();
   if (!cur || !cur.ev) return; const ev = cur.ev, eid = cur.eid, d = cur.data || {};
@@ -1370,7 +1374,7 @@ async function hsTake(hs) { if (HS.busy) return; HS.busy = true; const eid = cur
     await push(ref(db, 'eventData/' + eid + '/chat'), { u: me.uid, n: me.name, sys: 1, t: '📣 ' + hn + (hs.drafting ? ' (who made this event) left during the hitter draft. It goes on without the host.' : ' (who made this event) left, so it starts without the host: ' + hs.us.length + ' players are in.'), at: serverTimestamp() }).catch(() => { });
   } catch (e) { console.warn('start without host', e && e.message); } finally { HS.busy = false; } }
 setInterval(async () => { if (HS.busy || !me || !cur || !cur.ev || !cur.data) return; const ev = cur.ev, d = cur.data, eid = cur.eid;
-  if (ev.status !== 'open' || ev.hourly || ev.host !== me.uid || ev.by === me.uid || !hrAutoHost() || ((d.state || {}).round ?? -1) >= 0) return; if (d.draft && d.draft.order && !d.draft.done) { HS.eid = eid; HS.at = Date.now(); return; }
+  if (ev.status !== 'open' || ev.hourly || ev.nt || ev.host !== me.uid || ev.by === me.uid || !hrAutoHost() || ((d.state || {}).round ?? -1) >= 0) return; if (d.draft && d.draft.order && !d.draft.done) { HS.eid = eid; HS.at = Date.now(); return; }
   HS.busy = true; if (HS.eid !== eid) { HS.eid = eid; HS.at = Date.now(); }
   try { if (await dropGone()) { HS.at = Math.max(HS.at, Date.now() - 30e3); return; }
     const n = Object.keys(d.players || {}).length, b = ['hDraft', 'hStart'].map(id => $(id)).find(x => x && !x.classList.contains('hide') && x.style.display !== 'none' && !x.disabled);
@@ -2070,7 +2074,7 @@ $('chatGo').onclick = () => { const t = chatText($('chatIn')); if (!t || !cur) r
 chatBox('chatIn', 'chatGo');
 let chatSeen = 0;
 function drawChat() { if (window.__phOn) return; const cut = chatCut(), c = Object.entries((cur && cur.data.chat) || {}).map(([k, m]) => ({ ...m, _p: 'eventData/' + cur.eid + '/chat/' + k })).filter(m => !m.at || m.at >= cut).sort((a, b) => (a.at || 0) - (b.at || 0)); { let n = 0, i = c.length; while (i > 0 && n < 50) if (!c[--i].sys) n++; c.splice(0, i); }   /* DW 2026-12-27: the last 50 things people wrote; the game's own lines between them stay */
-  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(','); if (cur) secSync({ eid: cur.eid, since: openedAt + srvOff, chat: c.map(m => ({ at: m.at, me: m.u === me.uid })) }); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = c.map(m => chatLine(m)).join(''); chatStick($('chat')); }
+  const ck = c.map(m => (m.at || 0) + (m.u || '') + (m.t || '').length).join(',') + ntKind(); if (cur) secSync({ eid: cur.eid, since: openedAt + srvOff, chat: c.map(m => ({ at: m.at, me: m.u === me.uid })) }); if (ck === chatSeen) return; chatSeen = ck;   /* same fix as the lobby chat (count stuck at 80) */ $('chat').innerHTML = ntLines(c.map(m => chatLine(m))).join(''); chatStick($('chat')); }
 
 /* ---------- 4. playing: the game in an iframe on my computer ---------- */
 const TURNKEYS = ['sbPark', 'sbBall', 'sbWind', 'sbWindPick', 'sbWxDate', 'sbLbTemp', 'sbLbHum', 'sbDbPitcher'];   /* turnset 2026-12-29 */
@@ -3494,7 +3498,7 @@ function hrNotices(cut) { const out = []; try { const now = hrNow(); for (let T 
 function shareTimes(cut) { const out = [], now = Date.now(); for (let T = (Math.floor(cut / 3600e3) + 1) * 3600e3; T <= now; T += 3600e3) { const h = hrET(T).h; if (h === 11 || h === 20) out.push({ at: T, name: 'share', html: shareLine() }); } return out; }
 function shareLine() { const n = SITE && SITE.reg ? Number(SITE.reg).toLocaleString('en-US') : '6,500+';
   return chatLine({ n: 'DW', t: '📣 We are at ' + n + ' registered users. Please share with your teams, friends, family, and social media. First time you register always type the url into the browser (Edge browser). Edge browser works best. If on iPhone or smartphone type the url into the browser and save to home screen to see full screen.' }).replace('<div>', '<div class="shareRem">'); }
-function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && Date.now() - (e.created || 0) < 6 * 3600e3);
+function offRemLine() { const { ms } = nextOfficial(), h = Math.floor(ms / 3600e3), mm = Math.floor(ms / 60000) % 60, live = Object.values(lobbyEvents || {}).some(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && !evHid(e) && Date.now() - (e.created || 0) < 6 * 3600e3);
   return '<div class="offRem">🏆 <b>OFFICIAL DW Derby</b> every night at <b>9 PM Eastern</b>. It\'s a <b>QUALIFIER</b> for the <b>February 10 Championship!</b> ' + (live ? 'Tonight\'s is on now: find it under Events!' : h < 24 ? 'Next one starts in ' + (h ? h + 'h ' : '') + mm + 'm.' : '') + '</div>'; }
 setInterval(() => { drawLChat(); chatSeen = -1; if (cur) drawChat(); }, 60000);
 /* DW 2026-12-09: an Exit button: leave voice and the lobby, back to the game's home screen */
@@ -3519,7 +3523,7 @@ async function editFrom(eid) { await tryJoin(eid);
 function openEdit() {
   const d = cur.data || {}, cfg = d.config || {}, ev = cur.ev || {};
   $('newEv').onclick(); $('cLgRow').style.display = 'none'; editEid = cur.eid; $('cTitle').textContent = 'Edit the event'; $('cGo').textContent = 'Save changes'; $('cGoTop').textContent = 'Save changes';
-  $('cName').value = ev.name || ''; hideOwn = true; $('cHide').value = ev.hide || (cfg.league && !+ev.startAt) ? '1' : '0'; whenFill(+ev.startAt || 0); if (ev.official) ['cWhen', 'cWDay', 'cWTime', 'cHide'].forEach(i => { $(i).disabled = true; });   /* the 9 PM winners go by the event's id, which is made from the start time */
+  $('cName').value = ev.name || ''; hideOwn = true; $('cHide').value = ev.hide || (cfg.league && !+ev.startAt) ? '1' : '0'; whenFill(+ev.startAt || 0); if (ev.official || ev.nt) ['cWhen', 'cWDay', 'cWTime', 'cHide'].forEach(i => { $(i).disabled = true; });   /* the 9 PM winners go by the event's id, which is made from the start time */
   document.querySelectorAll('.cH').forEach(x => x.checked = (cfg.hitters || []).includes(x.value));
   const put = (id, v) => { if (v != null && [...$(id).options].some(x => x.value === String(v))) $(id).value = String(v); };
   put('cFmt', (cfg.setup || {}).lball ? 'lball' : (cfg.setup || {}).dist ? 'dist' : cfg.fmt); put('cSize', cfg.size || 8); put('cAuto', String(cfg.autoN | 0)); $('cFmt').onchange(); put('cPitches', cfg.pitches);
@@ -3541,7 +3545,7 @@ async function saveEdit(name, pw, hitters, pitches, setup, cut2, cutF) {
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   if (wantPw && !pw.trim() && !ev.hasPw) { $('cErr').textContent = 'Type a password, or pick No password needed.'; return; }
   if (((d.state || {}).round ?? -1) >= 0 || (ev.status && ev.status !== 'open')) { $('cErr').textContent = 'The event has started, so it can no longer be changed.'; return; }
-  const when = ev.official ? +ev.startAt || 0 : whenVal(), moved = when !== (+ev.startAt || 0), wErr = moved ? whenErr(when) : ''; if (wErr) { $('cErr').textContent = wErr; return; }
+  const when = ev.official || ev.nt ? +ev.startAt || 0 : whenVal(), moved = when !== (+ev.startAt || 0), wErr = moved ? whenErr(when) : ''; if (wErr) { $('cErr').textContent = wErr; return; }
   $('cGo').disabled = true;
   try {
     if (editFree) { const [a, dr] = await Promise.all(['assign', 'draft'].map(k => get(ref(db, 'eventData/' + eid + '/' + k)).then(s => s.val())));
@@ -4630,7 +4634,7 @@ function promoEditOpen() { const el = $('offPromo'); if (!el || !amMod()) return
   $('prDef').onclick = e => { e.stopPropagation(); $('prT1').value = PROMO_D1; $('prT2').value = PROMO_D2; };
   $('prSave').onclick = async e => { e.stopPropagation(); const t1 = $('prT1').value.trim().slice(0, 200), t2 = $('prT2').value.trim().slice(0, 200);
     try { await set(ref(db, 'siteConfig/promo'), { t1: t1 || PROMO_D1, t2, by: me.name, at: serverTimestamp() }); done(); } catch (x) { $('prSave').textContent = 'Could not save (rules not published?)'; } }; }
-function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && Date.now() - (e.created || 0) < 6 * 3600e3);
+function promoDraw() { const el = $('offPromo'); if (!el || promoEdit) return; const { t, ms } = nextOfficial(); const live = Object.values(lobbyEvents || {}).find(e => e && e.official && !e.hourly && e.status !== 'done' && !(+e.startAt > evNow() + 1800e3) && !evHid(e) && Date.now() - (e.created || 0) < 6 * 3600e3);
   const h = Math.floor(ms / 3600e3), d = Math.floor(h / 24), mm = Math.floor(ms / 60000) % 60;
   el.innerHTML = live ? '🏆 <b>Tonight\'s Official Derby is on now:</b> ' + esc(live.name) + ' · <a href="#" id="offJoin" style="color:var(--gold)">Join or watch</a>' :
     '<div style="font-size:17px">🏆 <b>' + promoMd((PROMO && PROMO.t1) || PROMO_D1) + '</b></div>' + ((PROMO ? PROMO.t2 : PROMO_D2) ? '<div style="margin-top:4px">' + promoMd(PROMO ? PROMO.t2 : PROMO_D2) + '</div>' : '') + '<div style="margin-top:4px">Next one: <b>' + t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</b> (' + (d ? d + 'd ' : '') + (h % 24) + 'h ' + mm + 'm) · <a href="#" id="offLead" style="color:var(--gold)">Winners and leaders</a></div>';
@@ -5045,7 +5049,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 810, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 812, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }
@@ -5952,13 +5956,81 @@ function hrPage() { HR.editing = false; let m = $('mHourly'); if (!m) { m = docu
 }
 /* a slot is edited in the normal Create-an-event window (same fields), saved into the hourly list instead of making an event */
 let hrSlotId = null, hrSlotW = null;
+/* ---- nightly 2027-01-01 (DW: "pre schedule the practice ... to open at 8:24 PM eastern every night and auto start at 8:30 PM and the 9 PM ... OFFICIAL QUALIFIER presented by Juno open at 8:50 PM"):
+   the 🌙 Nightly Events page in Moderators (owner only: only his account may make an Official). One line per night for the next 7 nights. Ticking one makes the real event right away, hidden until it
+   opens (events/<eid>: nt 'p' or 'o', openAt, hide, startAt), so nothing else has to be saved and nobody has to be here. Its id is made from its start time, so one night never gets two.
+   Who starts it: DW's page if he is on the event, else his server (lobby/referee.js), else his open lobby after 8 s, else a moderator's lobby after a minute (ntT), else for the practice the players
+   themselves (hoststart). The two events of a night always have the same field and rules, as DW always made them. */
+const NT = { p: { h: 20, m: 30, lead: 6, id: 'NightlyPrac_', name: 'DW PRACTICE for the 9 PM OFFICIAL QUALI' }, o: { h: 21, m: 0, lead: 10, id: 'NightlyQual_', name: 'DW OFFICIAL QUALIFIER presented by Juno!' } }, NT_DAYS = 7;
+const NT_SAY = { p: '📣 This is a <b>practice</b> for the <b>OFFICIAL at 9 PM Eastern</b>. Only the 9 PM OFFICIAL qualifies for the Championship.',
+  o: '🏆 This is the <b>OFFICIAL QUALIFIER presented by Juno</b>. The winner qualifies for the <b>Championship on February 10</b>. The winner will be emailed around the beginning of February.' };
+const ntKind = () => (cur && cur.ev && cur.ev.nt) || '';
+/* in the event's chat: on top, and again after every 20 lines. Drawn by every page, nothing is saved */
+function ntLines(L) { const t = NT_SAY[ntKind()]; if (!t) return L; const h = '<div class="offRem">' + t + '</div>', o = [h]; L.forEach((x, i) => { o.push(x); if (i % 20 === 19) o.push(h); }); return o; }
+const ntAt = (day, k) => { const n = NT[k]; let t = Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8), n.h + 5, n.m); return t + (n.h - hrET(t).h) * 3600e3; };   /* Eastern, winter and summer time */
+const ntId = (day, k) => whenId(ntAt(day, k)).slice(0, 8) + NT[k].id;
+const ntDayTxt = day => new Date(ntAt(day, 'p')).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' });
+function ntDays() { const d0 = hrET(evNow()).key, out = [], b = Date.UTC(+d0.slice(0, 4), +d0.slice(4, 6) - 1, +d0.slice(6, 8)), s = evNow() > ntAt(d0.slice(0, 8), 'o') ? 1 : 0; for (let i = 0; i < NT_DAYS; i++) out.push(new Date(b + (i + s) * 864e5).toISOString().slice(0, 10).replace(/-/g, '')); return out; }
+/* a night nobody touched yet: a field from a fixed shuffled list (no place twice within three weeks, no Transformed and no very deep ones), its own ball, and what DW always plays: 12 pitches, Standard rounds, his Top 20 at random */
+function ntDef(day) { const P = hrPlaces(), a = Object.keys(P).filter(k => P[k].some(v => !hrTF(v))).sort(), R = dcRng(dcHash('nightly')); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const n = Math.round(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) / 864e5), vs = P[a[n % a.length]].filter(v => !hrTF(v)), park = vs[Math.floor(dcRng(dcHash('nightly' + day))() * vs.length)];
+  return { ...hrDefSlots()[1], name: 'Nightly', setup: { ...hrDefSlots()[1].setup, park, ball: BDEF(park), wind: 'pick', dir: 'calm', mph: 0, chg: 0, bonus: false, temp: 72, hum: WX_DEF[1] }, hitters: OFF20.slice(), pitches: 12, fmt: 'rounds', cutPct: 'std', cuts: [], hitPick: 'random', hl: 1, w60: 1 }; }
+const ntSlot = c => ({ name: 'Nightly', setup: c.setup || {}, hitters: c.hitters || [], pitches: c.pitches, fmt: c.fmt, size: c.size || 8, cuts: c.cuts || [], cutPct: c.cutPct || null, hitPick: c.hitPick, hl: 1, w60: 1 });
+function ntCfg(s, t) { const c = hrCfgOf({ t, slot: { ...s, hl: 1, w60: 1 } }); delete c.hourly; return clean(c); }
+const ntDraft = () => { try { return JSON.parse(LS('sbNtRows') || '{}') || {}; } catch (e) { return {}; } };   /* picks for a night with nothing ticked yet, on this browser */
+const ntFree = e => !!(e && e.status === 'open' && evNow() < +e.openAt);   /* not open yet: still to change or take back here */
+async function ntMake(day, k, slot) { const t = ntAt(day, k), eid = ntId(day, k), n = NT[k]; if (t < evNow() + 60e3) throw new Error('that start time has passed'); if ((await get(ref(db, 'events/' + eid))).exists()) return;
+  await set(ref(db, 'events/' + eid), { name: n.name, host: me.uid, by: me.uid, hostName: me.name, byName: me.name, hasPw: false, created: t, startAt: t, openAt: t - n.lead * 60e3, hide: true, made: serverTimestamp(), nt: k, status: 'open', kind: 'derby', ...(k === 'o' ? { official: true } : {}) });
+  try { await update(ref(db, 'eventData/' + eid), { config: ntCfg(slot, t), hb: serverTimestamp() }); } catch (e) { await remove(ref(db, 'events/' + eid)).catch(() => { }); throw e; } }   /* hb: without one no page may step in for him */
+async function ntDrop(day, k) { const eid = ntId(day, k); await remove(ref(db, 'eventData/' + eid)); await remove(ref(db, 'events/' + eid)); }
+const NTW = { nt: true, days: [], rows: [], ev: [], busy: false };
+async function ntLoad() { const days = ntDays(), D = ntDraft(); const got = await Promise.all(days.map(async day => { const ev = {}; let slot = null;
+    for (const k of ['o', 'p']) { ev[k] = (await get(ref(db, 'events/' + ntId(day, k)))).val(); if (ev[k] && !slot) { const c = (await get(ref(db, 'eventData/' + ntId(day, k) + '/config'))).val(); if (c) slot = ntSlot(c); } }
+    return { ev, slot: slot || D[day] || ntDef(day) }; })); Object.assign(NTW, { days, rows: got.map(x => x.slot), ev: got.map(x => x.ev) }); }
+async function ntRun(fn, msg) { if (NTW.busy) return; NTW.busy = true; const m = $('ntMsg'); if (m) m.textContent = 'Saving…'; let err = ''; try { await fn(); } catch (e) { err = 'Could not save: ' + ((e && e.message) || e); console.warn('nightly', e); } NTW.busy = false; await ntPage(); if ($('ntMsg')) $('ntMsg').textContent = err || msg || 'Saved ✓'; }
+/* a changed line: saved into the night's events that are not open yet, or kept as a draft */
+function ntChanged(i) { HR.editing = false; const day = NTW.days[i], s = NTW.rows[i]; return ntRun(async () => { const D = ntDraft(), N = {}; NTW.days.forEach(d => { if (D[d]) N[d] = D[d]; }); N[day] = s; LS('sbNtRows', JSON.stringify(N));
+  for (const k of ['p', 'o']) { const eid = ntId(day, k), e = (await get(ref(db, 'events/' + eid))).val(); if (ntFree(e)) await set(ref(db, 'eventData/' + eid + '/config'), ntCfg(s, ntAt(day, k))); } }); }
+async function ntPage() { if (!amOwner) return; let m = $('mNight'); if (!m) { m = document.createElement('div'); m.id = 'mNight'; m.className = 'modal hide'; document.body.appendChild(m); m.onclick = e => { if (e.target === m) show('mNight', false); }; }
+  if (m.classList.contains('hide')) { m.innerHTML = '<div class="card">Loading the next 7 nights…</div>'; show('mNight'); }
+  try { await ntLoad(); } catch (e) { m.innerHTML = '<div class="card">Could not load the nights: ' + esc(e.message) + '</div>'; return; }
+  const O = (list, v) => list.map(([k, t]) => '<option value="' + esc(k) + '"' + (String(k) === String(v) ? ' selected' : '') + (SOON(k) ? ' disabled' : '') + '>' + esc(t) + '</option>').join('');
+  const parks = OPTS.parks.filter(([v]) => (DERBY_FIELDS.includes(v) || v === 'cs3') && !OFFP(v)).map(([v, t]) => [v, String(t).replace(/\s*\(LF.*$/, '')]), balls = BALLS_ALL.map(([v, t]) => [v, BSHORT(t)]), pitchers = [['', 'Game pitcher (default)'], ...OPTS.pitchers.map(n => [n, n])];
+  const fmtT = s => s.fmt === 'rounds' ? 'Rounds, ' + cutShort(s.cutPct ? cutKey(s.cutPct) : 'half') : hrFmtTxt(s), stT = (e, day, k) => !e ? 'Not set' : e.status === 'done' ? 'Finished' : e.status === 'closed' ? 'Closed' : e.status === 'running' ? 'Under way' : ntFree(e) ? 'Scheduled' : 'Open now';
+  const rows = NTW.rows.map((r, i) => { const st = r.setup || {}, E = NTW.ev[i], day = NTW.days[i], lock = [E.p, E.o].some(Boolean) && ![E.p, E.o].some(ntFree), dis = lock ? ' disabled' : '';
+    const sel = (k, list, v, w, tip) => '<select' + dis + ' data-k="' + k + '" data-i="' + i + '" style="width:' + w + 'px;padding:4px 6px;font-size:13px" title="' + tip + '">' + O(list, v) + '</select>';
+    const tick = k => { const e = E[k], off = (e && !ntFree(e)) || (!e && evNow() > ntAt(day, k) - 60e3); return '<td><label style="display:inline-flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" style="width:auto" data-nt="' + k + '" data-i="' + i + '"' + (e ? ' checked' : '') + (off ? ' disabled' : '') + '> <span' + (e ? ' style="color:var(--gold)"' : ' class="muted"') + '>' + stT(e) + '</span></label></td>'; };
+    return '<tr><td><b>' + esc(ntDayTxt(day)) + '</b></td>' + tick('p') + tick('o') + '<td>' + sel('park', parks, st.park, 215, 'Field') + '</td><td>' + sel('ball', balls.filter(([v]) => SOON(v) || BALLOK(v, st.park)), ballOf(st), 185, 'Ball') + '</td><td>' + sel('pitcher', pitchers, st.pitcher || '', 150, 'Pitcher') + '</td><td>' + (st.outs ? st.outs + ' outs' : st.timed ? Math.round(tCap(st.timed) / 60) + '-min clock' : sel('pitches', [8, 10, 12, 15, 20].map(v => [v, v + ' pitches']), r.pitches || 12, 105, 'Pitches')) +
+      '</td><td class="muted">' + esc(fmtT(r)) + ' · ' + (r.hitters || []).length + ' hitters</td><td><button' + dis + ' data-ed="' + i + '" style="padding:4px 8px;font-size:12px" title="Hitters, rounds, format, random or pick, strikes only, moneyball, weather...">More…</button></td></tr>'; }).join('');
+  m.innerHTML = '<div class="card" style="max-width:none;width:calc(100vw - 32px);max-height:96vh"><div style="display:flex;align-items:center;gap:10px"><h2 class="cond" style="font-size:26px;flex:1">🌙 Nightly Events, next 7 nights</h2><span id="ntMsg" class="muted" role="status"></span><button id="ntX">Close</button></div>' +
+    '<div class="muted" style="margin:4px 0 8px;font-size:14px;line-height:1.5"><b style="color:var(--gold)">Practice:</b> opens 8:24 PM, starts 8:30 PM. <b style="color:var(--gold)">Official Qualifier:</b> opens 8:50 PM, starts 9:00 PM. All times Eastern. Tick a night and it runs by itself, whether you are here or not. Nobody sees an event before it opens. Both events of a night use the same field and rules, and changes save as you make them until the event opens.</div>' +
+    '<div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="ntAll" style="padding:8px 14px">Turn on all 7 nights</button><button id="ntNone" style="padding:8px 14px">Turn all off</button></div>' +
+    '<div style="overflow-x:auto"><table class="hrTbl" style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr style="text-align:left;color:#8fa3bf"><th>Night</th><th>Practice 8:30</th><th>Official 9:00</th><th>Field</th><th>Ball</th><th>Pitcher</th><th>Pitches</th><th>Rules</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  if (!document.getElementById('hrTblCss')) { const cs = document.createElement('style'); cs.id = 'hrTblCss'; cs.textContent = '.hrTbl td,.hrTbl th{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}'; document.head.appendChild(cs); }
+  m.querySelectorAll('select[data-k=ball]').forEach(ballPic);
+  $('ntX').onclick = () => show('mNight', false);
+  m.querySelectorAll('[data-nt]').forEach(x => x.onchange = () => { const i = +x.dataset.i, k = x.dataset.nt, day = NTW.days[i]; if (NTW.busy) { x.checked = !x.checked; return; } ntRun(() => x.checked ? ntMake(day, k, NTW.rows[i]) : ntDrop(day, k)); });
+  m.querySelectorAll('[data-k]').forEach(x => x.onchange = () => { const i = +x.dataset.i, r = NTW.rows[i], st = r.setup, k = x.dataset.k;
+    if (k === 'park') Object.assign(st, { park: x.value, ball: BDEF(x.value), bonus: false, wind: 'pick', dir: 'calm', mph: 0, chg: 0, temp: 72, hum: WX_DEF[1] }); else if (k === 'pitches') r.pitches = +x.value; else st[k] = x.value; ntChanged(i); });
+  m.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { show('mNight', false); hrSlotEdit(NTW, +b.dataset.ed); });
+  $('ntAll').onclick = () => ntRun(async () => { for (let i = 0; i < NTW.days.length; i++) for (const k of ['p', 'o']) if (!NTW.ev[i][k] && evNow() < ntAt(NTW.days[i], k) - 60e3) await ntMake(NTW.days[i], k, NTW.rows[i]); }, 'All 7 nights are on ✓');
+  $('ntNone').onclick = () => { if (!confirm('Turn off every night that has not opened yet?')) return; ntRun(async () => { for (let i = 0; i < NTW.days.length; i++) for (const k of ['p', 'o']) if (ntFree(NTW.ev[i][k])) await ntDrop(NTW.days[i], k); }, 'All off ✓'); }; }
+__lbEvery(() => { const c = amOwner && $('mMods') && !$('mMods').classList.contains('hide') && $('mMods').querySelector('.card'); if (!c || $('ntOpenBtn')) return; const b = document.createElement('button'); b.id = 'ntOpenBtn'; b.className = 'go'; b.style.margin = '4px 8px 6px 0'; b.textContent = '🌙 Nightly Events'; b.title = 'Set up the 8:30 PM practice and the 9 PM Official Qualifier for the next 7 nights'; b.onclick = () => { show('mMods', false); ntPage(); }; const h = c.firstElementChild; if (h) h.after(b); else c.prepend(b); }, 300);
+/* DW is away and his server too: a minute after the start time a moderator's lobby starts it (the database lets only the owner and moderators take over an open Official) */
+const ntT = {};
+__lbEvery(async () => { if (BG || !me || !me.uid || !me.name || !amMod()) return;
+  for (const [eid, e] of Object.entries(lobbyEvents || {})) { if (!e || !e.nt || e.status !== 'open' || e.host === me.uid || evNow() < +e.startAt + 60e3 + hrHash(me.uid) % 8 * 5e3 || evNow() > +e.startAt + 1800e3 || Date.now() - (ntT[eid] || 0) < 20e3) continue;
+    const here = cur && cur.eid === eid; if (!here && (playing || hrPrac || BGK.eid)) continue; ntT[eid] = Date.now();
+    if (evNow() - ((await get(ref(db, 'eventData/' + eid + '/hb'))).val() || 0) < 45e3) continue;
+    await update(ref(db, 'events/' + eid), { host: me.uid, hostName: me.name }); await update(ref(db, 'eventData/' + eid), { hb: serverTimestamp(), 'config/autoHost': true }); console.log('nightly: started without DW', eid); } }, 5000);
 const HR_HIDE = ['cLgRow', 'cWhenRow', 'cPwOn', 'cAuto', 'cPlay'];
 function hrSlotUI(on) { $('mCreate').classList.toggle('hrSlot', !!on);   /* DW 12-20: the round count and cut boxes are not used by hourly derbies (they halve to a final 4), so hide them */
   if (!document.getElementById('hrSlotCss')) { const cs = document.createElement('style'); cs.id = 'hrSlotCss'; cs.textContent = '#mCreate.hrSlot #cCutRow{display:none!important}#mCreate:not(.hrSlot) #hrCutNote{display:none}'; document.head.appendChild(cs); }
   if (!$('hrCutNote') && $('cCutRow')) { const n = document.createElement('div'); n.id = 'hrCutNote'; n.className = 'muted dOnly'; n.style.cssText = 'font-size:13px;margin:-2px 0 8px;color:var(--gold)'; n.innerHTML = '<label for="hrCutSel">Round by Round cuts (set by how many join)</label><select id="hrCutSel">' + Object.keys(CUTS).map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '' + ['half', 'pct'].map(k => '<option value="' + k + '">' + cutShort(k) + '</option>').join('') + '</select>'; $('cCutRow').after(n); } HR_HIDE.forEach(id => { const e = $(id); if (!e) return; const box = /Row$/.test(id) ? e : e.closest('label') || e.parentElement; if (box) box.style.display = on ? 'none' : ''; });
+  { const nb = $('cName').closest('.row') || $('cName').parentElement, nl = document.querySelector('label[for=cName]'), v = on && hrSlotW && hrSlotW.nt ? 'none' : ''; $('cName').style.display = v; if (nl) nl.style.display = v; }
   if (!on) { hrSlotId = null; $('cName').maxLength = 40; } }
-function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourly', false);
-  $('newEv').onclick(); hrSlotUI(true); hrSlotId = i; hrSlotW = W; $('cName').maxLength = 30;
+function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; if ($('mHourly')) show('mHourly', false);
+  $('newEv').onclick(); hrSlotW = W; hrSlotUI(true); hrSlotId = i; $('cName').maxLength = 30;
   $('cTitle').textContent = 'Hourly derby: ' + hrHourTxt(i) + ' Eastern'; $('cGo').textContent = 'Save slot'; $('cGoTop').textContent = 'Save slot';
   $('cName').value = s.name || ''; $('cPwOn').value = '0'; $('cPwRow').style.display = 'none';
   document.querySelectorAll('.cH').forEach(x => x.checked = hr20(s).includes(x.value)); poSync();
@@ -5966,15 +6038,16 @@ function hrSlotEdit(W, i) { const s = W.rows[i]; HR.editing = true; show('mHourl
   put('cFmt', s.fmt); put('cSize', s.size || 8); put('cPitches', s.pitches || 8); $('cHitPick').value = hpVal(s.hitPick); pureForm(true);
   { const cs = Array.isArray(s.cuts) && s.cuts.length ? s.cuts : [4, 2]; roundsSet(cs); } if ($('hrCutSel')) $('hrCutSel').value = s.fmt === 'rounds' ? cutKey(s.cutPct) || 'half' : 'std'; $('cFmt').onchange();
   const keep = LS('sbLobbySetup2'); LS('sbLobbySetup2', JSON.stringify({ ...(s.setup || {}), temp: 72, hum: s.w60 && s.setup && s.setup.hum != null ? s.setup.hum : WX_DEF[1], w60: 1 })); fillSetup(); LS('sbLobbySetup2', keep); put('cPitches', s.pitches || 8);
-  $('cErr').textContent = 'Shown in the lobby as "OFFICIAL: ' + (s.name || '') + '".'; }
-async function hrSlotSave(name, hitters, pitches, setup) {
-  if (setup.dist || setup.lball) { $('cErr').textContent = 'An hourly derby can\'t be a one-round event. Pick another event type.'; return; }
+  $('cErr').textContent = W.nt ? '' : 'Shown in the lobby as "OFFICIAL: ' + (s.name || '') + '".'; if (W.nt) $('cGo').textContent = $('cGoTop').textContent = 'Save'; if (W.nt) $('cTitle').textContent = ntDayTxt(W.days[i]) + ': practice and Official Qualifier'; }
+async function hrSlotSave(name, hitters, pitches, setup) { const nt = hrSlotW && hrSlotW.nt;
+  if (setup.dist || setup.lball) { $('cErr').textContent = 'This can\'t be a one-round event. Pick another event type.'; return; }
   if (!name) { $('cErr').textContent = 'Give the slot a name.'; return; } if (badWords(name)) { $('cErr').textContent = 'Please keep rude words out of the name.'; return; }
   if (!hitters.length) { $('cErr').textContent = 'Tick at least one hitter.'; return; }
   const W = hrSlotW, i = hrSlotId, old = W.rows[i] || {};
   W.rows[i] = { ...old, name: name.replace(/^official:\s*/i, '').slice(0, 30), setup, hitters, pitches, fmt: fmtV(), size: fmtV() === 'compass' ? parseInt($('cSize').value) || 8 : null, cuts: cutsVal(), cutPct: fmtV() === 'rounds' && $('hrCutSel') ? cutVal($('hrCutSel').value) : null, hitPick: $('cHitPick').value, hl: 1, w60: 1 };
-  hrSlotUI(false); show('mCreate', false); await hrSave(W); hrPage(); }
-['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); hrPage(); } }); });
+  if (nt && W.rows[i].hitPick === 'mine') W.rows[i].hitPick = 'random';
+  hrSlotUI(false); show('mCreate', false); if (nt) return ntChanged(i); await hrSave(W); hrPage(); }
+['cCancel', 'cCancelTop'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => { if (hrSlotId != null) { hrSlotUI(false); if (hrSlotW && hrSlotW.nt) { HR.editing = false; ntPage(); } else hrPage(); } }); });
 
 /* DW 12-20: "just run it automatically if a mod doesn't click takeover. We don't want a random person running it."
    Without a server, the browser of one player in the event still moves the hourly derby along in the background (start, rounds, hit-offs),
