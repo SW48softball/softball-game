@@ -14,7 +14,7 @@
     ['wi','Wind and ball','The line by the score.','#phHud #windChip'],
     ['wu','Warm-up box','How many warm-up swings you have left.','#wuTag'],
     ['pc','Strike call','The red or green call at the top after a pitch.','#pitchCall'],
-    ['sb','Baseball Field Spray sandbox','The spray chart, home run chance and dice roll.','#sprayBox'] ];
+    ['sb','Baseball Field Spray sandbox','The spray chart, sheet % and result.','#sprayBox'] ];
   var css=document.createElement('style'); css.textContent=ROWS.filter(function(r){ return r[3]; }).map(function(r){ return 'html.phoneUI.derbyOn.bxNo_'+r[0]+' '+r[3]; }).join(',')+'{display:none!important}'
    +'#bxBtn{display:none;pointer-events:auto;font:700 13px/1.1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#15202c;color:#fff;white-space:nowrap}html.derbyOn #bxBtn{display:inline-block}html.phBig #bxBtn{font-size:22px!important;line-height:1!important;padding:12px 16px!important}'
    +'#phBoxes{position:fixed;inset:0;z-index:100000;background:rgba(4,8,13,.72);display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;color:#fff;touch-action:pan-y}'

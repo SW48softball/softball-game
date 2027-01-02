@@ -3655,7 +3655,7 @@ for (const [f, b] of [['cPark', 'cBall'], ['prPark', 'prBall']]) $(f).addEventLi
 const fbField = () => { const v = $('prPark').value; return !SOFTF(v) && !/^(tgt|pap|llp)/.test(v); }, fbOn = () => amMod() && !pureOn() && LS('sbPracFb') === '1' && fbField();
 function fbRow() { const ok = amMod() && !onDws() && !pureOn(), b = $('prFb'); if (!b) return; show('prFbRow', ok); if (!ok) return; const on = LS('sbPracFb') === '1', f = fbField();
   b.textContent = 'Baseball Field Spray sandbox: ' + (!f ? 'baseball fields only' : on ? 'ON' : 'OFF'); b.disabled = !f; b.setAttribute('aria-pressed', f && on ? 'true' : 'false'); b.classList.toggle('on', f && on);
-  $('prFbT').textContent = !f ? 'This field keeps the current swing. Pick a baseball field to use the new one.' : on ? 'You will hit with the new swing and see its spray chart, home run chance and dice roll on every hit. Click to go back to the current swing.' : 'You will hit with the current swing. Click to try the new one, with its spray chart, home run chance and dice roll on every hit.'; }
+  $('prFbT').textContent = !f ? 'This field keeps the current swing. Pick a baseball field to use the new one.' : on ? 'You will hit with the new swing and see its spray chart, sheet % and result on every hit. Click to go back to the current swing.' : 'You will hit with the current swing. Click to try the new one, with its spray chart, sheet % and result on every hit.'; }
 if ($('prFb')) $('prFb').onclick = () => { LS('sbPracFb', LS('sbPracFb') === '1' ? '0' : '1'); fbRow(); };
 $('prPark').addEventListener('change', () => setTimeout(fbRow, 0));
 function pureDraw() { setTimeout(fbRow, 0); if (!$('prType').onchange) return; const on = pureOn(); pureBalls(); $('prPureB').textContent = myHitter() ? 'Change My Hitter' : 'Build My Hitter'; purePark('prPark', on); if (!pureOK()) return void show('prPureNote', false);
@@ -5063,7 +5063,7 @@ try { const mn = $('meName'); if (mn) { mn.style.cursor = 'pointer'; mn.title = 
 
 /* DW 2026-12-17: "since it's a huge update have a flashing update button for everyone". lobby/version.json holds the newest lobby number;
    an older open lobby shows a pulsing button (top of the lobby, never while hitting). The what's-new box shows once after the update. */
-const LOBBY_VER = 816, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
+const LOBBY_VER = 817, NOTE_ID = 'today-2026-12-23', NOTE_AT = Date.UTC(2026, 11, 23, 17, 10);   /* DW 12-18 OK'd showing the Dec 17-18 What's new once more */
 /* DW 12-17: the button kept coming back. Show it only when the server really serves a newer page (index.html's lobby.js?v=), and reload with a fresh address so the browser can't hand back its old copy.
    If a reload still lands on the old page (server cache behind), wait 10 minutes before offering that same version again. */
 async function servedVer() { try { const t = await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/lobby\.js\?v=(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } }

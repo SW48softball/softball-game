@@ -158,16 +158,23 @@
   window.__fbOn=fbf;   /* js/spray-sandbox.js */
   const MID={7:()=>71.5,9:()=>229.5,8:()=>150.5}   /* every middle swing sprays like the one on a middle pitch (DW 12:39 PM Jan 1) */, R1=(a,b)=>a+(b-a)*Math.random();
   const fbChance=(b,l,h,d)=>{ const m=Math.round(Math.abs(d)), F=window.__FBF.hr, g=(s,i)=>F[b+l+h+s][i]||0; return m?g(d<0?'E':'L',m-1):(g('E',0)+g('L',0))/2; };
-  const FBP=[87,4], fbMan=(c,bv)=>c<=0||c>=100?c:Math.round(Math.max(c/2,Math.min(99,c+(derbyBasePw(curBatter(),bv)-FBP[0])/FBP[1])));   /* the hitter (DW 1:23 PM Jan 1: "what about the affect of the batter?"): his tab is for a power of 87, the average of OFF20; 1 point for every 4 power (his pick, 1:35 PM), never under half the tab's number; 0% and 100% stay */
-  const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), base=fbChance(b,l,h,d), ch=fbMan(base,bv), u=ch%1?10:1, roll=(Math.floor(Math.random()*100*u)+1)/u, want0=roll<=ch, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
-    D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[ch,want0?1:0,roll];
-    D.fbx={b,l,h,d,ch,base,who:curBatter().name,want:want0,roll:ch>0&&ch<100?roll:null,lefty:HAND()>0};   /* js/spray-sandbox.js. Never D.box: that is the MY SWINGS box, in every game, and it once opened this box for everybody (1:50 PM Jan 1) */
+  /* raised 8 and 8 (DW 10:23 and 10:51 PM Jan 1: "raise the hitters share and the percentages equally until the swings using the new spreadsheet but the current formula equal 52% home runs tonight", "go ahead and put it in for moderators only"): his tab's % (+8 points on the tab) times 1.08 is what an average hitter of OFF20 does at Melbourne at night with the Stadium ball.
+     As in the current derby there is no dice roll: fbQ (js/final-baseball-q.js, one q per ms, like TBL) moves the game's own hit, so power, hitting rating, average, ball and field all count, and the flight decides. 0% and 100% on the tab stay 0% and 100% (the old way below) */
+  const FBS=1.08, fbQ=(c,a)=>{ const T=(window.__FBQ||{})[c]; return T?T[Math.min(T.length,Math.max(1,a))-1]/100:0; };
+  const fbHit=(r,b,l,h,d0,fit,bv)=>{ const d=Math.round(d0), a=Math.abs(d), sd=Math.sign(d), base=fbChance(b,l,h,d), play=base>0&&base<100, ch=play?Math.min(99,Math.round(base*FBS)):base, want0=base>=100, o=Object.assign({},r,{mishit:null,knuckle:0,carry:undefined}), side=-HAND();
+    D.seed=(Math.random()*4294967296)>>>0; D.armed=true; if(D.cur) D.cur.fb=[ch,want0?1:0];
+    D.fbx={b,l,h,d,ch,base,play,who:curBatter().name,want:want0,lefty:HAND()>0};   /* js/spray-sandbox.js. Never D.box: that is the MY SWINGS box, in every game, and it once opened this box for everybody (1:50 PM Jan 1) */
     const P=(c,wind)=>FIELD3D.quick(c.ev,c.la,c.spray,{spin:c.spin,cut:c.cut,carry:c.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...(wind?WN():{wMph:0,wDir:0})}), ok=f=>f.hr&&!f.foul;
     if(a>=100 && (b==='8'||(b==='7')===(d>0))){   /* DW 1:20 PM Jan 1: "a 100 or more ms that currently goes to the middle of the field should actually foul tip": every 8, a late 7, an early 9. An early 7 and a late 9 are foul by the line anyway */
        const g=Math.random(), s=Math.random()<.5?-1:1; o.mishit='foul'; o.spray=Math.round(s*(g<.6?R1(52,88):R1(90,178))); o.la=Math.round(R1(g<.6?-4:28,g<.6?50:66)); o.ev=Math.round(R1(50,84)); D.fbx.tip=1; return o; }
     const mid=MID[b](l), S5=window.__FBF.sp, sp=a?S5[b+l+(d<0?'E':'L')][Math.min(a,100)-1]:(S5[b+l+'E'][0]+S5[b+l+'L'][0])/2, dr=sd*Math.floor(Math.random()*6); D.fbx.dr=dr;
     const DEG=x=>side*(-45+(x-.5)*.3), ang=f=>{ const L=f.fl.landed||f.fl.samples[f.fl.samples.length-1]; return Math.atan2(L.x,L.y)*180/Math.PI; };
     const turn=(c,A,n)=>{ for(let i=0;i<n;i++){ const e=A-ang(P(c)); if(Math.abs(e)<.25) break; c.spray=Math.round((c.spray+e)*10)/10; } return c; }, inside=c=>{ for(let i=0;i<12&&P(c).foul;i++) c.spray=Math.round((c.spray-Math.sign(c.spray)*.5)*10)/10; return c; };
+    const gx=(a>49?sp:mid+sd*(a>5?8+1.4535*(a-6):12.9*a)*80.5/70.5)+dr;
+    if(play){ let c=move(r,fbQ(b+l+h+(d<0?'E':'L'),a),best(bv)); const xb=Math.max(2,Math.min(299,sp+dr)), up=c.la>=8&&c.ev>=70&&!c.mishit; c.mishit=null; c.spray=Math.round(DEG(xb)*10)/10; D.fbx.x=xb;
+      if(up){ inside(turn(c,DEG(xb),2)); c=longer(able(c,bv,true),fit,a,true); if(ok(P(c))){ if(D.cur) D.cur.fb[1]=1; return c; } }
+      const x=a<=5?Math.max(2,Math.min(299,gx)):gx, e=Object.assign({},c,{spray:Math.round(DEG(x)*10)/10}); if(up) turn(e,DEG(x),1); if(P(e).hr) return c; D.fbx.x=x;   /* not a homer: the gray spot, unless it would go out there */
+      if(x<1||x>300){ e.mishit='foul'; for(let i=0;i<12&&!P(e).foul;i++) e.spray=Math.round((e.spray+Math.sign(e.spray)*.5)*10)/10; } else inside(e); return e; }
     if(want0){ const line=sp+dr<=1||sp+dr>=300, A=DEG(D.fbx.x=Math.max(2,Math.min(299,sp+dr))), pf=fit&&a<=PERF, top=Math.round(best(bv)), cap=Math.round(top-ABIL*Math.max(0,(window.__DAYPOW_CAP||98.2)-power(bv)));
       o.la=pf?29:Math.round(R1(24,34)*10)/10; o.spray=Math.round(A*10)/10; o.ev=Math.round(top); if(pf) o.carry=deep(); inside(turn(o,A,3));
       if(!ok(P(o)) && !pf) o.la=29; if(!ok(P(o))) inside(turn(o,A,2));
@@ -177,7 +184,7 @@
       if(line && ok(P(o))){ const g=Math.sign(A); let c={...o}; for(let i=0;i<30;i++){ c={...c,spray:Math.round((c.spray+g*.05)*100)/100}; const f=P(c); if(f.foul) break; if(f.hr) o.spray=c.spray; if(f.fl.poleHit) break; } }   /* a homer that drifts to the line hits the fair pole, or goes over it (DW 11:36 AM: "remember a 0 or 300 hits the foul pole or goes over it") */
       if(pf){ t0('perfect swing'); if(D.cur) D.cur.pf=1; }
       return windy()?o:longer(o,fit,a,true); }
-    let x=(a>49?sp:mid+sd*(a>5?8+1.4535*(a-6):12.9*a)*80.5/70.5)+dr;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots, 6 to 49 ms too (12:45 PM: the blue has no gaps any more) */
+    let x=gx;   /* 0 to 5 ms: the pull and push homers moved to the line side of the fan (DW 12:14 PM Jan 1: "5 early to 5 late all into the 49 early to 0 section ... don't touch any greys"), the non homers kept their old spots, 6 to 49 ms too (12:45 PM: the blue has no gaps any more) */
      if(a<=5) x=Math.max(2,Math.min(299,x)); D.fbx.x=x; const A=DEG(x), F=x<1||x>300;
     if(o.la>=8 && o.la<50 && Math.random()<.45) o.la=Math.round(R1(11,18)*10)/10; if(o.la>50) o.la=Math.round(R1(46,60)); o.spray=Math.round(A*10)/10; if(o.la>=8 && o.ev<62) o.ev=Math.round(R1(62,80)); if(o.la>=8) turn(o,A,3);
     if(P(o).hr){ let lo=55, hi=o.ev; for(let i=0;i<9&&hi-lo>1;i++){ const m=(lo+hi)>>1; if(P({...o,ev:m}).hr) hi=m; else lo=m; } o.ev=Math.max(55,lo-3-Math.floor(Math.random()*9)); turn(o,A,2); for(let i=0;i<8&&P(o).hr;i++) o.ev-=3; }
@@ -186,7 +193,7 @@
   const install=()=>{
     const kp0=window.__keyPerfect; window.__keyPerfect=function(){ return kp0.apply(this,arguments)+(swingType==='power'?30*leanM():0); };
     const bb0=battedBall; battedBall=function(res,dMs,bv){ setPitch(res); const r=bb0.apply(this,arguments); try{ const t=window.__lastTiming, b=btn(); if(!b||!t||(GAME&&!res.isStrike)) return r;
-        if(fbf()){ const l=LOC(ins), o=fbHit(r,b,l,HT(res.peakHeight),t.d,FIT[l]===b,bv), fq=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), foul=Math.abs(o.spray)>90||fq.foul; D.fbx.foul=foul; D.fbx.hr=fq.hr&&!foul; D.fbx.wind=windy();
+        if(fbf()){ const l=LOC(ins), o=fbHit(r,b,l,HT(res.peakHeight),t.d,FIT[l]===b,bv), fq=FIELD3D.quick(o.ev,o.la,o.spray,{spin:o.spin,cut:o.cut,carry:o.carry,hand:HAND(),knuckle:0,seed:D.seed,gustT0:0,...WN()}), foul=Math.abs(o.spray)>90||fq.foul; D.fbx.foul=foul; D.fbx.hr=fq.hr&&!foul; D.fbx.ft=Math.round(fq.dist||0); D.fbx.wind=windy();
           if(foul){ if(D.cur) D.cur.r='F'; t.lbl='fouled it off'; } else if(t.lbl!=='perfect swing') t.lbl=GR(Math.round(t.d)).replace(/ \(.*/,'').toLowerCase(); const rc=rec(); if(rc) rc.bb=JSON.parse(JSON.stringify(o)); return o; }   /* finalbase */
         const Z=leanM(), fit=FIT[LOC(ins)]===b||windRight(b); rightSw=SPRAY && fit; if(rightSw) r.spray=DIR(b,t.d); if(Z && b==='8' && Math.abs(t.d)<=15 && Math.abs(r.spray)<=15) r.spray-=Math.round(HAND()*28*Z);   /* windmid: he hits it toward that side, as with a push */
         const a=Math.abs(t.d), pf=fit && Math.round(a)<=PERF && !!FIELD3D.quick; let o=move(r,pf?1:Z&&b!=='8'?mix(b+'M'+HT(res.peakHeight),b+((b==='9')===(Z>0)?FL[b]:FO[b])+HT(res.peakHeight),Math.abs(Z),t.d):q(b+LOC(ins)+HT(res.peakHeight),t.d),best(bv)); D.armed=false;
