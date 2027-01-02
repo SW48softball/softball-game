@@ -16,12 +16,12 @@
     if(!s.tip) o+='<path d="M150 146L'+pt(s.x,s.hr?141:s.foul?100:108,m)+'" stroke="#0b0f14" stroke-width="6" stroke-linecap="round"/><path d="M150 146L'+pt(s.x,s.hr?141:s.foul?100:108,m)+'" stroke="#ffe14d" stroke-width="3.2" stroke-linecap="round"/>';
     return '<svg viewBox="45 1 210 149" aria-hidden="true">'+o+'</svg>'; }
   function words(s){ var a=Math.abs(s.d), t=s.roll, W=s.hr?'HOME RUN':s.foul?'foul':'no home run', k=s.hr?'#6dff8a':'#ff8a7a', r, n='';
-    if(s.tip) r='No dice roll: 100 ms or more off is a foul tip';
-    else if(t==null) r='No dice roll: '+(s.ch>=100?'always a home run':'never a home run');
-    else { r='Dice roll '+t+': '+W; n=s.ch+' or lower is a home run'; }
-    if(s.want&&!s.hr) n=s.wind?'The '+(t==null?'swing':'roll')+' was a home run, the wind kept it in':'The '+(t==null?'swing':'roll')+' was a home run, but he can\'t hit it that far here'; else if(!s.want&&s.hr) n='The wind carried it out';
-    var bt=s.base==null||s.tip||s.base<=0||s.base>=100?'':'<div class="n">Sheet '+s.base+'%, '+(window.__dn?__dn(s.who):s.who)+(s.ch===s.base?' even':' '+(s.ch>s.base?'+':'-')+Math.round(Math.abs(s.ch-s.base)*10)/10)+'</div>';
-    return '<div class="c">Home run chance '+s.ch+'%</div>'+bt+'<div class="r" style="color:'+k+'">'+r+'</div>'+(n?'<div class="n">'+n+'</div>':'')+(s.tip?'':'<div class="n">Spot '+Math.round(s.x)+(s.dr?', drifted '+Math.abs(s.dr):a?', no drift':'')+'</div>'); }
+    if(s.tip) r='100 ms or more off is a foul tip';
+    else if(s.play) { r=W.charAt(0).toUpperCase()+W.slice(1)+(s.ft?', '+s.ft+' ft':''); n=(window.__dn?__dn(s.who):s.who)+', the ball and the field decide'; }
+    else r=s.ch>=100?'Always a home run':'Never a home run';
+    if(s.play){ if(s.wind) n+=', then the wind'; } else if(s.want&&!s.hr) n=s.wind?'The '+(t==null?'swing':'roll')+' was a home run, the wind kept it in':'The '+(t==null?'swing':'roll')+' was a home run, but he can\'t hit it that far here'; else if(!s.want&&s.hr) n='The wind carried it out';
+    var bt=s.play?'<div class="n">Your sheet '+s.base+'% x 108%, for an average top 20 hitter</div>':'';
+    return '<div class="c">'+(s.play?'Average hitter ':'Home run chance ')+s.ch+'%</div>'+bt+'<div class="r" style="color:'+k+'">'+r+'</div>'+(n?'<div class="n">'+n+'</div>':'')+(s.tip?'':'<div class="n">Spot '+Math.round(s.x)+(s.dr?', drifted '+Math.abs(s.dr):a?', no drift':'')+'</div>'); }
   function rc(q){ var e=document.querySelector(q); if(!e) return null; var r=e.getBoundingClientRect(); return r.width>4&&r.height>4&&getComputedStyle(e).visibility!=='hidden'?r:null; }
   function place(){ if(dr) return; var ph=R.classList.contains('phoneUI'), W=innerWidth, HH=innerHeight, k=ph?Math.max(1,W/Math.min(W,W>HH?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height))):1; box.classList.toggle('sm',ph||HH<560); var tall=ph&&HH>W*1.2; box.classList.toggle('w',tall); box.style.zoom=k>1.05?k:'';
     var st=rc('.stage')||{left:0,right:W,bottom:HH,top:0}, l=Math.max(0,st.left), r=Math.min(W,st.right), bt=Math.min(HH,st.bottom), ms=rc('#ctBox'), left=!(ms&&ms.left+ms.width/2<(l+r)/2), z=k>1.05?k:1, b=box.getBoundingClientRect(), w=b.width, h=b.height, x=left?l+10:r-w-10, y=bt-h-10;
