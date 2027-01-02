@@ -1,7 +1,7 @@
 /* referee 2026-12-30 (DW: "The game should be running all events at this point"): the page DW's server keeps open to run events (server/referee, a headless Chromium).
    It signs in as the ordinary lobby account "Game Server", which DW made a moderator, so the database lets it take over any open or running event (no rule change).
    Every event it takes is run by the lobby's own page in a hidden frame (index.html?bg=<event>), the same way a player's browser keeps an hourly going: one set of rules, no second copy.
-   Which events: referee.json, read again every minute. mode off | dw (only events DW made, never an Official) | hourly (those and the hourlies) | all. Raise "v" there after a change to this file.
+   Which events: referee.json, read again every minute. mode off | dw (only events DW made, never an Official but the nightly one he set up ahead) | hourly (those and the hourlies) | all. Raise "v" there after a change to this file.
    When it is gone its heartbeats stop and the players' pages step in as before (hbTick, HRK in lobby.js). It never reads whole lists: only the open and running events. */
 import { initializeApp } from './fb/firebase-app.js';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword } from './fb/firebase-auth.js';
@@ -18,7 +18,7 @@ const now = () => Date.now() + off;   /* EMU + mode / only / hang in the address
 
 async function config() { try { const j = await (await fetch('referee.json?x=' + Date.now(), { cache: 'no-store' })).json(); if (conf && j.v !== conf.v) conf.stale = true; const st = conf && conf.stale; conf = { ...j, v: conf ? conf.v : j.v, stale: st }; if (EMU && Q.get('mode')) conf.mode = Q.get('mode'); S.mode = conf.mode; } catch (e) { err('config', e); } }
 function mine(e) { if (!e || ['bp', 'psb'].includes(e.kind)) return false; const m = conf && conf.mode;
-  if (m === 'all') return true; if (m !== 'dw' && m !== 'hourly') return false; return e.hourly ? m === 'hourly' : !!dw && e.by === dw && !e.official; }
+  if (m === 'all') return true; if (m !== 'dw' && m !== 'hourly') return false; return e.hourly ? m === 'hourly' : !!dw && e.by === dw && (!e.official || !!e.nt); }
 function watchHb(eid, x) { if (!x.un) x.un = onValue(ref(db, 'eventData/' + eid + '/hb'), s => { x.hb = s.val() || 0; }, () => { }); }
 function closeFrame(x) { if (x.fr) x.fr.remove(); x.fr = null; }
 function forget(eid) { const x = EV[eid]; if (!x) return; closeFrame(x); if (x.un) x.un(); delete EV[eid]; }
@@ -37,6 +37,10 @@ async function one(eid, e) { const x = EV[eid] = EV[eid] || { at: Date.now(), hb
       return; }
     if (x.had) { x.had = false; x.lostAt = Date.now(); x.losses++; S.lost++; closeFrame(x); }   /* a moderator took it over, or a player's page stepped in */
     if (!S.mod || x.quit || x.losses > LOSSES || (x.lostAt && Date.now() - x.lostAt < RETAKE) || Date.now() - x.at < TAKE) return;
+    /* nightly 2027-01-01: DW's events made ahead (e.nt). The hidden page is ready 45 s before; at the start time the server takes it and starts it, unless DW is on its page himself (then his page does, 25 s at most) */
+    if (e.nt && e.status === 'open') { if (now() < +e.startAt - 45e3 || !(await allowed(eid, x))) return; if (!x.fr) openFrame(eid, x);
+      if (now() < +e.startAt || (now() < +e.startAt + 25e3 && (await get(ref(db, 'presence/' + e.by + '/ev'))).val() === eid)) return; await take(eid, e, x); return; }
+    if (e.nt && e.official) { watchHb(eid, x); if (!x.hb || now() - x.hb < GONE) return; }   /* an Official DW started himself stays his while his page is there */
     if (now() - (e.created || 0) < 8000) return;   /* its maker is still writing the settings */
     if (e.status === 'open' && !e.hourly) {   /* before the start the maker has it. Only when he is gone the hidden page does the countdown everybody sees and starts it (hsTake) */
       if (e.official || (+e.startAt && now() < +e.startAt)) return; watchHb(eid, x);
