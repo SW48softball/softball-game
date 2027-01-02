@@ -70,6 +70,25 @@ R.feet=function(I,dt,now,off){ const T=THREE, b=I.b, root=I.root, mir=I.mir||1, 
     turn(U,k0.clone().sub(H),kn.clone().sub(H)); const k1=L.getWorldPosition(V()); turn(L,Fo.getWorldPosition(V()).sub(k1),ft.sub(k1));
     Q.setFromAxisAngle(V().set(0,1,0),-(mir>0?q.tw:-q.tw)); Q.multiply(fq); Fo.parent.getWorldQuaternion(P); Fo.quaternion.copy(P.invert().multiply(Q)); Fo.updateMatrixWorld(true); }
   root.scale.x*=mir; root.updateMatrixWorld(true); };
+/* DW 2027-01-01 ("why when he holds the ball is his hand not behind the ball"): the ball sits on his fingers, they close around it, and the palm is on top of the ball as the arm goes back,
+   behind it as it comes up and at the release. dir = toward the base (world), e = seconds from the release (minus = before), k = how much. The mixer writes only what changed, so the raw pose goes back first (R.ungrip) */
+const GF=['Index','Middle','Ring','Pinky'], GB=['RightForeArm','RightHand','RightHandThumb1','RightHandThumb2'].concat(...GF.map(n=>[1,2,3].map(i=>'RightHand'+n+i)));
+R.ungrip=function(I){ const g=I.gr; if(!g) return; I.gr=null; for(const [b,raw] of g) b.quaternion.copy(raw); };
+/* where his palm looks (world, unit), and the middle of a ball in his fingers */
+R.palm=function(I,out){ const b=I.b, h=b.RightHand.getWorldPosition(V()), y=b.RightHandMiddle1.getWorldPosition(V()).sub(h).normalize(), x=b.RightHandIndex1.getWorldPosition(V()).sub(b.RightHandPinky1.getWorldPosition(V())); return (out||V()).crossVectors(x,y).multiplyScalar(I.root.scale.x<0?-1:1).normalize(); };
+R.inHand=function(I){ const b=I.b, m=b.RightHandMiddle1.getWorldPosition(V()), h=b.RightHand.getWorldPosition(V()), y=m.clone().sub(h), L=y.length(); return m.addScaledVector(y.normalize(),0.25*L).addScaledVector(R.palm(I),0.21); };
+R.grip=function(I,dir,e,k){ const b=I.b, root=I.root, mir=I.mir||1; if(k<=0.01||!b.RightHandIndex1||!b.RightHandPinky1||!b.RightHandMiddle1) return; I.gr=GB.filter(n=>b[n]).map(n=>[b[n],b[n].quaternion.clone()]);
+  root.scale.x*=mir; root.updateMatrixWorld(true); const a=root.rotation.y, left=V().set(Math.cos(a),0,-Math.sin(a)), d=dir.clone().setY(0).normalize(); if(mir<0) d.addScaledVector(left,-2*d.dot(left));
+  const pos=n=>b[n].getWorldPosition(V()), u=sm(-0.34,-0.12,e), want=V().set(0,-1,0).addScaledVector(d,-0.25).normalize().lerp(d,u).normalize(), tw=(bn,ax,an)=>{ q1.setFromAxisAngle(ax,an); b[bn].getWorldQuaternion(q3); setW(b[bn],q1.clone().multiply(q3)); };
+  /* turned around the forearm (half there, the rest at the wrist), at most 100 degrees */
+  for(const [bn,pt] of [['RightForeArm',0.5],['RightHand',1]]){ const ax=pos('RightHand').sub(pos('RightForeArm')).normalize(), n=R.palm(I), n1=n.clone().addScaledVector(ax,-n.dot(ax)), w1=want.clone().addScaledVector(ax,-want.dot(ax)), m=Math.min(1,w1.length()*1.6)*Math.min(1,n1.length()*2); if(n1.lengthSq()<1e-4||w1.lengthSq()<1e-4) continue; n1.normalize(); w1.normalize();
+    const an=Math.atan2(V().crossVectors(n1,w1).dot(ax),n1.dot(w1)); tw(bn,ax,clamp(an,-1.75,1.75)*pt*k*m); }
+  /* and the wrist gives the rest, at most 45 degrees */
+  { const n=R.palm(I), ax=V().crossVectors(n,want), L=ax.length(); if(L>1e-3) tw('RightHand',ax.divideScalar(L),Math.min(0.78,Math.atan2(L,n.dot(want)))*k); }
+  /* fingers around the ball, open again just after it leaves */
+  const c=k*(1-0.75*sm(0,0.08,e)), x=pos('RightHandIndex1').sub(pos('RightHandPinky1')).normalize(); for(const n of GF) [0.30,0.55,0.40].forEach((an,i)=>{ const nm='RightHand'+n+(i+1); if(b[nm]) tw(nm,x,-an*c*R.curlS); });
+  root.scale.x*=mir; root.updateMatrixWorld(true); };
+R.curlS=1;
 R.bend=function(I,down,spread,lean){ const b=I.b, root=I.root, mir=I.mir||1, s=root.scale.y; if(!b.LeftUpLeg||!b.LeftLeg||!b.LeftFoot) return; root.scale.x*=mir; root.updateMatrixWorld(true);
   const h=root.rotation.y, fwd=V().set(Math.sin(h),0,Math.cos(h)), left=V().set(fwd.z,0,-fwd.x), at={}; for(const S of ['Left','Right']){ const ft=b[S+'Foot'], g=S==='Left'?1:-1; at[S]=[ft.getWorldPosition(V()).addScaledVector(fwd,g*0.42*spread*s).addScaledVector(left,g*0.22*spread*s), ft.getWorldQuaternion(Q())]; }
   root.position.y-=down*s; root.updateMatrixWorld(true);
