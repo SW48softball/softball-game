@@ -182,7 +182,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Cody Herring",
 "Jake Inness",
 "Justin Ogletree",
-"Matthew Chromy"
+"Matthew Chromy",
+"Jason Gilfillan"
 ]
 ],
 [
@@ -351,7 +352,8 @@ export const OPTS = {off:['arlReal','bakReal','csReal','cs2Real','comReal','llp'
 "Ty Smith",
 "Justin Waldher",
 "Alix Garcia",
-"Wilkyns Jimenez"
+"Wilkyns Jimenez",
+"Brian Atchison"
 ]
 ],
 [
